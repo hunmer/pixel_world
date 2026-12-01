@@ -47,6 +47,9 @@ func _run() -> void:
 	var turn := TurnManager.new([player, enemy])
 	root.add_child(turn)
 	var ui: Node = BattleUIScript.new()
+	# 新全幅布局默认不弹旧详情卡（底部预测条为主读数，详情卡可展开）；本契约验证的是
+	# 详情卡内容（HP 条/命中/技能 MP），故显式展开详情卡，新预测条由 srpg_ui_integration_contract 覆盖。
+	ui.set("srpg_preview_detail", true)
 	ui.setup(null, grid, {}, turn)
 	ui.chapter = {victory = {type = &"defend_turns", turns = 5}}
 	ui.on_set_mode = func(_mode): pass
@@ -124,7 +127,15 @@ func _run() -> void:
 		var preview_card: Control = ui.preview_container.find_child("BattlePreviewCard", true, false)
 		if preview_card != null:
 			var rect: Rect2 = preview_card.get_global_rect()
-			_expect(rect.position.x >= 0 and rect.end.x <= viewport.x - ui.SIDEBAR_WIDTH + 1 and rect.end.y <= viewport.y + 1, "预测卡片越界或遮住侧栏 %s：%s" % [viewport, rect])
+			# 新全幅布局（srpg_ui，默认）：无常驻侧栏，预测卡片靠右全幅取景，只需不越出视口、
+			# 不压住顶部行动序 HUD 与底部预测条；旧布局（srpg_ui=false）仍须避让右侧栏。
+			var theme: GDScript = load("res://ui/theme/component_theme.gd")
+			if bool(ui.get("srpg_ui")):
+				var ok_layout: bool = rect.position.x >= 0 and rect.position.y >= theme.SRPG_TOP_HUD_HEIGHT \
+					and rect.end.x <= viewport.x + 1 and rect.end.y <= viewport.y - theme.SRPG_FORECAST_HEIGHT + 1
+				_expect(ok_layout, "预测卡片越界或压住顶部HUD/底部预测条 %s：%s" % [viewport, rect])
+			else:
+				_expect(rect.position.x >= 0 and rect.end.x <= viewport.x - ui.SIDEBAR_WIDTH + 1 and rect.end.y <= viewport.y + 1, "预测卡片越界或遮住侧栏 %s：%s" % [viewport, rect])
 		ui.close_preview()
 		ui.open_unit_detail(player)
 		await _settle()

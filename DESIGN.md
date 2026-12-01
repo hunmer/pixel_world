@@ -170,7 +170,47 @@ var margin := preload("res://ui/components/pixel_margin.gd").new()  # 四向默�
 margin.call("set_margin_all", ComponentThemeScript.SPACE_LG)        # 页面级 24
 ```
 
-## 8. AI 提示词（生成新界面时整段携带）
+## 8. SRPG 原型主题与八屏契约
+
+`handoff/2026-12-02-srpg-ui-prototype.md` 指定的哥特原型由 `ui/srpg/` 落地为真实 Godot 组件；它是现有组件库的一套 Type Variation 皮肤，不是第二套主题系统。视觉目标与八屏结构以交接和 `srpg-ui-prototype/` 为准，运行时数据一律由 adapter 注入。
+
+### 8.1 色彩、素材与样式边界
+
+- 十色只从 `UiTheme` 读取：`SRPG_IRON_GRAY / DEEP_INK / DARK_GOLD / LEY_BLUE / BLOOD_RED / VIOLET / EMERALD / EMBER / PARCHMENT / BONE`。
+- 面板、刀锋按钮、牌匾、页签、三态星盘节点、文字与 HP/MP/预测槽统一在 `ComponentTheme._define_srpg()` 注册；页面不得新建 StyleBox 或覆写九宫格参数。
+- 137 张 UI PNG 是白色 alpha 素材，着色只能作用于独立 `TextureRect.self_modulate` 或 StyleBox，不得给包含文字的父控件染色。18 张立绘使用 `SrpgAssets` 解析路径与朝向；缺失素材必须告警，空立绘显示 `portrait_placeholder`，不能静默丢失。
+- 环形头像用圆形裁剪 shader；血条、命中、伤害、剩余 HP 均展示 model 已计算的值。UI 不复制原型 JS 结算，不写存档，不伪造解锁。
+
+### 8.2 八屏与公开 API
+
+`SrpgScreen`（`ui/srpg/srpg_screen.gd`）支持 `title / worldmap / prep / skilltree / battle / dialogue / results / uikit`：
+
+```gdscript
+signal action_requested(action: String, payload: Dictionary)
+signal screen_changed(screen_id: String)
+func show_screen(screen_id: String, model: Dictionary) -> void
+func get_current_screen() -> String
+func get_view(screen_id: String) -> Control
+```
+
+每个 action 自动补 `payload.screen_id`；实体使用稳定 ID（如 `chapter_id / unit_id / node_id / entry_id`）。`prep.equip` 的规范键是 `entry_id`。按钮只发请求，真实规则与落盘由场景/系统确认。
+
+战斗 HUD 为独立 `SrpgBattleHud`：`set_model(model)`、`set_forecast(model)`、`clear_forecast()`；`SrpgCombatForecast.show_forecast(model)` 只消费 attacker/defender 的预计算数据。战场保持全幅、无右侧栏；行动序超宽时本地分页，仅外部 `selected_unit_id` 变化时自动跳到其所在页，用户主动翻页不被拉回。预测出现时侧栏主动让位，长简报/对话/奖励与装备目录通过纵向滚动保证操作可达。
+
+双翼战技槽消费 `attacker/defender.skills` 与 `skills_empty_text`，展示真实 owned_skills 顺序；空数据明确显示“战技待接入”。`usable=false` 时 tooltip 使用 `disabled_reason`，`selectable=false` 时使用 `select_hint`，预览阶段不伪造战技切换。只有 adapter 明确给出 `selectable=true && usable=true` 才发 `battle.select_skill{unit_id,skill_id}`；战技区纵向紧凑滚动，无横向滚动。
+
+### 8.3 布局例外与验收
+
+普通界面仍使用 anchors + 六个薄容器，禁止横向滚动。仅地图连线、半圆弧星盘和魔法阵允许自绘几何，节点坐标采用 0..1 归一化；装饰星盘允许有意出血，标题菜单、章节详情、整备名册/详情/检查器、对话框、结果操作和战斗操作不得越出可操作区域。
+
+```bash
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --frame-delay 1 \
+	--script res://tests/srpg_ui_contract.gd
+```
+
+验收覆盖八屏 × 1024x640 / 1280x800 / 1920x1080、关键命名区域 global rect、长文本滚动可达、16 单位手动翻页/外部选中跳页、真实装备按钮 payload、战技禁用/占位、137 UI PNG + 18 立绘和 action 路由。
+
+## 9. AI 提示词（生成新界面时整段携带）
 
 > 本项目 UI 必须使用 `ui/` 组件库：布局只用 `PixelVBox / PixelHBox / PixelGrid /
 > PixelMargin / PixelCenter / PixelScroll` 六个薄容器（`ui/components/pixel_*.gd`），
@@ -183,7 +223,7 @@ margin.call("set_margin_all", ComponentThemeScript.SPACE_LG)        # 页面级 
 > PixelMargin(24) → PixelVBox(gap16) → 分组，行内 PixelHBox(gap16)。需要在
 > 1024x640 / 1280x800 / 1920x1080 三档下不塌陷、无裁切。
 
-## 9. 验证命令
+## 10. 验证命令
 
 ```bash
 # 契约（token、按钮六态几何、六容器、全部 Theme 类型、画廊布局页、多尺寸响应式）

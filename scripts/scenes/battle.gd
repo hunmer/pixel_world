@@ -43,6 +43,7 @@ const BattleActionHistoryScript = preload("res://scripts/battle/battle_action_hi
 const BattleCameraKickScript = preload("res://scripts/battle/battle_camera_kick.gd")
 const LevelUpPresentationScript = preload("res://scripts/battle/level_up_presentation.gd")
 const CampaignBattleBridgeScript = preload("res://scripts/battle/campaign_battle_bridge.gd")
+const SrpgBattleAdapterScript = preload("res://scripts/battle/srpg_battle_adapter.gd")
 const ImmersiveStageScript = preload("res://scenes/ImmersiveStage.tscn")
 
 var action_anim: Node = null
@@ -78,6 +79,8 @@ var block_titles: Array = []
 
 ## B1 就地模式字段（B2 时 _world=null, _b1_mode=false）
 var _b1_mode: bool = false
+## 新 SRPG 全幅 HUD（ui/srpg）：默认开启；置 false 回旧常驻侧栏布局（B1 亦不动世界 HUD/相机预留）。
+var srpg_ui: bool = true
 var _world: Node2D = null              # main.gd 引用（B1 注入）
 var _world_origin: Vector2i = Vector2i.ZERO  # 战场 (0,0) 对应的世界 cell
 
@@ -497,11 +500,12 @@ func _setup_b2_render() -> void:
 		Callable(renderer, "visual_top_level")
 	)
 	board.center_on_map(chapter.width, chapter.height)
-	# B2 相机按侧栏宽度预留右侧取景（与 B1 世界相机的预留对齐；battle_ui 侧栏同宽覆盖）。
+	# B2 相机取景：新全幅布局（srpg_ui）战场占满窗口，不再为侧栏预留；
+	# 旧布局按侧栏宽度预留右侧取景（与 B1 世界相机的预留对齐；battle_ui 侧栏同宽覆盖）。
 	# 预留换算用名义 size（isometric_camera_3d._reserved_lateral_world），不受 ActionAnim
 	# 推近影响，strike 相位相机位移仍只来自 presentation_offset（演出契约保持）。
 	if board.camera != null:
-		board.camera.reserved_right_px = BattleUI.SIDEBAR_WIDTH
+		board.camera.reserved_right_px = 0.0 if srpg_ui else BattleUI.SIDEBAR_WIDTH
 
 
 ## B1 就地模式渲染初始化：不创建 IsoBoard，单位/范围层挂 main.gd 下
@@ -515,6 +519,46 @@ func _setup_b1_render() -> void:
 	var level_fn := Callable(self, "_b1_cell_level")
 	range_overlay.setup_world(_world, grid, block_titles, coord_fn, sort_fn, level_fn)
 	# B1 不画 terrain fallback（main.gd 已有真实地形）
+	_apply_b1_fullwidth_layout()
+
+
+## B1 全幅布局：世界相机不再为左右栏预留取景，世界 HUD 左栏/右栏隐藏（其信息由
+## 战斗 HUD 接替）；原值记录在案，_exit_tree 恢复 —— 世界场景不随战斗释放，
+## 不恢复会永久隐藏 / 取景偏移。旧布局（srpg_ui=false）不动世界状态。
+## 只经战斗层生命周期处理，main.gd 不加业务分支。
+var _b1_layout_backup: Dictionary = {}
+var _b1_hidden_columns: Dictionary = {}
+func _apply_b1_fullwidth_layout() -> void:
+	_b1_layout_backup.clear()
+	_b1_hidden_columns.clear()
+	if not srpg_ui or _world == null or not is_instance_valid(_world):
+		return
+	var cam = _world.get("_cam")
+	if cam != null and is_instance_valid(cam):
+		_b1_layout_backup["cam"] = cam
+		_b1_layout_backup["reserved_left_px"] = cam.reserved_left_px
+		_b1_layout_backup["reserved_right_px"] = cam.reserved_right_px
+		cam.reserved_left_px = 0.0
+		cam.reserved_right_px = 0.0
+	var world_hud: Node = _world.get_node_or_null("GameHUD")
+	if world_hud != null:
+		for column_path in ["HUDRoot/LeftRail", "HUDRoot/SidePanel"]:
+			var column: Node = world_hud.get_node_or_null(column_path)
+			if column != null and column is CanvasItem:
+				_b1_hidden_columns[column] = (column as CanvasItem).visible
+				(column as CanvasItem).visible = false
+
+
+func _restore_b1_fullwidth_layout() -> void:
+	var cam = _b1_layout_backup.get("cam")
+	if cam != null and is_instance_valid(cam):
+		cam.reserved_left_px = float(_b1_layout_backup.get("reserved_left_px", 0.0))
+		cam.reserved_right_px = float(_b1_layout_backup.get("reserved_right_px", 0.0))
+	_b1_layout_backup.clear()
+	for column in _b1_hidden_columns.keys():
+		if column != null and is_instance_valid(column):
+			(column as CanvasItem).visible = bool(_b1_hidden_columns[column])
+	_b1_hidden_columns.clear()
 
 
 func _b2_cell_to_screen(x: int, y: int, level := -1.0) -> Vector2:
@@ -609,6 +653,7 @@ func _on_viewport_resized() -> void:
 # ============================================================
 func _build_ui() -> void:
 	battle_ui = BattleUI.new()
+	battle_ui.srpg_ui = srpg_ui
 	battle_ui.setup(board, grid, _unit_sprites, turn)
 	battle_ui.chapter = chapter
 	# B1 没有 IsoBoard；菜单定位与范围层共用同一套真实顶面投影。
@@ -651,6 +696,152 @@ func _inject_battle_ui_callables() -> void:
 	battle_ui.set_host_btn_callback(func(btn: Button): turn_director.set_host_btn(btn))
 	# close_menu 复位 mode（仅当当前是 MENU 态）
 	battle_ui.set_menu_closed_callback(_on_menu_closed)
+	# SRPG 全幅 HUD：模型构建 / 签名 / 动作转发（状态机仍在本类）
+	battle_ui.on_build_hud_model = _build_hud_model
+	battle_ui.on_hud_signature = _hud_signature
+	battle_ui.on_hud_select_unit = _hud_select_unit
+	battle_ui.on_hud_command = _hud_command
+	battle_ui.on_hud_undo = _hud_undo
+	battle_ui.on_hud_confirm_attack = _hud_confirm_attack
+
+
+# ============================================================
+# SRPG 全幅 HUD（模型 + 动作；全部走本类状态机与权威接口）
+# ============================================================
+## 状态签名：任何影响 HUD 的量变化才重建模型（每帧比对，字符串拼接成本可忽略）。
+func _hud_signature() -> String:
+	var parts: PackedStringArray = []
+	parts.append(str(mode))
+	parts.append(String(selected_unit.get(&"id", "")))
+	parts.append(str(turn.phase))
+	parts.append(str(turn.turn_number))
+	parts.append(str(turn_director.is_hosting()))
+	parts.append(str(_battle_ended))
+	parts.append(str(_action_history.labels().size()))
+	parts.append(str(not _pending_move_undo.is_empty()))
+	parts.append(str(battle_ui.is_presentation_active()))
+	parts.append(str(battle_ui.is_unit_detail_open()))
+	for u in turn.units:
+		parts.append("%s:%d:%d:%s" % [String(u.get(&"id", "")), int(u.get(&"hp", 0)), int(u.position.x) * 1000 + int(u.position.y), str(bool(u.get(&"hasActed", false)))])
+	return "|".join(parts)
+
+
+func _build_hud_model() -> Dictionary:
+	var unit := selected_unit
+	# 详情卡打开时不显示左上指令表（二者同占左上区域；详情卡关闭即恢复）。
+	var selected := not unit.is_empty() and mode == Mode.UNIT_SELECTED and not battle_ui.is_unit_detail_open()
+	var targets: Array = battle_ui.attack_targets_for(unit, unit.position) if selected else []
+	var commands := SrpgBattleAdapterScript.commands_model(
+		unit if selected else {},
+		targets,
+		selected and not SkillData.owned_skills(unit).is_empty(),
+		selected and not (unit.get(&"items", []) as Array).is_empty(),
+		not turn_director.is_hosting() and mode != Mode.ANIMATING and mode != Mode.ENEMY_TURN
+	)
+	var can_end := turn.phase == &"player" and not turn_director.is_hosting() \
+		and (mode == Mode.IDLE or mode == Mode.UNIT_SELECTED) and not _battle_ended
+	var can_undo := turn.phase == &"player" and not turn_director.is_hosting() \
+		and mode != Mode.ANIMATING and mode != Mode.ENEMY_TURN and not _battle_ended \
+		and _action_history.labels().size() > 0
+	return SrpgBattleAdapterScript.hud_model(
+		turn, grid, chapter, unit, commands, can_end, can_undo,
+		turn.phase == &"player" and mode == Mode.IDLE and not _battle_ended,
+		turn_director.is_hosting()
+	)
+
+
+## 行动序头像点选：我方未行动 → 选中并把光标移过去；其它 → 详情面板。
+func _hud_select_unit(unit_id: String) -> void:
+	if unit_id.is_empty() or mode == Mode.ANIMATING or mode == Mode.ENEMY_TURN or turn_director.is_hosting():
+		return
+	var unit: Dictionary = grid.units.get(StringName(unit_id), {})
+	if unit.is_empty():
+		for u in turn.units:
+			if String(u.get(&"id", "")) == unit_id:
+				unit = u
+				break
+	if unit.is_empty() or bool(unit.get(&"isDead", false)):
+		return
+	battle_ui.close_unit_detail()
+	if StringName(unit.faction) == &"player" and turn.phase == &"player" and not bool(unit.get(&"hasActed", false)):
+		cursor_pos = unit.position
+		_select_unit(unit)
+	else:
+		battle_ui.open_unit_detail(unit)
+
+
+## HUD 指令：仅在我方选中态分发；全部复用现有菜单 / 状态机路径。
+func _hud_command(command_id: String, unit_id: String) -> void:
+	if command_id == SrpgBattleAdapterScript.CMD_PANEL:
+		battle_ui.toggle_sidebar()
+		return
+	if mode == Mode.ANIMATING or mode == Mode.ENEMY_TURN or turn_director.is_hosting():
+		return
+	var unit := selected_unit
+	if not unit_id.is_empty() and String(unit.get(&"id", "")) != unit_id:
+		_hud_select_unit(unit_id)
+		unit = selected_unit
+	if unit.is_empty() or mode != Mode.UNIT_SELECTED:
+		return
+	match command_id:
+		SrpgBattleAdapterScript.CMD_ATTACK:
+			var targets := battle_ui.attack_targets_for(unit, unit.position)
+			if targets.is_empty():
+				return
+			# 与菜单原地打开同口径记录可撤销移动，ESC 期间走 _cancel_move 取消预览。
+			if _pending_move_undo.is_empty():
+				_pending_move_undo = { &"unit": unit, &"from": unit.position, &"facing": FacingRules.get_facing(unit) }
+			battle_ui.close_unit_detail()
+			battle_ui.open_attack_target_picker(unit, targets)
+		SrpgBattleAdapterScript.CMD_SKILL:
+			battle_ui.close_unit_detail()
+			if _pending_move_undo.is_empty():
+				_pending_move_undo = { &"unit": unit, &"from": unit.position, &"facing": FacingRules.get_facing(unit) }
+			battle_ui.open_skill_picker(unit)
+		SrpgBattleAdapterScript.CMD_ITEM:
+			battle_ui.close_unit_detail()
+			if _pending_move_undo.is_empty():
+				_pending_move_undo = { &"unit": unit, &"from": unit.position, &"facing": FacingRules.get_facing(unit) }
+			battle_ui.open_item_picker(unit)
+		SrpgBattleAdapterScript.CMD_WAIT:
+			_hud_wait(unit)
+		SrpgBattleAdapterScript.CMD_CANCEL:
+			_on_cancel()
+		_:
+			pass
+
+
+## 待机：与行动菜单「等待」同语义（移动生效、不可撤销、记一条行动、可能自动结束回合）。
+func _hud_wait(unit: Dictionary) -> void:
+	battle_ui.close_menu()
+	battle_ui.close_unit_detail()
+	_pending_move_undo.clear()
+	unit.hasActed = true
+	battle_ui.update_unit_sprite(unit)
+	_clear_range_highlight()
+	_finish_player_action(unit, "等待 " + String(unit.get(&"name", unit.id)))
+
+
+## 行动回溯：回退最近一条已结算行动（【记录】Tab 同路径）。
+func _hud_undo() -> void:
+	var labels := _action_history.labels()
+	if labels.is_empty():
+		return
+	_rewind_player_action(labels.size() - 1)
+
+
+## 预测条「攻击交锋」：预测配对必须仍匹配，再走 confirm_attack（取消等待协程 + 结算）。
+func _hud_confirm_attack(attacker_id: String, defender_id: String) -> void:
+	var pair: Dictionary = battle_ui.preview_engagement_pair()
+	var attacker: Dictionary = pair.get(&"attacker", {})
+	var defender: Dictionary = pair.get(&"defender", {})
+	if attacker.is_empty() or defender.is_empty():
+		return
+	if String(attacker.get(&"id", "")) != attacker_id or String(defender.get(&"id", "")) != defender_id:
+		return
+	if mode != Mode.MENU or turn_director.is_hosting():
+		return
+	battle_ui.confirm_attack(attacker, defender)
 
 
 func _clear_pending_move_undo() -> void:
@@ -1026,6 +1217,7 @@ func _key_route() -> Dictionary:
 			KEY_R: Callable(self, "_reset_camera_rotation"),
 			KEY_T: Callable(self, "_toggle_enemy_danger"),
 			KEY_G: Callable(self, "_toggle_all_enemy_danger"),
+			KEY_I: Callable(self, "_toggle_battle_panel"),
 			KEY_UP: Callable(self, "_move_cursor").bind(0, -1),
 			KEY_DOWN: Callable(self, "_move_cursor").bind(0, 1),
 			KEY_LEFT: Callable(self, "_move_cursor").bind(-1, 0),
@@ -2078,6 +2270,12 @@ func _cancel_move() -> void:
 # 托管开关（薄封装：实际状态/编排在 turn_director）
 # ============================================================
 ## host_btn 按下：交给 turn_director.toggle_hosting。can_start_now 由当前状态判断。
+## 情报面板（旧侧栏：回合状态/情报/托管/战场设置/日志/记录）改为按需弹层：I 键或 HUD「情报面板」切换。
+func _toggle_battle_panel() -> void:
+	if battle_ui != null:
+		battle_ui.toggle_sidebar()
+
+
 func _toggle_hosting() -> void:
 	turn_director.toggle_hosting(turn.phase == &"player" and mode == Mode.IDLE)
 
@@ -2252,6 +2450,8 @@ func _exit_tree() -> void:
 	# cancel 不补发 presentation_finished：侧栏在此精确恢复——尤其 B1 世界 HUD
 	# 左栏/右侧栏属于世界场景，不随战斗释放，漏恢复会永久隐藏。
 	_restore_battle_side_columns()
+	# B1 全幅布局：恢复世界相机预留取景与世界 HUD 左右栏（记录值早于舞台隐藏，最后恢复）。
+	_restore_b1_fullwidth_layout()
 	# 升级薄演出：作废在途弹窗时间轴，避免退出战斗后残留 finished/协程。
 	if is_instance_valid(_level_up):
 		_level_up.cancel()

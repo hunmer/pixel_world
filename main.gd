@@ -2136,10 +2136,11 @@ func _battle_camera_focus() -> Vector2:
 	if _battle_cam_offset.is_zero_approx() or not is_instance_valid(_cam):
 		return _battle_focus_world_pos
 	# 3D 舞台夹在左竖栏与右侧栏之间；B1 视觉中心 = 舞台中心，不是窗口中心。
+	# 左右预留取相机当前值（与取景偏移同源）：全幅战斗（预留 0）时即窗口中心，
+	# 探索态等于 GameHud 左栏/右侧栏宽度。
 	var viewport_size := get_viewport_rect().size
 	var viewport_center := Vector2(
-		(GameHudScript.LEFT_RAIL_WIDTH
-			+ viewport_size.x - GameHudScript.SIDE_PANEL_WIDTH) * 0.5,
+		(_cam.reserved_left_px + viewport_size.x - _cam.reserved_right_px) * 0.5,
 		viewport_size.y * 0.5
 	)
 	var level := _player_current_stand_level()

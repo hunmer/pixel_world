@@ -291,8 +291,11 @@ func _teardown_dynamic() -> void:
 	_sprites.clear()
 	_stage_units.clear()
 	_slots.clear()
-	for child in _floor_root.get_children():
-		child.queue_free()
+	# 舞台从未搭建（沉浸演出关闭、从未 present）时 _floor_root 仍为 null：
+	# 宿主 cancel()/退出树仍会走到这里，只保护地板遍历，其余清理保持幂等。
+	if _floor_root != null and is_instance_valid(_floor_root):
+		for child in _floor_root.get_children():
+			child.queue_free()
 
 
 func _teardown() -> void:

@@ -4,6 +4,13 @@
 ## 营地商店）与模态层，路由屏间切换，向 CampaignSession 转发 changed 事件
 ## （事件驱动，不轮询）。出征经 battle_requested 信号 +
 ## campaign_battle_bridge（直接 preload）跳转 Battle.tscn。
+##
+## 新 SRPG UI（ui/srpg，默认路径）：标题 / 战略选关 / 整备 / 技能树 / 剧情 /
+## 结算 / 设置图鉴七屏由 SrpgScreen 渲染，本类只做「真实模型构建
+## （SrpgCampaignAdapter）+ 动作转发（存档 / 装卸 / 出征 / 结算全部走
+## CampaignSession 权威接口）」。旧四屏保留为兼容入口（商店、存档列表、
+## 新建存档模态），`srpg_ui = false` 整体回退旧流程（契约回归用）。
+## 战斗屏（第八屏）不在本场景：由 BattleUI 挂 SrpgBattleHud。
 extends Control
 
 signal battle_requested(level_id: String)
@@ -14,8 +21,15 @@ const LevelsScript = preload("res://scripts/scenes/campaign_levels.gd")
 const ShopScript = preload("res://scripts/scenes/campaign_shop.gd")
 const ModalScript = preload("res://scripts/scenes/campaign_modal.gd")
 const CampaignFormatScript = preload("res://scripts/scenes/campaign_format.gd")
+const AIDifficultyScript = preload("res://scripts/systems/ai_difficulty.gd")
 ## 战斗桥接已落盘：直接 preload（缺失会在加载期暴露，而非运行期兜底）。
 const BattleBridgeScript = preload("res://scripts/battle/campaign_battle_bridge.gd")
+## 新 UI 聚合屏与只读模型适配器（同样 preload：缺失在加载期暴露）。
+const SrpgScreenScript = preload("res://ui/srpg/srpg_screen.gd")
+const SrpgAdapter := preload("res://scripts/campaign/srpg_campaign_adapter.gd")
+
+## 新 UI 开关：默认走 ui/srpg 八屏；置 false 回退旧四屏流程。
+var srpg_ui := true
 
 var _screens: Control
 var _modal_layer: Control
@@ -23,6 +37,18 @@ var _save_select: Control
 var _hub: Control
 var _levels: Control
 var _shop: Control
+var _srpg: Control
+var _srpg_screen_id := ""
+## 新屏跨屏状态：当前关卡 / 选中单位 / 整备页签 / 设置返回屏 / 商店返回屏。
+var _srpg_state := {
+	"chapter_id": "",
+	"selected_unit_id": "",
+	"selected_entry_id": "",
+	"active_tab": "units",
+	"settings_return": "title",
+	"shop_return": "worldmap",
+	"skilltree_node": "",
+}
 
 
 func _ready() -> void:
@@ -52,6 +78,13 @@ func _ready() -> void:
 	_shop.call("setup", self)
 	_screens.add_child(_shop)
 
+	# 新 UI 作为 Screens 的一个屏：模态层焦点陷阱 / 互斥语义自动覆盖它。
+	_srpg = SrpgScreenScript.new()
+	_srpg.name = "SrpgScreen"
+	_srpg.visible = false
+	_srpg.connect("action_requested", Callable(self, "_on_srpg_action"))
+	_screens.add_child(_srpg)
+
 	_modal_layer = Control.new()
 	_modal_layer.name = "ModalLayer"
 	_modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -62,7 +95,17 @@ func _ready() -> void:
 	if sess != null and sess.has_signal("changed"):
 		sess.connect("changed", Callable(self, "_on_session_changed"))
 	# 战斗返回时场景整体重载：会话里仍有已加载档则直接回基地，否则进档列表。
-	if not CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty():
+	var has_profile := not CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty()
+	if srpg_ui:
+		# 新路径：有档 → （有待看结算 → 结算屏）否则战略地图；无档 → 标题。
+		if has_profile:
+			if not CampaignFormatScript.call_raw_dict(sess, "get_last_result").is_empty():
+				show_srpg("results")
+			else:
+				show_srpg("worldmap")
+		else:
+			show_srpg("title")
+	elif has_profile:
 		go_hub()
 	else:
 		go_save_select()
@@ -72,20 +115,45 @@ func session() -> Node:
 	return get_tree().root.get_node_or_null("CampaignSession")
 
 
+func settings_node() -> Node:
+	return get_tree().root.get_node_or_null("Settings")
+
+
 func go_save_select() -> void:
 	_switch_screen(_save_select)
 
 
 func go_hub() -> void:
+	if srpg_ui:
+		# 兼容入口（商店返回 / 旧屏返回）回新 UI：回到进入商店前的整备屏，否则战略地图。
+		var target: String = String(_srpg_state.shop_return) if not String(_srpg_state.shop_return).is_empty() else _srpg_screen_id
+		_srpg_state.shop_return = ""
+		if target == "prep" and not String(_srpg_state.chapter_id).is_empty():
+			show_srpg("prep")
+		else:
+			show_srpg("worldmap")
+		return
 	_switch_screen(_hub)
 
 
 func go_levels() -> void:
+	if srpg_ui:
+		show_srpg("worldmap")
+		return
 	_switch_screen(_levels)
 
 
 func go_shop() -> void:
+	if srpg_ui:
+		_srpg_state.shop_return = "prep" if _srpg_screen_id == "prep" else "worldmap"
 	_switch_screen(_shop)
+
+
+func go_skilltree(unit_id: String) -> void:
+	if not srpg_ui:
+		return
+	_srpg_state.selected_unit_id = unit_id
+	show_srpg("skilltree")
 
 
 func _switch_screen(screen: Control) -> void:
@@ -103,11 +171,342 @@ func modal_open() -> bool:
 
 
 func _on_session_changed(_reason: String = "") -> void:
+	if srpg_ui and is_inside_tree() and _srpg != null and is_instance_valid(_srpg) and _srpg.visible:
+		# 会话变化（装卸 / 购买 / 结算）→ 同屏重建真实模型；延后一帧避开按钮信号栈。
+		call_deferred("_refresh_srpg")
+		return
 	for child: Node in _screens.get_children():
 		if child.visible and child.has_method("on_data_changed"):
 			child.call("on_data_changed")
 			return
 
+
+# ============================================================
+# 新 UI 路由
+# ============================================================
+
+## 显示新 UI 某屏；model 省略时按屏 id 从权威数据现场构建。
+func show_srpg(screen_id: String, model: Dictionary = {}) -> void:
+	if not srpg_ui or _srpg == null:
+		return
+	_srpg_screen_id = screen_id
+	for child: Node in _screens.get_children():
+		child.visible = false
+	_srpg.visible = true
+	_srpg.call("show_screen", screen_id, model if not model.is_empty() else _build_srpg_model(screen_id))
+
+
+func srpg_screen_id() -> String:
+	return _srpg_screen_id
+
+
+func _refresh_srpg() -> void:
+	# 延后一帧执行：期间可能已切到战场（节点离树），离树后不再重建视图。
+	if not is_inside_tree() or not srpg_ui or _srpg == null or not is_instance_valid(_srpg):
+		return
+	if not _srpg.visible or _srpg_screen_id == "":
+		return
+	_srpg.call("show_screen", _srpg_screen_id, _build_srpg_model(_srpg_screen_id))
+
+
+## 屏 id → 真实模型（全部来自 SrpgCampaignAdapter，不含原型示例值）。
+func _build_srpg_model(screen_id: String) -> Dictionary:
+	var sess := session()
+	match screen_id:
+		"title":
+			return SrpgAdapter.title_model(sess)
+		"worldmap":
+			return SrpgAdapter.worldmap_model(sess, String(_srpg_state.chapter_id))
+		"prep":
+			return SrpgAdapter.prep_model(
+				sess, String(_srpg_state.chapter_id),
+				String(_srpg_state.selected_unit_id), String(_srpg_state.active_tab),
+				String(_srpg_state.selected_entry_id)
+			)
+		"skilltree":
+			return SrpgAdapter.skilltree_model(
+				sess, String(_srpg_state.selected_unit_id), String(_srpg_state.skilltree_node)
+			)
+		"dialogue":
+			return SrpgAdapter.dialogue_model(sess, String(_srpg_state.chapter_id))
+		"results":
+			return SrpgAdapter.results_model(sess)
+		"uikit", "settings":
+			return SrpgAdapter.uikit_model(settings_node())
+	return {"placeholder_notice": "未知屏：%s" % screen_id}
+
+
+## SrpgScreen 唯一入口：所有按钮只发 action，这里转发到权威接口。
+func _on_srpg_action(action: String, payload: Dictionary) -> void:
+	var sess := session()
+	var screen := String(payload.get("screen_id", _srpg_screen_id))
+	match action:
+		"title.start", "title.new":
+			_open_new_profile_modal()
+		"title.continue":
+			_title_continue(sess)
+		"title.load_profile":
+			_load_profile(sess, String(payload.get("profile_id", payload.get("id", ""))))
+		"title.saves", "title.save_select":
+			go_save_select()
+		"title.settings", "title.uikit":
+			_srpg_state.settings_return = "title"
+			show_srpg("uikit")
+		"title.quit":
+			_confirm_quit()
+		"map.select", "worldmap.select":
+			_srpg_state.chapter_id = String(payload.get("chapter_id", payload.get("id", "")))
+			_refresh_srpg()
+		"map.enter", "worldmap.enter", "map.continue", "worldmap.continue":
+			_enter_chapter(sess, String(payload.get("chapter_id", _srpg_state.chapter_id)))
+		"map.back", "worldmap.back":
+			CampaignFormatScript.call_void(sess, "leave_profile")
+			show_srpg("title")
+		"map.settings", "worldmap.settings":
+			_srpg_state.settings_return = "worldmap"
+			show_srpg("uikit")
+		"prep.select_unit":
+			_srpg_state.selected_unit_id = String(payload.get("unit_id", ""))
+			_srpg_state.selected_entry_id = ""
+			_refresh_srpg()
+		"prep.tab", "prep.select_tab":
+			_srpg_state.active_tab = String(payload.get("tab", payload.get("tab_id", "units")))
+			_refresh_srpg()
+		"prep.toggle_deploy", "prep.deploy":
+			open_error("部署", SrpgAdapter.NOTICE_DEPLOY)
+		"prep.select_entry":
+			_srpg_state.selected_entry_id = String(payload.get("entry_id", payload.get("item_id", "")))
+			_srpg_state.selected_unit_id = String(payload.get("unit_id", _srpg_state.selected_unit_id))
+			_refresh_srpg()
+		"prep.equip":
+			_equip(sess, payload)
+		"prep.unequip":
+			_unequip(sess, payload)
+		"prep.launch", "prep.sortie":
+			_launch(sess)
+		"prep.shop":
+			go_shop()
+		"prep.skilltree":
+			go_skilltree(String(payload.get("unit_id", _srpg_state.selected_unit_id)))
+		"prep.settings":
+			_srpg_state.settings_return = "prep"
+			show_srpg("uikit")
+		"prep.back", "prep.retreat":
+			show_srpg("worldmap")
+		"skilltree.select":
+			_srpg_state.skilltree_node = String(payload.get("node_id", ""))
+			_refresh_srpg()
+		"skilltree.unlock", "skilltree.reset", "skilltree.promote":
+			# 无持久技能树 / 转职系统：明示占位，绝不消费任何资源。
+			open_error("技能树", SrpgAdapter.NOTICE_SKILLTREE)
+		"skilltree.back":
+			show_srpg("prep")
+		"dialogue.advance", "dialogue.skip", "dialogue.confirm":
+			_launch(sess)
+		"dialogue.choice":
+			open_error("剧情", SrpgAdapter.NOTICE_DIALOGUE)
+		"dialogue.back":
+			show_srpg("prep")
+		"results.continue", "results.back":
+			CampaignFormatScript.call_void(sess, "clear_last_result")
+			show_srpg("worldmap")
+		"results.retry":
+			_enter_chapter(sess, String(payload.get("chapter_id", payload.get("level_id", _srpg_state.chapter_id))))
+		"results.settings":
+			_srpg_state.settings_return = "results"
+			show_srpg("uikit")
+		"settings.change", "uikit.change", "settings.set":
+			_apply_setting(payload)
+		"settings.back", "uikit.back", "settings.close":
+			show_srpg(String(_srpg_state.settings_return))
+		"results.title", "uikit.title":
+			CampaignFormatScript.call_void(sess, "leave_profile")
+			show_srpg("title")
+		_:
+			push_warning("SrpgScreen 未处理的动作：%s（屏 %s）" % [action, screen])
+
+
+func _title_continue(sess: Node) -> void:
+	if CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty():
+		var picked := ""
+		for profile: Variant in CampaignFormatScript.call_array(sess, "list_profiles"):
+			if profile is Dictionary and bool((profile as Dictionary).get("loadable", false)):
+				picked = String((profile as Dictionary).get("id", ""))
+				if bool((profile as Dictionary).get("is_recent", false)):
+					break
+		if not _load_profile(sess, picked):
+			return
+	var continue_level: Dictionary = CampaignFormatScript.call_raw_dict(sess, "get_last_opened_level")
+	if not continue_level.is_empty():
+		_srpg_state.chapter_id = String(continue_level.get("id", ""))
+		show_srpg("prep")
+	else:
+		show_srpg("worldmap")
+
+
+## 加载档案；失败弹错并返回 false（成功时会话已切档）。
+func _load_profile(sess: Node, profile_id: String) -> bool:
+	if profile_id == "":
+		open_error("读取存档", "没有可加载的存档。")
+		return false
+	var loaded: Dictionary = CampaignFormatScript.call_dict(sess, "load_profile", [profile_id])
+	if not bool(loaded.get("ok", false)):
+		open_error(
+			"读取失败",
+			CampaignFormatScript.as_text(loaded.get("error", ""), "未知错误")
+		)
+		return false
+	show_srpg("worldmap")
+	return true
+
+
+## 新建存档：复用旧模态（名称输入 + 难度互斥组），创建后直接进战略地图。
+func _open_new_profile_modal() -> void:
+	var modal: Control = open_modal(
+		"新的冒险",
+		"为这次冒险命名并选择难度。",
+		[
+			{"text": "创建", "semantic": 0, "id": "confirm", "focus": true},
+			{"text": "取消", "semantic": 1, "id": "cancel"},
+		],
+		true,
+		"冒险名称",
+		"",
+		true,
+		AIDifficultyScript.OPTIONS.duplicate(),
+		String(AIDifficultyScript.DEFAULT)
+	)
+	modal.connect("chosen", Callable(self, "_on_new_profile_chosen").bind(modal))
+
+
+func _on_new_profile_chosen(action_id: String, modal: Control) -> void:
+	if action_id != "confirm":
+		return
+	var sess := session()
+	var profile_name := String(modal.call("get_input_text"))
+	if profile_name == "":
+		open_error("名字不能为空", "请输入至少一个字符的冒险名称。")
+		return
+	var difficulty := String(modal.call("get_selected_difficulty"))
+	if difficulty == "":
+		difficulty = String(AIDifficultyScript.DEFAULT)
+	var created: Dictionary = CampaignFormatScript.call_dict(sess, "create_profile", [profile_name, difficulty])
+	if not bool(created.get("ok", false)):
+		open_error(
+			"创建失败",
+			"%s\n可稍后重试；问题持续请检查 CampaignSession 日志。"
+			% CampaignFormatScript.as_text(created.get("error", ""), "未知错误")
+		)
+		return
+	var new_id := String(created.get("id", ""))
+	if new_id != "":
+		var loaded: Dictionary = CampaignFormatScript.call_dict(sess, "load_profile", [new_id])
+		if not bool(loaded.get("ok", false)):
+			open_error(
+				"自动加载失败",
+				"%s\n存档已创建，请从「存档」列表手动加载。"
+				% CampaignFormatScript.as_text(loaded.get("error", ""), "未知错误")
+			)
+			_refresh_srpg()
+			return
+	else:
+		if CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty():
+			open_error("创建成功但未能进入", "会话未返回新档 id 且未自动加载；请从「存档」列表手动加载。")
+			_refresh_srpg()
+			return
+	_srpg_state.chapter_id = ""
+	show_srpg("worldmap")
+
+
+## 进入整备：关卡必须存在且已解锁；否则弹错并回战略地图。
+func _enter_chapter(sess: Node, chapter_id: String) -> void:
+	if chapter_id == "":
+		open_error("无法出征", "未选择关卡。")
+		return
+	var chapter: Dictionary = SrpgAdapter.chapter_model(sess, chapter_id)
+	if chapter.is_empty():
+		open_error("无法出征", "关卡不存在：%s" % chapter_id)
+		show_srpg("worldmap")
+		return
+	if not bool(chapter.get("load_ok", true)):
+		open_error("无法出征", "战场数据无效：%s" % String(chapter.get("load_error", "")))
+		return
+	if not bool(chapter.get("unlocked", false)):
+		open_error("无法出征", "该关卡尚未解锁。")
+		return
+	_srpg_state.chapter_id = chapter_id
+	if String(_srpg_state.selected_unit_id) == "":
+		var profile: Dictionary = CampaignFormatScript.call_raw_dict(sess, "get_profile")
+		var roster: Variant = profile.get("roster", [])
+		if roster is Array and not (roster as Array).is_empty():
+			_srpg_state.selected_unit_id = String(((roster as Array)[0] as Dictionary).get("id", ""))
+	show_srpg("prep")
+
+
+func _equip(sess: Node, payload: Dictionary) -> void:
+	var unit_id := String(payload.get("unit_id", _srpg_state.selected_unit_id))
+	# 视图 payload 键兼容：entry_id（约定）/ item_id（prep 视图历史键）/ id。
+	var entry_id := String(payload.get("entry_id", payload.get("item_id", payload.get("id", ""))))
+	var result: Dictionary = CampaignFormatScript.call_dict(sess, "equip_item", [unit_id, entry_id])
+	if not bool(result.get("ok", false)):
+		open_error("装备失败", CampaignFormatScript.as_text(result.get("error", ""), "未知错误"))
+
+
+func _unequip(sess: Node, payload: Dictionary) -> void:
+	var unit_id := String(payload.get("unit_id", _srpg_state.selected_unit_id))
+	var slot := String(payload.get("slot", ""))
+	var result: Dictionary = CampaignFormatScript.call_dict(sess, "unequip_item", [unit_id, slot])
+	if not bool(result.get("ok", false)):
+		open_error("卸下失败", CampaignFormatScript.as_text(result.get("error", ""), "未知错误"))
+
+
+## 出征：整备 → 剧情占位（真实战前简报）→ request_battle（先落盘快照再进战斗）。
+func _launch(sess: Node) -> void:
+	if String(_srpg_state.chapter_id) == "":
+		open_error("无法出征", "未选择关卡。")
+		show_srpg("worldmap")
+		return
+	if _srpg_screen_id != "dialogue":
+		show_srpg("dialogue")
+		return
+	var chapter: Dictionary = SrpgAdapter.chapter_model(sess, String(_srpg_state.chapter_id))
+	if not bool(chapter.get("unlocked", false)):
+		open_error("无法出征", "该关卡尚未解锁。")
+		show_srpg("worldmap")
+		return
+	request_battle(String(_srpg_state.chapter_id))
+
+
+func _apply_setting(payload: Dictionary) -> void:
+	# 视图 payload 键兼容：setting_id（uikit 视图）/ key / id。
+	var key := String(payload.get("setting_id", payload.get("key", payload.get("id", ""))))
+	var value: Variant = payload.get("value", payload.get("checked", null))
+	var result: Dictionary = SrpgAdapter.apply_setting(settings_node(), key, value)
+	if not bool(result.get("ok", false)):
+		open_error("设置未生效", String(result.get("error", "")))
+		return
+	_refresh_srpg()
+
+
+func _confirm_quit() -> void:
+	var modal: Control = open_modal(
+		"退出游戏",
+		"确定要退出吗？未保存的进度将丢失。",
+		[
+			{"text": "退出", "semantic": 1, "id": "quit", "focus": true},
+			{"text": "取消", "semantic": 0, "id": "cancel"},
+		]
+	)
+	modal.connect("chosen", func(action_id: String) -> void:
+		if action_id == "quit":
+			CampaignFormatScript.call_void(session(), "save_current")
+			get_tree().quit()
+	)
+
+
+# ============================================================
+# 通用弹层
+# ============================================================
 
 ## 通用模态入口；返回弹层控件（可继续 connect("chosen")）。scope 为 Screens，
 ## 打开期间背景层焦点全部禁用（焦点陷阱），关闭自动恢复。
@@ -167,6 +566,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _modal_layer.get_child_count() > 0:
 		return  # 弹层自行处理 ESC（关闭弹层而非切屏）。
+	if srpg_ui and _srpg.visible:
+		get_viewport().set_input_as_handled()
+		_srpg_back()
+		return
 	if _shop.visible:
 		get_viewport().set_input_as_handled()
 		go_hub()
@@ -177,3 +580,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		CampaignFormatScript.call_void(session(), "leave_profile")
 		go_save_select()
+
+
+## 新 UI 屏级返回（ESC）：按屏回上一级；标题屏无上级，结算屏回战略地图。
+func _srpg_back() -> void:
+	match _srpg_screen_id:
+		"worldmap":
+			CampaignFormatScript.call_void(session(), "leave_profile")
+			show_srpg("title")
+		"prep":
+			show_srpg("worldmap")
+		"skilltree":
+			show_srpg("prep")
+		"dialogue":
+			show_srpg("prep")
+		"results":
+			CampaignFormatScript.call_void(session(), "clear_last_result")
+			show_srpg("worldmap")
+		"uikit", "settings":
+			show_srpg(String(_srpg_state.settings_return))
+		_:
+			pass

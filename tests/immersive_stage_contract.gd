@@ -195,6 +195,9 @@ func _setup_battle(path: String) -> Node:
 		return null
 	root.add_child(battle)
 	await battle.battle_ready
+	# 新全幅布局（srpg_ui 默认）：旧右侧栏改为按需弹层、默认隐藏；本契约验证的是
+	# 舞台对"打开的侧栏"隐藏/精确恢复，故先显式打开（⑦ 原本隐藏用例自行置 false）。
+	battle.battle_ui.set_sidebar_visible(true)
 	return battle
 
 
@@ -647,6 +650,7 @@ func _run_b1_world() -> void:
 	await battle.battle_ready
 	_expect(battle._immersive_stage != null and battle._immersive_stage.is_enabled(),
 		"B1 也应创建并启用沉浸舞台")
+	battle.battle_ui.set_sidebar_visible(true)
 	# B1 世界 HUD 侧栏（左停靠栏 + 世界右侧栏）与战斗侧栏：独演中全隐藏，结束恢复。
 	var left_rail: CanvasItem = world.get_node_or_null("GameHUD/HUDRoot/LeftRail")
 	var world_side: CanvasItem = world.get_node_or_null("GameHUD/HUDRoot/SidePanel")
@@ -675,8 +679,10 @@ func _run_b1_world() -> void:
 		and bool(b1_columns_during.get("rail", true)) == false
 		and bool(b1_columns_during.get("side", true)) == false,
 		"⑬B1 演出中战斗侧栏+世界左栏/右侧栏都应隐藏")
-	_expect(left_rail.visible and world_side.visible and b1_sidebar.visible,
-		"⑬B1 演出结束三处侧栏都应恢复可见")
+	# 全幅布局：世界左栏/右侧栏在战斗期间由 battle 层保持隐藏（退出战斗时 _exit_tree 恢复，见⑭），
+	# 舞台只负责恢复它隐藏过的战斗侧栏。
+	_expect(not left_rail.visible and not world_side.visible and b1_sidebar.visible,
+		"⑬B1 演出结束战斗侧栏应恢复打开，世界左右栏保持全幅隐藏")
 	_expect(battle._stage_hidden_columns.is_empty(), "⑬B1 恢复后隐藏记录应清空")
 
 	# ⑭ B1 演出中退出战斗：cancel 不补发 finished，世界侧栏必须经 _exit_tree 恢复

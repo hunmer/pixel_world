@@ -52,6 +52,15 @@
 ##   on_set_mode(m: int)
 ##   on_check_battle_end()
 ##   on_should_end_turn_after_action()  # turn.phase==player && all_player_acted() 时 end_turn
+##   on_record_action(label) / on_rewind_action(index)  # 【记录】Tab
+##
+## SRPG 全幅 HUD（ui/srpg/srpg_battle_hud.gd，默认开启 `srpg_ui`）：
+##   右侧栏不再常驻（toggle_sidebar / 情报面板命令弹出；日志/记录/托管/设置都在其中），
+##   顶部行动序 + 左上指令 + 右上缩略图 + 底部预测条由 SrpgBattleHud 渲染。
+##   模型由 battle.gd 经 on_build_hud_model 提供并以 on_hud_signature 变化检测增量刷新；
+##   预测条数值只来自 CombatSystem/SkillSystem.preview（SrpgBattleAdapter 翻译）。
+##   HUD 动作经本层转发：on_hud_select_unit / on_hud_command / on_hud_undo /
+##   on_hud_confirm_attack（攻击确认走 confirm_attack：先取消等待协程再结算）。
 class_name BattleUI
 extends CanvasLayer
 
@@ -64,6 +73,8 @@ const BattleUiBannerScript = preload("res://scripts/battle/battle_ui_banner.gd")
 const BattleUiPreviewScript = preload("res://scripts/battle/battle_ui_preview.gd")
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const UIFactoryScript = preload("res://scripts/ui/ui_factory.gd")
+const SrpgBattleHudScript = preload("res://ui/srpg/srpg_battle_hud.gd")
+const SrpgBattleAdapterScript = preload("res://scripts/battle/srpg_battle_adapter.gd")
 
 ## 开战/结算演出事件；场景集成者连接这些信号驱动音效与单位视觉钩子。
 signal nameplate_shown(unit: Dictionary, index: int)
@@ -109,6 +120,25 @@ var action_preview_revision: int = 0
 ## on_rewind_action(index) 点击记录条目回退（0-based，恢复到该行动之前）。
 var on_record_action: Callable
 var on_rewind_action: Callable
+## SRPG 全幅 HUD 注入面（battle.gd）：on_hud_signature() -> String（变化才重建模型）、
+## on_build_hud_model() -> Dictionary、on_hud_select_unit(unit_id)、on_hud_command(command_id, unit_id)、
+## on_hud_undo()、on_hud_confirm_attack(attacker_id, defender_id)。
+var on_hud_signature: Callable
+var on_build_hud_model: Callable
+var on_hud_select_unit: Callable
+var on_hud_command: Callable
+var on_hud_undo: Callable
+var on_hud_confirm_attack: Callable
+## 新 UI 开关：默认全幅 HUD + 非常驻侧栏；置 false 回旧常驻侧栏布局。
+var srpg_ui := true
+var srpg_hud: Control = null
+## 新布局：旧详情卡默认收起（预测条为主），置 true 恒展开（也可经情报面板临时展开）。
+var srpg_preview_detail: bool = false
+var _preview_detail_request: Dictionary = {}
+var _hud_signature_cache := ""
+var _srpg_forecast: Dictionary = {}
+var _end_turn_cb: Callable = Callable()
+var _toggle_hosting_cb: Callable = Callable()
 
 # ---- 子模块（build 时创建并注入宿主） ----
 var _hud: BattleUiHudScript = null
@@ -147,6 +177,7 @@ func _process(_delta: float) -> void:
 	# HUD 每帧刷新（阵营状态签名检测 + 挂起日志落盘），见 battle_ui_hud.gd。
 	if _hud != null:
 		_hud.process_tick()
+	_refresh_srpg_hud()
 
 
 func _on_immersive_presentation_toggled(enabled: bool) -> void:
@@ -163,6 +194,8 @@ func build(end_turn_cb: Callable, toggle_hosting_cb: Callable, open_pref_cb: Cal
 	# B1 就地模式：世界 HUD（GameHud，layer=100，含右侧 side_panel）仍在树上，
 	# 战斗侧栏与之同宽对齐并压在其上；B2 独立场景无世界 HUD，直接独占右侧。
 	layer = 101
+	_end_turn_cb = end_turn_cb
+	_toggle_hosting_cb = toggle_hosting_cb
 	# HUD 侧栏（回合/情报/托管/战场设置/日志）—— battle_ui_hud.gd
 	_hud = BattleUiHudScript.new()
 	_hud.setup(self)
@@ -175,6 +208,14 @@ func build(end_turn_cb: Callable, toggle_hosting_cb: Callable, open_pref_cb: Cal
 	immersive_toggle = _hud.immersive_toggle
 	_turn_status_labels = _hud.turn_status_labels
 	_host_tab = _hud.host_tab
+	if srpg_ui:
+		# 新布局：侧栏改为按需弹出（日志/记录/托管/设置仍在其中），全幅 HUD 常驻。
+		# 侧栏本体仍挂在层上（别名与 get_sidebar 契约不变），只改可见性。
+		_hud.sidebar.visible = false
+		srpg_hud = SrpgBattleHudScript.new()
+		srpg_hud.name = "SrpgHud"
+		srpg_hud.connect("action_requested", Callable(self, "_on_srpg_hud_action"))
+		add_child(srpg_hud)
 	# 菜单/预览容器（屏幕空间，用于动态添加）
 	menu_container = Control.new()
 	menu_container.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -268,6 +309,140 @@ func get_sidebar() -> Control:
 	if _hud != null and _hud.sidebar != null and is_instance_valid(_hud.sidebar):
 		return _hud.sidebar
 	return null
+
+
+## 侧栏（战场情报：回合/情报/托管/设置/日志/记录）在新布局下非常驻：按需弹出。
+func set_sidebar_visible(visible: bool) -> void:
+	var sidebar := get_sidebar()
+	if sidebar != null:
+		sidebar.visible = visible
+	_sync_preview_detail()
+
+
+func toggle_sidebar() -> void:
+	var sidebar := get_sidebar()
+	if sidebar != null:
+		sidebar.visible = not sidebar.visible
+	_sync_preview_detail()
+
+
+## 展开 / 收起旧详情卡（新布局的可展开详情；旧布局恒展开）。
+func set_preview_detail(visible: bool) -> void:
+	srpg_preview_detail = visible
+	_sync_preview_detail()
+
+
+func is_sidebar_visible() -> bool:
+	var sidebar := get_sidebar()
+	return sidebar != null and sidebar.visible
+
+
+# ============================================================
+# SRPG 全幅 HUD（模型注入 + 动作转发；状态机仍全部回交 battle.gd）
+# ============================================================
+## 每帧按 battle.gd 给出的签名增量刷新（签名相同不重建，避免每帧重建按钮）。
+func _refresh_srpg_hud() -> void:
+	if not srpg_ui or srpg_hud == null or not is_instance_valid(srpg_hud):
+		return
+	if not on_build_hud_model.is_valid():
+		return
+	if on_hud_signature.is_valid():
+		var signature: Variant = on_hud_signature.call()
+		if signature == _hud_signature_cache:
+			return
+		_hud_signature_cache = signature
+	update_hud()
+
+
+## 立即用 on_build_hud_model 重建 HUD；当前预测条随模型一起下发（避免重建时被清空）。
+func update_hud() -> void:
+	if not srpg_ui or srpg_hud == null or not is_instance_valid(srpg_hud):
+		return
+	if not on_build_hud_model.is_valid():
+		return
+	var model: Variant = on_build_hud_model.call()
+	if not model is Dictionary:
+		return
+	model["forecast"] = _srpg_forecast
+	srpg_hud.call("set_model", model)
+
+
+## 预测条：只接受 SrpgBattleAdapter 从权威 preview 结果翻译出的模型。
+func srpg_set_forecast(model: Dictionary) -> void:
+	_srpg_forecast = model
+	if srpg_ui and srpg_hud != null and is_instance_valid(srpg_hud):
+		srpg_hud.call("set_forecast", model)
+
+
+func srpg_clear_forecast() -> void:
+	_srpg_forecast = {}
+	if srpg_ui and srpg_hud != null and is_instance_valid(srpg_hud):
+		srpg_hud.call("clear_forecast")
+
+
+func get_srpg_forecast() -> Dictionary:
+	return _srpg_forecast
+
+
+func _on_srpg_hud_action(action: String, payload: Dictionary) -> void:
+	match action:
+		"battle.end_turn":
+			if _end_turn_cb.is_valid():
+				_end_turn_cb.call()
+		"battle.host":
+			if _toggle_hosting_cb.is_valid():
+				_toggle_hosting_cb.call()
+		"battle.select_unit":
+			if on_hud_select_unit.is_valid():
+				on_hud_select_unit.call(String(payload.get("unit_id", "")))
+		"battle.command":
+			if on_hud_command.is_valid():
+				on_hud_command.call(String(payload.get("command_id", "")), String(payload.get("unit_id", "")))
+		"battle.undo":
+			if on_hud_undo.is_valid():
+				on_hud_undo.call()
+		"battle.attack":
+			if on_hud_confirm_attack.is_valid():
+				on_hud_confirm_attack.call(
+					String(payload.get("attacker_id", "")), String(payload.get("defender_id", "")))
+		"battle.weapon":
+			# 战斗内换武器无权威接口：预测条已禁用该按钮（can_change_weapon=false）。
+			pass
+		_:
+			pass
+
+
+## 预测条「攻击交锋」确认：先取消等待中的预览协程（revision 递增），再立即按
+## 与菜单目标选择完全相同的结算路径落地（on_resolve_combat + 收尾回调）。
+func confirm_attack(attacker: Dictionary, defender: Dictionary) -> void:
+	cancel_action_preview()
+	_menu.confirm_attack(attacker, defender)
+
+
+## HUD 指令入口（battle.gd 分发后调用）：攻击目标选择 / 技能选择 / 物品选择。
+func open_attack_target_picker(u: Dictionary, targets: Array) -> void:
+	_menu._open_attack_target_picker(u, targets)
+
+
+func open_skill_picker(u: Dictionary) -> void:
+	_menu._open_skill_picker(u)
+
+
+func open_item_picker(u: Dictionary) -> void:
+	_menu._open_item_picker(u)
+
+
+## 攻击目标清单：与行动菜单同口径（敌对、存活、武器射程内、从当前位置起算）。
+func attack_targets_for(u: Dictionary, from_pos: Vector2i) -> Array:
+	var targets: Array = []
+	var ar := ProfessionData.unit_attack_range(u)
+	for other in grid.units.values():
+		if other.faction == u.faction or other.isDead:
+			continue
+		var dist := absi(other.position.x - from_pos.x) + absi(other.position.y - from_pos.y)
+		if dist >= ar[0] and dist <= ar[1]:
+			targets.append(other)
+	return targets
 
 
 # ============================================================
@@ -371,8 +546,45 @@ func update_unit_sprite(u: Dictionary) -> void:
 
 
 ## 技能效果预览面板。仿 _show_preview_panel（贴侧栏左侧，避开右侧 360 宽侧栏）。
+## 同时把 SkillSystem.preview 的权威结果翻成底部预测条（技能无确认键：自动执行流不变）。
 func _show_skill_preview(caster: Dictionary, target: Dictionary, skill_id: StringName) -> void:
-	_preview.show_skill(caster, target, skill_id)
+	if _preview_detail_wanted():
+		_preview.show_skill(caster, target, skill_id)
+	else:
+		close_preview()
+	_preview_detail_request = { &"kind": &"skill", &"a": caster, &"b": target, &"skill": skill_id }
+	srpg_set_forecast(SrpgBattleAdapterScript.forecast_skill(
+		caster, target, skill_id, SkillSystem.preview(caster, target, skill_id), grid))
+
+
+## 旧详情卡是否展开：旧布局恒弹出；新布局默认收起（预测条为主），srpg_preview_detail
+## 或打开「情报面板」时展开（详情卡贴左侧、面板在右侧，互不遮挡）。
+func _preview_detail_wanted() -> bool:
+	if not srpg_ui:
+		return true
+	return srpg_preview_detail or is_sidebar_visible()
+
+
+## 情报面板开合 / 详情开关变化时同步详情卡（重建时预测条与配对一并恢复）。
+func _sync_preview_detail() -> void:
+	if not srpg_ui or _preview_detail_request.is_empty():
+		return
+	var has_card := false
+	for c in preview_container.get_children():
+		if not c.is_queued_for_deletion():
+			has_card = true
+	if _preview_detail_wanted() == has_card:
+		return
+	var req: Dictionary = _preview_detail_request
+	if _preview_detail_wanted():
+		if StringName(req.get(&"kind", &"")) == &"combat":
+			_show_preview_panel(req[&"a"], req[&"b"], req[&"prev"])
+		else:
+			_show_skill_preview(req[&"a"], req[&"b"], StringName(req[&"skill"]))
+	else:
+		for c in preview_container.get_children():
+			preview_container.remove_child(c)
+			c.queue_free()
 
 
 # ============================================================
@@ -381,9 +593,16 @@ func _show_skill_preview(caster: Dictionary, target: Dictionary, skill_id: Strin
 func close_preview() -> void:
 	# 关闭预览即解除战场标记兜底数据源（取消/技能切换/结算前都会走到这里）。
 	_preview_engagement_pair = {}
+	_preview_detail_request = {}
 	for c in preview_container.get_children():
 		preview_container.remove_child(c)
 		c.queue_free()
+	srpg_clear_forecast()
+
+
+## 预测条 / 预览面板是否有内容（ESC 取消路径与契约测试用）。
+func is_preview_open() -> bool:
+	return preview_container.get_child_count() > 0
 
 
 ## 关菜单：free 掉控件 + 若当前是 MENU 态则回到 IDLE（mode 由 battle.gd 改）。
@@ -403,10 +622,19 @@ func set_menu_closed_callback(cb: Callable) -> void:
 
 
 func _show_preview_panel(attacker: Dictionary, defender: Dictionary, prev: Dictionary) -> void:
-	_preview.show_combat(attacker, defender, prev)
+	# 新全幅布局：底部预测条是主读数，旧 BattlePreviewCard 仅作可展开详情（默认不占战场）；
+	# 旧布局仍直接弹出详情卡。show_combat 内部 _shell 会先 close_preview（清旧面板/预测条），
+	# 故配对与预测条都在之后记录。
+	if _preview_detail_wanted():
+		_preview.show_combat(attacker, defender, prev)   # 内部 close_preview 会清请求，故请求在其后记录
+	else:
+		close_preview()
+	_preview_detail_request = { &"kind": &"combat", &"a": attacker, &"b": defender, &"prev": prev }
 	# 记录配对供战场标记在预览确认期（1.2s）维持显示；close_preview 清空。
-	# 注意 show_combat 内部 _shell 会先 close_preview（清旧面板），故在此之后记录。
 	_preview_engagement_pair = { &"attacker": attacker, &"defender": defender }
+	# 底部预测条：同一份 CombatSystem.preview 结果（反击/追击/背击/夹击全部保留），
+	# 「攻击交锋」= 立即确认（confirm_attack）。
+	srpg_set_forecast(SrpgBattleAdapterScript.forecast_combat(attacker, defender, prev, grid, true))
 
 
 ## 预览确认期只读取（attack picker 确认窗口内战场标记的兜底数据源）。

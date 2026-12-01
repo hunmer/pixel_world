@@ -88,6 +88,9 @@ func _run() -> void:
 	stub.name = "CampaignSession"
 	root.add_child(stub)
 	var campaign: Control = CampaignScene.instantiate() as Control
+	# 旧四屏（存档/营地/关卡/商店）契约在此按兼容模式验证；新 SRPG 八屏入口的路由与真实数据
+	# 由 tests/srpg_ui_integration_contract.gd 覆盖（srpg_ui 默认 true）。
+	campaign.set("srpg_ui", false)
 	root.add_child(campaign)
 	campaign.battle_requested.connect(_on_battle_requested)
 	await process_frame
@@ -722,6 +725,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var campaign2: Control = CampaignScene.instantiate() as Control
+	campaign2.set("srpg_ui", false)
 	root.add_child(campaign2)
 	await process_frame
 	await process_frame

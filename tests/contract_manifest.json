@@ -30,7 +30,7 @@
     "battle-automation": 2,
     "battle-presentation": 10,
     "battle-persistence": 2,
-    "campaign": 4,
+    "campaign": 5,
     "biome": 2,
     "cell": 2,
     "ecology": 7,
@@ -40,7 +40,7 @@
     "sfx": 1,
     "world-3d": 7,
     "fx": 1,
-    "ui": 3,
+    "ui": 4,
     "user-assets": 9,
     "world-camera": 1,
     "world-battle-bridge": 1,
@@ -1320,6 +1320,26 @@
       "parallel_safe": false,
       "fast_flag_safe": false,
       "evidence": "2026-11-18 W3 按 Lead m00336 规格登记（登记时未实跑，统一验证阶段禁跑 Godot 待首跑）；SceneTree 契约但真实实例化 res://scenes/Battle.tscn + 真实 resolver/Sfx 主路径（非 mock），await 帧驱动，故 scene/不可并行/不进 fast；覆盖：普攻与技能末击双级/单级升级弹窗文本==exp.levels[].gains、ui_levelup 音效与 battle meta 双观测、skip 后 on_done/finished 恰一次、终局判定在弹窗之后、无升级零弹窗零音效（BATTLE_LEVELUP_FLOW_CONTRACT_OK）"
+    },
+    {
+      "name": "srpg_ui",
+      "path": "tests/srpg_ui_contract.gd",
+      "group": "ui",
+      "tags": ["scene", "ui"],
+      "known_status": "pass",
+      "parallel_safe": false,
+      "fast_flag_safe": false,
+      "evidence": "2026-12-02 新 SRPG UI 组件契约（owner: ui-migration）：SrpgScreen 聚合 + 8 屏视图（title/worldmap/prep/skilltree/battle/dialogue/results/uikit）× 3 分辨率可加载、137 原型 PNG + 18 立绘资源、按钮仅发 action_requested 不自行结算；须正常 process_frame"
+    },
+    {
+      "name": "srpg_ui_integration",
+      "path": "tests/srpg_ui_integration_contract.gd",
+      "group": "campaign",
+      "tags": ["scene", "ui", "render"],
+      "known_status": "pass",
+      "parallel_safe": false,
+      "fast_flag_safe": false,
+      "evidence": "2026-12-02 新 UI 真实接入契约（owner: logic-integration）：真实 CampaignSession（临时目录）从默认 Campaign.tscn 出发按真实按钮 payload 驱动 标题→建档→战略地图（6 关/解锁/胜利条件）→整备（真实名册/装备目录装备+卸下落盘）→兼容商店 ESC 回整备→占位技能树不消费→战前简报→真实出征快照（出征中购买被拒）→B2 全幅 HUD/侧栏默认隐藏/相机零预留/权威预测条/详情卡开合/HUD 待机走真实状态机→放弃出征幂等结算→结算屏→继续→uikit 开关写 Settings；B1 世界内联：相机预留清零+世界 HUD 左右栏隐藏+平移基准按相机预留+退出恢复；预测条权威口径（低防/高防、0 伤害反击、守方速差≥4 不×2、攻方追击×2）；须正常 process_frame"
     }
   ],
   "probes": [

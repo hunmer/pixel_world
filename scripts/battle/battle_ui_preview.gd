@@ -12,6 +12,8 @@ const Margin = preload("res://ui/components/pixel_margin.gd")
 const Bar = preload("res://ui/components/pixel_progress_bar.gd")
 
 var _ui: CanvasLayer
+var _align_begin: bool = false   # srpg 全幅布局：卡片靠左、贴底部预测条
+var _shrink_end: bool = false
 
 func setup(ui: CanvasLayer) -> void:
 	_ui = ui
@@ -76,15 +78,30 @@ func show_skill(caster: Dictionary, target: Dictionary, skill_id: StringName) ->
 
 func _shell(title: String, node_name: String, icon: Texture2D = null) -> Container:
 	_ui.close_preview()
+	_align_begin = false
+	_shrink_end = false
 	var margin: MarginContainer = Margin.new()
 	margin.name = "BattlePreviewLayout"
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.call("set_margin_all", Tokens.SPACE_MD)
-	margin.set("margin_right_v", int(_ui.SIDEBAR_WIDTH) + Tokens.SPACE_MD)
+	if bool(_ui.get("srpg_ui")):
+		# 全幅布局：无常驻侧栏；详情/预测卡停在左侧——顶部行动序 HUD 之下、底部预测条之上，
+		# 作为预测条的详细读数（克制 / 夹击 / 击倒判定等）。选中态打开详情时 HUD 指令表
+		# 由 battle.gd 置空（见 _build_hud_model），避免与左上指令表重叠；右侧留给缩略图栏。
+		margin.set("margin_left_v", Tokens.SPACE_MD)
+		margin.set("margin_right_v", Tokens.SRPG_SIDEBAR_WIDTH + Tokens.SRPG_SCREEN_MARGIN * 2)
+		margin.set("margin_top_v", Tokens.SRPG_TOP_HUD_HEIGHT + Tokens.SPACE_MD)
+		margin.set("margin_bottom_v", Tokens.SRPG_FORECAST_HEIGHT + Tokens.SPACE_MD)
+		_align_begin = true
+		_shrink_end = true
+	else:
+		margin.set("margin_right_v", int(_ui.SIDEBAR_WIDTH) + Tokens.SPACE_MD)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.preview_container.add_child(margin)
 	var row: HBoxContainer = HBox.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN if _align_begin else BoxContainer.ALIGNMENT_END
+	if _shrink_end:
+		row.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(row)
 	var card: PanelContainer = Card.instantiate()

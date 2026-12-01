@@ -373,6 +373,12 @@ func _preview_and_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	await _ui.get_tree().create_timer(1.2).timeout
 	if revision != _ui.action_preview_revision:
 		return
+	confirm_attack(attacker, defender)
+
+
+## 预览确认（1.2s 自动 / 预测条「攻击交锋」立即）后的结算落地：与拆分前同一收尾回调。
+## 调用方负责 revision 校验；立即确认路径先 cancel_action_preview() 使等待协程失效。
+func confirm_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	_ui.close_preview()
 	_ui.on_resolve_combat.call(attacker, defender, func():
 		_ui.on_clear_selection.call()

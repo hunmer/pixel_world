@@ -35,6 +35,86 @@ const TEXT_AREA_VARIATION: StringName = &"PixelTextArea"
 const DROPDOWN_VARIATION: StringName = &"PixelDropdown"
 const POPUP_VARIATION: StringName = &"PixelPopup"
 
+## SRPG 哥特皮肤：所有九宫格、颜色、字体与关键尺寸均在这里集中定义。
+const SRPG_PANEL: StringName = &"SrpgPanel"
+const SRPG_DIALOG_PANEL: StringName = &"SrpgDialogPanel"
+const SRPG_HUD_PANEL: StringName = &"SrpgHudPanel"
+const SRPG_PANEL_RED: StringName = &"SrpgPanelRed"
+const SRPG_PANEL_BG: StringName = &"SrpgPanelBg"
+const SRPG_DIALOG_BG: StringName = &"SrpgDialogBg"
+const SRPG_CLEAR_BG: StringName = &"SrpgClearBg"
+const SRPG_BLADE_BUTTON: StringName = &"SrpgBladeButton"
+const SRPG_PLAQUE_BUTTON: StringName = &"SrpgPlaqueButton"
+const SRPG_PLAQUE_SECONDARY: StringName = &"SrpgPlaqueSecondary"
+const SRPG_PLAQUE_DANGER: StringName = &"SrpgPlaqueDanger"
+const SRPG_TAB: StringName = &"SrpgTab"
+const SRPG_ICON_BUTTON: StringName = &"SrpgIconButton"
+const SRPG_NODE_UNLOCKED: StringName = &"SrpgNodeUnlocked"
+const SRPG_NODE_AVAILABLE: StringName = &"SrpgNodeAvailable"
+const SRPG_NODE_LOCKED: StringName = &"SrpgNodeLocked"
+const SRPG_TEXT: StringName = &"SrpgText"
+const SRPG_MUTED: StringName = &"SrpgMuted"
+const SRPG_CAPTION: StringName = &"SrpgCaption"
+const SRPG_TITLE: StringName = &"SrpgTitle"
+const SRPG_DISPLAY: StringName = &"SrpgDisplay"
+const SRPG_GOLD: StringName = &"SrpgGold"
+const SRPG_BLUE: StringName = &"SrpgBlue"
+const SRPG_RED: StringName = &"SrpgRed"
+const SRPG_GREEN: StringName = &"SrpgGreen"
+const SRPG_FORECAST_NAME: StringName = &"SrpgForecastName"
+const SRPG_FORECAST_HP: StringName = &"SrpgForecastHp"
+const SRPG_RESULT_TITLE: StringName = &"SrpgResultTitle"
+const SRPG_HP_BAR: StringName = &"SrpgHpBar"
+const SRPG_MP_BAR: StringName = &"SrpgMpBar"
+const SRPG_EXP_BAR: StringName = &"SrpgExpBar"
+const SRPG_ALLY_GAUGE: StringName = &"SrpgAllyGauge"
+const SRPG_ENEMY_GAUGE: StringName = &"SrpgEnemyGauge"
+
+const SRPG_ASSET_DIR: String = "res://srpg-ui-prototype/assets/ui/"
+const SRPG_BLADE_HEIGHT: int = 44
+const SRPG_PLAQUE_HEIGHT: int = 44
+const SRPG_TOP_HUD_HEIGHT: int = 82
+const SRPG_FORECAST_HEIGHT: int = 222
+const SRPG_FORECAST_SKILLS_HEIGHT: int = 48
+const SRPG_DIALOG_HEIGHT: int = 176
+const SRPG_BUST_HEIGHT: int = 415
+const SRPG_FORECAST_BUST: int = 268
+const SRPG_ICON_SIZE: int = 20
+const SRPG_ICON_LARGE: int = 32
+const SRPG_NODE_SIZE: int = 56
+const SRPG_RING_HEAD: int = 54
+const SRPG_RING_HEAD_ACTIVE: int = 64
+const SRPG_CORNER_SIZE: int = 64
+const SRPG_MINIMAP_CELL: int = 16
+const SRPG_SIDEBAR_WIDTH: int = 280
+const SRPG_ROSTER_WIDTH: int = 240
+const SRPG_TITLE_MENU_WIDTH: int = 340
+const SRPG_ASSET_TILE: int = 104
+const SRPG_TITLE_CIRCLE: int = 560
+const SRPG_FORECAST_CIRCLE: int = 360
+const SRPG_BUST_WIDTH: int = 510
+const SRPG_FORECAST_BUST_WIDTH: int = 430
+const SRPG_DIALOG_PORTRAIT_WIDTH: int = 380
+const SRPG_DIVIDER_HEIGHT: int = 12
+const SRPG_MAP_NODE_WIDTH: int = 96
+const SRPG_MAP_NODE_HEIGHT: int = 80
+const SRPG_INSPECTOR_HEAD: int = 96
+const SRPG_RESULTS_WIDTH: int = 720
+const SRPG_BATTLE_SIDE_HEIGHT: int = 360
+const SRPG_FRAME_PATCH: int = 115
+const SRPG_BLADE_PATCH_TOP: int = 24
+const SRPG_BLADE_PATCH_RIGHT: int = 95
+const SRPG_BLADE_PATCH_BOTTOM: int = 24
+const SRPG_BLADE_PATCH_LEFT: int = 20
+const SRPG_PLAQUE_PATCH_VERTICAL: int = 24
+const SRPG_PLAQUE_PATCH_HORIZONTAL: int = 85
+const SRPG_TAB_PATCH_VERTICAL: int = 24
+const SRPG_TAB_PATCH_HORIZONTAL: int = 54
+const SRPG_RING_PATCH: int = 64
+const SRPG_SCREEN_MARGIN: int = 24
+const SRPG_TRANSITION_SECONDS: float = 0.18
+const SRPG_ROTATION_SECONDS: float = 24.0
+
 ## 按钮图标默认最大宽度（像素）；PixelButton 可用 icon_size 覆盖。
 const DEFAULT_ICON_SIZE: int = 18
 
@@ -74,6 +154,7 @@ static func create() -> Theme:
 	_define_panel(theme)
 	_define_controls(theme)
 	_define_media_controls(theme)
+	_define_srpg(theme)
 	return theme
 
 
@@ -502,3 +583,178 @@ static func _define_popup(theme: Theme) -> void:
 	sb.shadow_color = Color(0, 0, 0, 0.35)
 	sb.shadow_size = 8
 	theme.set_stylebox("panel", POPUP_VARIATION, sb)
+
+
+## SRPG 九宫格与文字变体。PNG 为纯白前景 + 透明通道，颜色只写在 StyleBox / Theme 中。
+static func _define_srpg(theme: Theme) -> void:
+	var gold: Color = UIThemeScript.SRPG_DARK_GOLD
+	var blue: Color = UIThemeScript.SRPG_LEY_BLUE
+	var red: Color = UIThemeScript.SRPG_BLOOD_RED
+	var parchment: Color = UIThemeScript.SRPG_PARCHMENT
+	var bone: Color = UIThemeScript.SRPG_BONE
+	var ink: Color = UIThemeScript.SRPG_DEEP_INK
+
+	for variation: StringName in [SRPG_PANEL, SRPG_DIALOG_PANEL, SRPG_HUD_PANEL, SRPG_PANEL_RED]:
+		theme.set_type_variation(variation, &"Panel")
+		var tint: Color = red if variation == SRPG_PANEL_RED else gold
+		theme.set_stylebox("panel", variation, _srpg_texture_style(
+			"frame_01.png", tint,
+			SRPG_FRAME_PATCH, SRPG_FRAME_PATCH, SRPG_FRAME_PATCH, SRPG_FRAME_PATCH,
+			SPACE_LG
+		))
+	for variation: StringName in [SRPG_PANEL_BG, SRPG_DIALOG_BG, SRPG_CLEAR_BG]:
+		theme.set_type_variation(variation, &"Panel")
+		var bg: Color = Color(ink, 0.0 if variation == SRPG_CLEAR_BG else 0.94)
+		if variation == SRPG_PANEL_BG:
+			bg = Color(ink, 0.84)
+		theme.set_stylebox("panel", variation, UIThemeScript.flat_style(bg, Color(0, 0, 0, 0), 0, 0, -1.0))
+
+	_define_srpg_texture_button(
+		theme, SRPG_BLADE_BUTTON, "button_02.png",
+		SRPG_BLADE_PATCH_LEFT, SRPG_BLADE_PATCH_TOP, SRPG_BLADE_PATCH_RIGHT, SRPG_BLADE_PATCH_BOTTOM,
+		gold, bone, blue, bone
+	)
+	_define_srpg_texture_button(
+		theme, SRPG_PLAQUE_BUTTON, "button_09.png",
+		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
+		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
+		gold, bone, blue, bone
+	)
+	_define_srpg_texture_button(
+		theme, SRPG_PLAQUE_SECONDARY, "button_09.png",
+		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
+		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
+		Color(parchment, 0.64), bone, parchment, parchment
+	)
+	_define_srpg_texture_button(
+		theme, SRPG_PLAQUE_DANGER, "button_09.png",
+		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
+		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
+		red, bone, red, bone
+	)
+	_define_srpg_texture_button(
+		theme, SRPG_TAB, "button_13.png",
+		SRPG_TAB_PATCH_HORIZONTAL, SRPG_TAB_PATCH_VERTICAL,
+		SRPG_TAB_PATCH_HORIZONTAL, SRPG_TAB_PATCH_VERTICAL,
+		Color(parchment, 0.72), bone, blue, parchment
+	)
+	_define_srpg_texture_button(
+		theme, SRPG_ICON_BUTTON, "button_18.png",
+		SRPG_TAB_PATCH_HORIZONTAL, SRPG_TAB_PATCH_VERTICAL,
+		SRPG_TAB_PATCH_HORIZONTAL, SRPG_TAB_PATCH_VERTICAL,
+		Color(parchment, 0.72), bone, blue, parchment
+	)
+
+	_define_srpg_node(theme, SRPG_NODE_UNLOCKED, bone, bone, ink)
+	_define_srpg_node(theme, SRPG_NODE_AVAILABLE, Color(ink, 0.96), blue, bone)
+	_define_srpg_node(theme, SRPG_NODE_LOCKED, Color(ink, 0.96), Color(parchment, 0.28), Color(parchment, 0.42))
+
+	var labels: Dictionary = {
+		SRPG_TEXT: [FONT_BODY, parchment],
+		SRPG_MUTED: [FONT_BODY, Color(parchment, 0.64)],
+		SRPG_CAPTION: [FONT_CAPTION, Color(parchment, 0.72)],
+		SRPG_TITLE: [FONT_TITLE, bone],
+		SRPG_DISPLAY: [FONT_DISPLAY, bone],
+		SRPG_GOLD: [FONT_BODY, gold],
+		SRPG_BLUE: [FONT_BODY, blue],
+		SRPG_RED: [FONT_BODY, red],
+		SRPG_GREEN: [FONT_BODY, UIThemeScript.SRPG_EMERALD],
+		SRPG_FORECAST_NAME: [30, bone],
+		SRPG_FORECAST_HP: [FONT_DISPLAY, bone],
+		SRPG_RESULT_TITLE: [44, bone],
+	}
+	for variation: StringName in labels:
+		theme.set_type_variation(variation, &"Label")
+		theme.set_font_size("font_size", variation, labels[variation][0])
+		theme.set_color("font_color", variation, labels[variation][1])
+		theme.set_color("font_outline_color", variation, ink)
+		theme.set_constant("outline_size", variation, 2 if variation in [SRPG_TITLE, SRPG_DISPLAY, SRPG_FORECAST_NAME, SRPG_FORECAST_HP, SRPG_RESULT_TITLE] else 0)
+
+	_define_srpg_progress(theme, SRPG_HP_BAR, UIThemeScript.SRPG_BLOOD_RED)
+	_define_srpg_progress(theme, SRPG_MP_BAR, UIThemeScript.SRPG_LEY_BLUE)
+	_define_srpg_progress(theme, SRPG_EXP_BAR, UIThemeScript.SRPG_EMERALD)
+	_define_srpg_progress(theme, SRPG_ALLY_GAUGE, UIThemeScript.SRPG_LEY_BLUE)
+	_define_srpg_progress(theme, SRPG_ENEMY_GAUGE, UIThemeScript.SRPG_BLOOD_RED)
+
+
+static func _srpg_texture_style(
+	file_name: String, tint: Color,
+	left: int, top: int, right: int, bottom: int, content_margin: int
+) -> StyleBoxTexture:
+	var style := StyleBoxTexture.new()
+	style.texture = load(SRPG_ASSET_DIR + file_name) as Texture2D
+	style.texture_margin_left = left
+	style.texture_margin_top = top
+	style.texture_margin_right = right
+	style.texture_margin_bottom = bottom
+	style.content_margin_left = content_margin
+	style.content_margin_right = content_margin
+	style.content_margin_top = content_margin
+	style.content_margin_bottom = content_margin
+	style.modulate_color = tint
+	style.draw_center = false
+	return style
+
+
+static func _define_srpg_texture_button(
+	theme: Theme, variation: StringName, file_name: String,
+	left: int, top: int, right: int, bottom: int,
+	normal_tint: Color, hover_tint: Color, pressed_tint: Color, font_color: Color
+) -> void:
+	theme.set_type_variation(variation, &"Button")
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var tint: Color = normal_tint
+		if state == "hover":
+			tint = hover_tint
+		elif state in ["pressed", "hover_pressed"]:
+			tint = pressed_tint
+		elif state == "disabled":
+			tint = Color(UIThemeScript.SRPG_PARCHMENT, 0.22)
+		theme.set_stylebox(state, variation, _srpg_texture_style(
+			file_name, tint, left, top, right, bottom, SPACE_SM
+		))
+	theme.set_stylebox("focus", variation, UIThemeScript.flat_style(
+		Color(0, 0, 0, 0), UIThemeScript.SRPG_BONE, 2, CORNER_TAB, -1.0
+	))
+	for color_key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		theme.set_color(color_key, variation, font_color)
+	theme.set_color("font_disabled_color", variation, Color(UIThemeScript.SRPG_PARCHMENT, 0.36))
+	theme.set_color("font_outline_color", variation, UIThemeScript.SRPG_DEEP_INK)
+	for icon_key: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+		theme.set_color(icon_key, variation, font_color)
+	theme.set_color("icon_disabled_color", variation, Color(UIThemeScript.SRPG_PARCHMENT, 0.36))
+	theme.set_constant("icon_max_width", variation, SRPG_ICON_SIZE)
+	theme.set_constant("h_separation", variation, SPACE_SM)
+	theme.set_constant("outline_size", variation, 1)
+	theme.set_font_size("font_size", variation, FONT_BODY)
+
+
+static func _define_srpg_node(
+	theme: Theme, variation: StringName, bg: Color, border: Color, font_color: Color
+) -> void:
+	theme.set_type_variation(variation, &"Button")
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var style := UIThemeScript.flat_style(bg, border, 2, SRPG_NODE_SIZE, 0.0)
+		if state in ["hover", "pressed", "hover_pressed"]:
+			style.border_color = UIThemeScript.SRPG_BONE
+		theme.set_stylebox(state, variation, style)
+	theme.set_stylebox("focus", variation, UIThemeScript.flat_style(
+		Color(0, 0, 0, 0), UIThemeScript.SRPG_DARK_GOLD, 2, SRPG_NODE_SIZE, -1.0
+	))
+	for color_key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+		theme.set_color(color_key, variation, font_color)
+	theme.set_color("font_disabled_color", variation, Color(font_color, 0.45))
+	theme.set_color("icon_disabled_color", variation, Color(font_color, 0.45))
+	theme.set_constant("icon_max_width", variation, SRPG_ICON_LARGE)
+	theme.set_font_size("font_size", variation, FONT_CAPTION)
+
+
+static func _define_srpg_progress(theme: Theme, variation: StringName, fill: Color) -> void:
+	theme.set_type_variation(variation, &"ProgressBar")
+	theme.set_stylebox("background", variation, UIThemeScript.flat_style(
+		Color(UIThemeScript.SRPG_DEEP_INK, 0.94), Color(UIThemeScript.SRPG_PARCHMENT, 0.30), 1, 2, 0.0
+	))
+	theme.set_stylebox("fill", variation, UIThemeScript.flat_style(fill, Color(0, 0, 0, 0), 0, 2, 0.0))
+	theme.set_font_size("font_size", variation, FONT_CAPTION)
+	theme.set_color("font_color", variation, UIThemeScript.SRPG_BONE)
+	theme.set_constant("outline_size", variation, 0)

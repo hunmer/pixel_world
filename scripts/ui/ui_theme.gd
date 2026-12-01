@@ -36,6 +36,19 @@ const BORDER := Color(0.24, 0.32, 0.38, 0.8)
 const TEXT_SECONDARY := Color(0.56, 0.68, 0.71)
 const TOAST_COLOR := Color(1.0, 0.72, 0.4)
 
+## SRPG 哥特主题十色（与 srpg-ui-prototype/css/theme.css 一一对应）。
+## 仅供 ComponentTheme 的 SRPG Type Variation 使用；业务视图不得另写裸色值。
+const SRPG_IRON_GRAY: Color = Color("2b2b3a")
+const SRPG_DEEP_INK: Color = Color("1a1a24")
+const SRPG_DARK_GOLD: Color = Color("c9a227")
+const SRPG_LEY_BLUE: Color = Color("408cff")
+const SRPG_BLOOD_RED: Color = Color("b22222")
+const SRPG_VIOLET: Color = Color("bf59ff")
+const SRPG_EMERALD: Color = Color("3cb371")
+const SRPG_EMBER: Color = Color("e07b2a")
+const SRPG_PARCHMENT: Color = Color("e8d9b0")
+const SRPG_BONE: Color = Color("f2ede0")
+
 
 ## 通用扁平 StyleBox；content_margin < 0 时不设内容边距。
 static func flat_style(
