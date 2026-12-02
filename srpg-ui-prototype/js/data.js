@@ -720,6 +720,26 @@ window.SRPGData = {
       usage: "推荐项星标闪光、地形详情折线引线框",
       files: ["sparkle_01.png", "sparkle_02.png", "tooltip_bracket_01.png", "tooltip_bracket_02.png"]
     }
+  ],
+
+  // ===== 存档槽位（参考 Fire Emblem: Three Houses 存档选择页）=====
+  // autosave 固定在最上方；mode 取 difficulty 的 name； difficulty 为 id，用来查颜色。
+  saveSlots: [
+    {
+      id: "autosave", label: "自动存档", en: "AUTOSAVE",
+      part: "第一部", partName: "白云之章", chapter: "第三章", chapterName: "碎月关血战",
+      location: "碎月关 · 守备营地", lord: "凯尔", difficulty: "veteran", playTime: "002:33", turn: "回合 3 · 玩家阶段",
+      units: ["kyle", "hilde", "seran"], savedAt: "2 分钟前", note: "出阵 4 人 · 全员存活"
+    },
+    {
+      id: "slot1", label: "存档 01", en: "FILE 1",
+      part: "第一部", partName: "白云之章", chapter: "第三章", chapterName: "碎月关血战",
+      location: "碎月关 · 守备营地", lord: "凯尔", difficulty: "regular", playTime: "002:36", turn: "回合 3 · 玩家阶段",
+      units: ["kyle", "liya", "hilde", "morgan"], savedAt: "35 分钟前", note: "全队 MP 池 32 · 持有《残缺天崩卷轴》"
+    },
+    { id: "slot2", label: "存档 02", en: "FILE 2" },
+    { id: "slot3", label: "存档 03", en: "FILE 3" },
+    { id: "slot4", label: "存档 04", en: "FILE 4" }
   ]
 };
 

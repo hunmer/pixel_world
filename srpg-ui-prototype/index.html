@@ -82,9 +82,12 @@
       <button class="proto-nav-btn" data-screen="roster">
         <img src="./assets/ui/icon_helmet.png" class="tint-parchment" alt="" />R. 角色选择
       </button>
+      <button class="proto-nav-btn" data-screen="saves">
+        <img src="./assets/ui/icon_hourglass.png" class="tint-parchment" alt="" />S. 存档选择
+      </button>
     </nav>
     <div class="proto-status-hint">
-      <span>快捷键 <kbd class="kbd-tag">1</kbd>-<kbd class="kbd-tag">9</kbd> · <kbd class="kbd-tag">0</kbd> 商店 · <kbd class="kbd-tag">R</kbd> 角色</span>
+      <span>快捷键 <kbd class="kbd-tag">1</kbd>-<kbd class="kbd-tag">9</kbd> · <kbd class="kbd-tag">0</kbd> 商店 · <kbd class="kbd-tag">R</kbd> 角色 · <kbd class="kbd-tag">S</kbd> 存档</span>
     </div>
   </header>
 
@@ -105,7 +108,7 @@
           </span>
           <span class="cmd-meta">NEW GAME ▸</span>
         </button>
-        <button class="cmd-blade-btn" onclick="SRPGApp.openSaveModal()">
+        <button class="cmd-blade-btn" onclick="SRPGApp.switchScreen('saves')">
           <span class="blade-skin"></span>
           <span class="cmd-left">
             <img src="./assets/ui/icon_hourglass.png" class="tint-parchment" style="width:18px;height:18px;" alt="" />
@@ -626,6 +629,31 @@
         <span class="diff-footer-spacer"></span>
         <span class="diff-footer-hint"><kbd class="kbd-circle">A</kbd>确认</span>
         <span class="diff-footer-hint"><kbd class="kbd-circle">Y</kbd>查看成长</span>
+        <span class="diff-footer-hint"><kbd class="kbd-circle">B</kbd>返回</span>
+      </div>
+    </section>
+
+    <!-- 12. 存档选择：参考 Fire Emblem: Three Houses —— 竖排羊皮纸存档槽（自动存档置顶），每槽左纹章 + 章节信息 + 右侧缩略图/难度标签，选中槽紫色高亮描边与左侧羽笔光标；底部横幅说明。内容由 app.js 的 renderSaveSlotsScreen 填充 -->
+    <section class="screen-view" id="screen-saves">
+      <img src="./assets/ui/magic_circle_05.png" class="save-bg-astrolabe tint-ley-blue" alt="" />
+      <img src="./assets/ui/corner_02.png" class="corner-ornament tl tint-parchment" alt="" />
+      <img src="./assets/ui/corner_02.png" class="corner-ornament tr tint-parchment" alt="" />
+      <img src="./assets/ui/corner_02.png" class="corner-ornament bl tint-parchment" alt="" />
+      <img src="./assets/ui/corner_02.png" class="corner-ornament br tint-parchment" alt="" />
+      <div class="save-stage">
+        <header class="save-header">
+          <h1 class="save-title">战地编年史</h1>
+          <span class="save-title-en">SELECT A SAVE FILE</span>
+        </header>
+        <div class="save-list" id="save-list"></div>
+      </div>
+      <div class="diff-footer-bar save-footer-bar">
+        <span class="diff-footer-hint" id="save-footer-line">选择一份存档。</span>
+        <span class="diff-footer-spacer"></span>
+        <span class="diff-footer-hint"><kbd class="kbd-circle">↑</kbd><kbd class="kbd-circle">↓</kbd>选择</span>
+        <span class="diff-footer-hint"><kbd class="kbd-circle">A</kbd>读取</span>
+        <span class="diff-footer-hint"><kbd class="kbd-circle">Y</kbd>复制</span>
+        <span class="diff-footer-hint"><kbd class="kbd-circle">X</kbd>删除</span>
         <span class="diff-footer-hint"><kbd class="kbd-circle">B</kbd>返回</span>
       </div>
     </section>

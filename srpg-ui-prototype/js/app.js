@@ -34,6 +34,7 @@ window.SRPGApp = (function () {
     shopIndex: 0,
     shopKeeper: "hilde",
     rosterIndex: 0,
+    saveIndex: 0,
     diffOverrides: {}
   };
 
@@ -91,6 +92,7 @@ window.SRPGApp = (function () {
     if (screenId === "difficulty") renderDifficultyScreen(true);
     if (screenId === "shop") renderShopScreen(true);
     if (screenId === "roster") renderRosterScreen(true);
+    if (screenId === "saves") renderSaveSlotsScreen(true);
   }
 
   function openModal(innerHTML) {
@@ -2034,6 +2036,10 @@ window.SRPGApp = (function () {
         switchScreen("title");
         return;
       }
+      if (state.currentScreen === "saves" && !modalOpen) {
+        switchScreen("title");
+        return;
+      }
       return;
       if (modalOpen) return;
       const screenMap = {
@@ -2047,7 +2053,8 @@ window.SRPGApp = (function () {
         "8": "uikit",
         "9": "difficulty",
         "0": "shop",
-        "r": "roster"
+        "r": "roster",
+        "s": "saves"
       };
       if (screenMap[e.key]) {
         switchScreen(screenMap[e.key]);
@@ -2120,6 +2127,226 @@ window.SRPGApp = (function () {
         else if (k === "b") switchScreen("title");
       }
     });
+
+    // 存档选择页键盘操作
+    window.addEventListener("keydown", (e) => {
+      if (state.currentScreen !== "saves") return;
+      if (document.getElementById("global-modal").classList.contains("open")) return;
+      if (e.key === "ArrowUp") { e.preventDefault(); moveSaveCursor(-1); return; }
+      if (e.key === "ArrowDown") { e.preventDefault(); moveSaveCursor(1); return; }
+      const k = e.key.toLowerCase();
+      if (k === "a" || e.key === "Enter") { e.preventDefault(); confirmSaveSlot(); }
+      else if (k === "y") { e.preventDefault(); copySaveSlot(); }
+      else if (k === "x") { e.preventDefault(); deleteSaveSlot(); }
+      else if (k === "b") switchScreen("title");
+    });
+  }
+
+  // ===== 存档选择 Save Slots =====
+  // 布局参考 Fire Emblem: Three Houses：竖排存档槽，自动存档置顶，左上角标签，选中槽描边发光。
+  // 风格沿用现有 UI：深色面板 + 细边框 + 文字，不填色、不放头像。数据取 SRPGData.saveSlots。
+  function saveSlot() {
+    return SRPGData.saveSlots[state.saveIndex] || SRPGData.saveSlots[0];
+  }
+
+  function saveSlotHasData(s) {
+    return Boolean(s && s.chapter);
+  }
+
+  function saveDifficultyOf(s) {
+    return SRPGData.difficulties.find((d) => d.id === s.difficulty) || SRPGData.difficulties[2];
+  }
+
+  function saveLine(key, value, cls) {
+    return `<div class="save-line"><span class="save-k">${key}</span><span class="save-v ${cls || ""}">${value}</span></div>`;
+  }
+
+  function renderSaveSlotsScreen(animate) {
+    const host = document.getElementById("save-list");
+    if (!host) return;
+    const slots = SRPGData.saveSlots;
+    host.innerHTML = slots.map((s, i) => {
+      const active = i === state.saveIndex;
+      const accentStyle = `--save-accent:${saveDifficultyOf(s).accent};--save-accent-soft:${saveDifficultyOf(s).accentSoft};`;
+      if (!saveSlotHasData(s)) {
+        return `
+          <article class="save-slot is-empty${active ? " active" : ""}" data-save-id="${s.id}">
+            <img src="./assets/ui/sparkle_02.png" class="save-cursor tint-violet" alt="" />
+            <header class="save-slot-head">
+              <span class="save-slot-label">${s.label}</span>
+              <span class="save-slot-en">${s.en}</span>
+            </header>
+            <div class="save-slot-body">
+              <span class="save-empty">暂无存档 · NO DATA</span>
+              <span class="save-empty-hint">${active ? "按 A 新建存档" : ""}</span>
+            </div>
+          </article>`;
+      }
+      const d = saveDifficultyOf(s);
+      const units = (s.units || []).map((id) => SRPGData.roster.find((u) => u.id === id)).filter(Boolean);
+      return `
+          <article class="save-slot${active ? " active" : ""}" data-save-id="${s.id}" style="${accentStyle}">
+          <img src="./assets/ui/sparkle_02.png" class="save-cursor tint-violet" alt="" />
+          <header class="save-slot-head">
+            <span class="save-slot-label">${s.label}</span>
+            <span class="save-slot-en">${s.en}</span>
+          </header>
+          <div class="save-slot-body">
+            <div class="save-col">
+              <span class="save-col-label">编年 CHRONICLE</span>
+              ${saveLine("部", `${s.part} · ${s.partName}`, "strong")}
+              ${saveLine("章", `${s.chapter} · ${s.chapterName}`)}
+            </div>
+            <div class="save-col">
+              <span class="save-col-label">进度 PROGRESS</span>
+              ${saveLine("地点", s.location)}
+              ${saveLine("回合", s.turn)}
+              ${saveLine("领主", `${s.lord} · Lv.${Math.max(...units.map((u) => u.lv))}`, "muted")}
+            </div>
+            <div class="save-col">
+              <span class="save-col-label">记录 RECORD</span>
+              ${saveLine("游戏时间", s.playTime)}
+              ${saveLine("保存于", s.savedAt)}
+              ${saveLine("备注", s.note, "muted")}
+            </div>
+            <div class="save-tags">
+              <span class="save-tag"><i></i>${d.name}</span>
+              <span class="save-tag save-tag-classic">经典 CLASSIC</span>
+            </div>
+          </div>
+        </article>`;
+    }).join("");
+    syncSaveSlots();
+    const footer = document.getElementById("save-footer-line");
+    if (footer) footer.textContent = saveSlotHasData(saveSlot())
+      ? `${saveSlot().label} · ${saveSlot().chapterName} · ${saveSlot().turn}`
+      : "选择一份存档。";
+    if (animate) replaySaveAnimations();
+  }
+
+  function syncSaveSlots() {
+    document.querySelectorAll("#save-list .save-slot").forEach((el, i) => {
+      el.classList.toggle("active", i === state.saveIndex);
+      const hint = el.querySelector(".save-empty-hint");
+      if (hint) hint.textContent = i === state.saveIndex ? "按 A 新建存档" : "";
+    });
+  }
+
+  function replaySaveAnimations() {
+    replayAnim(document.getElementById("save-list"), "anim-content-switch");
+  }
+
+  function selectSaveSlot(index, preview) {
+    state.saveIndex = Math.max(0, Math.min(SRPGData.saveSlots.length - 1, index));
+    syncSaveSlots();
+    const footer = document.getElementById("save-footer-line");
+    const s = saveSlot();
+    if (footer) footer.textContent = saveSlotHasData(s) ? `${s.label} · ${s.chapterName} · ${s.turn}` : "选择一份存档。";
+  }
+
+  function moveSaveCursor(dir) {
+    selectSaveSlot(state.saveIndex + dir, false);
+  }
+
+  function confirmSaveSlot() {
+    const s = saveSlot();
+    if (!saveSlotHasData(s)) {
+      confirmDialog({
+        title: `${s.label} · 空槽位`,
+        subtitle: "NEW SAVE",
+        icon: "icon_hourglass.png",
+        tone: "info",
+        message: "在此槽位记录当前的征战进度？<br /><small style=\"color:var(--parchment-70)\">当前进度：第三章 · 碎月关血战 · 回合 3 玩家阶段</small>",
+        buttons: [
+          { label: "取消", value: false, kind: "secondary", key: "B" },
+          { label: "新建存档", value: true, kind: "primary", key: "A" }
+        ]
+      }).then((ok) => {
+        if (!ok) return;
+        const src = SRPGData.saveSlots.find((x) => x.id === "autosave");
+        Object.assign(s, {
+          part: src.part, partName: src.partName, chapter: src.chapter, chapterName: src.chapterName,
+          location: src.location, lord: src.lord, difficulty: src.difficulty, playTime: src.playTime, turn: src.turn,
+          units: src.units.slice(), savedAt: "刚刚", note: "手动存档 · 出阵 4 人 · 全员存活"
+        });
+        renderSaveSlotsScreen(false);
+      });
+      return;
+    }
+    confirmDialog({
+      title: `读取 · ${s.label}`,
+      subtitle: "LOAD SAVE",
+      icon: "icon_hourglass.png",
+      tone: "info",
+      message: `将回到 <strong>${s.chapter}${s.chapterName}</strong> 的 ${s.turn}。<br /><small style=\"color:var(--parchment-70)\">${s.location} · ${s.savedAt}</small>`,
+      buttons: [
+        { label: "取消", value: false, kind: "secondary", key: "B" },
+        { label: "读取存档 ▸", value: true, kind: "primary", key: "A" }
+      ]
+    }).then((ok) => {
+      if (ok) switchScreen("battle");
+    });
+  }
+
+  function copySaveSlot() {
+    const s = saveSlot();
+    if (!saveSlotHasData(s)) return;
+    const target = SRPGData.saveSlots.find((x) => !saveSlotHasData(x));
+    if (!target) {
+      flashSaveNotice("没有空余槽位可以复制。");
+      return;
+    }
+    confirmDialog({
+      title: `复制存档到 · ${target.label}`,
+      subtitle: "COPY SAVE",
+      icon: "icon_scroll.png",
+      tone: "info",
+      message: `把 <strong>${s.label}</strong> 的进度复制到 <strong>${target.label}</strong>？`,
+      buttons: [
+        { label: "取消", value: false, kind: "secondary", key: "B" },
+        { label: "复制", value: true, kind: "primary", key: "A" }
+      ]
+    }).then((ok) => {
+      if (!ok) return;
+      Object.assign(target, JSON.parse(JSON.stringify(s)), { id: target.id, label: target.label, en: target.en, savedAt: "刚刚" });
+      renderSaveSlotsScreen(false);
+    });
+  }
+
+  function deleteSaveSlot() {
+    const s = saveSlot();
+    if (!saveSlotHasData(s)) return;
+    if (s.id === "autosave") {
+      flashSaveNotice("自动存档不可删除。");
+      return;
+    }
+    confirmDialog({
+      title: `删除 · ${s.label}`,
+      subtitle: "DELETE SAVE",
+      icon: "icon_skull_emblem.png",
+      tone: "danger",
+      message: `确定删除 <strong>${s.chapter}${s.chapterName}</strong> 的存档？<br /><small style=\"color:var(--parchment-70)\">此操作无法撤销。</small>`,
+      buttons: [
+        { label: "取消", value: false, kind: "secondary", key: "B" },
+        { label: "删除存档", value: true, kind: "danger", key: "A" }
+      ]
+    }).then((ok) => {
+      if (!ok) return;
+      ["part", "partName", "chapter", "chapterName", "location", "lord", "difficulty", "playTime", "turn", "units", "savedAt", "note"].forEach((k) => delete s[k]);
+      renderSaveSlotsScreen(false);
+    });
+  }
+
+  function flashSaveNotice(text) {
+    const footer = document.getElementById("save-footer-line");
+    if (!footer) return;
+    if (flashSaveNotice._t) clearTimeout(flashSaveNotice._t);
+    footer.textContent = text;
+    footer.classList.add("is-warn");
+    flashSaveNotice._t = setTimeout(() => {
+      footer.classList.remove("is-warn");
+      selectSaveSlot(state.saveIndex, false);
+    }, 1800);
   }
 
   // ===== 角色选择 Roster =====
@@ -2750,6 +2977,11 @@ window.SRPGApp = (function () {
     openRosterGrowthModal,
     openSaveModal,
     closeModal,
+    renderSaveSlotsScreen,
+    selectSaveSlot,
+    confirmSaveSlot,
+    copySaveSlot,
+    deleteSaveSlot,
     confirmDialog,
     resolveDialog,
     selectChapter,
