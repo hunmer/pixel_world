@@ -223,8 +223,14 @@ func _test_campaign_to_battle(session: Node) -> void:
 	var star := loading.get_node("LoadingStar")
 	var loading_started_at := Time.get_ticks_msec()
 	create.pressed.emit()
-	_expect(loading.is_loading_shown() and star.get("progress") == 0.0 and session.get_profile().is_empty(),
-		"点击创建后应先显示加载场景，再创建档案")
+	_expect(loading.is_loading_shown() and star.get("progress") == 0.0,
+		"点击创建后应立即显示加载场景")
+	var disk_session := SessionScript.new()
+	disk_session.configure_store_dir(ROOT)
+	var disk_profiles := disk_session.list_profiles()
+	disk_session.free()
+	_expect(disk_profiles.size() == 1 and bool(disk_profiles[0].get("loadable", false))
+		and bool(disk_profiles[0].get("is_recent", false)), "创建按钮返回时新档应已落盘并标记为最近使用")
 	campaign._unhandled_input(back_event)
 	_expect(campaign.call("srpg_screen_id") == "new_adventure" and loading.is_loading_shown(), "过渡期间 Esc 不应退出建档")
 	var saw_map_progress := false
@@ -242,6 +248,20 @@ func _test_campaign_to_battle(session: Node) -> void:
 		"自动命名和所选难度应写入真实存档")
 	_expect(campaign.call("_next_adventure_name", session) == "冒险 002", "后续自动名称应避开已有档案")
 	_expect(campaign.call("srpg_screen_id") == "worldmap", "建档后应进战略地图（实际 %s）" % str(campaign.call("srpg_screen_id")))
+	var original_id := str(profile.get("id", ""))
+	var second_profile: Dictionary = session.create_profile("冒险 002")
+	_expect(bool(second_profile.get("ok", false)), "应创建第二个可用存档")
+	var reopened: Dictionary = session.load_profile(original_id)
+	_expect(bool(reopened.get("ok", false)), "应能切回第一个存档")
+	campaign.free()
+	session.configure_store_dir(ROOT)
+	campaign = CampaignScene.instantiate() as Control
+	root.add_child(campaign)
+	current_scene = campaign
+	campaign.battle_requested.connect(func(level_id: String) -> void: _battle_requested.append(String(level_id)))
+	await process_frame
+	_expect(campaign.call("srpg_screen_id") == "worldmap"
+		and str(session.get_profile().get("id", "")) == original_id, "冷启动应打开最后使用的存档并进入战略地图")
 
 	# 战略地图：真实关卡 / 解锁状态 / 胜利条件 / 战场简报 / 资金。
 	var wm: Dictionary = campaign.call("_build_srpg_model", "worldmap")

@@ -102,10 +102,16 @@ func _ready() -> void:
 	add_child(_modal_layer)
 
 	var sess := session()
+	var has_profile := not CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty()
+	var startup_notice := ""
+	if srpg_ui and not has_profile:
+		var recent_id := _recent_profile_id(sess)
+		if not recent_id.is_empty():
+			var loaded := CampaignFormatScript.call_dict(sess, "load_profile", [recent_id])
+			has_profile = bool(loaded.get("ok", false))
+			startup_notice = str(loaded.get("notice", ""))
 	if sess != null and sess.has_signal("changed"):
 		sess.connect("changed", Callable(self, "_on_session_changed"))
-	# 战斗返回时场景整体重载：会话里仍有已加载档则直接回基地，否则进档列表。
-	var has_profile := not CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty()
 	if srpg_ui:
 		# 新路径：有档 → （有待看结算 → 结算屏）否则战略地图；无档 → 标题。
 		if has_profile:
@@ -113,6 +119,8 @@ func _ready() -> void:
 				show_srpg("results")
 			else:
 				show_srpg("worldmap")
+			if not startup_notice.is_empty():
+				open_error("存档提示", startup_notice)
 		else:
 			show_srpg("title")
 	elif has_profile:
@@ -405,15 +413,22 @@ func _on_shop_purchase_chosen(action_id: String, item_id: String, item_name: Str
 	_srpg.get_view("shop").show_feedback(notice, success)
 
 
+func _recent_profile_id(sess: Node) -> String:
+	var fallback := ""
+	for profile: Variant in CampaignFormatScript.call_array(sess, "list_profiles"):
+		if profile is not Dictionary or not bool(profile.get("loadable", false)):
+			continue
+		var profile_id := str(profile.get("id", ""))
+		if bool(profile.get("is_recent", false)):
+			return profile_id
+		if fallback.is_empty():
+			fallback = profile_id
+	return fallback
+
+
 func _title_continue(sess: Node) -> void:
 	if CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty():
-		var picked := ""
-		for profile: Variant in CampaignFormatScript.call_array(sess, "list_profiles"):
-			if profile is Dictionary and bool((profile as Dictionary).get("loadable", false)):
-				picked = String((profile as Dictionary).get("id", ""))
-				if bool((profile as Dictionary).get("is_recent", false)):
-					break
-		if not _load_profile(sess, picked):
+		if not _load_profile(sess, _recent_profile_id(sess)):
 			return
 	var continue_level: Dictionary = CampaignFormatScript.call_raw_dict(sess, "get_last_opened_level")
 	if not continue_level.is_empty():
@@ -444,9 +459,6 @@ func _create_adventure(sess: Node, difficulty: String) -> void:
 	_loading_screen.show_loading("正在创建冒险…", true)
 	_loading_screen.set_loading_progress(0.0)
 	var reveal_at := Time.get_ticks_msec() + ADVENTURE_LOADING_MIN_MSEC
-	await get_tree().create_timer(ADVENTURE_LOADING_INTRO_SECONDS).timeout
-	if not _creating_adventure:
-		return
 	if difficulty == "":
 		difficulty = String(AIDifficultyScript.DEFAULT)
 	var created := CampaignFormatScript.call_dict(sess, "create_profile", [_next_adventure_name(sess), difficulty])
@@ -475,6 +487,9 @@ func _create_adventure(sess: Node, difficulty: String) -> void:
 		_finish_adventure_loading()
 		open_error("创建成功但未能进入", "会话未返回新档 id 且未自动加载；请从「存档」列表手动加载。")
 		_refresh_srpg()
+		return
+	await get_tree().create_timer(ADVENTURE_LOADING_INTRO_SECONDS).timeout
+	if not _creating_adventure:
 		return
 	_loading_screen.set_loading_text("正在准备战略地图…")
 	_loading_screen.set_loading_progress(ADVENTURE_LOADING_MAP_PROGRESS)
