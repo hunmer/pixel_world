@@ -40,14 +40,18 @@ func _exit_tree() -> void:
 
 
 func animate_in() -> void:
-	if _transition != null and _transition.is_valid():
-		_transition.kill()
+	finish_entry_transition()
 	if reduce_motion:
-		modulate.a = 1.0
 		return
 	modulate.a = 0.0
 	_transition = create_tween()
 	_transition.tween_property(self, "modulate:a", 1.0, ComponentThemeScript.SRPG_TRANSITION_SECONDS)
+
+
+func finish_entry_transition() -> void:
+	if _transition != null and _transition.is_valid():
+		_transition.kill()
+	modulate.a = 1.0
 
 
 func focus_first() -> void:

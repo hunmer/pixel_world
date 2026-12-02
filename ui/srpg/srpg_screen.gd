@@ -45,12 +45,17 @@ func _ready() -> void:
 			_mount_view(view)
 
 
-func show_screen(id: String, screen_model: Dictionary = {}) -> void:
+func show_screen(id: String, screen_model: Dictionary = {}, refresh: bool = false) -> void:
 	if not SCREEN_IDS.has(id):
 		push_warning("Unknown SRPG screen: %s" % id)
 		return
 	_models[id] = screen_model.duplicate(true)
 	var view := _ensure_view(id)
+	if refresh and id == _current_screen and view is PrepView:
+		view.refresh_content(screen_model, not transition_enabled or bool(screen_model.get("reduce_motion", false)))
+		view.call_deferred("focus_first")
+		screen_changed.emit(id)
+		return
 	for key: Variant in _views:
 		var candidate: Control = _views[key]
 		candidate.visible = key == id

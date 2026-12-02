@@ -24,6 +24,7 @@ var _tab_content: PixelVBox
 var _inspector: PixelVBox
 var _launch: SrpgButton
 var _party_mp: Label
+var _content_transition: Tween
 
 
 func _init() -> void:
@@ -127,6 +128,36 @@ func _init() -> void:
 	footer_content.add_child(_party_mp)
 
 
+func animate_in() -> void:
+	_finish_content_transition()
+	super.animate_in()
+
+
+func refresh_content(value: Dictionary, reduced: bool) -> void:
+	var unit_changed := str(value.get("selected_unit_id", "")) != str(model.get("selected_unit_id", ""))
+	var tab_changed := str(value.get("active_tab", "units")) != str(model.get("active_tab", "units"))
+	set_model(value)
+	reduce_motion = reduced
+	if reduce_motion or unit_changed or tab_changed:
+		finish_entry_transition()
+		_finish_content_transition()
+	if reduce_motion or not (unit_changed or tab_changed):
+		return
+	_content_transition = create_tween().set_parallel()
+	_tab_content.modulate.a = 0.0
+	_content_transition.tween_property(_tab_content, "modulate:a", 1.0, ComponentThemeScript.SRPG_TRANSITION_SECONDS)
+	if unit_changed:
+		_inspector.modulate.a = 0.0
+		_content_transition.tween_property(_inspector, "modulate:a", 1.0, ComponentThemeScript.SRPG_TRANSITION_SECONDS)
+
+
+func _finish_content_transition() -> void:
+	if _content_transition != null and _content_transition.is_valid():
+		_content_transition.kill()
+	_tab_content.modulate.a = 1.0
+	_inspector.modulate.a = 1.0
+
+
 func _rebuild() -> void:
 	var chapter: Dictionary = model.get("chapter", {})
 	_chapter.text = str(chapter.get("name", "未选择章节"))
@@ -181,6 +212,7 @@ func _rebuild_roster() -> void:
 		var selected := unit_id == str(model.get("selected_unit_id", ""))
 		var skin := ComponentThemeScript.SRPG_ROSTER_SELECTED if selected else ComponentThemeScript.SRPG_ROSTER_ROW
 		var button := Ui.button("", "", skin)
+		button.name = "PrepUnit_%s" % unit_id
 		button.custom_minimum_size.y = 58
 		button.tooltip_text = str(unit.get("name", unit_id))
 		button.pressed.connect(_select_unit.bind(unit_id))
@@ -230,9 +262,12 @@ func _rebuild_roster() -> void:
 
 func _select_unit(unit_id: String) -> void:
 	if str(model.get("selected_unit_id", "")) != unit_id:
-		model["selected_unit_id"] = unit_id
-		_rebuild()
+		var previous := model
 		emit_action("prep.select_unit", {"unit_id": unit_id})
+		if is_same(model, previous):
+			var next := model.duplicate()
+			next["selected_unit_id"] = unit_id
+			refresh_content(next, reduce_motion)
 
 
 func _rebuild_tabs() -> void:
@@ -245,9 +280,14 @@ func _rebuild_tabs() -> void:
 		var button := Ui.button(str(tab["label"]), str(tab["icon"]), skin)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(func() -> void:
-			model["active_tab"] = tab_id
-			_rebuild_tabs()
+			if tab_id == str(model.get("active_tab", "units")):
+				return
+			var previous := model
 			emit_action("prep.tab", {"tab_id": tab_id})
+			if is_same(model, previous):
+				var next := model.duplicate()
+				next["active_tab"] = tab_id
+				refresh_content(next, reduce_motion)
 		)
 		_tabs.add_child(button)
 		if tab_id == active:

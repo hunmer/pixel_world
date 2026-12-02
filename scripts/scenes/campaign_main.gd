@@ -206,7 +206,7 @@ func _refresh_srpg() -> void:
 		return
 	if not _srpg.visible or _srpg_screen_id == "":
 		return
-	_srpg.call("show_screen", _srpg_screen_id, _build_srpg_model(_srpg_screen_id))
+	_srpg.call("show_screen", _srpg_screen_id, _build_srpg_model(_srpg_screen_id), _srpg_screen_id == "prep")
 
 
 ## 屏 id → 真实模型（全部来自 SrpgCampaignAdapter，不含原型示例值）。

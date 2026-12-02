@@ -228,6 +228,29 @@ func _test_campaign_to_battle(session: Node) -> void:
 	if tab_equipment == null or units.is_empty():
 		return
 	tab_equipment.pressed.emit()
+	var tab_body: Control = prep_view.get("_tab_content")
+	var inspector: Control = prep_view.get("_inspector")
+	_expect(prep_view.modulate.a == 1.0 and tab_body.modulate.a == 0.0 and inspector.modulate.a == 1.0,
+		"切换页签应只渐显中栏内容")
+	if units.size() > 1:
+		var second_id := String(units[1].get("id", ""))
+		var second_unit := prep_view.find_child("PrepUnit_%s" % second_id, true, false) as PixelButton
+		_expect(second_unit != null, "整备应可从名册选择第二位单位")
+		if second_unit != null:
+			second_unit.click_sfx_enabled = false
+			second_unit.pressed.emit()
+			_expect(String(_srpg_state(campaign).get("selected_unit_id", "")) == second_id, "点击名册后应切换角色")
+			_expect(prep_view.modulate.a == 1.0 and tab_body.modulate.a == 0.0 and inspector.modulate.a == 0.0,
+				"切换角色应只渐显中栏内容及右栏角色详情")
+			var first_unit := prep_view.find_child("PrepUnit_%s" % String(units[0].get("id", "")), true, false) as PixelButton
+			_expect(first_unit != null, "整备应能切回首位单位")
+			if first_unit != null:
+				campaign._srpg.transition_enabled = false
+				first_unit.click_sfx_enabled = false
+				first_unit.pressed.emit()
+				_expect(prep_view.modulate.a == 1.0 and tab_body.modulate.a == 1.0 and inspector.modulate.a == 1.0,
+					"关闭过渡时应直接显示新角色内容")
+				campaign._srpg.transition_enabled = true
 	await process_frame
 	_expect(String(_srpg_state(campaign).get("active_tab", "")) == "equipment", "装备页签应经 prep.tab 进入 equipment")
 	var unit0: Dictionary = units[0]
