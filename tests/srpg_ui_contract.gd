@@ -1,4 +1,4 @@
-## srpg_ui_contract.gd — SRPG 八屏真实可见区域、三档布局、素材与 action 路由契约
+## srpg_ui_contract.gd — SRPG 界面区域、三档布局、素材与 action 路由契约
 extends SceneTree
 
 const Screen = preload("res://ui/srpg/srpg_screen.gd")
@@ -92,7 +92,7 @@ func _run() -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("SRPG_UI_CONTRACT PASS: 8 screens × 3 sizes; named bounds; scrolling; 16-unit browse/selection paging; forecast skill slots; 137 UI + 18 portraits; prep.equip/action routing")
+		print("SRPG_UI_CONTRACT PASS: %d screens × 3 sizes; named bounds; scrolling; 16-unit browse/selection paging; forecast skill slots; 137 UI + 18 portraits; prep.equip/action routing" % Screen.SCREEN_IDS.size())
 		quit(0)
 	else:
 		print("SRPG_UI_CONTRACT FAIL: %d failures" % _failures.size())
@@ -106,6 +106,25 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 			_assert_inside(view, "TitleMenu", bounds, label)
 			_assert_inside(view, "StartButton", bounds, label)
 			_assert_inside(view, "ContinueButton", bounds, label)
+		"new_adventure":
+			var cards := _assert_inside(view, "AdventureDifficultyCards", bounds, label)
+			var create := _assert_inside(view, "CreateAdventureButton", bounds, label)
+			if cards != null and create != null:
+				_check(cards.get_child_count() == 4, "New adventure must show four cards: " + label)
+				var first_rect := (cards.get_child(0) as Control).get_global_rect()
+				var prior_end_x := first_rect.position.x
+				for card: Button in cards.get_children():
+					var rect := card.get_global_rect()
+					_check(rect.position.x >= prior_end_x and is_equal_approx(rect.position.y, first_rect.position.y)
+						and absf(rect.size.x - first_rect.size.x) <= 1.0, "Difficulty columns must align: " + label)
+					_check(card.text.split("\n").size() == 2 and card.get_theme_font_size("font_size") >= 44,
+						"Difficulty label should use large vertical text: " + label)
+					_check(card.get_theme_stylebox("normal") is StyleBoxTexture, "Difficulty card should be framed: " + label)
+					prior_end_x = rect.end.x
+				var create_rect := create.get_global_rect()
+				_check(create_rect.position.y >= cards.get_global_rect().end.y
+					and is_equal_approx(create_rect.end.x, cards.get_global_rect().end.x),
+					"Create button must sit below the rightmost card: " + label)
 		"worldmap":
 			var detail := _assert_inside(view, "ChapterDetail", bounds, label)
 			if detail != null:
@@ -289,6 +308,14 @@ func _model(id: String) -> Dictionary:
 	match id:
 		"title":
 			return {"can_continue": true, "profile_summary": {"name": "契约档案·较长的名称", "gold": 100, "completed_count": 2, "level_count": 6}}
+		"new_adventure":
+			return {
+				"difficulty_options": [
+					{"id": "novice", "label": "新手"}, {"id": "normal", "label": "普通"},
+					{"id": "hard", "label": "困难"}, {"id": "nightmare", "label": "噩梦"},
+				],
+				"default_difficulty": "normal", "can_create": true,
+			}
 		"worldmap":
 			return {"chapters": [{"id": "b1", "name": "契约关·长简报", "region": "北境", "unlocked": true, "position": Vector2(0.4, 0.5), "summary": _long("区域简报"), "victory": _long("胜利条件"), "defeat": _long("失败条件"), "boss": "敌方统帅", "terrain_note": _long("地形")}], "selected_chapter_id": "b1"}
 		"prep":

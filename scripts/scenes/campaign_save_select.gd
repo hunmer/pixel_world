@@ -248,6 +248,9 @@ func _make_save_card(profile: Dictionary, index: int) -> PanelContainer:
 
 
 func _on_new() -> void:
+	if bool(_main.get("srpg_ui")):
+		_main.call("go_new_adventure", "saves")
+		return
 	var modal: Control = _main.call(
 		"open_modal",
 		"新建冒险",

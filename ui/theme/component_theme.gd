@@ -56,6 +56,7 @@ const SRPG_PLAQUE_DANGER: StringName = &"SrpgPlaqueDanger"
 const SRPG_TAB: StringName = &"SrpgTab"
 const SRPG_TAB_ACTIVE: StringName = &"SrpgTabActive"
 const SRPG_INTEL_TABS: StringName = &"SrpgIntelTabs"
+const SRPG_DIFFICULTY_CARD: StringName = &"SrpgDifficultyCard"
 const SRPG_ROSTER_ROW: StringName = &"SrpgRosterRow"
 const SRPG_ROSTER_SELECTED: StringName = &"SrpgRosterSelected"
 const SRPG_PICKER_ROW: StringName = &"SrpgPickerRow"
@@ -694,6 +695,13 @@ static func _define_srpg(theme: Theme) -> void:
 		SRPG_TAB_PATCH_HORIZONTAL, SRPG_TAB_PATCH_VERTICAL,
 		Color(parchment, 0.72), bone, blue, parchment, Vector2(24.0 / 54.0, 0.5)
 	)
+	_define_srpg_texture_button(
+		theme, SRPG_DIFFICULTY_CARD, "frame_04.png", 85, 85, 85, 85,
+		Color(parchment, 0.45), Color(gold, 0.72), gold, bone, Vector2.ONE * (24.0 / 85.0)
+	)
+	theme.set_font_size("font_size", SRPG_DIFFICULTY_CARD, 52)
+	theme.set_color("font_pressed_color", SRPG_DIFFICULTY_CARD, gold)
+	theme.set_color("font_hover_pressed_color", SRPG_DIFFICULTY_CARD, gold)
 	for variation: StringName in [SRPG_ROSTER_ROW, SRPG_ROSTER_SELECTED]:
 		theme.set_type_variation(variation, &"Button")
 		for state: String in ["normal", "hover", "pressed"]:

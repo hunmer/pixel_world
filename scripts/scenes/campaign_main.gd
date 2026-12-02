@@ -5,12 +5,11 @@
 ## （事件驱动，不轮询）。出征经 battle_requested 信号 +
 ## campaign_battle_bridge（直接 preload）跳转 Battle.tscn。
 ##
-## 新 SRPG UI（ui/srpg，默认路径）：标题 / 战略选关 / 整备 / 技能树 / 剧情 /
-## 结算 / 设置图鉴七屏由 SrpgScreen 渲染，本类只做「真实模型构建
+## 新 SRPG UI（ui/srpg，默认路径）由 SrpgScreen 渲染，本类只做「真实模型构建
 ## （SrpgCampaignAdapter）+ 动作转发（存档 / 装卸 / 出征 / 结算全部走
 ## CampaignSession 权威接口）」。旧四屏保留为兼容入口（商店、存档列表、
 ## 新建存档模态），`srpg_ui = false` 整体回退旧流程（契约回归用）。
-## 战斗屏（第八屏）不在本场景：由 BattleUI 挂 SrpgBattleHud。
+## 战斗屏不在本场景：由 BattleUI 挂 SrpgBattleHud。
 extends Control
 
 signal battle_requested(level_id: String)
@@ -28,7 +27,7 @@ const BattleBridgeScript = preload("res://scripts/battle/campaign_battle_bridge.
 const SrpgScreenScript = preload("res://ui/srpg/srpg_screen.gd")
 const SrpgAdapter := preload("res://scripts/campaign/srpg_campaign_adapter.gd")
 
-## 新 UI 开关：默认走 ui/srpg 八屏；置 false 回退旧四屏流程。
+## 新 UI 开关：默认走 ui/srpg；置 false 回退旧四屏流程。
 var srpg_ui := true
 
 var _screens: Control
@@ -48,6 +47,7 @@ var _srpg_state := {
 	"settings_return": "title",
 	"shop_return": "worldmap",
 	"skilltree_node": "",
+	"new_adventure_return": "title",
 }
 
 
@@ -121,6 +121,11 @@ func settings_node() -> Node:
 
 func go_save_select() -> void:
 	_switch_screen(_save_select)
+
+
+func go_new_adventure(return_to := "title") -> void:
+	_srpg_state.new_adventure_return = return_to
+	show_srpg("new_adventure")
 
 
 func go_hub() -> void:
@@ -215,6 +220,8 @@ func _build_srpg_model(screen_id: String) -> Dictionary:
 	match screen_id:
 		"title":
 			return SrpgAdapter.title_model(sess)
+		"new_adventure":
+			return SrpgAdapter.new_adventure_model(sess)
 		"worldmap":
 			return SrpgAdapter.worldmap_model(sess, String(_srpg_state.chapter_id))
 		"prep":
@@ -242,7 +249,12 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 	var screen := String(payload.get("screen_id", _srpg_screen_id))
 	match action:
 		"title.start", "title.new":
-			_open_new_profile_modal()
+			go_new_adventure()
+		"new_adventure.create":
+			if _srpg_screen_id == "new_adventure" and _srpg.visible:
+				_create_adventure(sess, str(payload.get("difficulty", "")))
+		"new_adventure.back":
+			_srpg_back()
 		"title.continue":
 			_title_continue(sess)
 		"title.load_profile":
@@ -360,37 +372,10 @@ func _load_profile(sess: Node, profile_id: String) -> bool:
 	return true
 
 
-## 新建存档：复用旧模态（名称输入 + 难度互斥组），创建后直接进战略地图。
-func _open_new_profile_modal() -> void:
-	var modal: Control = open_modal(
-		"新的冒险",
-		"为这次冒险命名并选择难度。",
-		[
-			{"text": "创建", "semantic": 0, "id": "confirm", "focus": true},
-			{"text": "取消", "semantic": 1, "id": "cancel"},
-		],
-		true,
-		"冒险名称",
-		"",
-		true,
-		AIDifficultyScript.OPTIONS.duplicate(),
-		String(AIDifficultyScript.DEFAULT)
-	)
-	modal.connect("chosen", Callable(self, "_on_new_profile_chosen").bind(modal))
-
-
-func _on_new_profile_chosen(action_id: String, modal: Control) -> void:
-	if action_id != "confirm":
-		return
-	var sess := session()
-	var profile_name := String(modal.call("get_input_text"))
-	if profile_name == "":
-		open_error("名字不能为空", "请输入至少一个字符的冒险名称。")
-		return
-	var difficulty := String(modal.call("get_selected_difficulty"))
+func _create_adventure(sess: Node, difficulty: String) -> void:
 	if difficulty == "":
 		difficulty = String(AIDifficultyScript.DEFAULT)
-	var created: Dictionary = CampaignFormatScript.call_dict(sess, "create_profile", [profile_name, difficulty])
+	var created := CampaignFormatScript.call_dict(sess, "create_profile", [_next_adventure_name(sess), difficulty])
 	if not bool(created.get("ok", false)):
 		open_error(
 			"创建失败",
@@ -398,8 +383,9 @@ func _on_new_profile_chosen(action_id: String, modal: Control) -> void:
 			% CampaignFormatScript.as_text(created.get("error", ""), "未知错误")
 		)
 		return
-	var new_id := String(created.get("id", ""))
-	if new_id != "":
+	var new_id := str(created.get("profile_id", created.get("id", "")))
+	var current := CampaignFormatScript.call_raw_dict(sess, "get_profile")
+	if not new_id.is_empty() and str(current.get("id", "")) != new_id:
 		var loaded: Dictionary = CampaignFormatScript.call_dict(sess, "load_profile", [new_id])
 		if not bool(loaded.get("ok", false)):
 			open_error(
@@ -409,13 +395,23 @@ func _on_new_profile_chosen(action_id: String, modal: Control) -> void:
 			)
 			_refresh_srpg()
 			return
-	else:
-		if CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty():
-			open_error("创建成功但未能进入", "会话未返回新档 id 且未自动加载；请从「存档」列表手动加载。")
-			_refresh_srpg()
-			return
+	elif current.is_empty():
+		open_error("创建成功但未能进入", "会话未返回新档 id 且未自动加载；请从「存档」列表手动加载。")
+		_refresh_srpg()
+		return
 	_srpg_state.chapter_id = ""
 	show_srpg("worldmap")
+
+
+func _next_adventure_name(sess: Node) -> String:
+	var names: Dictionary[String, bool] = {}
+	for profile: Variant in CampaignFormatScript.call_array(sess, "list_profiles"):
+		if profile is Dictionary:
+			names[str(profile.get("name", ""))] = true
+	var number := 1
+	while names.has("冒险 %03d" % number):
+		number += 1
+	return "冒险 %03d" % number
 
 
 ## 进入整备：关卡必须存在且已解锁；否则弹错并回战略地图。
@@ -585,6 +581,11 @@ func _unhandled_input(event: InputEvent) -> void:
 ## 新 UI 屏级返回（ESC）：按屏回上一级；标题屏无上级，结算屏回战略地图。
 func _srpg_back() -> void:
 	match _srpg_screen_id:
+		"new_adventure":
+			if _srpg_state.new_adventure_return == "saves":
+				go_save_select()
+			else:
+				show_srpg("title")
 		"worldmap":
 			CampaignFormatScript.call_void(session(), "leave_profile")
 			show_srpg("title")

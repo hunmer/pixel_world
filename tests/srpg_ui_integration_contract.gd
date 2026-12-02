@@ -169,7 +169,7 @@ func _test_campaign_to_battle(session: Node) -> void:
 	await process_frame
 	await process_frame
 
-	# ① 标题：无档 → title，StartButton 可用；真实按钮打开新建档案弹层。
+	# ① 标题 → 独立新冒险页 → 战略地图。
 	_expect(bool(campaign.get("srpg_ui")), "默认入口应启用新 UI（srpg_ui=true）")
 	_expect(campaign.call("srpg_screen_id") == "title", "无档应停在标题屏（实际 %s）" % str(campaign.call("srpg_screen_id")))
 	_expect(campaign.find_child("Hub", true, false) != null and not (campaign.find_child("Hub", true, false) as Control).visible,
@@ -182,16 +182,46 @@ func _test_campaign_to_battle(session: Node) -> void:
 		return
 	start_btn.pressed.emit()
 	await process_frame
-	var modal: Control = campaign.find_child("CampaignModal", true, false)
-	_expect(modal != null, "title.start 应打开新建档案弹层（真实建档流程）")
-	if modal == null:
+	var adventure_view: Control = campaign._srpg.get_view("new_adventure")
+	_expect(campaign.call("srpg_screen_id") == "new_adventure" and adventure_view != null and adventure_view.visible,
+		"title.start 应打开独立新冒险页")
+	if adventure_view == null:
 		return
-	(modal.find_child("ModalInput", true, false) as LineEdit).text = "集成小队"
-	(modal.find_child("Action_confirm", true, false) as Button).pressed.emit()
+	_expect(campaign.find_child("CampaignModal", true, false) == null
+		and adventure_view.find_children("*", "LineEdit", true, false).is_empty(), "创建冒险无需输入名称")
+	var back_event := InputEventAction.new()
+	back_event.action = "ui_cancel"
+	back_event.pressed = true
+	campaign._unhandled_input(back_event)
+	_expect(campaign.call("srpg_screen_id") == "title", "从标题进入的新冒险页按 Esc 返回标题")
+	campaign.call("go_save_select")
+	var save_select := campaign.find_child("SaveSelect", true, false) as Control
+	var new_button := save_select.find_child("NewBtn", true, false) as Button
+	_expect(new_button != null and not new_button.disabled, "存档列表应保留新建入口")
+	if new_button == null:
+		return
+	new_button.pressed.emit()
+	_expect(adventure_view.visible and campaign._srpg.visible, "存档入口打开相同的新冒险页")
+	campaign._unhandled_input(back_event)
+	_expect(save_select.visible and not campaign._srpg.visible, "从存档列表进入的新冒险页按 Esc 返回存档列表")
+	new_button.pressed.emit()
+	await process_frame
+	var normal := adventure_view.find_child("Difficulty_normal", true, false) as Button
+	var hard := adventure_view.find_child("Difficulty_hard", true, false) as Button
+	var create := adventure_view.find_child("CreateAdventureButton", true, false) as Button
+	_expect(normal != null and hard != null and create != null, "新冒险页应有难度选择和创建按钮")
+	if normal == null or hard == null or create == null:
+		return
+	_expect(normal.button_pressed and not hard.button_pressed, "默认选择普通难度")
+	hard.button_pressed = true
+	_expect(hard.button_pressed and not normal.button_pressed, "难度卡片互斥")
+	create.pressed.emit()
 	await process_frame
 	await process_frame
 	var profile: Dictionary = session.get_profile()
-	_expect(String(profile.get("name", "")) == "集成小队", "新建档案应以真实名称落盘并加载（实际 %s）" % str(profile.get("name", "")))
+	_expect(str(profile.get("name", "")) == "冒险 001" and str(profile.get("difficulty", "")) == "hard",
+		"自动命名和所选难度应写入真实存档")
+	_expect(campaign.call("_next_adventure_name", session) == "冒险 002", "后续自动名称应避开已有档案")
 	_expect(campaign.call("srpg_screen_id") == "worldmap", "建档后应进战略地图（实际 %s）" % str(campaign.call("srpg_screen_id")))
 
 	# 战略地图：真实关卡 / 解锁状态 / 胜利条件 / 战场简报 / 资金。

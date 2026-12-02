@@ -1,4 +1,4 @@
-## srpg_screen.gd — SRPG 八屏统一路由；model 注入、action 回传，不拥有战役/战斗业务状态
+## srpg_screen.gd — SRPG 界面路由；model 注入、action 回传
 class_name SrpgScreen
 extends Control
 
@@ -9,6 +9,7 @@ const ComponentThemeScript = preload("res://ui/theme/component_theme.gd")
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const BattleHud = preload("res://ui/srpg/srpg_battle_hud.gd")
 const TitleView = preload("res://ui/srpg/views/srpg_title_view.gd")
+const NewAdventureView = preload("res://ui/srpg/views/srpg_new_adventure_view.gd")
 const WorldmapView = preload("res://ui/srpg/views/srpg_worldmap_view.gd")
 const PrepView = preload("res://ui/srpg/views/srpg_prep_view.gd")
 const SkilltreeView = preload("res://ui/srpg/views/srpg_skilltree_view.gd")
@@ -16,7 +17,7 @@ const DialogueView = preload("res://ui/srpg/views/srpg_dialogue_view.gd")
 const ResultsView = preload("res://ui/srpg/views/srpg_results_view.gd")
 const UikitView = preload("res://ui/srpg/views/srpg_uikit_view.gd")
 
-const SCREEN_IDS: Array[String] = ["title", "worldmap", "prep", "skilltree", "battle", "dialogue", "results", "uikit"]
+const SCREEN_IDS: Array[String] = ["title", "new_adventure", "worldmap", "prep", "skilltree", "battle", "dialogue", "results", "uikit"]
 
 var _current_screen: String = ""
 var _views: Dictionary = {}
@@ -92,6 +93,7 @@ func _ensure_view(id: String) -> Control:
 	var view: Control
 	match id:
 		"title": view = TitleView.new()
+		"new_adventure": view = NewAdventureView.new()
 		"worldmap": view = WorldmapView.new()
 		"prep": view = PrepView.new()
 		"skilltree": view = SkilltreeView.new()

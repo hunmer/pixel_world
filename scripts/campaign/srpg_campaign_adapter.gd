@@ -79,12 +79,7 @@ static func title_model(session: Node) -> Dictionary:
 	var profile: Dictionary = CampaignFormatScript.call_raw_dict(session, "get_profile")
 	var has_profile := not profile.is_empty()
 	var continue_level: Dictionary = CampaignFormatScript.call_raw_dict(session, "get_last_opened_level") if has_profile else {}
-	var difficulty_options: Array = []
-	for option: Variant in AIDifficultyScript.OPTIONS:
-		difficulty_options.append({
-			"id": String((option as Dictionary).get("id", "")),
-			"label": String((option as Dictionary).get("label", "")),
-		})
+	var new_adventure := new_adventure_model(session)
 	return {
 		"profiles": profiles,
 		"has_profile": has_profile,
@@ -96,9 +91,20 @@ static func title_model(session: Node) -> Dictionary:
 			"completed": bool(continue_level.get("completed", false)),
 			"available": not continue_level.is_empty(),
 		},
-		"difficulty_options": difficulty_options,
-		"default_difficulty": String(AIDifficultyScript.DEFAULT),
+		"difficulty_options": new_adventure["difficulty_options"],
+		"default_difficulty": new_adventure["default_difficulty"],
 		"placeholder_notice": "",
+	}
+
+
+static func new_adventure_model(session: Node) -> Dictionary:
+	var options: Array[Dictionary] = []
+	for option: Dictionary in AIDifficultyScript.OPTIONS:
+		options.append({"id": str(option[&"id"]), "label": str(option[&"label"])})
+	return {
+		"difficulty_options": options,
+		"default_difficulty": str(AIDifficultyScript.DEFAULT),
+		"can_create": session != null and session.has_method("create_profile"),
 	}
 
 
