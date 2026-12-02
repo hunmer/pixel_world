@@ -55,7 +55,7 @@
 ##   on_record_action(label) / on_rewind_action(index)  # 【记录】Tab
 ##
 ## SRPG 全幅 HUD（ui/srpg/srpg_battle_hud.gd，默认开启 `srpg_ui`）：
-##   右侧栏不再常驻（toggle_sidebar / 情报面板命令弹出；日志/记录/托管/设置都在其中），
+##   战场情报在居中弹窗中展示（含日志、记录、托管和设置），
 ##   顶部行动序 + 左上指令 + 右上缩略图 + 底部预测条由 SrpgBattleHud 渲染。
 ##   模型由 battle.gd 经 on_build_hud_model 提供并以 on_hud_signature 变化检测增量刷新；
 ##   预测条数值只来自 CombatSystem/SkillSystem.preview（SrpgBattleAdapter 翻译）。
@@ -72,8 +72,10 @@ const BattleUiUnitDetailScript = preload("res://scripts/battle/battle_ui_unit_de
 const BattleUiBannerScript = preload("res://scripts/battle/battle_ui_banner.gd")
 const BattleUiPreviewScript = preload("res://scripts/battle/battle_ui_preview.gd")
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
+const ComponentThemeScript = preload("res://ui/theme/component_theme.gd")
 const UIFactoryScript = preload("res://scripts/ui/ui_factory.gd")
 const SrpgBattleHudScript = preload("res://ui/srpg/srpg_battle_hud.gd")
+const SrpgUiScript = preload("res://ui/srpg/srpg_ui.gd")
 const SrpgBattleAdapterScript = preload("res://scripts/battle/srpg_battle_adapter.gd")
 
 ## 开战/结算演出事件；场景集成者连接这些信号驱动音效与单位视觉钩子。
@@ -129,11 +131,12 @@ var on_hud_select_unit: Callable
 var on_hud_command: Callable
 var on_hud_undo: Callable
 var on_hud_confirm_attack: Callable
-## 新 UI 开关：默认全幅 HUD + 非常驻侧栏；置 false 回旧常驻侧栏布局。
+## 新 UI 开关：默认全幅 HUD + 情报弹窗；置 false 回旧常驻侧栏布局。
 var srpg_ui := true
 var srpg_hud: Control = null
-## 新布局：旧详情卡默认收起（预测条为主），置 true 恒展开（也可经情报面板临时展开）。
+## 新布局：旧详情卡默认收起（预测条为主），置 true 恒展开。
 var srpg_preview_detail: bool = false
+var _intel_previous_focus: Control
 var _preview_detail_request: Dictionary = {}
 var _hud_signature_cache := ""
 var _srpg_forecast: Dictionary = {}
@@ -209,9 +212,6 @@ func build(end_turn_cb: Callable, toggle_hosting_cb: Callable, open_pref_cb: Cal
 	_turn_status_labels = _hud.turn_status_labels
 	_host_tab = _hud.host_tab
 	if srpg_ui:
-		# 新布局：侧栏改为按需弹出（日志/记录/托管/设置仍在其中），全幅 HUD 常驻。
-		# 侧栏本体仍挂在层上（别名与 get_sidebar 契约不变），只改可见性。
-		_hud.sidebar.visible = false
 		srpg_hud = SrpgBattleHudScript.new()
 		srpg_hud.name = "SrpgHud"
 		srpg_hud.connect("action_requested", Callable(self, "_on_srpg_hud_action"))
@@ -225,6 +225,9 @@ func build(end_turn_cb: Callable, toggle_hosting_cb: Callable, open_pref_cb: Cal
 	preview_container.set_anchors_preset(Control.PRESET_FULL_RECT)
 	preview_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(preview_container)
+	if srpg_ui:
+		move_child(_hud.sidebar, -1)
+		_hud.sidebar.visibility_changed.connect(_on_intel_visibility_changed)
 	# 单位行动菜单 / 单位详情 / 结果横幅 —— 对应拆分模块（均只持宿主引用）
 	_menu = BattleUiUnitMenuScript.new()
 	_menu.setup(self)
@@ -264,8 +267,14 @@ var _toast: Label = null
 func set_exit_callback(cb: Callable) -> void:
 	if not cb.is_valid():
 		return
-	_exit_btn = UIFactoryScript.button()
-	_exit_btn.text = "⏏ 退出战斗"
+	if srpg_ui and _host_tab != null:
+		var exit_button := SrpgUiScript.button("退出战斗", "", ComponentThemeScript.SRPG_PLAQUE_DANGER)
+		exit_button.hover_sfx_enabled = false
+		exit_button.click_sfx_enabled = false
+		_exit_btn = exit_button
+	else:
+		_exit_btn = UIFactoryScript.button()
+		_exit_btn.text = "⏏ 退出战斗"
 	_exit_btn.pressed.connect(cb)
 	if _host_tab != null:
 		_host_tab.add_child(_exit_btn)
@@ -304,26 +313,21 @@ func get_pref_panel_container() -> Control:
 	return pref_panel
 
 
-## 右侧战斗侧栏本体（battle.gd 独立沉浸演出期隐藏/恢复用；记录原可见性由调用方负责）。
+## 情报容器（沉浸演出期隐藏/恢复用）。
 func get_sidebar() -> Control:
 	if _hud != null and _hud.sidebar != null and is_instance_valid(_hud.sidebar):
 		return _hud.sidebar
 	return null
 
 
-## 侧栏（战场情报：回合/情报/托管/设置/日志/记录）在新布局下非常驻：按需弹出。
 func set_sidebar_visible(visible: bool) -> void:
 	var sidebar := get_sidebar()
 	if sidebar != null:
 		sidebar.visible = visible
-	_sync_preview_detail()
 
 
 func toggle_sidebar() -> void:
-	var sidebar := get_sidebar()
-	if sidebar != null:
-		sidebar.visible = not sidebar.visible
-	_sync_preview_detail()
+	set_sidebar_visible(not is_sidebar_visible())
 
 
 ## 展开 / 收起旧详情卡（新布局的可展开详情；旧布局恒展开）。
@@ -335,6 +339,27 @@ func set_preview_detail(visible: bool) -> void:
 func is_sidebar_visible() -> bool:
 	var sidebar := get_sidebar()
 	return sidebar != null and sidebar.visible
+
+
+func is_intel_modal_open() -> bool:
+	var panel := get_sidebar()
+	return srpg_ui and panel != null and panel.is_visible_in_tree()
+
+
+func _on_intel_visibility_changed() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	var open := is_intel_modal_open()
+	if open:
+		_intel_previous_focus = get_viewport().gui_get_focus_owner()
+	for background: Control in [srpg_hud, menu_container, preview_container]:
+		background.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if open else Control.FOCUS_BEHAVIOR_INHERITED
+	if open:
+		_hud.modal_close_button.grab_focus()
+	elif is_instance_valid(_intel_previous_focus):
+		if _intel_previous_focus.is_visible_in_tree():
+			_intel_previous_focus.grab_focus()
+		_intel_previous_focus = null
 
 
 # ============================================================
@@ -370,12 +395,16 @@ func update_hud() -> void:
 ## 预测条：只接受 SrpgBattleAdapter 从权威 preview 结果翻译出的模型。
 func srpg_set_forecast(model: Dictionary) -> void:
 	_srpg_forecast = model
+	if _hud != null:
+		_hud.set_forecast_summary(model)
 	if srpg_ui and srpg_hud != null and is_instance_valid(srpg_hud):
 		srpg_hud.call("set_forecast", model)
 
 
 func srpg_clear_forecast() -> void:
 	_srpg_forecast = {}
+	if _hud != null:
+		_hud.set_forecast_summary(_srpg_forecast)
 	if srpg_ui and srpg_hud != null and is_instance_valid(srpg_hud):
 		srpg_hud.call("clear_forecast")
 
@@ -449,6 +478,8 @@ func attack_targets_for(u: Dictionary, from_pos: Vector2i) -> Array:
 # 鼠标命中 UI 检测（_input 用）
 # ============================================================
 func is_over_ui(screen_pos: Vector2) -> bool:
+	if is_intel_modal_open():
+		return true
 	for child in get_children():
 		if _hit_ui(child, screen_pos):
 			return true
@@ -557,15 +588,12 @@ func _show_skill_preview(caster: Dictionary, target: Dictionary, skill_id: Strin
 		caster, target, skill_id, SkillSystem.preview(caster, target, skill_id), grid))
 
 
-## 旧详情卡是否展开：旧布局恒弹出；新布局默认收起（预测条为主），srpg_preview_detail
-## 或打开「情报面板」时展开（详情卡贴左侧、面板在右侧，互不遮挡）。
+## 旧布局恒弹出详情卡；新布局按显式详情开关决定。
 func _preview_detail_wanted() -> bool:
-	if not srpg_ui:
-		return true
-	return srpg_preview_detail or is_sidebar_visible()
+	return not srpg_ui or srpg_preview_detail
 
 
-## 情报面板开合 / 详情开关变化时同步详情卡（重建时预测条与配对一并恢复）。
+## 详情开关变化时同步详情卡（重建时预测条与配对一并恢复）。
 func _sync_preview_detail() -> void:
 	if not srpg_ui or _preview_detail_request.is_empty():
 		return

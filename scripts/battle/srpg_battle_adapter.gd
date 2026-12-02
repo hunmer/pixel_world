@@ -360,6 +360,7 @@ static func forecast_combat(attacker: Dictionary, defender: Dictionary, prev: Di
 			counter_text += " · ⚠ 反击可能使攻方倒下"
 	elif defender_weapon_type == &"staff":
 		counter_text = "目标持法杖 · 无法反击"
+	var triangle := WeaponDataScript.triangle_modifier(WeaponDataScript.unit_weapon(attacker).get(&"type", &""), defender_weapon_type)
 	var model := {
 		"attacker": _combatant_model(grid, attacker, shown_attacker_damage, int(prev.get(&"atkHit", 0)), int(prev.get(&"atkCrit", 0)), attacker_remaining),
 		"defender": _combatant_model(grid, defender, shown_defender_damage, int(prev.get(&"defHit", 0)) if can_counter else 0, 0, defender_remaining),
@@ -367,6 +368,8 @@ static func forecast_combat(attacker: Dictionary, defender: Dictionary, prev: Di
 		"can_change_weapon": false,
 		"advantage_text": advantage,
 		"counter_text": counter_text,
+		"triangle": triangle,
+		"pincer_damage": pincer_damage if pincer_applied else 0,
 		"attack_label": "攻击交锋",
 		"assumption_text": "假定全部命中，不含必杀",
 		"kind": "combat",

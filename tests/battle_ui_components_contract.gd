@@ -151,6 +151,25 @@ func _run() -> void:
 	for viewport in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1640, 800)]:
 		root.content_scale_size = viewport
 		root.size = viewport
+		ui.toggle_sidebar()
+		await _settle()
+		var intel := ui.get_sidebar() as Control
+		var intel_panel := intel.get_node_or_null("BattleIntelPanel") as Control
+		_expect(intel_panel != null and Rect2(Vector2.ZERO, Vector2(viewport)).encloses(intel_panel.get_global_rect()),
+			"情报弹窗留在视口内 %s" % viewport)
+		var intel_tabs := intel.find_child("InfoTabs", true, false) as TabContainer
+		if intel_tabs != null:
+			var active_skin := intel_tabs.get_tab_bar().get_theme_stylebox("tab_selected") as StyleBoxFlat
+			_expect(active_skin != null and active_skin.border_width_bottom == 2
+				and active_skin.border_color.is_equal_approx(Color("c9a227")), "情报页签使用金色高亮底边")
+			intel_tabs.current_tab = 5
+			ui.refresh_action_history(long_loot.map(func(entry: Dictionary) -> String: return entry.name))
+			await _settle()
+			var history_scroll := intel_tabs.get_tab_control(5) as ScrollContainer
+			history_scroll.scroll_vertical = int(history_scroll.get_v_scroll_bar().max_value)
+			await _settle()
+			_expect(history_scroll.scroll_vertical > 0, "情报弹窗长记录可纵向滚动")
+		ui.toggle_sidebar()
 		ui.open_unit_menu(player, player.position, player.position)
 		await _settle()
 		menu = ui.menu_container.find_child("BattleMenuCard", true, false)

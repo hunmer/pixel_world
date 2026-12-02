@@ -55,6 +55,7 @@ const SRPG_PLAQUE_SECONDARY: StringName = &"SrpgPlaqueSecondary"
 const SRPG_PLAQUE_DANGER: StringName = &"SrpgPlaqueDanger"
 const SRPG_TAB: StringName = &"SrpgTab"
 const SRPG_TAB_ACTIVE: StringName = &"SrpgTabActive"
+const SRPG_INTEL_TABS: StringName = &"SrpgIntelTabs"
 const SRPG_ROSTER_ROW: StringName = &"SrpgRosterRow"
 const SRPG_ROSTER_SELECTED: StringName = &"SrpgRosterSelected"
 const SRPG_PICKER_ROW: StringName = &"SrpgPickerRow"
@@ -603,6 +604,21 @@ static func _define_srpg(theme: Theme) -> void:
 	var parchment: Color = UIThemeScript.SRPG_PARCHMENT
 	var bone: Color = UIThemeScript.SRPG_BONE
 	var ink: Color = UIThemeScript.SRPG_DEEP_INK
+	theme.set_type_variation(SRPG_INTEL_TABS, &"TabContainer")
+	_apply_tabs_type(theme, SRPG_INTEL_TABS,
+		_tab_stylebox(UIThemeScript.SRPG_IRON_GRAY, gold, 2),
+		_tab_stylebox(UIThemeScript.SRPG_IRON_GRAY, Color(gold, 0.55), 1),
+		_tab_stylebox(Color.TRANSPARENT, Color.TRANSPARENT, 1),
+		_tab_stylebox(Color.TRANSPARENT, Color(parchment, 0.18), 1),
+		_tab_stylebox(Color.TRANSPARENT, bone, 1),
+		UIThemeScript.flat_style(ink, Color(parchment, 0.18), 1, 0))
+	theme.set_stylebox("panel", SRPG_INTEL_TABS, UIThemeScript.flat_style(Color(ink, 0.8), Color(parchment, 0.18), 1, 0, SPACE_SM))
+	theme.set_color("font_selected_color", SRPG_INTEL_TABS, gold)
+	theme.set_color("font_unselected_color", SRPG_INTEL_TABS, parchment)
+	theme.set_color("font_hovered_color", SRPG_INTEL_TABS, bone)
+	theme.set_color("icon_selected_color", SRPG_INTEL_TABS, gold)
+	theme.set_color("icon_unselected_color", SRPG_INTEL_TABS, parchment)
+	theme.set_color("icon_hovered_color", SRPG_INTEL_TABS, bone)
 
 	var frames: Dictionary = {
 		SRPG_PANEL: ["frame_01.png", SRPG_FRAME_PATCH, 30, gold],

@@ -773,7 +773,7 @@ func _hud_select_unit(unit_id: String) -> void:
 ## HUD 指令：仅在我方选中态分发；全部复用现有菜单 / 状态机路径。
 func _hud_command(command_id: String, unit_id: String) -> void:
 	if command_id == SrpgBattleAdapterScript.CMD_PANEL:
-		battle_ui.toggle_sidebar()
+		_toggle_battle_panel()
 		return
 	if mode == Mode.ANIMATING or mode == Mode.ENEMY_TURN or turn_director.is_hosting():
 		return
@@ -1134,6 +1134,8 @@ func _input(event: InputEvent) -> void:
 			_on_cancel()
 			get_viewport().set_input_as_handled()
 			return
+	if battle_ui != null and battle_ui.is_intel_modal_open():
+		return
 	if _b1_mode:
 		return  # B1：相机/拾取由 main.gd._handle_battle_input 接管
 	# 按住空格 = 临时平移模式（左键拖地图），松开恢复（与编辑器一致）
@@ -1179,6 +1181,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	# 遭遇演出期间禁用移动/菜单等全部战斗输入（B1 也由 main.gd 直接调用此函数）。
 	if mode == Mode.ANIMATING:
 		_handle_input_while_animating(event)
+		return
+	if battle_ui != null and battle_ui.is_intel_modal_open():
+		if event is InputEventKey and event.keycode == KEY_I and event.pressed and not event.echo:
+			_toggle_battle_panel()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey:
 		_handle_key_input(event as InputEventKey)
@@ -1534,6 +1541,9 @@ func _on_confirm() -> void:
 
 
 func _on_cancel() -> void:
+	if battle_ui != null and battle_ui.is_intel_modal_open():
+		battle_ui.set_sidebar_visible(false)
+		return
 	if turn_director.is_hosting():
 		return
 	if mode in [Mode.ANIMATING, Mode.ENEMY_TURN]:
@@ -2270,9 +2280,13 @@ func _cancel_move() -> void:
 # 托管开关（薄封装：实际状态/编排在 turn_director）
 # ============================================================
 ## host_btn 按下：交给 turn_director.toggle_hosting。can_start_now 由当前状态判断。
-## 情报面板（旧侧栏：回合状态/情报/托管/战场设置/日志/记录）改为按需弹层：I 键或 HUD「情报面板」切换。
+## I 键或 HUD「情报面板」切换战场情报。
 func _toggle_battle_panel() -> void:
 	if battle_ui != null:
+		if battle_ui.srpg_ui and not battle_ui.is_intel_modal_open():
+			_panning = false
+			_dragged = false
+			_space_pan_active = false
 		battle_ui.toggle_sidebar()
 
 
