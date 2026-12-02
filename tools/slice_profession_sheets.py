@@ -11,13 +11,13 @@
 
 用法:
     python3 tools/slice_profession_sheets.py \
-        --sheet meowa_tiles/generated/professions_8grid_v1.png \
+        --sheet tiles/generated/professions_8grid_v1.png \
         --grid 2x4 \
         --ids swordmaster,soldier,recruit_knight,paladin,pegasus_knight,sniper,sage,bishop \
         --only swordmaster,soldier,sniper,sage,bishop \
         --canvas 128 --pad 4 \
-        --out-dir meowa_tiles/heroes \
-        --manifest meowa_tiles/heroes/professions_static_manifest.json
+        --out-dir tiles/heroes \
+        --manifest tiles/heroes/professions_static_manifest.json
 
 退出码: 0=全部通过; 1=空格/越界/相邻格重叠/缩放超限/缺 id 等失败。只读源图。
 """

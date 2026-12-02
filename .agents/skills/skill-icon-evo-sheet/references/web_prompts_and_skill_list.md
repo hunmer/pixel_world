@@ -126,4 +126,4 @@
 | 像素感不够、有柔光 | 加一句「不要任何柔和泛光，发光只用 2~3 级阶梯色块和像素抖动表现」 |
 | 想要更粗的像素 | 把「32×32」改成「24×24」或「16×16」 |
 
-生成后下载原图放到 `E:\pixel_world\meowa_tiles\generated\skill_icons\evo_sheets\`，用 `PIXEL_GRID=32 python slice.py <原图> pixel_<分类>` 就能切出 32px 和 128px 的图标。
+生成后下载原图放到 `E:\pixel_world\tiles\generated\skill_icons\evo_sheets\`，用 `PIXEL_GRID=32 python slice.py <原图> pixel_<分类>` 就能切出 32px 和 128px 的图标。

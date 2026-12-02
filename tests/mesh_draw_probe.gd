@@ -24,7 +24,7 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	var texture := load("res://meowa_tiles/terrain/soil_with_grass.png") as Texture2D
+	var texture := load("res://tiles/terrain/soil_with_grass.png") as Texture2D
 	draw_string(ThemeDB.fallback_font, Vector2(360, 190), "pixel UV")
 	draw_string(ThemeDB.fallback_font, Vector2(500, 190), "normalized UV")
 	draw_mesh(mesh_pixel, texture, Transform2D(0, Vector2(360, 200)))

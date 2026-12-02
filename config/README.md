@@ -9,7 +9,7 @@
 ## 资源目录
 
 ```text
-meowa_tiles/
+tiles/
   terrain/
   animals/<species_id>/
   plants/

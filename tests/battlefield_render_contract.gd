@@ -218,7 +218,7 @@ func _test_explicit_layout(root: Node2D, grid: GridSystem) -> void:
 	prop_plane.set_custom_props([{
 		"x": 0,
 		"y": 0,
-		"texture": "res://meowa_tiles/trees/apple_tree.png",
+		"texture": "res://tiles/trees/apple_tree.png",
 	}])
 	prop_plane.setup(GridSystem.new(1, 1, [[&"village"]]))
 	var explicit_prop_blocks: Array = []

@@ -163,7 +163,7 @@ func _run() -> void:
 		not invalid.register_surface(
 			{
 				"surface_id": "unknown_field",
-				"top_texture": "res://meowa_tiles/terrain/soil.png",
+				"top_texture": "res://tiles/terrain/soil.png",
 				"minimap_color": [0.2, 0.2, 0.2],
 				"magic_shader": true,
 			},
@@ -193,7 +193,7 @@ func _run() -> void:
 		not invalid.register_surface(
 			{
 				"surface_id": "bad_color",
-				"top_texture": "res://meowa_tiles/terrain/soil.png",
+				"top_texture": "res://tiles/terrain/soil.png",
 				"minimap_color": [1.4, 0.2, 0.2],
 			},
 			&"",
@@ -206,7 +206,7 @@ func _run() -> void:
 		not invalid.register_surface(
 			{
 				"surface_id": "bad_tags",
-				"top_texture": "res://meowa_tiles/terrain/soil.png",
+				"top_texture": "res://tiles/terrain/soil.png",
 				"minimap_color": [0.2, 0.2, 0.2],
 				"tags": "land",
 			},
@@ -235,7 +235,7 @@ func _run() -> void:
 		not invalid.register_surface(
 			{
 				"surface_id": "bad_texture_spec",
-				"top_texture": "res://meowa_tiles/terrain/soil.png",
+				"top_texture": "res://tiles/terrain/soil.png",
 				"column_texture": {"reuse": "top", "unexpected": true},
 				"minimap_color": [0.2, 0.2, 0.2],
 			},
@@ -261,7 +261,7 @@ func _run() -> void:
 	var duplicate := TerrainMaterialRegistry.new()
 	var minimal_valid := {
 		"surface_id": "duplicate",
-		"top_texture": "res://meowa_tiles/terrain/soil.png",
+		"top_texture": "res://tiles/terrain/soil.png",
 		"minimap_color": [0.2, 0.2, 0.2],
 	}
 	_expect(duplicate.register_surface(minimal_valid), "最小合法 surface 注册失败")

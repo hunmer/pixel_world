@@ -11,44 +11,44 @@
         "fallback_surface_id": "fixture_ground",
         "surfaces": {
           "fixture_ground": {
-            "top_texture": "res://meowa_tiles/terrain/soil.png",
+            "top_texture": "res://tiles/terrain/soil.png",
             "column_texture": "reuse_top",
             "underwater_texture": "reuse_top",
             "minimap_color": [0.38, 0.25, 0.18, 1.0],
             "tags": ["land", "soil"]
           },
           "water": {
-            "top_texture": "res://meowa_tiles/terrain/moist_soil.png",
+            "top_texture": "res://tiles/terrain/moist_soil.png",
             "column_texture": "reuse_top",
             "underwater_texture": "reuse_top",
             "minimap_color": [0.07, 0.32, 0.52, 1.0],
             "tags": ["water"]
           },
           "moist_soil": {
-            "top_texture": "res://meowa_tiles/terrain/moist_soil.png",
-            "column_texture": "res://meowa_tiles/terrain/soil.png",
+            "top_texture": "res://tiles/terrain/moist_soil.png",
+            "column_texture": "res://tiles/terrain/soil.png",
             "underwater_texture": "reuse_top",
             "minimap_color": [0.42, 0.31, 0.24, 1.0],
             "tags": ["land", "shore"]
           },
           "grass": {
-            "top_texture": "res://meowa_tiles/terrain/soil_with_grass.png",
-            "column_texture": "res://meowa_tiles/terrain/soil.png",
-            "underwater_texture": "res://meowa_tiles/terrain/moist_soil.png",
+            "top_texture": "res://tiles/terrain/soil_with_grass.png",
+            "column_texture": "res://tiles/terrain/soil.png",
+            "underwater_texture": "res://tiles/terrain/moist_soil.png",
             "minimap_color": [0.35, 0.60, 0.20, 1.0],
             "tags": ["land", "fertile"]
           },
           "rock_grass": {
-            "top_texture": "res://meowa_tiles/terrain/rock_with_grass.png",
-            "column_texture": "res://meowa_tiles/terrain/rock.png",
-            "underwater_texture": "res://meowa_tiles/terrain/moist_soil.png",
+            "top_texture": "res://tiles/terrain/rock_with_grass.png",
+            "column_texture": "res://tiles/terrain/rock.png",
+            "underwater_texture": "res://tiles/terrain/moist_soil.png",
             "minimap_color": [0.40, 0.55, 0.25, 1.0],
             "tags": ["land", "rocky"]
           },
           "rock": {
-            "top_texture": "res://meowa_tiles/terrain/rock.png",
+            "top_texture": "res://tiles/terrain/rock.png",
             "column_texture": "reuse_top",
-            "underwater_texture": "res://meowa_tiles/terrain/moist_soil.png",
+            "underwater_texture": "res://tiles/terrain/moist_soil.png",
             "minimap_color": [0.31, 0.34, 0.38, 1.0],
             "tags": ["land", "rocky"]
           }

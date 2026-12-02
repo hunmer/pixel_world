@@ -1,7 +1,7 @@
 """Compose plant sprites into an upscaled R x C reference sheet (same pixel scale for all).
 
 usage:
-  python make_ref.py OUT.png --dir meowa_tiles/plants --pick agave_small,cactus,... [--cols 3]
+  python make_ref.py OUT.png --dir tiles/plants --pick agave_small,cactus,... [--cols 3]
          [--scale 8] [--pad 4] [--align bottom|center] [--bg none|#c8c8c8]
   python make_ref.py OUT.png a.png b.png ...
 Sprites keep their native relative sizes (no per-sprite scaling), are trimmed to their bbox,

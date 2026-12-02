@@ -45,15 +45,15 @@ const TERRAIN_STYLES := {
 ## 装饰物（level=相对柱顶的附加层，此处全部贴柱顶；offset_y 由贴图高度自适应）
 const TERRAIN_PROPS := {
 	&"forest":  [
-		"res://meowa_tiles/trees/broadleaf_tree.png",
-		"res://meowa_tiles/trees/pine_tree.png",
-		"res://meowa_tiles/trees/birch_tree.png",
+		"res://tiles/trees/broadleaf_tree.png",
+		"res://tiles/trees/pine_tree.png",
+		"res://tiles/trees/birch_tree.png",
 	],
-	&"village": ["res://meowa_tiles/trees/apple_tree.png"],
-	&"fort":    ["res://meowa_tiles/decorations/mossy_boulder_large.png"],
+	&"village": ["res://tiles/trees/apple_tree.png"],
+	&"fort":    ["res://tiles/decorations/mossy_boulder_large.png"],
 	&"snow":    [
-		"res://meowa_tiles/decorations/snowy_tree_stump.png",
-		"res://meowa_tiles/decorations/snowy_tree_stump_tall.png",
+		"res://tiles/decorations/snowy_tree_stump.png",
+		"res://tiles/decorations/snowy_tree_stump_tall.png",
 	],
 }
 

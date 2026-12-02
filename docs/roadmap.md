@@ -84,13 +84,13 @@ graph LR
 
 ### 7. story ↔ data 差距映射表 ⭐（P2 的根）
 
-- **做什么**：建 `docs/story_gap.md`（或并入本文）：13 职业 vs 8（哪些先做、素材是否在 `meowa_tiles/heroes/` 24 png 里）、27 技能 vs 8、25 道具 vs 8、15 章 vs campaign 6 关（每章对应战场规格/敌方配置/触发条件）、8 角色 vs 现有单位命名。
+- **做什么**：建 `docs/story_gap.md`（或并入本文）：13 职业 vs 8（哪些先做、素材是否在 `tiles/heroes/` 24 png 里）、27 技能 vs 8、25 道具 vs 8、15 章 vs campaign 6 关（每章对应战场规格/敌方配置/触发条件）、8 角色 vs 现有单位命名。
 - **为什么**：没有映射表，每次扩张都要重读 19 篇 story 文档；有了它，8–11 可并行派发。
 - **前置**：无。**验收**：表覆盖 4 类内容全量 ID 对照 + 建议实现顺序。**规模**：中（纯文档）。
 
 ### 8. 职业扩 8→13（含 heroes 素材映射）
 
-- **做什么**：按映射表分批加职业进 `data/professions.json` + 对应武器/成长（**九键 growths 契约已就绪**：缺键逐键回退 `_GROWTH_FALLBACK`，见 `profession_growths` 契约）；`meowa_tiles/heroes/` 24 png 先做与职业的映射约定（一个职业可能多姿态图）。
+- **做什么**：按映射表分批加职业进 `data/professions.json` + 对应武器/成长（**九键 growths 契约已就绪**：缺键逐键回退 `_GROWTH_FALLBACK`，见 `profession_growths` 契约）；`tiles/heroes/` 24 png 先做与职业的映射约定（一个职业可能多姿态图）。
 - **前置**：7。**验收**：每批新职业过 `scenes/SkillTest.tscn` + 新增契约；JSON 战场/campaign 关卡可引用新职业。**规模**：大（分批）。
 
 ### 9. 技能/道具扩 8→27/25

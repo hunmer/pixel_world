@@ -242,7 +242,7 @@ func _valid_documents() -> Dictionary:
 
 func _valid_wolf_definition() -> Dictionary:
 	return {
-		"directory": "res://meowa_tiles/animals/wolf",
+		"directory": "res://tiles/animals/wolf",
 		"behavior": "prefer_snow",
 		"movement": {
 			"idle_action": "idle",

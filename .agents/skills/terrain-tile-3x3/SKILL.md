@@ -7,12 +7,12 @@ description: >-
   generates a new 3x3 sheet, and finally splits and downsamples it back into
   game-ready native-size tiles (e.g. 32x26) with the same silhouette and a reduced
   palette. Use when the user asks for more / new / similar tiles in the style of a
-  tile folder such as meowa_tiles/terrain, or for a 3x3 pixel tile sheet via libtv.
+  tile folder such as tiles/terrain, or for a 3x3 pixel tile sheet via libtv.
 ---
 
 # Pixel tile 3x3 generation (libtv)
 
-Proven on `meowa_tiles/terrain` (32x26 isometric blocks). **Lib Image 2.6 Pro** gave
+Proven on `tiles/terrain` (32x26 isometric blocks). **Lib Image 2.6 Pro** gave
 the closest block shape and lighting. Seedream 5.5 also works, but its blocks come out
 taller and decorations (e.g. crystals) stick out of the block. One generation takes
 about 1–2 minutes. Requires `libtv` logged in and `.libtv/project.json` in the cwd
@@ -25,18 +25,18 @@ Run all commands from the project root, with `$S = ".agents/skills/terrain-tile-
 1. **Inspect the source tiles.** Check their sizes and choose 9 for the reference.
    Prefer tiles that share the same canvas size and silhouette.
    ```powershell
-   python -c "from PIL import Image;import glob;[print(f,Image.open(f).size) for f in glob.glob('meowa_tiles/terrain/*.png')]"
+   python -c "from PIL import Image;import glob;[print(f,Image.open(f).size) for f in glob.glob('tiles/terrain/*.png')]"
    ```
 2. **Build the 3x3 reference.** Tiles are cropped, centered and upscaled with NEAREST
    ×8, which keeps the pixel grid visible to the model:
    ```powershell
-   python "$S/make_ref.py" meowa_tiles/terrain_gen/ref_3x3.png --dir meowa_tiles/terrain `
+   python "$S/make_ref.py" tiles/terrain_gen/ref_3x3.png --dir tiles/terrain `
      --pick moist_soil,parched_soil,rock,rock_with_grass,rock_with_moss,sand,snow,soil_with_grass,soil_with_little_grass
    ```
 3. **Generate.** Give one description per cell, in reading order:
    ```powershell
-   & "$S/generate.ps1" -Ref meowa_tiles/terrain_gen/ref_3x3.png -Name terrain_gen_v1 `
-     -OutDir meowa_tiles/terrain_gen/raw -Quality high -Resolution 2K `
+   & "$S/generate.ps1" -Ref tiles/terrain_gen/ref_3x3.png -Name terrain_gen_v1 `
+     -OutDir tiles/terrain_gen/raw -Quality high -Resolution 2K `
      -Items "lava rock ...","cracked blue ice", ... (9 items)
    ```
    - `-Quality` and `-Resolution` are model-specific. Lib Image uses `high` + `2K`.
@@ -53,8 +53,8 @@ Run all commands from the project root, with `$S = ".agents/skills/terrain-tile-
    If not, regenerate, tighten the prompt, or switch models.
 5. **Split to native tiles.** Use the same names as the items:
    ```powershell
-   python "$S/split_tiles.py" meowa_tiles/terrain_gen/raw/terrain_gen_v1.png meowa_tiles/terrain_gen/tiles `
-     --names lava_rock,cracked_ice,... --mask meowa_tiles/terrain/soil.png --preview meowa_tiles/terrain_gen/preview.png
+   python "$S/split_tiles.py" tiles/terrain_gen/raw/terrain_gen_v1.png tiles/terrain_gen/tiles `
+     --names lava_rock,cracked_ice,... --mask tiles/terrain/soil.png --preview tiles/terrain_gen/preview.png
    ```
    - `--mask TILE` forces the exact silhouette and size of a reference tile, which
      is best for tiles that must line up. `--like TILE` copies only the size; use it
@@ -77,4 +77,4 @@ Run all commands from the project root, with `$S = ".agents/skills/terrain-tile-
 - `split_tiles.py` splits the sheet into equal thirds. If the model shifts blocks
   across cell borders, regenerate rather than hand-fix.
 - Keep the source tiles untouched. Write output to a separate folder
-  (e.g. `meowa_tiles/terrain_gen/`).
+  (e.g. `tiles/terrain_gen/`).

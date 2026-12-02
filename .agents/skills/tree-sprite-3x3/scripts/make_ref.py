@@ -1,7 +1,7 @@
 ﻿"""Compose tree sprites into an upscaled R x C reference sheet (same pixel scale for all).
 
 usage:
-  python make_ref.py OUT.png --dir meowa_tiles/trees --pick apple_tree,pine_tree_dense,... [--cols 4]
+  python make_ref.py OUT.png --dir tiles/trees --pick apple_tree,pine_tree_dense,... [--cols 4]
          [--count 4] [--ratio 21:9|none] [--scale 8] [--pad 4] [--align bottom|center] [--bg none|#c8c8c8]
   python make_ref.py OUT.png a.png b.png ...
 Default layout: 1 row x 4 columns on a 21:9 sheet (same aspect as the generation), so the model

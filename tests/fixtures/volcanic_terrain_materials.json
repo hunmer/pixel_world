@@ -2,9 +2,9 @@
   "fallback_surface_id": "temperate_soil",
   "surfaces": {
     "temperate_soil": {
-      "top_texture": "res://meowa_tiles/terrain/soil.png",
+      "top_texture": "res://tiles/terrain/soil.png",
       "column_texture": "reuse_top",
-      "underwater_texture": "res://meowa_tiles/terrain/moist_soil.png",
+      "underwater_texture": "res://tiles/terrain/moist_soil.png",
       "minimap_color": [0.43, 0.29, 0.20, 1.0],
       "tags": ["land", "soil"],
       "traits": {
@@ -13,7 +13,7 @@
       }
     },
     "volcanic_basalt": {
-      "top_texture": "res://meowa_tiles/terrain/rock.png",
+      "top_texture": "res://tiles/terrain/rock.png",
       "column_texture": {
         "reuse": "top"
       },

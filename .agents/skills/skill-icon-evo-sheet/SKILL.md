@@ -20,7 +20,7 @@ and ornate.
 
 Requires `libtv` logged in and `.libtv/project.json` in the cwd. Run everything from
 the project root with `$S = ".agents/skills/skill-icon-evo-sheet/scripts"` and an output
-dir such as `$O = "meowa_tiles/generated/skill_icons/evo_sheets"`.
+dir such as `$O = "tiles/generated/skill_icons/evo_sheets"`.
 The style reference node `skill_ref_existing_50_sheet` (i-WVG4JemAu7, the 50 existing
 icons, 1280x640) is already on the bound canvas.
 

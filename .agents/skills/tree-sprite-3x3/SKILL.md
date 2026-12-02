@@ -3,7 +3,7 @@ name: tree-sprite-3x3
 description: >-
   Generates new pixel-art tree sprites (broadleaf, fruit, conifer, snowy, palm, dead,
   blossom, fantasy trees, bamboo) in the style of an existing sprite folder such as
-  meowa_tiles/trees, using libtv image-to-image. Default: 4 existing trees are composed
+  tiles/trees, using libtv image-to-image. Default: 4 existing trees are composed
   into a 1x4 21:9 reference sheet (true relative sizes, bottom-aligned), a new 1x4 sheet
   is generated at 21:9 / 2K / high quality, then split into native-resolution transparent
   sprites (about 45-60 px tall) whose sizes match the reference. A 3x3 / 1:1 layout is
@@ -20,7 +20,7 @@ This skill uses the same pipeline as `plant-sprite-3x3`, tuned for trees:
   more cleanly. The art-pixel size is about the same as with 3×3 @ 2K (about 9 vs 10
   output px per art pixel, see [results.md](./references/results.md)). For a much
   larger render, pass `-Resolution 4K`.
-- the trees in meowa_tiles/trees are about 26–55 px wide and 52–65 px tall, so
+- the trees in tiles/trees are about 26–55 px wide and 52–65 px tall, so
   the sprites are similar in size;
 - the sprites are bottom-aligned on the trunk base, with no silhouette mask;
 - the downscale factor is matched to the median sprite size of the reference sheet;
@@ -41,14 +41,14 @@ Run everything from the project root with `$S = ".agents/skills/tree-sprite-3x3/
 2. **Build the reference.** The defaults are `--cols 4 --count 4 --ratio 21:9`, so
    the sheet has the same aspect as the output:
    ```powershell
-   python "$S/make_ref.py" meowa_tiles/trees_gen/ref_1x4.png --dir meowa_tiles/trees `
+   python "$S/make_ref.py" tiles/trees_gen/ref_1x4.png --dir tiles/trees `
      --pick apple_tree,blue_spruce_tree_small,dead_tree_tall,willow_tree
    ```
 3. **Generate.** Give 4 descriptions, left to right. The defaults are `-Rows 1 -Cols 4
    -Ratio 21:9 -Resolution 2K -Quality high -Count 1`:
    ```powershell
-   & "$S/generate.ps1" -Ref meowa_tiles/trees_gen/ref_1x4.png -Name trees_1x4_v1 `
-     -OutDir meowa_tiles/trees_gen/raw `
+   & "$S/generate.ps1" -Ref tiles/trees_gen/ref_1x4.png -Name trees_1x4_v1 `
+     -OutDir tiles/trees_gen/raw `
      -Items "a big old oak tree with a wide clumpy canopy","a tall snowy fir tree","a pear tree with small green pears","a weeping cherry tree with drooping pink blossom branches"
    ```
    - `-Count 4` returns 4 variants (`<Name>_1..4.png`) of the same prompt in one run,
@@ -63,9 +63,9 @@ Run everything from the project root with `$S = ".agents/skills/tree-sprite-3x3/
    gap between neighbours, no text or ground, and a dark outline.
 5. **Split into native sprites** (defaults `--rows 1 --cols 4`):
    ```powershell
-   python "$S/split_sprites.py" meowa_tiles/trees_gen/raw/trees_1x4_v1.png meowa_tiles/trees_gen/tiles `
-     --names old_oak,snowy_fir,pear_tree,weeping_cherry --ref-sheet meowa_tiles/trees_gen/ref_1x4.png `
-     --preview meowa_tiles/trees_gen/preview.png
+   python "$S/split_sprites.py" tiles/trees_gen/raw/trees_1x4_v1.png tiles/trees_gen/tiles `
+     --names old_oak,snowy_fir,pear_tree,weeping_cherry --ref-sheet tiles/trees_gen/ref_1x4.png `
+     --preview tiles/trees_gen/preview.png
    ```
    - Cuts snap to the nearest fully empty gap (printed as `x cuts:`). At 21:9 a cell is
      only 504 px wide, and wide trees often cross the exact 1/4 line, which equal
@@ -91,4 +91,4 @@ Run everything from the project root with `$S = ".agents/skills/tree-sprite-3x3/
   highlights can be lost. Keep `background=transparent` (the default).
 - Loose particles (petals, sparkles) widen the sprite bbox and can also block the gap
   snapping. Add "no falling petals / particles" to the prompt if they appear.
-- Write output to `meowa_tiles/trees_gen/` and never overwrite the source sprites.
+- Write output to `tiles/trees_gen/` and never overwrite the source sprites.

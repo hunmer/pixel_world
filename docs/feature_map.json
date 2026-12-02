@@ -2381,19 +2381,19 @@
               "role": "光标素材切分脚本"
             },
             {
-              "path": "meowa_tiles/generated/skill_icons/build_bound_preview.py",
+              "path": "tiles/generated/skill_icons/build_bound_preview.py",
               "type": "py",
               "lines": 22,
               "role": "技能图标边界预览生成"
             },
             {
-              "path": "meowa_tiles/generated/status_icons/gen_2x3.sh",
+              "path": "tiles/generated/status_icons/gen_2x3.sh",
               "type": "sh",
               "lines": 17,
               "role": "状态图标 2x3 网格生成"
             },
             {
-              "path": "meowa_tiles/generated/status_icons/slice_status_icons.py",
+              "path": "tiles/generated/status_icons/slice_status_icons.py",
               "type": "py",
               "lines": 82,
               "role": "状态图标切片"
@@ -2564,7 +2564,7 @@
               "lines": 46
             },
             {
-              "path": "meowa_tiles/generated/remove_fake_transparency.py",
+              "path": "tiles/generated/remove_fake_transparency.py",
               "type": "py",
               "role": "素材伪透明清理（离线）",
               "lines": 44
@@ -2582,7 +2582,7 @@
               "role": ""
             },
             {
-              "path": "meowa_tiles/heroes/professions_static_manifest.json",
+              "path": "tiles/heroes/professions_static_manifest.json",
               "type": "json",
               "lines": 218,
               "role": "静态立绘表清单：sha256/网格/ID/裁剪参数（切片工具消费）"

@@ -5,7 +5,7 @@
     "plants": {},
     "animals": {
       "dog": {
-        "directory": "res://meowa_tiles/animals/dog",
+        "directory": "res://tiles/animals/dog",
         "behavior": "avoid_snow",
         "foot_offset_y": 8,
         "movement": {
@@ -47,7 +47,7 @@
         }
       },
       "fox": {
-        "directory": "res://meowa_tiles/animals/fox",
+        "directory": "res://tiles/animals/fox",
         "behavior": "avoid_snow",
         "foot_offset_y": 8,
         "movement": {
@@ -89,7 +89,7 @@
         }
       },
       "frog": {
-        "directory": "res://meowa_tiles/animals/frog",
+        "directory": "res://tiles/animals/frog",
         "behavior": "near_water",
         "movement": {
           "idle_action": "idle",
@@ -131,7 +131,7 @@
         }
       },
       "husky": {
-        "directory": "res://meowa_tiles/animals/husky",
+        "directory": "res://tiles/animals/husky",
         "behavior": "prefer_snow",
         "foot_offset_y": 8,
         "movement": {
@@ -173,7 +173,7 @@
         }
       },
       "pig": {
-        "directory": "res://meowa_tiles/animals/pig",
+        "directory": "res://tiles/animals/pig",
         "behavior": "avoid_snow",
         "foot_offset_y": 3,
         "movement": {
@@ -215,7 +215,7 @@
         }
       },
       "wolf": {
-        "directory": "res://meowa_tiles/animals/wolf",
+        "directory": "res://tiles/animals/wolf",
         "behavior": "prefer_snow",
         "foot_offset_y": 8,
         "movement": {
@@ -257,7 +257,7 @@
         }
       },
       "goldfish": {
-        "directory": "res://meowa_tiles/animals/goldfish",
+        "directory": "res://tiles/animals/goldfish",
         "allowed_surfaces": ["water"],
         "max_step_height": 0,
         "foot_offset_y": 16,
@@ -292,7 +292,7 @@
         "metadata": {"aquatic": true, "silent": true}
       },
       "blue_goldfish": {
-        "directory": "res://meowa_tiles/animals/blue_goldfish",
+        "directory": "res://tiles/animals/blue_goldfish",
         "allowed_surfaces": ["water"],
         "max_step_height": 0,
         "foot_offset_y": 16,
@@ -327,7 +327,7 @@
         "metadata": {"aquatic": true, "silent": true}
       },
       "calico_goldfish": {
-        "directory": "res://meowa_tiles/animals/calico_goldfish",
+        "directory": "res://tiles/animals/calico_goldfish",
         "allowed_surfaces": ["water"],
         "max_step_height": 0,
         "foot_offset_y": 16,
@@ -362,7 +362,7 @@
         "metadata": {"aquatic": true, "silent": true}
       },
       "crucian_carp": {
-        "directory": "res://meowa_tiles/animals/crucian_carp",
+        "directory": "res://tiles/animals/crucian_carp",
         "allowed_surfaces": ["water"],
         "max_step_height": 0,
         "foot_offset_y": 16,
@@ -397,7 +397,7 @@
         "metadata": {"aquatic": true, "silent": true}
       },
       "salmon": {
-        "directory": "res://meowa_tiles/animals/salmon",
+        "directory": "res://tiles/animals/salmon",
         "allowed_surfaces": ["water"],
         "max_step_height": 0,
         "foot_offset_y": 16,

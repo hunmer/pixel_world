@@ -22,8 +22,8 @@
       "bird": {
         "renderer_script": "res://scripts/ecology/ambient_renderers/bird_renderer.gd",
         "renderer_profile": {
-          "walk_texture": "res://meowa_tiles/animals/bird/walk.png",
-          "fly_texture": "res://meowa_tiles/animals/bird/fly.png",
+          "walk_texture": "res://tiles/animals/bird/walk.png",
+          "fly_texture": "res://tiles/animals/bird/fly.png",
           "walk_fps": 8.0,
           "fly_fps": 10.0,
           "ground_visual_offset": [0.0, -11.0],

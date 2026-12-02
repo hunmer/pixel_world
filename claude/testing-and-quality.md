@@ -119,7 +119,7 @@ cell_state / ecology_resolver / animal_behavior_registry 原生契约，经
 - ~~`main.gd` 4319 行双单体~~ **已拆分（2026-11-16）**：现 main.gd 2280 / map_editor.gd 1088 / battle.gd 2273（装配层形态）。**当前最大观察项**：`battle.gd` 2026-11-19 回涨到 **2273 行 / 122 函数**（+行动历史 + campaign 接线 + ImmersiveStage 接线），`campaign_session.gd` **1044 行 / 41 函数**（业务全在 autoload，+equip/unequip）——均未到拆分阈值红线，但新增能力继续内联会重走老路，建议下一批增量前先把 battle.gd 的记录 Tab/campaign 接线、campaign_session 的 settle 流程拆出（见 `claude/report.md` §1）。
 - ~~红契约~~ **已清零**（2026-11-17），2026-11-19 基线 105 pass / 0 fail 保持全绿。
 - **manifest 缺录 8 项（2026-11-19 发现）**：盘上 `tests/*_contract.gd` 共 119 个，manifest contracts 只录 110——真缺录 8 个（`backstab_save_roundtrip` / `isometric_camera_lifecycle` / `battle_key_input` / `world_key_input` / `battle_threat_data` / `battle_action_history` / `map_editor_units` / `map_editor_unit_edit`，均 11-17/18 提交），runner 每次都会告警"盘上存在但 manifest 缺少"。缺录 = 不会被默认跑到也不进 `--changed` 影响闭包，**建议尽快补录**；另 `campaign_battle_integration` 在 probes 区属 runner 误报（非缺录）。
-- `meowa_tiles/heroes/`（24 png）未与 `data/professions.json` 8 职业映射（已知待办）。
+- `tiles/heroes/`（24 png）未与 `data/professions.json` 8 职业映射（已知待办）。
 - `story/` 设计 bible（13 职业/27 技能/25 道具/15 章）与 `data/` 实际（8/8/8 + campaign 6 关）差距大，实现时勿把目标态当运行时事实（差距清单见 `docs/gameplay_gap.md`；A2 战役结构已由 campaign 模式部分解决）。
 - 110 项契约无 CI：回归靠本地手跑；统一 runner 已可一键全量 + JUnit（`python3 tools/run_contracts.py --all --run-env-skip --junit`），接入 CI 只差 runner 前置。
 - 用户素材默认源 `http://127.0.0.1:8076/blocks.json` 为本机回环；源可配置（`asset_source.cfg`）+ 断源降级，但换机器仍需配置或自建源。

@@ -42,8 +42,8 @@
 ### Q12：`config/ecosystems.json` 和 `config/ecology/manifest.json` 两套配置什么关系？
 **双轨过渡**：`ecosystems.json` 是旧版"首次匹配 ecology"（运行时实际入口）；`ecology/manifest.json` + 模块化 biome/species/communities 是新版，由 `_compile_ecosystem_config` 一起编译。`legacy_bundles.json` 仅旧布局兼容，**新内容禁用**。收尾计划见 `docs/roadmap.md`。详见 `dependencies-and-config.md`。
 
-### Q13：`meowa_tiles/heroes/` 是什么？和 `assets/characters/free_character_pack/` 什么关系？
-`meowa_tiles/heroes/`（24 png）是战棋职业素材目录，**尚未与 `data/professions.json` 的 8 个职业做映射**（已知待办，见 `docs/roadmap.md`；配套切片工具 `tools/slice_profession_sheets.py` + `professions_static_manifest.json`）。`assets/characters/free_character_pack/`（**2026-11-19 新增**，002..021 共 20 PNG + manifest.json）是**免费角色包**，由 `scripts/characters/free_character_sheet.gd`（FreeCharacterSheet）消费，当前只用于 CharacterMovementTest 移动测试场景——两者互不相干，勿混。
+### Q13：`tiles/heroes/` 是什么？和 `assets/characters/free_character_pack/` 什么关系？
+`tiles/heroes/`（24 png）是战棋职业素材目录，**尚未与 `data/professions.json` 的 8 个职业做映射**（已知待办，见 `docs/roadmap.md`；配套切片工具 `tools/slice_profession_sheets.py` + `professions_static_manifest.json`）。`assets/characters/free_character_pack/`（**2026-11-19 新增**，002..021 共 20 PNG + manifest.json）是**免费角色包**，由 `scripts/characters/free_character_sheet.gd`（FreeCharacterSheet）消费，当前只用于 CharacterMovementTest 移动测试场景——两者互不相干，勿混。
 
 ### Q14：调试用的 MCP 工具怎么用？
 按 `AGENTS.md`：godot MCP 工具**默认不在工具表里**（连接已配置、注入模式「按会话启用」，实测激活 0 / 会话层隐藏 285），用前必须 `mcp_connector_session_tools` preview-activate → activate（`connectionKey: json-godot`，ttl 1–30 分钟，`confirmed:true` 由激活方自行设置、member 无需向 lead 申请；不跨会话继承）。`tool not found` / 看不见 `mcp__godot__*` **不等于没装 godot MCP**；自检用 `find_symbol` + `runtime_get_monitors`（`editor_ping` 不在可激活的 `runtime,dap,knowledge` 三组内）。`Cannot reach ... 9080` = 编辑器没开或插件未启用。`dbg_launch` 必传 `scene`。295 个工具地图与激活配方见 `rules/godot-tools-map.md`，调试流程见 `rules/mcp-debugging.md`，插件细节见 `addons/breakpoint_mcp/CLAUDE.md`。

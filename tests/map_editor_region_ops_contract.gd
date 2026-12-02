@@ -96,7 +96,7 @@ func _run() -> void:
 	editor._set_glyph(Vector2i(1, 1), "g")
 	BattlefieldDocScript.set_cell_z(editor.model, Vector2i(2, 2), 3)
 	BattlefieldDocScript.set_tile_override(editor.model, Vector2i(3, 2), "asset_grass_block")
-	BattlefieldDocScript.set_prop(editor.model, Vector2i(2, 1), "res://meowa_tiles/trees/apple_tree.png")
+	BattlefieldDocScript.set_prop(editor.model, Vector2i(2, 1), "res://tiles/trees/apple_tree.png")
 	(editor.model.units as Array).append({
 		"class": "warrior", "name": "契约探员", "level": 3,
 		"x": 1, "y": 1, "faction": "player",
@@ -130,7 +130,7 @@ func _run() -> void:
 	_expect((editor.model.rows[1] as String).substr(6, 1) == "g"
 		and BattlefieldDocScript.cell_z(editor.model, Vector2i(7, 2)) == 3
 		and BattlefieldDocScript.tile_override_at(editor.model, Vector2i(8, 2)) == "asset_grass_block"
-		and BattlefieldDocScript.prop_at(editor.model, Vector2i(7, 1)) == "res://meowa_tiles/trees/apple_tree.png",
+		and BattlefieldDocScript.prop_at(editor.model, Vector2i(7, 1)) == "res://tiles/trees/apple_tree.png",
 		"C 目标区 (6,1)-(9,3)：地形/高度/覆盖/植物 四层整体落位")
 	var moved_unit: Dictionary = {}
 	for u in editor.model.units:
@@ -172,7 +172,7 @@ func _run() -> void:
 	_expect((editor.model.rows[3] as String).substr(6, 1) == "g"
 		and BattlefieldDocScript.cell_z(editor.model, Vector2i(7, 4)) == 3
 		and BattlefieldDocScript.tile_override_at(editor.model, Vector2i(8, 4)) == "asset_grass_block"
-		and BattlefieldDocScript.prop_at(editor.model, Vector2i(7, 3)) == "res://meowa_tiles/trees/apple_tree.png",
+		and BattlefieldDocScript.prop_at(editor.model, Vector2i(7, 3)) == "res://tiles/trees/apple_tree.png",
 		"D 区域平移 (+5,+2)：四层内容落位到 (6,3)-(9,5)")
 	var moved_unit2: Dictionary = {}
 	for u in editor.model.units:
@@ -276,7 +276,7 @@ func _run() -> void:
 	editor._set_glyph(Vector2i(1, 1), "g")
 	BattlefieldDocScript.set_cell_z(editor.model, Vector2i(2, 2), 3)
 	BattlefieldDocScript.set_tile_override(editor.model, Vector2i(3, 2), "asset_grass_block")
-	BattlefieldDocScript.set_prop(editor.model, Vector2i(2, 1), "res://meowa_tiles/trees/apple_tree.png")
+	BattlefieldDocScript.set_prop(editor.model, Vector2i(2, 1), "res://tiles/trees/apple_tree.png")
 	(editor.model.units as Array).append({
 		"class": "warrior", "name": "契约探员", "level": 3,
 		"x": 1, "y": 1, "faction": "player",
@@ -306,7 +306,7 @@ func _run() -> void:
 	_expect((editor.model.rows[2] as String).substr(2, 1) == "g"
 		and BattlefieldDocScript.cell_z(editor.model, Vector2i(3, 3)) == 3
 		and BattlefieldDocScript.tile_override_at(editor.model, Vector2i(4, 3)) == "asset_grass_block"
-		and BattlefieldDocScript.prop_at(editor.model, Vector2i(3, 2)) == "res://meowa_tiles/trees/apple_tree.png",
+		and BattlefieldDocScript.prop_at(editor.model, Vector2i(3, 2)) == "res://tiles/trees/apple_tree.png",
 		"I 五层内容平移 (+1,+1) 到 (2,2)-(5,4)")
 	var i_unit: Dictionary = {}
 	for u in editor.model.units:
@@ -363,7 +363,7 @@ func _run() -> void:
 	editor._set_glyph(Vector2i(1, 1), "g")
 	BattlefieldDocScript.set_cell_z(editor.model, Vector2i(2, 2), 3)
 	BattlefieldDocScript.set_tile_override(editor.model, Vector2i(3, 2), "asset_grass_block")
-	BattlefieldDocScript.set_prop(editor.model, Vector2i(2, 1), "res://meowa_tiles/trees/apple_tree.png")
+	BattlefieldDocScript.set_prop(editor.model, Vector2i(2, 1), "res://tiles/trees/apple_tree.png")
 	(editor.model.units as Array).append({
 		"class": "warrior", "name": "契约探员", "level": 3,
 		"x": 1, "y": 1, "faction": "player",
@@ -400,7 +400,7 @@ func _run() -> void:
 	_expect((editor.model.rows[2] as String).substr(2, 1) == "g"
 		and BattlefieldDocScript.cell_z(editor.model, Vector2i(3, 3)) == 3
 		and BattlefieldDocScript.tile_override_at(editor.model, Vector2i(4, 3)) == "asset_grass_block"
-		and BattlefieldDocScript.prop_at(editor.model, Vector2i(3, 2)) == "res://meowa_tiles/trees/apple_tree.png",
+		and BattlefieldDocScript.prop_at(editor.model, Vector2i(3, 2)) == "res://tiles/trees/apple_tree.png",
 		"J 五层内容 (+1,+1) 平移到位（画笔未画任何一笔）")
 	var j_unit: Dictionary = {}
 	for u in editor.model.units:
@@ -542,7 +542,7 @@ func _run() -> void:
 	editor._set_glyph(Vector2i(1, 1), "g")
 	BattlefieldDocScript.set_cell_z(editor.model, Vector2i(2, 2), 3)
 	BattlefieldDocScript.set_tile_override(editor.model, Vector2i(3, 2), "asset_grass_block")
-	BattlefieldDocScript.set_prop(editor.model, Vector2i(2, 1), "res://meowa_tiles/trees/apple_tree.png")
+	BattlefieldDocScript.set_prop(editor.model, Vector2i(2, 1), "res://tiles/trees/apple_tree.png")
 	(editor.model.units as Array).append({
 		"class": "warrior", "name": "预设探员", "level": 2,
 		"x": 1, "y": 1, "faction": "player",
@@ -579,7 +579,7 @@ func _run() -> void:
 		and (editor.model.rows[1] as String).substr(1, 1) == "g"
 		and BattlefieldDocScript.cell_z(editor.model, Vector2i(2, 2)) == 3
 		and BattlefieldDocScript.tile_override_at(editor.model, Vector2i(3, 2)) == "asset_grass_block"
-		and BattlefieldDocScript.prop_at(editor.model, Vector2i(2, 1)) == "res://meowa_tiles/trees/apple_tree.png",
+		and BattlefieldDocScript.prop_at(editor.model, Vector2i(2, 1)) == "res://tiles/trees/apple_tree.png",
 		"L 填入选区：地形/高度/覆盖/植物四层回写到 (1,1)-(3,3)，标签「填入预设」")
 	var l_unit: Dictionary = {}
 	for u in editor.model.units:
@@ -1092,7 +1092,7 @@ func _run() -> void:
 		and editor._history_cursor == s_c0,
 		"S 临时吸管左键取前景；最近吸取显示真实地形 TextureRect，零模型/历史变化")
 	# 用工程内真实 PNG 构造适配器视觉缓存，覆盖素材来源而不写用户素材库。
-	var s_asset_texture := load("res://meowa_tiles/trees/apple_tree.png") as Texture2D
+	var s_asset_texture := load("res://tiles/trees/apple_tree.png") as Texture2D
 	editor._asset_adapter._cache["v:thumb_asset"] = {"texture": s_asset_texture, "missing": false}
 	editor._on_cell_pressed(Vector2i(1, 0), false, true)
 	var s_asset_button := r_list.get_child(0) as Button

@@ -53,7 +53,7 @@ Minimal shape:
       "materials": {
         "surfaces": {
           "basalt": {
-            "top_texture": "res://meowa_tiles/terrain/basalt.png",
+            "top_texture": "res://tiles/terrain/basalt.png",
             "column_texture": "reuse_top",
             "minimap_color": [0.16, 0.12, 0.13, 1.0],
             "tags": ["rocky", "igneous"]

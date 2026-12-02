@@ -65,9 +65,9 @@ const PLANT_TERRAINS: Array[StringName] = [&"forest"]
 
 ## 植物素材目录（调色板「植物」组按此枚举全部贴图，每张贴图一个 tile）
 const PLANT_DIRS := {
-	"树木": "res://meowa_tiles/trees",
-	"植物": "res://meowa_tiles/plants",
-	"装饰": "res://meowa_tiles/decorations",
+	"树木": "res://tiles/trees",
+	"植物": "res://tiles/plants",
+	"装饰": "res://tiles/decorations",
 }
 
 

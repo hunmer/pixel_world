@@ -13,8 +13,8 @@ const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
 const WALK_ACTION := &"walk"
 const FLY_ACTION := &"fly"
-const DEFAULT_WALK_TEXTURE := "res://meowa_tiles/animals/bird/walk.png"
-const DEFAULT_FLY_TEXTURE := "res://meowa_tiles/animals/bird/fly.png"
+const DEFAULT_WALK_TEXTURE := "res://tiles/animals/bird/walk.png"
+const DEFAULT_FLY_TEXTURE := "res://tiles/animals/bird/fly.png"
 const FRAME_SIZE := Vector2i(32, 32)
 const FRAME_COUNT := 8
 const SOURCE_FACES_RIGHT := true

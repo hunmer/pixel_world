@@ -43,7 +43,7 @@ pixel_world/  (本机 /Users/Zhuanz/Documents/pixel_world；历史路径 G:/ →
 │                          ui/items(8)★ / ui/equipment(11)★ / characters/free_character_pack/
 │                          (002..021 共 20 PNG+manifest.json★) / character_art_registry.json /
 │                          pixelfx_export /（ui/tmp/ 切片中转，可清）
-├── meowa_tiles/           世界像素素材：terrain/animals(24)/plants(39)/trees(25)/decorations/
+├── tiles/           世界像素素材：terrain/animals(24)/plants(39)/trees(25)/decorations/
 │                          generated(增量 icon 产物)/heroes(24)
 ├── music/ sound_effect/   .mp3 ×8
 ├── .tmp/                  跨机调试工作目录（16+，含 recovered 恢复现场；不入 feature_map）
@@ -276,7 +276,7 @@ ui/
 | `.tscn` | 自有 20 | main + scenes/15 + ui/pixel_panel + tests 5（探针/集成） |
 | `.json` | 48+（不含 addons） | config + data（+equipment/campaign/shop）+ fixtures |
 | `.md` | 235+ | story 19 + rules 4 + claude/ + docs/ + handoff/ |
-| `.png` | 640+ | meowa_tiles + assets（+items/equipment 图标、free_character_pack 20）+ docs/screenshots |
+| `.png` | 640+ | tiles + assets（+items/equipment 图标、free_character_pack 20）+ docs/screenshots |
 | `.gdshader` | 自有 6 | day_night_overlay / encounter_warp / isometric_terrain_rotate / tilt_shift_dof / underwater_animal / weather_overlay |
 
 ## 生成物 / 已忽略

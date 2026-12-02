@@ -1,9 +1,9 @@
 # Test results (2026-11-24)
 
-Reference: 9 trees from `meowa_tiles/trees`:
+Reference: 9 trees from `tiles/trees`:
 apple_tree, autumn_maple_tree, birch_tree_slender, blue_spruce_tree_small,
 cherry_blossom_tree_small, dead_tree_tall, palm_tree_tall, snowy_pine_round, willow_tree.
-They were composed into `meowa_tiles/trees_gen/ref_3x3.png` (×8, with a median tree size of 56 px).
+They were composed into `tiles/trees_gen/ref_3x3.png` (×8, with a median tree size of 56 px).
 
 ## v1 (Lib Image 2.6 Pro vs Seedream 5.5, same prompt)
 
@@ -40,7 +40,7 @@ and stump smaller, and the median-matched split kept that (32×45 and 42×37 px)
 - Falling petals and sparkles stay inside the sprite bbox. This is acceptable, but add
   "no particles" to the prompt if tight bboxes are needed.
 
-Output: `meowa_tiles/trees_gen/tiles/*.png` (18 trees, from Lib Image), `tiles_seedream/` (comparison),
+Output: `tiles/trees_gen/tiles/*.png` (18 trees, from Lib Image), `tiles_seedream/` (comparison),
 `preview_lib.png`, `preview_lib_v2.png`, `preview_seedream.png`, `compare_orig_lib_seedream.png`.
 
 ## v3: 1x4 @ 21:9 / 2K / high (new default)

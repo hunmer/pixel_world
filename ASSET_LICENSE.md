@@ -5,7 +5,7 @@ this repository are licensed under the same [MIT License](LICENSE) as the code.
 
 This includes the assets in:
 
-- `meowa_tiles/`
+- `tiles/`
 - `music/`
 - `sound_effect/`
 - `docs/screenshots/`

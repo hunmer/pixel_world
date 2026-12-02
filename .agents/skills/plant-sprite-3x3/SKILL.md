@@ -3,7 +3,7 @@ name: plant-sprite-3x3
 description: >-
   Generates new small pixel-art plant / vegetation sprites (flowers, bushes, cacti,
   mushrooms, grass tufts, saplings, water plants) in the style of an existing sprite
-  folder such as meowa_tiles/plants, using libtv image-to-image. The script composes 9
+  folder such as tiles/plants, using libtv image-to-image. The script composes 9
   existing sprites into a 3x3 reference sheet (true relative sizes, bottom-aligned),
   generates a new 3x3 sheet, then splits it into native-resolution transparent sprites
   whose sizes match the reference. Use when the user asks for more / new / similar
@@ -21,7 +21,7 @@ handles them differently:
   survive.
 
 Proven settings: **Lib Image 2.6 Pro** (`-Quality high -Resolution 2K`). Its dark
-outline and chunky pixels match meowa_tiles/plants best. Seedream 5.5 is a usable
+outline and chunky pixels match tiles/plants best. Seedream 5.5 is a usable
 alternative with lighter outlines and finer detail. One generation takes about 1–2 minutes.
 
 Requires `libtv` logged in and `.libtv/project.json` in the cwd (project root).
@@ -35,13 +35,13 @@ Run everything from the project root with `$S = ".agents/skills/plant-sprite-3x3
 2. **Build the reference.** Native relative sizes are kept and sprites are
    bottom-aligned, upscaled ×8 with NEAREST:
    ```powershell
-   python "$S/make_ref.py" meowa_tiles/plants_gen/ref_3x3.png --dir meowa_tiles/plants `
+   python "$S/make_ref.py" tiles/plants_gen/ref_3x3.png --dir tiles/plants `
      --pick agave_small,flowering_barrel_cactus,dry_shrub_small,mushroom_cluster_red_large,pink_lotus,snowy_grass_clump_green,wildflower_yellow,prickly_pear_cactus,grass_tuft_lush
    ```
 3. **Generate.** Give one description per cell, in reading order:
    ```powershell
-   & "$S/generate.ps1" -Ref meowa_tiles/plants_gen/ref_3x3.png -Name plants_gen_v1 `
-     -OutDir meowa_tiles/plants_gen/raw -Quality high -Resolution 2K `
+   & "$S/generate.ps1" -Ref tiles/plants_gen/ref_3x3.png -Name plants_gen_v1 `
+     -OutDir tiles/plants_gen/raw -Quality high -Resolution 2K `
      -Items "a lush green fern with arching fronds","a cluster of three red tulips", ...
    ```
    - For Seedream use `-Model "Seedream 5.5" -Quality 2K`, with no `-Resolution`.
@@ -54,8 +54,8 @@ Run everything from the project root with `$S = ".agents/skills/plant-sprite-3x3
    the cells; that is expected, because step 5 rescales them.
 5. **Split into native sprites.** The scale is matched to the reference's median sprite size:
    ```powershell
-   python "$S/split_sprites.py" meowa_tiles/plants_gen/raw/plants_gen_v1.png meowa_tiles/plants_gen/tiles `
-     --names fern,red_tulips,... --ref-sheet meowa_tiles/plants_gen/ref_3x3.png --preview meowa_tiles/plants_gen/preview.png
+   python "$S/split_sprites.py" tiles/plants_gen/raw/plants_gen_v1.png tiles/plants_gen/tiles `
+     --names fern,red_tulips,... --ref-sheet tiles/plants_gen/ref_3x3.png --preview tiles/plants_gen/preview.png
    ```
    - Other ways to set the scale: `--pixel N` (fixed art-pixel size in output px);
      `--pixel auto` (period detection, unreliable on AI output, check the printed
@@ -80,5 +80,5 @@ Run everything from the project root with `$S = ".agents/skills/plant-sprite-3x3
   progress output is tolerated inside the script.
 - `split_sprites.py` splits the sheet into equal thirds. If a plant crosses a cell
   border, regenerate.
-- Write output to a separate folder (e.g. `meowa_tiles/plants_gen/`) and never
+- Write output to a separate folder (e.g. `tiles/plants_gen/`) and never
   overwrite the source sprites.

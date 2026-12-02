@@ -88,7 +88,7 @@
 ## 资源目录约定（`config/README.md`）
 
 ```
-meowa_tiles/            世界像素素材（terrain 10 / animals 24 / plants 39 / trees 25 / decorations 4 /
+tiles/            世界像素素材（terrain 10 / animals 24 / plants 39 / trees 25 / decorations 4 /
                        generated/ 程序生成 icon 增量 / heroes 24 + professions_static_manifest.json
                        （职业切片产物清单，仅 tools/slice_profession_sheets.py 消费）；heroes 仍待职业映射）
 addons/at-icons/node*/  图标库按色系分目录（项目只用 control/）

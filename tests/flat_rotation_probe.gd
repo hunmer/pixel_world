@@ -5,7 +5,7 @@ const ColumnBatchScript = preload("res://scripts/isometric_column_batch.gd")
 const IsometricView = preload("res://scripts/isometric_view.gd")
 
 func _ready() -> void:
-	var source: Image = load("res://meowa_tiles/terrain/soil_with_grass.png").get_image()
+	var source: Image = load("res://tiles/terrain/soil_with_grass.png").get_image()
 	var padded := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	padded.fill(Color(0, 0, 0, 0))
 	padded.blit_rect(source, Rect2i(0, 0, 32, 26), Vector2i(0, 6))

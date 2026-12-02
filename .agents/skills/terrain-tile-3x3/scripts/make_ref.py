@@ -2,7 +2,7 @@
 
 usage:
   python make_ref.py OUT.png TILE1.png TILE2.png ... [--cols 3] [--scale 8] [--pad 4]
-  python make_ref.py OUT.png --dir E:/pixel_world/meowa_tiles/terrain [--pick a,b,c,...]
+  python make_ref.py OUT.png --dir E:/pixel_world/tiles/terrain [--pick a,b,c,...]
 Tiles are cropped to their bbox, centered in equal cells, and upscaled with NEAREST
 (keeps the pixel grid crisp so the model sees the true pixel size).
 """

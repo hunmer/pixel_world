@@ -1,6 +1,6 @@
 # Test results (2026-11-24)
 
-Reference: 9 sprites from `meowa_tiles/plants`:
+Reference: 9 sprites from `tiles/plants`:
 agave_small, flowering_barrel_cactus, dry_shrub_small, mushroom_cluster_red_large,
 pink_lotus, snowy_grass_clump_green, wildflower_yellow, prickly_pear_cactus,
 grass_tuft_lush. They were composed into a 1056x1056 sheet (44 px cells ×8).
@@ -30,5 +30,5 @@ Lessons learned:
 - MEDIANCUT with 16 colors erased the blueberries and turned the daisies cream.
   Palette reduction is now off by default and uses FASTOCTREE when enabled.
 
-Output: `meowa_tiles/plants_gen/tiles/*.png`, plus `preview_lib.png` and
+Output: `tiles/plants_gen/tiles/*.png`, plus `preview_lib.png` and
 `compare_orig_lib_seedream.png` in the same folder.

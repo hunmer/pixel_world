@@ -11,7 +11,7 @@
     },
     "animals": {
       "fixture_lava_skink": {
-        "directory": "res://meowa_tiles/animals/fox",
+        "directory": "res://tiles/animals/fox",
         "behaviors": [
           {
             "type": "fixture_heat_affinity",
