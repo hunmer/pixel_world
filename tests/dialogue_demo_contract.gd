@@ -1,15 +1,9 @@
-## dialogue_demo_contract.gd — DialogueDemo 场景运行态契约
-##
-## 验证：状态机（打字/补全/推进/结束/重播）、左右立绘与名称牌高亮切换、
-## 名称/立绘在对话框上方且不重叠不裁切、逐字更新、连续输入不错句、
-## 宽窄窗口自适应不溢出。
-## 运行：godot --headless --path . --script res://tests/dialogue_demo_contract.gd
+## 独立演示的 SRPG 对话布局、逐字推进、滚动与重播。
 extends SceneTree
 
 const STATE_TYPING := 0
 const STATE_WAITING := 1
 const STATE_ENDED := 2
-const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 
 var _fail_count := 0
 
@@ -18,216 +12,126 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
-func _check(cond: bool, msg: String) -> void:
-	if cond:
-		print("  ok - " + msg)
-	else:
+func _check(condition: bool, message: String) -> void:
+	if not condition:
 		_fail_count += 1
-		push_error("CHECK_FAIL: " + msg)
+		push_error(message)
 
 
 func _confirm_key() -> InputEventKey:
-	var ev := InputEventKey.new()
-	ev.keycode = KEY_SPACE
-	ev.physical_keycode = KEY_SPACE
-	ev.pressed = true
-	return ev
+	var event := InputEventKey.new()
+	event.keycode = KEY_SPACE
+	event.physical_keycode = KEY_SPACE
+	event.pressed = true
+	return event
 
 
-func _confirm_click() -> InputEventMouseButton:
-	var ev := InputEventMouseButton.new()
-	ev.button_index = MOUSE_BUTTON_LEFT
-	ev.pressed = true
-	return ev
+func _mouse_button(index: MouseButton, position: Vector2, pressed := true) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = index
+	event.position = position
+	event.pressed = pressed
+	return event
 
 
-func _rect_inside_viewport(c: Control, bounds: Vector2) -> bool:
-	var r := Rect2(c.global_position, c.size)
-	return r.position.x >= -0.5 and r.position.y >= -0.5 \
-		and r.position.x + r.size.x <= bounds.x + 0.5 \
-		and r.position.y + r.size.y <= bounds.y + 0.5
+func _check_layout(shell: Control, panel: Control, left: Control, right: Control, scroll: Control, advance: Control) -> void:
+	var bounds := shell.get_global_rect().grow(0.5)
+	var panel_rect := panel.get_global_rect()
+	var left_rect := left.get_global_rect()
+	var right_rect := right.get_global_rect()
+	_check(bounds.encloses(panel_rect) and bounds.encloses(left_rect) and bounds.encloses(right_rect), "面板及立绘均在场景边界内")
+	_check(left_rect.size.x > 0 and left_rect.size.y > 0 and not left_rect.intersects(right_rect), "左右立绘可见且互不重叠")
+	_check(left_rect.end.y <= panel_rect.position.y and right_rect.end.y <= panel_rect.position.y, "立绘贴合对话框上沿")
+	_check(panel_rect.encloses(scroll.get_global_rect()) and panel_rect.encloses(advance.get_global_rect()), "正文滚动区及继续按钮在对话框内")
 
 
 func _run() -> void:
+	var sfx := root.get_node_or_null("Sfx")
+	var button_audio := Callable(sfx, "_on_node_added")
+	var audio_connected := sfx != null and node_added.is_connected(button_audio)
+	if audio_connected:
+		node_added.disconnect(button_audio)
 	var scene = load("res://scenes/DialogueDemo.tscn").instantiate()
-	root.add_child(scene)
-
-	var text_label: Label = scene.get_node("DialoguePanel/DialogueBox/TextLabel")
-	var hint_label: Label = scene.get_node("DialoguePanel/DialogueBox/HintLabel")
-	var panel: Control = scene.get_node("DialoguePanel")
-	var plate_left: Control = scene.get_node("NamePlateLeft")
-	var plate_right: Control = scene.get_node("NamePlateRight")
-	var name_left: Label = scene.get_node("NamePlateLeft/PlateBox/NameLabel")
-	var name_right: Label = scene.get_node("NamePlateRight/PlateBox/NameLabel")
-	var left: Control = scene.get_node("PortraitLeft")
-	var right: Control = scene.get_node("PortraitRight")
-	var overlay: Control = scene.get_node("EndOverlay")
-
-	var hero_color := Color(scene._speakers["hero"]["color"])
-	var elf_color := Color(scene._speakers["elf"]["color"])
-
-	# ---- 1. 结构与初始状态：主角左侧先发言，逐字进行中
-	_check(scene.name == "DialogueDemo", "场景根节点名")
-	_check(scene._state == STATE_TYPING, "初始 state=TYPING")
-	_check(scene._line_index == 0, "初始 line_index=0")
-	_check(name_left.text == "罗恩" and name_right.text == "莉娅",
-		"上方名称牌：左=罗恩（主角）右=莉娅（配角）")
-	_check(scene._speakers["hero"]["side"] == "left" and scene._speakers["elf"]["side"] == "right",
-		"数据侧别：主角 left / 配角 right")
-	_check(scene._lines.size() >= 6, "多轮台词数量 >= 6")
-	_check(text_label.visible_characters == 0, "初始逐字可见 0")
-	_check(name_left.get_theme_color("font_color") == hero_color,
-		"主角发言时左名称牌用角色色")
-	_check(name_right.get_theme_color("font_color") == UIThemeScript.TEXT_DIM,
-		"非发言侧右名称牌灰显")
-	await process_frame
-	await process_frame
-
-	# ---- 2. 逐字推进：帧推进后 typed_chars 增长但未打满
-	for i in 6:
+	var shell := Control.new()
+	shell.size = Vector2(1024, 640)
+	root.add_child(shell)
+	shell.add_child(scene)
+	var panel := scene.find_child("DialoguePanel", true, false) as SrpgFrame
+	var heading := scene.find_child("DialogueHeading", true, false) as Label
+	var text := scene.find_child("DialogueText", true, false) as Label
+	var hint := scene.find_child("DialogueHint", true, false) as Label
+	var scroll := scene.find_child("DialogueTextScroll", true, false) as ScrollContainer
+	var advance := scene.find_child("DialogueAdvance", true, false) as SrpgButton
+	var left := scene.find_child("DialogueLeftPortrait", true, false) as TextureRect
+	var right := scene.find_child("DialogueRightPortrait", true, false) as TextureRect
+	_check(panel != null and heading != null and text != null and hint != null and scroll != null
+		and advance != null and left != null and right != null, "演示使用完整的 SRPG 对话组件")
+	if _fail_count > 0:
+		if audio_connected:
+			node_added.connect(button_audio)
+		quit(1)
+		return
+	advance.click_sfx_enabled = false
+	advance.hover_sfx_enabled = false
+	_check(text.visible_characters == 0 and scene.debug_state()["state"] == STATE_TYPING, "首句从首字开始显示")
+	_check(heading.text == "罗恩 · 见习骑士" and heading.get_theme_color("font_color") == Color("#66DBD8"), "发言名和角色色来自数据")
+	_check(left.texture != null and right.texture != null and left.modulate.a > right.modulate.a, "原立绘已载入且首位角色高亮")
+	for index in range(6):
 		await process_frame
-	_check(scene._typed_chars > 0.0, "逐字推进 typed_chars>0")
-	_check(scene._typed_chars < float(text_label.text.length()), "逐字未完成时 typed_chars<全长")
-	_check(scene._state == STATE_TYPING, "逐字中 state=TYPING")
+	var typed := float(scene.debug_state()["typed_chars"])
+	_check(typed > 0.0 and typed < text.text.length(), "文本随帧推进逐字显示")
+	_check_layout(shell, panel, left, right, scroll, advance)
 
-	# ---- 3. 打字中按确认 → 补全本句（不推进）
 	scene._unhandled_input(_confirm_key())
-	_check(scene._state == STATE_WAITING, "补全后 state=WAITING")
-	_check(scene._typed_chars == float(text_label.text.length()), "补全后本句全显")
-	_check(scene._line_index == 0, "补全不跳句 line_index 仍 0")
-	_check(hint_label.text.contains("继续"), "提示语切换为继续")
-
-	# ---- 4. 句毕再按 → 推进到配角第二句；名称牌高亮切到右侧
+	_check(text.visible_characters == -1 and scene.debug_state()["line_index"] == 0
+		and scene.debug_state()["state"] == STATE_WAITING and hint.text.contains("继续"), "空格补全本句")
 	scene._unhandled_input(_confirm_key())
-	_check(scene._line_index == 1, "推进后 line_index=1")
-	_check(scene._state == STATE_TYPING, "新句进入 TYPING")
-	_check(name_right.get_theme_color("font_color") == elf_color,
-		"配角发言时右名称牌用角色色")
-	_check(name_left.get_theme_color("font_color") == UIThemeScript.TEXT_DIM,
-		"配角发言时左名称牌灰显")
+	_check(scene.debug_state()["line_index"] == 1 and text.visible_characters == 0, "再次按键转入下一句")
+	_check(heading.text == "莉娅 · 精灵法师" and heading.get_theme_color("font_color") == Color("#FFB866")
+		and right.modulate.a > left.modulate.a, "发言名、角色色与立绘高亮随台词切换")
 
-	# ---- 5. 左右高亮：配角发言时右侧亮、左侧压暗
-	_check(right.modulate.a > 0.99, "发言侧（右）立绘全亮")
-	_check(is_equal_approx(left.modulate.a, 0.32), "非发言侧（左）立绘压暗 a=0.32")
-
-	# ---- 6. 连续输入（快速两次）：第一次补全、第二次推进，不可跳错句
-	var full_second := text_label.text.length()
-	for i in 3:
-		await process_frame
-	scene._unhandled_input(_confirm_click())
-	scene._unhandled_input(_confirm_click())
-	_check(scene._line_index == 2, "双击后 line_index=2（补全+推进各一次，未连跳）")
-	_check(scene._state == STATE_TYPING, "双击后进入第三句 TYPING")
-	_check(scene._typed_chars < float(text_label.text.length()), "第三句从头逐字")
-
-	# ---- 7. 回车键也可推进（ui_accept）；第 4 句（index 3）为配角，右侧亮
-	scene._unhandled_input(_confirm_key())
-	scene._unhandled_input(_confirm_key())
-	_check(scene._line_index == 3, "回车键推进 line_index=3")
-	_check(right.modulate.a > 0.99 and is_equal_approx(left.modulate.a, 0.32),
-		"配角发言时右侧亮左侧暗")
-	_check(name_right.get_theme_color("font_color") == elf_color
-		and name_left.get_theme_color("font_color") == UIThemeScript.TEXT_DIM,
-		"配角发言时右名称牌亮左名称牌灰")
-
-	# ---- 8. echo 事件被忽略
+	var text_point := scroll.get_global_rect().get_center()
+	for _click in range(2):
+		root.push_input(_mouse_button(MOUSE_BUTTON_LEFT, text_point), true)
+		root.push_input(_mouse_button(MOUSE_BUTTON_LEFT, text_point, false), true)
+	_check(scene.debug_state()["line_index"] == 2 and scene.debug_state()["state"] == STATE_TYPING,
+		"点击正文两次分别补全和继续")
 	var echo := _confirm_key()
 	echo.echo = true
-	var idx_before: int = scene._line_index
 	scene._unhandled_input(echo)
-	_check(scene._line_index == idx_before, "echo 事件不改变状态")
+	_check(scene.debug_state()["state"] == STATE_TYPING, "按键长按不跳句")
 
-	# ---- 9. 跑到结束：明确提示 + 重播入口
 	var guard := 0
-	while scene._state != STATE_ENDED and guard < 200:
-		if scene._state == STATE_TYPING:
-			scene._complete_line()
-		elif scene._state == STATE_WAITING:
-			scene._advance()
+	while scene.debug_state()["state"] != STATE_ENDED and guard < 100:
+		advance.pressed.emit()
 		guard += 1
-	_check(scene._state == STATE_ENDED, "末句后 state=ENDED")
-	_check(overlay.visible, "结束提示层可见")
-	_check(text_label.text == "", "结束后台词清空")
-	_check(name_left.text == "罗恩" and name_right.text == "莉娅", "结束后名称牌保留")
-	_check(overlay.get_node("EndBox/ReplayButton") != null, "重播按钮存在")
-	# 结束态按确认不报错也不改状态
-	scene._unhandled_input(_confirm_key())
-	_check(scene._state == STATE_ENDED, "结束态忽略推进输入")
+	_check(heading.text == "对话结束" and advance.text == "重播对话" and text.text.is_empty(), "末句后显示重播入口")
+	advance.pressed.emit()
+	_check(scene.debug_state()["line_index"] == 0 and text.visible_characters == 0 and advance.text == "继续", "重播回到首句")
 
-	# ---- 10. 重播：回到首句
-	scene._on_replay()
-	_check(scene._line_index == 0 and scene._state == STATE_TYPING, "重播回到首句 TYPING")
-	_check(not overlay.visible, "重播后结束层隐藏")
-	_check(name_left.get_theme_color("font_color") == hero_color, "重播后左名称牌恢复高亮")
-
-	# ---- 11. 宽窗口布局（真实视口）：面板贴底宽=视口-80；立绘贴两侧边、
-	#         底边在对话框上方；名称牌悬浮在对话框上边沿（tab 压边 <=12px）
-	var vsize: Vector2 = scene.get_viewport_rect().size
-	_check(is_equal_approx(panel.size.x, vsize.x - 80.0), "宽窗口面板宽度=视口-80")
-	_check(panel.global_position.y + panel.size.y <= vsize.y + 0.5, "宽窗口面板不越出底边")
-	_check(panel.global_position.x >= 0.0, "宽窗口面板左边不越界")
-	_check(is_equal_approx(left.global_position.x, 48.0), "宽窗口左立绘贴左边距 48")
-	_check(is_equal_approx(right.global_position.x + right.size.x, vsize.x - 48.0),
-		"宽窗口右立绘贴右边距 48")
-	_check(left.global_position.y + left.size.y <= panel.global_position.y + 0.5
-		and right.global_position.y + right.size.y <= panel.global_position.y + 0.5,
-		"宽窗口立绘底边在对话框上方（不重叠）")
-	_check(_rect_inside_viewport(left, vsize) and _rect_inside_viewport(right, vsize),
-		"宽窗口两侧立绘不被裁切")
-	_check(_rect_inside_viewport(plate_left, vsize) and _rect_inside_viewport(plate_right, vsize),
-		"宽窗口两侧名称牌不被裁切")
-	_check(plate_left.global_position.y < panel.global_position.y
-		and plate_right.global_position.y < panel.global_position.y,
-		"宽窗口名称牌主体在对话框上方")
-	_check(plate_left.global_position.y + plate_left.size.y <= panel.global_position.y + 12.5
-		and plate_right.global_position.y + plate_right.size.y <= panel.global_position.y + 12.5,
-		"宽窗口名称牌仅 tab 压边（<=12px）")
-
-	# ---- 12. 窄窗口布局：挂进 620x420 模拟父容器，锚点自适应不越界
-	var shell := Control.new()
-	shell.name = "SimulatedNarrowViewport"
-	root.remove_child(scene)
-	shell.add_child(scene)
-	root.add_child(shell)
 	shell.size = Vector2(620, 420)
+	scene._lines[0]["text"] = ("在窄窗口内检查长台词的换行和滚动。\n").repeat(15)
+	scene._on_replay()
+	advance.pressed.emit()
 	await process_frame
 	await process_frame
-	vsize = scene.get_viewport_rect().size
-	_check(is_equal_approx(panel.size.x, shell.size.x - 80.0), "窄窗口面板宽度=模拟视口-80")
-	_check(is_finite(panel.size.x) and is_finite(panel.size.y), "窄窗口面板尺寸有限")
-	_check(panel.size.x <= vsize.x + 0.5, "窄窗口面板宽 <= 视口宽")
-	_check(panel.global_position.x >= 0.0 and panel.global_position.y >= 0.0, "窄窗口面板左上不越界")
-	_check(panel.global_position.y + panel.size.y <= vsize.y + 0.5, "窄窗口面板底边不越界")
-	var text_rect := Rect2(text_label.global_position, text_label.size)
-	var panel_rect := Rect2(panel.global_position, panel.size)
-	_check(panel_rect.encloses(text_rect), "窄窗口文本框包含在面板内")
-	var left_rect := Rect2(left.global_position, left.size)
-	var right_rect := Rect2(right.global_position, right.size)
-	_check(not left_rect.intersects(right_rect), "窄窗口左右立绘不重叠")
-	_check(is_equal_approx(right.global_position.x + right.size.x, shell.size.x - 48.0),
-		"窄窗口右立绘仍贴右缘")
-	_check(left.global_position.y + left.size.y <= panel.global_position.y + 0.5
-		and right.global_position.y + right.size.y <= panel.global_position.y + 0.5,
-		"窄窗口立绘底边在对话框上方（不重叠）")
-	_check(plate_left.global_position.y + plate_left.size.y <= panel.global_position.y + 12.5
-		and plate_right.global_position.y + plate_right.size.y <= panel.global_position.y + 12.5,
-		"窄窗口名称牌仅 tab 压边（<=12px）")
-	_check(_rect_inside_viewport(plate_left, shell.size) and _rect_inside_viewport(plate_right, shell.size),
-		"窄窗口两侧名称牌不被裁切")
+	_check_layout(shell, panel, left, right, scroll, advance)
+	var last_button_rect := advance.get_global_rect()
+	root.push_input(_mouse_button(MOUSE_BUTTON_WHEEL_DOWN, scroll.get_global_rect().get_center()), true)
+	await process_frame
+	_check(scroll.scroll_vertical > 0, "窄窗口长台词可用鼠标滚轮滚动")
+	var scrollbar := scroll.get_v_scroll_bar()
+	scroll.scroll_vertical = int(scrollbar.max_value)
+	await process_frame
+	_check(is_equal_approx(scrollbar.value, scrollbar.max_value - scrollbar.page), "可滚到台词末尾")
+	_check(advance.get_global_rect() == last_button_rect, "滚动时继续按钮固定")
+	advance.pressed.emit()
+	_check(scroll.scroll_vertical == 0 and scene.debug_state()["line_index"] == 1, "下一句从顶部开始")
 
-	# ---- 13. 窄窗口长句自动换行（第三句为 70+ 字长句）
-	scene._line_index = 1
-	scene._advance()
+	shell.queue_free()
 	await process_frame
-	scene._complete_line()
-	await process_frame
-	_check(text_label.get_line_count() >= 3, "窄窗口长句自动换行 >=3 行")
-	_check(panel_rect.encloses(Rect2(text_label.global_position, text_label.size)),
-		"长句仍收于面板内")
-
+	if audio_connected:
+		node_added.connect(button_audio)
 	if _fail_count == 0:
 		print("DIALOGUE_DEMO_CONTRACT_OK")
-		quit(0)
-	else:
-		push_error("DIALOGUE_DEMO_CONTRACT_FAILED x%d" % _fail_count)
-		quit(1)
+	quit(0 if _fail_count == 0 else 1)
