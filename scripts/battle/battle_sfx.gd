@@ -27,6 +27,7 @@ var sound_cache: Dictionary = {}
 func setup(p_grid: GridSystem) -> void:
 	grid = p_grid
 	audio_player = AudioStreamPlayer.new()
+	audio_player.bus = &"Effects"
 	audio_player.name = "PresentationAudio"
 	add_child(audio_player)
 

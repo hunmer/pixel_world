@@ -188,9 +188,7 @@ func _make_save_card(profile: Dictionary, index: int) -> PanelContainer:
 		"description",
 		"难度 %s · 金币 %d · 已通关 %d 关 · %s"
 		% [
-			CampaignFormatScript.difficulty_label(
-				String(profile.get("difficulty", String(AIDifficultyScript.DEFAULT)))
-			),
+			CampaignFormatScript.profile_difficulty_label(profile),
 			CampaignFormatScript.as_int(profile.get("gold", 0), 0),
 			CampaignFormatScript.as_int(profile.get("completed_count", 0), 0),
 			CampaignFormatScript.format_saved_at(profile.get("saved_at", null)),

@@ -22,6 +22,28 @@ static func campaign_page_margin() -> PixelMargin:
 	return margin
 
 
+static func menu_page(parent: Control, title: String, subtitle: String, tint: Color) -> PixelVBox:
+	var backdrop := Panel.new()
+	backdrop.theme_type_variation = ComponentThemeScript.SRPG_DIALOG_BG
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(full_rect(backdrop))
+	var astrolabe := icon("magic_circle_05.png", Color(tint, 0.10), 0)
+	parent.add_child(full_rect(astrolabe))
+	for edge in ["tl", "tr", "bl", "br"]:
+		corner(parent, edge, tint)
+	var margin := campaign_page_margin()
+	margin.set_margin_all(ComponentThemeScript.SRPG_SCREEN_MARGIN)
+	parent.add_child(margin)
+	var page := vbox(ComponentThemeScript.SPACE_MD)
+	margin.add_child(page)
+	var header := hbox()
+	header.add_child(label(title, ComponentThemeScript.SRPG_DISPLAY))
+	header.add_child(label(subtitle, ComponentThemeScript.SRPG_GOLD))
+	page.add_child(header)
+	page.add_child(divider("divider_04.png", tint))
+	return page
+
+
 static func full_rect(control: Control) -> Control:
 	control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return control
@@ -174,8 +196,10 @@ static func magic_circle(
 	return circle
 
 
-static func corner(parent: Control, corner_name: String, tint: Color = UIThemeScript.SRPG_DARK_GOLD) -> void:
-	var rect := icon("corner_04.png", tint, ComponentThemeScript.SRPG_CORNER_SIZE)
+static func corner(
+	parent: Control, corner_name: String, tint: Color = UIThemeScript.SRPG_DARK_GOLD, file_name := "corner_04.png"
+) -> void:
+	var rect := icon(file_name, tint, ComponentThemeScript.SRPG_CORNER_SIZE)
 	parent.add_child(rect)
 	rect.size = Vector2(ComponentThemeScript.SRPG_CORNER_SIZE, ComponentThemeScript.SRPG_CORNER_SIZE)
 	match corner_name:

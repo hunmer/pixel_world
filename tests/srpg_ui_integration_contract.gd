@@ -10,7 +10,7 @@
 ## ⑤战场：全幅 HUD 模型 / 侧栏默认隐藏 / 相机不预留 / 头像真实立绘 / 预测条权威序列 /
 ##   详情卡可展开 / HUD 待机指令走真实状态机 / 放弃出征幂等结算 → 回冒险「结算」屏 → 继续
 ## ⑥B1 世界内联战斗：世界相机预留清零 + 世界 HUD 左右栏隐藏 + 平移基准按相机预留 → 退出恢复
-## ⑦设置：uikit 真实开关写 Settings 并还原。
+## ⑦设置：设置页写入真实 Settings，支持恢复默认。
 extends SceneTree
 
 const CampaignScene = preload("res://scenes/Campaign.tscn")
@@ -22,7 +22,7 @@ const AIDifficultyScript = preload("res://scripts/systems/ai_difficulty.gd")
 const ROOT := "user://srpg_ui_integration_tmp"
 const LEVEL0 := "plains_skirmish"
 ## 开发者偏好文件：headless 验收不得改写（StartupConfig 会随真实场景切换记录 last_scene；
-## Settings 会随 uikit 开关落盘）—— 测试前按字节备份，结束后无条件恢复。
+## Settings 会随设置操作落盘）—— 测试前按字节备份，结束后无条件恢复。
 const STARTUP_CFG := "res://config/startup.cfg"
 const SETTINGS_CFG := "user://settings.cfg"
 
@@ -33,6 +33,8 @@ var _saved_inline := true
 var _saved_immersive := false
 var _saved_enemy_difficulty := &"normal"
 var _saved_host_difficulty := &"normal"
+var _saved_fullscreen := false
+var _saved_volumes := {}
 var _file_backups: Dictionary = {}
 
 
@@ -114,6 +116,10 @@ func _run() -> void:
 	_saved_immersive = bool(_settings.get("battle_immersive_presentation")) if _settings != null else false
 	_saved_enemy_difficulty = StringName(_settings.get("enemy_ai_difficulty")) if _settings != null else &"normal"
 	_saved_host_difficulty = StringName(_settings.get("host_ai_difficulty")) if _settings != null else &"normal"
+	if _settings != null:
+		_saved_fullscreen = bool(_settings.get("fullscreen"))
+		for key in ["music_volume", "effects_volume", "system_volume"]:
+			_saved_volumes[key] = _settings.get_volume(key)
 	# 真实会话（临时目录）替换同名 autoload：--script 模式下项目 autoload 仍会启动，
 	# 不摘会被自动改名导致 UI 取到真实服务。
 	var existing := root.get_node_or_null("CampaignSession")
@@ -135,12 +141,15 @@ func _run() -> void:
 	_test_forecast_authority()
 	await _test_skilltree_geometry(session)
 
-	# Settings：经真实 setter 还原内存与磁盘（4 个战斗键），再按字节恢复原始文件兜底。
+	# Settings：通过 setter 还原内存和音量总线，再按字节恢复原始文件。
 	if _settings != null:
 		_settings.set_battle_inline_mode(_saved_inline)
 		_settings.set_battle_immersive_presentation(_saved_immersive)
 		_settings.set_ai_difficulty("enemy", _saved_enemy_difficulty)
 		_settings.set_ai_difficulty("host", _saved_host_difficulty)
+		_settings.set_fullscreen(_saved_fullscreen)
+		for key in _saved_volumes:
+			_settings.set_volume(key, _saved_volumes[key])
 		if bool(_settings.get("battle_inline_mode")) != _saved_inline or bool(_settings.get("battle_immersive_presentation")) != _saved_immersive \
 				or StringName(_settings.get("enemy_ai_difficulty")) != _saved_enemy_difficulty or StringName(_settings.get("host_ai_difficulty")) != _saved_host_difficulty:
 			failures += 1
@@ -173,7 +182,7 @@ func _test_campaign_to_battle(session: Node) -> void:
 	await process_frame
 	await process_frame
 
-	# ① 标题 → 独立新冒险页 → 战略地图。
+	# ① 标题 → 原型难度选择 → 战前整备；冷启动回战略地图。
 	_expect(bool(campaign.get("srpg_ui")), "默认入口应启用新 UI（srpg_ui=true）")
 	_expect(campaign.call("srpg_screen_id") == "title", "无档应停在标题屏（实际 %s）" % str(campaign.call("srpg_screen_id")))
 	_expect(campaign.find_child("Hub", true, false) != null and not (campaign.find_child("Hub", true, false) as Control).visible,
@@ -198,33 +207,63 @@ func _test_campaign_to_battle(session: Node) -> void:
 	back_event.pressed = true
 	campaign._unhandled_input(back_event)
 	_expect(campaign.call("srpg_screen_id") == "title", "从标题进入的新冒险页按 Esc 返回标题")
-	campaign.call("go_save_select")
-	var save_select := campaign.find_child("SaveSelect", true, false) as Control
-	var new_button := save_select.find_child("NewBtn", true, false) as Button
+	var title_saves := title_view.find_child("TitleSavesButton", true, false) as Button
+	_expect(title_saves != null, "标题应有读取存档入口")
+	title_saves.pressed.emit()
+	var save_select: Control = campaign._srpg.get_view("saves")
+	var new_button := save_select.find_child("NewSaveButton", true, false) as Button
 	_expect(new_button != null and not new_button.disabled, "存档列表应保留新建入口")
 	if new_button == null:
 		return
 	new_button.pressed.emit()
 	_expect(adventure_view.visible and campaign._srpg.visible, "存档入口打开相同的新冒险页")
 	campaign._unhandled_input(back_event)
-	_expect(save_select.visible and not campaign._srpg.visible, "从存档列表进入的新冒险页按 Esc 返回存档列表")
+	_expect(save_select.visible and campaign.call("srpg_screen_id") == "saves", "从存档列表进入的新冒险页按 Esc 返回存档列表")
 	new_button.pressed.emit()
 	await process_frame
-	var normal := adventure_view.find_child("Difficulty_normal", true, false) as Button
-	var hard := adventure_view.find_child("Difficulty_hard", true, false) as Button
+	var veteran := adventure_view.find_child("Difficulty_veteran", true, false) as Button
+	var legend := adventure_view.find_child("Difficulty_legend", true, false) as Button
+	var customize := adventure_view.find_child("CustomDifficultyButton", true, false) as Button
 	var create := adventure_view.find_child("CreateAdventureButton", true, false) as Button
-	_expect(normal != null and hard != null and create != null, "新冒险页应有难度选择和创建按钮")
-	if normal == null or hard == null or create == null:
+	_expect(veteran != null and legend != null and customize != null and create != null, "难度页应有原型五档、确认和自定义")
+	if veteran == null or legend == null or customize == null or create == null:
 		return
-	_expect(normal.button_pressed and not hard.button_pressed, "默认选择普通难度")
-	hard.button_pressed = true
-	_expect(hard.button_pressed and not normal.button_pressed, "难度卡片互斥")
+	_expect(veteran.button_pressed and not legend.button_pressed, "默认推荐老兵")
+	legend.mouse_entered.emit()
+	_expect(adventure_view.get("_preview_id") == "legend" and veteran.button_pressed, "悬停预览不得修改档位选中态")
+	legend.mouse_exited.emit()
+	customize.pressed.emit()
+	var editor := campaign.find_child("CampaignModal", true, false)
+	_expect(editor != null, "自定义规则应打开独立弹窗")
+	if editor == null:
+		return
+	_expect(editor.find_children("Rule_*", "Button", true, false).size() == 13, "应展示原型全部 13 个自定义选项")
+	var death_rule := editor.find_child("Rule_permadeath_0", true, false) as Button
+	var level_rule := editor.find_child("Rule_enemyLevel_4", true, false) as Button
+	var undo_rule := editor.find_child("Rule_undo_1", true, false) as Button
+	death_rule.pressed.emit()
+	level_rule.pressed.emit()
+	undo_rule.pressed.emit()
+	(editor.find_child("Action_reset", true, false) as Button).pressed.emit()
+	_expect((adventure_view.get("_overrides") as Dictionary).is_empty() and campaign.modal_open(), "恢复预设应清除覆盖并留在弹窗")
+	death_rule.pressed.emit()
+	level_rule.pressed.emit()
+	undo_rule.pressed.emit()
+	(editor.find_child("Action_apply", true, false) as Button).pressed.emit()
+	create.pressed.emit()
+	var locked := campaign.find_child("CampaignModal", true, false)
+	_expect(locked != null and session.list_profiles().is_empty(), "难度确认前不得创建档案")
+	if locked == null:
+		return
+	(locked.find_child("Action_cancel", true, false) as Button).pressed.emit()
+	_expect(veteran.button_pressed and (adventure_view.get("_overrides") as Dictionary).size() == 3, "重新选择应保留档位和自定义")
+	create.pressed.emit()
+	locked = campaign.find_child("CampaignModal", true, false)
 	var loading := root.get_node("LoadingScreen")
 	var star := loading.get_node("LoadingStar")
 	var loading_started_at := Time.get_ticks_msec()
-	create.pressed.emit()
-	_expect(loading.is_loading_shown() and star.get("progress") == 0.0,
-		"点击创建后应立即显示加载场景")
+	(locked.find_child("Action_confirm", true, false) as Button).pressed.emit()
+	_expect(loading.is_loading_shown() and star.get("progress") == 0.0, "锁定后应立即显示加载场景")
 	var disk_session := SessionScript.new()
 	disk_session.configure_store_dir(ROOT)
 	var disk_profiles := disk_session.list_profiles()
@@ -233,21 +272,22 @@ func _test_campaign_to_battle(session: Node) -> void:
 		and bool(disk_profiles[0].get("is_recent", false)), "创建按钮返回时新档应已落盘并标记为最近使用")
 	campaign._unhandled_input(back_event)
 	_expect(campaign.call("srpg_screen_id") == "new_adventure" and loading.is_loading_shown(), "过渡期间 Esc 不应退出建档")
-	var saw_map_progress := false
+	var saw_prep_progress := false
 	var saw_complete_progress := false
 	var loading_deadline := loading_started_at + 8000
 	while loading.is_loading_shown() and Time.get_ticks_msec() < loading_deadline:
 		await process_frame
 		var value := float(star.get("progress"))
-		saw_map_progress = saw_map_progress or (value > 0.0 and value < 1.0)
-		saw_complete_progress = saw_complete_progress or (value == 1.0 and campaign.call("srpg_screen_id") == "worldmap")
-	_expect(saw_map_progress and saw_complete_progress and not loading.is_loading_shown(), "地图就绪后星形加载条应填满并退场")
+		saw_prep_progress = saw_prep_progress or (value > 0.0 and value < 1.0)
+		saw_complete_progress = saw_complete_progress or (value == 1.0 and campaign.call("srpg_screen_id") == "prep")
+	_expect(saw_prep_progress and saw_complete_progress and not loading.is_loading_shown(), "整备就绪后星形加载条应填满并退场")
 	_expect(Time.get_ticks_msec() - loading_started_at >= 3000, "新冒险加载界面至少可见 3 秒")
 	var profile: Dictionary = session.get_profile()
-	_expect(str(profile.get("name", "")) == "冒险 001" and str(profile.get("difficulty", "")) == "hard",
-		"自动命名和所选难度应写入真实存档")
+	_expect(str(profile.get("name", "")) == "冒险 001" and str(profile.get("difficulty_preset", "")) == "veteran"
+		and profile.get("difficulty_overrides", {}) == {"permadeath": 0, "enemyLevel": 4, "undo": 1},
+		"自动命名、所选档位和覆盖项应写入真实存档")
 	_expect(campaign.call("_next_adventure_name", session) == "冒险 002", "后续自动名称应避开已有档案")
-	_expect(campaign.call("srpg_screen_id") == "worldmap", "建档后应进战略地图（实际 %s）" % str(campaign.call("srpg_screen_id")))
+	_expect(campaign.call("srpg_screen_id") == "prep", "建档后应直接进入战前整备（实际 %s）" % str(campaign.call("srpg_screen_id")))
 	var original_id := str(profile.get("id", ""))
 	var second_profile: Dictionary = session.create_profile("冒险 002")
 	_expect(bool(second_profile.get("ok", false)), "应创建第二个可用存档")
@@ -474,6 +514,8 @@ func _test_campaign_to_battle(session: Node) -> void:
 	await process_frame
 
 	# ⑤ 战场全幅 HUD。
+	_expect(int(battle.get("_action_history").rewinds_remaining) == 3
+		and bool(battle.get("turn_director").tactical_enemy_positioning), "出征应启用自定义悔棋次数与老兵战术 AI")
 	var ui: Node = battle.battle_ui
 	_expect(bool(ui.get("srpg_ui")) and ui.get("srpg_hud") != null and is_instance_valid(ui.get("srpg_hud")), "战场应挂新全幅 HUD")
 	_expect(not ui.is_intel_modal_open(), "情报弹窗默认隐藏")
@@ -605,6 +647,9 @@ func _test_campaign_to_battle(session: Node) -> void:
 	_expect((battle.get("_action_history").labels() as Array).size() == 1, "HUD 待机应记一条行动记录")
 	_expect(int(battle.get("mode")) == 0, "待机后应回到空闲态")
 	_expect(String(String(battle.get("battle_ui").phase_label.text)).contains("我方行动"), "旧 phase_label 别名仍可用")
+	battle.call("_hud_undo")
+	_expect(not bool(player.get(&"hasActed", false)) and int(battle.get("_action_history").rewinds_remaining) == 2,
+		"战场 HUD 悔棋应恢复行动并从真实次数扣减")
 	# 放弃出征：幂等结算 → 回冒险结算屏（真实 Campaign.tscn 重进）。
 	var token: String = String((root.get_node("SceneArgs").battle_args as Dictionary).get("campaign_token", ""))
 	_expect(token != "", "出征应带真实 token")
@@ -632,39 +677,94 @@ func _test_campaign_to_battle(session: Node) -> void:
 	_expect(back.call("srpg_screen_id") == "worldmap" and session.get_last_result().is_empty(), "结算继续应回战略地图并清回执")
 	var buy2: Dictionary = session.buy_item("hpPotion", 1)
 	_expect(not String(buy2.get("error", "")).contains("战斗进行中"), "结算后商店应解除出征锁定（错误=%s）" % str(buy2.get("error", "")))
-	# ⑦ 设置：真实 uikit 开关写 Settings 并还原。
-	back.call("_on_srpg_action", "map.settings", {"screen_id": "worldmap"})
-	await process_frame
-	_expect(back.call("srpg_screen_id") == "uikit", "战略地图设置入口应到 uikit 屏")
-	var uikit_view: Control = back._srpg.get_view("uikit")
-	var inline_check: Button = null
-	for b in _buttons(uikit_view):
-		if b is CheckButton and String(b.text).contains("就地"):
-			inline_check = b
-	_expect(inline_check != null, "uikit 应有就地战斗开关")
-	if inline_check != null:
-		var before: bool = bool(inline_check.button_pressed)
-		(inline_check as CheckButton).button_pressed = not before
-		await process_frame
-		_expect(bool(_settings.get("battle_inline_mode")) == (not before), "设置开关应写入真实 Settings")
-		# 写入后视图按真实 Settings 重建：重新定位开关再还原。
-		var inline_check2: Button = null
-		for b in _buttons(uikit_view):
-			if b is CheckButton and String(b.text).contains("就地"):
-				inline_check2 = b
-		_expect(inline_check2 != null and bool(inline_check2.button_pressed) == (not before), "重建后的开关应反映真实 Settings")
-		if inline_check2 != null:
-			(inline_check2 as CheckButton).button_pressed = before
-		await process_frame
-		_expect(bool(_settings.get("battle_inline_mode")) == before, "设置应可还原")
-	back.call("_on_srpg_action", "uikit.back", {"screen_id": "uikit"})
-	await process_frame
-	_expect(back.call("srpg_screen_id") == "worldmap", "设置返回应回战略地图")
+	await _test_settings(back)
 	back.call("_on_srpg_action", "map.back", {"screen_id": "worldmap"})
 	await process_frame
 	_expect(session.get_profile().is_empty() and back.call("srpg_screen_id") == "title", "地图返回应离开档案回标题")
+	await _test_read_saves(back, session)
 	back.queue_free()
 	await process_frame
+
+
+func _test_settings(campaign: Control) -> void:
+	var map_view: Control = campaign._srpg.get_view("worldmap")
+	(map_view.find_child("MapSettingsButton", true, false) as Button).pressed.emit()
+	await process_frame
+	_expect(campaign.call("srpg_screen_id") == "settings", "战略地图应打开系统设置")
+	var view: Control = campaign._srpg.get_view("settings")
+	if view == null or _settings == null:
+		return
+	_settings.set_volume("music_volume", 100)
+	campaign.call("_refresh_srpg")
+	(view.find_child("Setting_music_volume_previous", true, false) as Button).pressed.emit()
+	await process_frame
+	_expect(_settings.get_volume("music_volume") == 95, "音量调节应写入真实设置")
+	var bus := AudioServer.get_bus_index("Music")
+	_expect(bus >= 0 and is_equal_approx(AudioServer.get_bus_volume_linear(bus), 0.95), "背景音乐总线应立即应用音量")
+	var cfg := ConfigFile.new()
+	_expect(cfg.load(SETTINGS_CFG) == OK and cfg.get_value("audio", "music_volume", -1) == 95, "音量应持久化")
+	(view.find_child("SettingsTab_game", true, false) as Button).pressed.emit()
+	var before := bool(_settings.get("battle_inline_mode"))
+	(view.find_child("Setting_battle_inline_mode_next", true, false) as Button).pressed.emit()
+	await process_frame
+	_expect(bool(_settings.get("battle_inline_mode")) != before, "游戏页签应能切换就地战斗")
+	(view.find_child("SettingsTab_general", true, false) as Button).pressed.emit()
+	var was_fullscreen := bool(_settings.get("fullscreen"))
+	(view.find_child("Setting_fullscreen_next", true, false) as Button).pressed.emit()
+	await process_frame
+	_expect(bool(_settings.get("fullscreen")) != was_fullscreen, "通用页签应切换显示模式")
+	(view.find_child("ResetSettingsButton", true, false) as Button).pressed.emit()
+	await process_frame
+	_expect(_settings.get_volume("music_volume") == 100 and _settings.battle_inline_mode and not _settings.fullscreen,
+		"恢复默认应覆盖全部设置页签")
+	var cancel := InputEventAction.new()
+	cancel.action = "ui_cancel"
+	cancel.pressed = true
+	campaign.call("_unhandled_input", cancel)
+	_expect(campaign.call("srpg_screen_id") == "worldmap", "设置返回应回战略地图")
+
+
+func _test_read_saves(campaign: Control, session: Node) -> void:
+	var profiles: Array = session.list_profiles()
+	_expect(not profiles.is_empty(), "应存在可读取的冒险存档")
+	if profiles.is_empty():
+		return
+	var profile: Dictionary = profiles[0]
+	var id := str(profile["id"])
+	var title: Control = campaign._srpg.get_view("title")
+	(title.find_child("TitleSavesButton", true, false) as Button).pressed.emit()
+	await process_frame
+	var view: Control = campaign._srpg.get_view("saves")
+	var slot := view.find_child("SaveSlot_" + id, true, false) as Button
+	_expect(slot != null and slot.button_pressed, "最近可读档应在读取页选中")
+	(view.find_child("CopySaveButton", true, false) as Button).pressed.emit()
+	var modal := campaign.find_child("CampaignModal", true, false)
+	_expect(modal != null, "复制存档应打开命名弹窗")
+	if modal == null:
+		return
+	modal.call("close", "confirm")
+	await process_frame
+	var copy_id := ""
+	for entry: Dictionary in session.list_profiles():
+		if str(entry["id"]) != id and str(entry["name"]) == str(profile["name"]).left(29) + " 副本":
+			copy_id = str(entry["id"])
+			_expect(entry["difficulty"] == profile["difficulty"] and entry["completed_count"] == profile["completed_count"],
+				"副本应保留难度和通关进度")
+	_expect(not copy_id.is_empty() and session.get_profile().is_empty(), "复制应创建独立档案并保持当前会话")
+	if copy_id.is_empty():
+		return
+	(view.find_child("SaveSlot_" + copy_id, true, false) as Button).grab_focus()
+	(view.find_child("DeleteSaveButton", true, false) as Button).pressed.emit()
+	campaign.find_child("CampaignModal", true, false).call("close", "cancel")
+	_expect(session.list_profiles().any(func(entry: Dictionary) -> bool: return str(entry["id"]) == copy_id), "取消删除应保留副本")
+	(view.find_child("DeleteSaveButton", true, false) as Button).pressed.emit()
+	campaign.find_child("CampaignModal", true, false).call("close", "confirm")
+	await process_frame
+	_expect(not session.list_profiles().any(func(entry: Dictionary) -> bool: return str(entry["id"]) == copy_id), "确认删除应移除副本")
+	(view.find_child("SaveSlot_" + id, true, false) as Button).grab_focus()
+	(view.find_child("LoadSaveButton", true, false) as Button).pressed.emit()
+	_expect(campaign.call("srpg_screen_id") == "worldmap" and str(session.get_profile().get("id", "")) == id,
+		"读取应加载选定真实档案并进入战略地图")
 
 
 func _test_shop_purchase(campaign: Control, session: Node, shop: Control) -> void:

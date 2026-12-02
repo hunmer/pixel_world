@@ -173,6 +173,7 @@ COLOR 统一句式：`{主色} and {辅色} color scheme with {点缀色} accent
 | 角色 | WEAR | MAT | COLOR |
 | --- | --- | --- | --- |
 | 天马斥候（基准，原模板） | intricate fantasy armor details | semi-matte metallic texture | cool silver-white and slate-blue color scheme with gold and cobalt blue accents |
+| 天马斥候（设定修正） | intricate light armor details | semi-matte steel and leather texture | 同基准（同为中立国制式） |
 | 主角 | intricate light armor details | semi-matte steel and leather texture | 同基准（同为中立国制式） |
 | 老将副官 | intricate heavy plate armor details | semi-matte polished steel and dark wool texture | cool silver-white and slate-blue color scheme with muted gold accents |
 | 精灵同伴 | intricate fantasy costume details | semi-matte cloth texture | cool silver-white and sage green color scheme with soft emerald accents |
@@ -240,7 +241,7 @@ COLOR 统一句式：`{主色} and {辅色} color scheme with {点缀色} accent
 
 ## 附录 A　本次产物
 
-画布上与本指南相关的节点共 34 个（2026-12-02）。分组「角色立绘-高端JRPG立绘」`g-wiYqNVJUNf` 内 16 个：
+画布上与本指南相关的节点共 35 个（2026-12-02）。分组「角色立绘-高端JRPG立绘」`g-wiYqNVJUNf` 内 17 个：
 
 | 角色 | 模板原样版 | 设定修正版 |
 | --- | --- | --- |
@@ -248,7 +249,7 @@ COLOR 统一句式：`{主色} and {辅色} color scheme with {点缀色} accent
 | 精灵同伴-被解放的法师 | `i-D2aWoIri7V` | `i-oBJoJSCMQa` |
 | 老将副官-中立国老兵 | `i-nhNRsW0ZrD` | `i-CfwsCb7vJW` |
 | 佣兵弓手-自由佣兵 | `i-5qXdLg0zwt` | `i-iC1sKvflpt` |
-| 天马斥候-飞行斥候 | 风格基准 `i-tRpEEnUuuv` | 不生成 |
+| 天马斥候-飞行斥候 | 风格基准 `i-tRpEEnUuuv` | `i-Uefz2rkoBZ` |
 | 随军司祭-学院派司祭 | `i-x0BGQl9KYU` | `i-rMRDgjop5u` |
 | 神权国圣座-中期反派 | `i-Uvwcd7IHJT` | `i-p8eidxeoei` |
 | 恶魔君主-终局boss | `i-MmtXCF8P3v` | `i-5PNTJqsNJy` |
@@ -257,6 +258,7 @@ COLOR 统一句式：`{主色} and {辅色} color scheme with {点缀色} accent
 
 - 精灵同伴、佣兵弓手、随军司祭、恶魔君主的模板原样版被带成了银白板甲，应以**设定修正版**为准。
 - 主角、老将副官、神权国圣座两版都基本符合设定，修正版更贴近（老将的刀疤更清晰，圣座是真正的老人，主角体型更瘦）。
+- 天马斥候（`i-Uefz2rkoBZ`）已按设定补齐 4 张 HD（1648×2944）设定修正版：去除了基准图的厚重尖顶翼盔，保留浅金色长辫、翠绿眼眸、银白轻型骑甲与羽翼披风；第 1、4 张右耳银色耳钉清晰且整体最贴合设定（第 1 张左下角有极淡伪签名，第 4 张纯白背景最干净）。
 
 已被否定的两套旧图仍在画布上，**尚未删除**：
 

@@ -10,6 +10,7 @@ extends RefCounted
 
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const WeaponDataScript = preload("res://scripts/core/weapons.gd")
+const CampaignDifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
 const AIDifficultyScript = preload("res://scripts/systems/ai_difficulty.gd")
 
 ## 详情弹窗里跳过的内部键（只读查看其余全部键）。
@@ -134,6 +135,14 @@ static func difficulty_label(difficulty_id: Variant) -> String:
 		if str(option.get("id", "")) == as_id:
 			return str(option.get("label", as_id))
 	return as_id
+
+
+static func profile_difficulty_label(profile: Dictionary) -> String:
+	var entry := CampaignDifficultyScript.preset(str(profile.get("difficulty_preset", "")))
+	if entry.is_empty():
+		return difficulty_label(profile.get("difficulty", AIDifficultyScript.DEFAULT))
+	var overrides: Dictionary = profile.get("difficulty_overrides", {})
+	return str(entry["name"]) if overrides.is_empty() else "%s · 自定义" % entry["name"]
 
 
 ## 排序比较：saved_at 新→旧；数字比数值，其余比字符串（ISO 串字典序即时间序）。

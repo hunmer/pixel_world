@@ -306,13 +306,15 @@ func _add_tab(tabs: TabContainer, title: String, icon_name: String) -> VBoxConta
 
 ## 【记录】Tab 重渲染：battle.gd 在行动记录变化时推送 labels。
 ## 点第 i 条 → _ui.on_rewind_action.call(i)（battle.gd 恢复到该行动之前）。
-func refresh_action_history(labels: Array) -> void:
+func refresh_action_history(labels: Array, remaining := -1) -> void:
 	if history_list == null:
 		return
 	for c in history_list.get_children():
 		# 立即摘除再延迟释放：同帧 get_children 必须只看到新节点（回退后马上数按钮的契约/测试依赖）。
 		history_list.remove_child(c)
 		c.queue_free()
+	if remaining >= 0:
+		history_list.add_child(_label("悔棋次数已用尽" if remaining == 0 else "本关剩余悔棋次数  %d" % remaining, true, TEXT_DIM))
 	if labels.is_empty():
 		history_list.add_child(_label("暂无已结算行动。", true, TEXT_DIM))
 		return
@@ -322,8 +324,10 @@ func refresh_action_history(labels: Array) -> void:
 			func():
 				if _ui.on_rewind_action.is_valid():
 					_ui.on_rewind_action.call(idx))
+		row.disabled = remaining == 0
 		history_list.add_child(row)
-	history_list.add_child(_label("点击记录回退到该行动之前（本次战斗全程可回退，敌方回合中暂不可用）。", true, TEXT_DIM))
+	if remaining != 0:
+		history_list.add_child(_label("点击记录回退到该行动之前（敌方回合中暂不可用）。", true, TEXT_DIM))
 
 
 func set_forecast_summary(forecast: Dictionary) -> void:

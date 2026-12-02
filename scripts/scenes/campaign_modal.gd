@@ -24,6 +24,7 @@ var _difficulty_group: ButtonGroup
 var _difficulty_buttons: Array[Button] = []
 var _scope: Control
 var _cancelable := true
+var _cancel_on_b := false
 var _default_focus: Control
 var _first_button: Button
 var _previous_focus: Control
@@ -46,10 +47,12 @@ func build(
 	input_default: String = "",
 	cancelable: bool = true,
 	difficulty_options: Array = [],
-	difficulty_default: String = ""
+	difficulty_default: String = "",
+	presentation: Dictionary = {}
 ) -> void:
 	_scope = scope_focus
 	_cancelable = cancelable
+	_cancel_on_b = bool(presentation.get("close_button", false))
 	name = "CampaignModal"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# 整层拦截鼠标，屏蔽下方屏幕的点击（子内容在其上正常接收）。
@@ -77,7 +80,19 @@ func build(
 		center.add_child(panel)
 		var content := SrpgUi.vbox(12)
 		panel.add_child(content)
-		content.add_child(SrpgUi.label(title, ComponentThemeScript.SRPG_TITLE))
+		var header := SrpgUi.hbox(8)
+		var title_icon := str(presentation.get("icon", ""))
+		if not title_icon.is_empty():
+			header.add_child(SrpgUi.icon(title_icon))
+		var caption := SrpgUi.label(title, ComponentThemeScript.SRPG_TITLE, true)
+		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		header.add_child(caption)
+		if _cancel_on_b:
+			var close_button := SrpgUi.button("✕", "", ComponentThemeScript.SRPG_TAB)
+			close_button.tooltip_text = "关闭"
+			close_button.pressed.connect(close.bind("cancel"))
+			header.add_child(close_button)
+		content.add_child(header)
 		content.add_child(SrpgUi.divider("divider_02.png"))
 		slot = content
 	else:
@@ -128,6 +143,9 @@ func build(
 			difficulty_row.add_child(toggle)
 			_difficulty_buttons.append(toggle)
 
+	var supplemental := presentation.get("body") as Control
+	if supplemental != null:
+		body.add_child(supplemental)
 	var row := PixelHBoxScript.new()
 	row.name = "ModalActions"
 	row.alignment = BoxContainer.ALIGNMENT_END
@@ -151,7 +169,8 @@ func build(
 			_first_button = button
 		if bool(spec.get("focus", false)):
 			_default_focus = button
-		button.pressed.connect(_on_action.bind(action_id))
+		var handler: Callable = spec.get("handler", Callable())
+		button.pressed.connect(handler if handler.is_valid() else _on_action.bind(action_id))
 		row.add_child(button)
 
 
@@ -225,6 +244,7 @@ func _on_action(action_id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _cancelable and event.is_action_pressed("ui_cancel"):
+	if _cancelable and (event.is_action_pressed("ui_cancel") or
+		(_cancel_on_b and event is InputEventKey and event.keycode == KEY_B and event.pressed)):
 		get_viewport().set_input_as_handled()
 		close("cancel")

@@ -33,7 +33,7 @@ const AIDifficultyScoring := preload("res://scripts/systems/ai_difficulty_scorin
 static func decide(
 	enemy: Dictionary, grid: GridSystem, players: Array,
 	difficulty: StringName = AIDifficulty.DEFAULT,
-	limit_targets: Array = []
+	limit_targets: Array = [], tactical_positioning := false
 ) -> Dictionary:
 	if players.is_empty():
 		return { &"moveTarget": null, &"attackTarget": {}, &"action": { &"type": &"normal" } }
@@ -55,9 +55,14 @@ static func decide(
 
 	var attack_range: Array = ProfessionData.unit_attack_range(enemy)
 	var best: Dictionary = {}  # { stop, score, action }
+	var allies := grid.units.values() if tactical_positioning else []
 
 	# 候选 1：普攻（每个 stop × 每个敌方单位）
 	for stop in stops:
+		var attacker := enemy
+		if tactical_positioning and stop != ep:
+			attacker = enemy.duplicate()
+			attacker[&"position"] = stop
 		for p in players:
 			if p.get(&"isDead", false):
 				continue
@@ -65,8 +70,10 @@ static func decide(
 			if dist < attack_range[0] or dist > attack_range[1]:
 				continue
 			var tile: Dictionary = grid.tile_at(p[&"position"].x, p[&"position"].y)
-			var prev := CombatSystem.preview(enemy, p, tile.get(&"avoid_bonus", 0), tile.get(&"def_bonus", 0))
+			var prev := CombatSystem.preview(attacker, p, tile.get(&"avoid_bonus", 0), tile.get(&"def_bonus", 0), allies)
 			var score: float = AIDifficultyScoring.attack_score(prev, p, prof)
+			if tactical_positioning:
+				score += _positioning_bonus(prev)
 			_try_best(best, stop, score, { &"type": &"normal", &"targets": [p] }, prof)
 
 	# 候选 2：技能（需要 enemy 站在 stop 上能用——简单起见假设移动不影响技能射程判断，
@@ -106,6 +113,11 @@ static func decide(
 # ============================================================
 
 ## 枚举该单位可用技能，评估每个 (skill, targets) 组合的分数。
+static func _positioning_bonus(preview: Dictionary) -> float:
+	var pincer: Dictionary = preview.get(&"pincer", {})
+	return (4.0 if bool(preview.get(&"atkBackstab", false)) else 0.0) + float(pincer.get(&"damage", 0))
+
+
 static func _evaluate_skill_candidates(
 	caster: Dictionary, grid: GridSystem, _enemies: Array,
 	best: Dictionary, caster_pos: Vector2i, prof: Dictionary,

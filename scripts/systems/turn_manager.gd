@@ -117,4 +117,7 @@ func check_victory(enemies: Array, p_ctx: Dictionary = {}) -> StringName:
 	elif vtype == "seize":
 		if bool(p_ctx.get("seize_held", false)):
 			return &"win"
+	var turn_limit := int(victory.get(&"turn_limit", 0))
+	if turn_limit > 0 and int(p_ctx.get("turns_survived", turn_number)) >= turn_limit:
+		return &"lose"
 	return &"" # null 语义

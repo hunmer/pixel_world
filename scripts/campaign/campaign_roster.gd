@@ -197,7 +197,7 @@ static func _min_anchor_dist(cell: Dictionary, slots: Array) -> int:
 ## （uses>0 的实例，夹到物品最大充）。
 ## 终局 chapter 只读，绝不修改（battle 演出层还要用）。
 ## 返回 {ok, roster_new, recovered, matched} 或 {ok:false, error}。
-static func import_victory(final_chapter: Dictionary, roster: Array) -> Dictionary:
+static func import_victory(final_chapter: Dictionary, roster: Array, permanent_losses := false) -> Dictionary:
 	var units: Variant = final_chapter.get("playerUnits", [])
 	if units is not Array or units.is_empty():
 		return {"ok": false, "error": "终局战场缺少我方单位数据"}
@@ -229,6 +229,8 @@ static func import_victory(final_chapter: Dictionary, roster: Array) -> Dictiona
 				uses = clampi(uses, 0, maxi(1, max_uses))
 				if uses > 0:
 					recovered.append({"id": iid, "uses": uses})
+		if permanent_losses and final_unit is Dictionary and bool(final_unit.get("isDead", false)):
+			continue
 		_normalize_hub_unit(unit)
 		unit["items"] = []
 		out.append(unit)

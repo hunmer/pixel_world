@@ -17,6 +17,9 @@ const CodecScript := preload("res://scripts/campaign/campaign_profile_codec.gd")
 const StoreScript := preload("res://scripts/campaign/campaign_profile_store.gd")
 const RosterScript := preload("res://scripts/campaign/campaign_roster.gd")
 const BattlefieldLoaderScript := preload("res://scripts/core/battlefield_loader.gd")
+const DifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
+const HistoryScript := preload("res://scripts/battle/battle_action_history.gd")
+const TurnScript := preload("res://scripts/systems/turn_manager.gd")
 const ResolverScript := preload("res://scripts/battle/battle_action_resolver.gd")
 
 const ROOT := "user://campaign_contract_tmp"
@@ -70,6 +73,7 @@ func _run() -> void:
 	_test_victory_loot_persist_retry()
 	_test_last_opened_level()
 	_test_difficulty_chain()
+	_test_prototype_difficulty_rules()
 	_cleanup_root()
 	for raw_session in _sessions:
 		var node := raw_session as Node
@@ -1510,6 +1514,78 @@ class FaultyStore extends "res://scripts/campaign/campaign_profile_store.gd":
 
 
 ## save_record 级故障注入：自愈预检之后、轮换写之前失败——
+func _test_prototype_difficulty_rules() -> void:
+	var source := BattlefieldLoaderScript.load_battlefield(str(CampaignConfigScript.get_level(L2).source))
+	var original: Dictionary = source["chapter"]
+	var base_level := int(original.enemyUnits[0].level)
+	var base_wave := int(original.reinforcements[0].turn)
+	var counts := [-1, 3, 1, 1, 0]
+	var deltas := [-3, 0, 2, 4, 6]
+	var entries: Array = DifficultyScript.catalog()["presets"]
+	_expect(entries.size() == 5, "原型难度必须有五档")
+	for i in entries.size():
+		var entry: Dictionary = entries[i]
+		var chapter := original.duplicate(true)
+		DifficultyScript.apply_chapter(chapter, str(entry.id), {})
+		_expect(int(chapter.enemyUnits[0].level) == maxi(1, base_level + deltas[i]), "%s 敌军等级偏移错误" % entry.id)
+		_expect(int(chapter.undo_limit) == counts[i], "%s 悔棋限制错误" % entry.id)
+		var reinforcement_level := int(original.reinforcements[0].units[0].level)
+		_expect(int(chapter.reinforcements[0].units[0].level) == maxi(1, reinforcement_level + deltas[i]), "%s 增援等级偏移错误" % entry.id)
+		if str(entry.id) == "hero":
+			_expect(int(chapter.reinforcements[0].turn) == maxi(1, base_wave - 1), "英雄增援应提前")
+			var turn := TurnScript.new(chapter.playerUnits + chapter.enemyUnits)
+			turn.victory = chapter.victory
+			var deadline := int(turn.victory.get("turn_limit", 0))
+			_expect(deadline > 0 and turn.check_victory(chapter.enemyUnits, {"end_of_round": true, "turns_survived": deadline}) == &"lose",
+				"英雄在到期未达目标时应判负")
+			turn.free()
+	_test_prototype_difficulty_persistence()
+	var history := HistoryScript.new()
+	history.rewinds_remaining = 1
+	history.ensure_baseline(original.playerUnits, [], [])
+	history.record("行动", original.playerUnits, [], [], 1)
+	_expect(history.consume_rewind(1).is_empty() and history.rewinds_remaining == 1, "无效回退不得扣除次数")
+	_expect(not history.consume_rewind(0).is_empty() and history.rewinds_remaining == 0, "成功回退应消耗一次")
+	_expect(history.consume_rewind(0).is_empty(), "用尽次数后不得回退")
+
+
+func _test_prototype_difficulty_persistence() -> void:
+	var session := _begin("prototype_difficulty")
+	var easy := session.create_profile("见习", "squire")
+	_expect(easy.ok, "见习档可创建")
+	var easy_supplies := (session.get_profile()["inventory"] as Array).size()
+	var custom := session.create_profile("自定义传奇", "legend", {"enemyLevel": 1, "undo": 1})
+	_expect(custom.ok, "传奇可创建自定义档")
+	if not custom.ok:
+		return
+	_expect(easy_supplies > (session.get_profile()["inventory"] as Array).size(), "见习补给应多于传奇")
+	var prepared := session.prepare_battle(L0)
+	_expect(prepared.ok and int(prepared.get("chapter", {}).get("undo_limit", -1)) == 3, "自定义悔棋应写入真实出征")
+	if not prepared.ok:
+		return
+	var raw := BattlefieldLoaderScript.load_battlefield(str(CampaignConfigScript.get_level(L0).source))
+	_expect(int(prepared.chapter.enemyUnits[0].level) == int(raw.chapter.enemyUnits[0].level), "敌军成长覆盖应取代传奇 +6")
+	var during := _mk_session()
+	_expect(during.load_profile(str(custom.profile_id)).ok and during.get_profile().get("difficulty_preset") == "legend",
+		"出征安全快照应保留档位")
+	var dead_id := str(prepared.chapter.playerUnits[0].id)
+	prepared.chapter.playerUnits[0]["isDead"] = true
+	prepared.chapter.playerUnits[0]["hp"] = 0
+	var result := session.settle_battle(str(prepared.token), &"win", prepared.chapter)
+	_expect(result.ok, "有阵亡单位时仍应结算胜利")
+	_expect(session.load_profile(str(custom.profile_id)).ok, "胜利后档案应可重新加载")
+	var profile := session.get_profile()
+	_expect(profile.get("difficulty_preset") == "legend" and profile.get("difficulty_overrides") == {"enemyLevel": 1, "undo": 1},
+		"结算后重新读档应保留自定义规则")
+	var roster: Array = profile.get("roster", [])
+	_expect(roster.size() == (prepared.chapter.playerUnits as Array).size() - 1
+		and not roster.any(func(unit: Dictionary) -> bool: return str(unit.id) == dead_id), "永久阵亡单位不得战后归队")
+	var next := session.prepare_battle(L1)
+	_expect(next.ok and int(next.get("deployed_count", 0)) == roster.size(), "幸存队伍与携带方案应能正常出征下一关")
+	if next.ok:
+		session.settle_battle(str(next.token), &"abandon")
+
+
 ## 用于验证"落盘失败仍有好档"（自愈必须发生在进入旧 store 之前）。
 class HealFaultyStore extends "res://scripts/campaign/campaign_profile_store.gd":
 	var _broken: RefCounted = null

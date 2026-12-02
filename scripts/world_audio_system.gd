@@ -103,6 +103,8 @@ func _load_config() -> bool:
 	_music_crossfade_seconds = maxf(0.05, float(music.get("crossfade_seconds", 4.0)))
 	_day_music = _make_music_player("DayMusic", day_path)
 	_night_music = _make_music_player("NightMusic", night_path)
+	_day_music.bus = &"Music"
+	_night_music.bus = &"Music"
 
 	var weather_ambience_value: Variant = config.get("weather_ambience", {})
 	if not weather_ambience_value is Dictionary:
@@ -125,6 +127,7 @@ func _load_config() -> bool:
 		return false
 	_rain_fade_seconds = maxf(0.05, float(rain.get("fade_seconds", 2.5)))
 	_rain_ambience = _make_music_player("RainAmbience", rain_path)
+	_rain_ambience.bus = &"Effects"
 
 	var animal_sounds: Dictionary = config.get("animal_sounds", {})
 	_global_interval = _read_float_range(
@@ -197,6 +200,7 @@ func _load_config() -> bool:
 	)
 	for index in max_simultaneous:
 		var player := AudioStreamPlayer2D.new()
+		player.bus = &"Effects"
 		player.name = "AnimalSound%d" % index
 		player.panning_strength = 0.65
 		_animal_players.append(player)

@@ -29,6 +29,7 @@ func _ready() -> void:
 	add_child(_overlay)
 	_overlay.visible = false
 	_audio = AudioStreamPlayer.new()
+	_audio.bus = &"Effects"
 	_audio.name = "EncounterSting"
 	_audio.volume_db = -13.0
 	_audio.stream = _make_sting()

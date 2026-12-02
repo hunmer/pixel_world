@@ -21,6 +21,7 @@ const SkillDataScript := preload("res://scripts/core/skills.gd")
 const EnumsScript := preload("res://scripts/core/enums.gd")
 const UnitFactoryScript := preload("res://scripts/core/unit.gd")
 const EquipmentDataScript := preload("res://scripts/core/equipment.gd")
+const CampaignDifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
 const AIDifficultyScript := preload("res://scripts/systems/ai_difficulty.gd")
 
 const UNIT_INT_FIELDS: Array[String] = ["level", "exp", "hp", "mp"]
@@ -62,6 +63,10 @@ static func capture(state: Dictionary) -> Dictionary:
 	var difficulty_raw: Variant = state.get("difficulty", AIDifficultyScript.DEFAULT)
 	if not AIDifficultyScript.validate(difficulty_raw):
 		return {"ok": false, "error": "难度档非法：%s" % str(difficulty_raw)}
+	var preset_id := str(state.get("difficulty_preset", ""))
+	var overrides: Variant = state.get("difficulty_overrides", {})
+	if not _valid_preset(preset_id, overrides):
+		return {"ok": false, "error": "冒险难度规则非法"}
 	var attempt: Variant = null
 	if state.get("attempt", null) != null:
 		var marker: Dictionary = state.attempt
@@ -87,6 +92,9 @@ static func capture(state: Dictionary) -> Dictionary:
 		"last_opened_level": str(state.get("last_opened_level", "")).strip_edges(),
 		"difficulty": str(difficulty_raw),
 	}
+	if not preset_id.is_empty():
+		record["difficulty_preset"] = preset_id
+		record["difficulty_overrides"] = overrides
 	return {"ok": true, "record": BattleSaveCodecScript.encode(record)}
 
 
@@ -143,6 +151,10 @@ static func restore(record: Variant) -> Dictionary:
 	var purchases: Dictionary = _normalize_purchases(data.get("shop_purchases", null))
 	if not purchases.get("ok", false):
 		return {"ok": false, "newer": false, "error": "限购记录校验失败：%s" % str(purchases.error)}
+	var preset_id := str(data.get("difficulty_preset", ""))
+	var overrides: Variant = data.get("difficulty_overrides", {})
+	if not _valid_preset(preset_id, overrides):
+		return {"ok": false, "error": "冒险难度规则非法"}
 	return {
 		"ok": true,
 		"state": {
@@ -160,8 +172,15 @@ static func restore(record: Variant) -> Dictionary:
 			"last_opened_level": str(data.get("last_opened_level", "")).strip_edges(),
 			# 旧档无 difficulty → DEFAULT；档内非法值按运行时宽容口径归一（normalize）
 			"difficulty": str(AIDifficultyScript.normalize(data.get("difficulty", AIDifficultyScript.DEFAULT))),
+			"difficulty_preset": preset_id,
+			"difficulty_overrides": overrides,
 		},
 	}
+
+
+static func _valid_preset(id: String, overrides: Variant) -> bool:
+	return (id.is_empty() or not CampaignDifficultyScript.preset(id).is_empty()) \
+		and CampaignDifficultyScript.validate_overrides(id, overrides)
 
 
 ## 版本号严格校验：只接受整数语义的数字（int 或整值 float；JSON 数字经 decode

@@ -7,8 +7,7 @@
 ##
 ## 新 SRPG UI（ui/srpg，默认路径）由 SrpgScreen 渲染，本类只做「真实模型构建
 ## （SrpgCampaignAdapter）+ 动作转发（存档 / 装卸 / 出征 / 结算全部走
-## CampaignSession 权威接口）」。旧四屏保留为兼容入口（存档列表、
-## 新建存档模态），`srpg_ui = false` 整体回退旧流程（契约回归用）。
+## CampaignSession 权威接口）」。`srpg_ui = false` 整体回退旧流程。
 ## 战斗屏不在本场景：由 BattleUI 挂 SrpgBattleHud。
 extends Control
 
@@ -20,6 +19,7 @@ const LevelsScript = preload("res://scripts/scenes/campaign_levels.gd")
 const ShopScript = preload("res://scripts/scenes/campaign_shop.gd")
 const ModalScript = preload("res://scripts/scenes/campaign_modal.gd")
 const CampaignFormatScript = preload("res://scripts/scenes/campaign_format.gd")
+const CampaignDifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
 const AIDifficultyScript = preload("res://scripts/systems/ai_difficulty.gd")
 ## 战斗桥接已落盘：直接 preload（缺失会在加载期暴露，而非运行期兜底）。
 const BattleBridgeScript = preload("res://scripts/battle/campaign_battle_bridge.gd")
@@ -138,7 +138,10 @@ func settings_node() -> Node:
 
 
 func go_save_select() -> void:
-	_switch_screen(_save_select)
+	if srpg_ui:
+		show_srpg("saves")
+	else:
+		_switch_screen(_save_select)
 
 
 func go_new_adventure(return_to := "title") -> void:
@@ -237,7 +240,7 @@ func _refresh_srpg() -> void:
 		return
 	if _creating_adventure or not _srpg.visible or _srpg_screen_id == "":
 		return
-	if _srpg_screen_id == "shop" and modal_open():
+	if _srpg_screen_id in ["shop", "new_adventure"] and modal_open():
 		return
 	_srpg.call("show_screen", _srpg_screen_id, _build_srpg_model(_srpg_screen_id), _srpg_screen_id in ["prep", "shop"])
 
@@ -270,7 +273,11 @@ func _build_srpg_model(screen_id: String) -> Dictionary:
 			return SrpgAdapter.dialogue_model(sess, String(_srpg_state.chapter_id))
 		"results":
 			return SrpgAdapter.results_model(sess)
-		"uikit", "settings":
+		"saves":
+			return SrpgAdapter.saves_model(sess)
+		"settings":
+			return SrpgAdapter.settings_model(settings_node())
+		"uikit":
 			return SrpgAdapter.uikit_model(settings_node())
 	return {"placeholder_notice": "未知屏：%s" % screen_id}
 
@@ -284,9 +291,12 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 	match action:
 		"title.start", "title.new":
 			go_new_adventure()
-		"new_adventure.create":
-			if _srpg_screen_id == "new_adventure" and _srpg.visible:
-				_create_adventure(sess, str(payload.get("difficulty", "")))
+		"new_adventure.confirm":
+			if _srpg_screen_id == "new_adventure" and not modal_open():
+				_confirm_adventure(str(payload.get("difficulty", "")), payload.get("overrides", {}))
+		"new_adventure.customize":
+			if _srpg_screen_id == "new_adventure" and not modal_open():
+				_customize_adventure(str(payload.get("difficulty", "")))
 		"new_adventure.back":
 			_srpg_back()
 		"title.continue":
@@ -295,9 +305,17 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			_load_profile(sess, String(payload.get("profile_id", payload.get("id", ""))))
 		"title.saves", "title.save_select":
 			go_save_select()
+		"saves.new":
+			go_new_adventure("saves")
+		"saves.back":
+			show_srpg("title")
+		"saves.load":
+			_load_profile(sess, str(payload.get("profile_id", "")))
+		"saves.copy", "saves.rename", "saves.delete":
+			_open_save_action(action, str(payload.get("profile_id", "")))
 		"title.settings", "title.uikit":
 			_srpg_state.settings_return = "title"
-			show_srpg("uikit")
+			show_srpg("settings" if action == "title.settings" else "uikit")
 		"title.quit":
 			_confirm_quit()
 		"map.select", "worldmap.select":
@@ -310,7 +328,7 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			show_srpg("title")
 		"map.settings", "worldmap.settings":
 			_srpg_state.settings_return = "worldmap"
-			show_srpg("uikit")
+			show_srpg("settings")
 		"prep.select_unit":
 			_srpg_state.selected_unit_id = String(payload.get("unit_id", ""))
 			_srpg_state.selected_entry_id = ""
@@ -342,7 +360,7 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			go_skilltree(String(payload.get("unit_id", _srpg_state.selected_unit_id)))
 		"prep.settings":
 			_srpg_state.settings_return = "prep"
-			show_srpg("uikit")
+			show_srpg("settings")
 		"prep.back", "prep.retreat":
 			show_srpg("worldmap")
 		"skilltree.select":
@@ -366,9 +384,12 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			_enter_chapter(sess, String(payload.get("chapter_id", payload.get("level_id", _srpg_state.chapter_id))))
 		"results.settings":
 			_srpg_state.settings_return = "results"
-			show_srpg("uikit")
+			show_srpg("settings")
 		"settings.change", "uikit.change", "settings.set":
 			_apply_setting(payload)
+		"settings.reset":
+			CampaignFormatScript.call_void(settings_node(), "reset_defaults")
+			_refresh_srpg()
 		"settings.back", "uikit.back", "settings.close":
 			show_srpg(String(_srpg_state.settings_return))
 		"results.title", "uikit.title":
@@ -450,18 +471,84 @@ func _load_profile(sess: Node, profile_id: String) -> bool:
 			CampaignFormatScript.as_text(loaded.get("error", ""), "未知错误")
 		)
 		return false
+	_srpg_state.chapter_id = ""
 	show_srpg("worldmap")
+	var notice := str(loaded.get("notice", ""))
+	if not notice.is_empty():
+		open_error.call_deferred("存档提示", notice)
 	return true
 
 
-func _create_adventure(sess: Node, difficulty: String) -> void:
+func _open_save_action(action: String, profile_id: String) -> void:
+	if _srpg_screen_id != "saves" or modal_open() or profile_id.is_empty():
+		return
+	for profile: Dictionary in _srpg.get_screen_model("saves").get("profiles", []):
+		if str(profile.get("id", "")) != profile_id:
+			continue
+		var profile_name := str(profile.get("name", ""))
+		var requires_name := action != "saves.delete"
+		var caption := "删除" if not requires_name else ("复制" if action == "saves.copy" else "重命名")
+		var message := "确定删除「%s」？删除后无法恢复。" % profile_name
+		var initial_name := profile_name
+		if requires_name:
+			message = "为「%s」%s后的存档输入名称。" % [profile_name, caption]
+			if action == "saves.copy":
+				initial_name = profile_name.left(29) + " 副本"
+		var modal := open_modal(caption + "存档", message, [
+			{"text": "取消", "semantic": 1, "id": "cancel", "focus": not requires_name},
+			{"text": caption, "semantic": 0 if requires_name else 2, "id": "confirm", "focus": requires_name},
+		], requires_name, "冒险名称", initial_name)
+		modal.connect("chosen", _on_save_action_chosen.bind(action, profile_id, modal))
+		return
+
+
+func _on_save_action_chosen(choice: String, action: String, profile_id: String, modal: Control) -> void:
+	if choice != "confirm":
+		return
+	var method := {"saves.copy": "copy_profile", "saves.rename": "rename_profile", "saves.delete": "delete_profile"}
+	var args := [profile_id]
+	if action != "saves.delete":
+		args.append(str(modal.call("get_input_text")))
+	var result := CampaignFormatScript.call_dict(session(), method[action], args)
+	if not bool(result.get("ok", false)):
+		open_error("存档操作失败", str(result.get("error", "未知错误")))
+
+
+func _confirm_adventure(id: String, overrides: Dictionary) -> void:
+	var preset := CampaignDifficultyScript.preset(id)
+	if preset.is_empty() or not CampaignDifficultyScript.validate_overrides(id, overrides):
+		return
+	var view: Control = _srpg.get_view("new_adventure")
+	var confirmation: Control = view.call("make_confirmation", preset, overrides)
+	var modal := open_modal("难度已锁定 · %s %s" % [preset["name"], preset["en"]], "", [
+		{"text": "◂ 重新选择", "semantic": 1, "id": "cancel"},
+		{"text": "前往战前整备 ▸", "semantic": 0, "id": "confirm", "focus": true},
+	], false, "", "", true, [], "", {"body": confirmation, "icon": preset["icon"], "close_button": true})
+	modal.connect("chosen", func(choice: String) -> void:
+		if choice == "confirm":
+			_create_adventure(session(), id, overrides)
+	)
+
+
+func _customize_adventure(id: String) -> void:
+	var preset := CampaignDifficultyScript.preset(id)
+	if preset.is_empty():
+		return
+	var view: Control = _srpg.get_view("new_adventure")
+	var editor: Control = view.call("make_rule_editor")
+	open_modal("自定义规则 · 基于「%s」" % preset["name"], "", [
+		{"text": "恢复预设", "semantic": 1, "id": "reset",
+			"handler": Callable(view, "reset_rule_editor").bind(editor)},
+		{"text": "应用并返回 ▸", "semantic": 0, "id": "apply", "focus": true},
+	], false, "", "", true, [], "", {"body": editor, "icon": "icon_settings.png", "close_button": true})
+
+
+func _create_adventure(sess: Node, difficulty: String, overrides: Dictionary) -> void:
 	_creating_adventure = true
 	_loading_screen.show_loading("正在创建冒险…", true)
 	_loading_screen.set_loading_progress(0.0)
 	var reveal_at := Time.get_ticks_msec() + ADVENTURE_LOADING_MIN_MSEC
-	if difficulty == "":
-		difficulty = String(AIDifficultyScript.DEFAULT)
-	var created := CampaignFormatScript.call_dict(sess, "create_profile", [_next_adventure_name(sess), difficulty])
+	var created := CampaignFormatScript.call_dict(sess, "create_profile", [_next_adventure_name(sess), difficulty, overrides])
 	if not bool(created.get("ok", false)):
 		_finish_adventure_loading()
 		open_error(
@@ -491,13 +578,17 @@ func _create_adventure(sess: Node, difficulty: String) -> void:
 	await get_tree().create_timer(ADVENTURE_LOADING_INTRO_SECONDS).timeout
 	if not _creating_adventure:
 		return
-	_loading_screen.set_loading_text("正在准备战略地图…")
+	_loading_screen.set_loading_text("正在准备战前整备…")
 	_loading_screen.set_loading_progress(ADVENTURE_LOADING_MAP_PROGRESS)
 	await get_tree().process_frame
 	if not _creating_adventure:
 		return
-	_srpg_state.chapter_id = ""
-	show_srpg("worldmap")
+	var map := SrpgAdapter.worldmap_model(sess)
+	_srpg_state.chapter_id = str(map.get("current_chapter_id", ""))
+	_srpg_state.selected_unit_id = ""
+	_srpg_state.selected_entry_id = ""
+	_srpg_state.active_tab = "deploy"
+	show_srpg("prep" if not str(_srpg_state.chapter_id).is_empty() else "worldmap")
 	var fill_start := Time.get_ticks_msec()
 	var fill_end := reveal_at - int(ADVENTURE_LOADING_REVEAL_SECONDS * 1000.0)
 	var now := fill_start
@@ -637,13 +728,14 @@ func open_modal(
 	input_default: String = "",
 	cancelable: bool = true,
 	difficulty_options: Array = [],
-	difficulty_default: String = ""
+	difficulty_default: String = "",
+	presentation: Dictionary = {}
 ) -> Control:
 	var modal: Control = ModalScript.new()
-	modal.set("srpg_style", srpg_ui and _srpg.visible and _srpg_screen_id == "shop")
+	modal.set("srpg_style", srpg_ui and _srpg.visible and _srpg_screen_id in ["shop", "saves", "new_adventure"])
 	modal.call(
 		"build", title, message, actions, _screens, want_input, input_placeholder,
-		input_default, cancelable, difficulty_options, difficulty_default
+		input_default, cancelable, difficulty_options, difficulty_default, presentation
 	)
 	_modal_layer.add_child(modal)
 	modal.call("open")
@@ -683,10 +775,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _creating_adventure:
 		get_viewport().set_input_as_handled()
 		return
+	if _modal_layer.get_child_count() > 0:
+		return  # 弹层自行处理输入。
+	if srpg_ui and _srpg.visible and _srpg_screen_id == "new_adventure":
+		if _handle_difficulty_shortcut(event):
+			get_viewport().set_input_as_handled()
+			return
 	if not event.is_action_pressed("ui_cancel"):
 		return
-	if _modal_layer.get_child_count() > 0:
-		return  # 弹层自行处理 ESC（关闭弹层而非切屏）。
 	if srpg_ui and _srpg.visible:
 		get_viewport().set_input_as_handled()
 		_srpg_back()
@@ -703,9 +799,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		go_save_select()
 
 
+func _handle_difficulty_shortcut(event: InputEvent) -> bool:
+	var view: Control = _srpg.get_view("new_adventure")
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X:
+		view.call("_request_customization")
+		return true
+	if event is not InputEventKey or not event.pressed or event.echo:
+		return false
+	match event.keycode:
+		KEY_A:
+			view.call("_request_confirmation")
+		KEY_X:
+			view.call("_request_customization")
+		KEY_B:
+			_srpg_back()
+		_:
+			return false
+	return true
+
+
 ## 新 UI 屏级返回（ESC）：按屏回上一级；标题屏无上级，结算屏回战略地图。
 func _srpg_back() -> void:
 	match _srpg_screen_id:
+		"saves":
+			show_srpg("title")
 		"new_adventure":
 			if _srpg_state.new_adventure_return == "saves":
 				go_save_select()

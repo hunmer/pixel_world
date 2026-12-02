@@ -26,6 +26,7 @@ const StoreScript := preload("res://scripts/campaign/campaign_profile_store.gd")
 const BattlefieldLoaderScript := preload("res://scripts/core/battlefield_loader.gd")
 const ItemDataScript := preload("res://scripts/core/items.gd")
 const ShopCatalogScript := preload("res://scripts/campaign/shop_catalog.gd")
+const CampaignDifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
 const AIDifficultyScript := preload("res://scripts/systems/ai_difficulty.gd")
 const EquipmentDataScript := preload("res://scripts/core/equipment.gd")
 
@@ -65,6 +66,8 @@ func get_profile() -> Dictionary:
 		"saved_at": float(_state.saved_at),
 		"last_opened_level": str(_state.get("last_opened_level", "")),
 		"difficulty": StringName(str(_state.get("difficulty", AIDifficultyScript.DEFAULT))),
+		"difficulty_preset": str(_state.get("difficulty_preset", "")),
+		"difficulty_overrides": (_state.get("difficulty_overrides", {}) as Dictionary).duplicate(),
 	}
 
 
@@ -141,8 +144,11 @@ func _summarize_entry(entry: Dictionary) -> Dictionary:
 			"name": str(state.name),
 			"gold": int(state.gold),
 			"completed_count": int(state.completed_levels.size()),
+			"last_opened_level": str(state.get("last_opened_level", "")),
 			"saved_at": float(state.saved_at),
 			"difficulty": str(state.get("difficulty", AIDifficultyScript.DEFAULT)),
+			"difficulty_preset": str(state.get("difficulty_preset", "")),
+			"difficulty_overrides": state.get("difficulty_overrides", {}),
 			"loadable": true,
 			"notice": "；".join(hints),
 		}
@@ -200,8 +206,8 @@ func list_levels() -> Array:
 	var out: Array = []
 	for level: Variant in levels:
 		var level_id := str(level.id)
-		var first_rewards: Dictionary = CampaignConfigScript.rewards_for(level_id, true)
-		var repeat_rewards: Dictionary = CampaignConfigScript.rewards_for(level_id, false)
+		var first_rewards := _difficulty_rewards(level_id, true)
+		var repeat_rewards := _difficulty_rewards(level_id, false)
 		var reward_items: Array = []
 		for raw_item: Variant in first_rewards.items:
 			reward_items.append({
@@ -244,14 +250,19 @@ func clear_last_result() -> void:
 # 档案管理
 # ============================================================
 
-## 创建新档案。difficulty 为 AI 难度档名（AIDifficulty 四档之一，缺省 normal），
-## 随档持久化并在出征时注入战斗；创建后即成为当前档案。
-func create_profile(profile_name: String, difficulty: Variant = AIDifficultyScript.DEFAULT) -> Dictionary:
+## 创建新档案。接受五档冒险预设及覆盖项，同时兼容旧入口的四档 AI 难度。
+## 创建后即成为当前档案；难度持久化并在出征时注入战斗。
+func create_profile(profile_name: String, difficulty: Variant = AIDifficultyScript.DEFAULT, overrides: Dictionary = {}) -> Dictionary:
 	var name_check := _validate_name(profile_name)
 	if not name_check.get("ok", false):
 		return {"ok": false, "error": str(name_check.error)}
-	if not AIDifficultyScript.validate(difficulty):
+	var preset := CampaignDifficultyScript.preset(str(difficulty))
+	var preset_id := str(preset.get("id", ""))
+	var ai_difficulty: Variant = preset.get("ai", difficulty)
+	if not AIDifficultyScript.validate(ai_difficulty):
 		return {"ok": false, "error": "未知难度档：%s" % str(difficulty)}
+	if not CampaignDifficultyScript.validate_overrides(preset_id, overrides):
+		return {"ok": false, "error": "冒险难度规则非法"}
 	var first_level := CampaignConfigScript.first_level_id()
 	if first_level == "":
 		return {"ok": false, "error": "冒险配置无效，无法创建档案"}
@@ -264,14 +275,16 @@ func create_profile(profile_name: String, difficulty: Variant = AIDifficultyScri
 		"name": str(name_check.name),
 		"gold": 0,
 		"roster": built.roster,
-		"inventory": built.inventory,
+		"inventory": CampaignDifficultyScript.initial_inventory(built.inventory, preset_id),
 		"completed_levels": [],
 		"carry_templates": built.templates,
 		"shop_purchases": {"clear_index": 0, "counts": {}},
 		"created_at": now,
 		"saved_at": now,
 		"last_opened_level": "",
-		"difficulty": str(difficulty),
+		"difficulty": str(ai_difficulty),
+		"difficulty_preset": preset_id,
+		"difficulty_overrides": overrides.duplicate(),
 	}
 	var persisted := _persist(state)
 	if not persisted.get("ok", false):
@@ -353,6 +366,33 @@ func rename_profile(profile_id: String, new_name: String) -> Dictionary:
 	if not persisted.get("ok", false):
 		return {"ok": false, "error": "重命名落盘失败：%s" % str(persisted.error)}
 	return {"ok": true, "error": ""}
+
+
+## 从磁盘安全态复制独立档案，保留出征前进度，清除挂起标记。
+func copy_profile(profile_id: String, copy_name: String) -> Dictionary:
+	var name_check := _validate_name(copy_name)
+	if not name_check.get("ok", false):
+		return name_check
+	var layers: Dictionary = _ensure_store().read_layers(profile_id)
+	if layers.get("missing", false):
+		return {"ok": false, "error": "档案不存在"}
+	var resolved := _resolve_codec_layers(layers.get("main", {}), layers.get("bak", {}))
+	if str(resolved.get("status", "")) != "ok":
+		return {"ok": false, "error": str(resolved.get("error", "档案无法读取"))}
+	var state: Dictionary = resolved.state
+	var attempt: Variant = state.get("attempt")
+	if str(state.get("last_opened_level", "")).is_empty() and attempt is Dictionary:
+		state["last_opened_level"] = str(attempt.get("level_id", ""))
+	state.erase("attempt")
+	state["id"] = _gen_profile_id()
+	state["name"] = str(name_check.name)
+	state["created_at"] = Time.get_unix_time_from_system()
+	state["saved_at"] = state["created_at"]
+	var persisted := _persist(state)
+	if not persisted.get("ok", false):
+		return persisted
+	_emit_changed("copied")
+	return {"ok": true, "profile_id": state.id}
 
 
 func delete_profile(profile_id: String) -> Dictionary:
@@ -474,19 +514,14 @@ func buy_item(item_id: String, count: Variant = 1) -> Dictionary:
 	var templates_new: Array = _state.carry_templates.duplicate(true)
 	if not _templates_cover(templates_new, wanted) and not templates_new.is_empty():
 		(templates_new[0] as Array).append({"id": wanted, "count": 1})
-	var staged := {
-		"id": _state.id,
-		"name": _state.name,
+	var staged := _state.duplicate()
+	staged.merge({
 		"gold": int(_state.gold) - cost,
-		"roster": _state.roster,
 		"inventory": inventory_new,
-		"completed_levels": _state.completed_levels,
 		"carry_templates": templates_new,
 		"shop_purchases": {"clear_index": clear_index, "counts": counts_new},
-		"created_at": _state.created_at,
 		"saved_at": Time.get_unix_time_from_system(),
-		"last_opened_level": str(_state.get("last_opened_level", "")),
-	}
+	}, true)
 	var persisted := _persist(staged)
 	if not persisted.get("ok", false):
 		return {"ok": false, "error": "购买落盘失败，未扣费（可重试）：%s" % str(persisted.error)}
@@ -640,6 +675,7 @@ func prepare_battle(level_id: String) -> Dictionary:
 	if not deployment.get("ok", false):
 		_state["inventory"] = snapshot.inventory
 		return {"ok": false, "error": "队伍部署失败：%s" % str(deployment.error)}
+	CampaignDifficultyScript.apply_chapter(deployment.chapter, str(_state.get("difficulty_preset", "")), _state.get("difficulty_overrides", {}))
 	var token := _gen_token()
 	var previous_opened := str(_state.get("last_opened_level", ""))
 	_state["last_opened_level"] = str(level.id)
@@ -709,7 +745,9 @@ func _settle_win(token: String, level_id: String, level_name: String, chapter: D
 	var units: Variant = chapter.get("playerUnits", [])
 	if units is not Array or units.is_empty():
 		return {"ok": false, "error": "胜利结算缺少终局战场数据（playerUnits）"}
-	var imported: Dictionary = Roster.import_victory(chapter, _state.roster)
+	var permanent_losses := CampaignDifficultyScript.permanent_losses(
+		str(_state.get("difficulty_preset", "")), _state.get("difficulty_overrides", {}))
+	var imported: Dictionary = Roster.import_victory(chapter, _state.roster, permanent_losses)
 	if not imported.get("ok", false):
 		return {"ok": false, "error": str(imported.error)}
 	# 升级差分只在这里做（按 id 对位出征前快照 vs 吸收后队伍，不重放 RNG，
@@ -717,7 +755,7 @@ func _settle_win(token: String, level_id: String, level_name: String, chapter: D
 	# payload 一起发布。
 	var level_ups: Array = _diff_level_ups(_attempt.snapshot.roster, imported.roster_new)
 	var first_clear: bool = not _state.completed_levels.has(level_id)
-	var rewards: Dictionary = CampaignConfigScript.rewards_for(level_id, first_clear)
+	var rewards := _difficulty_rewards(level_id, first_clear)
 	var gold_before := int(_state.gold)
 	var inventory_new: Array = _state.inventory.duplicate(true)
 	for inst: Variant in imported.recovered:
@@ -749,19 +787,15 @@ func _settle_win(token: String, level_id: String, level_name: String, chapter: D
 	var completed_new: Array = _state.completed_levels.duplicate(true)
 	if first_clear:
 		completed_new.append(level_id)
-	var staged := {
-		"id": _state.id,
-		"name": _state.name,
+	var staged := _state.duplicate()
+	staged.merge({
 		"gold": gold_before + int(rewards.gold),
 		"roster": imported.roster_new,
 		"inventory": inventory_new,
 		"completed_levels": completed_new,
-		"carry_templates": _state.carry_templates,
-		"shop_purchases": _state.shop_purchases,
-		"created_at": _state.created_at,
+		"carry_templates": _templates_for_survivors(imported.roster_new),
 		"saved_at": Time.get_unix_time_from_system(),
-		"last_opened_level": str(_state.get("last_opened_level", "")),
-	}
+	}, true)
 	var persisted := _persist(staged)
 	if not persisted.get("ok", false):
 		return {
@@ -796,6 +830,25 @@ func _settle_win(token: String, level_id: String, level_name: String, chapter: D
 	_last_result = payload
 	_emit_changed("settled")
 	return payload
+
+
+func _difficulty_rewards(level_id: String, first_clear: bool) -> Dictionary:
+	var rewards := CampaignConfigScript.rewards_for(level_id, first_clear)
+	return CampaignDifficultyScript.adjust_rewards(rewards, str(_state.get("difficulty_preset", "")))
+
+
+func _templates_for_survivors(survivors: Array) -> Array:
+	var templates: Array = _state.carry_templates
+	if survivors.size() == (_state.roster as Array).size():
+		return templates
+	var remaining := {}
+	for unit: Dictionary in survivors:
+		remaining[str(unit["id"])] = true
+	var result: Array = []
+	for i in (_state.roster as Array).size():
+		if remaining.has(str(_state.roster[i]["id"])):
+			result.append(templates[i] if i < templates.size() else [])
+	return result
 
 
 func _settle_restore(token: String, result_str: String, level_id: String, level_name: String) -> Dictionary:
@@ -949,31 +1002,22 @@ func _persist(state: Dictionary) -> Dictionary:
 ## override_name 非空时用新名落盘（重命名场景）。成功后同步内存 saved_at/名字。
 func _persist_safe(override_name := "") -> Dictionary:
 	var now := Time.get_unix_time_from_system()
-	var st: Dictionary
+	var st := _state.duplicate(_attempt.is_empty())
+	st["saved_at"] = now
+	if override_name != "":
+		st["name"] = override_name
 	if not _attempt.is_empty():
 		var snapshot: Dictionary = _attempt.snapshot
-		st = {
-			"id": _state.id,
-			"name": _state.name if override_name == "" else override_name,
+		st.merge({
 			"gold": int(snapshot.gold),
 			"roster": snapshot.roster,
 			"inventory": snapshot.inventory,
 			"completed_levels": snapshot.completed,
-			"carry_templates": _state.carry_templates,
-			"shop_purchases": _state.shop_purchases,
-			"created_at": _state.created_at,
-			"saved_at": now,
-			"last_opened_level": str(_state.get("last_opened_level", "")),
 			"attempt": {
 				"level_id": str(_attempt.level_id),
 				"prepared_at": float(_attempt.prepared_at),
 			},
-		}
-	else:
-		st = _state.duplicate(true)
-		st["saved_at"] = now
-		if override_name != "":
-			st["name"] = override_name
+		}, true)
 	var persisted := _persist(st)
 	if persisted.get("ok", false):
 		_state["saved_at"] = now

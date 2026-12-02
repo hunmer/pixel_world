@@ -74,6 +74,7 @@ var skip_hosting_anim: bool = false
 ## 敌方 / 玩家托管 AI 难度档（StringName：novice/normal/hard/nightmare）。
 ## 缺省 normal；由 battle.gd setup 后从 Settings 注入（本类不直接依赖 autoload）。
 var enemy_difficulty: StringName = &"normal"
+var tactical_enemy_positioning := false
 var host_difficulty: StringName = &"normal"
 var _auto_prefs: Dictionary = {}
 var _hosting_running: bool = false  # 防止 start_player_auto_phase 重入
@@ -311,7 +312,7 @@ func _enemy_act(enemy: Dictionary) -> void:
 			players.append(u)
 	if players.is_empty():
 		return
-	var decision := EnemyAI.decide(enemy, grid, players, enemy_difficulty)
+	var decision := EnemyAI.decide(enemy, grid, players, enemy_difficulty, [], tactical_enemy_positioning)
 	var us: UnitSprite3D = unit_sprites[enemy.id]
 	if us == null:
 		return

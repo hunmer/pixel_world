@@ -96,6 +96,7 @@ func play(cue: StringName, throttle_seconds: float = 0.0) -> bool:
 	_last_play_at[cue] = now
 	var player := _pool[_pool_cursor]
 	_pool_cursor = (_pool_cursor + 1) % _pool.size()
+	player.bus = &"System" if String(cue).begins_with("ui_") or cue == &"save" else &"Effects"
 	player.stream = stream
 	player.volume_db = float(entry[1])
 	player.pitch_scale = 1.0 + randf_range(-float(entry[2]), float(entry[2])) / 12.0

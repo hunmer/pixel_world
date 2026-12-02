@@ -68,4 +68,12 @@ func _rebuild() -> void:
 	continue_button.tooltip_text = "没有可继续的档案" if continue_button.disabled else "继续最近档案"
 	continue_button.pressed.connect(func() -> void: emit_action("title.continue", {"save_id": str(model.get("save_id", ""))}))
 	_menu.add_child(continue_button)
+	var saves := Ui.button("读取存档", "icon_flags.png", ComponentThemeScript.SRPG_BLADE_BUTTON)
+	saves.name = "TitleSavesButton"
+	saves.pressed.connect(func() -> void: emit_action("title.saves"))
+	_menu.add_child(saves)
+	var settings := Ui.button("设置", "icon_settings.png", ComponentThemeScript.SRPG_BLADE_BUTTON)
+	settings.name = "TitleSettingsButton"
+	settings.pressed.connect(func() -> void: emit_action("title.settings"))
+	_menu.add_child(settings)
 	_menu.add_child(Ui.label(str(model.get("status_text", "存档与章节由会话系统提供")), ComponentThemeScript.SRPG_CAPTION, true))

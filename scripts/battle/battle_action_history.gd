@@ -10,6 +10,7 @@ extends RefCounted
 var baseline: Dictionary = {}
 ## 每条：{label: String, turn: int, snapshot: Dictionary}
 var entries: Array = []
+var rewinds_remaining := -1
 
 
 ## 深拷贝单位与掉落（+回合数+未刷的增援波次）。
@@ -57,6 +58,16 @@ func rewind_target(index: int) -> Dictionary:
 	if index == 0:
 		return baseline
 	return entries[index - 1].snapshot
+
+
+## 取出一次有效回退目标。剩余次数属于整场战斗，不随快照回退。
+func consume_rewind(index: int) -> Dictionary:
+	if rewinds_remaining == 0 or index < 0 or index >= entries.size():
+		return {}
+	var target := rewind_target(index)
+	if not target.is_empty() and rewinds_remaining > 0:
+		rewinds_remaining -= 1
+	return target
 
 
 ## 回退到第 index 条之前后，截掉该条及其后所有记录。

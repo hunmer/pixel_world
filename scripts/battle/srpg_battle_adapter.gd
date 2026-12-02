@@ -54,6 +54,12 @@ static func phase_label(phase: StringName) -> String:
 
 ## 胜利条件文案（与 battle_ui_hud._refresh_objective 同口径，不含虚构条件）。
 static func objective_text(victory: Dictionary, turn_number: int) -> String:
+	var description := _objective_description(victory, turn_number)
+	var limit := int(victory.get(&"turn_limit", 0))
+	return "%s · 第 %d 回合前完成" % [description, limit + 1] if limit > 0 else description
+
+
+static func _objective_description(victory: Dictionary, turn_number: int) -> String:
 	match StringName(victory.get(&"type", &"rout")):
 		&"defend_turns":
 			return "坚守 %d 回合（当前第 %d 轮）" % [int(victory.get(&"turns", 0)), turn_number]

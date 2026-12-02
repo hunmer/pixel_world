@@ -10,6 +10,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var looped := DEFAULT_TRACK.duplicate() as AudioStreamMP3
 	looped.loop = true
+	bus = &"Music"
 	stream = looped
 	volume_db = VOLUME_DB
 	play()

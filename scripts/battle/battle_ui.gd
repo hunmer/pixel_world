@@ -247,9 +247,9 @@ func refresh_turn_status() -> void:
 
 
 ## 【记录】Tab 重渲染 —— 薄委托到 hud 模块；labels 由 battle.gd 推送。
-func refresh_action_history(labels: Array) -> void:
+func refresh_action_history(labels: Array, remaining := -1) -> void:
 	if _hud != null:
-		_hud.refresh_action_history(labels)
+		_hud.refresh_action_history(labels, remaining)
 
 
 ## battle.gd 注入：把 host_btn 交给 turn_director（battle.gd 持有 director 引用）。

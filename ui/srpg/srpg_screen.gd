@@ -16,9 +16,11 @@ const ShopView = preload("res://ui/srpg/views/srpg_shop_view.gd")
 const SkilltreeView = preload("res://ui/srpg/views/srpg_skilltree_view.gd")
 const DialogueView = preload("res://ui/srpg/views/srpg_dialogue_view.gd")
 const ResultsView = preload("res://ui/srpg/views/srpg_results_view.gd")
+const SavesView = preload("res://ui/srpg/views/srpg_saves_view.gd")
+const SettingsView = preload("res://ui/srpg/views/srpg_settings_view.gd")
 const UikitView = preload("res://ui/srpg/views/srpg_uikit_view.gd")
 
-const SCREEN_IDS: Array[String] = ["title", "new_adventure", "worldmap", "prep", "shop", "skilltree", "battle", "dialogue", "results", "uikit"]
+const SCREEN_IDS: Array[String] = ["title", "new_adventure", "worldmap", "prep", "shop", "skilltree", "battle", "dialogue", "results", "saves", "settings", "uikit"]
 
 var _current_screen: String = ""
 var _views: Dictionary = {}
@@ -106,6 +108,8 @@ func _ensure_view(id: String) -> Control:
 		"battle": view = BattleHud.new()
 		"dialogue": view = DialogueView.new()
 		"results": view = ResultsView.new()
+		"saves": view = SavesView.new()
+		"settings": view = SettingsView.new()
 		"uikit": view = UikitView.new()
 	view.visible = false
 	view.theme = theme

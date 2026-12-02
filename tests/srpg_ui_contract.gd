@@ -4,6 +4,8 @@ extends SceneTree
 const Screen = preload("res://ui/srpg/srpg_screen.gd")
 const Assets = preload("res://ui/srpg/srpg_assets.gd")
 const Ui = preload("res://ui/srpg/srpg_ui.gd")
+const Difficulty = preload("res://scripts/campaign/campaign_difficulty.gd")
+const CharacterSelectScene = preload("res://scenes/CharacterSelectTest.tscn")
 
 var _failures: Array[String] = []
 var _characters: Array[String] = ["elwin", "kyle", "liya", "hilde", "seran", "morgan", "enemy_axe", "enemy_lancer", "boss_general"]
@@ -68,6 +70,7 @@ func _run() -> void:
 		_stop_audio(screen)
 		screen.queue_free()
 		await process_frame
+		await _assert_character_select(Rect2(Vector2.ZERO, Vector2(viewport)))
 	_actions.clear()
 	var routing_screen := Screen.new()
 	root.add_child(routing_screen)
@@ -90,6 +93,37 @@ func _run() -> void:
 	call_deferred("_finish")
 
 
+func _assert_character_select(bounds: Rect2) -> void:
+	var scene := CharacterSelectScene.instantiate() as Control
+	scene.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	scene.size = bounds.size
+	root.add_child(scene)
+	await process_frame
+	await process_frame
+	var label := "CharacterSelectTest @ %s" % str(bounds.size)
+	var grid := _assert_inside(scene, "RegisteredCharacterGrid", bounds, label)
+	var portrait := _assert_inside(scene, "CharacterArtwork", bounds, label) as TextureRect
+	var voices := _assert_inside(scene, "CharacterVoiceOptions", bounds, label) as OptionButton
+	var registry: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/character_art_registry.json"))
+	var characters: Dictionary = registry["characters"]
+	_check(grid != null and grid.get_child_count() == characters.size(), "Character roster must include every registered entry")
+	for id: String in characters:
+		var card := scene.find_child("Character_" + id, true, false) as Button
+		_check(card != null, "Character card missing: " + id)
+		if card == null:
+			continue
+		card.grab_focus()
+		var selected := scene.find_child("CharacterRegistryId", true, false) as Label
+		_check(selected.text == id and card.button_pressed, "Character selection does not update: " + id)
+		_check(portrait != null and portrait.texture is AtlasTexture, "Character front view missing: " + id)
+		_check(voices != null and voices.item_count > 0, "Registered audio clips are missing: " + id)
+	var toggle := scene.find_child("CharacterArtworkMode", true, false) as Button
+	toggle.button_pressed = true
+	_check(portrait != null and portrait.texture is not AtlasTexture, "Three-view toggle should show the original sheet")
+	scene.queue_free()
+	await process_frame
+
+
 func _finish() -> void:
 	if _failures.is_empty():
 		print("SRPG_UI_CONTRACT PASS: %d screens × 3 sizes; named bounds; scrolling; 16-unit browse/selection paging; forecast skill slots; 137 UI + 18 portraits; prep.equip/action routing" % Screen.SCREEN_IDS.size())
@@ -108,23 +142,35 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 			_assert_inside(view, "ContinueButton", bounds, label)
 		"new_adventure":
 			var cards := _assert_inside(view, "AdventureDifficultyCards", bounds, label)
-			var create := _assert_inside(view, "CreateAdventureButton", bounds, label)
-			if cards != null and create != null:
-				_check(cards.get_child_count() == 4, "New adventure must show four cards: " + label)
-				var first_rect := (cards.get_child(0) as Control).get_global_rect()
-				var prior_end_x := first_rect.position.x
-				for card: Button in cards.get_children():
+			var detail := _assert_inside(view, "DifficultyDetails", bounds, label)
+			var confirm := _assert_inside(view, "CreateAdventureButton", bounds, label)
+			_assert_inside(view, "CustomDifficultyButton", bounds, label)
+			if cards != null and detail != null and confirm != null:
+				_check(cards.get_child_count() == 5, "Difficulty must show all five prototype cards: " + label)
+				var baseline := cards.get_global_rect().end.y
+				var common_top := -1.0
+				for preset_id in ["squire", "regular", "veteran", "hero", "legend"]:
+					var card := _assert_inside(view, "Difficulty_" + preset_id, bounds, label) as Button
+					if card == null:
+						continue
 					var rect := card.get_global_rect()
-					_check(rect.position.x >= prior_end_x and is_equal_approx(rect.position.y, first_rect.position.y)
-						and absf(rect.size.x - first_rect.size.x) <= 1.0, "Difficulty columns must align: " + label)
-					_check(card.text.split("\n").size() == 2 and card.get_theme_font_size("font_size") >= 44,
-						"Difficulty label should use large vertical text: " + label)
-					_check(card.get_theme_stylebox("normal") is StyleBoxTexture, "Difficulty card should be framed: " + label)
-					prior_end_x = rect.end.x
-				var create_rect := create.get_global_rect()
-				_check(create_rect.position.y >= cards.get_global_rect().end.y
-					and is_equal_approx(create_rect.end.x, cards.get_global_rect().end.x),
-					"Create button must sit below the rightmost card: " + label)
+					_check(absf(rect.end.y - baseline) <= 1.0, "Difficulty cards should share a baseline: " + label)
+					_check(card.tooltip_text != "" and card.get_child_count() >= 2, "Difficulty card lost its emblem or ribbon")
+					if preset_id == "squire":
+						common_top = rect.position.y
+					elif preset_id == "veteran":
+						_check(card.button_pressed and rect.position.y < common_top, "Recommended card should be selected and raised")
+					else:
+						_check(not card.button_pressed and is_equal_approx(rect.position.y, common_top), "Unselected card misaligned: " + label)
+				_check(confirm.get_global_rect().position.y >= detail.get_global_rect().end.y, "Difficulty footer should be below details")
+		"saves":
+			_assert_inside(view, "SaveSlotsScroll", bounds, label)
+			_assert_inside(view, "SaveSlot_profile_1", bounds, label)
+			_assert_inside(view, "LoadSaveButton", bounds, label)
+		"settings":
+			_assert_inside(view, "SettingsBoard", bounds, label)
+			_assert_inside(view, "SettingsTab_sound", bounds, label)
+			_assert_inside(view, "Setting_music_volume_next", bounds, label)
 		"worldmap":
 			var detail := _assert_inside(view, "ChapterDetail", bounds, label)
 			if detail != null:
@@ -317,13 +363,17 @@ func _model(id: String) -> Dictionary:
 		"title":
 			return {"can_continue": true, "profile_summary": {"name": "契约档案·较长的名称", "gold": 100, "completed_count": 2, "level_count": 6}}
 		"new_adventure":
-			return {
-				"difficulty_options": [
-					{"id": "novice", "label": "新手"}, {"id": "normal", "label": "普通"},
-					{"id": "hard", "label": "困难"}, {"id": "nightmare", "label": "噩梦"},
-				],
-				"default_difficulty": "normal", "can_create": true,
-			}
+			return {"difficulty_options": Difficulty.catalog()["presets"], "default_difficulty": Difficulty.catalog()["default"], "can_create": true}
+		"saves":
+			return {"can_create": true, "profiles": [
+				{"id": "profile_1", "name": _long("档案名称"), "loadable": true, "is_recent": true,
+					"chapter_name": "边境之战", "completed_count": 1, "level_count": 5, "saved_at_text": "2026-12-02 13:14", "difficulty_label": "困难"},
+			]}
+		"settings":
+			return {"can_change": true, "settings": [
+				{"id": "music_volume", "tab": "sound", "label": "音乐音量", "description": "调整音乐音量。",
+					"kind": "volume", "value": 100, "options": [{"id": 95, "label": "95%"}, {"id": 100, "label": "100%"}]},
+			]}
 		"worldmap":
 			return {"chapters": [{"id": "b1", "name": "契约关·长简报", "region": "北境", "unlocked": true, "position": Vector2(0.4, 0.5), "summary": _long("区域简报"), "victory": _long("胜利条件"), "defeat": _long("失败条件"), "boss": "敌方统帅", "terrain_note": _long("地形")}], "selected_chapter_id": "b1"}
 		"shop":

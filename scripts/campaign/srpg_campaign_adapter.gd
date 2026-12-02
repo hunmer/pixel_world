@@ -21,6 +21,7 @@ const WeaponDataScript := preload("res://scripts/core/weapons.gd")
 const ProfessionDataScript := preload("res://scripts/core/professions.gd")
 const BattlefieldLoaderScript := preload("res://scripts/core/battlefield_loader.gd")
 const ProfessionVisualScript := preload("res://scripts/iso/profession_visual.gd")
+const CampaignDifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
 const AIDifficultyScript := preload("res://scripts/systems/ai_difficulty.gd")
 const CampaignConfigScript := preload("res://scripts/campaign/campaign_config.gd")
 ## 槽位中文标签（EquipmentData.SLOTS 是契约 id，标签只在 UI 层）。
@@ -43,10 +44,14 @@ const NOTICE_UIKIT := "素材与立绘来自 srpg-ui-prototype 原型目录；�
 
 ## 可由设置屏修改的真实 Settings 键 → {label, kind, options?}。
 const SETTINGS_KEYS := {
-	"battle_inline_mode": {"label": "战斗内嵌模式（就地战斗 B1）", "kind": "bool"},
-	"battle_immersive_presentation": {"label": "沉浸舞台演出", "kind": "bool"},
-	"enemy_ai_difficulty": {"label": "敌方 AI 难度", "kind": "option"},
-	"host_ai_difficulty": {"label": "托管 AI 难度", "kind": "option"},
+	"music_volume": {"label": "音乐音量", "kind": "volume", "tab": "sound", "description": "调整主菜单与世界背景音乐的音量。"},
+	"effects_volume": {"label": "音效音量", "kind": "volume", "tab": "sound", "description": "调整战斗、地形与环境音效的音量。"},
+	"system_volume": {"label": "系统音量", "kind": "volume", "tab": "sound", "description": "调整菜单操作和存档提示音的音量。"},
+	"battle_inline_mode": {"label": "战斗模式", "kind": "bool", "tab": "game", "description": "选择在世界中就地开战，或切换至独立战场。"},
+	"battle_immersive_presentation": {"label": "沉浸舞台演出", "kind": "bool", "tab": "game", "description": "开启后在交战时使用沉浸镜头。"},
+	"enemy_ai_difficulty": {"label": "敌方 AI 难度", "kind": "option", "tab": "game", "description": "设置自由战斗的敌方 AI。冒险关卡使用档案记录的难度。"},
+	"host_ai_difficulty": {"label": "托管 AI 难度", "kind": "option", "tab": "game", "description": "设置自动战斗时玩家队伍的 AI 难度。"},
+	"fullscreen": {"label": "显示模式", "kind": "bool", "tab": "general", "description": "在窗口与全屏模式之间切换。"},
 }
 
 
@@ -56,7 +61,11 @@ const SETTINGS_KEYS := {
 
 ## 标题屏模型：档案列表（saved_at 新→旧，含最近标记 / 可加载性 / 警示）、
 ## 当前档案摘要、继续入口（上次出征关卡）、难度选项。
-static func title_model(session: Node) -> Dictionary:
+static func saves_model(session: Node) -> Dictionary:
+	return {"profiles": _profiles(session), "can_create": session != null and session.has_method("create_profile")}
+
+
+static func _profiles(session: Node) -> Array:
 	var profiles: Array = []
 	for raw: Variant in CampaignFormatScript.call_array(session, "list_profiles"):
 		if raw is not Dictionary:
@@ -70,12 +79,19 @@ static func title_model(session: Node) -> Dictionary:
 			"level_count": CampaignConfigScript.level_count(),
 			"saved_at": CampaignFormatScript.as_int(p.get("saved_at", 0), 0),
 			"saved_at_text": CampaignFormatScript.format_saved_at(p.get("saved_at", null)),
+			"chapter_name": str(CampaignConfigScript.get_level(str(p.get("last_opened_level", ""))).get("name", "")),
 			"difficulty": String(p.get("difficulty", String(AIDifficultyScript.DEFAULT))),
-			"difficulty_label": CampaignFormatScript.difficulty_label(p.get("difficulty", "")),
+			"difficulty_label": CampaignFormatScript.profile_difficulty_label(p),
 			"loadable": bool(p.get("loadable", false)),
 			"notice": String(p.get("notice", "")),
 			"is_recent": bool(p.get("is_recent", false)),
 		})
+	return profiles
+
+
+static func title_model(session: Node) -> Dictionary:
+	var profiles := _profiles(session)
+	var can_continue := profiles.any(func(profile: Dictionary) -> bool: return bool(profile.get("loadable", false)))
 	var profile: Dictionary = CampaignFormatScript.call_raw_dict(session, "get_profile")
 	var has_profile := not profile.is_empty()
 	var continue_level: Dictionary = CampaignFormatScript.call_raw_dict(session, "get_last_opened_level") if has_profile else {}
@@ -83,6 +99,7 @@ static func title_model(session: Node) -> Dictionary:
 	return {
 		"profiles": profiles,
 		"has_profile": has_profile,
+		"can_continue": has_profile or can_continue,
 		"profile_name": CampaignFormatScript.profile_name(profile) if has_profile else "",
 		"profile_summary": _profile_summary(profile),
 		"continue_level": {
@@ -98,12 +115,10 @@ static func title_model(session: Node) -> Dictionary:
 
 
 static func new_adventure_model(session: Node) -> Dictionary:
-	var options: Array[Dictionary] = []
-	for option: Dictionary in AIDifficultyScript.OPTIONS:
-		options.append({"id": str(option[&"id"]), "label": str(option[&"label"])})
+	var catalog := CampaignDifficultyScript.catalog()
 	return {
-		"difficulty_options": options,
-		"default_difficulty": str(AIDifficultyScript.DEFAULT),
+		"difficulty_options": catalog["presets"],
+		"default_difficulty": catalog["default"],
 		"can_create": session != null and session.has_method("create_profile"),
 	}
 
@@ -118,7 +133,7 @@ static func _profile_summary(profile: Dictionary) -> Dictionary:
 		"completed_count": completed.size() if completed is Array else 0,
 		"level_count": CampaignConfigScript.level_count(),
 		"difficulty": String(profile.get("difficulty", String(AIDifficultyScript.DEFAULT))),
-		"difficulty_label": CampaignFormatScript.difficulty_label(profile.get("difficulty", "")),
+		"difficulty_label": CampaignFormatScript.profile_difficulty_label(profile),
 		"roster_count": profile.get("roster", []).size() if profile.get("roster", []) is Array else 0,
 	}
 
@@ -138,7 +153,7 @@ static func worldmap_model(session: Node, current_chapter_id := "") -> Dictionar
 		if raw is not Dictionary:
 			continue
 		var level: Dictionary = raw
-		var chapter := _chapter_model(session, level, chapters.size())
+		var chapter := _chapter_model(level, chapters.size(), profile)
 		chapters.append(chapter)
 		if next_id == "" and chapter.unlocked and not chapter.completed:
 			next_id = String(chapter.id)
@@ -189,15 +204,19 @@ static func chapter_model(session: Node, chapter_id: String) -> Dictionary:
 			continue
 		var level: Dictionary = raw
 		if String(level.get("id", "")) == chapter_id:
-			return _chapter_model(session, level, index)
+			var profile := CampaignFormatScript.call_raw_dict(session, "get_profile")
+			return _chapter_model(level, index, profile)
 		index += 1
 	return {}
 
 
-static func _chapter_model(session: Node, level: Dictionary, position_index: int) -> Dictionary:
+static func _chapter_model(level: Dictionary, position_index: int, profile: Dictionary) -> Dictionary:
 	var level_id := String(level.get("id", ""))
 	var chapter: Dictionary = _load_chapter(level)
-	var victory_text := victory_text(chapter.get("victory", {}))
+	CampaignDifficultyScript.apply_chapter(chapter, str(profile.get("difficulty_preset", "")), profile.get("difficulty_overrides", {}))
+	var victory: Dictionary = chapter.get("victory", {})
+	var deadline := int(victory.get(&"turn_limit", 0))
+	var defeat := "我方全灭或第 %d 回合结束时仍未达成目标" % deadline if deadline > 0 else "我方全灭"
 	var completed := bool(level.get("completed", false))
 	var unlocked := bool(level.get("unlocked", false))
 	var enemy_units: Array = chapter.get("enemyUnits", []) if chapter.get("enemyUnits", []) is Array else []
@@ -218,9 +237,9 @@ static func _chapter_model(session: Node, level: Dictionary, position_index: int
 		"unlocked": unlocked,
 		"completed": completed,
 		"summary": String(chapter.get("description", "")),
-		"victory": victory_text,
+		"victory": victory_text(victory),
 		"victory_type": String((chapter.get("victory", {}) as Dictionary).get("type", &"rout")),
-		"defeat": "我方全灭",
+		"defeat": defeat,
 		"boss": _boss_name(enemy_units),
 		"region": _region_name(chapter.get("map", [])),
 		"terrain_note": _terrain_note(chapter.get("map", [])),
@@ -896,10 +915,41 @@ static func results_model(session: Node) -> Dictionary:
 
 ## 设置 + 素材图鉴模型：设置项读写真实 Settings 单例（值只在此读取）；
 ## 图鉴列出 srpg-ui-prototype 目录内真实存在的素材名。
+static func settings_model(settings: Node) -> Dictionary:
+	var items: Array[Dictionary] = []
+	var available := is_instance_valid(settings)
+	for key: String in SETTINGS_KEYS:
+		var entry: Dictionary = SETTINGS_KEYS[key].duplicate()
+		entry["id"] = key
+		if entry["kind"] == "volume":
+			var volume := int(settings.call("get_volume", key)) if available else 100
+			entry["value"] = volume
+			var options: Array[Dictionary] = []
+			for level in range(0, 101, 5):
+				options.append({"id": level, "label": "%d%%" % level})
+			if volume % 5 != 0:
+				options.insert(floori(volume / 5.0) + 1, {"id": volume, "label": "%d%%" % volume})
+			entry["options"] = options
+		elif entry["kind"] == "bool":
+			var captions: Array = {
+				"battle_inline_mode": ["独立战场", "就地战斗"],
+				"fullscreen": ["窗口", "全屏"],
+			}.get(key, ["关闭", "开启"])
+			entry["value"] = _settings_get(settings, key)
+			entry["options"] = [{"id": false, "label": captions[0]}, {"id": true, "label": captions[1]}]
+		else:
+			entry["value"] = _settings_get(settings, key)
+			entry["options"] = AIDifficultyScript.OPTIONS
+		items.append(entry)
+	return {"settings": items, "can_change": available}
+
+
 static func uikit_model(settings: Node) -> Dictionary:
 	var items: Array = []
 	for key: String in SETTINGS_KEYS:
 		var spec: Dictionary = SETTINGS_KEYS[key]
+		if spec["tab"] != "game":
+			continue
 		var entry := {
 			"id": key,
 			"label": String(spec.get("label", key)),
@@ -939,14 +989,24 @@ static func apply_setting(settings: Node, key: String, value: Variant) -> Dictio
 		return {"ok": false, "error": "Settings 单例不可用。"}
 	if not SETTINGS_KEYS.has(key):
 		return {"ok": false, "error": "未知设置项：%s" % key}
+	match SETTINGS_KEYS[key]["kind"]:
+		"volume":
+			if not (value is int and value >= 0 and value <= 100):
+				return {"ok": false, "error": "音量必须在 0 至 100 之间。"}
+			settings.call("set_volume", key, value)
+			return {"ok": true, "error": ""}
+		"bool":
+			if value is not bool:
+				return {"ok": false, "error": "设置项需要开关值。"}
+		"option":
+			if not AIDifficultyScript.validate(value):
+				return {"ok": false, "error": "未知 AI 难度。"}
 	match key:
+		"fullscreen":
+			settings.call("set_fullscreen", value)
 		"battle_inline_mode":
-			if not (value is bool):
-				return {"ok": false, "error": "battle_inline_mode 需要布尔值。"}
 			settings.call("set_battle_inline_mode", value)
 		"battle_immersive_presentation":
-			if not (value is bool):
-				return {"ok": false, "error": "battle_immersive_presentation 需要布尔值。"}
 			settings.call("set_battle_immersive_presentation", value)
 		"enemy_ai_difficulty":
 			settings.call("set_ai_difficulty", "enemy", String(value))

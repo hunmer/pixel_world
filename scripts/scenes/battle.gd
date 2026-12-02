@@ -220,6 +220,8 @@ func _configure_battle_core() -> void:
 	# 1b. 回合编排器（敌方 AI + 玩家方托管）
 	turn_director = TurnDirector.new()
 	turn_director.setup(grid, turn, chapter, _unit_sprites)
+	turn_director.tactical_enemy_positioning = bool(chapter.get("tactical_enemy_positioning", false))
+	_action_history.rewinds_remaining = int(chapter.get("undo_limit", -1))
 	# AI 难度档：冒险出征注入的档案难度优先（非法/缺失由 validate 拦下）；
 	# 非冒险局或未注入时回全局设置（非法/缺失由 normalize 回 normal）。
 	if AIDifficulty.validate(_args_difficulty):
@@ -718,6 +720,7 @@ func _hud_signature() -> String:
 	parts.append(str(turn_director.is_hosting()))
 	parts.append(str(_battle_ended))
 	parts.append(str(_action_history.labels().size()))
+	parts.append(str(_action_history.rewinds_remaining))
 	parts.append(str(not _pending_move_undo.is_empty()))
 	parts.append(str(battle_ui.is_presentation_active()))
 	parts.append(str(battle_ui.is_unit_detail_open()))
@@ -740,9 +743,9 @@ func _build_hud_model() -> Dictionary:
 	)
 	var can_end := turn.phase == &"player" and not turn_director.is_hosting() \
 		and (mode == Mode.IDLE or mode == Mode.UNIT_SELECTED) and not _battle_ended
-	var can_undo := turn.phase == &"player" and not turn_director.is_hosting() \
+	var can_undo: bool = turn.phase == &"player" and not turn_director.is_hosting() \
 		and mode != Mode.ANIMATING and mode != Mode.ENEMY_TURN and not _battle_ended \
-		and _action_history.labels().size() > 0
+		and _action_history.rewinds_remaining != 0 and not _action_history.entries.is_empty()
 	return SrpgBattleAdapterScript.hud_model(
 		turn, grid, chapter, unit, commands, can_end, can_undo,
 		turn.phase == &"player" and mode == Mode.IDLE and not _battle_ended,
@@ -2142,7 +2145,7 @@ func _record_player_action(label: String) -> void:
 func _refresh_action_history_ui() -> void:
 	if _action_history == null or battle_ui == null:
 		return
-	battle_ui.refresh_action_history(_action_history.labels())
+	battle_ui.refresh_action_history(_action_history.labels(), _action_history.rewinds_remaining)
 
 
 ## 点【记录】Tab 第 index 条（0-based）→ 恢复到该行动开始之前。
@@ -2157,7 +2160,7 @@ func _rewind_player_action(index: int) -> void:
 		return
 	if _action_history == null:
 		return
-	var snap: Dictionary = _action_history.rewind_target(index)
+	var snap: Dictionary = _action_history.consume_rewind(index)
 	if snap.is_empty():
 		return
 	var labels: Array = _action_history.labels()
