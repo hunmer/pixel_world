@@ -30,6 +30,8 @@ const LoadingScreenScript := preload("res://scripts/ui/loading_screen.gd")
 
 const ADVENTURE_LOADING_INTRO_SECONDS := 0.12
 const ADVENTURE_LOADING_REVEAL_SECONDS := 0.20
+const ADVENTURE_LOADING_MIN_MSEC := 3000
+const ADVENTURE_LOADING_MAP_PROGRESS := 0.55
 
 ## 新 UI 开关：默认走 ui/srpg；置 false 回退旧四屏流程。
 var srpg_ui := true
@@ -387,6 +389,7 @@ func _create_adventure(sess: Node, difficulty: String) -> void:
 	_creating_adventure = true
 	_loading_screen.show_loading("正在创建冒险…", true)
 	_loading_screen.set_loading_progress(0.0)
+	var reveal_at := Time.get_ticks_msec() + ADVENTURE_LOADING_MIN_MSEC
 	await get_tree().create_timer(ADVENTURE_LOADING_INTRO_SECONDS).timeout
 	if not _creating_adventure:
 		return
@@ -420,14 +423,24 @@ func _create_adventure(sess: Node, difficulty: String) -> void:
 		_refresh_srpg()
 		return
 	_loading_screen.set_loading_text("正在准备战略地图…")
-	_loading_screen.set_loading_progress(0.55)
+	_loading_screen.set_loading_progress(ADVENTURE_LOADING_MAP_PROGRESS)
 	await get_tree().process_frame
 	if not _creating_adventure:
 		return
 	_srpg_state.chapter_id = ""
 	show_srpg("worldmap")
+	var fill_start := Time.get_ticks_msec()
+	var fill_end := reveal_at - int(ADVENTURE_LOADING_REVEAL_SECONDS * 1000.0)
+	var now := fill_start
+	while now < fill_end:
+		await get_tree().process_frame
+		if not _creating_adventure:
+			return
+		now = Time.get_ticks_msec()
+		var portion := minf(inverse_lerp(fill_start, fill_end, now), 1.0)
+		_loading_screen.set_loading_progress(lerpf(ADVENTURE_LOADING_MAP_PROGRESS, 1.0, portion))
 	_loading_screen.set_loading_progress(1.0)
-	await get_tree().create_timer(ADVENTURE_LOADING_REVEAL_SECONDS).timeout
+	await get_tree().create_timer(ADVENTURE_LOADING_REVEAL_SECONDS, true, false, true).timeout
 	_finish_adventure_loading()
 
 
