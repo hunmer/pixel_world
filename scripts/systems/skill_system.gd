@@ -6,7 +6,7 @@
 ##
 ## 技能 type：
 ##   damage  — 单体伤害（含命中判定，不被反击）
-##   heal    — 单体治疗（不超 stats.hp 上限，必中）
+##   heal    — 单体治疗（不超 stats.hp 上限，必中；满血单位不是合法目标，见 targets_for）
 ##   aoe     — 范围伤害（对范围内所有合法目标各结算一次）
 ##   buff    — 增益（自身/友方，挂正面 buff）
 ##   debuff  — 减益（敌方，挂负面 buff，value 为负）
@@ -64,15 +64,25 @@ static func can_use(caster: Dictionary, skill_id: StringName) -> bool:
 	return true
 
 
+## 治疗目标是否有效：未满血。满血个体禁止被选为治疗目标（否则白扣 MP/冷却）。
+## UI 菜单 / 目标列表 / AI 候选 / headless runner 都经 targets_for，统一在此拦截。
+static func needs_healing(target: Dictionary) -> bool:
+	return int(target.get(&"hp", 0)) < EquipmentData.capacity_hp(target)
+
+
 ## 列出技能的合法目标（按 targetType + range + 阵营过滤）。
 ## grid 可为 null（self/无目标场景），需要距离判断时必须传。
+## heal 类型额外剔除满血单位（含 self：自己满血则无合法目标）。
 static func targets_for(caster: Dictionary, skill_id: StringName, grid: GridSystem) -> Array:
 	var sk: Dictionary = SkillData.get_skill(skill_id)
 	if sk.is_empty():
 		return []
 	var tt: StringName = sk[&"targetType"]
+	var is_heal: bool = sk[&"type"] == &"heal"
 	# self：目标就是自己
 	if tt == &"self":
+		if is_heal and not needs_healing(caster):
+			return []
 		return [caster]
 	if grid == null:
 		return []
@@ -82,6 +92,8 @@ static func targets_for(caster: Dictionary, skill_id: StringName, grid: GridSyst
 	var out: Array = []
 	for other in grid.units.values():
 		if other.get(&"isDead", false):
+			continue
+		if is_heal and not needs_healing(other):
 			continue
 		var dist := absi(other.position.x - cp.x) + absi(other.position.y - cp.y)
 		if dist < int(r[0]) or dist > int(r[1]):

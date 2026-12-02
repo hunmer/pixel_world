@@ -165,6 +165,16 @@
       "evidence": "背击定向契约：世界朝向、正背侧判定、伤害增幅、普攻技能物品一致性、移动与存档恢复"
     },
     {
+      "name": "counter_heal_rules",
+      "path": "tests/counter_heal_rules_contract.gd",
+      "group": "battle-logic",
+      "tags": ["pure"],
+      "known_status": "pass",
+      "parallel_safe": false,
+      "fast_flag_safe": true,
+      "evidence": "2026-12-02 反击射程 + 治疗满血拦截：反击只看守方自身射程（preview/execute/resolver 同口径、随机流对齐）、heal/heal_hp/heal_mp 剔除满值目标"
+    },
+    {
       "name": "pincer",
       "path": "tests/pincer_contract.gd",
       "group": "battle-logic",

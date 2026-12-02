@@ -225,20 +225,22 @@ func _test_runner_assertion_failure() -> void:
 		"assertions": [
 			{"type": "winner", "op": "==", "value": "enemy"},
 			{"type": "turn_number", "op": "<=", "value": 3},
+			# 构造上必然失败（轮数不可能为负）：AI 对局的 winner / 轮数取决于 seed 与 AI 行为
+			# （规则修正后前两条可能全过），any_fail 不再依赖对局结果。
+			{"type": "turn_number", "op": "<", "value": 0},
 		],
 	})
 	var run := Runner.run(res["scenario"])
-	# AI 对局 winner 由 seed 决定；构造上 enemy 断言大概率失败，但为稳定断言 turn_number<=3：
-	# 只要 winner 断言失败或 turn_number 失败其一 → exit 1
+	# 只要有任一断言失败 → exit 1；turn_number < 0 保证至少失败一条。
 	var any_fail := false
 	for a in (run["result"]["assertions"] as Array):
 		if not bool(a["passed"]):
 			any_fail = true
-	_expect(any_fail, "存在失败断言（enemy 胜或轮数>3）")
+	_expect(any_fail, "存在失败断言（turn_number < 0 构造上必然失败）")
 	if any_fail:
 		_expect(int(run["exit_code"]) == 1, "断言失败 → exit 1")
 	else:
-		_expect(int(run["exit_code"]) == 0, "（小概率全过）exit 0")
+		_expect(int(run["exit_code"]) == 0, "无失败断言时 exit 0")
 
 
 func _test_runner_stop_after_steps() -> void:

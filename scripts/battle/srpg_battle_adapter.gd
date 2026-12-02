@@ -296,7 +296,7 @@ static func skills_model(unit: Dictionary) -> Array:
 ## can_attack=true 时显示「攻击交锋」确认键（battle.gd 走 confirm_attack 立即结算）。
 ## 余量 HP 严格按结算内核 CombatSystem.execute 的攻击序列逐步推演（假定全部命中、不含必杀）：
 ##   ① 攻方首击 → 目标倒下即结束（无反击/追击/夹击）
-##   ② 目标存活且在射程内（法杖不构成反击；0 伤害反击仍是反击）→ 反击一次 → 攻方倒下即结束
+##   ② 目标存活且守方射程覆盖攻方（法杖不构成反击；0 伤害反击仍是反击）→ 反击一次 → 攻方倒下即结束
 ##      （execute 只实现攻方追击，未实现守方追击：preview.defenderDouble 不改变守方伤害/余量）
 ##   ③ 攻方存活且 doubleAttack → 攻方追击
 ##   ④ 夹击追击按 resolver._apply_pincer 口径：主攻击命中且目标在整场普通交锋后仍存活
@@ -310,10 +310,10 @@ static func forecast_combat(attacker: Dictionary, defender: Dictionary, prev: Di
 	var pincer_damage := int(pincer.get(&"damage", 0)) if pincer_active else 0
 	var def_hp := int(defender.get(&"hp", 0))
 	var atk_hp := int(attacker.get(&"hp", 0))
-	# 反击可用性与结算内核同口径：_in_range(attacker, defender) 且守方非法杖；
+	# 反击可用性与结算内核同口径：CombatSystem.can_counter（守方自身射程覆盖攻方 且 守方非法杖）；
 	# 内核对 0 伤害反击仍发出反击 impact，所以这里不以 def_dmg>0 作为反击前提。
 	var defender_weapon_type := StringName(WeaponDataScript.unit_weapon(defender).get(&"type", &""))
-	var can_counter := CombatSystem._in_range(attacker, defender) and defender_weapon_type != &"staff"
+	var can_counter := CombatSystem.can_counter(attacker, defender)
 	var defender_remaining := maxi(0, def_hp - atk_dmg)            # ① 首击
 	var first_strike_ko := def_hp > 0 and defender_remaining <= 0
 	var attacker_remaining := atk_hp
@@ -360,6 +360,8 @@ static func forecast_combat(attacker: Dictionary, defender: Dictionary, prev: Di
 			counter_text += " · ⚠ 反击可能使攻方倒下"
 	elif defender_weapon_type == &"staff":
 		counter_text = "目标持法杖 · 无法反击"
+	elif not CombatSystem._in_range(attacker, defender):
+		counter_text = "目标射程不及 · 无法反击"
 	var triangle := WeaponDataScript.triangle_modifier(WeaponDataScript.unit_weapon(attacker).get(&"type", &""), defender_weapon_type)
 	var model := {
 		"attacker": _combatant_model(grid, attacker, shown_attacker_damage, int(prev.get(&"atkHit", 0)), int(prev.get(&"atkCrit", 0)), attacker_remaining),

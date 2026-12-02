@@ -142,7 +142,8 @@ func _open_skill_picker(u: Dictionary) -> void:
 			reason = "冷却 %d 回合" % cooldown
 		elif int(sk[&"mpCost"]) > int(u.get(&"mp", 0)):
 			reason = "MP 不足"
-		elif sk[&"targetType"] != &"self" and targets.is_empty():
+		elif targets.is_empty():
+			# 含 self 型治疗：自己满血时 targets_for 返回空（禁止对满血个体释放治疗）
 			reason = "无合法目标"
 		var info := "%s · MP %d · 射程 %d–%d" % [String(sk[&"name"]), int(sk[&"mpCost"]), sk[&"range"][0], sk[&"range"][1]]
 		info += "\n" + (reason if not reason.is_empty() else ("自身" if sk[&"targetType"] == &"self" else "%d 个目标" % targets.size()))
@@ -167,16 +168,16 @@ func _open_skill_picker(u: Dictionary) -> void:
 func _on_skill_selected(u: Dictionary, skill_id: StringName) -> void:
 	var sk := SkillData.get_skill(skill_id)
 	_ui.show_support_range(u, skill_id)
-	if sk[&"targetType"] == &"self":
-		await _ui.on_resolve_skill.call(u, [u], skill_id)
-		_ui.on_finish_player_action.call(u, "技能 " + SkillData.skill_name(skill_id))
-		return
 	var targets := SkillSystem.targets_for(u, skill_id, _ui.grid)
 	if targets.is_empty():
-		# 没有合法目标，回退到等待
+		# 没有合法目标（含 self 型治疗自己已满血），回退到等待
 		u.hasActed = true
 		_ui.on_clear_selection.call()
 		_ui.on_set_mode.call(MODE_IDLE)
+		return
+	if sk[&"targetType"] == &"self":
+		await _ui.on_resolve_skill.call(u, targets, skill_id)
+		_ui.on_finish_player_action.call(u, "技能 " + SkillData.skill_name(skill_id))
 		return
 	if targets.size() == 1:
 		_preview_and_use_skill(u, targets, skill_id)
@@ -230,7 +231,8 @@ func _open_item_picker(u: Dictionary) -> void:
 			reason = "已耗尽"
 		elif idef[&"type"] == &"equip":
 			reason = "装备 · 不可在战斗中使用"
-		elif idef[&"target"] != &"self" and ItemSystem.targets_for(u, idef[&"id"], _ui.grid).is_empty():
+		elif ItemSystem.targets_for(u, idef[&"id"], _ui.grid).is_empty():
+			# 含 self 型恢复品：自己满血/满 MP 时 targets_for 返回空（禁止对满值个体恢复）
 			reason = "无合法目标"
 		b.text = "%s ×%d\n%s" % [String(idef[&"name"]), int(entry.get(&"uses", 0)), String(idef[&"desc"]) if reason.is_empty() else reason]
 		b.icon = ItemData.item_icon(idef[&"id"])
@@ -249,15 +251,16 @@ func _open_item_picker(u: Dictionary) -> void:
 ## 物品选中后：self/单目标直接执行，多目标走 picker。
 func _on_item_selected(u: Dictionary, item_id: StringName, entry: Dictionary) -> void:
 	var idef := ItemData.get_item(item_id)
-	if idef[&"target"] == &"self":
-		await _ui.on_resolve_item.call(u, [u], entry)
-		_ui.on_finish_player_action.call(u, "物品 " + ItemData.item_name(idef[&"id"]))
-		return
 	var targets := ItemSystem.targets_for(u, item_id, _ui.grid)
 	if targets.is_empty():
+		# 没有合法目标（含 self 型恢复品自己已满血/满 MP），回退到等待
 		u.hasActed = true
 		_ui.on_clear_selection.call()
 		_ui.on_set_mode.call(MODE_IDLE)
+		return
+	if idef[&"target"] == &"self":
+		await _ui.on_resolve_item.call(u, targets, entry)
+		_ui.on_finish_player_action.call(u, "物品 " + ItemData.item_name(idef[&"id"]))
 		return
 	if targets.size() == 1:
 		await _ui.on_resolve_item.call(u, targets, entry)

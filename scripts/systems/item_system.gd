@@ -1,8 +1,8 @@
 ## systems/item_system.gd — 物品结算（全静态）
 ##
 ## 物品 effect：
-##   heal_hp  — 恢复 HP（消耗品）
-##   heal_mp  — 恢复 MP（消耗品）
+##   heal_hp  — 恢复 HP（消耗品；满血单位不是合法目标，见 targets_for）
+##   heal_mp  — 恢复 MP（消耗品；满 MP 单位不是合法目标）
 ##   damage   — 造成固定伤害（投掷物，不被反击，通常必中）
 ##   buff     — 挂临时 buff（buff 道具）
 ##   cleanse  — 清除减益（解毒）
@@ -30,13 +30,28 @@ static func can_use(_user: Dictionary, item_entry: Dictionary) -> bool:
 	return true
 
 
+## 恢复类物品对目标是否有效：heal_hp 要求未满血，heal_mp 要求未满 MP；
+## 其它效果（伤害/buff/cleanse）恒有效。满值个体禁止被选为恢复目标（否则白耗 uses）。
+static func _restore_effective(effect: StringName, target: Dictionary) -> bool:
+	match effect:
+		&"heal_hp":
+			return SkillSystem.needs_healing(target)
+		&"heal_mp":
+			return int(target.get(&"mp", 0)) < EquipmentData.capacity_mp(target)
+	return true
+
+
 ## 列出物品的合法目标（按 target + range + 阵营过滤）。仿 SkillSystem.targets_for。
+## heal_hp/heal_mp 额外剔除已满值单位（含 self：自己满血/满 MP 则无合法目标）。
 static func targets_for(user: Dictionary, item_id: StringName, grid: GridSystem) -> Array:
 	var idef: Dictionary = ItemData.get_item(item_id)
 	if idef.is_empty():
 		return []
 	var tt: StringName = idef[&"target"]
+	var effect: StringName = idef.get(&"effect", &"")
 	if tt == &"self":
+		if not _restore_effective(effect, user):
+			return []
 		return [user]
 	if grid == null:
 		return []
@@ -46,6 +61,8 @@ static func targets_for(user: Dictionary, item_id: StringName, grid: GridSystem)
 	var out: Array = []
 	for other in grid.units.values():
 		if other.get(&"isDead", false):
+			continue
+		if not _restore_effective(effect, other):
 			continue
 		var dist := absi(other.position.x - up.x) + absi(other.position.y - up.y)
 		if dist < int(r[0]) or dist > int(r[1]):

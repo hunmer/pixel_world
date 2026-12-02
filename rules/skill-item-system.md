@@ -30,17 +30,22 @@ equipped: [StringName]                # 已装备物品 id（防重复装备）
 
 MP 上限由职业推导（`unit.gd:default_max_mp_for`）：`anima`/`dark` 30、`staff` 24、其余 12。
 
+## 普攻反击规则（`CombatSystem`）
+
+- **能否反击按守方自身射程**判定（`CombatSystem._in_range` → `ProfessionData.unit_attack_range(defender)`）：守方射程够不着攻方（如近战被弓手隔 2 格打）则不反击；持法杖（`staff`）不可反击。统一入口 `CombatSystem.can_counter(attacker, defender)`，`preview().defHit/defDmg` 同口径归零，AI 评分与战斗预报自动跟随。
+- 守方射程不及时 `execute` 跳过整个反击段（不消耗随机数）；法杖在射程内仍走原随机流（与存档回放对齐）。契约：`tests/counter_heal_rules_contract.gd`。
+
 ## 技能效果类型（`type`）
 
 - `damage` — 单体伤害（含命中判定，不被反击）
-- `heal` — 单体治疗（不超 HP 上限）
+- `heal` — 单体治疗（不超 HP 上限）；**满血单位不是合法目标**（`SkillSystem.targets_for` 过滤，`SkillSystem.needs_healing` 判定，HP 上限走装备口径 `EquipmentData.capacity_hp`）
 - `aoe` — 范围伤害（对范围内所有合法目标各结算）
 - `buff` — 增益（自身/友方，挂正面 buff）
 - `debuff` — 减益（敌方，挂负面 buff）
 
 ## 物品类型（`type`）
 
-- `consumable` — 消耗品（回 HP/MP/解毒，`uses -= 1`，归零从背包移除）
+- `consumable` — 消耗品（回 HP/MP/解毒，`uses -= 1`，归零从背包移除）；`heal_hp` 对满血、`heal_mp` 对满 MP 的单位**不是合法目标**（`ItemSystem.targets_for` 过滤）
 - `throwable` — 投掷物（固定伤害，有射程和 uses）
 - `equip` — 装备类（`ItemSystem.equip()` 永久改 `stats`，记入 `equipped` 防重复，装备后移出背包）
 - `buff` — buff 道具（挂临时 buff，如力量药水 `mightPotion`）

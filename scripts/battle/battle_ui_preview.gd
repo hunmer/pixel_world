@@ -40,8 +40,8 @@ func show_combat(attacker: Dictionary, defender: Dictionary, prev: Dictionary) -
 		_line(attack_column, "追击伤害 %d" % pincer_damage, Palette.ACCENT)
 	var defend_column: VBoxContainer = _combatant(defender, "守方", "BattlePreviewDefender")
 	row.add_child(defend_column)
-	# 使用结算内核同一射程判定；法杖不造成反击伤害。
-	var can_counter: bool = CombatSystem._in_range(attacker, defender) and defender.weapon.type != &"staff"
+	# 使用结算内核同一判定（守方自身射程 + 非法杖）；法杖/射程不及不造成反击伤害。
+	var can_counter: bool = CombatSystem.can_counter(attacker, defender)
 	if can_counter:
 		_line(defend_column, "反击命中 %d%%" % int(prev.defHit))
 		_line(defend_column, "反击伤害 %d" % int(prev.defDmg))

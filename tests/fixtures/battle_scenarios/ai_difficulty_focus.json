@@ -20,7 +20,7 @@
 	},
 	"seed": 5,
 	"limits": {
-		"max_turns": 8,
+		"max_turns": 20,
 		"max_steps": 60
 	},
 	"overrides": {

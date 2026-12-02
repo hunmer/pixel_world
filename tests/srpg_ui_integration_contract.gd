@@ -826,13 +826,18 @@ func _test_forecast_authority() -> void:
 	var fc_slow: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, slow_def, prev_slow, null, true)
 	_expect(int((fc_slow.get("defender", {}) as Dictionary).get("remaining_hp", -1)) == maxi(0, 60 - 2 * int(prev_slow[&"atkDmg"])), "攻方追击：目标余量应扣两次")
 	_expect(String(fc_slow.get("advantage_text", "")).contains("追击 ×2"), "攻方追击：文案应标明追击 ×2")
-	# 射程外：无法反击，目标命中显示 0。
+	# 守方射程够不着攻方（距离 = 攻方最大射程 + 1 > 守方射程）：无法反击，目标命中显示 0，
+	# 文案明示「射程不及」（反击判定按守方自身射程，见 CombatSystem.can_counter）。
 	var far_def: Dictionary = low_def.duplicate(true)
 	far_def[&"id"] = &"t_far"
 	far_def[&"position"] = Vector2i(1 + int(attacker[&"attackRange"][1]) + 1, 1)
+	_expect(not CombatSystem.can_counter(attacker, far_def), "守方射程不及：can_counter 为 false")
 	var prev_far: Dictionary = CombatSystem.preview(attacker, far_def, 0, 0)
 	var fc_far: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, far_def, prev_far, null, true)
-	_expect(String(fc_far.get("counter_text", "")) == "无法反击" and int((fc_far.get("defender", {}) as Dictionary).get("hit", -1)) == 0, "射程外：无法反击且目标命中显示 0")
+	var far_counter_text := String(fc_far.get("counter_text", ""))
+	_expect(far_counter_text.contains("无法反击") and far_counter_text.contains("射程不及")
+		and int((fc_far.get("defender", {}) as Dictionary).get("hit", -1)) == 0,
+		"守方射程不及：文案「目标射程不及 · 无法反击」且目标命中显示 0（实际「%s」）" % far_counter_text)
 	# 夹击：攻方 (1,1) → 目标 (2,1)，对侧 (3,1) 放同阵营友军 → preview.pincer.active=true（真实判定）。
 	var ally: Dictionary = attacker.duplicate(true)
 	ally[&"id"] = &"t_ally"

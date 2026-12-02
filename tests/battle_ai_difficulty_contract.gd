@@ -353,7 +353,9 @@ func _nightmare_scenario() -> Dictionary:
 			]
 		},
 		"seed": 5,
-		"limits": { "max_turns": 8, "max_steps": 60 },
+		# 反击按守方自身射程判定后，knight 无法再「反击」隔 2 格的 archer：
+		# 弓手需逐轮放倒 knight 再打 swordsman，约 12 轮结束，上限放宽到 20。
+		"limits": { "max_turns": 20, "max_steps": 60 },
 		"overrides": { "u_p_0": { "hp": 10 } },
 		"factions": {
 			"player": { "mode": "script", "script": [], "script_exhausted": "wait" },

@@ -5,6 +5,10 @@
 ##   双击   = 攻击速度差 ≥ 4（重量补正后）
 ##   必杀   = (技/2 + 武器必杀 - 对方运/2)%
 ##   背击   = 攻击来自受击者身后（FacingRules）时本次伤害 ×1.25（preview/execute 共用）
+##   反击   = 守方存活且「守方自身射程」覆盖双方距离（can_counter）；法杖不可反击。
+##            射程只看守方武器（ProfessionData.unit_attack_range(defender)），与攻方射程无关：
+##            弓手隔 2 格打近战，近战够不着 → 不反击、不掷反击骰、无 MISS 演出，
+##            preview.defHit/defDmg 归零（UI 预览 / AI 评分 / autosim 预测自动同口径）。
 ##   夹击追击 = 物理普攻命中且目标未死后，对侧相邻格的同阵营友军自动追加一次
 ##            半强度攻击（判定 PincerRules.pincer_partner；伤害 pincer_damage；
 ##            结算由 BattleActionResolver 落地，本类只供预览与公式）
@@ -21,6 +25,7 @@ const PincerRules = preload("res://scripts/systems/pincer_rules.gd")
 ## allies（可选）= 攻击方阵营候选单位池（grid.units.values()）时，pincer 字段给出
 ## 夹击追击预览 {active,partner_id,damage}（判定 PincerRules.pincer_partner、
 ## 伤害 pincer_damage，与 resolver 真实结算同公式）；缺省恒 inactive，旧调用零影响。
+## 守方无法反击（法杖 / 射程够不着）时 defHit=defDmg=0，预览与 AI 评分天然一致。
 static func preview(
 	attacker: Dictionary, defender: Dictionary,
 	defender_tile_avoid: int, defender_tile_def: int,
@@ -31,15 +36,11 @@ static func preview(
 	var tri_dmg: int = tri[&"damage"]
 	var atk_hit: int = _hit_chance(attacker, defender, defender_tile_avoid) + tri_hit
 	var def_hit := 0
-	if WeaponData.unit_weapon(defender)[&"type"] != &"staff":
-		def_hit = _hit_chance(defender, attacker, 0) - tri_hit
-	# 背击增幅在三角修正合并并钳制后统一施加于「本次总伤害」：
-	# (base + tri) × 1.25，攻击与反击同口径；execute 直接消费本结果，天然一致。
-	var atk_dmg: int = FacingRules.apply_backstab(
-		attacker[&"position"], defender,
-		maxi(0, _damage(attacker, defender, defender_tile_def) + tri_dmg))
 	var def_dmg := 0
-	if WeaponData.unit_weapon(defender)[&"type"] != &"staff":
+	if can_counter(attacker, defender):
+		def_hit = _hit_chance(defender, attacker, 0) - tri_hit
+		# 背击增幅在三角修正合并并钳制后统一施加于「本次总伤害」：
+		# (base + tri) × 1.25，攻击与反击同口径；execute 直接消费本结果，天然一致。
 		# 反击背击口径与 resolver 出手转身一致：攻击者出手时已面向防守方，防守方反击
 		# 恒打攻击者正面。这里用临时朝向快照（duplicate，不 mutate 原字典）复现该口径，
 		# 保证预览（UI/AI）与真实结算同数值 —— 反击永不触发背击增幅。
@@ -48,6 +49,9 @@ static func preview(
 		def_dmg = FacingRules.apply_backstab(
 			defender[&"position"], attacker_turned,
 			maxi(0, _damage(defender, attacker, 0) - tri_dmg))
+	var atk_dmg: int = FacingRules.apply_backstab(
+		attacker[&"position"], defender,
+		maxi(0, _damage(attacker, defender, defender_tile_def) + tri_dmg))
 	var double_attack := _attack_speed(attacker) - _attack_speed(defender) >= 4
 	var defender_double := _attack_speed(defender) - _attack_speed(attacker) >= 4
 	var atk_backstab := FacingRules.is_backstab(attacker[&"position"], defender)
@@ -138,9 +142,11 @@ static func execute(
 			attacker, defender, false, 0, int(defender[&"hp"]), int(defender[&"hp"]),
 			false, atk_effective, atk_element))
 
-	# 是否能反击（射程内 + 远程武器）
-	var can_counter := _in_range(attacker, defender)
-	if can_counter:
+	# 是否能反击：守方自身射程覆盖攻方（_in_range 只看守方武器）。射程外整段跳过 ——
+	# 无反击、无 MISS 演出、不消耗 randf（弓手隔 2 格打近战不再被"隔空反击"）。
+	# 法杖在射程内仍进入本段：defHit=0 永不命中，保留原 randf 消耗（随机流对齐），
+	# 但 else 分支不伪造反击 MISS 演出。
+	if _in_range(attacker, defender):
 		if randf() * 100.0 < int(p[&"defHit"]):
 			var dmg: int = int(p[&"defDmg"])
 			var hp_before := int(attacker[&"hp"])
@@ -226,9 +232,20 @@ static func _crit_chance(attacker: Dictionary, defender: Dictionary) -> int:
 	return maxi(0, floori(BuffSystem.effective_stat(attacker, &"skl") / 2.0) + WeaponData.unit_weapon(attacker)[&"crit"] - floori(BuffSystem.effective_stat(defender, &"luk") / 2.0))
 
 
+## 守方能否反击攻方：非法杖 且 守方自身射程覆盖双方距离。
+## UI 预览 / autosim 预测 / AI 评分统一走这里，勿再各自拼 `_in_range + staff` 判定。
+static func can_counter(attacker: Dictionary, defender: Dictionary) -> bool:
+	if WeaponData.unit_weapon(defender)[&"type"] == &"staff":
+		return false
+	return _in_range(attacker, defender)
+
+
+## 守方（defender）的武器射程是否够得到攻方（attacker）。
+## 注意：射程取 defender 自己的（职业固有 attackRange 优先，回退其武器 range），
+## 不取 attacker 的 —— 否则弓手隔 2 格打近战，近战会被错误判定为能反击。
 static func _in_range(attacker: Dictionary, defender: Dictionary) -> bool:
 	var ap: Vector2i = attacker[&"position"]
 	var dp: Vector2i = defender[&"position"]
 	var dist := absi(ap.x - dp.x) + absi(ap.y - dp.y)
-	var r: Array = ProfessionData.unit_attack_range(attacker)
+	var r: Array = ProfessionData.unit_attack_range(defender)
 	return dist >= r[0] and dist <= r[1]
