@@ -116,6 +116,14 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 			await _scroll_to_end(detail)
 			_assert_inside(view, "EnterChapterButton", _scroll_rect(detail), label)
 		"prep":
+			var launch := _assert_inside(view, "PrepLaunchButton", bounds, label) as Button
+			if launch != null:
+				_check(launch.icon != null, "Prep launch icon missing: " + label)
+				for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+					var plaque := launch.get_theme_stylebox(state) as StyleBoxTexture
+					_check(plaque != null and plaque.content_margin_left >= plaque.texture_margin_left
+						and plaque.content_margin_right >= plaque.texture_margin_right,
+						"Prep launch content overlaps plaque ends (%s): %s" % [state, label])
 			var roster := _assert_inside(view, "PrepRoster", bounds, label)
 			var detail := _assert_inside(view, "PrepDetail", bounds, label)
 			var inspector := _assert_inside(view, "PrepInspector", bounds, label)

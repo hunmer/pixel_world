@@ -60,7 +60,13 @@ func _init() -> void:
 	shop.pressed.connect(func() -> void: emit_action("prep.shop", {"chapter_id": str(model.get("chapter", {}).get("id", ""))}))
 	header.add_child(shop)
 	_launch = Ui.button("开始出征", "icon_swords.png")
-	_launch.custom_minimum_size = Vector2(158, 52)
+	_launch.name = "PrepLaunchButton"
+	_launch.custom_minimum_size = Vector2(180, 52)
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var plaque := _launch.theme.get_stylebox(state, _launch.skin).duplicate() as StyleBoxTexture
+		plaque.content_margin_left = plaque.texture_margin_left
+		plaque.content_margin_right = plaque.texture_margin_right
+		_launch.add_theme_stylebox_override(state, plaque)
 	_launch.pressed.connect(func() -> void: emit_action("prep.launch", {
 		"chapter_id": str(model.get("chapter", {}).get("id", "")),
 		"unit_ids": _deployed_ids(),
