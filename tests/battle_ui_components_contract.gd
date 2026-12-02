@@ -35,9 +35,15 @@ func _settle() -> void:
 		await process_frame
 
 func _run() -> void:
+	var sfx := root.get_node_or_null("Sfx")
+	var button_audio := Callable(sfx, "_on_node_added")
+	var audio_connected := sfx != null and node_added.is_connected(button_audio)
+	if audio_connected:
+		node_added.disconnect(button_audio)
 	BattleUIScript = load("res://scripts/battle/battle_ui.gd")
-	var player := UnitScript.create_random_unit(&"ui_player", "组件测试我方", &"player", 3, Vector2i(1, 1))
-	var enemy := UnitScript.create_random_unit(&"ui_enemy", "组件测试敌方", &"enemy", 3, Vector2i(2, 1))
+	var swordsman := ProfessionData.get_profession(&"swordsman")
+	var player := UnitScript.create_random_unit(&"ui_player", "组件测试我方", &"player", 3, Vector2i(1, 1), swordsman)
+	var enemy := UnitScript.create_random_unit(&"ui_enemy", "组件测试敌方", &"enemy", 3, Vector2i(2, 1), swordsman)
 	player.skills = [&"fireball", &"smite"]
 	player.skillCooldowns = {&"smite": 2}
 	player.mp = 0
@@ -73,27 +79,57 @@ func _run() -> void:
 	_expect(menu != null and menu.get_script() == CardScript, "行动菜单使用组件卡片")
 	_expect(_text(ui.menu_container).contains(player.name), "行动菜单显示真实单位")
 	ui.close_menu()
-	ui._menu._open_skill_picker(player)
+	ui.open_skill_picker(player)
 	await _settle()
+	_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "技能使用 SRPG 金边选择器")
 	var skill_buttons := _buttons(ui.menu_container)
 	_expect(skill_buttons.size() == 2, "技能列表必须保留所有已学技能")
 	for index in skill_buttons.size():
 		var button: Button = skill_buttons[index]
+		_expect(button.theme_type_variation == &"SrpgPickerRow", "技能条目使用 SRPG 列表样式")
 		_expect(button.disabled, "MP 不足或冷却技能必须禁用")
 		_expect(button.icon != null and button.icon == SkillData.skill_icon(player.skills[index]), "技能按钮必须显示对应技能图标")
 		_expect(button.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "技能图标保持最近邻采样")
 	_expect(_text(ui.menu_container).contains("冷却 2 回合"), "冷却原因必须来自单位状态")
 	ui.close_menu()
-	ui._menu._open_item_picker(player)
+	ui.open_item_picker(player)
 	await _settle()
+	_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "物品使用 SRPG 金边选择器")
 	var item_buttons := _buttons(ui.menu_container)
 	_expect(item_buttons.size() == 2, "背包保留可用和耗尽物品")
 	if item_buttons.size() == 2:
 		_expect(not item_buttons[0].disabled and item_buttons[1].disabled, "背包根据实际剩余次数禁用")
 		for button in item_buttons:
+			_expect(button.theme_type_variation == &"SrpgPickerRow", "物品条目使用 SRPG 列表样式")
 			_expect(button.icon != null and button.icon == ItemData.item_icon(&"hpPotion"), "物品按钮必须显示对应物品图标")
 			_expect(button.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "物品图标保持最近邻采样")
 	ui.close_menu()
+	var other_enemy := UnitScript.create_random_unit(&"ui_enemy_2", "另一个目标", &"enemy", 3, Vector2i(1, 2), swordsman)
+	grid.units[other_enemy.id] = other_enemy
+	player.mp = 10
+	var original_items: Array = player.items
+	player.items = [{id = &"shuriken", uses = 4}]
+	for use_skill: bool in [true, false]:
+		if use_skill:
+			ui.open_skill_picker(player)
+		else:
+			ui.open_item_picker(player)
+		await _settle()
+		var entries := _buttons(ui.menu_container)
+		_expect(not entries.is_empty() and not entries[0].disabled, "技能或物品的合法条目可选")
+		if not entries.is_empty() and not entries[0].disabled:
+			entries[0].pressed.emit()
+			await _settle()
+			_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "多目标列表使用 SRPG 选择器")
+			var targets := _buttons(ui.menu_container)
+			_expect(targets.size() == 2, "保留实际合法目标清单")
+			for target in targets:
+				_expect(target.has_meta("hover_target_id") and target.theme_type_variation == &"SrpgPickerRow",
+					"目标保留悬浮定位及 SRPG 样式")
+		ui.close_menu()
+	grid.units.erase(other_enemy.id)
+	player.mp = 0
+	player.items = original_items
 	var before := [player.hp, enemy.hp, player.mp]
 	var prediction := CombatSystem.preview(player, enemy, 0, 0)
 	ui._show_preview_panel(player, enemy, prediction)
@@ -163,6 +199,8 @@ func _run() -> void:
 	ui.queue_free()
 	turn.queue_free()
 	await process_frame
+	if audio_connected:
+		node_added.connect(button_audio)
 	if failures == 0:
 		print("BATTLE_UI_COMPONENTS_CONTRACT_OK")
 	quit(0 if failures == 0 else 1)

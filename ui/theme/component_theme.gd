@@ -45,6 +45,7 @@ const SRPG_PREP_HEADER: StringName = &"SrpgPrepHeader"
 const SRPG_PREP_ROSTER: StringName = &"SrpgPrepRoster"
 const SRPG_PREP_WORKBENCH: StringName = &"SrpgPrepWorkbench"
 const SRPG_PREP_INSPECTOR: StringName = &"SrpgPrepInspector"
+const SRPG_PICKER_PANEL: StringName = &"SrpgPickerPanel"
 const SRPG_PANEL_BG: StringName = &"SrpgPanelBg"
 const SRPG_DIALOG_BG: StringName = &"SrpgDialogBg"
 const SRPG_CLEAR_BG: StringName = &"SrpgClearBg"
@@ -56,6 +57,7 @@ const SRPG_TAB: StringName = &"SrpgTab"
 const SRPG_TAB_ACTIVE: StringName = &"SrpgTabActive"
 const SRPG_ROSTER_ROW: StringName = &"SrpgRosterRow"
 const SRPG_ROSTER_SELECTED: StringName = &"SrpgRosterSelected"
+const SRPG_PICKER_ROW: StringName = &"SrpgPickerRow"
 const SRPG_ICON_BUTTON: StringName = &"SrpgIconButton"
 const SRPG_NODE_UNLOCKED: StringName = &"SrpgNodeUnlocked"
 const SRPG_NODE_AVAILABLE: StringName = &"SrpgNodeAvailable"
@@ -612,6 +614,7 @@ static func _define_srpg(theme: Theme) -> void:
 		SRPG_PREP_ROSTER: ["frame_04.png", 85, 20, parchment],
 		SRPG_PREP_WORKBENCH: ["frame_02.png", 90, 22, gold],
 		SRPG_PREP_INSPECTOR: ["frame_08.png", 85, 20, gold],
+		SRPG_PICKER_PANEL: ["frame_02.png", 90, 22, gold],
 	}
 	for variation: StringName in frames:
 		var spec: Array = frames[variation]
@@ -685,6 +688,20 @@ static func _define_srpg(theme: Theme) -> void:
 			style.border_width_left = 3 if selected else 1
 			theme.set_stylebox(state, variation, style)
 		theme.set_stylebox("focus", variation, UIThemeScript.flat_style(Color.TRANSPARENT, bone, 2, 0, -1.0))
+
+	theme.set_type_variation(SRPG_PICKER_ROW, &"Button")
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var interactive := state != &"normal" and state != &"disabled"
+		var edge := gold if interactive else Color(parchment, 0.12)
+		var fill := UIThemeScript.SRPG_IRON_GRAY if interactive else ink
+		theme.set_stylebox(state, SRPG_PICKER_ROW, UIThemeScript.flat_style(Color(fill, 0.88), edge, 1, 0, SPACE_SM))
+	theme.set_stylebox("focus", SRPG_PICKER_ROW, UIThemeScript.flat_style(Color.TRANSPARENT, gold, 2, 0, -1.0))
+	for color_key: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color", &"font_focus_color"]:
+		theme.set_color(color_key, SRPG_PICKER_ROW, bone)
+	theme.set_color("font_disabled_color", SRPG_PICKER_ROW, Color(parchment, 0.56))
+	theme.set_color("icon_disabled_color", SRPG_PICKER_ROW, Color(1, 1, 1, 0.42))
+	theme.set_font_size("font_size", SRPG_PICKER_ROW, FONT_BODY)
+	theme.set_constant("h_separation", SRPG_PICKER_ROW, SPACE_SM)
 
 	_define_srpg_node(theme, SRPG_NODE_UNLOCKED, bone, bone, ink)
 	_define_srpg_node(theme, SRPG_NODE_AVAILABLE, Color(ink, 0.96), blue, bone)

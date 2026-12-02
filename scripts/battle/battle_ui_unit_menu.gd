@@ -26,6 +26,7 @@ extends RefCounted
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const UIFactoryScript = preload("res://scripts/ui/ui_factory.gd")
 const ComponentThemeScript = preload("res://ui/theme/component_theme.gd")
+const SrpgUiScript = preload("res://ui/srpg/srpg_ui.gd")
 const PixelPanelScene = preload("res://ui/components/pixel_panel.tscn")
 const PixelButtonScript = preload("res://ui/components/pixel_button.gd")
 const PixelVBoxScript = preload("res://ui/components/pixel_v_box.gd")
@@ -130,8 +131,9 @@ func _open_skill_picker(u: Dictionary) -> void:
 	var usable := SkillData.owned_skills(u)
 	if usable.is_empty():
 		return
-	var vbox := _menu_list("技能 · " + String(u.name),
-		"MP %d/%d · %d 项可用 / %d 项已学" % [int(u.get(&"mp", 0)), int(u.stats.get(&"mp", 0)), SkillData.usable_skills(u).size(), usable.size()], usable.size())
+	var vbox := _picker_list("技能 · " + String(u.name),
+		"MP %d/%d · %d 项可用 / %d 项已学" % [int(u.get(&"mp", 0)), EquipmentData.capacity_mp(u), SkillData.usable_skills(u).size(), usable.size()],
+		usable.size(), "icon_flame.png")
 	for sk in usable:
 		var targets := SkillSystem.targets_for(u, sk[&"id"], _ui.grid)
 		var cooldown := int((u.get(&"skillCooldowns", {}) as Dictionary).get(sk[&"id"], 0))
@@ -144,7 +146,7 @@ func _open_skill_picker(u: Dictionary) -> void:
 			reason = "无合法目标"
 		var info := "%s · MP %d · 射程 %d–%d" % [String(sk[&"name"]), int(sk[&"mpCost"]), sk[&"range"][0], sk[&"range"][1]]
 		info += "\n" + (reason if not reason.is_empty() else ("自身" if sk[&"targetType"] == &"self" else "%d 个目标" % targets.size()))
-		var b := _button()
+		var b := _picker_button()
 		b.text = info
 		b.icon = SkillData.skill_icon(sk[&"id"])
 		b.expand_icon = true
@@ -184,9 +186,9 @@ func _on_skill_selected(u: Dictionary, skill_id: StringName) -> void:
 
 ## 技能目标选择菜单（多目标时）。仿 _open_attack_target_picker。
 func _open_skill_target_picker(u: Dictionary, targets: Array, skill_id: StringName) -> void:
-	var vbox := _menu_list("技能目标 · " + SkillData.skill_name(skill_id), "%d 个合法目标" % targets.size(), targets.size())
+	var vbox := _picker_list("技能目标 · " + SkillData.skill_name(skill_id), "%d 个合法目标" % targets.size(), targets.size(), "icon_flame.png")
 	for t in targets:
-		var b := _button()
+		var b := _picker_button()
 		b.text = _target_text(t)
 		b.set_meta("hover_target_id", t.id)
 		b.pressed.connect(func():
@@ -218,11 +220,11 @@ func _open_item_picker(u: Dictionary) -> void:
 		usable.append({&"entry": entry, &"def": ItemData.get_item(entry.get(&"id", &""))})
 	if usable.is_empty():
 		return
-	var vbox := _menu_list("背包 · " + String(u.name), "%d 件物品 · %d 项可使用" % [usable.size(), ItemData.usable_items(u).size()], usable.size())
+	var vbox := _picker_list("物品 · " + String(u.name), "%d 件物品 · %d 项可使用" % [usable.size(), ItemData.usable_items(u).size()], usable.size(), "icon_potion.png")
 	for ie in usable:
 		var entry: Dictionary = ie[&"entry"]
 		var idef: Dictionary = ie[&"def"]
-		var b := _button()
+		var b := _picker_button()
 		var reason := ""
 		if int(entry.get(&"uses", 0)) <= 0:
 			reason = "已耗尽"
@@ -266,9 +268,9 @@ func _on_item_selected(u: Dictionary, item_id: StringName, entry: Dictionary) ->
 
 ## 物品多目标选择。
 func _open_item_target_picker(u: Dictionary, targets: Array, _item_id: StringName, entry: Dictionary) -> void:
-	var vbox := _menu_list("物品目标 · " + ItemData.item_name(_item_id), "%d 个合法目标" % targets.size(), targets.size())
+	var vbox := _picker_list("物品目标 · " + ItemData.item_name(_item_id), "%d 个合法目标" % targets.size(), targets.size(), "icon_potion.png")
 	for t in targets:
-		var b := _button()
+		var b := _picker_button()
 		b.text = _target_text(t)
 		b.set_meta("hover_target_id", t.id)
 		b.pressed.connect(func():
@@ -434,9 +436,58 @@ func _menu_list(title: String, description: String, item_count: int) -> VBoxCont
 	return list
 
 
-func _button() -> Button:
-	var button := PixelButtonScript.new()
-	button.semantic = ComponentThemeScript.ButtonSemantic.SECONDARY
+func _picker_list(title: String, description: String, item_count: int, icon_file: String) -> VBoxContainer:
+	if not _ui.srpg_ui:
+		return _menu_list(title, description, item_count)
+	_ui.on_set_mode.call(MODE_MENU)
+	var host: Control = _ui.menu_container
+	var inset := ComponentThemeScript.SPACE_MD
+	var panel := SrpgUiScript.frame(ComponentThemeScript.SRPG_PICKER_PANEL, ComponentThemeScript.SRPG_PANEL_BG, inset)
+	panel.name = "SrpgBattlePicker"
+	host.add_child(panel)
+	var content := panel.get_content_slot()
+	var header := SrpgUiScript.hbox()
+	content.add_child(header)
+	header.add_child(SrpgUiScript.icon(icon_file))
+	var heading := SrpgUiScript.label(title, ComponentThemeScript.SRPG_GOLD)
+	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(heading)
+	content.add_child(SrpgUiScript.label(description, ComponentThemeScript.SRPG_CAPTION))
+	content.add_child(SrpgUiScript.divider())
+	var scroll := SrpgUiScript.scroll()
+	scroll.name = "BattleMenuScroll"
+	content.add_child(scroll)
+	var list := SrpgUiScript.vbox()
+	list.name = "BattleMenuList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	var fit := func() -> void:
+		var margin := float(ComponentThemeScript.SRPG_SCREEN_MARGIN)
+		var top := ComponentThemeScript.SRPG_TOP_HUD_HEIGHT + margin
+		var width := minf(360.0, host.size.x - 2.0 * margin)
+		var left := minf(margin + ComponentThemeScript.SRPG_ROSTER_WIDTH + inset, host.size.x - width - margin)
+		var header_height := content.get_combined_minimum_size().y + 2.0 * inset
+		var rows_height := 60.0 * item_count
+		panel.position = Vector2(left, top)
+		panel.size = Vector2(maxf(width, 0.0), maxf(0.0, minf(header_height + rows_height, host.size.y - top - margin)))
+	fit.call()
+	host.resized.connect(fit)
+	panel.tree_exiting.connect(func() -> void: host.resized.disconnect(fit))
+	return list
+
+
+func _picker_button() -> Button:
+	return _button(ComponentThemeScript.SRPG_PICKER_ROW if _ui.srpg_ui else &"")
+
+
+func _button(skin: StringName = &"") -> Button:
+	var button: PixelButton
+	if skin.is_empty():
+		button = PixelButtonScript.new()
+		button.semantic = ComponentThemeScript.ButtonSemantic.SECONDARY
+	else:
+		button = SrpgUiScript.button("", "", skin)
 	button.hover_sfx_enabled = false
 	button.click_sfx_enabled = false
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

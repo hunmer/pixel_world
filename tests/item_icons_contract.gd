@@ -310,6 +310,19 @@ func _run_menu_wiring() -> void:
 		items_before.append({id = entry.get(&"id", &""), uses = int(entry.get(&"uses", 0))})
 	ui._menu._open_item_picker(player)
 	await _settle()
+	var picker := ui.menu_container.find_child("SrpgBattlePicker", true, false) as Control
+	_expect(picker != null, "长背包列表使用 SRPG 选择器")
+	if picker != null:
+		var scroll := picker.find_child("BattleMenuScroll", true, false) as ScrollContainer
+		_expect(scroll != null and scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED,
+			"背包列表使用纵向滚动区")
+		root.size = Vector2i(960, 540)
+		await _settle()
+		_expect(Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(picker.get_global_rect()), "缩小窗口时背包面板仍在视口内")
+		if scroll != null:
+			scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+			await _settle()
+			_expect(scroll.scroll_vertical > 0, "长背包列表可滚动")
 	var buttons: Array[Button] = _buttons(ui.menu_container)
 	_expect(buttons.size() == player.items.size(),
 		"背包菜单应逐条目显示按钮（期望 %d），实际 %d" % [player.items.size(), buttons.size()])
