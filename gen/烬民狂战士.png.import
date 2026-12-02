@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qjvu6545om6t"
-path="res://.godot/imported/f6_4.png-d3826e0320cd7e2267139f0ced3a2ea1.ctex"
+uid="uid://mei8viuu0lvh"
+path="res://.godot/imported/烬民狂战士.png-ca96a54b4cd3025edeb4861dd1db86e8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://gen/f6_4.png"
-dest_files=["res://.godot/imported/f6_4.png-d3826e0320cd7e2267139f0ced3a2ea1.ctex"]
+source_file="res://gen/烬民狂战士.png"
+dest_files=["res://.godot/imported/烬民狂战士.png-ca96a54b4cd3025edeb4861dd1db86e8.ctex"]
 
 [params]
 

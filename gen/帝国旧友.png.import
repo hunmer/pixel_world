@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cj5d1im15ly6j"
-path="res://.godot/imported/f7_4.png-88a7e7a478aa64b42b008ea470e39e2e.ctex"
+uid="uid://d0npmxtyqmt6d"
+path="res://.godot/imported/帝国旧友.png-fb8a0f7f76899d6b2a195eaa0e241c62.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://gen/f7_4.png"
-dest_files=["res://.godot/imported/f7_4.png-88a7e7a478aa64b42b008ea470e39e2e.ctex"]
+source_file="res://gen/帝国旧友.png"
+dest_files=["res://.godot/imported/帝国旧友.png-fb8a0f7f76899d6b2a195eaa0e241c62.ctex"]
 
 [params]
 

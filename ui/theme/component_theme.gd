@@ -45,6 +45,7 @@ const SRPG_PREP_HEADER: StringName = &"SrpgPrepHeader"
 const SRPG_PREP_ROSTER: StringName = &"SrpgPrepRoster"
 const SRPG_PREP_WORKBENCH: StringName = &"SrpgPrepWorkbench"
 const SRPG_PREP_INSPECTOR: StringName = &"SrpgPrepInspector"
+const SRPG_SHOP_FRAME: StringName = &"SrpgShopFrame"
 const SRPG_PICKER_PANEL: StringName = &"SrpgPickerPanel"
 const SRPG_PANEL_BG: StringName = &"SrpgPanelBg"
 const SRPG_DIALOG_BG: StringName = &"SrpgDialogBg"
@@ -632,6 +633,7 @@ static func _define_srpg(theme: Theme) -> void:
 		SRPG_PREP_WORKBENCH: ["frame_02.png", 90, 22, gold],
 		SRPG_PREP_INSPECTOR: ["frame_08.png", 85, 20, gold],
 		SRPG_PICKER_PANEL: ["frame_02.png", 90, 22, gold],
+		SRPG_SHOP_FRAME: ["frame_05.png", 85, 20, gold],
 	}
 	for variation: StringName in frames:
 		var spec: Array = frames[variation]

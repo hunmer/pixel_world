@@ -775,11 +775,22 @@ func _test_shop_purchase(campaign: Control, session: Node, shop: Control) -> voi
 	var state: Dictionary = session.get("_state")
 	state["gold"] = 150
 	campaign.call("_refresh_srpg")
+	var weapon_tab := shop.find_child("ShopTab_weapons", true, false) as Button
+	var item_tab := shop.find_child("ShopTab_items", true, false) as Button
+	var next_category := InputEventAction.new()
+	next_category.action = "ui_right"
+	next_category.pressed = true
+	item_tab.gui_input.emit(next_category)
+	_expect(weapon_tab.button_pressed and shop.find_child("ShopItem_mpPotion", true, false) == null and buy.disabled,
+		"右键应切到武器页，显示真实空货架并禁用购买")
+	item_tab.pressed.emit()
 	var potion := shop.find_child("ShopItem_mpPotion", true, false) as Button
-	_expect(potion != null and potion.icon == ItemData.item_icon(&"mpPotion"), "货架显示真实商品图标")
 	if potion == null:
+		_expect(false, "返回道具页应显示真实商品")
 		return
-	potion.pressed.emit()
+	var icon := potion.find_child("ShopStockIcon", true, false) as TextureRect
+	_expect(icon != null and icon.texture == ItemData.item_icon(&"mpPotion"), "货架显示真实商品图标")
+	potion.mouse_entered.emit()
 	_expect(not buy.disabled, "余额充足且未售罄时可以购买")
 	var before: Array = session.get_profile()["inventory"]
 	buy.pressed.emit()
@@ -803,6 +814,30 @@ func _test_shop_purchase(campaign: Control, session: Node, shop: Control) -> voi
 	var bought: Dictionary = stock.filter(func(entry: Dictionary) -> bool: return entry["id"] == "mpPotion").front()
 	_expect(int(shop_model["gold"]) == 30 and int(bought["remaining"]) == 1 and buy.disabled,
 		"购买后刷新余额、限购数和按钮状态")
+	var sell := shop.find_child("ShopSell", true, false) as Button
+	_expect(sell != null and not sell.disabled, "拥有商品后应可卖出")
+	if sell == null or sell.disabled:
+		return
+	sell.pressed.emit()
+	var sell_modal := campaign.find_child("CampaignModal", true, false)
+	_expect(sell_modal != null, "卖出应有确认")
+	if sell_modal == null:
+		return
+	(sell_modal.find_child("Action_cancel", true, false) as Button).pressed.emit()
+	_expect(session.get_profile()["inventory"] == purchased["inventory"], "取消卖出应保留库存")
+	sell.pressed.emit()
+	sell_modal = campaign.find_child("CampaignModal", true, false)
+	(sell_modal.find_child("Action_confirm", true, false) as Button).pressed.emit()
+	await process_frame
+	var sold: Dictionary = session.get_profile()
+	_expect(int(sold["gold"]) == 90 and sold["inventory"].size() == before.size(), "卖出应入账半价并减少一件库存")
+	var fresh := SessionScript.new()
+	fresh.configure_store_dir(ROOT)
+	var loaded := fresh.load_profile(str(sold["id"]))
+	_expect(loaded.ok and fresh.get_profile()["inventory"] == sold["inventory"] and int(fresh.get_profile()["gold"]) == 90,
+		"卖出后重载应保留金币与库存")
+	fresh.free()
+
 
 
 func _srpg_state(campaign: Node) -> Dictionary:

@@ -67,6 +67,7 @@ func _run() -> void:
 	_test_recent_marker()
 	_test_configure_store_dir()
 	_test_shop_buy()
+	_test_shop_sell()
 	_test_shop_limit_cycle()
 	_test_victory_loot()
 	_test_victory_loot_pending()
@@ -1183,6 +1184,28 @@ func _template_entries(session: SessionScript, iid: String) -> int:
 
 
 ## 限购周期：completed_levels.size() 推进（新关首通）才刷新；repeat 与重载不刷新。
+func _test_shop_sell() -> void:
+	var session := _begin("shop_sell")
+	_expect(session.create_profile("卖出契约").ok, "sell: 应可创建档案")
+	_win_once(session, L0)
+	_expect(session.buy_item("mpPotion", 1).ok, "sell: 应可购买限购药剂")
+	var before := session.get_profile()
+	var faulty := FaultyStore.new()
+	faulty.base_dir = session.base_dir
+	session._store = faulty
+	_expect(not session.sell_item("mpPotion").ok and session.get_profile() == before, "sell: 写入失败时金币和库存不得变动")
+	faulty.fail_saves = false
+	var sale := session.sell_item("mpPotion")
+	_expect(sale.ok and sale.get("total_gain") == 60, "sell: 120 金币的药剂应半价回收")
+	var limited: Dictionary = session.list_shop().stock.filter(func(e: Dictionary) -> bool: return e.id == "mpPotion").front()
+	_expect(limited.get("remaining") == 1, "sell: 卖出不得恢复限购额度")
+	var battle := session.prepare_battle(L0)
+	_expect(battle.ok and not session.sell_item("hpPotion").ok, "sell: 出征期间不可卖出")
+	if battle.ok:
+		session.settle_battle(str(battle.token), &"abandon")
+	_expect(not session.sell_item("notAThing").ok, "sell: 拒绝未登记商品")
+
+
 func _test_shop_limit_cycle() -> void:
 	var session := _begin("shop_limit")
 	session.create_profile("限购队")

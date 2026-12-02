@@ -47,7 +47,7 @@ var _shop: Control
 var _srpg: Control
 var _srpg_screen_id := ""
 var _creating_adventure := false
-var _settling_shop_purchase := false
+var _settling_shop_trade := false
 ## 新屏跨屏状态：当前关卡 / 选中单位 / 整备页签 / 设置返回屏 / 商店返回屏。
 var _srpg_state := {
 	"chapter_id": "",
@@ -201,7 +201,7 @@ func modal_open() -> bool:
 
 
 func _on_session_changed(_reason: String = "") -> void:
-	if _creating_adventure or _settling_shop_purchase:
+	if _creating_adventure or _settling_shop_trade:
 		return
 	if srpg_ui and is_inside_tree() and _srpg != null and is_instance_valid(_srpg) and _srpg.visible:
 		if _srpg_screen_id == "shop" and modal_open():
@@ -350,9 +350,9 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			_launch(sess)
 		"prep.shop":
 			go_shop()
-		"shop.buy":
+		"shop.buy", "shop.sell":
 			if _srpg_screen_id == "shop" and not modal_open():
-				_confirm_shop_purchase(sess, str(payload.get("item_id", "")))
+				_confirm_shop_trade(sess, str(payload.get("item_id", "")), action == "shop.sell")
 		"shop.back":
 			if _srpg_screen_id == "shop" and not modal_open():
 				go_hub()
@@ -399,38 +399,47 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			push_warning("SrpgScreen 未处理的动作：%s（屏 %s）" % [action, screen])
 
 
-func _confirm_shop_purchase(sess: Node, item_id: String) -> void:
+func _confirm_shop_trade(sess: Node, item_id: String, selling: bool) -> void:
 	var shop := SrpgAdapter.shop_model(sess)
 	for entry: Dictionary in shop.get("stock", []):
 		if entry["id"] != item_id:
 			continue
-		if not bool(entry["can_buy"]):
+		if not bool(entry["can_sell"] if selling else entry["can_buy"]):
 			_refresh_srpg()
-			_srpg.get_view("shop").show_feedback(str(entry["reason"]), false)
+			var reason := "没有可卖出的该物品" if selling else str(entry["reason"])
+			_srpg.get_view("shop").show_feedback(reason, false)
 			return
-		var price := int(entry["price"])
+		var price := int(entry["sell_price"] if selling else entry["price"])
 		var gold := int(shop["gold"])
-		var modal := open_modal("购买确认", "购买 %s ×1，花费 %d 金币。\n购买后剩余 %d 金币。" % [entry["name"], price, gold - price], [
-			{"text": "购买", "semantic": 0, "id": "confirm", "focus": true},
+		var verb := "卖出" if selling else "购买"
+		var payment := "获得" if selling else "花费"
+		var balance := gold + price if selling else gold - price
+		var modal := open_modal(verb + "确认", "%s %s ×1，%s %d 金币。\n交易后持有 %d 金币。" % [verb, entry["name"], payment, price, balance], [
+			{"text": verb, "semantic": 0, "id": "confirm", "focus": true},
 			{"text": "取消", "semantic": 1, "id": "cancel"},
 		])
-		modal.connect("chosen", _on_shop_purchase_chosen.bind(item_id, str(entry["name"])))
+		modal.connect("chosen", _on_shop_trade_chosen.bind(item_id, str(entry["name"]), selling))
 		return
 	_refresh_srpg()
 
 
-func _on_shop_purchase_chosen(action_id: String, item_id: String, item_name: String) -> void:
-	if _srpg_screen_id != "shop":
+func _on_shop_trade_chosen(action_id: String, item_id: String, item_name: String, selling: bool) -> void:
+	if _srpg_screen_id != "shop" or _settling_shop_trade:
 		return
-	if action_id != "confirm" or _settling_shop_purchase:
+	_srpg.get_view("shop").restore_trade_selection(item_id)
+	if action_id != "confirm":
 		_refresh_srpg()
 		return
-	_settling_shop_purchase = true
-	var result := CampaignFormatScript.call_dict(session(), "buy_item", [item_id, 1])
-	_settling_shop_purchase = false
+	_settling_shop_trade = true
+	var result := CampaignFormatScript.call_dict(session(), "sell_item", [item_id]) if selling else (
+		CampaignFormatScript.call_dict(session(), "buy_item", [item_id, 1]))
+	_settling_shop_trade = false
 	_refresh_srpg()
 	var success := bool(result.get("ok", false))
-	var notice := "已购买 %s ×1" % item_name if success else str(result.get("error", "购买失败"))
+	var notice := str(result.get("error", "交易失败"))
+	if success:
+		notice = "「%s」我收了，给你 %d G。" % [item_name, result["total_gain"]] if selling else (
+			"谢谢你！「%s」收好了。" % item_name)
 	_srpg.get_view("shop").show_feedback(notice, success)
 
 

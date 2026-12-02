@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cb206etkm863y"
-path="res://.godot/imported/f1b_1.png-db1797be2fe3f06768f17073b1c108bf.ctex"
+uid="uid://dj0okv22t80l8"
+path="res://.godot/imported/骑士团副官.png-b675737268b2db30b8dfdc9d13bfd012.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://gen/f1b_1.png"
-dest_files=["res://.godot/imported/f1b_1.png-db1797be2fe3f06768f17073b1c108bf.ctex"]
+source_file="res://gen/骑士团副官.png"
+dest_files=["res://.godot/imported/骑士团副官.png-b675737268b2db30b8dfdc9d13bfd012.ctex"]
 
 [params]
 

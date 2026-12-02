@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4bq144ctws5h"
-path="res://.godot/imported/f1b_3.png-62e72bf883be4ab457d4fa0133d196d7.ctex"
+uid="uid://wx33hjp2envh"
+path="res://.godot/imported/帝国君主.png-6362a113af107477e9f62adcce38e43e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://gen/f1b_3.png"
-dest_files=["res://.godot/imported/f1b_3.png-62e72bf883be4ab457d4fa0133d196d7.ctex"]
+source_file="res://gen/帝国君主.png"
+dest_files=["res://.godot/imported/帝国君主.png-6362a113af107477e9f62adcce38e43e.ctex"]
 
 [params]
 

@@ -182,10 +182,17 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 			_assert_inside(view, "EnterChapterButton", _scroll_rect(detail), label)
 		"shop":
 			var catalog := _assert_inside(view, "ShopCatalog", bounds, label)
+			var keeper := _assert_inside(view, "ShopKeeper", bounds, label) as TextureRect
+			var commands := _assert_inside(view, "ShopCommands", bounds, label)
 			var inspector := _assert_inside(view, "ShopDetails", bounds, label)
-			if inspector != null:
-				_assert_inside(view, "ShopBuy", inspector.get_global_rect(), label)
-				_assert_inside(view, "ShopItemIcon", _scroll_rect(inspector), label)
+			_assert_inside(view, "ShopFunds", bounds, label)
+			if catalog != null and keeper != null and inspector != null and commands != null:
+				_check(keeper.texture == Assets.portrait("hilde", true), "Shop keeper should use prototype art")
+				_check(commands.get_global_rect().end.x < catalog.get_global_rect().position.x, "Shop commands should sit left of shelf")
+				_check(inspector.get_global_rect().position.y >= catalog.get_global_rect().end.y, "Shop details should sit below the shelf")
+				_assert_inside(view, "ShopBuy", commands.get_global_rect(), label)
+				_assert_inside(view, "ShopSell", commands.get_global_rect(), label)
+				_assert_inside(view, "ShopItemIcon", inspector.get_global_rect(), label)
 			await _scroll_to_end(catalog)
 			_assert_inside(view, "ShopItem_item_15", _scroll_rect(catalog), label)
 		"prep":

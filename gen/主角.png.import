@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://df7riuqkj41p0"
-path="res://.godot/imported/f1_1.png-4b8ebe8b7f4223ba762dcd55e10a0d44.ctex"
+uid="uid://dl8er11hy0lup"
+path="res://.godot/imported/主角.png-e17309a3966e6c581ff50c21b7c5ecd1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://gen/f1_1.png"
-dest_files=["res://.godot/imported/f1_1.png-4b8ebe8b7f4223ba762dcd55e10a0d44.ctex"]
+source_file="res://gen/主角.png"
+dest_files=["res://.godot/imported/主角.png-e17309a3966e6c581ff50c21b7c5ecd1.ctex"]
 
 [params]
 

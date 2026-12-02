@@ -460,6 +460,7 @@ func list_shop() -> Dictionary:
 			"id": String(item_id),
 			"name": str(ItemDataScript.item_name(item_id)),
 			"price": price,
+			"sell_price": _shop_sell_price(price),
 			"limit_per_clear": limit,
 			"remaining": remaining,
 			"affordable_count": affordable,
@@ -537,6 +538,39 @@ func buy_item(item_id: String, count: Variant = 1) -> Dictionary:
 		"gold": int(_state.gold),
 		"remaining": remaining_after,
 	}
+
+
+## 按原型半价回收一件货架商品。卖出不返还本周期购买额度。
+func sell_item(item_id: String) -> Dictionary:
+	if _state.is_empty():
+		return {"ok": false, "error": "尚未加载冒险档案"}
+	if not _attempt.is_empty():
+		return {"ok": false, "error": "战斗进行中，不能卖出"}
+	var entry := ShopCatalogScript.entry_for(item_id)
+	if entry.is_empty():
+		return {"ok": false, "error": "商店不收购此物品"}
+	var price := _shop_sell_price(int(entry.price))
+	if price == 0:
+		return {"ok": false, "error": "该物品不能卖出"}
+	var inventory: Array = _state.inventory.duplicate()
+	var index := inventory.find_custom(func(item: Dictionary) -> bool: return str(item.get("id", "")) == item_id)
+	if index < 0:
+		return {"ok": false, "error": "没有可卖出的该物品"}
+	inventory.remove_at(index)
+	var staged := _state.duplicate()
+	staged["inventory"] = inventory
+	staged["gold"] = int(_state.gold) + price
+	staged["saved_at"] = Time.get_unix_time_from_system()
+	var persisted := _persist(staged)
+	if not persisted.get("ok", false):
+		return {"ok": false, "error": "卖出落盘失败，物品与金币未变动：%s" % str(persisted.error)}
+	_state = staged
+	_emit_changed("sold")
+	return {"ok": true, "id": item_id, "total_gain": price, "gold": int(staged["gold"])}
+
+
+func _shop_sell_price(price: int) -> int:
+	return maxi(1, floori(price / 2.0)) if price > 0 else 0
 
 
 ## 给档内单位装备一件（roster_id = 单位稳定 id）。原子语义与 buy_item 一致：

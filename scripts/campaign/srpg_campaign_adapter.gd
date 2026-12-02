@@ -601,10 +601,14 @@ static func shop_model(session: Node) -> Dictionary:
 		elif int(value.get("max_buyable", 0)) == 0 or not session.has_method("buy_item"):
 			reason = "当前不可购买"
 		var item := ItemDataScript.get_item(StringName(id))
+		var owned_count := int(owned.get(id, 0))
+		var sell_price := int(value.get("sell_price", 0))
 		stock.append({
 			"id": id, "name": str(value.get("name", id)), "price": price, "remaining": remaining,
+			"category": "relics" if item.get(&"type") == &"equip" else "items",
 			"description": str(item.get(&"desc", "")), "icon": ItemDataScript.item_icon(StringName(id)),
-			"owned": int(owned.get(id, 0)), "can_buy": reason.is_empty(), "reason": reason,
+			"owned": owned_count, "can_buy": reason.is_empty(), "reason": reason,
+			"sell_price": sell_price, "can_sell": sell_price > 0 and owned_count > 0 and session.has_method("sell_item"),
 		})
 	return {"gold": gold, "stock": stock}
 

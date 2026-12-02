@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nxq607j5tb6c"
-path="res://.godot/imported/f3_1.png-9e396e04d5f1a36680a3bb03a53d9a7a.ctex"
+uid="uid://tnfrgw5jm250"
+path="res://.godot/imported/恶魔君主.png-7fc98bb4f59c683dd5c728a8d20e1a92.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://gen/f3_1.png"
-dest_files=["res://.godot/imported/f3_1.png-9e396e04d5f1a36680a3bb03a53d9a7a.ctex"]
+source_file="res://gen/恶魔君主.png"
+dest_files=["res://.godot/imported/恶魔君主.png-7fc98bb4f59c683dd5c728a8d20e1a92.ctex"]
 
 [params]
 

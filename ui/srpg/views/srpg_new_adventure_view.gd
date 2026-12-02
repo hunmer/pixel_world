@@ -7,7 +7,11 @@ const Difficulty = preload("res://scripts/campaign/campaign_difficulty.gd")
 const INK := Color("1a1a24")
 const KEYCAP := Color("f2e9d6")
 const RIBBON_HEIGHT := 38
+const DETAIL_MIN_HEIGHT := 188
+const DETAIL_FRAME_SCALE := 3
+const DETAIL_FRAME_PATCH := 28
 
+var _detail_frame_texture: Texture2D
 var _cards: HBoxContainer
 var _detail: HBoxContainer
 var _detail_panel: PanelContainer
@@ -45,10 +49,13 @@ func _init() -> void:
 	_cards = Ui.hbox(14)
 	_cards.name = "AdventureDifficultyCards"
 	_cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cards.size_flags_stretch_ratio = 2.4
 	_cards.mouse_exited.connect(_preview_selected)
 	page.add_child(_cards)
 	_detail_panel = PanelContainer.new()
 	_detail_panel.name = "DifficultyDetails"
+	_detail_panel.custom_minimum_size.y = DETAIL_MIN_HEIGHT
+	_detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(_detail_panel)
 	_detail = Ui.hbox(24)
 	_detail_panel.add_child(_detail)
@@ -310,6 +317,7 @@ func _show_detail(id: String, force := false) -> void:
 		_add_meter(meters, axis, int(entry["meters"][axis["key"]]), catalog["levels"], accent)
 	var description := Ui.vbox(5)
 	description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	description.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_detail.add_child(description)
 	var header := Ui.hbox(9)
 	header.add_child(Ui.icon(str(entry["icon"]), accent, 26))
@@ -331,13 +339,20 @@ func _show_detail(id: String, force := false) -> void:
 
 
 func _detail_style(accent: Color) -> StyleBox:
+	if _detail_frame_texture == null:
+		var source := Ui.Assets.ui_texture("frame_07.png")
+		if source != null:
+			var image := source.get_image()
+			# 缩小素材后再做九宫格，边角和线宽等比收细，四边仍可独立拉伸。
+			var target := Vector2i((source.get_size() / float(DETAIL_FRAME_SCALE)).round())
+			image.resize(target.x, target.y, Image.INTERPOLATE_LANCZOS)
+			_detail_frame_texture = ImageTexture.create_from_image(image)
 	var frame := StyleBoxTexture.new()
-	frame.texture = Ui.Assets.ui_texture("frame_07.png")
-	frame.modulate_color = accent
+	frame.texture = _detail_frame_texture
+	frame.modulate_color = Color(accent, 0.74)
 	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		frame.set_texture_margin(side, 85)
-		frame.set_expand_margin(side, 0)
-		frame.set_content_margin(side, 16)
+		frame.set_texture_margin(side, DETAIL_FRAME_PATCH)
+		frame.set_content_margin(side, 24 if side == SIDE_LEFT or side == SIDE_RIGHT else 18)
 	return frame
 
 
