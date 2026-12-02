@@ -27,7 +27,14 @@ window.SRPGApp = (function () {
     stHeroId: "kyle",
     stSelectedNodeId: "n_core",
     stPoints: 3,
-    stNodeStates: {}
+    stNodeStates: {},
+    difficultyId: "veteran",
+    shopFunds: 2450,
+    shopCat: "items",
+    shopIndex: 0,
+    shopKeeper: "hilde",
+    rosterIndex: 0,
+    diffOverrides: {}
   };
 
   const ADBLOCK_SAFE_DATA_URIS = window.__TOOLTIP_DATA_URIS__ || {};
@@ -81,6 +88,9 @@ window.SRPGApp = (function () {
     if (screenId === "dialogue") renderDialogueScreen(true);
     if (screenId === "results") renderResultsScreen(true);
     if (screenId === "uikit") renderUIKitScreen(true);
+    if (screenId === "difficulty") renderDifficultyScreen(true);
+    if (screenId === "shop") renderShopScreen(true);
+    if (screenId === "roster") renderRosterScreen(true);
   }
 
   function openModal(innerHTML) {
@@ -92,6 +102,73 @@ window.SRPGApp = (function () {
 
   function closeModal() {
     document.getElementById("global-modal").classList.remove("open");
+    // 若关闭的是确认对话框，按「取消」结算，避免 await 永远挂起
+    if (dialogResolver) {
+      const resolve = dialogResolver;
+      dialogResolver = null;
+      resolve(null);
+    }
+  }
+
+  // 通用确认对话框：buttons 传若干按钮（常见为「确定 / 取消」，也可三选一）。
+  // 返回 Promise<buttons[i].value>；Esc / 点击遮罩 / 关闭按钮一律 resolve(null)。
+  // 用法：
+  //   SRPGApp.confirmDialog({ title, message, icon, tone: "info"|"warn"|"danger",
+  //     buttons: [{ label, value, kind: "primary"|"secondary"|"danger" }] })
+  let dialogResolver = null;
+
+  function confirmDialog(opts) {
+    const o = opts || {};
+    const buttons = (o.buttons && o.buttons.length) ? o.buttons : [{ label: "确定", value: true, kind: "primary" }];
+    const tone = o.tone || "info";
+    const icon = o.icon || (tone === "danger" ? "icon_skull_emblem.png" : tone === "warn" ? "icon_flags.png" : "icon_scroll.png");
+    const iconTint = tone === "danger" ? "tint-red" : tone === "warn" ? "tint-amber" : "tint-gold";
+    const title = o.title || "确认";
+    const message = o.message || "";
+    const frameTint = tone === "danger" ? "tint-red" : "tint-gold";
+    const buttonsHtml = buttons
+      .map((b, i) => {
+        const kind = b.kind || (i === buttons.length - 1 ? "primary" : "secondary");
+        const cls = kind === "primary" ? "cta-plaque-btn" : `cta-plaque-btn ${kind}`;
+        const kbd = b.key ? `<span class="kbd-circle">${b.key}</span>` : "";
+        return `<button class="${cls}" data-dialog-value="${String(b.value)}" onclick="SRPGApp.resolveDialog(this.dataset.dialogValue)"><span class="plaque-skin"></span>${kbd}${b.label}</button>`;
+      })
+      .join("");
+    // 关闭按钮弹窗时，把 Promise 关闭掉，避免旧的 resolve 留在内存里
+    if (dialogResolver) {
+      const stale = dialogResolver;
+      dialogResolver = null;
+      stale(null);
+    }
+    return new Promise((resolve) => {
+      dialogResolver = resolve;
+      openModal(`
+        <div class="dialog-frame ${tone}">
+          <img src="./assets/ui/${icon}" class="dialog-icon ${iconTint}" alt="" />
+          <div class="dialog-head">
+            <h3 class="dialog-title">${title}</h3>
+            ${o.subtitle ? `<p class="dialog-subtitle">${o.subtitle}</p>` : ""}
+          </div>
+          <img src="./assets/ui/divider_04.png" class="ui-divider ${frameTint}" alt="" />
+          <div class="dialog-message">${message}</div>
+          <div class="dialog-actions">${buttonsHtml}</div>
+        </div>`);
+    });
+  }
+
+  function resolveDialog(value) {
+    // data-* 属性永远是字符串：把 "true"/"false"/数字还原成原始类型，其它字符串原样返回
+    let out = value;
+    if (value === "null") out = null;
+    else if (value === "true") out = true;
+    else if (value === "false") out = false;
+    else if (/^-?\d+(\.\d+)?$/.test(value)) out = Number(value);
+    closeModal();
+    if (dialogResolver) {
+      const resolve = dialogResolver;
+      dialogResolver = null;
+      resolve(out);
+    }
   }
 
   function openSaveModal() {
@@ -1327,30 +1404,23 @@ window.SRPGApp = (function () {
 
   function requestEndTurn() {
     const unactedAllies = state.units.filter((u) => u.team === "ally" && u.hp > 0 && !u.acted);
-    if (unactedAllies.length > 0) {
-      openModal(`
-        <div class="panel-header">
-          <div class="panel-title">
-            <img src="./assets/ui/icon_flags.png" class="ui-icon tint-amber" alt="" />
-            <span>仍有未行动友军</span>
-          </div>
-          <button class="badge-pill" onclick="SRPGApp.closeModal()">
-            <img src="./assets/ui/icon_close.png" class="inline-icon tint-parchment" alt="" />
-          </button>
-        </div>
-        <img src="./assets/ui/divider_04.png" class="ui-divider tint-gold" alt="" />
-        <p style="font-size:0.92rem;line-height:1.7;color:var(--parchment);margin-bottom:14px;">
-          当前仍有 <strong style="color:var(--dark-gold);">${unactedAllies.length} 名友军（${unactedAllies.map((u) => u.name).join("、")}）</strong> 尚未行动。<br/>
-          确认结束第 #${state.turnNumber} 回合并转入敌方阶段吗？
-        </p>
-        <div style="display:flex;justify-content:flex-end;gap:10px;">
-          <button class="cta-plaque-btn secondary" onclick="SRPGApp.closeModal()"><span class="plaque-skin"></span>返回操作</button>
-          <button class="cta-plaque-btn" onclick="SRPGApp.confirmEndTurn()"><span class="plaque-skin"></span>确认结束回合</button>
-        </div>
-      `);
+    if (unactedAllies.length === 0) {
+      confirmEndTurn();
       return;
     }
-    confirmEndTurn();
+    confirmDialog({
+      title: "仍有未行动友军",
+      subtitle: "END TURN?",
+      icon: "icon_flags.png",
+      tone: "warn",
+      message: `当前仍有 <strong style="color:var(--dark-gold);">${unactedAllies.length} 名友军（${unactedAllies.map((u) => u.name).join("、")}）</strong> 尚未行动。<br/>确认结束第 #${state.turnNumber} 回合并转入敌方阶段吗？`,
+      buttons: [
+        { label: "返回操作", value: false, kind: "secondary", key: "B" },
+        { label: "确认结束回合", value: true, kind: "primary", key: "A" }
+      ]
+    }).then((ok) => {
+      if (ok) confirmEndTurn();
+    });
   }
 
   function confirmEndTurn() {
@@ -1952,8 +2022,20 @@ window.SRPGApp = (function () {
         }
         return;
       }
+      if (state.currentScreen === "difficulty") {
+        switchScreen("title");
+        return;
+      }
+      if (state.currentScreen === "shop" && !modalOpen) {
+        switchScreen("title");
+        return;
+      }
+      if (state.currentScreen === "roster" && !modalOpen) {
+        switchScreen("title");
+        return;
+      }
+      return;
       if (modalOpen) return;
-
       const screenMap = {
         "1": "title",
         "2": "worldmap",
@@ -1962,7 +2044,10 @@ window.SRPGApp = (function () {
         "5": "battle",
         "6": "dialogue",
         "7": "results",
-        "8": "uikit"
+        "8": "uikit",
+        "9": "difficulty",
+        "0": "shop",
+        "r": "roster"
       };
       if (screenMap[e.key]) {
         switchScreen(screenMap[e.key]);
@@ -1987,15 +2072,686 @@ window.SRPGApp = (function () {
           }
         }
       }
+
+      if (state.currentScreen === "difficulty") {
+        const list = SRPGData.difficulties;
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          const idx = list.findIndex((d) => d.id === state.difficultyId);
+          const next = (idx + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
+          selectDifficulty(list[next].id);
+          return;
+        }
+        const k = e.key.toLowerCase();
+        if (k === "a" || e.key === "Enter") confirmDifficulty();
+        else if (k === "x") openDifficultyCustomModal();
+        else if (k === "b") switchScreen("title");
+      }
+
+      // 商店：↑/↓ 选货，A/Enter 购买，X 卖出，B 返回；←/→ 切换分类
+      if (state.currentScreen === "shop" && !modalOpen) {
+        const k = e.key.toLowerCase();
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          moveShopCursor(e.key === "ArrowDown" ? 1 : -1);
+          return;
+        }
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          switchShopTab(e.key === "ArrowRight" ? 1 : -1);
+          return;
+        }
+        if (k === "a" || e.key === "Enter") buyShopItem();
+        else if (k === "x") sellShopItem();
+        else if (k === "b") switchScreen("title");
+      }
+
+      // 角色选择：方向键在 4 列网格里移动，A/Enter 确认，Y 查看成长，B 返回
+      if (state.currentScreen === "roster" && !modalOpen) {
+        const k = e.key.toLowerCase();
+        const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [-ROSTER_COLS, 0], ArrowDown: [ROSTER_COLS, 0] }[e.key];
+        if (dir) {
+          e.preventDefault();
+          moveRosterCursor(dir[0]);
+          return;
+        }
+        if (k === "a" || e.key === "Enter") confirmRosterPick();
+        else if (k === "y") openRosterGrowthModal();
+        else if (k === "b") switchScreen("title");
+      }
     });
+  }
+
+  // ===== 角色选择 Roster =====
+  // 布局参考 Elden Ring Nightreign：左上职业名 + 头像格（4 列网格，参考图 2 行）+ Ready 按钮；
+  // 中央大立绘；右侧三段（被动 / 角色技能 / 绝技）。数据直接取 SRPGData.roster / skillsDB / equipmentDB。
+  const ROSTER_COLS = 4;
+
+  function rosterUnit() {
+    return SRPGData.roster[state.rosterIndex] || SRPGData.roster[0];
+  }
+
+  // 三段信息：被动 = 职业特性（用 promoPath 当前阶的 bonus 当文案）；技能 = 推荐技能；绝技 = 最高消耗的大招
+  function rosterPassive(u) {
+    const cur = (u.promoPath || []).find((p) => p.current) || (u.promoPath || [])[0];
+    return {
+      title: "职业特性 · Passive",
+      name: cur ? cur.name + " · " + (cur.bonus || "").split(" · ")[0] : u.className,
+      desc: cur ? "当前阶 · " + cur.bonus + "（" + cur.tier + "）" : ""
+    };
+  }
+  function rosterSkill(u) {
+    const rec = u.skills.map((id) => SRPGData.skillsDB[id]).find((s) => s && s.recommended);
+    return rec || u.skills.map((id) => SRPGData.skillsDB[id]).find(Boolean) || null;
+  }
+  // 绝技 = mpCost 最高的技能；同费时优先高阶（tier sacred > normal），避免普通技同时占两栏
+  function rosterUltimate(u) {
+    const rank = { sacred: 3, master: 2, normal: 1 };
+    return u.skills.map((id) => SRPGData.skillsDB[id]).filter(Boolean)
+      .reduce((best, s) => (!best || (s.mpCost || 0) > (best.mpCost || 0) || ((s.mpCost || 0) === (best.mpCost || 0) && (rank[s.tier] || 0) > (rank[best.tier] || 0)) ? s : best), null);
+  }
+
+  function renderRosterScreen(animate) {
+    const grid = document.getElementById("roster-grid");
+    if (!grid) return;
+    const units = SRPGData.roster;
+    const sel = rosterUnit();
+
+    // 头像格
+    grid.innerHTML = units.map((u, i) => {
+      const active = i === state.rosterIndex;
+      return '<button class="roster-cell ' + (active ? "active" : "") + (u.deployed ? "" : " benched") + '" data-roster-id="' + u.id + '" ' +
+        'onclick="SRPGApp.selectRosterUnit(' + i + ')" onmouseenter="SRPGApp.selectRosterUnit(' + i + ', true)" title="' + u.name + ' · ' + u.className + '">' +
+        '<span class="roster-cell-frame"></span>' +
+        SRPGPortraits.renderAvatar(u.portrait, 96) +
+        (active ? '<img src="./assets/ui/icon_check.png" class="roster-cell-check tint-gold" alt="" />' : "") +
+        (u.deployed ? "" : '<span class="roster-cell-bench">候补</span>') +
+      '</button>';
+    }).join("");
+
+    // 大立绘 + 名字
+    const fig = document.getElementById("roster-figure");
+    fig.innerHTML = SRPGPortraits.renderBust(sel.portrait, 560) +
+      '<div class="roster-figure-name"><b>' + sel.name + '</b><i>' + sel.enName + '</i></div>' +
+      '<div class="roster-figure-role">' + sel.roleTag + ' · ' + sel.nation + '</div>';
+    document.getElementById("roster-class-name").textContent = sel.className;
+    document.getElementById("roster-top-name").textContent = sel.name + " · " + sel.enName;
+
+    // 右侧三段
+    const passive = rosterPassive(sel);
+    const skill = rosterSkill(sel);
+    const sec = (hostId, icon, head, s, fallbackName, fallbackDesc) => {
+      const host = document.getElementById(hostId);
+      if (!host) return;
+      const name = s ? s.name : fallbackName;
+      const desc = s ? (s.desc || "") : fallbackDesc;
+      host.innerHTML =
+        '<h3 class="roster-sec-head">' + head + '</h3>' +
+        '<div class="roster-sec-body">' +
+          '<span class="roster-sec-icon"><img src="./assets/ui/' + icon + '" class="tint-parchment" alt="" /></span>' +
+          '<div class="roster-sec-text"><b>' + name + '</b>' +
+            (s && s.mpCost !== undefined ? '<small>MP ' + s.mpCost + ' · 射程 ' + s.range + ' · 威力 ' + s.power + '</small>' : "") +
+            '<p>' + desc + '</p>' +
+          '</div>' +
+        '</div>';
+    };
+    sec("roster-sec-passive", "icon_helmet.png", "职业特性 <small>PASSIVE</small>", null, passive.name, passive.desc);
+    sec("roster-sec-skill", "icon_swords.png", "角色技能 <small>CHARACTER SKILL</small>", skill);
+    const ult = rosterUltimate(sel);
+    const sameAsSkill = ult && skill && ult.id === skill.id;
+    const ultHost = document.getElementById("roster-sec-ultimate");
+    // 角色只有两个技能时（凯尔），绝技栏和技能栏会是同一招；这时绝技栏改放下一阶转职预告，避免重复
+    if (sameAsSkill) {
+      const nextTier = (sel.promoPath || []).find(function (p) { return p.target; });
+      ultHost.innerHTML =
+        '<h3 class="roster-sec-head">绝技 <small>ULTIMATE ART</small></h3>' +
+        '<div class="roster-sec-body">' +
+          '<span class="roster-sec-icon"><img src="./assets/ui/icon_lock.png" class="tint-parchment" alt="" /></span>' +
+          '<div class="roster-sec-text"><b>' + (nextTier ? nextTier.name + " · 觉醒绝技" : "尚未习得") + '</b>' +
+            '<small>' + (nextTier ? nextTier.req : "") + '</small>' +
+            '<p>' + (nextTier ? "晋升为「" + nextTier.name + "」后解锁：" + nextTier.bonus : "") + '</p>' +
+          '</div>' +
+        '</div>';
+    } else {
+      sec("roster-sec-ultimate", "icon_crystal.png", "绝技 <small>ULTIMATE ART</small>", ult);
+    }
+
+    // 属性条（HP / MP / EXP）
+    const stats = document.getElementById("roster-stats");
+    stats.innerHTML =
+      '<div class="ui-frame-layer ui-frame-05 tint-gold"></div>' +
+      '<div class="roster-stat-bars">' +
+        statBarHtml("HP", sel.hp, sel.maxHp, "hp-high") +
+        statBarHtml("MP", sel.mp, sel.maxMp, "mp") +
+        statBarHtml("EXP", sel.exp, 100, "exp") +
+      '</div>' +
+      '<div class="roster-stat-nums">' +
+        [['力', sel.stats.power], ['速', sel.stats.agility], ['技', sel.stats.skl], ['幸', sel.stats.luk], ['防', sel.stats.def], ['魔防', sel.stats.res], ['移动', sel.stats.mov], ['射程', sel.stats.range]].map(function (p) {
+          return '<span><small>' + p[0] + '</small><b>' + p[1] + '</b></span>';
+        }).join("") +
+      '</div>' +
+      '<div class="roster-stat-equip">' +
+        '<span><small>武器</small><b>' + equipName(sel.weaponId) + '</b></span>' +
+        '<span><small>护甲</small><b>' + equipName(sel.armorId) + '</b></span>' +
+        '<span><small>圣物</small><b>' + equipName(sel.relicId) + '</b></span>' +
+        '<span class="roster-lv"><small>Lv.</small><b>' + sel.lv + '</b></span>' +
+      '</div>';
+
+    const count = document.getElementById("roster-party-count");
+    if (count) count.textContent = units.filter((u) => u.deployed).length + " / " + units.length;
+
+    const ready = document.getElementById("roster-ready-btn");
+    if (ready) {
+      ready.classList.toggle("disabled", !sel.deployed);
+      ready.querySelector(".roster-ready-text").textContent = sel.deployed ? "准备就绪 · READY" : "设为候补 · BENCHED";
+    }
+
+    replayRosterAnimations(animate);
+  }
+
+  function statBarHtml(label, val, max, cls) {
+    const pct = Math.max(0, Math.min(100, Math.round((val / max) * 100)));
+    return '<div class="stat-bar-wrap"><div class="stat-bar-label"><span>' + label + '</span><span class="num">' + val + ' / ' + max + '</span></div>' +
+      '<div class="stat-bar-track"><div class="stat-bar-fill ' + cls + '" style="width:' + pct + '%;"></div></div></div>';
+  }
+
+  function equipName(id) {
+    const e = id && SRPGData.equipmentDB[id];
+    return e ? e.name : "—";
+  }
+
+  function replayRosterAnimations(animate) {
+    if (!animate) return;
+    const fig = document.getElementById("roster-figure");
+    const right = document.querySelector(".roster-right");
+    if (fig) replayAnim(fig, "anim-content-switch");
+    if (right) replayAnim(right, "anim-content-switch");
+  }
+
+  function selectRosterUnit(index, preview) {
+    const units = SRPGData.roster;
+    if (index < 0 || index >= units.length) return;
+    if (state.rosterIndex === index) return;
+    state.rosterIndex = index;
+    renderRosterScreen(false);
+  }
+
+  function moveRosterCursor(delta) {
+    const n = SRPGData.roster.length;
+    selectRosterUnit((state.rosterIndex + delta + n) % n);
+  }
+
+  function confirmRosterPick() {
+    const u = rosterUnit();
+    confirmDialog({
+      title: `已选择 · ${u.name} ${u.enName}`,
+      subtitle: "READY TO DEPLOY",
+      icon: "icon_helmet.png",
+      tone: "info",
+      message: `<ul class="diff-rules">
+          <li><img src="./assets/ui/icon_check.png" class="inline-icon tint-gold" alt="" /><b>${u.className}</b> Lv.${u.lv} · ${u.roleTag}</li>
+          <li><img src="./assets/ui/icon_check.png" class="inline-icon tint-gold" alt="" /><b>武器</b> ${equipName(u.weaponId)} · ${u.weaponLabel}</li>
+          <li><img src="./assets/ui/icon_check.png" class="inline-icon tint-gold" alt="" /><b>技能</b> ${u.skills.map((id) => SRPGData.skillsDB[id].name).join(" / ")}</li>
+        </ul>`,
+      buttons: [
+        { label: "◂ 再看看", value: "back", kind: "secondary", key: "B" },
+        { label: "查看成长", value: "growth", kind: "secondary", key: "Y" },
+        { label: "前往战前整备 ▸", value: "prep", kind: "primary", key: "A" }
+      ]
+    }).then((choice) => {
+      if (choice === "prep") switchScreen("prep");
+      else if (choice === "growth") openRosterGrowthModal();
+    });
+  }
+
+  function openRosterGrowthModal() {
+    const u = rosterUnit();
+    const rows = (u.promoPath || []).map(function (p) {
+      return '<li class="' + (p.current ? "is-current" : "") + (p.target ? " is-target" : "") + '">' +
+        '<img src="./assets/ui/' + (p.current ? "icon_check.png" : p.target ? "icon_trophy.png" : "icon_lock.png") + '" class="inline-icon tint-gold" alt="" />' +
+        '<b>' + p.name + '</b><small>' + p.tier + '</small><span>' + (p.current ? "当前阶 · " + p.bonus : p.target ? "目标阶 · " + p.bonus : "未解锁 · " + p.req) + '</span>' +
+      '</li>';
+    }).join("");
+    openModal(
+      '<div class="ui-frame-layer ui-frame-07 tint-gold"></div>' +
+      '<div class="panel-header"><div class="panel-title"><img src="./assets/ui/icon_crystal.png" class="ui-icon tint-gold" alt="" /><span>成长路线 · ' + u.name + '</span></div>' +
+        '<button class="badge-pill" onclick="SRPGApp.closeModal()">✕</button></div>' +
+      '<div class="ui-divider img-divider"><img src="./assets/ui/divider_04.png" class="tint-gold" alt="" /></div>' +
+      '<ul class="roster-growth-list">' + rows + '</ul>' +
+      '<div class="diff-confirm-actions">' +
+        '<button class="cta-plaque-btn" onclick="SRPGApp.closeModal()"><span class="plaque-skin"></span>返回 ◂</button>' +
+      '</div>'
+    );
+  }
+
+  // ===== 商店 Shop =====
+  // 布局参考 Bravely Default：左列店主立绘 + 对话气泡 + 指令；右侧分类页签 + 货架（名称/价格/持有）。
+  // 买入 = 资金 −价格、持有 +1；卖出 = 资金 +半价、持有 −1；全部只改 state 与 SRPGData.shopStock[].owned（原型不落盘）。
+  function shopItemById(id) {
+    return SRPGData.shopStock.find((it) => it.id === id) || null;
+  }
+
+  function shopItemsOfCat(catId) {
+    return SRPGData.shopStock.filter((it) => it.cat === catId);
+  }
+
+  function shopSellPrice(it) {
+    return Math.max(1, Math.floor(it.price / 2));
+  }
+
+  function shopGreeting() {
+    if (state.shopCat === "weapons") return "哦，想找件趁手的兵器？";
+    if (state.shopCat === "relics") return "圣物都是老物件了，价钱可谈。";
+    return "哦，你好呀。";
+  }
+
+  function shopKeeperLine() {
+    if (state.shopCat === "weapons") return "想找件趁手的兵器？试试右边那几件。";
+    if (state.shopCat === "relics") return "圣物都是老物件了，价钱可谈。";
+    return "进来看看吧，旅人。药剂刚补过货。";
+  }
+
+  function renderShopScreen(animate) {
+    const tabsHost = document.getElementById("shop-tabs");
+    const listHost = document.getElementById("shop-list");
+    const bubble = document.getElementById("shop-bubble");
+    const keeper = document.getElementById("shop-keeper");
+    const cmds = document.getElementById("shop-commands");
+    if (!tabsHost || !listHost || !bubble || !keeper || !cmds) return;
+
+    // 店主 + 气泡（气泡只放招呼语，分类说明放底栏，避免两处重复）
+    keeper.innerHTML = SRPGPortraits.renderBust(state.shopKeeper, 420);
+    bubble.innerHTML = '<div class="ui-frame-layer ui-frame-08 tint-parchment"></div>' +
+      '<p class="shop-bubble-text is-greeting">' + shopGreeting() + '</p>';
+    renderShopCommands();
+
+    // 分类页签
+    tabsHost.innerHTML = SRPGData.shopCats.map((c) =>
+      '<button class="plaque-tab ' + (c.id === state.shopCat ? "active" : "") + '" data-shop-cat="' + c.id + '" onclick="SRPGApp.switchShopTab(\'' + c.id + '\')">' +
+        '<span class="tab-skin"></span>' + c.name + '<small>' + c.en + '</small></button>'
+    ).join("");
+
+    // 货架：名称 / 价格 / 持有（参考图的 Inventory → Price 两列）
+    const items = shopItemsOfCat(state.shopCat);
+    const cat = SRPGData.shopCats.find((c) => c.id === state.shopCat);
+    const titleEl = document.getElementById("shop-board-title");
+    if (titleEl) titleEl.textContent = "货架 · " + (cat ? cat.en : "ITEMS");
+
+    listHost.innerHTML = items.map((it, i) => {
+      const sel = i === state.shopIndex;
+      const disabled = !!it.soldOut;
+      return '<button class="shop-row ' + (sel ? "active" : "") + (disabled ? " soldout" : "") + '" data-shop-id="' + it.id + '" ' + (disabled ? "disabled" : "") +
+        ' onclick="SRPGApp.selectShopItem(' + i + ')" onmouseenter="SRPGApp.selectShopItem(' + i + ', true)">' +
+        '<span class="shop-row-icon ' + shopRarityTint(it) + '"><img src="./assets/ui/' + it.icon + '" alt="" /></span>' +
+        '<span class="shop-row-name"><b>' + it.name + '</b>' + (it.new ? '<em class="shop-row-new">NEW</em>' : '') + '</span>' +
+        '<span class="shop-row-dots"></span>' +
+        '<span class="shop-row-price">' + (disabled ? "售罄" : it.price + ' <small>G</small>') + '</span>' +
+        '<span class="shop-row-owned">持有 <b>' + it.owned + '</b></span>' +
+      '</button>';
+    }).join("");
+
+    syncShopChrome();
+    if (animate) replayAnim(listHost, "anim-content-switch");
+  }
+
+  // 标签文字按稀有度染色（参考图：白 = 已持有可买，红 = 新品，蓝 = 售罄/灰）
+  function shopRarityTint(it) {
+    if (it.soldOut) return "tint-muted";
+    if (it.rarity === "传说") return "tint-violet";
+    if (it.rarity === "史诗") return "tint-amber";
+    if (it.rarity === "稀有") return "tint-blue";
+    return "tint-bone";
+  }
+
+  function renderShopCommands() {
+    const cmds = document.getElementById("shop-commands");
+    if (!cmds) return;
+    cmds.innerHTML =
+      '<button class="cmd-blade-btn" onclick="SRPGApp.buyShopItem()">' +
+        '<span class="blade-skin"></span>' +
+        '<span class="cmd-left"><img src="./assets/ui/icon_check.png" class="tint-gold" style="width:18px;height:18px;" alt="" /><span>购买 BUY</span></span>' +
+      '</button>' +
+      '<button class="cmd-blade-btn" onclick="SRPGApp.sellShopItem()">' +
+        '<span class="blade-skin"></span>' +
+        '<span class="cmd-left"><img src="./assets/ui/icon_crystal.png" class="tint-blue" style="width:18px;height:18px;" alt="" /><span>卖出 SELL</span></span>' +
+      '</button>' +
+      '<button class="cmd-blade-btn" onclick="SRPGApp.switchScreen(\'title\')">' +
+        '<span class="blade-skin"></span>' +
+        '<span class="cmd-left"><img src="./assets/ui/icon_close.png" class="tint-parchment" style="width:18px;height:18px;" alt="" /><span>离开 EXIT</span></span>' +
+      '</button>';
+  }
+
+  function syncShopChrome() {
+    const funds = document.getElementById("shop-funds");
+    if (funds) funds.textContent = state.shopFunds + " G";
+    // 底栏左侧放店主的一句话，和气泡同文（参考图底部的 "Buy magic scrolls."）
+    const line = document.getElementById("shop-footer-line");
+    if (line) line.textContent = shopKeeperLine();
+  }
+
+  function selectShopItem(index, preview) {
+    const items = shopItemsOfCat(state.shopCat);
+    if (index < 0 || index >= items.length) return;
+    state.shopIndex = index;
+    // 只切 class / 详情，不重建列表，避免重放入场动画
+    document.querySelectorAll("#shop-list .shop-row").forEach((el, i) => {
+      el.classList.toggle("active", i === index);
+    });
+    renderShopInspector();
+  }
+
+  function moveShopCursor(dir) {
+    const items = shopItemsOfCat(state.shopCat);
+    if (!items.length) return;
+    state.shopIndex = (state.shopIndex + dir + items.length) % items.length;
+    selectShopItem(state.shopIndex);
+  }
+
+  function switchShopTab(catIdOrDir) {
+    const cats = SRPGData.shopCats;
+    const cur = cats.findIndex((c) => c.id === state.shopCat);
+    // 传数字（1 / -1）= 相对切换；传字符串 = 绝对切换
+    let idx = typeof catIdOrDir === "number" ? (cur + catIdOrDir + cats.length) % cats.length : cats.findIndex((c) => c.id === catIdOrDir);
+    if (idx < 0) idx = cur;
+    if (cats[idx] && cats[idx].id !== state.shopCat) {
+      state.shopCat = cats[idx].id;
+      state.shopIndex = 0;
+      renderShopScreen(true);
+    }
+  }
+
+  function currentShopItem() {
+    return shopItemsOfCat(state.shopCat)[state.shopIndex] || null;
+  }
+
+  function buyShopItem() {
+    const it = currentShopItem();
+    if (!it) return;
+    if (it.soldOut) { flashShopNotice("这个已经卖完啦。"); return; }
+    if (state.shopFunds < it.price) { flashShopNotice("资金不够，去看看别的吧。"); return; }
+    state.shopFunds -= it.price;
+    it.owned += 1;
+    flashShopNotice("谢谢你！「" + it.name + "」收好了。");
+    renderShopScreen(false);
+  }
+
+  function sellShopItem() {
+    const it = currentShopItem();
+    if (!it) return;
+    if (it.owned <= 0) { flashShopNotice("你身上没有这件东西。"); return; }
+    const gain = shopSellPrice(it);
+    state.shopFunds += gain;
+    it.owned -= 1;
+    flashShopNotice("「" + it.name + "」我收了，给你 " + gain + " G。");
+    renderShopScreen(false);
+    selectShopItem(state.shopIndex);
+  }
+
+  function renderShopInspector() {
+    const host = document.getElementById("shop-inspector");
+    if (!host) return;
+    const it = currentShopItem();
+    if (!it) { host.innerHTML = ""; host.classList.remove("has-item"); return; }
+    const sell = shopSellPrice(it);
+    host.classList.add("has-item");
+    host.innerHTML =
+      '<div class="ui-frame-layer ui-frame-05 tint-gold"></div>' +
+      '<div class="shop-ins-icon ' + shopRarityTint(it) + '"><img src="./assets/ui/' + it.icon + '" alt="" /></div>' +
+      '<div class="shop-ins-info">' +
+        '<div class="shop-ins-head"><b>' + it.name + '</b>' + (it.rarity ? '<span class="badge-pill">' + it.rarity + '</span>' : '') + '</div>' +
+        '<p class="shop-ins-effect">' + it.effect + '</p>' +
+      '</div>' +
+      '<div class="shop-ins-numbers">' +
+        '<span><small>买入</small><b>' + (it.soldOut ? "—" : it.price + ' <small>G</small>') + '</b></span>' +
+        '<span><small>卖出</small><b>' + (it.owned > 0 ? sell + ' <small>G</small>' : "—") + '</b></span>' +
+        '<span><small>持有</small><b>' + it.owned + '</b></span>' +
+      '</div>';
+  }
+
+  function flashShopNotice(text) {
+    const bubble = document.getElementById("shop-bubble");
+    if (!bubble) return;
+    bubble.innerHTML = '<div class="ui-frame-layer ui-frame-08 tint-parchment"></div>' +
+      '<p class="shop-bubble-text">' + text + '</p>';
+    clearTimeout(flashShopNotice._t);
+    flashShopNotice._t = setTimeout(function () {
+      const b = document.getElementById("shop-bubble");
+      if (b && state.currentScreen === "shop") {
+        b.innerHTML = '<div class="ui-frame-layer ui-frame-08 tint-parchment"></div>' +
+          '<p class="shop-bubble-text is-greeting">' + shopGreeting() + '</p>';
+      }
+    }, 1800);
+  }
+
+  // ===== 难度选择 Difficulty =====
+  function getDifficulty(id) {
+    const key = id || state.difficultyId;
+    return SRPGData.difficulties.find((d) => d.id === key) || SRPGData.difficulties[0];
+  }
+
+  function hasDifficultyOverride() {
+    return Object.keys(state.diffOverrides).length > 0;
+  }
+
+  // 实际生效规则 = 预设 rules 叠加玩家在「自定义规则」里的覆盖项
+  function getEffectiveRules(d) {
+    return Object.assign({}, d.rules, state.diffOverrides);
+  }
+
+  // 卡片顶栏文字：只有选中卡会显示。改过规则后选中卡标「自定义」，
+  // 未选中的卡各说各的（推荐位仍是推荐），不会跟着变成「自定义」。
+  function difficultyRibbonText(d, active) {
+    const recommended = d.recommended ? "推荐 · RECOMMENDED" : "";
+    if (!active) return recommended;
+    if (hasDifficultyOverride()) return "自定义 · CUSTOM";
+    return recommended || "已选择 · SELECTED";
+  }
+
+  function difficultyRuleItems(rules, tint) {
+    const cls = tint || "tint-gold";
+    return [
+      ["阵亡规则", rules.permadeath],
+      ["敌军成长", rules.enemyLevel],
+      ["悔棋限制", rules.undo]
+    ]
+      .map(([k, v]) => `<li><img src="./assets/ui/icon_check.png" class="inline-icon ${cls}" alt="" />${k}<b>${v}</b></li>`)
+      .join("");
+  }
+
+  // 纹章三层（外环 / 法阵 / 中心图标）的着色：未选中骨白，选中用该难度的专属色
+  function difficultyEmblemTints(active, d) {
+    return active
+      ? { ring: d.accentTint, circle: d.accentTint, icon: d.accentTint }
+      : { ring: "tint-bone", circle: "tint-parchment", icon: "tint-bone" };
+  }
+
+  function renderDifficultyScreen(animate) {
+    const row = document.getElementById("diff-card-row");
+    if (!row) return;
+    row.innerHTML = SRPGData.difficulties
+      .map((d, i) => {
+        const active = d.id === state.difficultyId;
+        const tint = difficultyEmblemTints(active, d);
+        return `
+          <button class="diff-card${active ? " active" : ""}" data-diff="${d.id}" data-accent="${d.accent}" aria-pressed="${active}" style="animation-delay:${animate ? i * 0.05 : 0}s" onclick="SRPGApp.selectDifficulty('${d.id}')" onmouseenter="SRPGApp.previewDifficulty('${d.id}')">
+            <img src="./assets/ui/sparkle_02.png" class="diff-ribbon-star ${d.accentTint}" alt="" />
+            <span class="diff-ribbon"><span class="diff-ribbon-text">${difficultyRibbonText(d, active)}</span></span>
+            <span class="diff-card-name"><b>${d.name}</b><i>${d.en}</i></span>
+            <span class="diff-emblem"><span class="diff-emblem-inner">
+              <img src="./assets/ui/${d.ring}" class="diff-emblem-ring ${tint.ring}" alt="" />
+              <img src="./assets/ui/${d.circle}" class="diff-emblem-circle ${tint.circle}" alt="" />
+              <img src="./assets/ui/${d.icon}" class="diff-emblem-icon ${tint.icon}" alt="" />
+            </span></span>
+          </button>`;
+      })
+      .join("");
+    renderDifficultyDetail(animate);
+  }
+
+  // 只切换卡片状态，不重建 DOM，避免每次选择都重放入场动画
+  function syncDifficultyCards() {
+    document.querySelectorAll("#diff-card-row .diff-card").forEach((card) => {
+      const d = getDifficulty(card.dataset.diff);
+      const active = d.id === state.difficultyId;
+      card.classList.toggle("active", active);
+      card.setAttribute("aria-pressed", String(active));
+      card.dataset.accent = d.accent;
+      const tint = difficultyEmblemTints(active, d);
+      card.querySelector(".diff-emblem-ring").className = `diff-emblem-ring ${tint.ring}`;
+      card.querySelector(".diff-emblem-circle").className = `diff-emblem-circle ${tint.circle}`;
+      card.querySelector(".diff-emblem-icon").className = `diff-emblem-icon ${tint.icon}`;
+      card.querySelector(".diff-ribbon-star").className = `diff-ribbon-star ${d.accentTint}`;
+      card.querySelector(".diff-ribbon-text").textContent = difficultyRibbonText(d, active);
+    });
+  }
+
+  function renderDifficultyDetail(animate, id) {
+    const host = document.getElementById("diff-detail");
+    if (!host) return;
+    const d = getDifficulty(id);
+    const rules = getEffectiveRules(d);
+    const custom = hasDifficultyOverride();
+    host.dataset.diff = d.id;
+    host.dataset.accent = d.accent;
+    const meters = SRPGData.difficultyAxes
+      .map((ax, rowIndex) => {
+        const lv = d.meters[ax.key];
+        const cells = [1, 2, 3, 4]
+          .map((n) => `<i class="${n <= lv ? "on" : ""}" style="animation-delay:${animate ? rowIndex * 90 + (n - 1) * 50 : 0}ms"></i>`)
+          .join("");
+        return `
+          <div class="diff-meter-row">
+            <div class="diff-meter-head"><span>${ax.label}<em>${ax.en}</em></span><span class="lv">(${SRPGData.difficultyLevels[lv - 1]})</span></div>
+            <div class="diff-meter">${cells}</div>
+          </div>`;
+      })
+      .join("");
+    const badge = custom
+      ? '<span class="badge-pill blue">已自定义</span>'
+      : d.recommended
+        ? '<span class="badge-pill">推荐</span>'
+        : "";
+    host.innerHTML = `
+      <div class="ui-frame-layer ui-frame-07 ${d.accentTint}"></div>
+      <div class="diff-meters">${meters}</div>
+      <div class="diff-desc${animate ? " anim-content-switch" : ""}">
+        <div class="diff-desc-head">
+          <img src="./assets/ui/${d.icon}" class="diff-desc-icon ${d.accentTint}" alt="" />
+          <h3>${d.name}<small>${d.en}</small></h3>
+          ${badge}
+        </div>
+        <p class="diff-desc-tagline">${d.tagline}</p>
+        <p class="diff-desc-text">${d.desc}</p>
+        <ul class="diff-rules">${difficultyRuleItems(rules, d.accentTint)}</ul>
+      </div>`;
+  }
+
+  function selectDifficulty(id) {
+    if (state.difficultyId === id) return;
+    state.difficultyId = id;
+    syncDifficultyCards();
+    renderDifficultyDetail(true);
+  }
+
+  // 悬停预览：只换详情区，不改选中态；不传 id（鼠标移出卡片行）时回到当前选中项
+  function previewDifficulty(id) {
+    const host = document.getElementById("diff-detail");
+    const target = id || state.difficultyId;
+    if (host && host.dataset.diff === target) return;
+    renderDifficultyDetail(true, target);
+  }
+
+  function confirmDifficulty() {
+    const d = getDifficulty();
+    openModal(`
+      <div class="panel-header">
+        <div class="panel-title"><img src="./assets/ui/${d.icon}" class="ui-icon tint-gold" alt="" /><span>难度已锁定 · ${d.name} ${d.en}</span></div>
+        <button class="badge-pill" onclick="SRPGApp.closeModal()">✕</button>
+      </div>
+      <img src="./assets/ui/divider_01.png" class="ui-divider tint-gold" alt="" />
+      <div class="diff-confirm-summary">
+        <p>${d.tagline}</p>
+        <ul class="diff-rules">${difficultyRuleItems(getEffectiveRules(d))}</ul>
+      </div>
+      <div class="diff-confirm-actions">
+        <button class="cta-plaque-btn secondary" onclick="SRPGApp.closeModal()"><span class="plaque-skin"></span>◂ 重新选择</button>
+        <button class="cta-plaque-btn" onclick="SRPGApp.closeModal();SRPGApp.switchScreen('prep')"><span class="plaque-skin"></span>前往战前整备 ▸</button>
+      </div>`);
+  }
+
+  function openDifficultyCustomModal() {
+    const d = getDifficulty();
+    const rules = getEffectiveRules(d);
+    const groups = [
+      ["permadeath", "阵亡规则"],
+      ["enemyLevel", "敌军成长"],
+      ["undo", "悔棋限制"]
+    ];
+    const groupsHtml = groups
+      .map(([key, label]) => {
+        const tabs = SRPGData.difficultyCustomOptions[key]
+          .map((opt) => `<button class="plaque-tab${rules[key] === opt ? " active" : ""}" data-rule-key="${key}" data-rule-val="${opt}" onclick="SRPGApp.setDifficultyOverride('${key}', '${opt}')"><span class="tab-skin"></span>${opt}</button>`)
+          .join("");
+        return `<div class="diff-custom-group"><div class="diff-custom-label">${label}</div><div class="diff-custom-opts">${tabs}</div></div>`;
+      })
+      .join("");
+    openModal(`
+      <div class="panel-header">
+        <div class="panel-title"><img src="${resolveAssetSrc("icon_settings.png")}" class="ui-icon tint-gold" alt="" /><span>自定义规则 · 基于「${d.name}」</span></div>
+        <button class="badge-pill" onclick="SRPGApp.closeModal()">✕</button>
+      </div>
+      <img src="./assets/ui/divider_02.png" class="ui-divider tint-gold" alt="" />
+      ${groupsHtml}
+      <div class="diff-confirm-actions">
+        <button class="cta-plaque-btn secondary" onclick="SRPGApp.resetDifficultyOverrides()"><span class="plaque-skin"></span>恢复预设</button>
+        <button class="cta-plaque-btn" onclick="SRPGApp.closeModal()"><span class="plaque-skin"></span>应用并返回 ▸</button>
+      </div>`);
+  }
+
+  // 与预设相同的选项视为「取消覆盖」，保证只有真实改动才进入 diffOverrides
+  function setDifficultyOverride(key, val) {
+    const d = getDifficulty();
+    if (d.rules[key] === val) delete state.diffOverrides[key];
+    else state.diffOverrides[key] = val;
+    const rules = getEffectiveRules(d);
+    document.querySelectorAll("#global-modal-box .plaque-tab[data-rule-key]").forEach((tab) => {
+      tab.classList.toggle("active", tab.dataset.ruleKey === key && rules[key] === tab.dataset.ruleVal);
+    });
+    syncDifficultyCards();
+    renderDifficultyDetail(false);
+  }
+
+  function resetDifficultyOverrides() {
+    state.diffOverrides = {};
+    openDifficultyCustomModal();
+    syncDifficultyCards();
+    renderDifficultyDetail(true);
   }
 
   document.addEventListener("DOMContentLoaded", init);
 
   return {
     switchScreen,
+    renderDifficultyScreen,
+    selectDifficulty,
+    previewDifficulty,
+    confirmDifficulty,
+    openDifficultyCustomModal,
+    setDifficultyOverride,
+    resetDifficultyOverrides,
+    renderShopScreen,
+    selectShopItem,
+    switchShopTab,
+    buyShopItem,
+    sellShopItem,
+    renderRosterScreen,
+    selectRosterUnit,
+    confirmRosterPick,
+    openRosterGrowthModal,
     openSaveModal,
     closeModal,
+    confirmDialog,
+    resolveDialog,
     selectChapter,
     enterPrepFromMap,
     selectPrepUnit,

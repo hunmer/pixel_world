@@ -561,6 +561,92 @@ window.SRPGData = {
     ]
   },
 
+  // 难度选择页：5 档预设 + 3 条评价轴（每轴 4 段）。ring/circle/icon 均指向 assets/ui 的单色像素素材。
+  difficultyAxes: [
+    { key: "enemy",    label: "敌军强度", en: "ENEMY" },
+    { key: "survival", label: "生存压力", en: "SURVIVAL" },
+    { key: "tactics",  label: "战术要求", en: "TACTICS" }
+  ],
+  difficultyLevels: ["轻松", "标准", "挑战", "严苛"],
+  difficulties: [
+    {
+      id: "squire", name: "见习骑士", en: "SQUIRE", recommended: false,
+      ring: "ring_03.png", circle: "magic_circle_09.png", icon: "icon_helmet.png",
+      // 选中色：每档难度一种，卡片边框 / 顶栏 / 纹章 / 属性条 / 详情图标都用它
+      accent: "#5FB6E8", accentTint: "tint-blue", accentSoft: "rgba(95, 182, 232, 0.16)",
+      tagline: "为初次踏上战场者准备的起点。",
+      desc: "敌军等级压低、补给充足，倒下的同伴会在战后归队。专注于读懂地形、克制与行动顺位，而不必为损失分心。",
+      meters: { enemy: 1, survival: 1, tactics: 1 },
+      rules: { permadeath: "阵亡单位战后归队", enemyLevel: "敌军等级 −3", undo: "悔棋无限次" }
+    },
+    {
+      id: "regular", name: "正规军", en: "REGULAR", recommended: false,
+      ring: "ring_09.png", circle: "magic_circle_04.png", icon: "icon_shield.png",
+      accent: "#3CB371", accentTint: "tint-emerald", accentSoft: "rgba(60, 179, 113, 0.16)",
+      tagline: "标准的艾尔迦德征战体验。",
+      desc: "敌我等级相当的正面战场。敌军会利用地形与武器克制，但不会主动寻找夹击；阵亡单位在章节结束后归队。",
+      meters: { enemy: 2, survival: 2, tactics: 2 },
+      rules: { permadeath: "章节结束后归队", enemyLevel: "敌军等级 ±0", undo: "悔棋 3 次 / 关" }
+    },
+    {
+      id: "veteran", name: "老兵", en: "VETERAN", recommended: true,
+      ring: "ring_12.png", circle: "magic_circle_02.png", icon: "icon_swords.png",
+      accent: "#C9A227", accentTint: "tint-gold", accentSoft: "rgba(201, 162, 39, 0.16)",
+      tagline: "经典的战棋体验，在搏杀与谋略之间取得平衡。",
+      desc: "敌军等级 +2 并主动寻找背击与夹击，阵亡即永久离队，补给有限。推荐给熟悉战棋规则的指挥官。",
+      meters: { enemy: 3, survival: 3, tactics: 3 },
+      rules: { permadeath: "永久离队", enemyLevel: "敌军等级 +2", undo: "悔棋 1 次 / 关" }
+    },
+    {
+      id: "hero", name: "英雄", en: "HERO", recommended: false,
+      ring: "ring_02.png", circle: "magic_circle_05.png", icon: "icon_crown.png",
+      accent: "#BF59FF", accentTint: "tint-violet", accentSoft: "rgba(191, 89, 255, 0.16)",
+      tagline: "面向资深指挥官的试炼。",
+      desc: "敌军等级 +4、AI 更狡诈、增援波次提前到来，胜利回合数收紧。每一次失误都会被放大。",
+      meters: { enemy: 3, survival: 4, tactics: 4 },
+      rules: { permadeath: "永久离队", enemyLevel: "敌军等级 +4", undo: "悔棋 1 次 / 关" }
+    },
+    {
+      id: "legend", name: "传奇", en: "LEGEND", recommended: false,
+      ring: "ring_08.png", circle: "magic_circle_03.png", icon: "icon_skull_emblem.png",
+      accent: "#E05A5A", accentTint: "tint-red", accentSoft: "rgba(224, 90, 90, 0.16)",
+      tagline: "灰潮之下，无人幸免。",
+      desc: "艾尔迦德最严酷的试炼。敌军等级 +6、永久死亡、资源极度稀缺、无法悔棋——每一步都是终局。",
+      meters: { enemy: 4, survival: 4, tactics: 4 },
+      rules: { permadeath: "永久离队 · 不可逆", enemyLevel: "敌军等级 +6", undo: "无法悔棋" }
+    }
+  ],
+  difficultyCustomOptions: {
+    permadeath:  ["阵亡单位战后归队", "章节结束后归队", "永久离队", "永久离队 · 不可逆"],
+    enemyLevel:  ["敌军等级 −3", "敌军等级 ±0", "敌军等级 +2", "敌军等级 +4", "敌军等级 +6"],
+    undo:        ["悔棋无限次", "悔棋 3 次 / 关", "悔棋 1 次 / 关", "无法悔棋"]
+  },
+
+  // 商店：cat 需与 shopCats 的 id 对应；owned 为当前持有数量（买入 +1 / 卖出 −1）；soldOut = 已售罄，new = 新到货
+  shopCats: [
+    { id: "items",   name: "道具", en: "ITEMS" },
+    { id: "weapons", name: "武器", en: "WEAPONS" },
+    { id: "relics",  name: "圣物", en: "RELICS" }
+  ],
+  shopStock: [
+    { id: "it_hp_potion",  name: "生命药剂",   cat: "items", price: 100, icon: "icon_potion.png",  effect: "恢复友军 20 HP",                  rarity: "普通", owned: 5 },
+    { id: "it_mp_draught", name: "源脉灵药",   cat: "items", price: 180, icon: "icon_potion.png",  effect: "恢复施法者 10 MP",                rarity: "稀有", owned: 2 },
+    { id: "it_vulnerary",  name: "止血草膏",   cat: "items", price: 60,  icon: "icon_heart.png",   effect: "恢复自身 12 HP",                  rarity: "普通", owned: 6 },
+    { id: "it_torch",      name: "火把",       cat: "items", price: 40,  icon: "icon_flame.png",   effect: "夜间战斗命中 +5",                 rarity: "普通", owned: 0 },
+    { id: "it_ley_gem",    name: "古源脉晶石", cat: "items", price: 900, icon: "icon_crystal.png", effect: "晋升【圣骑士 / 贤者】核心源晶",   rarity: "传说", owned: 1, soldOut: true },
+
+    { id: "wp_silver_edge", name: "碎月银剑",   cat: "weapons", price: 520, icon: "icon_swords.png", effect: "攻击 +6 · 命中 95 · 克制斧兵",   rarity: "稀有", owned: 1 },
+    { id: "wp_gale_blade",  name: "疾风细剑",   cat: "weapons", price: 480, icon: "icon_swords.png", effect: "攻击 +4 · 命中 100 · 易触发追击", rarity: "稀有", owned: 0 },
+    { id: "wp_heavy_lance", name: "黑铁重枪",   cat: "weapons", price: 600, icon: "icon_lance.png",  effect: "攻击 +8 · 命中 85 · 克制剑士",   rarity: "稀有", owned: 0 },
+    { id: "wp_battle_axe",  name: "黑铁双刃斧", cat: "weapons", price: 640, icon: "icon_axe.png",    effect: "攻击 +10 · 命中 78 · 克制枪兵",  rarity: "史诗", owned: 0 },
+    { id: "wp_ash_bow",     name: "烬木长弓",   cat: "weapons", price: 560, icon: "icon_bow.png",    effect: "攻击 +7 · 命中 90 · 克制飞行",   rarity: "史诗", owned: 0, new: true },
+
+    { id: "rl_moon_crest", name: "碎月守护徽章", cat: "relics", price: 1200, icon: "icon_crown.png",  effect: "攻击 +1 · 命中 +5 · 防御 +1",   rarity: "史诗", owned: 0 },
+    { id: "rl_wind_plume", name: "苍穹风羽",     cat: "relics", price: 980,  icon: "icon_vortex.png", effect: "回避率 +10% · 命中 +10",         rarity: "史诗", owned: 0 },
+    { id: "rl_hawk_ring",  name: "鹰眼指环",     cat: "relics", price: 1100, icon: "icon_crown.png",  effect: "远程命中大幅提升 · 暴击 +5",    rarity: "史诗", owned: 0 },
+    { id: "rl_saint_bead", name: "银泪圣珠",     cat: "relics", price: 760,  icon: "icon_heart.png",  effect: "每章初始 MP 上限 +2",            rarity: "稀有", owned: 0, new: true }
+  ],
+
   uiAssetGroups: [
     { id: "all", label: "全部素材 (137)", files: [] },
     {
