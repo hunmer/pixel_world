@@ -35,7 +35,12 @@ window.SRPGApp = (function () {
     shopKeeper: "hilde",
     rosterIndex: 0,
     saveIndex: 0,
-    diffOverrides: {}
+    guideIndex: 0,
+    diffOverrides: {},
+    optTab: "sound",
+    optIndex: 0,
+    luIndex: 0,
+    luAuto: false
   };
 
   const ADBLOCK_SAFE_DATA_URIS = window.__TOOLTIP_DATA_URIS__ || {};
@@ -89,6 +94,8 @@ window.SRPGApp = (function () {
     if (screenId === "dialogue") renderDialogueScreen(true);
     if (screenId === "results") renderResultsScreen(true);
     if (screenId === "uikit") renderUIKitScreen(true);
+    if (screenId === "options") renderOptionsScreen(true);
+    if (screenId === "levelup") renderLevelUpScreen(true);
     if (screenId === "difficulty") renderDifficultyScreen(true);
     if (screenId === "shop") renderShopScreen(true);
     if (screenId === "roster") renderRosterScreen(true);
@@ -2004,6 +2011,15 @@ window.SRPGApp = (function () {
 
     window.addEventListener("keydown", (e) => {
       const modalOpen = document.getElementById("global-modal").classList.contains("open");
+      if (modalOpen && document.querySelector("#global-modal-box .guide-frame")) {
+        const gk = e.key.toLowerCase();
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight" || gk === "l" || gk === "r") {
+          e.preventDefault();
+          guideGo(e.key === "ArrowLeft" || gk === "l" ? -1 : 1);
+          return;
+        }
+        if (gk === "b") { closeModal(); return; }
+      }
       if (e.key === "Escape") {
         if (modalOpen) {
           closeModal();
@@ -2040,6 +2056,14 @@ window.SRPGApp = (function () {
         switchScreen("title");
         return;
       }
+      if (state.currentScreen === "options" && !modalOpen) {
+        switchScreen("title");
+        return;
+      }
+      if (state.currentScreen === "levelup" && !modalOpen) {
+        switchScreen("results");
+        return;
+      }
       return;
       if (modalOpen) return;
       const screenMap = {
@@ -2054,7 +2078,9 @@ window.SRPGApp = (function () {
         "9": "difficulty",
         "0": "shop",
         "r": "roster",
-        "s": "saves"
+        "s": "saves",
+        "o": "options",
+        "t": "levelup"
       };
       if (screenMap[e.key]) {
         switchScreen(screenMap[e.key]);
@@ -2128,6 +2154,51 @@ window.SRPGApp = (function () {
       }
     });
 
+    // 回合结算（升级演出）键盘操作：A/Enter/→ 下一位，B/Esc 跳过全部回到战后结算，X 切换自动前进
+    window.addEventListener("keydown", (e) => {
+      if (state.currentScreen !== "levelup") return;
+      if (document.getElementById("global-modal").classList.contains("open")) return;
+      const k = e.key.toLowerCase();
+      if (k === "a" || e.key === "Enter" || e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        nextLevelUp();
+      } else if (k === "b") {
+        switchScreen("results");
+      } else if (k === "x") {
+        toggleLevelUpAuto();
+      } else if (k === "l") {
+        openLevelUpLog();
+      }
+    });
+
+    // 设置页键盘操作：↑/↓ 选行，←/→ 调值，L/R 页签（←/→ 在页签上时也切页签），B/Esc 返回
+    window.addEventListener("keydown", (e) => {
+      if (state.currentScreen !== "options") return;
+      if (document.getElementById("global-modal").classList.contains("open")) return;
+      const k = e.key.toLowerCase();
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        moveOptCursor(e.key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || k === "q" || k === "e") {
+        e.preventDefault();
+        const dir = e.key === "ArrowLeft" || k === "q" ? -1 : 1;
+        // 行上按 ←/→ 调值；用 Q/E 或者页签聚合时切页签
+        if (k === "q" || k === "e") switchOptTab(dir);
+        else adjustOptItem(dir);
+        return;
+      }
+      if (k === "a" || e.key === "Enter") {
+        e.preventDefault();
+        const it = optCurrentItem();
+        if (it && it.type === "action") optRunAction(it);
+        else adjustOptItem(1);
+      } else if (k === "b") {
+        switchScreen("title");
+      }
+    });
+
     // 存档选择页键盘操作
     window.addEventListener("keydown", (e) => {
       if (state.currentScreen !== "saves") return;
@@ -2140,6 +2211,401 @@ window.SRPGApp = (function () {
       else if (k === "x") { e.preventDefault(); deleteSaveSlot(); }
       else if (k === "b") switchScreen("title");
     });
+  }
+
+  // ===== 系统设置 Options（参考 Fire Emblem: Three Houses 的 Options 界面）=====
+  // 结构：顶部菱形页签 → 竖排设置行（名称 | ◂ 值 ▸）→ 底部说明横幅 + 右下「恢复默认」。
+  // 数据在 SRPGData.optionsTabs；行上的值直接改 items[i].value（原型不做持久化）。
+  function optTabData() {
+    return SRPGData.optionsTabs.find((t) => t.id === state.optTab) || SRPGData.optionsTabs[0];
+  }
+
+  function optCurrentItem() {
+    return optTabData().items[state.optIndex] || null;
+  }
+
+  function optValueText(it) {
+    if (it.type === "range") return String(it.value);
+    if (it.type === "toggle") return it.value ? "开" : "关";
+    if (it.type === "choice") return it.value;
+    return "";
+  }
+
+  function renderOptionsScreen(animate) {
+    // 页签
+    const tabs = document.getElementById("opt-tabs");
+    tabs.innerHTML = SRPGData.optionsTabs.map((t) => `
+      <button class="opt-tab${t.id === state.optTab ? " active" : ""}" data-opt-tab="${t.id}" onclick="SRPGApp.switchOptTab('${t.id}')">
+        <span class="opt-tab-diamond"></span>
+        <span class="opt-tab-label">${t.label}</span>
+        <span class="opt-tab-en">${t.en}</span>
+      </button>`).join("");
+
+    // 设置行
+    const list = document.getElementById("opt-list");
+    list.innerHTML = optTabData().items.map((it, i) => {
+      const active = i === state.optIndex;
+      const cls = ["opt-row", active ? "active" : "", it.disabled ? "is-disabled" : "", it.type === "action" ? "is-action" : ""].filter(Boolean).join(" ");
+      let control;
+      if (it.type === "range") {
+        const pct = Math.max(0, Math.min(100, it.value));
+        control = `
+          <span class="opt-arrows"><i class="opt-arrow-l"></i></span>
+          <span class="opt-bar"><i style="width:${pct}%"></i></span>
+          <span class="opt-arrows"><i class="opt-arrow-r"></i></span>`;
+      } else if (it.type === "action") {
+        control = `<span class="opt-arrows"><i class="opt-arrow-l"></i></span><span class="opt-value opt-value-action">执行</span><span class="opt-arrows"><i class="opt-arrow-r"></i></span>`;
+      } else {
+        control = `
+          <span class="opt-arrows"><i class="opt-arrow-l"></i></span>
+          <span class="opt-value">${optValueText(it)}</span>
+          <span class="opt-arrows"><i class="opt-arrow-r"></i></span>`;
+      }
+      return `
+        <div class="${cls}" data-opt-index="${i}" onclick="SRPGApp.selectOptItem(${i}, false)" onmouseenter="SRPGApp.selectOptItem(${i}, true)">
+          <span class="opt-label">${it.label}<small>${it.en}</small></span>
+          ${control}
+        </div>`;
+    }).join("");
+
+    syncOptionsUI();
+    const desc = document.getElementById("opt-desc-text");
+    const cur = optCurrentItem();
+    if (desc) desc.textContent = cur ? cur.desc : "　";
+    if (animate) replayAnim(list, "anim-content-switch");
+  }
+
+  function syncOptionsUI() {
+    document.querySelectorAll("#opt-list .opt-row").forEach((el, i) => {
+      el.classList.toggle("active", i === state.optIndex);
+    });
+    document.querySelectorAll("#opt-tabs .opt-tab").forEach((b) => {
+      b.classList.toggle("active", b.dataset.optTab === state.optTab);
+    });
+  }
+
+  function selectOptItem(index, preview) {
+    if (state.optIndex === index) return;
+    state.optIndex = index;
+    syncOptionsUI();
+    const desc = document.getElementById("opt-desc-text");
+    const it = optCurrentItem();
+    if (desc && it) desc.textContent = it.desc;
+  }
+
+  function moveOptCursor(dir) {
+    const n = optTabData().items.length;
+    selectOptItem((state.optIndex + dir + n) % n, false);
+  }
+
+  function switchOptTab(tabIdOrDir) {
+    const tabs = SRPGData.optionsTabs;
+    let idx = tabs.findIndex((t) => t.id === state.optTab);
+    if (typeof tabIdOrDir === "number") {
+      idx = (idx + tabIdOrDir + tabs.length) % tabs.length;
+    } else {
+      const found = tabs.findIndex((t) => t.id === tabIdOrDir);
+      if (found >= 0) idx = found;
+    }
+    if (tabs[idx].id === state.optTab) return;
+    state.optTab = tabs[idx].id;
+    state.optIndex = 0;
+    renderOptionsScreen(true);
+  }
+
+  function adjustOptItem(dir) {
+    const it = optCurrentItem();
+    if (!it || it.disabled) return;
+    if (it.type === "range") {
+      const step = it.step || 5;
+      it.value = Math.max(it.min || 0, Math.min(it.max || 100, it.value + dir * step));
+      renderOptionsScreen(false);
+    } else if (it.type === "toggle") {
+      if (dir > 0) {
+        it.value = !it.value;
+        renderOptionsScreen(false);
+      }
+    } else if (it.type === "choice") {
+      const opts = it.options;
+      const i = Math.max(0, opts.indexOf(it.value));
+      it.value = opts[(i + dir + opts.length) % opts.length];
+      renderOptionsScreen(false);
+    }
+  }
+
+  function optRunAction(it) {
+    if (it.id === "resetHint") resetOptions();
+  }
+
+  function resetOptions() {
+    // 恢复默认：清空后重建数据（原型直接重置为 data.js 里的初始值）
+    const defaults = JSON.parse(JSON.stringify(SRPGData.optionsTabs));
+    SRPGData.optionsTabs.forEach((t) => t.items.forEach((it, i) => {
+      const src = defaults.find((d) => d.id === t.id).items[i];
+      if (it.type !== "action") it.value = src.value;
+    }));
+    renderOptionsScreen(false);
+    flashOptNotice("已恢复默认设置。");
+  }
+
+  function flashOptNotice(text) {
+    const desc = document.getElementById("opt-desc-text");
+    if (!desc) return;
+    if (flashOptNotice._t) clearTimeout(flashOptNotice._t);
+    desc.textContent = text;
+    desc.classList.add("is-warn");
+    desc._t = setTimeout(() => {
+      desc.classList.remove("is-warn");
+      const cur = optCurrentItem();
+      if (cur) desc.textContent = cur.desc;
+    }, 1600);
+  }
+
+  // ===== 回合结算 Level Up（参考 Fire Emblem: Three Houses 的升级演出）=====
+  // 左上 LEVEL UP 羽翼徽章 + 等级数；左侧角色名横幅 / 职业 / 属性表（旧值 +N 绿色↑）；
+  // 中央角色立绘；底部紫色羽翼横幅对话框 + 台词 + 右侧头像。队列来自 SRPGData.levelUpQueue。
+  const LU_STATS_ORDER = ["hp", "str", "mag", "dex", "spd", "mov", "luk", "def", "res"];
+
+  function luEntry() {
+    return SRPGData.levelUpQueue[state.luIndex] || SRPGData.levelUpQueue[0];
+  }
+
+  function luUnit(entry) {
+    return SRPGData.roster.find((u) => u.id === entry.unitId) || SRPGData.roster[0];
+  }
+
+  function renderLevelUpScreen(animate) {
+    const entry = luEntry();
+    const u = luUnit(entry);
+    const leveled = entry.lvAfter > entry.lvBefore;
+    const lvEl = document.getElementById("lu-emblem-lv");
+    lvEl.textContent = leveled ? String(entry.lvAfter) : "EXP";
+    lvEl.classList.toggle("is-exp", !leveled);
+    document.getElementById("lu-emblem-wrap").classList.toggle("is-exp", !leveled);
+
+    document.getElementById("lu-name-banner").textContent = u.name;
+    document.getElementById("lu-class-name").textContent = `${u.className} · ${u.roleTag}`;
+
+    // 属性表：按 LU_STATS_ORDER 排；没有 statRows 时用 roster 的当前值填一张表（只涨经验）
+    const rows = new Map((entry.statRows || []).map((r) => [r.key, r]));
+    const stats = u.stats || {};
+    const fallback = {
+      hp: [u.maxHp, u.maxHp], str: [stats.power, stats.power], mag: [stats.skl, stats.skl], dex: [stats.skl, stats.skl],
+      spd: [stats.agility, stats.agility], mov: [stats.mov, stats.mov], luk: [stats.luk, stats.luk],
+      def: [stats.def, stats.def], res: [stats.res, stats.res]
+    };
+    const labels = { hp: "HP", str: "力量", mag: "魔力", dex: "技巧", spd: "敏捷", mov: "移动", luk: "幸运", def: "防御", res: "魔防" };
+    const ens = { str: "Str", mag: "Mag", dex: "Dex", spd: "Spd", mov: "Mv", luk: "Lck", def: "Def", res: "Res" };
+    const html = LU_STATS_ORDER.map((key) => {
+      const r = rows.get(key);
+      const before = r ? r.before : fallback[key][0];
+      const after = r ? r.after : fallback[key][1];
+      const gain = after - before;
+      return `<div class="lu-stat-row${gain > 0 ? " is-up" : ""}" data-lu-key="${key}">
+        <span class="lu-stat-label">${labels[key]}${ens[key] ? `<small>${ens[key]}</small>` : ""}</span>
+        <span class="lu-stat-before">${before}</span>
+        <span class="lu-stat-gain">${gain > 0 ? `+${gain}` : ""}</span>
+        <span class="lu-stat-arrow">${gain > 0 ? "▲" : ""}</span>
+      </div>`;
+    }).join("");
+    const card = document.getElementById("lu-stats-card");
+    card.innerHTML = `
+      <img src="./assets/ui/icon_crystal.png" class="ui-icon tint-gold lu-stats-icon" alt="" />
+      <div class="lu-stats-head"><span>属性</span><small>STATS</small></div>
+      <div class="lu-stats-grid">${html}</div>
+      <div class="lu-exp-row">
+        <span class="lu-exp-label">EXP</span>
+        <span class="lu-exp-track"><i style="width:${Math.min(100, entry.expAfter)}%"></i></span>
+        <span class="lu-exp-num">${leveled ? `+${entry.expGained} · ${entry.expAfter}/100` : `${entry.expAfter}/100`}</span>
+      </div>`;
+    // 逐行点亮升级项
+    if (animate) {
+      card.querySelectorAll(".lu-stat-row.is-up .lu-stat-gain, .lu-stat-row.is-up .lu-stat-arrow").forEach((el, i) => {
+        el.style.animationDelay = `${0.45 + i * 0.22}s`;
+      });
+      replayAnim(document.getElementById("lu-stats-card"), "anim-content-switch");
+      replayAnim(document.getElementById("lu-figure"), "anim-content-switch");
+      replayAnim(document.getElementById("lu-dialog"), "anim-content-switch");
+    }
+
+    // 立绘 + 对话头像
+    document.getElementById("lu-figure").innerHTML = SRPGPortraits.renderBust(u.portrait, 640);
+    document.getElementById("lu-figure").classList.toggle("is-flipped", SRPGPortraits.shouldFlipForSide(u.portrait, "right"));
+    document.getElementById("lu-dialog-portrait").innerHTML = `<img src="./assets/portraits/${u.portrait}_head.png" alt="" />`;
+
+    // 台词（打字机）
+    const line = document.getElementById("lu-dialog-line");
+    line.textContent = "";
+    typeLine(line, entry.quote, animate ? 22 : 0);
+    document.getElementById("lu-dialog-name-text").textContent = u.name;
+    syncLevelUpHints();
+  }
+
+  function typeLine(el, text, speed) {
+    if (typeLine._t) clearInterval(typeLine._t);
+    if (!speed) { el.textContent = text; return; }
+    let i = 0;
+    el.textContent = "";
+    typeLine._t = setInterval(() => {
+      el.textContent = text.slice(0, ++i);
+      if (i >= text.length) clearInterval(typeLine._t);
+    }, speed);
+  }
+
+  function syncLevelUpHints() {
+    const auto = document.getElementById("lu-auto-light");
+    if (auto) auto.classList.toggle("is-on", state.luAuto);
+    const idx = document.getElementById("lu-page-idx");
+    if (idx) idx.textContent = `${state.luIndex + 1} / ${SRPGData.levelUpQueue.length}`;
+  }
+
+  function nextLevelUp() {
+    if (state.luIndex < SRPGData.levelUpQueue.length - 1) {
+      state.luIndex += 1;
+      renderLevelUpScreen(true);
+    } else {
+      switchScreen("results");
+    }
+  }
+
+  function toggleLevelUpAuto() {
+    state.luAuto = !state.luAuto;
+    syncLevelUpHints();
+    if (state.luAuto) {
+      // 自动前进：台词放完后等 1.4s 再翻下一位
+      const entry = luEntry();
+      clearTimeout(toggleLevelUpAuto._t);
+      toggleLevelUpAuto._t = setTimeout(() => {
+        if (state.luAuto && state.currentScreen === "levelup") nextLevelUp();
+      }, entry.quote.length * 22 + 1400);
+    } else {
+      clearTimeout(toggleLevelUpAuto._t);
+    }
+  }
+
+  function openLevelUpLog() {
+    // 战斗记录：本队所有角色的升级 / 经验一览
+    const rows = SRPGData.levelUpQueue.map((e) => {
+      const u = luUnit(e);
+      const leveled = e.lvAfter > e.lvBefore;
+      return `<li class="${leveled ? "is-up" : ""}">
+        <b>${u.name}</b><span>${u.className}</span>
+        <span>${leveled ? `Lv.${e.lvBefore} → <b class="lu-log-lv">Lv.${e.lvAfter}</b>` : `Lv.${e.lvBefore}`}</span>
+        <span>EXP +${e.expGained}</span><span>击破 ${e.kills}</span>
+      </li>`;
+    }).join("");
+    openModal(`
+      <div class="panel-header">
+        <div class="panel-title"><img src="./assets/ui/icon_scroll.png" class="ui-icon tint-gold" alt="" /><span>战斗记录 · 本回合成长</span></div>
+        <button class="badge-pill" onclick="SRPGApp.closeModal()">✕</button>
+      </div>
+      <img src="./assets/ui/divider_04.png" class="ui-divider tint-gold" alt="" />
+      <ul class="lu-log-list">${rows}</ul>
+      <div class="dialog-actions" style="margin-top:14px;">
+        <button class="cta-plaque-btn secondary" onclick="SRPGApp.closeModal()"><span class="plaque-skin"></span>返回 ◂</button>
+      </div>`);
+  }
+
+  // ===== 获得物品提示 Loot Toast（参考 FE:Three Houses 的横向通知条）=====
+  // 用法：SRPGApp.showLoot({ label: "获得了", name: "生命药剂", count: 4, icon: "icon_potion.png", tint: "tint-emerald" })
+  //       SRPGApp.showLootList(SRPGData.lootDemo)  逐条弹出；SRPGApp.clearLoot() 清空
+  function showLoot(entry, index = 0) {
+    const stack = document.getElementById("loot-stack");
+    if (!stack) return null;
+    const el = document.createElement("div");
+    el.style.setProperty("--loot-delay", `${index * 0.22}s`);
+    const count = entry.count > 1 ? ` × ${entry.count}` : "";
+    const icon = entry.kind === "note" ? "" : `<span class="loot-bar-icon ${entry.tint || "tint-gold"}"><img src="./assets/ui/${entry.icon}" alt="" /></span>`;
+    el.className = `loot-bar kind-${entry.kind || "item"}`;
+    el.innerHTML = `
+      ${entry.label === "" ? "" : `<span class="loot-bar-label">${entry.label || "获得了"}</span>`}
+      ${icon}
+      <span class="loot-bar-name">${entry.name}${count}</span>
+    `;
+    stack.appendChild(el);
+    const ttl = 2600 + index * 220;
+    setTimeout(() => {
+      el.classList.add("is-leaving");
+      setTimeout(() => el.remove(), 420);
+    }, ttl + 1800);
+    return el;
+  }
+
+  function showLootList(entries) {
+    document.getElementById("loot-stack").innerHTML = "";
+    (entries || []).forEach((e, i) => showLoot(e, i));
+  }
+
+  function clearLoot() {
+    const stack = document.getElementById("loot-stack");
+    if (stack) stack.innerHTML = "";
+  }
+
+  // ===== 战术指南弹窗 Guide Modal（带图 + 左右翻页；参考 Fire Emblem: Three Houses 的说明弹窗）=====
+  // 结构：顶部居中标题 + 分隔线；中间大幅立绘图 + 底色魔法阵；图下方图注与正文；底部 ◂ 当前页/总页数 ▸。
+  // openGuideModal(pageId) 打开并跳到指定页；键盘 ←/→（或 L/R）翻页，Esc / B 关闭。
+  function renderGuideModal() {
+    const pages = SRPGData.guidePages;
+    const i = state.guideIndex;
+    const p = pages[i];
+    const total = pages.length;
+    const canPrev = i > 0;
+    const canNext = i < total - 1;
+    const arrow = (dir, label) => {
+      const on = dir < 0 ? canPrev : canNext;
+      return `<button class="guide-arrow${on ? "" : " is-disabled"}" ${on ? `onclick="SRPGApp.guideGo(${dir})"` : "disabled"} aria-label="${label}"></button>`;
+    };
+    const html = `
+      <div class="guide-frame" style="--guide-accent:${p.accent};">
+        <img src="./assets/ui/corner_02.png" class="corner-ornament tl tint-gold" alt="" />
+        <img src="./assets/ui/corner_02.png" class="corner-ornament tr tint-gold" alt="" />
+        <img src="./assets/ui/corner_02.png" class="corner-ornament bl tint-gold" alt="" />
+        <img src="./assets/ui/corner_02.png" class="corner-ornament br tint-gold" alt="" />
+        <h2 class="guide-title">${p.title}</h2>
+        <p class="guide-title-en">${p.en}</p>
+        <img src="./assets/ui/divider_04.png" class="ui-divider guide-divider tint-gold" alt="" />
+        <figure class="guide-figure">
+          <div class="guide-figure-inner">
+            ${SRPGPortraits.renderBust(p.image, 300)}
+            <img src="./assets/ui/magic_circle_05.png" class="guide-figure-bg" alt="" />
+          </div>
+          <figcaption class="guide-caption">
+            <img src="./assets/ui/ring_03.png" class="guide-emblem tint-gold" alt="" />
+            <span>${p.caption}</span>
+          </figcaption>
+        </figure>
+        <div class="guide-text">
+          ${p.lines.map((t) => `<p>${t}</p>`).join("")}
+        </div>
+        <p class="guide-footer">${p.footer}</p>
+        <nav class="guide-pager">
+          ${arrow(-1, "上一页")}
+          <span class="guide-page"><b>${i + 1}</b><i>/</i>${total}</span>
+          ${arrow(1, "下一页")}
+        </nav>
+        <div class="guide-hints">
+          <span><kbd class="kbd-circle">←</kbd><kbd class="kbd-circle">→</kbd> 翻页</span>
+          <span><kbd class="kbd-circle">B</kbd> 关闭</span>
+        </div>
+      </div>`;
+    // openModal 会自动前置 ui-frame-01 金色边框层
+    openModal(html);
+    const frame = document.querySelector("#global-modal-box .guide-frame");
+    if (frame) replayAnim(frame, "anim-content-switch");
+  }
+
+  function guideGo(delta) {
+    const total = SRPGData.guidePages.length;
+    const next = state.guideIndex + delta;
+    if (next < 0 || next >= total) return;
+    state.guideIndex = next;
+    renderGuideModal();
+  }
+
+  function openGuideModal(pageId) {
+    const idx = SRPGData.guidePages.findIndex((p) => p.id === pageId);
+    state.guideIndex = idx >= 0 ? idx : 0;
+    renderGuideModal();
   }
 
   // ===== 存档选择 Save Slots =====
@@ -2171,8 +2637,7 @@ window.SRPGApp = (function () {
       if (!saveSlotHasData(s)) {
         return `
           <article class="save-slot is-empty${active ? " active" : ""}" data-save-id="${s.id}">
-            <img src="./assets/ui/sparkle_02.png" class="save-cursor tint-violet" alt="" />
-            <header class="save-slot-head">
+                        <header class="save-slot-head">
               <span class="save-slot-label">${s.label}</span>
               <span class="save-slot-en">${s.en}</span>
             </header>
@@ -2186,8 +2651,7 @@ window.SRPGApp = (function () {
       const units = (s.units || []).map((id) => SRPGData.roster.find((u) => u.id === id)).filter(Boolean);
       return `
           <article class="save-slot${active ? " active" : ""}" data-save-id="${s.id}" style="${accentStyle}">
-          <img src="./assets/ui/sparkle_02.png" class="save-cursor tint-violet" alt="" />
-          <header class="save-slot-head">
+                    <header class="save-slot-head">
             <span class="save-slot-label">${s.label}</span>
             <span class="save-slot-en">${s.en}</span>
           </header>
@@ -2959,6 +3423,17 @@ window.SRPGApp = (function () {
 
   return {
     switchScreen,
+    openGuideModal,
+    guideGo,
+    renderOptionsScreen,
+    selectOptItem,
+    switchOptTab,
+    adjustOptItem,
+    resetOptions,
+    renderLevelUpScreen,
+    nextLevelUp,
+    toggleLevelUpAuto,
+    openLevelUpLog,
     renderDifficultyScreen,
     selectDifficulty,
     previewDifficulty,
@@ -3019,6 +3494,9 @@ window.SRPGApp = (function () {
     selectSkillTreeNode,
     unlockSelectedSkillNode,
     resetSkillTree,
-    switchSkillTreeHero
+    switchSkillTreeHero,
+    showLoot,
+    showLootList,
+    clearLoot
   };
 })();

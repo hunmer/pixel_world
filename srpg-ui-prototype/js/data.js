@@ -740,6 +740,195 @@ window.SRPGData = {
     { id: "slot2", label: "存档 02", en: "FILE 2" },
     { id: "slot3", label: "存档 03", en: "FILE 3" },
     { id: "slot4", label: "存档 04", en: "FILE 4" }
+  ],
+
+  // ===== 战术指南 Guide（带图弹窗，可左右翻页；参考 Fire Emblem: Three Houses 的说明弹窗）=====
+  // 每页：title 中文标题 / en 英文小标 / image 立绘 key（portraits 目录 *_bust）/ tint 立绘染色 / accent 该页强调色 /
+  //       caption 图注 / lines 正文若干段 / footer 翻页脚注
+  guidePages: [
+    {
+      id: "arts",
+      title: "战技",
+      en: "COMBAT ARTS",
+      image: "kyle",
+      tint: "tint-gold",
+      accent: "#C9A227",
+      caption: "剑士凯尔 · 碎月连闪",
+      lines: [
+        "武器熟练度提升后，单位会习得新的战技。战技消耗 MP，威力高于普通攻击，部分附带破甲、追击或位移效果。",
+        "理与信仰不属于战技——这两条路线习得的是魔法，分别在技能树的光辉与暗影分支解锁。"
+      ],
+      footer: "战技在战斗中通过「技能」子面板施放，受射程与 MP 限制。"
+    },
+    {
+      id: "battalion",
+      title: "兵团",
+      en: "BATTALION",
+      image: "hilde",
+      tint: "tint-blue",
+      accent: "#408CFF",
+      caption: "重骑士希尔德 · 铁壁阵",
+      lines: [
+        "装备兵团后，单位获得额外的体力与护盾，并解锁「兵团战技」。护盾在受到攻击时优先抵消伤害，直到耗尽。",
+        "兵团体力随出击与受击消耗，回到营地后自动恢复。"
+      ],
+      footer: "护盾值显示在单位名字左侧的蓝色条。"
+    },
+    {
+      id: "magic",
+      title: "魔法",
+      en: "MAGIC",
+      image: "liya",
+      tint: "tint-violet",
+      accent: "#BF59FF",
+      caption: "魔导师莉雅 · 极北暴风雪",
+      lines: [
+        "攻击魔法按属性相克计算伤害：火克冰、冰克雷、雷克风。理学技能等级越高，可施放的魔法阶位越高。",
+        "魔法无视地形防御加成，但射程通常比战技短，且消耗更多 MP。"
+      ],
+      footer: "范围魔法会伤及格内的所有单位，施放前留意友军位置。"
+    },
+    {
+      id: "monster",
+      title: "魔物",
+      en: "MONSTERS",
+      image: "boss_general",
+      tint: "tint-red",
+      accent: "#E05A5A",
+      caption: "魔物将领 · 碎月关守将",
+      lines: [
+        "魔物拥有多层护甲，外层护甲会大幅削减普通攻击的伤害。使用对应属性的攻击可击碎护甲，使其进入眩晕。",
+        "眩晕中的魔物无法行动，且受到的伤害提升。"
+      ],
+      footer: "护甲被击碎时会有明显的碎裂演出，把握机会集火。"
+    },
+    {
+      id: "teatime",
+      title: "茶会",
+      en: "TEA PARTY",
+      image: "morgan",
+      tint: "tint-emerald",
+      accent: "#3CB371",
+      caption: "牧师摩根 · 午后茶会",
+      lines: [
+        "邀请角色参加茶会可以提升好感。好感达到一定程度后，战斗中出现支援对话，相邻单位获得命中率与回避加成。",
+        "茶会中选择对方感兴趣的话题，能获得更多好感。"
+      ],
+      footer: "每位角色喜欢的话题不同，多聊几次就能摸清。"
+    }
+  ],
+
+  // ===== 系统设置 Options（参考 Fire Emblem: Three Houses 的 Options：菱形页签 + 竖排设置行 + 底部说明）=====
+  // tabs: 页签；items 每项 { id, label, en, type: "range"|"choice"|"toggle", value, min, max, step, options, desc, disabled? }
+  // range 的 value 为 0-100；choice 的 options 为字符串数组；toggle 为 true/false。
+  optionsTabs: [
+    {
+      id: "sound",
+      label: "音效",
+      en: "SOUND",
+      items: [
+        { id: "bgmVol", label: "音乐音量", en: "MUSIC VOLUME", type: "range", value: 70, desc: "调整背景音乐的音量。" },
+        { id: "sfxVol", label: "音效音量", en: "SFX VOLUME", type: "range", value: 55, desc: "调整除系统提示音之外的所有音效音量。" },
+        { id: "sysVol", label: "系统音量", en: "SYSTEM VOLUME", type: "range", value: 80, desc: "调整菜单与系统提示音的音量。" },
+        { id: "voiceVol", label: "语音音量", en: "VOICE VOLUME", type: "range", value: 90, desc: "调整角色语音的音量。" },
+        { id: "subtitles", label: "字幕", en: "SUBTITLES", type: "toggle", value: true, desc: "在对话与过场中显示字幕。" },
+        { id: "rumble", label: "震动", en: "RUMBLE", type: "toggle", value: true, desc: "攻击命中与暴击时手柄震动。" },
+        { id: "battleMusic", label: "战斗音乐", en: "BATTLE MUSIC", type: "choice", value: "源脉黄昏", options: ["源脉黄昏", "碎月行军", "艾尔迦德风", "随机"], desc: "选择战斗时播放的曲目。" }
+      ]
+    },
+    {
+      id: "game",
+      label: "游戏",
+      en: "GAME",
+      items: [
+        { id: "autoAdvance", label: "自动推进对话", en: "AUTO-ADVANCE", type: "toggle", value: false, desc: "对话播放完毕后自动进入下一条。" },
+        { id: "animSpeed", label: "战斗动画速度", en: "ANIMATION SPEED", type: "choice", value: "标准", options: ["慢", "标准", "快", "极速"], desc: "调整战斗演出的播放速度。" },
+        { id: "gridSpeed", label: "光标移动速度", en: "CURSOR SPEED", type: "choice", value: "标准", options: ["慢", "标准", "快"], desc: "调整地图光标的移动速度。" },
+        { id: "permadeath", label: "角色阵亡规则", en: "PERMADEATH", type: "choice", value: "经典", options: ["经典", "休闲"], desc: "经典：阵亡不可复生；休闲：重伤撤退。" },
+        { id: "colorblind", label: "色盲辅助图案", en: "COLORBLIND PATTERNS", type: "toggle", value: false, desc: "在战场范围格上叠加几何符号（· / ✕ / ✚）。" },
+        { id: "battleSave", label: "战斗中存档", en: "SAVE IN BATTLE", type: "toggle", value: true, desc: "允许在战斗中随时记录进度。" }
+      ]
+    },
+    {
+      id: "general",
+      label: "通用",
+      en: "GENERAL",
+      items: [
+        { id: "fontScale", label: "界面文字缩放", en: "FONT SCALE", type: "choice", value: "标准", options: ["小", "标准", "大", "特大"], desc: "调整全部界面文字的大小。" },
+        { id: "uiLang", label: "界面语言", en: "INTERFACE LANGUAGE", type: "choice", value: "简体中文", options: ["简体中文", "繁體中文", "English", "日本語"], desc: "切换界面显示语言，重启后生效。" },
+        { id: "voiceLang", label: "语音语言", en: "VOICE LANGUAGE", type: "choice", value: "日语", options: ["日语", "英语", "汉语普通话"], desc: "切换角色语音语言。" },
+        { id: "online", label: "联网功能", en: "ONLINE", type: "toggle", value: true, desc: "允许查看其他玩家的出征记录。" },
+        { id: "tips", label: "显示操作提示", en: "CONTROL HINTS", type: "toggle", value: true, desc: "在各界面底部显示键帽操作提示。" },
+        { id: "resetHint", label: "恢复默认设置", en: "RESTORE DEFAULTS", type: "action", value: null, desc: "把全部设置恢复为初始值。" }
+      ]
+    }
+  ],
+  // 回合结算（升级演出）队列：战斗结束后依次展示每位角色的升级 / 经验获取。
+  // statRows 里 before/after 用于属性表显示「旧值 +N」；没有 statRows 的角色表示只涨经验未升级。
+  lootDemo: [
+    { kind: "item",  label: "获得了", name: "碎月银剑",     count: 1, icon: "icon_swords.png",   tint: "tint-gold" },
+    { kind: "item",  label: "获得了", name: "生命药剂",     count: 4, icon: "icon_potion.png",   tint: "tint-emerald" },
+    { kind: "item",  label: "获得了", name: "古源脉晶石",   count: 2, icon: "icon_crystal.png",  tint: "tint-violet" },
+    { kind: "gold",  label: "获得了", name: "金币",         count: 1200, icon: "icon_trophy.png", tint: "tint-gold" },
+    { kind: "note",  label: "",       name: "名声提升了。", count: 0, icon: "icon_crown.png",    tint: "tint-gold" }
+  ],
+  levelUpQueue: [
+    {
+      unitId: "kyle",
+      lvBefore: 5,
+      lvAfter: 6,
+      expGained: 48,
+      expAfter: 22,
+      statRows: [
+        { key: "hp", label: "HP", before: 22, after: 24 },
+        { key: "str", label: "力量", en: "Str", before: 9, after: 10 },
+        { key: "mag", label: "魔力", en: "Mag", before: 2, after: 2 },
+        { key: "dex", label: "技巧", en: "Dex", before: 8, after: 8 },
+        { key: "spd", label: "敏捷", en: "Spd", before: 9, after: 10 },
+        { key: "mov", label: "移动", en: "Mv", before: 5, after: 5 },
+        { key: "luk", label: "幸运", en: "Lck", before: 6, after: 7 },
+        { key: "def", label: "防御", en: "Def", before: 6, after: 7 },
+        { key: "res", label: "魔防", en: "Res", before: 2, after: 3 }
+      ],
+      quote: "这比想象中要难。不过……我还撑得住。",
+      quoteEn: "This is harder than expected.",
+      mvp: true,
+      kills: 3
+    },
+    {
+      unitId: "liya",
+      lvBefore: 4,
+      lvAfter: 5,
+      expGained: 52,
+      expAfter: 8,
+      statRows: [
+        { key: "hp", label: "HP", before: 18, after: 19 },
+        { key: "str", label: "力量", en: "Str", before: 3, after: 3 },
+        { key: "mag", label: "魔力", en: "Mag", before: 11, after: 13 },
+        { key: "dex", label: "技巧", en: "Dex", before: 6, after: 6 },
+        { key: "spd", label: "敏捷", en: "Spd", before: 7, after: 8 },
+        { key: "mov", label: "移动", en: "Mv", before: 4, after: 4 },
+        { key: "luk", label: "幸运", en: "Lck", before: 5, after: 5 },
+        { key: "def", label: "防御", en: "Def", before: 3, after: 3 },
+        { key: "res", label: "魔防", en: "Res", before: 8, after: 9 }
+      ],
+      quote: "魔力的流动……比昨天更清晰了。",
+      quoteEn: "The flow of ley is clearer than yesterday.",
+      mvp: false,
+      kills: 1
+    },
+    {
+      unitId: "hilde",
+      lvBefore: 6,
+      lvAfter: 6,
+      expGained: 30,
+      expAfter: 60,
+      statRows: [],
+      quote: "盾还在，我就在。",
+      quoteEn: "As long as my shield stands, so do I.",
+      mvp: false,
+      kills: 2
+    }
   ]
 };
 
