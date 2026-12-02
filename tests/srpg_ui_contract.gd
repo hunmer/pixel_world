@@ -169,8 +169,30 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 			var panel := _assert_inside(view, "DialoguePanel", bounds, label)
 			_assert_inside(view, "DialogueLeftPortrait", bounds, label)
 			_assert_inside(view, "DialogueRightPortrait", bounds, label)
-			_assert_inside(view, "DialogueTextScroll", panel.get_global_rect() if panel != null else bounds, label)
-			_assert_inside(view, "DialogueControls", panel.get_global_rect() if panel != null else bounds, label)
+			var panel_bounds := panel.get_global_rect() if panel != null else bounds
+			var scroll := _assert_inside(view, "DialogueTextScroll", panel_bounds, label) as ScrollContainer
+			var controls := _assert_inside(view, "DialogueControls", panel_bounds, label)
+			if controls != null:
+				_assert_inside(controls, "DialogueAdvance", controls.get_global_rect(), label)
+			var heading := view.find_child("DialogueHeading", true, false) as Label
+			var body := view.find_child("DialogueText", true, false) as Label
+			_check(heading != null and heading.get_theme_font_size("font_size") == 18, "Dialogue heading font size: " + label)
+			_check(body != null and body.get_theme_font_size("font_size") == 14, "Dialogue body font size: " + label)
+			if scroll != null and controls != null:
+				_check(scroll.size.y >= 80 and scroll.get_global_rect().end.y <= controls.get_global_rect().position.y,
+					"Dialogue body has no usable scroll area: " + label)
+				var footer_rect := controls.get_global_rect()
+				var wheel := InputEventMouseButton.new()
+				wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+				wheel.pressed = true
+				wheel.position = scroll.get_global_rect().get_center()
+				root.push_input(wheel, true)
+				await process_frame
+				_check(scroll.scroll_vertical > 0, "Mouse wheel did not scroll dialogue: " + label)
+				await _scroll_to_end(panel)
+				var bar := scroll.get_v_scroll_bar()
+				_check(absf(bar.value - (bar.max_value - bar.page)) < 1.0, "Dialogue could not reach last text: " + label)
+				_check(controls.get_global_rect() == footer_rect, "Dialogue footer shifted during scrolling: " + label)
 		"results":
 			var panel := _assert_inside(view, "ResultsPanel", bounds, label)
 			var scroll := _assert_inside(view, "ResultsScroll", panel.get_global_rect() if panel != null else bounds, label)
@@ -290,7 +312,7 @@ func _model(id: String) -> Dictionary:
 				cells.append({"x": index % 8, "y": index % 7, "team": "enemy" if index % 2 else "player", "selected": index == 15})
 			return {"turn": 12, "phase": "玩家阶段", "objective": _long("胜利条件"), "units": units, "turn_order": order, "selected_unit_id": "u15", "commands": [{"id": "attack", "label": "攻击", "enabled": true}, {"id": "skill", "label": "技能", "enabled": true}, {"id": "item", "label": "物品", "enabled": true}, {"id": "wait", "label": "待机", "enabled": true}], "minimap": {"columns": 8, "rows": 7, "cells": cells}, "can_end_turn": true, "can_undo": true, "can_host": true, "forecast": {"can_attack": true, "attacker": _combatant("a", "先攻单位"), "defender": _combatant("d", "后攻单位")}}
 		"dialogue":
-			return {"chapter_title": "契约对话", "speaker": "旁白", "speaker_title": "记录者", "text": _long("长篇对话"), "left_portrait": "kyle", "right_portrait": "liya", "can_advance": true, "can_skip": true}
+			return {"chapter_title": "契约对话", "speaker": "旁白", "speaker_title": "记录者", "text": (_long("长篇对话") + "\n").repeat(3), "left_portrait": "kyle", "right_portrait": "liya", "can_advance": true, "can_skip": true}
 		"results":
 			var rewards: Array = []
 			var gains: Array = []

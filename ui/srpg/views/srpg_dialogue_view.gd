@@ -26,13 +26,16 @@ func _init() -> void:
 	_right.offset_right = -ComponentThemeScript.SRPG_SCREEN_MARGIN
 	_right.offset_top = -ComponentThemeScript.SRPG_BUST_HEIGHT
 	add_child(_right)
-	var frame := Ui.frame(ComponentThemeScript.SRPG_DIALOG_PANEL, ComponentThemeScript.SRPG_DIALOG_BG)
+	var margin := Ui.campaign_page_margin()
+	margin.margin_bottom_v = 16
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(margin)
+	var frame := Ui.frame(ComponentThemeScript.SRPG_DIALOG_PANEL, ComponentThemeScript.SRPG_DIALOG_BG, 24)
 	frame.name = "DialoguePanel"
-	frame.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	frame.offset_top = -ComponentThemeScript.SRPG_DIALOG_HEIGHT
-	frame.offset_bottom = 0
+	frame.custom_minimum_size.y = ComponentThemeScript.SRPG_DIALOG_HEIGHT
+	frame.size_flags_vertical = Control.SIZE_SHRINK_END
 	frame.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(frame)
+	margin.add_child(frame)
 	_dialog = frame.get_content_slot()
 
 
@@ -50,24 +53,44 @@ func _rebuild() -> void:
 	Ui.clear_children(_dialog)
 	var header := Ui.hbox()
 	_dialog.add_child(header)
-	header.add_child(Ui.label(str(model.get("chapter_title", "剧情")), ComponentThemeScript.SRPG_GOLD))
-	header.add_child(Ui.spacer(false))
+	var titles := Ui.vbox(2)
+	titles.alignment = BoxContainer.ALIGNMENT_CENTER
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(titles)
+	var chapter_title := Ui.label(str(model.get("chapter_title", "剧情")), ComponentThemeScript.SRPG_GOLD)
+	chapter_title.add_theme_font_size_override("font_size", 13)
+	chapter_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	titles.add_child(chapter_title)
+	var speaker := str(model.get("speaker", "未知"))
+	var speaker_title := str(model.get("speaker_title", ""))
+	if not speaker_title.is_empty():
+		speaker += " · " + speaker_title
+	var heading := Ui.label(speaker)
+	heading.name = "DialogueHeading"
+	heading.add_theme_font_size_override("font_size", 18)
+	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	titles.add_child(heading)
 	var back := Ui.button("返回", "", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
+	back.custom_minimum_size.x = 76
 	back.pressed.connect(func() -> void: emit_action("dialogue.back", {"chapter_id": str(model.get("chapter_id", ""))}))
 	header.add_child(back)
-	_dialog.add_child(Ui.label("%s  ·  %s" % [str(model.get("speaker", "未知")), str(model.get("speaker_title", ""))], ComponentThemeScript.SRPG_TITLE))
 	var text_scroll := Ui.scroll()
 	text_scroll.name = "DialogueTextScroll"
-	text_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	text_scroll.custom_minimum_size.y = 80
+	text_scroll.focus_mode = Control.FOCUS_ALL
 	_dialog.add_child(text_scroll)
+	var body := Ui.vbox()
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_scroll.add_child(body)
 	var text := Ui.label(str(model.get("text", model.get("placeholder_notice", "对话数据未接入"))), ComponentThemeScript.SRPG_TEXT, true)
 	text.name = "DialogueText"
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_scroll.add_child(text)
+	text.add_theme_font_size_override("font_size", 14)
+	body.add_child(text)
 	var choices: Array = model.get("choices", [])
 	if not choices.is_empty():
-		var choice_row := Ui.hbox()
-		_dialog.add_child(choice_row)
+		var choice_row := HFlowContainer.new()
+		body.add_child(choice_row)
 		for value: Variant in choices:
 			var choice: Dictionary = value if value is Dictionary else {"id": str(value), "label": str(value)}
 			var choice_id := str(choice.get("id", ""))
@@ -80,11 +103,14 @@ func _rebuild() -> void:
 	controls.name = "DialogueControls"
 	_dialog.add_child(controls)
 	controls.add_child(Ui.spacer(false))
-	var advance := Ui.button("继续", "icon_swords.png", ComponentThemeScript.SRPG_BLADE_BUTTON)
+	var advance := Ui.button("继续")
+	advance.name = "DialogueAdvance"
+	advance.custom_minimum_size.x = 120
 	advance.disabled = not bool(model.get("can_advance", choices.is_empty()))
 	advance.pressed.connect(func() -> void: emit_action("dialogue.advance", {"chapter_id": str(model.get("chapter_id", ""))}))
 	controls.add_child(advance)
 	var skip := Ui.button("跳过", "", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
+	skip.custom_minimum_size.x = 76
 	skip.disabled = not bool(model.get("can_skip", false))
 	skip.pressed.connect(func() -> void: emit_action("dialogue.skip", {"chapter_id": str(model.get("chapter_id", ""))}))
 	controls.add_child(skip)
