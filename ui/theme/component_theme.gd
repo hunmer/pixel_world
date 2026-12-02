@@ -40,6 +40,11 @@ const SRPG_PANEL: StringName = &"SrpgPanel"
 const SRPG_DIALOG_PANEL: StringName = &"SrpgDialogPanel"
 const SRPG_HUD_PANEL: StringName = &"SrpgHudPanel"
 const SRPG_PANEL_RED: StringName = &"SrpgPanelRed"
+const SRPG_MAP_BOARD: StringName = &"SrpgMapBoard"
+const SRPG_PREP_HEADER: StringName = &"SrpgPrepHeader"
+const SRPG_PREP_ROSTER: StringName = &"SrpgPrepRoster"
+const SRPG_PREP_WORKBENCH: StringName = &"SrpgPrepWorkbench"
+const SRPG_PREP_INSPECTOR: StringName = &"SrpgPrepInspector"
 const SRPG_PANEL_BG: StringName = &"SrpgPanelBg"
 const SRPG_DIALOG_BG: StringName = &"SrpgDialogBg"
 const SRPG_CLEAR_BG: StringName = &"SrpgClearBg"
@@ -48,6 +53,9 @@ const SRPG_PLAQUE_BUTTON: StringName = &"SrpgPlaqueButton"
 const SRPG_PLAQUE_SECONDARY: StringName = &"SrpgPlaqueSecondary"
 const SRPG_PLAQUE_DANGER: StringName = &"SrpgPlaqueDanger"
 const SRPG_TAB: StringName = &"SrpgTab"
+const SRPG_TAB_ACTIVE: StringName = &"SrpgTabActive"
+const SRPG_ROSTER_ROW: StringName = &"SrpgRosterRow"
+const SRPG_ROSTER_SELECTED: StringName = &"SrpgRosterSelected"
 const SRPG_ICON_BUTTON: StringName = &"SrpgIconButton"
 const SRPG_NODE_UNLOCKED: StringName = &"SrpgNodeUnlocked"
 const SRPG_NODE_AVAILABLE: StringName = &"SrpgNodeAvailable"
@@ -98,7 +106,6 @@ const SRPG_DIALOG_PORTRAIT_WIDTH: int = 380
 const SRPG_DIVIDER_HEIGHT: int = 12
 const SRPG_MAP_NODE_WIDTH: int = 96
 const SRPG_MAP_NODE_HEIGHT: int = 80
-const SRPG_INSPECTOR_HEAD: int = 96
 const SRPG_RESULTS_WIDTH: int = 720
 const SRPG_BATTLE_SIDE_HEIGHT: int = 360
 const SRPG_FRAME_PATCH: int = 115
@@ -114,6 +121,7 @@ const SRPG_RING_PATCH: int = 64
 const SRPG_SCREEN_MARGIN: int = 24
 const SRPG_TRANSITION_SECONDS: float = 0.18
 const SRPG_ROTATION_SECONDS: float = 24.0
+static var _scaled_skin_textures: Dictionary[String, Texture2D] = {}
 
 ## 按钮图标默认最大宽度（像素）；PixelButton 可用 icon_size 覆盖。
 const DEFAULT_ICON_SIZE: int = 18
@@ -594,56 +602,89 @@ static func _define_srpg(theme: Theme) -> void:
 	var bone: Color = UIThemeScript.SRPG_BONE
 	var ink: Color = UIThemeScript.SRPG_DEEP_INK
 
-	for variation: StringName in [SRPG_PANEL, SRPG_DIALOG_PANEL, SRPG_HUD_PANEL, SRPG_PANEL_RED]:
+	var frames: Dictionary = {
+		SRPG_PANEL: ["frame_01.png", SRPG_FRAME_PATCH, 30, gold],
+		SRPG_DIALOG_PANEL: ["frame_01.png", SRPG_FRAME_PATCH, 30, gold],
+		SRPG_HUD_PANEL: ["frame_01.png", SRPG_FRAME_PATCH, 30, gold],
+		SRPG_PANEL_RED: ["frame_01.png", SRPG_FRAME_PATCH, 30, red],
+		SRPG_MAP_BOARD: ["frame_04.png", 85, 20, gold],
+		SRPG_PREP_HEADER: ["frame_07.png", 85, 20, gold],
+		SRPG_PREP_ROSTER: ["frame_04.png", 85, 20, parchment],
+		SRPG_PREP_WORKBENCH: ["frame_02.png", 90, 22, gold],
+		SRPG_PREP_INSPECTOR: ["frame_08.png", 85, 20, gold],
+	}
+	for variation: StringName in frames:
+		var spec: Array = frames[variation]
+		var slice: int = spec[1]
+		var border: int = spec[2]
 		theme.set_type_variation(variation, &"Panel")
-		var tint: Color = red if variation == SRPG_PANEL_RED else gold
 		theme.set_stylebox("panel", variation, _srpg_texture_style(
-			"frame_01.png", tint,
-			SRPG_FRAME_PATCH, SRPG_FRAME_PATCH, SRPG_FRAME_PATCH, SRPG_FRAME_PATCH,
-			SPACE_LG
+			spec[0], spec[3], slice, slice, slice, slice, SPACE_LG,
+			Vector2.ONE * float(border) / float(slice)
 		))
 	for variation: StringName in [SRPG_PANEL_BG, SRPG_DIALOG_BG, SRPG_CLEAR_BG]:
 		theme.set_type_variation(variation, &"Panel")
 		var bg: Color = Color(ink, 0.0 if variation == SRPG_CLEAR_BG else 0.94)
+		var style: StyleBox = UIThemeScript.flat_style(bg, Color.TRANSPARENT, 0, 0, -1.0)
 		if variation == SRPG_PANEL_BG:
-			bg = Color(ink, 0.84)
-		theme.set_stylebox("panel", variation, UIThemeScript.flat_style(bg, Color(0, 0, 0, 0), 0, 0, -1.0))
+			var gradient := Gradient.new()
+			gradient.colors = [Color(UIThemeScript.SRPG_IRON_GRAY, 0.94), Color(ink, 0.95)]
+			var texture := GradientTexture2D.new()
+			texture.gradient = gradient
+			texture.fill_to = Vector2(0, 1)
+			texture.width = 1
+			texture.height = 128
+			var gradient_style := StyleBoxTexture.new()
+			gradient_style.texture = texture
+			style = gradient_style
+		theme.set_stylebox("panel", variation, style)
 
 	_define_srpg_texture_button(
 		theme, SRPG_BLADE_BUTTON, "button_02.png",
 		SRPG_BLADE_PATCH_LEFT, SRPG_BLADE_PATCH_TOP, SRPG_BLADE_PATCH_RIGHT, SRPG_BLADE_PATCH_BOTTOM,
-		gold, bone, blue, bone
+		gold, bone, blue, bone, Vector2(0.52, 0.5)
 	)
 	_define_srpg_texture_button(
 		theme, SRPG_PLAQUE_BUTTON, "button_09.png",
 		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
 		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
-		gold, bone, blue, bone
+		gold, bone, blue, bone, Vector2(40.0 / 85.0, 0.5)
 	)
 	_define_srpg_texture_button(
-		theme, SRPG_PLAQUE_SECONDARY, "button_09.png",
-		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
-		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
-		Color(parchment, 0.64), bone, parchment, parchment
+		theme, SRPG_PLAQUE_SECONDARY, "button_13.png",
+		55, 24, 55, 24,
+		Color(parchment, 0.72), gold, parchment, parchment, Vector2(24.0 / 55.0, 0.5)
 	)
 	_define_srpg_texture_button(
 		theme, SRPG_PLAQUE_DANGER, "button_09.png",
 		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
 		SRPG_PLAQUE_PATCH_HORIZONTAL, SRPG_PLAQUE_PATCH_VERTICAL,
-		red, bone, red, bone
+		red, bone, red, bone, Vector2(40.0 / 85.0, 0.5)
 	)
 	_define_srpg_texture_button(
-		theme, SRPG_TAB, "button_13.png",
-		SRPG_TAB_PATCH_HORIZONTAL, SRPG_TAB_PATCH_VERTICAL,
-		SRPG_TAB_PATCH_HORIZONTAL, SRPG_TAB_PATCH_VERTICAL,
-		Color(parchment, 0.72), bone, blue, parchment
+		theme, SRPG_TAB, "button_20.png", 52, 24, 52, 24,
+		Color(parchment, 0.42), gold, gold, parchment, Vector2(24.0 / 52.0, 11.0 / 24.0)
+	)
+	_define_srpg_texture_button(
+		theme, SRPG_TAB_ACTIVE, "button_20.png", 52, 24, 52, 24,
+		gold, gold, gold, bone, Vector2(24.0 / 52.0, 11.0 / 24.0)
 	)
 	_define_srpg_texture_button(
 		theme, SRPG_ICON_BUTTON, "button_18.png",
 		SRPG_TAB_PATCH_HORIZONTAL, SRPG_TAB_PATCH_VERTICAL,
 		SRPG_TAB_PATCH_HORIZONTAL, SRPG_TAB_PATCH_VERTICAL,
-		Color(parchment, 0.72), bone, blue, parchment
+		Color(parchment, 0.72), bone, blue, parchment, Vector2(24.0 / 54.0, 0.5)
 	)
+	for variation: StringName in [SRPG_ROSTER_ROW, SRPG_ROSTER_SELECTED]:
+		theme.set_type_variation(variation, &"Button")
+		for state: String in ["normal", "hover", "pressed"]:
+			var selected := variation == SRPG_ROSTER_SELECTED
+			var edge := gold if selected else Color(parchment, 0.12)
+			var fill := Color(UIThemeScript.SRPG_IRON_GRAY if selected or state != "normal" else ink, 0.92)
+			var style := UIThemeScript.flat_style(fill, edge, 1, 0, -1.0)
+			style.border_width_left = 3 if selected else 1
+			theme.set_stylebox(state, variation, style)
+		theme.set_stylebox("focus", variation, UIThemeScript.flat_style(Color.TRANSPARENT, bone, 2, 0, -1.0))
 
 	_define_srpg_node(theme, SRPG_NODE_UNLOCKED, bone, bone, ink)
 	_define_srpg_node(theme, SRPG_NODE_AVAILABLE, Color(ink, 0.96), blue, bone)
@@ -679,14 +720,24 @@ static func _define_srpg(theme: Theme) -> void:
 
 static func _srpg_texture_style(
 	file_name: String, tint: Color,
-	left: int, top: int, right: int, bottom: int, content_margin: int
+	left: int, top: int, right: int, bottom: int, content_margin: int, skin_scale: Vector2
 ) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
-	style.texture = load(SRPG_ASSET_DIR + file_name) as Texture2D
-	style.texture_margin_left = left
-	style.texture_margin_top = top
-	style.texture_margin_right = right
-	style.texture_margin_bottom = bottom
+	var cache_key := "%s:%s" % [file_name, skin_scale]
+	if not _scaled_skin_textures.has(cache_key):
+		# StyleBoxTexture uses the same pixel widths for source slices and destination borders.
+		var source := load(SRPG_ASSET_DIR + file_name) as Texture2D
+		var image := source.get_image()
+		if image.is_compressed():
+			image.decompress()
+		var target := Vector2i((Vector2(image.get_size()) * skin_scale).round())
+		image.resize(target.x, target.y, Image.INTERPOLATE_LANCZOS)
+		_scaled_skin_textures[cache_key] = ImageTexture.create_from_image(image)
+	style.texture = _scaled_skin_textures[cache_key]
+	style.texture_margin_left = roundi(left * skin_scale.x)
+	style.texture_margin_top = roundi(top * skin_scale.y)
+	style.texture_margin_right = roundi(right * skin_scale.x)
+	style.texture_margin_bottom = roundi(bottom * skin_scale.y)
 	style.content_margin_left = content_margin
 	style.content_margin_right = content_margin
 	style.content_margin_top = content_margin
@@ -699,7 +750,7 @@ static func _srpg_texture_style(
 static func _define_srpg_texture_button(
 	theme: Theme, variation: StringName, file_name: String,
 	left: int, top: int, right: int, bottom: int,
-	normal_tint: Color, hover_tint: Color, pressed_tint: Color, font_color: Color
+	normal_tint: Color, hover_tint: Color, pressed_tint: Color, font_color: Color, skin_scale: Vector2
 ) -> void:
 	theme.set_type_variation(variation, &"Button")
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
@@ -711,7 +762,7 @@ static func _define_srpg_texture_button(
 		elif state == "disabled":
 			tint = Color(UIThemeScript.SRPG_PARCHMENT, 0.22)
 		theme.set_stylebox(state, variation, _srpg_texture_style(
-			file_name, tint, left, top, right, bottom, SPACE_SM
+			file_name, tint, left, top, right, bottom, SPACE_SM, skin_scale
 		))
 	theme.set_stylebox("focus", variation, UIThemeScript.flat_style(
 		Color(0, 0, 0, 0), UIThemeScript.SRPG_BONE, 2, CORNER_TAB, -1.0

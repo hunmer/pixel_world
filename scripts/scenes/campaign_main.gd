@@ -44,7 +44,7 @@ var _srpg_state := {
 	"chapter_id": "",
 	"selected_unit_id": "",
 	"selected_entry_id": "",
-	"active_tab": "units",
+	"active_tab": "deploy",
 	"settings_return": "title",
 	"shop_return": "worldmap",
 	"skilltree_node": "",

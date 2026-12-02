@@ -108,12 +108,25 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 			_assert_inside(view, "ContinueButton", bounds, label)
 		"worldmap":
 			var detail := _assert_inside(view, "ChapterDetail", bounds, label)
+			if detail != null:
+				var frame := detail.get_theme_stylebox("panel", "SrpgPanel") as StyleBoxTexture
+				_check(frame != null and is_equal_approx(frame.texture_margin_left, 30.0), "Chapter frame border differs from prototype: " + label)
+				var facts := detail.find_child("ChapterFacts", true, false) as GridContainer
+				_check(facts != null and facts.columns == 2 and facts.get_child_count() == 4, "Chapter fact cards missing: " + label)
 			await _scroll_to_end(detail)
 			_assert_inside(view, "EnterChapterButton", _scroll_rect(detail), label)
 		"prep":
-			_assert_inside(view, "PrepRoster", bounds, label)
+			var roster := _assert_inside(view, "PrepRoster", bounds, label)
 			var detail := _assert_inside(view, "PrepDetail", bounds, label)
-			_assert_inside(view, "PrepInspector", bounds, label)
+			var inspector := _assert_inside(view, "PrepInspector", bounds, label)
+			_assert_inside(view, "PrepPartyMp", bounds, label)
+			var portrait := _assert_inside(view, "PrepInspectorPortrait", _scroll_rect(inspector), label) as TextureRect
+			_check(portrait != null and portrait.texture == Assets.portrait("elwin", true), "Prep inspector portrait missing: " + label)
+			var deploy_check := _assert_inside(view, "DeployCheck_u0", _scroll_rect(roster), label) as Button
+			if deploy_check != null and viewport == Vector2i(1024, 640):
+				_actions.clear()
+				deploy_check.pressed.emit()
+				_check(_actions.size() == 1 and _actions[0]["action"] == "prep.toggle_deploy", "Roster check emitted the wrong action")
 			var equip := view.find_child("EquipEntry_eq_long", true, false) as Control
 			var detail_scroll := _first_scroll(detail)
 			if detail_scroll != null and equip != null:

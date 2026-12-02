@@ -11,6 +11,16 @@ const FrameScript = preload("res://ui/srpg/srpg_frame.gd")
 const CircleScript = preload("res://ui/srpg/srpg_magic_circle.gd")
 const PortraitShader = preload("res://ui/srpg/srpg_portrait.gdshader")
 
+static func campaign_page_margin() -> PixelMargin:
+	var margin := PixelMargin.new()
+	var font := SystemFont.new()
+	font.font_names = ["Noto Serif SC", "Songti SC", "STSong", "SimSun"]
+	margin.theme = Theme.new()
+	margin.theme.default_font = font
+	margin.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	full_rect(margin)
+	return margin
+
 
 static func full_rect(control: Control) -> Control:
 	control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -39,6 +49,14 @@ static func grid(columns: int = 2) -> PixelGrid:
 
 static func scroll() -> PixelScroll:
 	return PixelScroll.new()
+
+
+static func info_card(border: Color, accent_width: int = 1, padding: int = 8) -> PanelContainer:
+	var card := PanelContainer.new()
+	var style := UIThemeScript.flat_style(Color(UIThemeScript.SRPG_DEEP_INK, 0.72), border, 1, 0, float(padding))
+	style.border_width_left = accent_width
+	card.add_theme_stylebox_override("panel", style)
+	return card
 
 
 static func label(

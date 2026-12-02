@@ -530,7 +530,8 @@ static func _unit_model(unit: Dictionary) -> Dictionary:
 		"move_type": String(unit.get("moveType", "")),
 		"attack_range": (ProfessionDataScript.unit_attack_range(unit) as Array).duplicate(),
 		"deployed": true,
-		"portrait": "",
+		"can_change_deployment": false,
+		"portrait": ProfessionVisualScript.portrait_path(class_id) if ProfessionVisualScript.portrait_exists(class_id) else "",
 		"equipment": equipment,
 		"catalog": catalog,
 		"weapon": {
