@@ -16,7 +16,9 @@ const PixelPanelScene = preload("res://ui/components/pixel_panel.tscn")
 const PixelCenterScript = preload("res://ui/components/pixel_center.gd")
 const PixelVBoxScript = preload("res://ui/components/pixel_v_box.gd")
 const PixelHBoxScript = preload("res://ui/components/pixel_h_box.gd")
+const SrpgUi = preload("res://ui/srpg/srpg_ui.gd")
 
+var srpg_style := false
 var _input_edit: LineEdit
 var _difficulty_group: ButtonGroup
 var _difficulty_buttons: Array[Button] = []
@@ -56,7 +58,7 @@ func build(
 	# 遮罩：色板取 UITheme.BG，不新增硬编码颜色。
 	var scrim := ColorRect.new()
 	scrim.name = "Scrim"
-	scrim.color = UIThemeScript.BG
+	scrim.color = Color(UIThemeScript.SRPG_DEEP_INK, 0.74) if srpg_style else UIThemeScript.BG
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scrim)
@@ -66,21 +68,30 @@ func build(
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
-	var panel: PanelContainer = PixelPanelScene.instantiate() as PanelContainer
-	panel.name = "ModalPanel"
-	panel.set("title", title)
-	# 弹层最小宽 360 = SPACE_LG(24) * 15（token 换算，DESIGN.md §7）。
-	panel.custom_minimum_size = Vector2(ComponentThemeScript.SPACE_LG * 15, 0.0)
-	center.add_child(panel)
-
-	var slot: Container = panel.call("get_content_slot") as Container
+	var slot: Container
+	if srpg_style:
+		theme = ComponentThemeScript.create()
+		var panel := SrpgUi.info_card(UIThemeScript.SRPG_DARK_GOLD, 1, ComponentThemeScript.SPACE_LG)
+		panel.name = "SrpgModalPanel"
+		panel.custom_minimum_size.x = 460
+		center.add_child(panel)
+		var content := SrpgUi.vbox(12)
+		panel.add_child(content)
+		content.add_child(SrpgUi.label(title, ComponentThemeScript.SRPG_TITLE))
+		content.add_child(SrpgUi.divider("divider_02.png"))
+		slot = content
+	else:
+		var panel := PixelPanelScene.instantiate() as PanelContainer
+		panel.name = "ModalPanel"
+		panel.set("title", title)
+		panel.custom_minimum_size.x = ComponentThemeScript.SPACE_LG * 15
+		center.add_child(panel)
+		slot = panel.call("get_content_slot") as Container
 	var body := PixelVBoxScript.new()
 	slot.add_child(body)
 
 	if message != "":
-		var message_label: Label = UIFactoryScript.label(
-			message, ComponentThemeScript.FONT_BODY, UIThemeScript.TEXT_MAIN
-		)
+		var message_label := SrpgUi.label(message) if srpg_style else UIFactoryScript.label(message, ComponentThemeScript.FONT_BODY, UIThemeScript.TEXT_MAIN)
 		message_label.name = "ModalMessage"
 		message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(message_label)
@@ -125,11 +136,16 @@ func build(
 	for action: Variant in actions:
 		var spec: Dictionary = action
 		var action_id := String(spec.get("id", "ok"))
-		var button: Button = UIFactoryScript.button(
-			String(spec.get("text", "确定")), Callable(), "", false
-		)
-		# styled=false 走 PixelButton 组件语义变体（Primary/Secondary/Danger）。
-		button.set("semantic", clampi(int(spec.get("semantic", 1)), 0, 2))
+		var button: Button
+		var semantic := clampi(int(spec.get("semantic", 1)), 0, 2)
+		var text := str(spec.get("text", "确定"))
+		if srpg_style:
+			var skins := [ComponentThemeScript.SRPG_PLAQUE_BUTTON, ComponentThemeScript.SRPG_PLAQUE_SECONDARY, ComponentThemeScript.SRPG_PLAQUE_DANGER]
+			button = SrpgUi.button(text, "", skins[semantic])
+			button.custom_minimum_size.x = 116
+		else:
+			button = UIFactoryScript.button(text, Callable(), "", false)
+			button.set("semantic", semantic)
 		button.name = "Action_%s" % action_id
 		if _first_button == null:
 			_first_button = button

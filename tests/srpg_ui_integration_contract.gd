@@ -363,14 +363,16 @@ func _test_campaign_to_battle(session: Node) -> void:
 		_expect(String((after_unit.get("equipment", {}) as Dictionary).get(String(entry.get("slot", "")), "")) == "",
 			"prep.unequip 应真实卸下 %s.%s" % [unit_id, String(entry.get("slot", ""))])
 
-	# ③ 整备 → 商店（兼容旧屏）→ ESC 回整备。
+	# ③ 整备 → 新商店 → 确认购买 → ESC 回整备。
 	var shop_btn: Button = _button_by_text(prep_view, "商店")
 	_expect(shop_btn != null, "整备应有商店入口")
 	if shop_btn != null:
 		shop_btn.pressed.emit()
 		await process_frame
-		var shop: Control = campaign.find_child("Shop", true, false)
-		_expect(shop != null and shop.visible and not campaign._srpg.visible, "prep.shop 应打开兼容商店屏并隐藏新 UI")
+		var shop: Control = campaign._srpg.get_view("shop")
+		_expect(shop != null and shop.visible and campaign._srpg.visible, "prep.shop 应打开 SRPG 商店")
+		if shop != null:
+			await _test_shop_purchase(campaign, session, shop)
 		var ev := InputEventAction.new()
 		ev.action = "ui_cancel"
 		ev.pressed = true
@@ -643,6 +645,44 @@ func _test_campaign_to_battle(session: Node) -> void:
 	_expect(session.get_profile().is_empty() and back.call("srpg_screen_id") == "title", "地图返回应离开档案回标题")
 	back.queue_free()
 	await process_frame
+
+
+func _test_shop_purchase(campaign: Control, session: Node, shop: Control) -> void:
+	var buy := shop.find_child("ShopBuy", true, false) as Button
+	_expect(buy != null and buy.disabled, "新档金币不足时商品不可购买")
+	if buy == null:
+		return
+	var state: Dictionary = session.get("_state")
+	state["gold"] = 150
+	campaign.call("_refresh_srpg")
+	var potion := shop.find_child("ShopItem_mpPotion", true, false) as Button
+	_expect(potion != null and potion.icon == ItemData.item_icon(&"mpPotion"), "货架显示真实商品图标")
+	if potion == null:
+		return
+	potion.pressed.emit()
+	_expect(not buy.disabled, "余额充足且未售罄时可以购买")
+	var before: Array = session.get_profile()["inventory"]
+	buy.pressed.emit()
+	var confirm_modal: Control = campaign.find_child("CampaignModal", true, false)
+	_expect(confirm_modal != null and confirm_modal.find_child("SrpgModalPanel", true, false) != null,
+		"购买确认使用 SRPG 弹窗")
+	if confirm_modal == null:
+		return
+	(confirm_modal.find_child("Action_cancel", true, false) as Button).pressed.emit()
+	_expect(int(session.get_profile()["gold"]) == 150 and session.get_profile()["inventory"] == before,
+		"取消购买不扣款、不入库")
+	buy.pressed.emit()
+	confirm_modal = campaign.find_child("CampaignModal", true, false)
+	(confirm_modal.find_child("Action_confirm", true, false) as Button).pressed.emit()
+	await process_frame
+	var purchased: Dictionary = session.get_profile()
+	_expect(int(purchased["gold"]) == 30 and purchased["inventory"].size() == before.size() + 1
+		and str(purchased["inventory"].back()["id"]) == "mpPotion", "购买实际扣款并增加档案库存")
+	var shop_model: Dictionary = campaign._srpg.get_screen_model("shop")
+	var stock: Array = shop_model["stock"]
+	var bought: Dictionary = stock.filter(func(entry: Dictionary) -> bool: return entry["id"] == "mpPotion").front()
+	_expect(int(shop_model["gold"]) == 30 and int(bought["remaining"]) == 1 and buy.disabled,
+		"购买后刷新余额、限购数和按钮状态")
 
 
 func _srpg_state(campaign: Node) -> Dictionary:

@@ -556,6 +556,40 @@ static func _unit_model(unit: Dictionary) -> Dictionary:
 	}
 
 
+static func shop_model(session: Node) -> Dictionary:
+	var catalog := CampaignFormatScript.call_dict(session, "list_shop")
+	if not bool(catalog.get("ok", false)):
+		return {"stock": [], "error": str(catalog.get("error", "商店服务不可用。"))}
+	var gold := int(catalog.get("gold", 0))
+	var profile := CampaignFormatScript.call_raw_dict(session, "get_profile")
+	var owned := {}
+	for entry: Dictionary in _inventory_model(profile.get("inventory", [])):
+		owned[entry["id"]] = int(entry["count"])
+	var stock: Array[Dictionary] = []
+	for value: Variant in catalog.get("stock", []):
+		if not value is Dictionary:
+			continue
+		var id := str(value.get("id", ""))
+		if id.is_empty():
+			continue
+		var price := int(value.get("price", 0))
+		var remaining := int(value.get("remaining", -1))
+		var reason := ""
+		if remaining == 0:
+			reason = "本周期已售罄"
+		elif price > gold:
+			reason = "金币不足"
+		elif int(value.get("max_buyable", 0)) == 0 or not session.has_method("buy_item"):
+			reason = "当前不可购买"
+		var item := ItemDataScript.get_item(StringName(id))
+		stock.append({
+			"id": id, "name": str(value.get("name", id)), "price": price, "remaining": remaining,
+			"description": str(item.get(&"desc", "")), "icon": ItemDataScript.item_icon(StringName(id)),
+			"owned": int(owned.get(id, 0)), "can_buy": reason.is_empty(), "reason": reason,
+		})
+	return {"gold": gold, "stock": stock}
+
+
 static func _inventory_model(raw: Variant) -> Array:
 	var out: Array = []
 	if raw is not Array:

@@ -134,6 +134,14 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 				_check(facts != null and facts.columns == 2 and facts.get_child_count() == 4, "Chapter fact cards missing: " + label)
 			await _scroll_to_end(detail)
 			_assert_inside(view, "EnterChapterButton", _scroll_rect(detail), label)
+		"shop":
+			var catalog := _assert_inside(view, "ShopCatalog", bounds, label)
+			var inspector := _assert_inside(view, "ShopDetails", bounds, label)
+			if inspector != null:
+				_assert_inside(view, "ShopBuy", inspector.get_global_rect(), label)
+				_assert_inside(view, "ShopItemIcon", _scroll_rect(inspector), label)
+			await _scroll_to_end(catalog)
+			_assert_inside(view, "ShopItem_item_15", _scroll_rect(catalog), label)
 		"prep":
 			var launch := _assert_inside(view, "PrepLaunchButton", bounds, label) as Button
 			if launch != null:
@@ -318,6 +326,12 @@ func _model(id: String) -> Dictionary:
 			}
 		"worldmap":
 			return {"chapters": [{"id": "b1", "name": "契约关·长简报", "region": "北境", "unlocked": true, "position": Vector2(0.4, 0.5), "summary": _long("区域简报"), "victory": _long("胜利条件"), "defeat": _long("失败条件"), "boss": "敌方统帅", "terrain_note": _long("地形")}], "selected_chapter_id": "b1"}
+		"shop":
+			var stock: Array[Dictionary] = []
+			for index in range(16):
+				stock.append({"id": "item_%d" % index, "name": "契约补给", "price": 10, "remaining": 2,
+					"description": _long("补给说明"), "icon": Assets.ui_texture("icon_potion.png"), "can_buy": true})
+			return {"stock": stock, "gold": 50, "back_text": "返回整备"}
 		"prep":
 			var units: Array = []
 			var catalog: Array = []

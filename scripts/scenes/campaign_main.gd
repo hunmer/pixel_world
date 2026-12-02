@@ -7,7 +7,7 @@
 ##
 ## 新 SRPG UI（ui/srpg，默认路径）由 SrpgScreen 渲染，本类只做「真实模型构建
 ## （SrpgCampaignAdapter）+ 动作转发（存档 / 装卸 / 出征 / 结算全部走
-## CampaignSession 权威接口）」。旧四屏保留为兼容入口（商店、存档列表、
+## CampaignSession 权威接口）」。旧四屏保留为兼容入口（存档列表、
 ## 新建存档模态），`srpg_ui = false` 整体回退旧流程（契约回归用）。
 ## 战斗屏不在本场景：由 BattleUI 挂 SrpgBattleHud。
 extends Control
@@ -47,6 +47,7 @@ var _shop: Control
 var _srpg: Control
 var _srpg_screen_id := ""
 var _creating_adventure := false
+var _settling_shop_purchase := false
 ## 新屏跨屏状态：当前关卡 / 选中单位 / 整备页签 / 设置返回屏 / 商店返回屏。
 var _srpg_state := {
 	"chapter_id": "",
@@ -159,7 +160,11 @@ func go_levels() -> void:
 
 func go_shop() -> void:
 	if srpg_ui:
+		if _srpg_screen_id == "shop" and _srpg.visible:
+			return
 		_srpg_state.shop_return = "prep" if _srpg_screen_id == "prep" else "worldmap"
+		show_srpg("shop")
+		return
 	_switch_screen(_shop)
 
 
@@ -185,9 +190,11 @@ func modal_open() -> bool:
 
 
 func _on_session_changed(_reason: String = "") -> void:
-	if _creating_adventure:
+	if _creating_adventure or _settling_shop_purchase:
 		return
 	if srpg_ui and is_inside_tree() and _srpg != null and is_instance_valid(_srpg) and _srpg.visible:
+		if _srpg_screen_id == "shop" and modal_open():
+			return
 		# 会话变化（装卸 / 购买 / 结算）→ 同屏重建真实模型；延后一帧避开按钮信号栈。
 		call_deferred("_refresh_srpg")
 		return
@@ -222,7 +229,9 @@ func _refresh_srpg() -> void:
 		return
 	if _creating_adventure or not _srpg.visible or _srpg_screen_id == "":
 		return
-	_srpg.call("show_screen", _srpg_screen_id, _build_srpg_model(_srpg_screen_id), _srpg_screen_id == "prep")
+	if _srpg_screen_id == "shop" and modal_open():
+		return
+	_srpg.call("show_screen", _srpg_screen_id, _build_srpg_model(_srpg_screen_id), _srpg_screen_id in ["prep", "shop"])
 
 
 ## 屏 id → 真实模型（全部来自 SrpgCampaignAdapter，不含原型示例值）。
@@ -235,6 +244,10 @@ func _build_srpg_model(screen_id: String) -> Dictionary:
 			return SrpgAdapter.new_adventure_model(sess)
 		"worldmap":
 			return SrpgAdapter.worldmap_model(sess, String(_srpg_state.chapter_id))
+		"shop":
+			var shop := SrpgAdapter.shop_model(sess)
+			shop["back_text"] = "返回整备" if _srpg_state.shop_return == "prep" else "返回地图"
+			return shop
 		"prep":
 			return SrpgAdapter.prep_model(
 				sess, String(_srpg_state.chapter_id),
@@ -311,6 +324,12 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			_launch(sess)
 		"prep.shop":
 			go_shop()
+		"shop.buy":
+			if _srpg_screen_id == "shop" and not modal_open():
+				_confirm_shop_purchase(sess, str(payload.get("item_id", "")))
+		"shop.back":
+			if _srpg_screen_id == "shop" and not modal_open():
+				go_hub()
 		"prep.skilltree":
 			go_skilltree(String(payload.get("unit_id", _srpg_state.selected_unit_id)))
 		"prep.settings":
@@ -349,6 +368,41 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			show_srpg("title")
 		_:
 			push_warning("SrpgScreen 未处理的动作：%s（屏 %s）" % [action, screen])
+
+
+func _confirm_shop_purchase(sess: Node, item_id: String) -> void:
+	var shop := SrpgAdapter.shop_model(sess)
+	for entry: Dictionary in shop.get("stock", []):
+		if entry["id"] != item_id:
+			continue
+		if not bool(entry["can_buy"]):
+			_refresh_srpg()
+			_srpg.get_view("shop").show_feedback(str(entry["reason"]), false)
+			return
+		var price := int(entry["price"])
+		var gold := int(shop["gold"])
+		var modal := open_modal("购买确认", "购买 %s ×1，花费 %d 金币。\n购买后剩余 %d 金币。" % [entry["name"], price, gold - price], [
+			{"text": "购买", "semantic": 0, "id": "confirm", "focus": true},
+			{"text": "取消", "semantic": 1, "id": "cancel"},
+		])
+		modal.connect("chosen", _on_shop_purchase_chosen.bind(item_id, str(entry["name"])))
+		return
+	_refresh_srpg()
+
+
+func _on_shop_purchase_chosen(action_id: String, item_id: String, item_name: String) -> void:
+	if _srpg_screen_id != "shop":
+		return
+	if action_id != "confirm" or _settling_shop_purchase:
+		_refresh_srpg()
+		return
+	_settling_shop_purchase = true
+	var result := CampaignFormatScript.call_dict(session(), "buy_item", [item_id, 1])
+	_settling_shop_purchase = false
+	_refresh_srpg()
+	var success := bool(result.get("ok", false))
+	var notice := "已购买 %s ×1" % item_name if success else str(result.get("error", "购买失败"))
+	_srpg.get_view("shop").show_feedback(notice, success)
 
 
 func _title_continue(sess: Node) -> void:
@@ -571,6 +625,7 @@ func open_modal(
 	difficulty_default: String = ""
 ) -> Control:
 	var modal: Control = ModalScript.new()
+	modal.set("srpg_style", srpg_ui and _srpg.visible and _srpg_screen_id == "shop")
 	modal.call(
 		"build", title, message, actions, _screens, want_input, input_placeholder,
 		input_default, cancelable, difficulty_options, difficulty_default
@@ -646,6 +701,8 @@ func _srpg_back() -> void:
 			show_srpg("title")
 		"prep":
 			show_srpg("worldmap")
+		"shop":
+			go_hub()
 		"skilltree":
 			show_srpg("prep")
 		"dialogue":

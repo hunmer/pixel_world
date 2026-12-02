@@ -12,12 +12,13 @@ const TitleView = preload("res://ui/srpg/views/srpg_title_view.gd")
 const NewAdventureView = preload("res://ui/srpg/views/srpg_new_adventure_view.gd")
 const WorldmapView = preload("res://ui/srpg/views/srpg_worldmap_view.gd")
 const PrepView = preload("res://ui/srpg/views/srpg_prep_view.gd")
+const ShopView = preload("res://ui/srpg/views/srpg_shop_view.gd")
 const SkilltreeView = preload("res://ui/srpg/views/srpg_skilltree_view.gd")
 const DialogueView = preload("res://ui/srpg/views/srpg_dialogue_view.gd")
 const ResultsView = preload("res://ui/srpg/views/srpg_results_view.gd")
 const UikitView = preload("res://ui/srpg/views/srpg_uikit_view.gd")
 
-const SCREEN_IDS: Array[String] = ["title", "new_adventure", "worldmap", "prep", "skilltree", "battle", "dialogue", "results", "uikit"]
+const SCREEN_IDS: Array[String] = ["title", "new_adventure", "worldmap", "prep", "shop", "skilltree", "battle", "dialogue", "results", "uikit"]
 
 var _current_screen: String = ""
 var _views: Dictionary = {}
@@ -52,6 +53,10 @@ func show_screen(id: String, screen_model: Dictionary = {}, refresh: bool = fals
 		return
 	_models[id] = screen_model.duplicate(true)
 	var view := _ensure_view(id)
+	if refresh and id == _current_screen and view is ShopView:
+		view.set_model(screen_model)
+		screen_changed.emit(id)
+		return
 	if refresh and id == _current_screen and view is PrepView:
 		view.refresh_content(screen_model, not transition_enabled or bool(screen_model.get("reduce_motion", false)))
 		view.call_deferred("focus_first")
@@ -96,6 +101,7 @@ func _ensure_view(id: String) -> Control:
 		"new_adventure": view = NewAdventureView.new()
 		"worldmap": view = WorldmapView.new()
 		"prep": view = PrepView.new()
+		"shop": view = ShopView.new()
 		"skilltree": view = SkilltreeView.new()
 		"battle": view = BattleHud.new()
 		"dialogue": view = DialogueView.new()
