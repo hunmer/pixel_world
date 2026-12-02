@@ -44,6 +44,7 @@ func _ready() -> void:
 	_apply_music_mix()
 	_apply_rain_mix()
 	set_process(true)
+	Bgm.yield_to_world(self)
 
 
 func configure_animal_species(species_ids: Array) -> void:

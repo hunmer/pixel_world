@@ -26,6 +26,21 @@ func _nearby_land_cell(world, center: Vector2i, radius: int) -> Vector2i:
 
 
 func _run() -> void:
+	var bgm := root.get_node_or_null("Bgm") as AudioStreamPlayer
+	_expect(bgm != null, "全局 BGM 没有注册为自动加载节点")
+	if bgm != null:
+		var track := bgm.stream as AudioStreamMP3
+		_expect(track != null and track.loop, "全局 BGM 没有开启循环")
+		_expect(bgm.playing and not bgm.stream_paused, "全局 BGM 没有在启动时播放")
+		var scene := Node.new()
+		var packed := PackedScene.new()
+		packed.pack(scene)
+		scene.free()
+		if change_scene_to_packed(packed) == OK:
+			await scene_changed
+			_expect(root.get_node_or_null("Bgm") == bgm and bgm.playing, "切换场景中断了全局 BGM")
+		else:
+			_expect(false, "全局 BGM 测试无法切换场景")
 	var world = load("res://main.tscn").instantiate()
 	world.seed = 42
 	root.add_child(world)
@@ -36,6 +51,8 @@ func _run() -> void:
 	if audio == null or not audio.is_config_valid():
 		quit(1)
 		return
+	if bgm != null:
+		_expect(bgm.stream_paused, "进入世界后全局 BGM 仍与昼夜音乐叠播")
 
 	var animal_species: Array[String] = []
 	var audible_species: Array[String] = []
@@ -316,6 +333,8 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 	await process_frame
+	if bgm != null:
+		_expect(bgm.playing and not bgm.stream_paused, "离开世界后全局 BGM 没有恢复")
 	if failures.is_empty():
 		print("AUDIO_SYSTEM_CONTRACT_OK")
 		quit(0)
