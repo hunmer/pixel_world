@@ -570,6 +570,10 @@ func open_unit_menu(u: Dictionary, at_pos: Vector2i, _from_pos: Vector2i) -> voi
 	_menu.open_unit_menu(u, at_pos, _from_pos)
 
 
+func handle_action_menu_shortcut(key: Key) -> bool:
+	return _menu.handle_action_shortcut(key)
+
+
 ## 菜单里改了单位状态后刷新对应 sprite。
 func update_unit_sprite(u: Dictionary) -> void:
 	if unit_sprites.has(u.id):

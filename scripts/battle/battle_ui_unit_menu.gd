@@ -54,75 +54,154 @@ func open_unit_menu(u: Dictionary, at_pos: Vector2i, _from_pos: Vector2i) -> voi
 	# 记录可撤销移动：菜单期间按 ESC 取消时，把单位送回 from_pos。
 	# _pending_move_undo 由 battle.gd 在调用本方法前/后维护；这里通过回调让 battle.gd 设置。
 	# （battle.gd._perform_move 调本方法时已持有 from_pos，由它设置 _pending_move_undo）
-	# 收集可攻击目标
-	var targets: Array = []
-	var ar := ProfessionData.unit_attack_range(u)
-	for other in _ui.grid.units.values():
-		if other.faction == u.faction or other.isDead:
-			continue
-		var dist := absi(other.position.x - at_pos.x) + absi(other.position.y - at_pos.y)
-		if dist >= ar[0] and dist <= ar[1]:
-			targets.append(other)
-	# 可用技能 / 可用物品（uses>0 非装备）
+	var targets: Array = _ui.attack_targets_for(u, at_pos)
 	var usable_skills := SkillData.usable_skills(u)
 	var usable_items := ItemData.usable_items(u)
-	# 相邻 1 格带物品友军（C1 交换；自由动作）
+	var has_skills := not SkillData.owned_skills(u).is_empty()
+	var has_items := not (u.get(&"items", []) as Array).is_empty()
 	var trade_targets: Array = TradeSystemScript.adjacent_trade_targets(u, _ui.grid)
-	var vbox := _menu_list("行动菜单 · " + String(u.name),
-		"HP %d/%d · MP %d/%d · Esc 撤销 / 关闭" % [int(u.hp), EquipmentData.capacity_hp(u), int(u.get(&"mp", 0)), EquipmentData.capacity_mp(u)], 5)
-	if not targets.is_empty():
-		var b := _button()
-		b.text = "★ 攻击（%d 目标）" % targets.size()
-		b.set("semantic", 0)
-		b.pressed.connect(func():
-			_ui.close_menu()
-			# 浏览目标菜单仍保留移动撤销记录，真正执行行动时才提交。
-			_open_attack_target_picker(u, targets)
-		)
-		vbox.add_child(b)
-	if not SkillData.owned_skills(u).is_empty():
-		var bs := _button()
-		bs.text = "技能（%d 可用）" % usable_skills.size()
-		bs.pressed.connect(func():
-			_ui.close_menu()
-			_open_skill_picker(u)
-		)
-		vbox.add_child(bs)
-	if not (u.get(&"items", []) as Array).is_empty():
-		var bi := _button()
-		bi.text = "背包（%d 可用）" % usable_items.size()
-		bi.pressed.connect(func():
-			_ui.close_menu()
-			_open_item_picker(u)
-		)
-		vbox.add_child(bi)
+	var title := ("行动指令 · " if _ui.srpg_ui else "行动菜单 · ") + String(u.name)
+	var summary := "HP %d/%d · MP %d/%d" % [int(u.hp), EquipmentData.capacity_hp(u),
+		int(u.get(&"mp", 0)), EquipmentData.capacity_mp(u)]
+	var list := _action_list(title, summary) if _ui.srpg_ui else _menu_list(title, summary + " · Esc 撤销 / 关闭", 5)
+
+	if _ui.srpg_ui or not targets.is_empty():
+		_add_action(list, "Attack", "攻击交锋", "icon_swords.png", KEY_A,
+			"%d 目标" % targets.size(), not targets.is_empty(), func() -> void:
+				_ui.close_menu()
+				_open_attack_target_picker(u, targets))
+	if _ui.srpg_ui or has_skills:
+		_add_action(list, "Skill", "战技 / 魔法", "icon_flame.png", KEY_S,
+			"%d 可用" % usable_skills.size(), has_skills, func() -> void:
+				_ui.close_menu()
+				_open_skill_picker(u))
+	if _ui.srpg_ui or has_items:
+		_add_action(list, "Item", "随身物品", "icon_potion.png", KEY_I,
+			"%d 可用" % usable_items.size(), has_items, func() -> void:
+				_ui.close_menu()
+				_open_item_picker(u))
 	if not trade_targets.is_empty():
-		var bt := _button()
-		bt.text = "交换（%d 友军）" % trade_targets.size()
-		bt.tooltip_text = "与相邻友军转移物品（自由动作，不消耗行动）"
-		bt.pressed.connect(func():
-			_ui.close_menu()
-			_open_trade_picker(u, trade_targets)
-		)
-		vbox.add_child(bt)
-	var bwait := _button()
-	bwait.text = "等待"
-	bwait.pressed.connect(func():
-		_ui.close_menu()
-		# 确认行动：移动生效，不再可撤销。
-		_ui.on_clear_pending_move_undo.call()
-		u.hasActed = true
-		_ui.update_unit_sprite(u)
-		_ui.on_clear_selection.call()
-		_ui.on_set_mode.call(MODE_IDLE)
-		if _ui.on_record_action.is_valid():
-			_ui.on_record_action.call("等待 " + String(u.name))
-		_ui.on_check_battle_end.call()
-		if _ui.turn.all_player_acted():
-			await _ui.get_tree().create_timer(0.3).timeout
-			_ui.turn.end_turn()
-	)
-	vbox.add_child(bwait)
+		var trade := _add_action(list, "Trade", "交换", "icon_crystal.png", KEY_NONE,
+			"%d 友军" % trade_targets.size(), true, func() -> void:
+				_ui.close_menu()
+				_open_trade_picker(u, trade_targets))
+		trade.tooltip_text = "与相邻友军转移物品（自由动作，不消耗行动）"
+	_add_action(list, "Wait", "原地待命" if _ui.srpg_ui else "等待", "icon_shield.png", KEY_W,
+		"", true, _wait.bind(u))
+	if _ui.srpg_ui:
+		var cancellation: Callable = _ui.on_cancel_move
+		var moved := at_pos != _from_pos or bool(u.get(&"hasMoved", false))
+		_add_action(list, "Cancel", "撤销移动" if moved else "返回", "icon_close.png", KEY_ESCAPE,
+			"", cancellation.is_valid(), cancellation)
+		for button: Button in list.get_children():
+			if not button.disabled:
+				var target: WeakRef = weakref(button)
+				var focus := func() -> void:
+					var control := target.get_ref() as Control
+					if control != null and control.is_visible_in_tree():
+						control.grab_focus()
+				focus.call_deferred()
+				break
+
+
+func _wait(u: Dictionary) -> void:
+	_ui.close_menu()
+	_ui.on_clear_pending_move_undo.call()
+	u.hasActed = true
+	_ui.update_unit_sprite(u)
+	_ui.on_clear_selection.call()
+	_ui.on_set_mode.call(MODE_IDLE)
+	if _ui.on_record_action.is_valid():
+		_ui.on_record_action.call("等待 " + String(u.name))
+	_ui.on_check_battle_end.call()
+	if _ui.turn.all_player_acted():
+		await _ui.get_tree().create_timer(0.3).timeout
+		_ui.turn.end_turn()
+
+
+func _add_action(list: VBoxContainer, id: String, caption: String, icon: String, shortcut: Key,
+		note: String, enabled: bool, handler: Callable) -> Button:
+	var button := _button(ComponentThemeScript.SRPG_BLADE_BUTTON if _ui.srpg_ui else &"")
+	button.name = "BattleAction" + id
+	button.text = caption
+	button.disabled = not enabled
+	if _ui.srpg_ui:
+		button.icon = SrpgUiScript.Assets.ui_texture(icon)
+		button.set_meta("battle_action_key", shortcut)
+		var key_text := OS.get_keycode_string(shortcut) if shortcut != KEY_NONE else ""
+		if shortcut == KEY_ESCAPE:
+			key_text = "Esc"
+		var hint := SrpgUiScript.label("   ".join(PackedStringArray([note, key_text])).strip_edges(),
+			ComponentThemeScript.SRPG_CAPTION)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hint.offset_right = -38
+		button.add_child(hint)
+		if not enabled:
+			hint.modulate.a = 0.45
+	else:
+		match id:
+			"Attack":
+				button.text = "★ 攻击（%s）" % note
+				button.set("semantic", 0)
+			"Skill":
+				button.text = "技能（%s）" % note
+			"Item":
+				button.text = "背包（%s）" % note
+			"Trade":
+				button.text = "交换（%s）" % note
+	if handler.is_valid():
+		button.pressed.connect(handler)
+	list.add_child(button)
+	return button
+
+
+func handle_action_shortcut(key: Key) -> bool:
+	if _ui.menu_container == null:
+		return false
+	var menu: Control = _ui.menu_container.get_node_or_null("SrpgBattleActionMenu")
+	if menu == null:
+		return false
+	for button: Button in menu.get_node("BattleActionScroll/BattleMenuList").get_children():
+		if button.get_meta("battle_action_key", KEY_NONE) == key:
+			if not button.disabled:
+				button.pressed.emit()
+			return true
+	return false
+
+
+func _action_list(title: String, description: String) -> VBoxContainer:
+	var host: Control = _ui.menu_container
+	var menu := SrpgUiScript.vbox(ComponentThemeScript.SPACE_XS)
+	menu.name = "SrpgBattleActionMenu"
+	menu.theme = ComponentThemeScript.create()
+	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(menu)
+	var heading := SrpgUiScript.label(title, ComponentThemeScript.SRPG_GOLD)
+	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	menu.add_child(heading)
+	menu.add_child(SrpgUiScript.label(description, ComponentThemeScript.SRPG_CAPTION))
+	var scroll := SrpgUiScript.scroll()
+	scroll.name = "BattleActionScroll"
+	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	menu.add_child(scroll)
+	var list := SrpgUiScript.vbox(ComponentThemeScript.SPACE_XS)
+	list.name = "BattleMenuList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	var fit := func() -> void:
+		var margin := float(ComponentThemeScript.SRPG_SCREEN_MARGIN)
+		var top := ComponentThemeScript.SRPG_TOP_HUD_HEIGHT + margin
+		var available := maxf(0.0, host.size.y - top - margin)
+		var desired := menu.get_combined_minimum_size().y + list.get_combined_minimum_size().y
+		menu.position = Vector2(margin, top)
+		menu.size = Vector2(clampf(host.size.x - margin * 2.0, 0.0, 344.0), minf(desired, available))
+	fit.call()
+	host.resized.connect(fit)
+	list.minimum_size_changed.connect(fit)
+	menu.tree_exiting.connect(func() -> void: host.resized.disconnect(fit))
+	return list
 
 
 ## 技能选择菜单：列出单位可用技能（含 MP/冷却/描述），选中后按 targetType 分发。
@@ -291,9 +370,9 @@ func _open_trade_picker(u: Dictionary, targets: Array) -> void:
 	if targets.size() == 1:
 		_open_trade_item_picker(u, targets[0])
 		return
-	var vbox := _menu_list("交换对象", "%d 位相邻友军 · 自由动作" % targets.size(), targets.size())
+	var vbox := _picker_list("交换对象", "%d 位相邻友军 · 自由动作" % targets.size(), targets.size(), "icon_crystal.png")
 	for t in targets:
-		var b := _button()
+		var b := _picker_button()
 		b.text = "⇄ " + _target_text(t)
 		b.set_meta("hover_target_id", t.id)
 		b.pressed.connect(func():
@@ -315,12 +394,12 @@ func _open_trade_item_picker(u: Dictionary, ally: Dictionary) -> void:
 	if entries.is_empty():
 		_reopen_unit_menu(u)
 		return
-	var vbox := _menu_list("物品交换", "%s ⇄ %s · 选择物品转移给对方" % [String(u.name), String(ally.name)], entries.size() + 1)
+	var vbox := _picker_list("物品交换", "%s ⇄ %s · 选择物品转移给对方" % [String(u.name), String(ally.name)], entries.size() + 1, "icon_crystal.png")
 	for rec in entries:
 		var entry: Dictionary = rec[&"entry"]
 		var owner: Dictionary = rec[&"owner"]
 		var receiver: Dictionary = ally if owner == u else u
-		var b := _button()
+		var b := _picker_button()
 		b.text = "%s → %s\n%s ×%d" % [String(owner.name), String(receiver.name), ItemData.item_name(entry.get(&"id", &"")), int(entry.get(&"uses", 0))]
 		b.pressed.connect(func():
 			_ui.close_menu()
@@ -334,7 +413,7 @@ func _open_trade_item_picker(u: Dictionary, ally: Dictionary) -> void:
 			_reopen_unit_menu(u)
 		)
 		vbox.add_child(b)
-	var bclose := _button()
+	var bclose := _picker_button()
 	bclose.text = "返回"
 	bclose.pressed.connect(func():
 		_ui.close_menu()
@@ -352,9 +431,9 @@ func _open_attack_target_picker(u: Dictionary, targets: Array) -> void:
 	if targets.size() == 1:
 		_preview_and_attack(u, targets[0])
 		return
-	var vbox := _menu_list("攻击目标", "%d 个目标 · 悬浮查看对应角色" % targets.size(), targets.size())
+	var vbox := _picker_list("攻击目标", "%d 个目标 · 悬浮查看对应角色" % targets.size(), targets.size(), "icon_swords.png")
 	for t in targets:
-		var b := _button()
+		var b := _picker_button()
 		b.text = _target_text(t)
 		b.set_meta("hover_target_id", t.id)
 		# 攻击目标专属：battle.gd 据此在 picker hover 时显示背击/追击战场标记。

@@ -746,11 +746,13 @@ func _build_hud_model() -> Dictionary:
 	var can_undo: bool = turn.phase == &"player" and not turn_director.is_hosting() \
 		and mode != Mode.ANIMATING and mode != Mode.ENEMY_TURN and not _battle_ended \
 		and _action_history.rewinds_remaining != 0 and not _action_history.entries.is_empty()
-	return SrpgBattleAdapterScript.hud_model(
+	var hud := SrpgBattleAdapterScript.hud_model(
 		turn, grid, chapter, unit, commands, can_end, can_undo,
 		turn.phase == &"player" and mode == Mode.IDLE and not _battle_ended,
 		turn_director.is_hosting()
 	)
+	hud["action_menu_open"] = mode == Mode.MENU
+	return hud
 
 
 ## 行动序头像点选：我方未行动 → 选中并把光标移过去；其它 → 详情面板。
@@ -1209,6 +1211,9 @@ func _handle_input_while_animating(event: InputEvent) -> void:
 
 func _handle_key_input(k: InputEventKey) -> void:
 	if not k.pressed or k.echo:
+		return
+	if battle_ui != null and battle_ui.handle_action_menu_shortcut(k.keycode):
+		get_viewport().set_input_as_handled()
 		return
 	var handler: Callable = _key_route().get(k.keycode, Callable())
 	if handler.is_valid():

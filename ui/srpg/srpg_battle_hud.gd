@@ -121,6 +121,7 @@ func _rebuild_turn_order_deferred() -> void:
 func _rebuild() -> void:
 	_rebuild_turn_order()
 	Ui.clear_children(_commands)
+	_commands.visible = not bool(model.get("action_menu_open", false))
 	var selected_id := str(model.get("selected_unit_id", ""))
 	var commands: Array = model.get("commands", [])
 	if commands.is_empty():

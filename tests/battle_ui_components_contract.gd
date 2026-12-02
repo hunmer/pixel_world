@@ -3,7 +3,6 @@ extends SceneTree
 
 var BattleUIScript: GDScript
 const UnitScript = preload("res://scripts/core/unit.gd")
-const CardScript = preload("res://ui/components/pixel_panel.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -75,11 +74,12 @@ func _run() -> void:
 	_expect(force_hp != null and force_hp.value == player.hp, "受伤后HUD自动刷新")
 	ui.open_unit_menu(player, player.position, player.position)
 	await _settle()
-	var menu: Node = ui.menu_container.find_child("BattleMenuCard", true, false)
-	_expect(menu != null and menu.get_script() == CardScript, "行动菜单使用组件卡片")
+	var menu: Node = ui.menu_container.find_child("SrpgBattleActionMenu", true, false)
+	_expect(menu != null and ui.menu_container.find_child("BattleMenuCard", true, false) == null, "行动菜单使用原型刀锋指令")
 	_expect(_text(ui.menu_container).contains(player.name), "行动菜单显示真实单位")
-	ui.close_menu()
-	ui.open_skill_picker(player)
+	for button in _buttons(ui.menu_container):
+		_expect(button.theme_type_variation == &"SrpgBladeButton" and button.icon != null, "行动指令用刀锋样式和图标")
+	_expect(ui.handle_action_menu_shortcut(KEY_S), "菜单内 S 应打开技能列表")
 	await _settle()
 	_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "技能使用 SRPG 金边选择器")
 	var skill_buttons := _buttons(ui.menu_container)
@@ -127,6 +127,14 @@ func _run() -> void:
 				_expect(target.has_meta("hover_target_id") and target.theme_type_variation == &"SrpgPickerRow",
 					"目标保留悬浮定位及 SRPG 样式")
 		ui.close_menu()
+	ui.open_unit_menu(player, player.position, player.position)
+	_expect(ui.handle_action_menu_shortcut(KEY_A), "菜单内 A 应打开攻击选择")
+	await _settle()
+	_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "攻击目标使用 SRPG 金边选择器")
+	for target in _buttons(ui.menu_container):
+		_expect(target.has_meta("hover_attack_target") and target.theme_type_variation == &"SrpgPickerRow",
+			"攻击目标保留战场预览标记和新版样式")
+	ui.close_menu()
 	grid.units.erase(other_enemy.id)
 	player.mp = 0
 	player.items = original_items
@@ -172,7 +180,8 @@ func _run() -> void:
 		ui.toggle_sidebar()
 		ui.open_unit_menu(player, player.position, player.position)
 		await _settle()
-		menu = ui.menu_container.find_child("BattleMenuCard", true, false)
+		menu = ui.menu_container.find_child("SrpgBattleActionMenu", true, false)
+		_expect(menu != null, "不同分辨率都应使用新版行动菜单")
 		if menu != null:
 			var rect: Rect2 = menu.get_global_rect()
 			_expect(rect.position.x >= 0 and rect.position.y >= 0 and rect.end.x <= viewport.x + 1 and rect.end.y <= viewport.y + 1, "行动菜单越出视口 %s：%s" % [viewport, rect])

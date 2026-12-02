@@ -27,16 +27,6 @@ func _expect_living_visible(battle: Node, stage: String) -> void:
 			"%s：测试未覆盖立绘的实际alpha裁剪模式" % stage)
 
 
-func _find_button(node: Node, text: String) -> Button:
-	if node is Button and (node as Button).text == text:
-		return node as Button
-	for child in node.get_children():
-		var found := _find_button(child, text)
-		if found != null:
-			return found
-	return null
-
-
 func _run() -> void:
 	var player := UnitFactory.create_random_unit(
 		&"turn_player", "测试勇者", &"player", 1, Vector2i(0, 0),
@@ -76,10 +66,18 @@ func _run() -> void:
 	_expect(player_status.text.contains("测试勇者 未行动 HP%d/%d" % [player.hp, initial_hp]),
 		"HP变化后顶部状态没有自动刷新：%s" % player_status.text)
 
-	# 走真实“等待”按钮回调，触发行动结束与唯一我方行动后的自动回合推进。
+	# 先移动并从新版菜单撤销，再从原地打开新版菜单执行等待。
 	battle._select_unit(player)
-	battle.battle_ui.open_unit_menu(player, player.position, player.position)
-	var wait_button := _find_button(battle.battle_ui.menu_container, "等待")
+	battle._on_tile_click(1, 0)
+	await create_timer(0.35).timeout
+	var cancel_button := battle.battle_ui.menu_container.find_child("BattleActionCancel", true, false) as Button
+	_expect(player.position == Vector2i(1, 0) and cancel_button != null and cancel_button.text == "撤销移动", "移动后应打开新版行动菜单")
+	if cancel_button != null:
+		cancel_button.pressed.emit()
+	_expect(player.position == Vector2i.ZERO and not player.hasMoved and not player.hasActed
+		and battle.mode == battle.Mode.UNIT_SELECTED, "取消应送回出发格并保留选中态")
+	battle._on_tile_click(player.position.x, player.position.y)
+	var wait_button := battle.battle_ui.menu_container.find_child("BattleActionWait", true, false) as Button
 	_expect(wait_button != null, "找不到等待按钮")
 	if wait_button != null:
 		wait_button.pressed.emit()
