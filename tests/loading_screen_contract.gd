@@ -3,9 +3,8 @@
 ## 跑法：D:/Godot/Godot_v4.7.2-stable_win64.exe --headless --path . --script res://tests/loading_screen_contract.gd
 ## 覆盖：
 ##   1. autoload 注册（project.godot）+ 进程内实例唯一 + 启动默认隐藏（世界探索无遮罩）。
-##   2. 场景结构：CanvasLayer 全屏遮罩；Label 右下角锚点（anchor 全 1 + offset 负值）；
-##      全树 MOUSE_FILTER_IGNORE（不拦截输入）。
-##   3. show/hide API：幂等、文字可设置/复位、展示态查询。
+##   2. 场景结构：CanvasLayer 全屏遮罩与右下五角星，默认不拦截输入。
+##   3. show/hide API：幂等、进度与文字复位、全屏切换。
 ##   4. 时序：show → 至少一帧可见 → hide 跨帧（Engine.get_process_frames 断言）。
 ##   5. 取消路径：模拟 battle 预热协程中止后遮罩不残留。
 ##   6. 沉浸联动：ImmersiveBattleCamera.would_begin 门控（关闭/skip/空事件/无参战点）+
@@ -85,8 +84,13 @@ func _run() -> void:
 	_expect(screen.layer == 100, "CanvasLayer.layer=100 盖住战斗/世界 UI（实际 %d）" % screen.layer)
 	var backdrop := screen.get_node_or_null("Backdrop") as ColorRect
 	var label := screen.get_node_or_null("LoadingLabel") as Label
+	var star := screen.get_node_or_null("LoadingStar") as Control
 	_expect(backdrop != null, "Backdrop(ColorRect) 存在")
 	_expect(label != null, "LoadingLabel(Label) 存在")
+	_expect(star != null, "LoadingStar(Control) 存在")
+	if star != null:
+		_expect(star.anchor_left == 1.0 and star.anchor_top == 1.0
+			and star.offset_right < 0.0 and star.offset_bottom < 0.0, "五角星应锚定右下角")
 	if backdrop != null:
 		_expect(backdrop.anchor_right == 1.0 and backdrop.anchor_bottom == 1.0,
 			"Backdrop 全屏锚点（anchor_right/bottom=1）")
@@ -119,6 +123,24 @@ func _run() -> void:
 		_expect(label.text == "加载中…", "hide 复位默认文字")
 	screen.hide_loading()
 	_expect(not screen.is_loading_shown(), "重复 hide 幂等（no-op）")
+
+	screen.show_loading("正在准备战略地图…", true)
+	_expect(backdrop != null and backdrop.color.a == 1.0 and backdrop.mouse_filter == Control.MOUSE_FILTER_STOP,
+		"场景过渡应以不透明遮罩覆盖旧画面并屏蔽鼠标")
+	if star != null:
+		screen.set_loading_progress(-0.5)
+		_expect(star.get("progress") == 0.0, "进度下限夹到 0")
+		screen.set_loading_progress(0.55)
+		_expect(is_equal_approx(float(star.get("progress")), 0.55) and not screen.is_processing(),
+			"已知进度由五角星显示，并停用等待脉冲")
+		await process_frame
+		screen.set_loading_progress(1.5)
+		_expect(star.get("progress") == 1.0, "进度上限夹到 1")
+	screen.hide_loading()
+	screen.show_loading()
+	_expect(star != null and star.get("progress") == -1.0 and screen.is_processing(), "下一次普通加载恢复等待脉冲")
+	_assert_ignore_tree(screen)
+	screen.hide_loading()
 
 	# ---- 4. 时序：show→hide 跨至少一帧，展示期间持续可见 ----
 	var frame_at_show := Engine.get_process_frames()

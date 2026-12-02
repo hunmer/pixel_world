@@ -163,6 +163,10 @@ func _run() -> void:
 # ============================================================
 func _test_campaign_to_battle(session: Node) -> void:
 	var campaign: Control = CampaignScene.instantiate() as Control
+	if not campaign.has_signal("battle_requested"):
+		_expect(false, "Campaign.tscn 未加载战役脚本")
+		campaign.free()
+		return
 	root.add_child(campaign)
 	current_scene = campaign
 	campaign.battle_requested.connect(func(level_id: String) -> void: _battle_requested.append(String(level_id)))
@@ -215,9 +219,22 @@ func _test_campaign_to_battle(session: Node) -> void:
 	_expect(normal.button_pressed and not hard.button_pressed, "默认选择普通难度")
 	hard.button_pressed = true
 	_expect(hard.button_pressed and not normal.button_pressed, "难度卡片互斥")
+	var loading := root.get_node("LoadingScreen")
+	var star := loading.get_node("LoadingStar")
 	create.pressed.emit()
-	await process_frame
-	await process_frame
+	_expect(loading.is_loading_shown() and star.get("progress") == 0.0 and session.get_profile().is_empty(),
+		"点击创建后应先显示加载场景，再创建档案")
+	campaign._unhandled_input(back_event)
+	_expect(campaign.call("srpg_screen_id") == "new_adventure" and loading.is_loading_shown(), "过渡期间 Esc 不应退出建档")
+	var saw_map_progress := false
+	var saw_complete_progress := false
+	var loading_deadline := Time.get_ticks_msec() + 5000
+	while loading.is_loading_shown() and Time.get_ticks_msec() < loading_deadline:
+		await process_frame
+		var value := float(star.get("progress"))
+		saw_map_progress = saw_map_progress or (value > 0.0 and value < 1.0)
+		saw_complete_progress = saw_complete_progress or (value == 1.0 and campaign.call("srpg_screen_id") == "worldmap")
+	_expect(saw_map_progress and saw_complete_progress and not loading.is_loading_shown(), "地图就绪后星形加载条应填满并退场")
 	var profile: Dictionary = session.get_profile()
 	_expect(str(profile.get("name", "")) == "冒险 001" and str(profile.get("difficulty", "")) == "hard",
 		"自动命名和所选难度应写入真实存档")

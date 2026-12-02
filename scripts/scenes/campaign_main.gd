@@ -26,9 +26,15 @@ const BattleBridgeScript = preload("res://scripts/battle/campaign_battle_bridge.
 ## 新 UI 聚合屏与只读模型适配器（同样 preload：缺失在加载期暴露）。
 const SrpgScreenScript = preload("res://ui/srpg/srpg_screen.gd")
 const SrpgAdapter := preload("res://scripts/campaign/srpg_campaign_adapter.gd")
+const LoadingScreenScript := preload("res://scripts/ui/loading_screen.gd")
+
+const ADVENTURE_LOADING_INTRO_SECONDS := 0.12
+const ADVENTURE_LOADING_REVEAL_SECONDS := 0.20
 
 ## 新 UI 开关：默认走 ui/srpg；置 false 回退旧四屏流程。
 var srpg_ui := true
+
+@onready var _loading_screen := get_node("/root/LoadingScreen") as LoadingScreenScript
 
 var _screens: Control
 var _modal_layer: Control
@@ -38,6 +44,7 @@ var _levels: Control
 var _shop: Control
 var _srpg: Control
 var _srpg_screen_id := ""
+var _creating_adventure := false
 ## 新屏跨屏状态：当前关卡 / 选中单位 / 整备页签 / 设置返回屏 / 商店返回屏。
 var _srpg_state := {
 	"chapter_id": "",
@@ -176,6 +183,8 @@ func modal_open() -> bool:
 
 
 func _on_session_changed(_reason: String = "") -> void:
+	if _creating_adventure:
+		return
 	if srpg_ui and is_inside_tree() and _srpg != null and is_instance_valid(_srpg) and _srpg.visible:
 		# 会话变化（装卸 / 购买 / 结算）→ 同屏重建真实模型；延后一帧避开按钮信号栈。
 		call_deferred("_refresh_srpg")
@@ -209,7 +218,7 @@ func _refresh_srpg() -> void:
 	# 延后一帧执行：期间可能已切到战场（节点离树），离树后不再重建视图。
 	if not is_inside_tree() or not srpg_ui or _srpg == null or not is_instance_valid(_srpg):
 		return
-	if not _srpg.visible or _srpg_screen_id == "":
+	if _creating_adventure or not _srpg.visible or _srpg_screen_id == "":
 		return
 	_srpg.call("show_screen", _srpg_screen_id, _build_srpg_model(_srpg_screen_id), _srpg_screen_id == "prep")
 
@@ -245,6 +254,8 @@ func _build_srpg_model(screen_id: String) -> Dictionary:
 
 ## SrpgScreen 唯一入口：所有按钮只发 action，这里转发到权威接口。
 func _on_srpg_action(action: String, payload: Dictionary) -> void:
+	if _creating_adventure:
+		return
 	var sess := session()
 	var screen := String(payload.get("screen_id", _srpg_screen_id))
 	match action:
@@ -373,10 +384,17 @@ func _load_profile(sess: Node, profile_id: String) -> bool:
 
 
 func _create_adventure(sess: Node, difficulty: String) -> void:
+	_creating_adventure = true
+	_loading_screen.show_loading("正在创建冒险…", true)
+	_loading_screen.set_loading_progress(0.0)
+	await get_tree().create_timer(ADVENTURE_LOADING_INTRO_SECONDS).timeout
+	if not _creating_adventure:
+		return
 	if difficulty == "":
 		difficulty = String(AIDifficultyScript.DEFAULT)
 	var created := CampaignFormatScript.call_dict(sess, "create_profile", [_next_adventure_name(sess), difficulty])
 	if not bool(created.get("ok", false)):
+		_finish_adventure_loading()
 		open_error(
 			"创建失败",
 			"%s\n可稍后重试；问题持续请检查 CampaignSession 日志。"
@@ -388,6 +406,7 @@ func _create_adventure(sess: Node, difficulty: String) -> void:
 	if not new_id.is_empty() and str(current.get("id", "")) != new_id:
 		var loaded: Dictionary = CampaignFormatScript.call_dict(sess, "load_profile", [new_id])
 		if not bool(loaded.get("ok", false)):
+			_finish_adventure_loading()
 			open_error(
 				"自动加载失败",
 				"%s\n存档已创建，请从「存档」列表手动加载。"
@@ -396,11 +415,31 @@ func _create_adventure(sess: Node, difficulty: String) -> void:
 			_refresh_srpg()
 			return
 	elif current.is_empty():
+		_finish_adventure_loading()
 		open_error("创建成功但未能进入", "会话未返回新档 id 且未自动加载；请从「存档」列表手动加载。")
 		_refresh_srpg()
 		return
+	_loading_screen.set_loading_text("正在准备战略地图…")
+	_loading_screen.set_loading_progress(0.55)
+	await get_tree().process_frame
+	if not _creating_adventure:
+		return
 	_srpg_state.chapter_id = ""
 	show_srpg("worldmap")
+	_loading_screen.set_loading_progress(1.0)
+	await get_tree().create_timer(ADVENTURE_LOADING_REVEAL_SECONDS).timeout
+	_finish_adventure_loading()
+
+
+func _finish_adventure_loading() -> void:
+	if _creating_adventure:
+		_creating_adventure = false
+		if is_instance_valid(_loading_screen):
+			_loading_screen.hide_loading()
+
+
+func _exit_tree() -> void:
+	_finish_adventure_loading()
 
 
 func _next_adventure_name(sess: Node) -> String:
@@ -558,6 +597,9 @@ func request_battle(level_id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _creating_adventure:
+		get_viewport().set_input_as_handled()
+		return
 	if not event.is_action_pressed("ui_cancel"):
 		return
 	if _modal_layer.get_child_count() > 0:
