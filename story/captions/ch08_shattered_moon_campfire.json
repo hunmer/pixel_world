@@ -1,0 +1,275 @@
+{
+  "chapter_id": "ch08",
+  "chapter_title": "第八章 · 碎月营火",
+  "stage_name": "碎月营火",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "right",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵流亡者",
+      "side": "right",
+      "portrait": "res://gen/精灵同伴.png",
+      "expression_sheet": "res://gen/精灵同伴_表情3x4.png",
+      "color": "#7FE3B2"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "天马骑士",
+      "side": "left",
+      "portrait": "res://gen/天马斥候.png",
+      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "color": "#F5A86E"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://gen/随军司祭.png",
+      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "color": "#C7B8E8"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch08_campfire_healing",
+      "title": "第一幕 · 灼光与热汤",
+      "trigger": "camp_scene_1",
+      "location": "[中立国] 碎月湾外围高地 · 伤兵篝火旁",
+      "bgm": "bgm_campfire_quiet",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_campfire_loop",
+          "text": "暴风雨前唯一安静的夜晚。碎月悬在云隙间，[精灵同伴]正半跪在伤兵身侧施展元素疗愈，兜帽阴影下，额头水晶传来的灼痛令她指尖微微发颤。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "hesitant",
+          "text": "……喂。你别紧张，我不是来找茬的。刚才我都看见了……你额头那里，是不是很痛？"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "cold",
+          "text": "与你无关。伤员的高烧已经退了，天亮前别让他着凉。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "flustered",
+          "text": "怎么无关！你明明自己痛得手都在抖，却还在替一个素不相识的人类士兵疗伤……"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "sincere",
+          "text": "……对不起。刚救你出来那会儿，我一直用看异类的眼神看你。小时候听东境那些白袍神父说精灵冷血傲慢，是招来灾祸的异端……以前是我混蛋，信了教廷的鬼话。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "[天马斥候]把一碗冒着热气的肉汤和一块干净的软布一起塞进[精灵同伴]微凉的手里。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "determined",
+          "text": "从今往后，只要在战场上，谁敢把刀剑指向你——不管是帝国的重骑，还是神权国的审判官，都得先过我手里这杆长枪！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "surprised",
+          "text": "……蠢货。枪法还没练稳，就敢替别人立誓。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "flustered",
+          "text": "喂！我枪法哪里不稳了？！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "下次突击别飞那么低，弓手最喜欢打你这种直愣愣冲上去的靶子。……汤很热，谢谢。"
+        }
+      ]
+    },
+    {
+      "id": "ch08_moonlight_talk",
+      "title": "第二幕 · 碎月下的诀别诗",
+      "trigger": "camp_scene_2",
+      "location": "营地东南边缘 · 断墙边",
+      "bgm": "bgm_campfire_quiet",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "夜色渐深。断墙边，[精灵同伴]独自望着东南方泛着铅灰薄雾的天际，[主角]提着父亲留下的长剑走了过来。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "gentle",
+          "text": "还没睡？伤兵那边已经安顿好了，你也该歇会儿。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "calm",
+          "text": "睡不着。今晚的风是从东南边吹过来的，灰潮的味道……比上个月又浓了。你父亲当年，就是死在那边的防线上吧。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "嗯。我哥觉得父亲死得不值，所以去投靠了神权国。可我忘不了父亲临行前说的话——如果连眼前的人都不护着，就算活到新世界，也不过是行尸走肉。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "你总是这样，想护住所有人。可这世上有些锁，不是光靠善良就能拧开的。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "melancholy",
+          "text": "[主角]，有些门从一开始就只有一把钥匙。等将来走到那扇门前的时候……你只要负责往前走就行了，别回头看门轴是怎么碎的。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "别说这种话。不管前面是什么门，我们一起想办法。我答应过救你出来，就绝不会让任何人把你当成钥匙去消耗。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "……真是个笨蛋。不过，如果有一天我的光熄灭了——记住，那一定不是因为谁逼了我，而是我自己选的路。所以……别替我难过太久，好吗？"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "surprised",
+          "text": "什么叫你的光熄灭了？你到底——"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "calm",
+          "text": "没什么。夜凉了，去歇着吧。明天开始，恐怕就没有这样安静的夜晚了。"
+        }
+      ]
+    },
+    {
+      "id": "ch08_hilltop_promise",
+      "title": "第三幕 · 高坡擦剑之约",
+      "trigger": "camp_scene_3",
+      "location": "营地北侧 · 碎石高坡",
+      "bgm": "bgm_campfire_quiet",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "北侧高坡上，[主角挚友]靠在巨石旁，慢条斯理地擦拭着系有蓝丝带与金色剑穗的长剑。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "smirk",
+          "text": "眉头皱得都能夹死苍蝇了，大统帅。怎么，刚和精灵小姐聊完人生，又开始替全大陆发愁了？"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "tired",
+          "text": "……昨天处置降将的时候，我第一次觉得，不管怎么选，手都会沾上洗不掉的脏东西。再这样走下去，我怕自己迟早会变成和帝国君主、和圣座一样的人。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "鹿皮擦拭剑刃的声音停住了。[主角挚友]收起嬉笑，灰蓝色眼眸在月光下锐利而认真。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "你会怕，就说明你现在还是个人。听好了，小子——那些三国博弈、残卷真相、几万人的死活，我听着就头疼，也没你那副操心命。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "determined",
+          "sfx": "sfx_scabbard_tap",
+          "text": "所以咱们分个工。你负责扛下那些狗屁大局，我负责在你变成怪物之前把你打醒。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "relieved",
+          "text": "……打醒？你确定你打得过我？"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "confident",
+          "text": "少臭美了，从小切磋你哪次不是被我挑飞木剑？记住我的话，哪天你真敢把同伴当棋子扔出去，老子第一个把你揍回原形！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "一言为定。如果真有那一天，别手下留情。"
+        }
+      ]
+    },
+    {
+      "id": "ch08_priest_recognition",
+      "title": "第四幕 · 念珠骤紧",
+      "trigger": "camp_scene_4",
+      "location": "伤兵帐篷外 · 夜色暗处",
+      "bgm": "bgm_moonlight_omen",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "夜色最深时，[精灵同伴]独自掀开兜帽擦拭额头冷汗。碎月清辉正巧落在她额头正中那枚流转着银白脉纹的母晶上。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_beads_tighten",
+          "text": "阴影中，[随军司祭]脚步骤然钉死。他手里的木念珠猛地收紧，麻绳几乎勒进苍老的指节。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "shock",
+          "text": "（内心）……这枚银白母晶的脉纹……绝不会错。是二十年前，在纯白祭坛上斩断仪式的那个男人……他女儿的血脉！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "alert",
+          "text": "……司祭先生？"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "calm",
+          "text": "深夜露重，孩子。你的魔力透支太甚，这瓶安神药水拿去敷在眉心，能压住水晶反噬的灼痛。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "suspicious",
+          "text": "……你怎么知道水晶会反噬？"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "sad",
+          "text": "活得久了，在旧卷里见过些往事罢了。二十年了……原来，那把火终究还是烧回我们眼前了。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "chapter_id": "ch00",
+  "chapter_title": "序章 · 二十年前的灰雪",
+  "stage_name": "灰雪之夜",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "former_hierarch": {
+      "name": "[上任圣座]",
+      "title": "教廷先代圣座",
+      "side": "right",
+      "portrait": "",
+      "color": "#F0D890"
+    },
+    "elf_chieftain": {
+      "name": "[精灵族长]",
+      "title": "精灵族末代族长",
+      "side": "left",
+      "portrait": "",
+      "color": "#7CE0B0"
+    },
+    "young_hierarch": {
+      "name": "[神权国圣座]",
+      "title": "年轻的教廷祭司",
+      "side": "right",
+      "portrait": "res://gen/神权国圣座.png",
+      "expression_sheet": "res://gen/神权国圣座_表情3x4.png",
+      "color": "#F2D57E"
+    },
+    "young_priest": {
+      "name": "[随军司祭]",
+      "title": "年轻的教廷祭司",
+      "side": "left",
+      "portrait": "res://gen/随军司祭.png",
+      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "color": "#9CC8B8"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch00_prologue_ritual",
+      "title": "第一幕 · 纯白祭坛",
+      "trigger": "pre_battle",
+      "location": "东南高原与荒漠交界处 · 纯白祭坛",
+      "bgm": "bgm_prologue_ritual",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "「有人想替全世界许愿，于是世界开始了漫长的石化。」"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "二十年前的深夜，东南高原尚未被称为「烬海」。纯白祭坛之上，四卷古老的残卷首次合而为一，耀眼的源脉光柱撕裂夜空。"
+        },
+        {
+          "speaker": "former_hierarch",
+          "emotion": "fanatic",
+          "sfx": "sfx_leyline_surge",
+          "text": "看啊，诸神遗落的权柄终于重归尘世！以四卷之名，我向源脉立誓——愿新世界降临，愿一切不信神者皆化作尘土！"
+        },
+        {
+          "speaker": "young_hierarch",
+          "emotion": "awe",
+          "text": "成了……师尊真的叩开了神明之门。等光柱落下，世间便再无苦难与异端。"
+        },
+        {
+          "speaker": "young_priest",
+          "emotion": "shock",
+          "text": "不对……师兄，你看阵眼边缘！源脉的共鸣在反噬！「灵语残卷」根本没有回应祈祷，它在排斥——！"
+        },
+        {
+          "speaker": "young_hierarch",
+          "emotion": "stern",
+          "text": "住口！凡人怎能揣度神迹的代价？低头祈祷！"
+        }
+      ]
+    },
+    {
+      "id": "ch00_prologue_fracture",
+      "title": "第二幕 · 断卷之刃",
+      "trigger": "mid_event",
+      "location": "东南高原 · 纯白祭坛阵眼",
+      "bgm": "bgm_ash_cataclysm",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_blade_slash",
+          "text": "光柱成型的最后一瞬，一名银发染血的精灵族长斩开守卫防线，携着额头燃烧般的母晶微光冲上祭坛！"
+        },
+        {
+          "speaker": "elf_chieftain",
+          "emotion": "angry",
+          "text": "疯子！四卷根本不是给凡人用来屠戮异己的兵器！你们强行扭曲灵语之律，会把整片大陆拖进死地！"
+        },
+        {
+          "speaker": "former_hierarch",
+          "emotion": "angry",
+          "text": "异端竟敢亵渎神迹！杀了他！绝不能让他靠近阵眼！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_crystal_shatter",
+          "text": "精灵族长不顾光矛贯体，将染血利刃死死贯入阵眼，拼死夺走了最关键的「灵语残卷」并跃入夜色。"
+        },
+        {
+          "speaker": "former_hierarch",
+          "emotion": "panic",
+          "text": "不——！！还我圣卷！！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_petrify_wave",
+          "text": "被强行截断、违背自愿之律的愿望轰然反噬。祭坛周围无论信徒还是异端，瞬间在惊恐中化作灰白石像；其余三卷震飞散落大陆，漫天灰雪就此降下。"
+        }
+      ]
+    },
+    {
+      "id": "ch00_prologue_parting",
+      "title": "第三幕 · 分道扬镳",
+      "trigger": "post_battle",
+      "location": "烬海废墟边缘",
+      "bgm": "bgm_grey_snow_parting",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "石化边界之外，两名幸存的年轻教廷祭司凝望着满目石像与不断向外爬行的灰雾。"
+        },
+        {
+          "speaker": "young_priest",
+          "emotion": "sad",
+          "text": "……全死了。信徒、俘虏、圣座……全都变成了石头。神没有降临，降下的只有诅咒。那些灰雾还在往外爬……我们到底释放了什么怪物？！"
+        },
+        {
+          "speaker": "young_hierarch",
+          "emotion": "calm",
+          "text": "你错了，师弟。这不是诅咒。愿望之所以扭曲，是因为那个精灵异端玷污了阵眼、盗走了「灵语残卷」。而这片灰潮，正是神明对世间不洁与背叛的净化。"
+        },
+        {
+          "speaker": "young_hierarch",
+          "emotion": "determined",
+          "text": "先师没能走完的路，由我来走完。我会找回散落的四卷，揪出精灵血脉，补完这场未竟的净世之愿。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "年轻的司祭沉默良久，伸手解下颈间搭扣，将纯白教袍弃于灰雪之中。"
+        },
+        {
+          "speaker": "young_hierarch",
+          "emotion": "serious",
+          "text": "……你要去哪儿？"
+        },
+        {
+          "speaker": "young_priest",
+          "emotion": "serious",
+          "text": "去西边，去[中立国]。既然你决意替神明清算世界，那总得有人活下来，记住今夜真正发生过什么。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "此后二十年间，灰潮从未停歇，持续向外蔓延、步步逼近三国领地。"
+        }
+      ]
+    }
+  ]
+}

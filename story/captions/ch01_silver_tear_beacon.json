@@ -1,0 +1,266 @@
+{
+  "chapter_id": "ch01",
+  "chapter_title": "第一章 · 银泪河的烽火",
+  "stage_name": "银泪烽烟",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "见习骑士",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://gen/骑士团副官.png",
+      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "color": "#D4AF6A"
+    },
+    "imperial_friend": {
+      "name": "[帝国旧友]",
+      "title": "帝国前锋将领",
+      "side": "right",
+      "portrait": "res://gen/帝国旧友.png",
+      "expression_sheet": "res://gen/帝国旧友_表情3x4.png",
+      "color": "#E05A5A"
+    },
+    "messenger": {
+      "name": "[边境传令兵]",
+      "title": "封地哨兵",
+      "side": "right",
+      "portrait": "res://assets/ui/class-warrior.png",
+      "color": "#A3B1C2"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch01_pre_battle",
+      "title": "第一幕 · 黎明灰风",
+      "trigger": "pre_battle",
+      "location": "[中立国] 边境封地 · 望楼",
+      "bgm": "bgm_dawn_ash",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "黎明前的风带着干涩的石粉味。二十年来，东南方的灰潮从未停歇，一年比一年离银泪河更近。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "……父亲留下的这柄剑，护手上的边防旧纹都快磨平了。只要灰潮还在蔓延，这片大陆就永远没有真正的黎明。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_alarm_bell",
+          "text": "急促的警钟骤然撕裂晨雾。河对岸火光冲天，黑红底色的断剑铁砧战旗破雾而出！"
+        },
+        {
+          "speaker": "messenger",
+          "emotion": "panic",
+          "text": "报——！少爷，不好了！帝国的重装铁骑强渡银泪河了！西门已破，谷仓和外庄全烧起来了！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "shock",
+          "text": "怎么会这么快？北岸斥候哨和城邦援军呢？"
+        },
+        {
+          "speaker": "messenger",
+          "emotion": "panic",
+          "text": "斥候哨全灭了……半个时辰前商会送来急令，说黑市流出的「裂隙残卷」引来了帝国主力，议会下令弃守边境、收缩保财！正规军主将已经撤走了！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "angry",
+          "text": "弃守？！外庄还有三百多户领民没过河！立刻吹撤离号，让所有人往银泪河东渡口跑，我去西街口挡住他们！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_fire_burst",
+          "text": "西街口已化为火海。正当帝国铁骑压近之际，一骑银蓝轻甲破火杀入，长剑挑飞流矢！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "smirk",
+          "text": "就你一个人挡重骑兵？脑子被烟熏坏了？"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "surprised",
+          "text": "你不是在城邦卫队吗？商会不是下了撤退令？"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "confident",
+          "text": "废话，撤退令我撕了。你们家那帮商会议员算盘打得震天响，我懒得听。再说了，我要是不回来，谁替你收尸？"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "relieved",
+          "text": "……谢了。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "省省吧，等你活着过了银泪河再请我喝酒。东渡口那边还有人在死扛，我们杀过去汇合！跟紧点，别拖我后腿！"
+        }
+      ]
+    },
+    {
+      "id": "ch01_mid_rally",
+      "title": "第二幕 · 渡口死守",
+      "trigger": "turn_2_start",
+      "location": "银泪河东渡口",
+      "bgm": "bgm_silver_tear_clash",
+      "lines": [
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "左翼顶住！长枪压低，别让敌骑冲上桥板！长官弃阵跑了，军纪还在——平民全部过桥之前，谁敢后退半步，我先斩了他！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "smirk",
+          "text": "哟，正规军里居然还有没跑的硬骨头？"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "calm",
+          "text": "两位来得正好。渡口还有两批难民未渡河，至少需要撑住数个回合。帝国前锋骑兵正在桥西集结。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "confident",
+          "text": "拿命硬扛？不如让我带人从侧翼捅穿他们的弓手阵！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "stern",
+          "text": "莽撞。侧翼是开阔平原，轻甲撞重骑就是送死。守住桥头工事与左侧林地，用地形吃掉冲锋势能，才是最稳的打法。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "都别吵！副官守正桥卡住重骑，你借林地切他们侧翼游骑，我居中补位！我们的目标不是全歼敌军——是把桥上所有活人都送过河！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "calm",
+          "text": "判断清晰。既然如此，渡口残部暂时听你指挥。"
+        }
+      ]
+    },
+    {
+      "id": "ch01_mid_old_friend",
+      "title": "第三幕 · 隔河旧友",
+      "trigger": "boss_engage_or_turn_4",
+      "location": "银泪河渡口西岸",
+      "bgm": "bgm_silver_tear_clash",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_war_drum",
+          "text": "帝国重装骑阵向两侧分开。领军将领策马出阵，缓缓掀开了冰冷的铁面甲。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "shock",
+          "text": "……怎么会是你？"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "angry",
+          "text": "好家伙。三年前在碎月湾酒馆里说「边境和平来之不易」的人，今天倒亲自带着火把来烧朋友的房子了？"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "serious",
+          "text": "我说过，边境的和平从来不是求来的。东南方的灰潮每天都在往北爬，神权国那群疯子把它当成神的净化，你们中立国商会只会躲在城墙后算账——而现在，「裂隙残卷」就在你们境内现世了。"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "determined",
+          "text": "皇帝陛下要集齐四卷，正面终结灰潮。这是这片大陆唯一活下去的办法。老朋友，让开渡口，我可以下令不追杀平民。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "二十年前，我父亲死在边境对抗灰潮的防线上。他比任何人都想终结灰潮。但他教我的第一件事，是用剑护住身后的人——而不是把别人的家园烧成焦土，再去谈什么拯救世界。"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "sad",
+          "text": "……你还是和以前一样固执。可固执挡不住灰潮，也挡不住帝国的铁骑。"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "serious",
+          "sfx": "sfx_visor_close",
+          "text": "全军压上！既然谈不拢——老朋友，就用剑说话吧。"
+        }
+      ]
+    },
+    {
+      "id": "ch01_post_battle",
+      "title": "第四幕 · 渡口余烬",
+      "trigger": "post_battle",
+      "location": "银泪河东岸高坡",
+      "bgm": "bgm_ember_retreat",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_bridge_collapse",
+          "text": "最后一批平民冲过石桥，承重索被斩断，木栈道轰然坠入河中，暂时隔开了西岸的黑红铁骑。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "calm",
+          "text": "平民撤出两百七十余人，守桥残兵还剩二十三人。西岸封地……彻底失守了。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "sad",
+          "text": "帝国不会停在银泪河。只要「裂隙残卷」还在中立国境内，他们迟早会架桥南下。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "不止帝国。商会议会连边境封地都说弃就弃，等我们退回腹地，恐怕先要面对的不是敌人的刀，而是议会里急着求和的政客。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "gentle",
+          "text": "喂，别露出那种表情。房子烧了，至少人还活着。只要我们还在，这笔账就还没算完。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "走吧。先护送大家活下去——然后，把该弄明白的账，一笔一笔算清楚。"
+        }
+      ]
+    }
+  ]
+}

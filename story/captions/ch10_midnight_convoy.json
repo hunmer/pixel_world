@@ -1,0 +1,266 @@
+{
+  "chapter_id": "ch10",
+  "chapter_title": "第十章 · 暗夜车队",
+  "stage_name": "暗夜车队",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://gen/骑士团副官.png",
+      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "color": "#D4AF6A"
+    },
+    "mercenary": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://gen/佣兵弓手.png",
+      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "color": "#8AC985"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "天马骑士",
+      "side": "left",
+      "portrait": "res://gen/天马斥候.png",
+      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "color": "#F5A86E"
+    },
+    "thief": {
+      "name": "[黑市窃贼]",
+      "title": "夜战斥候",
+      "side": "left",
+      "portrait": "res://gen/黑市窃贼.png",
+      "expression_sheet": "res://gen/黑市窃贼_表情3x4.png",
+      "color": "#9E95D8"
+    },
+    "imperial_friend": {
+      "name": "[帝国旧友]",
+      "title": "帝国骑兵将领",
+      "side": "right",
+      "portrait": "res://gen/帝国旧友.png",
+      "expression_sheet": "res://gen/帝国旧友_表情3x4.png",
+      "color": "#E05A5A"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch10_pre_choice",
+      "title": "第一幕 · 深夜密信",
+      "trigger": "pre_battle",
+      "location": "[中立国] 苍脊南麓 · 黑松峡谷林营",
+      "bgm": "bgm_midnight_letter",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "帝国与神权国决裂在即。深夜，[黑市窃贼]截获一封盖着旧时私印的密信——寄信人竟是[帝国旧友]。"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "serious",
+          "text": "信里说，他愿交出两国在苍脊山脉互相设伏的绝密军情图，条件是今夜放行一支途经黑松峡谷的帝国辎重车队。"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "stern",
+          "text": "但我摸进峡谷北口掀了蓬布——后十二辆重车里全蹲着黑甲帝国突袭精锐！车辙直指西南方毫无防备的青石边镇！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "他们想趁夜屠平青石边镇、顺便切断神权国侧翼补给！镇子里还有四百多户没撤走的百姓！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "统帅，我必须把账算清楚。没有这份伏兵军情图，三日后我们踏入苍脊主隘口就是瞎子，义勇军极可能全军覆没。但放行车队，边镇今晚必成焦土。"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "smirk",
+          "text": "很公平的烂账。截杀车队保边镇，回头咱们进苍脊山脉拿命去赌；放行车队拿保命底牌，边镇那几百口人今晚变焦炭。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "还有一件事别忘了——今夜亲自押队的，多半就是他本人。拔剑截杀，你和他之间最后一点旧情，今晚就彻底断干净了。"
+        }
+      ],
+      "choices": [
+        {
+          "id": "allow_convoy",
+          "label": "放行车队，换取苍脊军情（救旧友）",
+          "description": "按兵不动放行帝国车队，从[帝国旧友]手中拿到两国埋伏图，但青石边镇将惨遭屠戮。",
+          "next_scene": "ch10_branch_allow",
+          "effects": {
+            "flag": "ch10_allowed_convoy",
+            "ruthlessness": 1,
+            "cangji_intel": true,
+            "imperial_friend_bond": "kept"
+          }
+        },
+        {
+          "id": "intercept_convoy",
+          "label": "夜袭截杀，保卫边镇（断旧情）",
+          "description": "拒绝拿无辜平民的血换取情报，趁夜突袭峡谷车队，与[帝国旧友]拔剑决裂。",
+          "next_scene": "ch10_branch_intercept",
+          "effects": {
+            "flag": "ch10_intercepted_convoy",
+            "ruthlessness": 0,
+            "cangji_intel": false,
+            "imperial_friend_bond": "broken"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ch10_branch_allow",
+      "title": "分支 A · 暗夜放行与远方火光",
+      "branch": "allow_convoy",
+      "trigger": "choice_allow_convoy",
+      "location": "黑松峡谷南侧密林",
+      "bgm": "bgm_blood_on_hands",
+      "lines": [
+        {
+          "speaker": "hero",
+          "emotion": "sad",
+          "text": "……全军按兵不动。如果义勇军在苍脊全军覆没，死的不止一个边镇。这笔血债，记在我一个人头上。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "shock",
+          "text": "你说什么？！下面那十二辆车里全是杀人的屠夫！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_wagon_wheels_night",
+          "text": "沉重的车轮碾过峡谷碎石驶入黑暗。车队尾端，[帝国旧友]勒马停在林缘界石旁，将一卷封蜡军情图掷在石上。"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "serious",
+          "text": "……多谢你信我这一回，老朋友。苍脊两侧的暗哨与伏兵都在图里。别恨我……等你站到必须替整个国家做决定那天，你会明白我为何这么选。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_distant_alarm_fire",
+          "text": "不到半个时辰，西南方天际骤然升起刺目的橘红火光，远方青石边镇的警钟在夜风里凄厉回响。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "despair",
+          "text": "你听见了吗……那是青石边镇的钟声。你手里那卷图……是用四百多条人命换来的！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "stern",
+          "text": "……记住我们在碎月营火上的约定。你离那条线，已经很近了。"
+        }
+      ]
+    },
+    {
+      "id": "ch10_branch_intercept",
+      "title": "分支 B · 峡谷火海与断剑旧情",
+      "branch": "intercept_convoy",
+      "trigger": "choice_intercept_convoy",
+      "location": "黑松峡谷中段官道",
+      "bgm": "bgm_night_ambush",
+      "lines": [
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "sfx": "sfx_fire_burst",
+          "text": "放箭！点燃油桶——一辆车也别放过！"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "confident",
+          "text": "两侧暗哨全摸干净了！火油桶炸得漂亮，蓬布底下果然全是黑甲精锐！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "determined",
+          "text": "绝不能让他们靠近青石边镇半步！全军压上！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_horse_charge",
+          "text": "火光最炽烈处，[帝国旧友]策马撞开燃烧的木箱冲出，掀开面甲，脸上震惊化作冰冷的暴怒！"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "angry",
+          "text": "竟然真的是你！我冒着军法风险给你送去苍脊绝密布防图，把命和信任押在你身上——你就这样回报我？！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "stern",
+          "text": "你身后十二辆车里装的，是去屠杀边镇四百多名百姓的刀！我可以欠你的情，但我绝不用无辜者的命来换一条活路！"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "fierce",
+          "text": "幼稚！心软救不了中立国，只会害死你身后所有人！既然你亲手斩断了最后的情分——突袭队，结阵杀出去！"
+        }
+      ]
+    },
+    {
+      "id": "ch10_branch_intercept_post",
+      "title": "分支 B（战后）· 灰烬中的军情图",
+      "branch": "intercept_convoy",
+      "trigger": "post_battle_intercept_convoy",
+      "location": "黑松峡谷北口 · 焦黑官道",
+      "bgm": "bgm_blood_on_hands",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "帝国突袭精锐被彻底击溃，西南方的青石边镇灯火安然。负伤的[帝国旧友]退至峡谷北口，看着怀里被火箭烧成残渣的军情图。"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "cold",
+          "text": "……很好。边镇保住了，军情图也烧成灰了。三日后的苍脊山脉，没人会再给你留活路。下次见面，我们之间只剩生死。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "relieved",
+          "text": "警钟没响……青石边镇保住了。谢谢你，没有放弃他们。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "百姓是保住了，但我们也彻底失去了两国埋伏的情报。三日后踏入苍脊主隘口，将是九死一生的盲战——全军立刻整备！"
+        }
+      ]
+    }
+  ]
+}

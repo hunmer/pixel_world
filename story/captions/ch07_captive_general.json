@@ -1,0 +1,352 @@
+{
+  "chapter_id": "ch07",
+  "chapter_title": "第七章 · 降将之颈",
+  "stage_name": "降将之颈",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "见习骑士",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://gen/骑士团副官.png",
+      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "color": "#D4AF6A"
+    },
+    "veteran_shield": {
+      "name": "[老将盾卫]",
+      "title": "边防重甲老兵",
+      "side": "left",
+      "portrait": "res://gen/老将盾卫.png",
+      "expression_sheet": "res://gen/老将盾卫_表情3x4.png",
+      "color": "#B89B72"
+    },
+    "mercenary": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://gen/佣兵弓手.png",
+      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "color": "#9AB87A"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "天马骑士",
+      "side": "left",
+      "portrait": "res://gen/天马斥候.png",
+      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "color": "#7EC8E3"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵流亡者",
+      "side": "left",
+      "portrait": "res://gen/精灵同伴.png",
+      "expression_sheet": "res://gen/精灵同伴_表情3x4.png",
+      "color": "#A8E6CF"
+    },
+    "thief": {
+      "name": "[黑市窃贼]",
+      "title": "黑市盗贼",
+      "side": "left",
+      "portrait": "res://gen/黑市窃贼.png",
+      "expression_sheet": "res://gen/黑市窃贼_表情3x4.png",
+      "color": "#C48F65"
+    },
+    "captive_general": {
+      "name": "[帝国降将]",
+      "title": "帝国攻城将领",
+      "side": "right",
+      "portrait": "res://assets/ui/class-knight.png",
+      "color": "#D96666"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch07_pre_battle",
+      "title": "第一幕 · 铁蹄反扑",
+      "trigger": "pre_battle",
+      "location": "碎月河谷要塞 · 城墙",
+      "bgm": "bgm_siege_tension",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_rain_ambient",
+          "text": "阴雨黎明。帝国攻城部队推着包铁冲车逼近河谷要塞，阵前高悬一面黑铁狼牙偏师战旗。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "……是他！那面黑铁狼牙旗——半个月前，就是他带人烧了银泪河南岸的灰柳村！明明村里连民兵都没有，他却下令封街放火！"
+        },
+        {
+          "speaker": "veteran_shield",
+          "emotion": "angry",
+          "text": "这种畜生，也配穿骑士的铁甲？"
+        },
+        {
+          "speaker": "captive_general",
+          "emotion": "smirk",
+          "text": "城里的中立国泥腿子听着！交出「裂隙残卷」开城受降，否则破城之后，你们的下场就跟灰柳村一样——鸡犬不留！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "外门经不起冲车连撞。我与[老将盾卫]死守缺口，待敌军攻势耗尽，集中精锐反冲敌阵中军！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "别让他跑了。今天既要守住要塞，也要让灰柳村的亡魂讨回公道——迎战！"
+        }
+      ]
+    },
+    {
+      "id": "ch07_mid_capture",
+      "title": "第二幕 · 断刃就擒",
+      "trigger": "boss_defeated",
+      "location": "河谷要塞 · 前门碎石坡",
+      "bgm": "bgm_fortress_defense",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_weapon_drop",
+          "text": "攻城冲车倾覆燃烧，帝国先遣军溃散。重剑被震飞的[帝国降将]负伤跪倒在泥泞之中。"
+        },
+        {
+          "speaker": "captive_general",
+          "emotion": "smirk",
+          "text": "要杀就痛快点。不过杀我之前，你们这些小鬼最好想清楚——我手里有帝国在苍脊山脉秘密调兵、暗中防备神权国的完整布防图与军情密语。"
+        },
+        {
+          "speaker": "captive_general",
+          "emotion": "serious",
+          "text": "饶我一命，这些机密全是你们的。"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "surprised",
+          "text": "嚯，还真摸出一卷军机处蜡封铜管，假不了。不过密语口令得靠这老家伙自己开口才能对上。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "把人押回内庭。没有我的命令，谁也不准动手。"
+        }
+      ]
+    },
+    {
+      "id": "ch07_choice_captive",
+      "title": "第三幕 · 降将之颈（分支抉择）",
+      "trigger": "post_battle_choice",
+      "location": "河谷要塞 · 内庭石阶",
+      "bgm": "bgm_cold_judgment",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "冷雨敲打石阶。双手反绑的[帝国降将]跪在积水里，义勇军众人围立四周，空气紧绷得一触即断。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "stern",
+          "sfx": "sfx_blade_draw",
+          "text": "长官，此人屠戮灰柳村手无寸铁的平民，铁证如山。若为了情报放过屠村之徒，我们和议会里拿人命做交易的政客有何区别？请下令，由我按军法处决，以儆效尤。"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "calm",
+          "text": "我也算笔实账吧。死人最省心，不会越狱也不会反咬一口；不过他嘴里的帝国布防机密确实值大价钱。怎么选都行，雇主——别拿仁慈或正义糊弄自己，这就是拿命换筹码的买卖。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "搜身之际，一封染血折叠的家书从[帝国降将]护心镜内侧滑落，掉在了[天马斥候]脚边。信上歪斜的童稚字迹写着女儿盼望父亲带糖块回家的心愿。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "shock",
+          "text": "……你也有女儿？那你在灰柳村放火的时候……那些哭着喊爸爸的孩子，你难道听不见吗？！"
+        },
+        {
+          "speaker": "captive_general",
+          "emotion": "sad",
+          "text": "战场上……不是你死就是我活。命令下来，不执行，死的就是我全家。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "sad",
+          "text": "团长……如果我们就这样一剑砍了他的头，我们和烧毁我家的那些人，真的不一样吗？而且……他的情报，或许能救下更多活人……"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "angry",
+          "text": "斥候，别被一封家书乱了心智！灰柳村死去的几十口人，哪一家没有孩子？"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "cold",
+          "text": "你们人类总是这样……一边杀人，一边替自己找心安的理由。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "看清楚了，兄弟。不管你今天挥下这把剑，还是收起这把剑——这院子里，总有一半人再也不会用原来的眼神看你了。拿主意吧。"
+        }
+      ],
+      "choices": [
+        {
+          "id": "execute_general",
+          "label": "按军法处决——以血还血，绝不姑息屠村者",
+          "next_scene": "ch07_branch_execute"
+        },
+        {
+          "id": "spare_general",
+          "label": "宽恕收押——留其性命，换取帝国防备神权国的机密",
+          "next_scene": "ch07_branch_spare"
+        }
+      ]
+    },
+    {
+      "id": "ch07_branch_execute",
+      "title": "第四幕 A · 落刃无声（分支：处决）",
+      "trigger": "branch_execute",
+      "location": "河谷要塞 · 内庭石阶",
+      "bgm": "bgm_fractured_camp",
+      "effects": {
+        "flag": "ch07_executed_general",
+        "morale_changes": {
+          "adjutant": 1,
+          "mercenary": 1,
+          "pegasus": -2
+        },
+        "chapter10_extra_reinforcements": true
+      },
+      "lines": [
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "灰柳村的账，不能拿情报去抵。按军法——处决。"
+        },
+        {
+          "speaker": "captive_general",
+          "emotion": "smirk",
+          "text": "……好，算你们有种。记住，你们没拿到布防密语，将来撞上帝国的暗棋，别后悔。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "calm",
+          "sfx": "sfx_execution_slash",
+          "text": "长官，这种脏活，不必你亲自动手。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "长剑起落，冷雨迅速冲散石阶上的暗红。那封家书从[天马斥候]指间滑落进泥洼，字迹晕成一团浑浊的墨渍。"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "calm",
+          "text": "干脆利落。死人不会反水，也不会越狱——虽然少了份情报，但至少晚上睡觉不用睁一只眼闭一只眼了。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "你做了正确的决定。乱世之中，唯有铁律能让人记住底线。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "sad",
+          "text": "……他已经放下武器了。我知道他该死……可为什么，我一点也没觉得痛快？"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "sad",
+          "text": "……走吧。营地里的第一道裂痕，已经开了。"
+        }
+      ]
+    },
+    {
+      "id": "ch07_branch_spare",
+      "title": "第四幕 B · 枷锁与情报（分支：宽恕）",
+      "trigger": "branch_spare",
+      "location": "河谷要塞 · 内庭石阶",
+      "bgm": "bgm_fractured_camp",
+      "effects": {
+        "flag": "ch07_spared_general",
+        "morale_changes": {
+          "pegasus": 1,
+          "elf": 1,
+          "adjutant": -2
+        },
+        "has_imperial_intel": true
+      },
+      "lines": [
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "收剑吧，副官。留他一条命，戴上重枷收押进地牢——把帝国防备神权国的布防图与密语，全部套出来。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "angry",
+          "text": "长官！灰柳村几十条人命还在焦土里埋着，你现在饶他不死，明天拿什么去面对那些失去家园的百姓与士兵？！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "sad",
+          "text": "杀了他能解恨，可换不回死去的人。如果他的情报能帮我们少死几百个活人……这笔脏账，我来背。"
+        },
+        {
+          "speaker": "captive_general",
+          "emotion": "smirk",
+          "text": "哈……中立国的小鬼，比我想象的更像个当统帅的料。行，只要留我一条命，布防密语我写给你们。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "relieved",
+          "text": "……谢谢你，团长。我知道这决定很难，但至少……我们没有变成和他们一样的怪物。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "为了活下来的人而压住杀意……你确实和圣裁庭那群人不一样。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "stern",
+          "sfx": "sfx_sword_sheathe",
+          "text": "仁慈用错地方，将来是要用自己人的血来还的。既然你是统帅，我服从军令——但从今天起，地牢的锁，请你自己盯紧了。"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "serious",
+          "text": "提醒你一句，雇主——关在笼子里的狼，可不会因为你赏了它一口饭，就忘了怎么咬断人的喉咙。"
+        }
+      ]
+    }
+  ]
+}

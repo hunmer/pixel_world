@@ -1,0 +1,283 @@
+{
+  "chapter_id": "ch13a",
+  "chapter_title": "第十三章 A · 二十年前的旧账",
+  "stage_name": "旧账",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵族长之女",
+      "side": "left",
+      "portrait": "res://gen/精灵同伴.png",
+      "expression_sheet": "res://gen/精灵同伴_表情3x4.png",
+      "color": "#9BE8C8"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://gen/骑士团副官.png",
+      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "color": "#D4AF6A"
+    },
+    "merc": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://gen/佣兵弓手.png",
+      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "color": "#C98F5B"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://gen/天马斥候.png",
+      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "color": "#FF9EB5"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://gen/随军司祭.png",
+      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "color": "#C5B4E3"
+    },
+    "veteran_shield": {
+      "name": "[老将盾卫]",
+      "title": "边防重甲老兵",
+      "side": "left",
+      "portrait": "res://gen/老将盾卫.png",
+      "expression_sheet": "res://gen/老将盾卫_表情3x4.png",
+      "color": "#A8B8C8"
+    },
+    "hierarch": {
+      "name": "[神权国圣座]",
+      "title": "教廷最高领袖",
+      "side": "right",
+      "portrait": "res://gen/神权国圣座.png",
+      "expression_sheet": "res://gen/神权国圣座_表情3x4.png",
+      "color": "#FFF2CC"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch13a_pre_battle",
+      "title": "第一幕 · 空营与裂痕",
+      "trigger": "pre_battle",
+      "location": "苍脊山脉北坡行军营地 · 黎明",
+      "bgm": "bgm_fractured_camp",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "次日黎明，[主角] 悄然离队，只留下一张简短字条——他无法接受精灵必死的命运，独自奔走去寻找替代方案。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "「去查一件必须确认的事」？在这种时候？！圣座的定位阵昨天刚亮，圣林随时会被围死，他连招呼都不打就自己跑了？！"
+        },
+        {
+          "speaker": "merc",
+          "emotion": "serious",
+          "text": "冷静点，小丫头。那小子不是会临阵脱逃的种，八成是撞上什么绕不过去的死结了。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "不是逃避是什么？！昨晚还说着明早北上圣林，天一亮人就没影了——他就是怕了圣座的双卷，怕这一仗打不赢！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "sad",
+          "text": "……他不是逃避。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "sad",
+          "text": "你还替他说话！他把你一个人扔在营地里，连句交代都没有……等他回来，我绝不会轻易原谅他！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "stern",
+          "text": "够了。前方三里隘口已发现圣裁军主力前哨。统帅不在，军阵不能乱——从现在起，由我接管防线指挥。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "副官，你和老将带大家顶住这波圣裁军。等把隘口撕开，我自己去把那个钻牛角尖的蠢货揪回来！"
+        }
+      ]
+    },
+    {
+      "id": "ch13a_mid_trial",
+      "title": "第二幕 · 阵前公审",
+      "trigger": "turn_3_start",
+      "location": "苍脊北坡隘口 · 阵前",
+      "bgm": "bgm_public_trial",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_holy_bell",
+          "text": "白金战辇停于高坡，[神权国圣座] 亲自现身阵前，挥袖撒下二十年前盖着教廷红蜡封印的清洗密令。"
+        },
+        {
+          "speaker": "hierarch",
+          "emotion": "smirk",
+          "text": "中立国的迷途羔羊们，你们的统帅已经抛下你们逃亡了。而站在你们身后替你们祈祷的那位老者——你们可曾知道他究竟是谁？"
+        },
+        {
+          "speaker": "hierarch",
+          "emotion": "calm",
+          "text": "好久不见，我的旧同门。二十年前，你在先师麾下比谁都狂热，亲手签署了封锁清洗东境城邦的圣令。如今披上学院的袍子，就以为能洗净满手鲜血吗？"
+        },
+        {
+          "speaker": "veteran_shield",
+          "emotion": "shock",
+          "text": "什么？！老家伙，告诉弟兄们，纸上写的都是假的！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "stern",
+          "text": "稳住阵脚！这是圣座瓦解军心的攻心计！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "统帅不在场，没有人能替司祭做决定。沉默良久后，[随军司祭] 自己走上阵前雪地，亲手摘下了兜帽。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "serious",
+          "text": "……不用否认。纸上的每一个签名，都是二十年前我亲手写下的。圣座没有撒谎，当年的我确实狂热又傲慢。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "sad",
+          "text": "直到二十年前的烬海祭坛，我亲眼看见强行许愿酿成灰潮，看见精灵族长浴血斩断祭坛，我才彻底幻灭。旧账是我欠下的，我绝不再躲——战后你们要杀要剐，我都认。但在此之前，我绝不会再让任何人替教廷白白流血！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "你认出了我的血脉，却从未向圣座告密。你欠下的账我不会替死人原谅你——但现在，我信你站在我们这边。"
+        },
+        {
+          "speaker": "merc",
+          "emotion": "calm",
+          "text": "敢当着千军万马认自己黑账的老头，比城邦议会那帮孙子强多了。这笔账等活过今天再算——副官，下令吧！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "determined",
+          "text": "全军听令！旧账战后依军法清算，此刻无人许退！击穿敌阵！"
+        }
+      ]
+    },
+    {
+      "id": "ch13a_find_hero",
+      "title": "第三幕 · 废墟重逢",
+      "trigger": "mid_battle_cutscene",
+      "location": "苍脊山脉西麓 · 第一纪元古碑废墟",
+      "bgm": "bgm_wake_up_punch",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_wind_snow",
+          "text": "风雪漫天的古碑废墟里，[主角] 满手血污地翻找着残破手抄本，双眼通红，近乎失魂落魄。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "pain",
+          "text": "……不可能。一定漏了哪一页……第一纪元的秘典里，一定还有不用牺牲她的替代方案……"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_heavy_punch",
+          "text": "一声闷响，[主角挚友] 迎面一拳将 [主角] 砸翻在雪地里，随即一把揪起他的衣领！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "angry",
+          "text": "你他妈到底在干什么？！隘口打得血流成河，圣座在阵前揭了司祭的老底，副官和老将拿命在顶——你跑来荒山野岭翻几块破石头？！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "determined",
+          "text": "第八话在碎月营火旁，我是怎么跟你约定的？！你负责扛下那些狗屁大局，我负责在你变成怪物之前把你打醒！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "sad",
+          "text": "……我找遍了。旧档、古碑、秘典……我全都翻遍了。没有替代方案……根本就没有。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "……我不知道你在瞒着什么。可既然没有替代方案，就更不能躲在这里。把剑捡起来，回去陪大家一起面对——别让你想护住的人，在最后关头连你在哪儿都找不到。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "……嗯。我们回去。"
+        }
+      ]
+    },
+    {
+      "id": "ch13a_post_battle",
+      "title": "第四幕 · 裂痕之下",
+      "trigger": "post_battle",
+      "location": "隐匿圣林外围雪坡营地",
+      "bgm": "bgm_cold_truce",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "义勇军苦战突围，退至圣林外围。司祭沉默地照料伤兵，裂痕虽深，却无一人离开队伍。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "别指望他回来了。就算回来，我也不想再看他一眼。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "风雪变大了。等会儿……记得把披风系紧。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_horse_gallop",
+          "text": "话音未落，南侧雪幕中奔来两骑快马。[主角] 与 [主角挚友] 顶着漫天风雪，终于回到了众人眼前。"
+        }
+      ]
+    }
+  ]
+}

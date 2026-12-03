@@ -1,0 +1,257 @@
+{
+  "chapter_id": "ch02",
+  "chapter_title": "第二章 · 商会的算盘与雇佣兵的枪",
+  "stage_name": "溃兵与商道",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军领袖",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://gen/骑士团副官.png",
+      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "color": "#D4AF6A"
+    },
+    "brother": {
+      "name": "[主角兄长]",
+      "title": "商会家族长子",
+      "side": "right",
+      "portrait": "res://gen/主角兄长.png",
+      "expression_sheet": "res://gen/主角兄长_表情3x4.png",
+      "color": "#C98A5B"
+    },
+    "merc_archer": {
+      "name": "[佣兵弓手]",
+      "title": "自由雇佣兵",
+      "side": "left",
+      "portrait": "res://gen/佣兵弓手.png",
+      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "color": "#A8C66C"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://gen/随军司祭.png",
+      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "color": "#9CC8B8"
+    },
+    "shield_veteran": {
+      "name": "[老将盾卫]",
+      "title": "边防巨盾老兵",
+      "side": "left",
+      "portrait": "res://gen/老将盾卫.png",
+      "expression_sheet": "res://gen/老将盾卫_表情3x4.png",
+      "color": "#D9A05B"
+    },
+    "council_envoy": {
+      "name": "[城邦议员]",
+      "title": "碎月湾商会代表",
+      "side": "right",
+      "portrait": "",
+      "color": "#A3B1C2"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch02_pre_brothers_rift",
+      "title": "第一幕 · 议会的算盘与决裂",
+      "trigger": "pre_battle",
+      "location": "[中立国] 灰石关驿站 · 议事厅",
+      "bgm": "bgm_council_discord",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "撤向[中立国]腹地的流亡路上，灰石关议事厅内仍在为「求和还是死守」激烈扯皮，难民却被挡在寒风呼啸的关门之外。"
+        },
+        {
+          "speaker": "council_envoy",
+          "emotion": "angry",
+          "text": "你们这些败军之将怎么闯进来了？议会正在商讨交出残卷换取停战，难民不准进内城！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "帝国前锋正在沿商道南下。我需要补给、药品和放行令，让银泪河撤出来的百姓进腹地避难。"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "cold",
+          "text": "封地烧了，你居然还带着两百多张只会吃白饭的嘴一路跑到这里。以家族长子的名义，我命令你立刻遣散溃兵，交出佩剑，停止这场毫无意义的抵抗。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "shock",
+          "text": "……哥？"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "stern",
+          "text": "你每天抱着父亲留下的剑，真以为能挡住灰潮？醒醒吧！二十年前父亲拼了命死在边境防堤上，结果呢？灰潮停过一寸吗？他只是白白战死了！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "angry",
+          "text": "父亲不是白白战死的！如果没有当年守在防堤上的人，碎月湾早就变成灰海里的石碑了！"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "determined",
+          "text": "靠凡人的刀剑和这群只会算账的议会根本救不了世界。唯有神的力量，唯有掌握圣光与卷轴的[神权国]，才能真正终结灰潮。我已决定加入[神权国]。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "shock",
+          "text": "你竟敢在战时投靠东边的神权国？！"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "cold",
+          "text": "跟我走，我能保你一命。若你执意重蹈父亲的覆辙——从今日起，我便再没有你这个弟弟。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "如果活下去的代价，是把身后所有人都当成筹码交出去——那这条路，你自己去走吧。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "[主角兄长]冷哼一声拂袖而去，兄弟二人就此彻底决裂。"
+        }
+      ]
+    },
+    {
+      "id": "ch02_pre_hire_allies",
+      "title": "第二幕 · 钱袋与旧羊皮",
+      "trigger": "pre_battle_prep",
+      "location": "灰石关外 · 难民马厩",
+      "bgm": "bgm_council_discord",
+      "lines": [
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "议会锁死了内城吊桥，帝国游骑已经摸到商道北口。我们没有远程弓手，很难压制乱石坡上的敌军。"
+        },
+        {
+          "speaker": "merc_archer",
+          "emotion": "smirk",
+          "text": "那就花钱买一张能把他们从高地上射下来的弓。无国籍自由佣兵，按人头收费，不讲大义，只认金币——保你们打通南侧商道，三百枚碎月金币。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "sfx": "sfx_coin_bag",
+          "text": "成交。这里是我从封地带出来的最后全部家产，分文不剩。拿了钱，请把高地上的帝国弓手清理干净。"
+        },
+        {
+          "speaker": "merc_archer",
+          "emotion": "surprised",
+          "text": "哟，真舍得？你哥把家产带去孝敬神权国，你倒把老本全砸在素不相识的难民身上？行，这单生意我接了！"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "gentle",
+          "text": "请问诸位可是护送难民突围的骑士大人？老朽奉学院之命外出「记录战火」，略通疗伤魔法。若不嫌弃，请允许老朽随队照料伤员。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "relieved",
+          "text": "我们正缺疗伤的人手。多谢先生相助，请紧跟中军，我们会护您周全。"
+        }
+      ]
+    },
+    {
+      "id": "ch02_mid_shield_veteran",
+      "title": "第三幕 · 商道铁壁",
+      "trigger": "turn_2_start",
+      "location": "通商古道 · 中段隘口",
+      "bgm": "bgm_trade_road_ambush",
+      "lines": [
+        {
+          "speaker": "shield_veteran",
+          "emotion": "angry",
+          "sfx": "sfx_shield_bash",
+          "text": "都给我滚开！议会那群软骨头让老子锁死隘口不准放难民过去——老子守了三十年边防，还从来没拿盾牌挡过自己国家的百姓！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "determined",
+          "text": "老前辈！我是原边防骑士团副官！我们正护送银泪河撤出的百姓突围，后面有帝国游骑追击！"
+        },
+        {
+          "speaker": "shield_veteran",
+          "emotion": "confident",
+          "text": "哈哈，正规军里总算还有带种的！让老百姓从老子盾后头穿过去！正面这帮穿黑铁皮的骑兵，老子替你们顶住！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "多谢前辈援手！全队借前辈盾墙掩护，弓手压制高地，护送难民加速冲出隘口！"
+        }
+      ]
+    },
+    {
+      "id": "ch02_post_battle",
+      "title": "第四幕 · 商道余尘",
+      "trigger": "post_battle",
+      "location": "商道南侧林间空地",
+      "bgm": "bgm_exile_campfire",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "帝国追兵溃退，难民车队终于冲出重围。[随军司祭]静静蹲在草坡旁，以柔和的微光替伤员疗伤。"
+        },
+        {
+          "speaker": "shield_veteran",
+          "emotion": "serious",
+          "text": "东边传来消息，[神权国]的圣裁军团打着「共抗灰潮、支援盟友」的旗号翻过苍脊山了。议会那群老爷们，正指望着白袍子替他们挡刀呢。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "sad",
+          "text": "……披着白袍来的人，未必真是为了救火的。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "不管他们来做什么，我们都得去东境亲眼看看。另外……我现在确实付不起下一笔雇佣金了，你要走的话我不强留。"
+        },
+        {
+          "speaker": "merc_archer",
+          "emotion": "smirk",
+          "text": "行了吧小少爷，去哪儿不是卖命？好不容易碰上个肯把最后家产砸在普通人身上的傻子雇主——先赊账，等你以后混出头了连本带利还我。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "confident",
+          "text": "听见没？咱们的义勇军，总算像点样子了！走吧，去东境会会那支白色援军！"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "chapter_id": "ch04",
+  "chapter_title": "第四章 · 铁笼里的微光",
+  "stage_name": "笼中微光",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军领袖",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://gen/骑士团副官.png",
+      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "color": "#D4AF6A"
+    },
+    "merc_archer": {
+      "name": "[佣兵弓手]",
+      "title": "自由雇佣兵",
+      "side": "left",
+      "portrait": "res://gen/佣兵弓手.png",
+      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "color": "#A8C66C"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://gen/随军司祭.png",
+      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "color": "#9CC8B8"
+    },
+    "shield_veteran": {
+      "name": "[老将盾卫]",
+      "title": "边防巨盾老兵",
+      "side": "left",
+      "portrait": "res://gen/老将盾卫.png",
+      "expression_sheet": "res://gen/老将盾卫_表情3x4.png",
+      "color": "#D9A05B"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://gen/天马斥候.png",
+      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "color": "#7AC7FF"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "神秘的银发精灵",
+      "side": "right",
+      "portrait": "res://gen/精灵同伴.png",
+      "expression_sheet": "res://gen/精灵同伴_表情3x4.png",
+      "color": "#7EE8B8"
+    },
+    "inquisitor": {
+      "name": "[圣裁祭司]",
+      "title": "净世祭主持祭司",
+      "side": "right",
+      "portrait": "",
+      "color": "#E6C77A"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch04_pre_blood_altar",
+      "title": "第一幕 · 净世血台",
+      "trigger": "pre_battle",
+      "location": "[中立国] 东境幽暗密林 · 精灵奴隶营",
+      "bgm": "bgm_blood_altar_chant",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "追查失踪难民时，主角团撞破了[神权国]暗中设在东境密林深处的精灵奴隶营与「净世祭」血台。"
+        },
+        {
+          "speaker": "inquisitor",
+          "emotion": "calm",
+          "text": "神爱世人，众生本应自由而平等。凡堕入迷途之异端，当以圣血洗去罪孽，归还神赐之光——"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_crystal_extract",
+          "text": "伴随慈悲的祷词，祭司当众活生生剜出被俘精灵的额头水晶，嵌入血台上方青铜罗盘般的奇异法器之中。"
+        },
+        {
+          "speaker": "inquisitor",
+          "emotion": "stern",
+          "text": "纯度不够……把角落铁笼里那个戴遮目铁罩的银发精灵押上来！她的灵力波动更强，定能让定位罗盘再清晰三分！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "shock",
+          "text": "……这就是教廷嘴里的「自由与平等」？他们把活人当成矿石一样活挖？！"
+        },
+        {
+          "speaker": "merc_archer",
+          "emotion": "angry",
+          "text": "干佣兵的见过各种脏活，但一边念慈悲经文一边活剥人皮的畜生，我还是头一回见。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "sad",
+          "text": "青铜定位罗盘……他们在收割精灵水晶，企图拼凑出精灵圣林的坐标……！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "angry",
+          "text": "副官、老前辈封住谷口！不管背后站着谁，今晚这座血台——一个都别留！全队突袭！"
+        }
+      ]
+    },
+    {
+      "id": "ch04_mid_open_cage",
+      "title": "第二幕 · 破笼",
+      "trigger": "turn_3_or_reach_cage",
+      "location": "奴隶营 · 西侧囚笼区",
+      "bgm": "bgm_break_the_cage",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_chain_break",
+          "text": "[主角]一剑斩断铜锁。铁笼中蜷缩着一名戴着粗糙遮目铁罩、遍体鳞伤的银发精灵少女。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "gentle",
+          "text": "别怕，我们不是神权国的人。我替你斩开镣铐，跟我们杀出去！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "cold",
+          "text": "……人类？杀了一批披白袍的猎人，换一批披蓝甲的猎人来接手吗？"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "谷口已经打开了，你想往哪儿跑都行。但如果不想再落回他们手里，就先活着离开这座林子。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "serious",
+          "sfx": "sfx_wind_magic",
+          "text": "……好啊。反正留在这里也是死。先借你们的刀，杀光这群穿白袍的畜生。"
+        }
+      ]
+    },
+    {
+      "id": "ch04_post_unmask",
+      "title": "第三幕 · 铁罩之下的微光",
+      "trigger": "post_battle",
+      "location": "东境密林边缘 · 溪畔林地",
+      "bgm": "bgm_silver_glimmer",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_iron_drop",
+          "text": "遮目铁罩滑落在地。银发少女抬起头，额头那枚清冽的银白水晶在月光下微微一亮，翠绿眼眸冰冷得像一把随时会反刺恩人的刀。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "shock",
+          "text": "（……那枚银白色的母晶……难道她是……）"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "stern",
+          "text": "喂……你额头的水晶怎么和别人不一样？你到底是什么人？教廷说二十年前的灰潮就是你们精灵偷了圣卷惹来的，这是不是真的？！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "别冲动，她刚才才差点死在血台上！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "我家里刚被帝国杀光，东边又来了披着羊皮的狼……我不想糊里糊涂再相信一个来历不明的外族！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "cold",
+          "text": "随你怎么想。一个从奴隶营逃出来的普通精灵罢了。如果怕惹祸上身，现在就可以赶我走——我本就不打算和人类同行。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "刚才在营地里你救了司祭先生。神权国盯上了你，你一个人走不出东境。留下来吧，作为同伴，而不是筹码。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "sad",
+          "text": "……天真得可笑的人类。也罢，在到达目的地之前，我可以借你们一点魔法。不过先说好——别靠得太近，也别试图替我决定什么。我这条命，早就留给该用它的地方了。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "少女拉起灰绿兜帽遮住额头微光，将真实血脉与必死的宿命深埋心底。第一卷《双狼环伺》，就此落幕。"
+        }
+      ]
+    }
+  ]
+}

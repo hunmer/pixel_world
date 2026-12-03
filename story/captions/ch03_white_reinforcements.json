@@ -1,0 +1,239 @@
+{
+  "chapter_id": "ch03",
+  "chapter_title": "第三章 · 东境来的白色援军",
+  "stage_name": "东境白旗",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军领袖",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://gen/骑士团副官.png",
+      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "color": "#D4AF6A"
+    },
+    "merc_archer": {
+      "name": "[佣兵弓手]",
+      "title": "自由雇佣兵",
+      "side": "left",
+      "portrait": "res://gen/佣兵弓手.png",
+      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "color": "#A8C66C"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://gen/随军司祭.png",
+      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "color": "#9CC8B8"
+    },
+    "shield_veteran": {
+      "name": "[老将盾卫]",
+      "title": "边防巨盾老兵",
+      "side": "left",
+      "portrait": "res://gen/老将盾卫.png",
+      "expression_sheet": "res://gen/老将盾卫_表情3x4.png",
+      "color": "#D9A05B"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://gen/天马斥候.png",
+      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "color": "#7AC7FF"
+    },
+    "young_paladin": {
+      "name": "[年轻圣裁骑士]",
+      "title": "神权国圣裁军官",
+      "side": "right",
+      "portrait": "res://gen/年轻圣裁骑士.png",
+      "expression_sheet": "res://gen/年轻圣裁骑士_表情3x4.png",
+      "color": "#F5E2A8"
+    },
+    "villager": {
+      "name": "[东境村长]",
+      "title": "松风村村长",
+      "side": "right",
+      "portrait": "",
+      "color": "#A3B1C2"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch03_pre_pegasus_join",
+      "title": "第一幕 · 折翼天马与白色旗帜",
+      "trigger": "pre_battle",
+      "location": "[中立国] 苍脊山麓 · 北侧高坡",
+      "bgm": "bgm_white_banner",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "西线告急之际，东面苍脊山脉开来一支打着「共抗灰潮、支援盟友」白金旗帜的[神权国]圣裁军团。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "determined",
+          "text": "你们就是从银泪河杀出来的义勇军？帝国那群畜生三天前烧了我们家族的马场，杀光了全家！我要加入你们，把帝国佬赶回北岸！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "gentle",
+          "text": "欢迎加入。我们正缺空中侦察的斥候，只是前路只会越来越凶险。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "hopeful",
+          "text": "怕什么！你们看山谷下面——[神权国]的圣裁军团翻过苍脊山来支援我们了！只要他们去西线顶住帝国铁骑，咱们就能夺回失地！"
+        },
+        {
+          "speaker": "merc_archer",
+          "emotion": "smirk",
+          "text": "小丫头，你是真信天上会掉免费的援军？神权国那群白袍子大老远跑来，图什么？"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "教廷的布道书里说过，灰潮是精灵异端惹来的祸端，只有圣光能挡住它！总比帝国那群屠夫强吧！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "不对……他们的行军路线根本不是去西线打帝国，而是直接拐进了我们的东境松风村！而且队列里押着蒙黑布的铁笼囚车！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "全队跟上！如果他们真是援军，绝不会带着囚车进平民村子！"
+        }
+      ]
+    },
+    {
+      "id": "ch03_mid_search_village",
+      "title": "第二幕 · 画像与搜捕",
+      "trigger": "pre_battle_clash",
+      "location": "东境 · 松风村广场",
+      "bgm": "bgm_white_banner",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "松风村内一片混乱。神权国士兵并未赶赴西线，反而手持绘有银发精灵的羊皮画像，挨家挨户疯狂搜捕逃亡的精灵。"
+        },
+        {
+          "speaker": "villager",
+          "emotion": "panic",
+          "text": "大人饶命啊！我们这儿都是庄稼人，哪见过什么精灵！你们不是来帮我们打帝国军的吗，怎么反倒抄起盟友的村子了？！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "shock",
+          "text": "住手！！西边银泪河的百姓正在被帝国屠杀，你们打着援军的旗号进我[中立国]领土，不去前线打仗，却在这里拿枪指着平民搜捕精灵？！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "angry",
+          "text": "这里是[中立国]境内，不是你们圣裁庭的刑场。立刻放开村民，退出松风村！"
+        }
+      ]
+    },
+    {
+      "id": "ch03_mid_young_paladin",
+      "title": "第三幕 · 虔诚之枪",
+      "trigger": "turn_1_start",
+      "location": "松风村 · 村口官道",
+      "bgm": "bgm_crusader_clash",
+      "lines": [
+        {
+          "speaker": "young_paladin",
+          "emotion": "calm",
+          "text": "退下。诸位便是中立国义勇军吧？请勿误会，圣裁军团东来，确是为了拯救这片正在被灰潮吞噬的大陆。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "拯救大陆就是跑来欺压百姓、拿着画像到处抓精灵？帝国军就在西边，你们为什么不去打他们？！"
+        },
+        {
+          "speaker": "young_paladin",
+          "emotion": "determined",
+          "text": "帝国的刀剑只能夺走一城一池，唯有灰潮会毁灭一切。二十年前正是精灵异端窃走「灵语残卷」、打断净世圣典，才引来今日天罚。寻回圣卷与精灵血脉，是拯救世人必经的阵痛。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "sad",
+          "text": "……二十年过去了，他们还是用这套说辞，骗着一代又一代最虔诚的年轻人。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "我不懂你们的《新世典》。我只知道，打着盟友旗号潜入他国村镇、拿刀逼问无辜平民的人，绝不是援军！"
+        },
+        {
+          "speaker": "young_paladin",
+          "emotion": "serious",
+          "sfx": "sfx_lance_ready",
+          "text": "……执迷不悟。既然你们执意阻挡神旨，圣裁队，列阵！清扫迷障！"
+        }
+      ]
+    },
+    {
+      "id": "ch03_post_battle",
+      "title": "第四幕 · 双狼环伺",
+      "trigger": "post_battle",
+      "location": "松风村口",
+      "bgm": "bgm_east_shadow",
+      "lines": [
+        {
+          "speaker": "young_paladin",
+          "emotion": "serious",
+          "text": "撤退！今日之战我记住了你们的脸。但你们很快就会明白——靠凡人那点微末的怜悯，挡不住正在北上的灰潮。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "sad",
+          "text": "……我真蠢，还以为东边来了救星。西边是帝国铁骑，东边是渗透进来的白袍子……我们[中立国]，根本是在两头饿狼嘴里讨活路。"
+        },
+        {
+          "speaker": "shield_veteran",
+          "emotion": "angry",
+          "text": "小子，出事了！村长说前几天路过的西境流民里失踪了十来个人，有人亲眼看见黑布囚车把他们往东境那片无人密林里拉！"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "serious",
+          "text": "……密林上方飘着安息香的烟味。那是教廷举行血祭前，用来掩盖血腥味的熏香。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "不管是失踪的难民，还是神权国藏在密林里的秘密——全队出发，去把真相撕开！"
+        }
+      ]
+    }
+  ]
+}

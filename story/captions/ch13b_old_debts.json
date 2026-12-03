@@ -1,0 +1,308 @@
+{
+  "chapter_id": "ch13b",
+  "chapter_title": "第十三章 B · 二十年前的旧账",
+  "stage_name": "旧账",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://gen/骑士团副官.png",
+      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "color": "#D4AF6A"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://gen/天马斥候.png",
+      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "color": "#9ED6FF"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵族长后裔",
+      "side": "left",
+      "portrait": "res://gen/精灵同伴.png",
+      "expression_sheet": "res://gen/精灵同伴_表情3x4.png",
+      "color": "#7FE5A8"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "随军司祭",
+      "side": "left",
+      "portrait": "res://gen/随军司祭.png",
+      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "color": "#E6D8B8"
+    },
+    "merc": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://gen/佣兵弓手.png",
+      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "color": "#C99A6B"
+    },
+    "brother": {
+      "name": "[主角兄长]",
+      "title": "贵族骑士",
+      "side": "left",
+      "portrait": "res://gen/主角兄长.png",
+      "expression_sheet": "res://gen/主角兄长_表情3x4.png",
+      "color": "#D98A6C"
+    },
+    "imperial_officer": {
+      "name": "[帝国情报官]",
+      "title": "帝国情报部军官",
+      "side": "right",
+      "portrait": "res://assets/ui/class-knight.png",
+      "color": "#D45C5C"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch13b_pre_battle",
+      "title": "第一幕 · 空营与怒火",
+      "trigger": "pre_battle",
+      "location": "[中立国] 东线前哨营地 · 主帐",
+      "bgm": "bgm_empty_tent",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "清晨，营地大乱。[主角]连夜独自离队，只留下一张写着「防线暂托副官与挚友，勿寻」的短笺。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "「勿寻」？！帝国大军就在三十里外，他作为统帅居然连夜一个人跑了？！他怕了？觉得打不过帝国就逃了？！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "冷静点。马厩守卫说他是子夜独自往东南方向去的。在查明原因之前，不要轻易下结论。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "sad",
+          "text": "……他不会逃。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "你别替他说话！他要是真把我们当同伴，有什么事不能当面说清楚？！"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "serious",
+          "text": "我这个弟弟虽然固执，但绝不是临阵脱逃的懦夫。他瞒着大家跑出去，一定是碰上了什么说不出口的事。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "行了，别吵了。帝国侦察先锋已经摸到山谷口了。副官，营地防线交给你稳住，打完前锋我立刻顺着马蹄印把那混蛋拎回来！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "determined",
+          "text": "全军听令！统帅暂缺期间，由我与[主角挚友]暂代指挥。所有人各就各位，迎敌！"
+        }
+      ]
+    },
+    {
+      "id": "ch13b_mid_propaganda",
+      "title": "第二幕 · 灰纸漫天",
+      "trigger": "turn_2_start",
+      "location": "[中立国] 东线前哨山谷",
+      "bgm": "bgm_propaganda_storm",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_paper_storm",
+          "text": "激战正酣，帝国后阵射出漫天印刷传单，如大雪般落满义勇军阵地。"
+        },
+        {
+          "speaker": "imperial_officer",
+          "emotion": "smirk",
+          "text": "[中立国]的蠢货们，睁大眼睛看看你们身旁的[随军司祭]吧！他根本不是什么学院老者——二十年前他是神权国教廷最狂热的祭司、现任圣座的旧同门，曾亲笔下令清洗三座反抗城邦！"
+        },
+        {
+          "speaker": "imperial_officer",
+          "emotion": "confident",
+          "text": "连你们的统帅都连夜逃跑了，还要为一个满手血腥的教廷刽子手卖命吗？交出残卷，弃械投降！"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "sad",
+          "text": "……这些名字，这些日期，没有一个字是编的。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "shock",
+          "text": "司祭大人……您真的参与过神权国的清洗？！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "stern",
+          "text": "都清醒一点！看看现在是谁把这些纸撒下来的！帝国情报部不是为了替冤魂伸张正义，他们是想用真话作刀，把我们从里面捅穿！"
+        },
+        {
+          "speaker": "merc",
+          "emotion": "serious",
+          "text": "最毒的宣传战从来不用假话。不过团长今天不在，没人能替你拿主意——老头，这笔二十年前的旧账，你自己决定怎么面对吧。"
+        }
+      ],
+      "choices": [
+        {
+          "id": "priest_confess_publicly",
+          "label": "当众坦白全部罪孽，直面二十年前的旧账",
+          "speaker": "priest",
+          "effect": "priest_flag=confessed; morale_stabilized=true",
+          "response_lines": [
+            {
+              "speaker": "priest",
+              "emotion": "determined",
+              "text": "不必隐瞒。二十年前，我曾因狂热犯下不可饶恕的罪，这些血债老朽一笔不赖！但我逃到中立国，是为了在死前多救几个不该死的人。帝国想拿我的过去瓦解你们——我偏不遂他们的愿！"
+            },
+            {
+              "speaker": "elf",
+              "emotion": "calm",
+              "text": "过去无法抹去，但眼下他站在我们这一边。别被帝国牵着鼻子走！"
+            }
+          ]
+        },
+        {
+          "id": "priest_hold_line_first",
+          "label": "先压下军心打赢此战，战后自行领罚",
+          "speaker": "priest",
+          "effect": "priest_flag=deferred_trial; morale_stabilized=true",
+          "response_lines": [
+            {
+              "speaker": "priest",
+              "emotion": "serious",
+              "text": "真相绝不能成为敌人的武器！老朽的罪孽，绝不会逃避清算——但请诸位先随我打赢这一仗，战后无论军法还是私仇，老朽任凭处置！"
+            },
+            {
+              "speaker": "adjutant",
+              "emotion": "determined",
+              "text": "很好！所有人收心迎战，别让帝国情报部的把戏得逞！"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch13b_find_hero",
+      "title": "第三幕 · 废墟之拳",
+      "trigger": "interlude_after_turn_4",
+      "location": "东南烬海边缘 · 古学院废墟",
+      "bgm": "bgm_wake_up_fist",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "东南烬海边缘的古学院残垣中，[主角]翻遍了所有关于源脉与灵语残卷的石碑，却只得到同一个冰冷的结论——根本没有替代方案。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "angry",
+          "sfx": "sfx_punch_hit",
+          "text": "找到你要的东西了吗，大统帅？！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "结结实实的一记重拳将[主角]打翻在灰土里。[主角挚友]一把揪住他的衣领，双眼燃着怒火。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "angry",
+          "text": "帝国主力压境，情报部撒传单差点把营地撕碎，副官和大家在前面拿命顶着——你连声招呼都不打，一个人躲在这鬼地方翻破石头？！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "sad",
+          "text": "……我想找另一个办法。但我不能说。而且已经没用了……根本没有替代方案。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "determined",
+          "text": "听着！碎月营火那天晚上我说过什么，你忘了？！「你负责扛下那些狗屁大局，我负责在你变成怪物之前把你打醒！」"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "一个人钻牛角尖、丢下背后把命交给你的同伴，这就是你变成怪物的第一步！没有替代方案又怎么样？逃避能救得了谁？！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "……打得好。我认清了。走吧，回营地——我要回去，接住她自己的选择。"
+        }
+      ]
+    },
+    {
+      "id": "ch13b_post_battle",
+      "title": "第四幕 · 裂痕与留守",
+      "trigger": "post_battle",
+      "location": "[中立国] 东线前哨营地 · 暮色",
+      "bgm": "bgm_fractured_campfire",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "帝国侦察兵团被击退，宣传战未能击垮防线。战后营地气氛沉重，成员间裂痕犹在，却无一人真正离开。"
+        },
+        {
+          "speaker": "merc",
+          "emotion": "smirk",
+          "text": "喂，我说各位。今天帝国又是撒传单又是突袭，团长又玩失踪——怎么，没一个人收拾包袱走人？"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "走去哪？走了谁来护着[精灵同伴]？再说了，司祭大人自己都把旧账摆在明面上了，我总不能连个老头都不如。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "calm",
+          "text": "军纪未散，防线未破。只要还没倒下，就没有临阵脱逃的道理。"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "calm",
+          "text": "看来，某人总算把该捡的东西捡回来了。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "暮色尽头，两匹快马踏着灰雪疾驰归来。[主角]左颊带着淤青翻身下马，在众人复杂的目光中，一步步走回营火中央。"
+        }
+      ]
+    }
+  ]
+}

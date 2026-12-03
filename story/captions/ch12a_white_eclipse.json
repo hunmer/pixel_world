@@ -1,0 +1,298 @@
+{
+  "chapter_id": "ch12a",
+  "chapter_title": "第十二章 A · 圣裁蔽日",
+  "stage_name": "圣裁蔽日",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://gen/主角.png",
+      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://gen/主角挚友.png",
+      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "color": "#5CA8FF"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵族长之女",
+      "side": "left",
+      "portrait": "res://gen/精灵同伴.png",
+      "expression_sheet": "res://gen/精灵同伴_表情3x4.png",
+      "color": "#9BE8C8"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://gen/骑士团副官.png",
+      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "color": "#D4AF6A"
+    },
+    "merc": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://gen/佣兵弓手.png",
+      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "color": "#C98F5B"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://gen/天马斥候.png",
+      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "color": "#FF9EB5"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://gen/随军司祭.png",
+      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "color": "#C5B4E3"
+    },
+    "veteran_shield": {
+      "name": "[老将盾卫]",
+      "title": "边防重甲老兵",
+      "side": "left",
+      "portrait": "res://gen/老将盾卫.png",
+      "expression_sheet": "res://gen/老将盾卫_表情3x4.png",
+      "color": "#A8B8C8"
+    },
+    "young_inquisitor": {
+      "name": "[年轻圣裁骑士]",
+      "title": "圣裁军先遣指挥官",
+      "side": "right",
+      "portrait": "res://gen/年轻圣裁骑士.png",
+      "expression_sheet": "res://gen/年轻圣裁骑士_表情3x4.png",
+      "color": "#F0DC9B"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch12a_pre_battle",
+      "title": "第一幕 · 白旗蔽日",
+      "trigger": "pre_battle",
+      "location": "[中立国] 东境高地临时营寨",
+      "bgm": "bgm_white_eclipse_omen",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "苍脊裂隙一战后，帝国中军崩盘。[神权国] 趁势吞并帝国大半疆土、夺走「镇岳残卷」，手握双卷彻底撕下仁慈伪装，大军压境。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "昨夜送来的教廷檄文。[神权国圣座] 宣布 [中立国] 庇护精灵异端、定为「罪国」。拂晓时分，三路圣裁军已经越过苍脊隘口。"
+        },
+        {
+          "speaker": "merc",
+          "emotion": "smirk",
+          "text": "我就说披白袍的比披黑铁的难缠十倍。一边念着自由平等的经文，一边把半个帝国的尸骨踩在脚底下。"
+        },
+        {
+          "speaker": "veteran_shield",
+          "emotion": "stern",
+          "text": "城邦议会已经瘫了。一半议员连夜逃往海外，剩下一半还在吵着要不要拿我们去换平安。东境防线，现在只剩我们这些人。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "他们冲着我们手里的「裂隙残卷」来，还有——"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_crystal_beam",
+          "text": "骤然间，极东方圣城艾尔萨方向升起一道刺目的银白光柱，化作无数银色光丝垂落苍脊山脉北麓！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "pain",
+          "text": "唔……！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "shock",
+          "text": "你怎么了？！你额头的水晶在发烫——"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "shock",
+          "sfx": "sfx_rosary_snap",
+          "text": "……亮起来了！圣城地下的「百晶定位阵」……他们收割了那么多精灵水晶，终于把定位阵点亮了！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "sad",
+          "text": "隐匿圣林的最后坐标……暴露了。族人藏了二十年的地方，守不住了。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "全员备战！先打穿眼前这支圣裁先遣军——然后立刻北上圣林！"
+        }
+      ]
+    },
+    {
+      "id": "ch12a_mid_assault",
+      "title": "第二幕 · 圣裁压境",
+      "trigger": "turn_2_start",
+      "location": "[中立国] 东境高地石阶",
+      "bgm": "bgm_crusade_storm",
+      "lines": [
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "「祈光」的治愈与「镇岳」的防御光环同时生效……别让他们合拢盾墙，长枪手卡死石阶拐角！"
+        },
+        {
+          "speaker": "veteran_shield",
+          "emotion": "angry",
+          "text": "老子在边境守了三十年，还没见过披着白袍的强盗这么嚣张！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_war_horn",
+          "text": "白金军阵分开，曾在烬海石碑前信仰动摇的 [年轻圣裁骑士] 策马出阵，神色只余麻木与冰冷。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "又是你？！你在烬海明明亲眼看见了真相！灰潮是上任圣座强行许愿酿成的灾祸——你为什么还要替这种疯子卖命？！"
+        },
+        {
+          "speaker": "young_inquisitor",
+          "emotion": "sad",
+          "text": "……看见了又如何？灰潮不会因为我知道真相就停下来。帝国垮了，中立国只会逃跑。如果连圣座的净世之愿都被否定，这片大陆还能指望谁？"
+        },
+        {
+          "speaker": "young_inquisitor",
+          "emotion": "serious",
+          "text": "圣座谕令：阻截义勇军主力，夺回「裂隙残卷」，生擒精灵族长之女。无论前面是地狱还是深渊，我只能往前走。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "既然你选择闭上眼睛替暴行开路，那就别指望我们会让步！"
+        }
+      ]
+    },
+    {
+      "id": "ch12a_post_battle",
+      "title": "第三幕 · 突围与死寂",
+      "trigger": "post_battle",
+      "location": "东境高地营地 · 黄昏",
+      "bgm": "bgm_ember_silence",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "圣裁先遣军在惨重伤亡后缓缓退去，但沉重的阴影并未散开。铅灰天幕压低，寒风挟着初雪降临营地。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "先遣军只是在拖延我们北上的时间。圣座的主力已经绕道直扑隐匿圣林，而我们的伤兵超过三成，粮草只够五天。"
+        },
+        {
+          "speaker": "merc",
+          "emotion": "calm",
+          "text": "打完先遣打主力，打完主力打圣座。老大，这趟北上八成有去无回，你可得想清楚怎么破圣座的双卷乌龟壳。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "今晚休整一夜。明早拂晓，全军轻装北上圣林。"
+        }
+      ]
+    },
+    {
+      "id": "ch12a_farewell_night",
+      "title": "第四幕 · 告别夜",
+      "trigger": "post_battle_night",
+      "location": "营地边缘孤崖 · 初雪夜",
+      "bgm": "bgm_farewell_moonlight",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_wind_snow",
+          "text": "深夜初雪无声飘落。[精灵同伴] 独自来到孤崖边，卸下平日的戒备，将额头轻轻抵在了 [主角] 肩头。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "gentle",
+          "text": "……你的手在抖。夜里风大，把我的披风披上吧。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "sad",
+          "text": "嗯，有点冷……其实，我很害怕。如果今晚不说，以后大概就没有机会只说给你一个人听了。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "别怕。明天我们就回圣林，不管圣座带了多少人，我们所有人都会护着你——"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "听我说完，好吗？第九话在烬海，我只告诉了你一半的真相。我说过唯有族长血脉的母晶能解开「灵语残卷」，却没有告诉你它的代价。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "sad",
+          "text": "二十年前，强行许愿违背了自愿之律，才招致灰潮反噬。我父亲将灵语残卷封入圣林石碑时写下了最后的锁——唯有持有母晶的我，出于自己的绝对自愿，以生命与母晶为燃料献祭，灵语残卷才能真正解封启动。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "shock",
+          "text": "你在说什么……你从一开始就知道？！从我们在东境救出你的那一天起，你就一直背着这个秘密？！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "cry",
+          "text": "嗯。以前我以为，活着只是为了等这一天，死掉也没什么大不了。可后来和你们一起烤火，听天马丫头笨拙地向我道歉，看着你一次次挡在我前面……我突然变得很贪心。我开始怕疼，怕黑，怕再也见不到你们了。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "angry",
+          "text": "一定还有别的办法！第一纪元的卷轴不可能只有这一种解法！我们可以毁掉定位阵，去查学院古籍，总有替代方案——"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "没有别的办法的。定位阵已经亮了，圣座手握双卷。所以我求你两件事——算是我这辈子第一次、也是最后一次任性地求你。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "determined",
+          "text": "第一，到了那一刻，不要阻止我。那是唯一属于我自己的选择。第二，不要告诉任何人——尤其是天马和挚友。我不想在最后这几天里，看见他们用看死人的眼神看着我。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "她轻轻抽回微凉的手，转身步入雪夜灯火。[主角] 独自站在孤崖边，攥紧父亲的剑柄，陷入既不能说破、又绝不愿接受的两难。"
+        }
+      ]
+    }
+  ]
+}
