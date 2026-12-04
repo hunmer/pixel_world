@@ -1,0 +1,32 @@
+=== resolute-knight
+skip (exists)
+=== imperial-officer
+GEN STATUS  imperial-officer
+=== young-crusader
+GEN STATUS  young-crusader
+=== ash-folk-berserker
+GEN STATUS  ash-folk-berserker
+=== veteran-shieldbearer
+GEN STATUS  veteran-shieldbearer
+=== worldweary-priest
+GEN STATUS  worldweary-priest
+=== aristocratic-knight
+GEN STATUS  aristocratic-knight
+=== mercenary-archer
+GEN STATUS  mercenary-archer
+=== young-swordsman
+GEN STATUS  young-swordsman
+=== pegasus-knight
+GEN STATUS  pegasus-knight
+=== knight-officer
+GEN STATUS  knight-officer
+=== young-thief
+upload retry 1
+GEN STATUS  young-thief
+=== elf-woman
+GEN STATUS  elf-woman
+=== elderly-pontiff
+GEN STATUS  elderly-pontiff
+=== iron-willed-emperor
+GEN STATUS  iron-willed-emperor
+=== DONE
