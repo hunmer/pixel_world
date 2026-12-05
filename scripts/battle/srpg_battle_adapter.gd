@@ -70,12 +70,11 @@ static func _objective_description(victory: Dictionary, turn_number: int) -> Str
 			return "歼灭全部敌军"
 
 
-## 真实立绘：res://assets/ui/portraits/class-<classId>.png（ProfessionVisual，战场单位精灵
-## 同源）；职业缺图时回退原型占位 key（按阵营稳定），并标 portrait_placeholder。
+## 角色半身像优先，未绑定角色的单位使用职业默认图。
 static func portrait_for(unit: Dictionary) -> Dictionary:
-	var class_id := StringName(unit.get(&"classId", unit.get(&"class_id", &"")))
-	if ProfessionVisualScript.portrait_exists(class_id):
-		return {"portrait": ProfessionVisualScript.portrait_path(class_id), "portrait_placeholder": false}
+	var path := ProfessionVisualScript.unit_portrait_path(unit)
+	if not path.is_empty():
+		return {"portrait": path, "portrait_placeholder": false}
 	return {"portrait": String(PLACEHOLDER_PORTRAIT.get(team_of(unit), "elwin")), "portrait_placeholder": true}
 
 

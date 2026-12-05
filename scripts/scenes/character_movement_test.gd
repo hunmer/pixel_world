@@ -25,7 +25,7 @@ const DIGITAL_MOVE_THRESHOLD := 0.5
 const STREAM_CELL_BUDGET_PER_FRAME := 12
 const FAUNA_BUCKET_BUDGET_PER_FRAME := 24
 
-@export var initial_character: StringName = &"002"
+@export var initial_character: StringName = &"hero"
 
 var _animator := Animator.new()
 var _preview_order: Array[StringName] = Sheet.preview_ids()

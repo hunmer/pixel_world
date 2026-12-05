@@ -262,7 +262,7 @@ static func build_units_tab(ed, tab: VBoxContainer) -> void:
 	pgrid.add_theme_constant_override("h_separation", 4)
 	pgrid.add_theme_constant_override("v_separation", 4)
 	tab.add_child(pgrid)
-	# 头像网格：8 职业 4×2、48×48（ProfessionVisual.portrait_path，缺图回退职业首字）
+	# 头像网格：每行 4 职、48×48（ProfessionVisual.portrait_path，缺图回退职业首字）
 	for cid: String in ed.CLASS_IDS:
 		var pb := class_btn(ed, cid, class_group)
 		pgrid.add_child(pb)

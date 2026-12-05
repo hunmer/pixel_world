@@ -37,7 +37,8 @@
 ##     ]
 ##   }
 ##
-## 校验：地形名必须是 TerrainData 已注册类型；行宽一致；单位 class 必须存在；
+## 单位可用 characterId 登记剧情身份，省略 class/name 时使用登记表中的职业和姓名。
+## 校验：地形名必须是 TerrainData 已注册类型；行宽一致；单位职业必须存在；
 ## 坐标在界内；不与其他单位重叠；不站在不可通行地形（water/wall）上。
 ##
 ## 公开 API：
@@ -457,10 +458,14 @@ static func _parse_unit_entries(
 		if not (raw is Dictionary):
 			return { "ok": false, "error": "%s 第 %d 项必须是对象" % [label, i + 1] }
 		var rd: Dictionary = raw
-		var class_str := String(rd.get("class", rd.get("classId", "")))
+		var character_id := StringName(rd.get("characterId", ""))
+		var character := FreeCharacterSheet.character_entry(character_id)
+		if character_id != &"" and character.is_empty():
+			return { "ok": false, "error": "%s 第 %d 项角色不存在: %s" % [label, i + 1, character_id] }
+		var class_str := String(rd.get("class", rd.get("classId", character.get("class_id", ""))))
 		var class_id := StringName(class_str)
 		if class_str.is_empty() or not ProfessionData.has_profession(class_id):
-			return { "ok": false, "error": "%s 第 %d 项职业不存在: \"%s\"" % [label, i + 1, class_str] }
+			return { "ok": false, "error": "%s 第 %d 项职业不存在: %s" % [label, i + 1, class_id] }
 		var level := int(rd.get("level", 1))
 		if level < 1:
 			level = 1
@@ -475,25 +480,22 @@ static func _parse_unit_entries(
 		if occupied.has(pos):
 			return { "ok": false, "error": "%s 第 %d 项与其他单位重叠在 (%d,%d)" % [label, i + 1, x, y] }
 		occupied[pos] = true
-		var uname := String(rd.get("name", ""))
+		var uname := String(rd.get("name", character.get("name_cn", "")))
 		if uname.is_empty():
 			uname = "%s%d" % [ProfessionData.profession_name(class_id), i + 1]
 		var uid := StringName("%s_%d" % [id_prefix, i])
-		# 击杀掉落表（可选，仅敌方单位）：[{id,count,weight}]，loader 严格校验后挂到单位上；
-		# 击杀该敌人时由 BattleActionResolver 按表加权掷 1 件入 drop_ctx.loot（chapter.pending_loot）。
+		var unit := UnitFactory.create_random_unit(
+			uid, uname, faction, level, pos, ProfessionData.get_profession(class_id))
+		if character_id != &"":
+			unit[&"characterId"] = character_id
 		if rd.has("drop_table"):
 			var drop_res := _parse_drop_table(
 				rd["drop_table"], "%s 第 %d 项（%s）" % [label, i + 1, class_str], faction)
 			if not bool(drop_res.get("ok", false)):
 				return drop_res
-			var unit: Dictionary = UnitFactory.create_random_unit(
-				uid, uname, faction, level, pos, ProfessionData.get_profession(class_id))
 			if not (drop_res["table"] as Array).is_empty():
 				unit[&"drop_table"] = drop_res["table"]
-			units.append(unit)
-		else:
-			units.append(UnitFactory.create_random_unit(
-				uid, uname, faction, level, pos, ProfessionData.get_profession(class_id)))
+		units.append(unit)
 	return { "ok": true, "units": units }
 
 

@@ -115,11 +115,16 @@ func _assert_character_select(bounds: Rect2) -> void:
 		card.grab_focus()
 		var selected := scene.find_child("CharacterRegistryId", true, false) as Label
 		_check(selected.text == id and card.button_pressed, "Character selection does not update: " + id)
-		_check(portrait != null and portrait.texture is AtlasTexture, "Character front view missing: " + id)
-		_check(voices != null and voices.item_count > 0, "Registered audio clips are missing: " + id)
+		var entry: Dictionary = characters[id]
+		var path := String(entry.get("bust", ""))
+		var expected := load(path) as Texture2D if not path.is_empty() else FreeCharacterSheet.frame_texture(StringName(id), 10, 0)
+		_check(portrait != null and portrait.texture == expected, "Character artwork missing: " + id)
+		_check(voices != null and (voices.item_count > 0) == entry.has("voice_id"), "Character voice availability mismatch: " + id)
+	scene.select_character("hero")
 	var toggle := scene.find_child("CharacterArtworkMode", true, false) as Button
 	toggle.button_pressed = true
-	_check(portrait != null and portrait.texture is not AtlasTexture, "Three-view toggle should show the original sheet")
+	_check(portrait != null and portrait.texture == load(characters["hero"]["expressions"]),
+		"Expression toggle should show the original full sheet")
 	scene.queue_free()
 	await process_frame
 
@@ -140,6 +145,7 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 			_assert_inside(view, "TitleMenu", bounds, label)
 			_assert_inside(view, "StartButton", bounds, label)
 			_assert_inside(view, "ContinueButton", bounds, label)
+			_assert_inside(view, "TitleCharactersButton", bounds, label)
 		"new_adventure":
 			var cards := _assert_inside(view, "AdventureDifficultyCards", bounds, label)
 			var detail := _assert_inside(view, "DifficultyDetails", bounds, label)

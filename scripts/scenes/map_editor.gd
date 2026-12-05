@@ -6,7 +6,7 @@
 ##      TERRAIN_GLYPH，W1 扩链后自动含沙地/雪地/草原/碎石地共 11 种；
 ##      每项单独一个 tile——地形=纯方块柱，植物=独立树贴图，不组合）+
 ##      画笔/填充/橡皮
-##   3. 添加阵营角色：阵营（我方/敌方）+ 8 职业头像网格（48×48，缺图回退职业
+##   3. 添加阵营角色：阵营（我方/敌方）+ 职业头像网格（48×48，缺图回退职业
 ##      首字）+ 等级 + 姓名放置，点击已有角色回显编辑，按钮移除
 ## 布局（右侧垂直页签面板版）：全部 UI 收进右侧固定宽面板（标题 + 垂直页签 +
 ## 状态栏），左侧画布伸展填充最大化；页签走 PixelTabsVertical（左竖排页签条 +
@@ -115,6 +115,7 @@ const BTN_BG_PRESSED := UIThemeScript.BTN_BG_PRESSED
 
 const CLASS_IDS: Array[String] = [
 	"swordsman", "knight", "archer", "mage", "berserker", "assassin", "lancer", "priest",
+	"recruitKnight", "soldier", "pegasusKnight", "bishop",
 ]
 const PORTRAIT_BTN_SIZE := Vector2(48, 48)
 ## 右侧面板固定宽度（不随窗口伸展，多出空间全给画布；含垂直页签条 72px）
@@ -571,7 +572,7 @@ func _pick_block(cell: Vector2i, to_background: bool = false) -> void:
 	MapEditorModelOpsScript.pick_block(self, cell, to_background)
 
 
-## Tab【角色】：阵营 + 8 职业头像网格 + 等级/姓名
+## Tab【角色】：阵营 + 职业头像网格 + 等级/姓名
 func _build_units_tab(tabs: TabContainer) -> void:
 	var tab := UIFactoryScript.add_tab(tabs, "角色", "person")
 	MapEditorPanelTabsScript.build_units_tab(self, tab)

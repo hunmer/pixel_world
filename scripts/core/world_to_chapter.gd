@@ -126,10 +126,10 @@ static func world_to_chapter(
 	# 2) 玩家单位：放在战场中心；若中心不可站立，搜索最近的 standable 格
 	var center := Vector2i(radius, radius)
 	center = _find_standable_near(terrain_map, center)
-	var player_units: Array = [
-		UnitFactory.create_random_unit(
-			&"u_player", "玩家英雄", &"player", 3, center, {}),
-	]
+	var player := UnitFactory.create_random_unit(
+		&"u_player", "主角", &"player", 3, center, ProfessionData.get_profession(&"recruitKnight"))
+	player[&"characterId"] = &"hero"
+	var player_units: Array = [player]
 	# 3) 敌兵：随机放在远处（距中心 >= radius*0.5）的 standable 空地
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed if rng_seed != 0 else randi()

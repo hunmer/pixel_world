@@ -98,7 +98,7 @@ func _run() -> void:
 	BattlefieldDocScript.set_tile_override(editor.model, Vector2i(3, 2), "asset_grass_block")
 	BattlefieldDocScript.set_prop(editor.model, Vector2i(2, 1), "res://tiles/trees/apple_tree.png")
 	(editor.model.units as Array).append({
-		"class": "warrior", "name": "契约探员", "level": 3,
+		"class": "assassin", "characterId": "thief", "name": "契约探员", "level": 3,
 		"x": 1, "y": 1, "faction": "player",
 	})
 	editor._seal_pending()
@@ -137,6 +137,7 @@ func _run() -> void:
 		if int(u.x) == 6 and int(u.y) == 1:
 			moved_unit = u
 	_expect(not moved_unit.is_empty() and String(moved_unit.get("name", "")) == "契约探员"
+		and moved_unit.get("characterId") == "thief"
 		and int(moved_unit.get("level", 0)) == 3
 		and String(moved_unit.get("faction", "")) == "player"
 		and String(editor._status_label.text).contains("已粘贴"),

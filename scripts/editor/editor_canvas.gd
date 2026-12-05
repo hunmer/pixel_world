@@ -745,6 +745,7 @@ func _rebuild_unit_markers() -> void:
 			class_id = &"swordsman"
 		var visual_unit: Dictionary = {
 			classId = class_id,
+			characterId = StringName(u.get("characterId", "")),
 			faction = StringName(String(u.get("faction", "player"))),
 			level = int(u.get("level", 1)),
 			position = Vector2i(int(u.x), int(u.y)),

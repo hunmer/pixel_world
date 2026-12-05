@@ -1,16 +1,8 @@
-## iso/character_sheet.gd — 8 职业水平角色精灵图（assets/ui/gen/split/sheets/）加载与朝向/姿态解析。
-##
-## 素材规格：每职业一张 2304×288，单行 8 格 × 288×288，帧序固定
-## front, side, back, attack, hurt, run, downed, potion；锚点 bottom-center
-## （内容底边统一 y=284）。每姿态只有单帧：三视图只用于移动/静止朝向，
-## 严禁当作循环步行动画逐张轮播；攻击/受击/奔跑/倒地是单帧姿态演出。
-## 原图朝向（8 职业一致，接触表目检）：front/back/potion 朝 viewer 不镜像；
-## side/attack/hurt 朝左（flip_h = 屏幕水平位移 > 0）；
-## run/downed 朝右（flip_h = 屏幕水平位移 < 0）。
+## 64px 剧情图集的战斗姿态适配。
 class_name CharacterSheet
 extends RefCounted
 
-const CELL_SIZE := 288
+const Sheet = preload("res://scripts/characters/free_character_sheet.gd")
 const FRAME_FRONT := 0
 const FRAME_SIDE := 1
 const FRAME_BACK := 2
@@ -22,12 +14,10 @@ const FRAME_POTION := 7
 const FRAME_ORDER: Array[StringName] = [
 	&"front", &"side", &"back", &"attack", &"hurt", &"run", &"downed", &"potion",
 ]
-
-## 锚点 bottom-center：内容底边 y=284、格中心 y=144 → 脚底在格中心下方 140px。
-const FEET_FROM_CENTER_PX := 140.0
-## 站姿内容高 218~239px（manifest body_scale 实测）；统一以 224px ≈ 1 世界单位，
-## 与旧 48px 立绘（pixel_size = 1/tex_h ≈ 1.0 单位高）保持一致。
-const REFERENCE_HEIGHT_PX := 224.0
+const POSE_CELLS: Array[Vector2i] = [
+	Vector2i(0, 10), Vector2i(0, 11), Vector2i(0, 12), Vector2i(3, 1),
+	Vector2i(0, 0), Vector2i(2, 8), Vector2i(0, 4), Vector2i(1, 5),
+]
 
 const POSE_IDLE := &"idle"
 const POSE_RUN := &"run"
@@ -35,49 +25,31 @@ const POSE_ATTACK := &"attack"
 const POSE_HURT := &"hurt"
 const POSE_DOWNED := &"downed"
 
-const _SHEET_DIR := "res://assets/ui/gen/split/sheets"
-const MANIFEST_PATH := "res://assets/ui/gen/split/manifest.json"
-
-static var _texture_cache: Dictionary = {}  # class_id -> Texture2D（含 null 负缓存）
-static var _frame_cache: Dictionary = {}  # "class:frame" -> AtlasTexture
-static var _manifest: Variant = null  # 惰性加载并缓存
-
-
 static func sheet_path(class_id: StringName) -> String:
-	return "%s/%s_sheet.png" % [_SHEET_DIR, class_id]
+	return Sheet.sheet_path(Sheet.character_for_class(class_id))
 
 
 static func sheet_exists(class_id: StringName) -> bool:
-	return ResourceLoader.exists(sheet_path(class_id))
+	return Sheet.sheet_exists(Sheet.character_for_class(class_id))
 
 
 static func sheet_texture(class_id: StringName) -> Texture2D:
-	if _texture_cache.has(class_id):
-		return _texture_cache[class_id]
-	var tex: Texture2D = null
-	if sheet_exists(class_id):
-		tex = load(sheet_path(class_id))
-	_texture_cache[class_id] = tex
-	return tex
+	return Sheet.sheet_texture(Sheet.character_for_class(class_id))
 
 
 static func frame_texture(class_id: StringName, frame: int) -> AtlasTexture:
-	var key := "%s:%d" % [class_id, frame]
-	if _frame_cache.has(key):
-		return _frame_cache[key]
-	var sheet := sheet_texture(class_id)
-	if sheet == null:
+	return character_frame(Sheet.character_for_class(class_id), frame)
+
+
+static func character_frame(character_id: StringName, frame: int) -> AtlasTexture:
+	if frame < 0 or frame >= POSE_CELLS.size():
 		return null
-	var atlas := AtlasTexture.new()
-	atlas.atlas = sheet
-	atlas.region = Rect2(frame * CELL_SIZE, 0, CELL_SIZE, CELL_SIZE)
-	atlas.filter_clip = true
-	_frame_cache[key] = atlas
-	return atlas
+	var cell := POSE_CELLS[frame]
+	return Sheet.frame_texture(character_id, cell.y, cell.x)
 
 
 static func pixel_size() -> float:
-	return 1.0 / REFERENCE_HEIGHT_PX
+	return Sheet.pixel_size()
 
 
 ## 屏幕位移 → 朝向帧。等距约定（4 正交相机 yaw + 4 向网格移动的几何事实：
@@ -103,7 +75,7 @@ static func resolve_facing(screen_delta: Vector2) -> Dictionary:
 
 
 ## 姿态+屏幕位移 → 帧与镜像（调用方统一入口）。
-## run 只有朝右单帧：当移动落在朝向/远离相机轴（front/back）时不得用 side  run
+## run 只有侧向单帧：当移动落在朝向/远离相机轴（front/back）时不得用 side  run
 ## 帧覆盖三视图，改用 front/back 帧；横切轴才用 run 帧+镜像。
 static func resolve_pose(pose: StringName, screen_delta: Vector2) -> Dictionary:
 	if pose == POSE_IDLE:
@@ -131,13 +103,10 @@ static func pose_frame(pose: StringName) -> int:
 	return FRAME_FRONT
 
 
-## 该姿态是否按屏幕水平位移镜像：side/attack/hurt 原图朝左，dx>0 时翻转；
-## run/downed 原图朝右，dx<0 时翻转；front/back/potion 恒不翻转。
+## 侧向姿态原图朝左，dx>0 时翻转。
 static func pose_flip(pose: StringName, screen_dx: float) -> bool:
 	match pose:
-		POSE_RUN, POSE_DOWNED:
-			return screen_dx < 0.0
-		POSE_ATTACK, POSE_HURT:
+		POSE_RUN, POSE_DOWNED, POSE_ATTACK, POSE_HURT:
 			return screen_dx > 0.0
 	return false
 
@@ -152,19 +121,3 @@ static func facing_screen_delta(camera: Camera3D, origin: Vector3, dir_world: Ve
 		# 相机正后方时 unproject 返回镜像坐标，退化为只用水平分量符号。
 		return Vector2(to.x - from.x, 0.0)
 	return to - from
-
-
-## manifest 原样（Dictionary）；缺失时返回空 Dictionary。仅供测试/工具校验。
-static func manifest() -> Dictionary:
-	if _manifest != null:
-		return _manifest
-	_manifest = {}
-	if not ResourceLoader.exists(MANIFEST_PATH):
-		return _manifest
-	var f := FileAccess.open(MANIFEST_PATH, FileAccess.READ)
-	if f == null:
-		return _manifest
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	if parsed is Dictionary:
-		_manifest = parsed
-	return _manifest

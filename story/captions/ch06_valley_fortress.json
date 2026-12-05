@@ -14,71 +14,71 @@
       "name": "[主角]",
       "title": "见习骑士",
       "side": "left",
-      "portrait": "res://gen/主角.png",
-      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
       "color": "#66DBD8"
     },
     "best_friend": {
       "name": "[主角挚友]",
       "title": "名门剑士",
       "side": "left",
-      "portrait": "res://gen/主角挚友.png",
-      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
       "color": "#5CA8FF"
     },
     "adjutant": {
       "name": "[骑士团副官]",
       "title": "正规军副官",
       "side": "left",
-      "portrait": "res://gen/骑士团副官.png",
-      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
       "color": "#D4AF6A"
     },
     "mercenary": {
       "name": "[佣兵弓手]",
       "title": "自由佣兵",
       "side": "left",
-      "portrait": "res://gen/佣兵弓手.png",
-      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
       "color": "#9AB87A"
     },
     "pegasus": {
       "name": "[天马斥候]",
       "title": "天马骑士",
       "side": "left",
-      "portrait": "res://gen/天马斥候.png",
-      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
       "color": "#7EC8E3"
     },
     "priest": {
       "name": "[随军司祭]",
       "title": "学院派司祭",
       "side": "left",
-      "portrait": "res://gen/随军司祭.png",
-      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
       "color": "#C7D2E0"
     },
     "elf": {
       "name": "[精灵同伴]",
       "title": "精灵流亡者",
       "side": "left",
-      "portrait": "res://gen/精灵同伴.png",
-      "expression_sheet": "res://gen/精灵同伴_表情3x4.png",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
       "color": "#A8E6CF"
     },
     "thief": {
       "name": "[黑市窃贼]",
       "title": "黑市盗贼",
       "side": "left",
-      "portrait": "res://gen/黑市窃贼.png",
-      "expression_sheet": "res://gen/黑市窃贼_表情3x4.png",
+      "portrait": "res://assets/characters/busts/thief.png",
+      "expression_sheet": "res://assets/characters/expressions/thief.webp",
       "color": "#C48F65"
     },
     "oligarch": {
       "name": "[黑市寡头]",
       "title": "走私首领",
       "side": "right",
-      "portrait": "res://assets/ui/class-warrior.png",
+      "portrait": "",
       "color": "#B58D59"
     }
   },

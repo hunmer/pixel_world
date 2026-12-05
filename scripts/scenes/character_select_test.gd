@@ -1,18 +1,15 @@
-## 角色选择测试台：按登记表浏览立绘、职业路线与语音。
+## 角色图鉴：按登记表浏览立绘、职业路线与语音。
 extends SrpgView
 
 const Ui = preload("res://ui/srpg/srpg_ui.gd")
 const Palette = preload("res://scripts/ui/ui_theme.gd")
-const ART_PATH := "res://assets/character_art_registry.json"
+const Sheet = preload("res://scripts/characters/free_character_sheet.gd")
 const VOICE_LABELS := {
 	"attack": "攻击", "hurt": "受击", "confused": "疑惑",
 	"laugh": "笑声", "shy": "害羞", "cry": "哭泣", "panic": "惊慌",
 }
-const FRONT_REGION := Rect2(0.035, 0.0, 0.365, 1.0)
-const HEAD_REGION := Rect2(0.135, 0.0, 0.155, 0.276)
 
 var _characters := {}
-var _artwork := {}
 var _voices := {}
 var _selected_id := ""
 var _buttons := {}
@@ -31,7 +28,7 @@ var _audio: AudioStreamPlayer
 
 
 func _ready() -> void:
-	var registry := _read_registry(ART_PATH)
+	var registry := Sheet.registry()
 	_characters = _as_dict(registry.get("characters"))
 	var companion := str(_as_dict(registry.get("meta")).get("companion", ""))
 	_voices = _as_dict(_read_registry(companion).get("characters"))
@@ -51,7 +48,7 @@ func _ready() -> void:
 
 
 func _build_page() -> void:
-	var page := Ui.menu_page(self, "角色选择", "CHARACTER SELECT", Palette.SRPG_LEY_BLUE)
+	var page := Ui.menu_page(self, "角色图鉴", "CHARACTERS", Palette.SRPG_LEY_BLUE)
 	var content := Ui.hbox(18)
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(content)
@@ -106,7 +103,7 @@ func _build_figure(content: Container) -> void:
 	var footer := Ui.hbox()
 	footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_child(footer)
-	_full_sheet = Ui.button("查看三视图", "", ComponentThemeScript.SRPG_TAB)
+	_full_sheet = Ui.button("查看表情", "", ComponentThemeScript.SRPG_TAB)
 	_full_sheet.name = "CharacterArtworkMode"
 	_full_sheet.toggle_mode = true
 	_full_sheet.toggled.connect(_update_figure)
@@ -161,8 +158,7 @@ func _section(parent: Container, title: String, icon: String) -> PixelVBox:
 func _add_character(id: String) -> void:
 	var entry := _as_dict(_characters[id])
 	var display_name := str(entry.get("name_cn", id))
-	var texture := _load_artwork(str(entry.get("turnaround", "")))
-	_artwork[id] = texture
+	var texture := _bust(id)
 	var card := Ui.button("", "", ComponentThemeScript.SRPG_ROSTER_ROW)
 	card.name = "Character_" + id
 	card.custom_minimum_size = Vector2(60, 82)
@@ -183,7 +179,7 @@ func _add_character(id: String) -> void:
 	margin.add_child(box)
 	var thumbnail := Ui.icon("icon_helmet.png", Palette.SRPG_PARCHMENT, 0)
 	if texture != null:
-		thumbnail.texture = _crop(texture, HEAD_REGION)
+		thumbnail.texture = texture
 		thumbnail.self_modulate = Color.WHITE
 	thumbnail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	thumbnail.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -200,23 +196,28 @@ func select_character(id: String) -> void:
 	_selected_id = id
 	(_buttons[id] as Button).set_pressed_no_signal(true)
 	var entry := _as_dict(_characters[id])
-	var voice := _as_dict(_voices.get(id))
+	var voice := _as_dict(_voices.get(str(entry.get("voice_id", ""))))
 	_selected_name.text = str(entry.get("name_cn", id))
-	var voice_name := str(voice.get("name_cn", ""))
-	var route := voice_name.get_slice("（", 1).trim_suffix("）")
-	_route.text = route if not route.is_empty() else "暂无职业路线"
+	_route.text = str(entry.get("route", ""))
 	_asset_name.text = id
-	var texture: Texture2D = _artwork[id]
-	_asset_info.text = "%d × %d  ·  正面 / 侧面 / 背面" % [texture.get_width(), texture.get_height()] if texture != null else "立绘资源不可用"
-	_full_sheet.disabled = texture == null
+	var expression := _load_artwork(str(entry.get("expressions", "")))
+	_asset_info.text = "半身像与表情图" if expression != null else "战棋精灵图"
+	_full_sheet.disabled = expression == null
 	_update_figure(_full_sheet.button_pressed)
 	_set_voice_options(voice)
 
 
 func _update_figure(full: bool) -> void:
-	var texture: Texture2D = _artwork.get(_selected_id)
-	_portrait.texture = _crop(texture, FRONT_REGION) if texture != null and not full else texture
-	_full_sheet.text = "查看正面" if full else "查看三视图"
+	var expression := str(_as_dict(_characters.get(_selected_id)).get("expressions", ""))
+	var show_expression := full and not expression.is_empty() and not _full_sheet.disabled
+	_portrait.texture = _load_artwork(expression) if show_expression else _bust(_selected_id)
+	_full_sheet.text = "查看半身" if show_expression else "查看表情"
+
+
+func _bust(id: String) -> Texture2D:
+	var path := str(_as_dict(_characters.get(id)).get("bust", ""))
+	var texture := _load_artwork(path)
+	return texture if texture != null else Sheet.frame_texture(StringName(id), 10, 0)
 
 
 func _set_voice_options(voice: Dictionary) -> void:
@@ -282,11 +283,3 @@ static func _load_artwork(path: String) -> Texture2D:
 	if not path.is_empty() and ResourceLoader.exists(path, "Texture2D"):
 		return load(path) as Texture2D
 	return null
-
-
-static func _crop(texture: Texture2D, normalized: Rect2) -> AtlasTexture:
-	var atlas := AtlasTexture.new()
-	atlas.atlas = texture
-	atlas.region = Rect2(normalized.position * texture.get_size(), normalized.size * texture.get_size())
-	atlas.filter_clip = true
-	return atlas

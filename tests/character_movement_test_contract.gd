@@ -361,7 +361,7 @@ func _run() -> void:
 	_expect(sprite != null, "inherited scene creates the Sprite3D player")
 	_expect(sprite.offset == Vector2(0, 31), "runtime sprite raises the feet anchor along Sprite3D positive local Y")
 	_expect(is_equal_approx(sprite.pixel_size, 1.0 / 36.0), "runtime sprite uses new pixel scale")
-	_expect_drawable_sprite(world, "idle character 002")
+	_expect_drawable_sprite(world, "idle character hero")
 	for action_name: StringName in [ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN]:
 		_expect(InputMap.has_action(action_name), "scene registers %s" % action_name)
 	_expect(InputMap.action_has_event(ACTION_LEFT, external_event),
@@ -415,7 +415,7 @@ func _run() -> void:
 		_expect(float(world.get("_move_t")) < 1.0, "movement still interpolates one grid step")
 		_expect((world.get("_animator") as RefCounted).get("mode") == &"run",
 			"grid movement drives run animation")
-		_expect_drawable_sprite(world, "running character 002")
+		_expect_drawable_sprite(world, "running character hero")
 		_expect(not world.trigger_selected_preview(), "preview cannot restart/teleport during a grid step")
 		Input.action_release(action_name)
 		world._process(0.2)
@@ -443,12 +443,12 @@ func _run() -> void:
 
 	var before_switch: Texture2D = sprite.texture
 	_expect(world.cycle_character(1), "K/L character operation succeeds while idle")
-	_expect((world.get("_animator") as RefCounted).get("character_id") == &"003",
-		"next character has stable id 003")
+	_expect((world.get("_animator") as RefCounted).get("character_id") == &"best_friend",
+		"next character has stable id best_friend")
 	_expect(sprite.texture != before_switch, "switch updates the selected source sheet")
-	_expect_drawable_sprite(world, "idle character 003")
+	_expect_drawable_sprite(world, "idle character best_friend")
 	world.cycle_character(-1)
-	_expect_drawable_sprite(world, "idle character 002 after switching back")
+	_expect_drawable_sprite(world, "idle character hero after switching back")
 	var animator: RefCounted = world.get("_animator")
 	var previews := Sheet.preview_ids()
 	world.set("_preview_index", previews.find(&"preview_04"))

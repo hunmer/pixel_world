@@ -3,7 +3,7 @@
 > 本目录存放《余烬与四卷》从序章到双终局与四结局的全部 **21 组章节剧本**（共 **83 幕 / 594 条可落地台词**）。
 > 每章均配套两份文件：
 > - **`.md`**：小说正文与演出分镜脚本（供策划/编剧审阅节奏与文学质感）。
-> - **`.json`**：游戏可落地对话数据包（兼容 `data/dialogue/demo_intro.json` 与 `scripts/scenes/dialogue_demo.gd`，已映射 `res://gen/*.png` 立绘与 `*_表情3x4.png`，并包含 `trigger` / `bgm` / `sfx` / `emotion` / `choices` 字段）。
+> - **`.json`**：游戏可落地对话数据包（兼容 `data/dialogue/demo_intro.json` 与 `scripts/scenes/dialogue_demo.gd`，已映射角色半身像与整张表情图，并包含 `trigger` / `bgm` / `sfx` / `emotion` / `choices` 字段）。
 
 ---
 
@@ -38,6 +38,6 @@
 ## 游戏引擎接入说明
 
 1. **兼容现有对话视图**：每个 `.json` 的 `speakers` 与 `scenes[i].lines` 直接对齐 [demo_intro.json](../../data/dialogue/demo_intro.json) 与 [dialogue_demo.gd](../../scripts/scenes/dialogue_demo.gd)，读取指定 `scene` 后即可喂给 `SrpgDialogueView` 逐字播放。
-2. **表情与音效扩展**：每条台词均预留了 `emotion`（可映射至 `expression_sheet` 即 `res://gen/*_表情3x4.png` 的格子索引）与可选 `sfx` 字段，每个 scene 预留了 `trigger` 与 `bgm`。
+2. **表情与音效扩展**：每条台词均预留了 `emotion`（可作为 `expression_sheet` 的表情索引，素材以整图保存）与可选 `sfx` 字段，每个 scene 预留了 `trigger` 与 `bgm`。
 3. **分支跳转**：第 7、10、11、13B、15A、15B 话的抉择场景内置 `choices` 数组（含 `id`、`label`、`next_scene` 等字段），可直接对接游戏分支状态机。
 4. **实名替换**：所有角色与国家均保留统一占位符，待正式命名敲定后，批量替换 `speakers.*.name` 与文本占位符即可零成本上线。

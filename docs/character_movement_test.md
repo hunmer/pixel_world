@@ -6,7 +6,7 @@
 
 1. 在 Godot 4.7 编辑器中打开 `scenes/CharacterMovementTest.tscn`。
 2. 按 **F6** 运行当前场景。
-3. 默认角色为稳定 ID `002`，初始种子为 `20261119`。
+3. 默认角色为稳定 ID `hero`，初始种子为 `20261119`。
 
 `project.godot` 的主入口仍为 `res://scenes/Campaign.tscn`；本场景不需要也不应修改 `config/startup.cfg`。
 
@@ -20,7 +20,7 @@
 | R | 继承父场景的相机复位 |
 | Space + 拖动 | 继承父场景的抓取平移 |
 | M | 打开 / 关闭世界地图；地图模态期间禁止移动和动作操作 |
-| K / L | 上一个 / 下一个角色（002～021 循环） |
+| K / L | 上一个 / 下一个角色（16 名剧情角色循环） |
 | U / I | 上一个 / 下一个编号动作 |
 | J | 播放当前编号动作；移动中、持续按方向或动作播放中不会重入 |
 | H | 停止并复位当前编号动作到 idle |
@@ -32,12 +32,9 @@
 
 ## 素材来源与迁移
 
-- 来源：用户提供的 `/Users/Zhuanz/Downloads/free-character-pack`（迁移完成后该源目录已按授权清理）。
-- 工程位置：`assets/characters/free_character_pack/`。
-- 内容：编号 002～021 的 20 张透明 PNG，以及原包 `README-Godot示例.md`、`免费包说明.txt`。
-- 迁移方式：先复制全部 27 个源文件，逐文件核对 SHA-256，再复核目标字节；校验通过后才清理源文件。没有覆盖既有用户文件。
-- 原始上游 `main.gd`、`player.gd`、两个 `.tscn` 与 `project.godot` 仅归档在 `upstream_example/`，该目录含 `.gdignore`，不会被本工程导入或执行。
-- `manifest.json` 记录稳定角色 ID、文件名、逐张 SHA-256、帧规格、有效帧、循环、fps、方向和脚点。素材来源及“免费赠送”说明以随包原文为准，本测试不附加其他授权声明。
+- 图集源文件位于 `gen/sprites/`，游戏图集位于 `assets/characters/story_cast/`。
+- `assets/character_art_registry.json` 记录稳定 ID、职业、立绘、整张表情图及图集 SHA-256。
+- `assets/characters/story_cast/manifest.json` 记录帧规格、有效帧、循环、fps、方向和脚点。
 
 ## 图集、方向与脚点
 
@@ -46,7 +43,7 @@
 - run 为 6 帧、8 fps 循环；idle 使用同一 run 行的第 0 帧。
 - 其余行动作只命名为 `preview_00` 等编号，不推断攻击、施法或伤害语义，也不连接战斗结算。
 - alpha 扫描确认：第 4、6 行只有帧 0～2 有效；其余编号行动作和 run 行均为帧 0～5。播放清单显式排除空白尾帧，所有编号动作均为单次播放，结束后回 idle。
-- 脚点为帧内 **bottom-center `[32, 63]`**。Sprite3D 保持 `centered=true`，对应 `offset = (0, 31)`；世界像素比例为 `1/36`。注意 **Sprite3D 局部 Y 向上**，所以脚点位于帧中心下方时需要正 Y 偏移，不能沿用 2D 屏幕坐标的负 Y 直觉。这些定义属于新 `FreeCharacterSheet`，不复用旧 `CharacterSheet` 的 2304×288 单帧图和 140px 脚点。
+- 脚点为帧内 **bottom-center `[32, 63]`**。Sprite3D 保持 `centered=true`，对应 `offset = (0, 31)`；世界像素比例为 `1/36`。注意 **Sprite3D 局部 Y 向上**，所以脚点位于帧中心下方时需要正 Y 偏移，不能沿用 2D 屏幕坐标的负 Y 直觉。战斗单位与移动测试共用这个原生脚点。
 - `pixel_size=1/36` 是本轮测试的初始世界尺度，不代表已经过最终美术尺寸验收。
 - 用户反馈“可移动但看不到人”的最终根因是 `foot_offset()` 的 Y 符号：`offset.y=-31` 时 64×64 绘制矩形为 `(-32,-63,64,64)`，源帧不透明像素全部低于地形支撑面；改为 `+31` 后绘制矩形为 `(-32,-1,64,64)`，角色从脚底向上绘制。真实 Compatibility 同实例 A/B 已确认这一根因，因此不需要 `no_depth_test`、放大角色或修改地形遮挡。
 - 当前仍使用完整 sheet + `Sprite3D.region_rect` 指定 64×64 源帧，并固定 `hframes=vframes=1`、`frame=0`；这是独立的帧状态约束，不再把早先的 AtlasTexture 绑定调整当作本次不可见问题的根因。方向由 animator 的行号/镜像决定，世界位置复用父场景。
@@ -57,9 +54,10 @@
 - `scripts/characters/free_character_animator.gd`：idle / run / preview 状态、8fps 时间推进、单次动作结束与防重入。
 - `scripts/scenes/character_movement_test.gd`：继承父世界，覆盖角色绘制、输入路由和测试提示；移动仍调用父类 `_try_move`，每帧仍执行 `super._process(delta)`。
 - 提示层使用 `PixelMargin`、`PixelVBox`、`PixelPanel` 与 `ComponentTheme` / `UITheme` token。
-- 未修改 `main.gd`、`scripts/iso/character_sheet.gd`、`project.godot`、默认入口、启动配置或存档。
 
 ## 自动验收
+
+以下历史日志对应更换剧情图集前的测试，当前图集与移动模块仍使用同名契约。
 
 统一 runner 最终验收命令（`--test` 后接多个名称，并显式 `--out`）：
 

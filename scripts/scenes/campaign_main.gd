@@ -316,6 +316,8 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 		"title.settings", "title.uikit":
 			_srpg_state.settings_return = "title"
 			show_srpg("settings" if action == "title.settings" else "uikit")
+		"title.characters":
+			get_tree().change_scene_to_file("res://scenes/CharacterSelectTest.tscn")
 		"title.quit":
 			_confirm_quit()
 		"map.select", "worldmap.select":

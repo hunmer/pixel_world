@@ -259,10 +259,12 @@ func _test_create_and_profile() -> void:
 	_expect(not profile.is_empty(), "create: 创建后应有档案")
 	_expect(str(profile.name) == "罗兰小队", "create: 名字应去首尾空白")
 	_expect(int(profile.gold) == 0, "create: 初始金币应为 0")
-	_expect(profile.roster.size() == 4, "create: 队伍应为首关 4 人，实际 %d" % profile.roster.size())
+	var cast: Array = profile.roster.map(func(unit: Dictionary): return String(unit.get("characterId", "")))
+	_expect(cast == ["hero", "knight_officer", "mercenary", "priest", "best_friend", "elf_companion", "pegasus"],
+		"create: 首关七名核心角色应加入队伍，实际 %s" % [cast])
 	_expect(profile.completed_levels.is_empty(), "create: 初始不应有通关记录")
-	_expect(_count_items(profile.inventory, "hpPotion") == 4 and _count_items(profile.inventory, "mpPotion") == 4,
-		"create: 初始库存应汇总首关随身物品 4×hp+4×mp，实际 %s" % _inv_str(profile.inventory))
+	_expect(_count_items(profile.inventory, "hpPotion") == 7 and _count_items(profile.inventory, "mpPotion") == 7,
+		"create: 初始库存应汇总首关随身物品 7×hp+7×mp，实际 %s" % _inv_str(profile.inventory))
 	for i in profile.roster.size():
 		_expect(profile.roster[i].items.is_empty(), "create: 档内单位 %d 不应随身携带" % i)
 	_expect(str(profile.roster[0].id) == "r_0", "create: 单位 id 应重编为 r_0")
@@ -306,11 +308,11 @@ func _test_prepare() -> void:
 		return
 	_expect(str(prepared.level_id) == L0, "prepare: level_id 应回显")
 	_expect(str(prepared.token).begins_with("t_"), "prepare: token 应生成")
-	_expect(int(prepared.deployed_count) == 4, "prepare: 4 槽战场应全员部署 4 人")
+	_expect(int(prepared.deployed_count) == 7, "prepare: 首关应全员部署七人")
 	_expect(prepared.extra_ids.is_empty(), "prepare: 槽位足够时不应有补位单位")
 	var chapter: Dictionary = prepared.chapter
 	var units: Array = chapter.playerUnits
-	_expect(units.size() == 4, "prepare: 应部署 4 人，实际 %d" % units.size())
+	_expect(units.size() == 7, "prepare: 应部署七人，实际 %d" % units.size())
 	for i in units.size():
 		_expect(str(units[i].position) == str(declared[i].position), "prepare: 单位 %d 应在声明槽位" % i)
 		_expect(units[i].items.size() == 2, "prepare: 单位 %d 应自动补给 2 件" % i)
@@ -341,7 +343,7 @@ func _test_deploy_full_roster_error() -> void:
 	var res: Dictionary = RosterScript.deploy(chapter, profile.roster, inventory, [])
 	_expect(not res.ok, "deploy_error: 无空格应失败")
 	_expect(str(res.error).contains("空格"), "deploy_error: 错误应说明空格不足，实际 %s" % str(res.error))
-	_expect(_count_items(inventory, "hpPotion") == 4, "deploy_error: 失败时库存不应被扣（未发补给）")
+	_expect(_count_items(inventory, "hpPotion") == 7, "deploy_error: 失败时库存不应被扣（未发补给）")
 
 
 # ============================================================
@@ -384,7 +386,7 @@ func _test_settle_win_first() -> void:
 	_expect(receipt.items.size() == 1 and String(receipt.items[0].id) == "hpPotion" and int(receipt.items[0].count) == 1,
 		"win: 奖励物品应为 1×hpPotion")
 	_expect(int(receipt.gold_after) == 200 and int(receipt.gold_before) == 0, "win: 金币入账应正确")
-	_expect(int(receipt.items_recovered) == 7, "win: 应回收 7 件（4hp+3mp），实际 %d" % int(receipt.items_recovered))
+	_expect(int(receipt.items_recovered) == 13, "win: 应回收 13 件（7hp+6mp），实际 %d" % int(receipt.items_recovered))
 	var level_ups: Array = receipt.level_ups
 	_expect(level_ups.size() == 1 and String(level_ups[0].id) == "r_0"
 		and int(level_ups[0].from_level) == int(units[0].level) - 1
@@ -409,8 +411,8 @@ func _test_settle_win_first() -> void:
 			"win: 单位 %d 应清临时态" % i)
 		_expect(roster[i].items.is_empty(), "win: 档内单位不应随身携带")
 	var inv: Array = profile.inventory
-	_expect(_count_items(inv, "hpPotion") == 5 and _count_items(inv, "mpPotion") == 3,
-		"win: 库存应 5×hp+3mp（回收 4hp+3mp+首胜奖 1hp），实际 %s" % _inv_str(inv))
+	_expect(_count_items(inv, "hpPotion") == 8 and _count_items(inv, "mpPotion") == 6,
+		"win: 库存应 8×hp+6mp（回收 7hp+6mp+首胜奖 1hp），实际 %s" % _inv_str(inv))
 	var has_reward := false
 	for e in inv:
 		if String(e.id) == "hpPotion" and int(e.uses) == 3:
@@ -536,7 +538,7 @@ func _test_lose_and_abandon() -> void:
 		_expect(int(roster[0].exp) == 0, "%s: 经验应回退到出征前" % mode)
 		_expect(int(roster[0].hp) == int(roster[0].stats.hp), "%s: 应恢复满血" % mode)
 		var inv: Array = session.get_profile().inventory
-		_expect(_count_items(inv, "hpPotion") == 4 and _count_items(inv, "mpPotion") == 4,
+		_expect(_count_items(inv, "hpPotion") == 7 and _count_items(inv, "mpPotion") == 7,
 			"%s: 库存应回退出征前，实际 %s" % [mode, _inv_str(inv)])
 		_expect(str(session.get_last_result().result) == mode, "%s: last_result 应记录" % mode)
 		_expect(not session.get_last_result().has("level_ups"), "%s: last_result 不应带 level_ups" % mode)
@@ -586,11 +588,11 @@ func _test_unlock_progression_and_full_deploy() -> void:
 	var arena: Dictionary = gap.prepare_battle(L5)
 	_expect(arena.ok, "full_deploy: 竞技场应可出征，实际 %s" % str(arena.error))
 	if arena.ok:
-		_expect(int(arena.deployed_count) == 4, "full_deploy: 应全员出征 4 人，实际 %d" % int(arena.deployed_count))
+		_expect(int(arena.deployed_count) == 7, "full_deploy: 应全员出征七人，实际 %d" % int(arena.deployed_count))
 		_expect(arena.sit_out_ids.is_empty(), "full_deploy: 不应有人留守")
-		_expect(arena.extra_ids.size() == 3, "full_deploy: 应有 3 人补位，实际 %s" % str(arena.extra_ids))
+		_expect(arena.extra_ids.size() == 6, "full_deploy: 应有六人补位，实际 %s" % str(arena.extra_ids))
 		var solo: Array = arena.chapter.playerUnits
-		_expect(solo.size() == 4, "full_deploy: 战场应有 4 人")
+		_expect(solo.size() == 7, "full_deploy: 战场应有七人")
 		_expect(String(solo[0].id) == "r_0", "full_deploy: r_0 应占声明槽位")
 		var seen := {}
 		for u in solo:
@@ -614,7 +616,7 @@ func _test_isolation() -> void:
 	_expect(int(session.get_profile().gold) == 200, "isolation: 甲队胜后应有 200 金币")
 	session.create_profile("乙队")
 	_expect(int(session.get_profile().gold) == 0, "isolation: 新档乙队金币应为 0")
-	_expect(_count_items(session.get_profile().inventory, "hpPotion") == 4, "isolation: 乙队库存应为初始")
+	_expect(_count_items(session.get_profile().inventory, "hpPotion") == 7, "isolation: 乙队库存应为初始")
 	var back_a: Dictionary = session.load_profile(str(a.profile_id))
 	_expect(back_a.ok, "isolation: 甲队应可载回")
 	_expect(int(session.get_profile().gold) == 200, "isolation: 载回甲队金币应保持")
@@ -845,7 +847,7 @@ func _test_interrupted_marker() -> void:
 	_expect(str(loaded.notice).contains("中断"), "interrupted: 应有中断提示")
 	_expect(str(loaded.interrupted_level_id) == L0, "interrupted: 应指向中断关卡")
 	var inv: Array = fresh.get_profile().inventory
-	_expect(_count_items(inv, "hpPotion") == 4 and _count_items(inv, "mpPotion") == 4,
+	_expect(_count_items(inv, "hpPotion") == 7 and _count_items(inv, "mpPotion") == 7,
 		"interrupted: 应恢复出征前库存，实际 %s" % _inv_str(inv))
 	var still_locked: Dictionary = fresh.prepare_battle(L1)
 	_expect(not still_locked.ok, "interrupted: 恢复后进度不应跳关")
@@ -872,7 +874,7 @@ func _test_persist_failure() -> void:
 	_expect(not blocked.ok, "persist: 出征前落盘失败应取消出征")
 	_expect(str(blocked.error).contains("出征"), "persist: 错误应说明已取消出征，实际 %s" % str(blocked.error))
 	var inv: Array = session.get_profile().inventory
-	_expect(_count_items(inv, "hpPotion") == 4 and _count_items(inv, "mpPotion") == 4,
+	_expect(_count_items(inv, "hpPotion") == 7 and _count_items(inv, "mpPotion") == 7,
 		"persist: 取消出征后库存应回滚，实际 %s" % _inv_str(inv))
 	# 2) 修复后出征成功
 	faulty.fail_saves = false
@@ -1340,8 +1342,8 @@ func _test_victory_loot_pending() -> void:
 		var r2: Dictionary = s2.settle_battle(str(p2.token), StringName(mode), {})
 		_expect(r2.ok and not r2.has("loot"), "pending: %s receipt 不应带 loot" % mode)
 		var inv2: Array = s2.get_profile().inventory
-		_expect(_count_items(inv2, "antidote") == 0 and _count_items(inv2, "hpPotion") == 4
-			and _count_items(inv2, "mpPotion") == 4,
+		_expect(_count_items(inv2, "antidote") == 0 and _count_items(inv2, "hpPotion") == 7
+			and _count_items(inv2, "mpPotion") == 7,
 			"pending: %s 库存应恢复出征前，实际 %s" % [mode, _inv_str(inv2)])
 
 

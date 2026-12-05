@@ -2,16 +2,13 @@
 ##
 ## 保留 UnitSprite3D 类名及 setup/update_state/move_along_path/fade_alpha API。
 ## 立绘、HP 与 Label3D 均进入深度缓冲，B1/B2 共用 Camera3D 投影。
-## 立绘优先使用职业角色精灵图（CharacterSheet：front/side/back 三视图 +
-## attack/hurt/run/downed/potion 单帧姿态）；缺失时回退旧 48×48 职业立绘。
+## 角色图集优先于职业默认图集，移动使用三向循环。
 class_name UnitSprite3D
 extends Node3D
 
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
-const UNIT_VISUAL_PX := 32.0
-const SCREEN_HORIZONTAL_EPSILON := 0.001
-# 职业立绘与鱼类旧素材一致，原图朝左；转向只看相机投影后的屏幕水平位移。
-const SOURCE_FACES_RIGHT := false
+const Sheet = preload("res://scripts/characters/free_character_sheet.gd")
+const Animator = preload("res://scripts/characters/free_character_animator.gd")
 
 var unit: Dictionary
 var portrait: Sprite3D
@@ -38,8 +35,8 @@ var _visual_pos: Vector3 = Vector3.ZERO
 var _level_fn: Callable = Callable()
 # 沉浸舞台模式：独立 SubViewport 相机（第三初始化路径，B1/B2 之外的纯演出代理）。
 var _stage_camera: Camera3D = null
-# 精灵图模式（8 帧单帧姿态）；旧立绘回退时 _using_sheet=false，姿态 API 退化为仅记录。
-var _using_sheet := false
+var _character_id: StringName
+var _animator: FreeCharacterAnimator
 var _pose: StringName = CharacterSheet.POSE_IDLE
 # 世界空间朝向（水平）。idle 按相机投影解析 front/back/side；姿态帧按屏幕水平位移镜像。
 var _facing_world := Vector3(0.0, 0.0, 1.0)
@@ -62,14 +59,12 @@ const FACTION_NAME := {
 const _HP_BAR_W := 24.0
 const _HP_BAR_H := 3.0
 ## 血条与"可见头顶"的间距（像素，32px=1 世界单位）。血条 Y 不再用整张画布高度
-## 定位，而是按立绘 alpha 实际可见范围计算（新 288 精灵图透明留白大，按画布定位会高悬）。
+## 定位，而是按立绘 alpha 实际可见范围计算。
 const _HP_BAR_GAP_PX := 8.0
 ## 立绘 alpha 扫描阈值（0-255）：低于此视为透明留白/压缩噪声。
 const _VISIBLE_ALPHA_MIN := 13
 ## 无立绘/扫描失败时的头顶兜底高度（世界单位）。
 const _VISIBLE_TOP_FALLBACK := 1.0
-## 旧版固定血条 Y（48×48 满幅立绘时代），仅作无立绘兜底。
-const _HP_BAR_Y := 56.0
 const _LABEL_Y := 66.0
 
 static var _white_texture: ImageTexture = null
@@ -123,6 +118,7 @@ func setup_placed(placed: Dictionary, board: IsoBoard) -> void:
 	var adapted := {
 		id = placed.get(&"id"),
 		classId = placed.get(&"classId"),
+		characterId = placed.get(&"characterId", &""),
 		faction = placed.get(&"faction"),
 		stats = stats,
 		hp = placed.get(&"currentHp", stats.get(&"hp", 1)),
@@ -139,27 +135,16 @@ func _configure_billboard(sprite: Sprite3D) -> void:
 	sprite.shaded = false
 
 func _build_visual() -> void:
-	if CharacterSheet.sheet_exists(unit[&"classId"]):
+	_character_id = Sheet.character_for_unit(unit)
+	if Sheet.sheet_exists(_character_id):
+		_animator = Animator.new(_character_id)
 		portrait = Sprite3D.new()
-		portrait.texture = CharacterSheet.frame_texture(unit[&"classId"], CharacterSheet.FRAME_FRONT)
-		portrait.pixel_size = CharacterSheet.pixel_size()
-		# 帧内容底边 y=284（锚点 bottom-center），脚底对齐节点原点：中心抬 140px。
-		portrait.position = Vector3(0.0, CharacterSheet.FEET_FROM_CENTER_PX * CharacterSheet.pixel_size(), 0.0)
-		_using_sheet = true
+		portrait.texture = CharacterSheet.character_frame(_character_id, CharacterSheet.FRAME_FRONT)
+		portrait.pixel_size = Sheet.pixel_size()
+		portrait.position.y = Sheet.foot_offset().y * portrait.pixel_size
 		_configure_billboard(portrait)
 		add_child(portrait)
 		_head_y = _visible_top_world() + _HP_BAR_GAP_PX / 32.0
-	elif ProfessionVisual.portrait_exists(unit[&"classId"]):
-		portrait = Sprite3D.new()
-		portrait.texture = load(ProfessionVisual.portrait_path(unit[&"classId"]))
-		var tex_h := (portrait.texture as Texture2D).get_height()
-		if tex_h > 0:
-			portrait.pixel_size = 1.0 / float(tex_h)
-			# offset 不改变深度位置；抬高节点本身，避免立绘陷入地形柱。
-			portrait.position = Vector3(0.0, 0.5, 0.0)
-			_head_y = _visible_top_world() + _HP_BAR_GAP_PX / 32.0
-		_configure_billboard(portrait)
-		add_child(portrait)
 	if _white_texture == null:
 		var image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
 		image.fill(Color.WHITE)
@@ -202,7 +187,7 @@ func _build_visual() -> void:
 	update_state()
 
 ## 立绘"可见头顶"的世界高度：从贴图顶部向下找第一行有效 alpha，
-## 忽略画布透明留白（新 288 精灵图整幅按 1 世界单位缩放，可见人物仅 220/288）。
+## 透明留白不计入高度。
 func _visible_top_world() -> float:
 	if portrait == null or portrait.texture == null:
 		return _VISIBLE_TOP_FALLBACK
@@ -244,7 +229,9 @@ func _build_name_label(u: Dictionary) -> String:
 func _process(delta: float) -> void:
 	_update_hp_depth()
 	_track_camera_yaw()
-	if _attack_preview_active and not bool(unit.get(&"isDead", false)):
+	if _pose == CharacterSheet.POSE_RUN and _animator != null and _animator.advance(delta):
+		portrait.texture = _animator.current_texture()
+	if portrait != null and _attack_preview_active and not bool(unit.get(&"isDead", false)):
 		_attack_preview_phase += delta * TAU * 4.0
 		var pulse := 0.5 + 0.5 * sin(_attack_preview_phase)
 		var base := 0.58 if bool(unit.get(&"hasActed", false)) else 1.0
@@ -327,7 +314,7 @@ func hit_test_screen(screen_pos: Vector2) -> bool:
 
 ## 相机旋转后 idle 朝向的屏幕解析会变：yaw 变化时按当前世界朝向重算 front/back/side。
 func _track_camera_yaw() -> void:
-	if not _using_sheet or _pose != CharacterSheet.POSE_IDLE:
+	if _animator == null or _pose != CharacterSheet.POSE_IDLE:
 		return
 	var camera := _active_camera()
 	if camera == null:
@@ -458,9 +445,7 @@ func _set_children_alpha(a: float) -> void:
 func fade_alpha(a: float) -> void:
 	_set_children_alpha(a)
 
-## 与鱼类移动一致：按相机投影后的屏幕水平位移转向，近零位移保留原朝向。
-## 精灵图模式：先记录世界朝向，idle 由 _refresh_pose_texture 解析三视图；
-## 非 idle 姿态（run/attack/hurt/downed）只按屏幕水平位移镜像对应单帧。
+## 记录移动方向并用相机投影选择图集朝向。
 func face_movement(target: Vector3) -> void:
 	var camera := _active_camera()
 	if camera == null:
@@ -469,23 +454,17 @@ func face_movement(target: Vector3) -> void:
 	world_delta.y = 0.0
 	if world_delta.length_squared() > 0.0:
 		_facing_world = world_delta.normalized()
-	var screen_delta := IsoProjection.world_to_screen(camera, target).x - IsoProjection.world_to_screen(camera, global_position).x
-	if _using_sheet:
-		_refresh_pose_texture(
-			IsoProjection.world_to_screen(camera, target) - IsoProjection.world_to_screen(camera, global_position)
-		)
-		return
-	if absf(screen_delta) <= SCREEN_HORIZONTAL_EPSILON:
-		return
-	portrait.flip_h = (screen_delta > 0.0) != SOURCE_FACES_RIGHT
+	_refresh_pose_texture(
+		IsoProjection.world_to_screen(camera, target) - IsoProjection.world_to_screen(camera, global_position)
+	)
 
 
 func move_along_path(path: Array, on_done: Callable) -> void:
 	if path.is_empty():
 		on_done.call()
 		return
-	# 移动全程用 run 单帧（朝移动方向镜像），结束回 idle 三视图。
-	if _using_sheet and not bool(unit.get(&"isDead", false)):
+	# 移动时按屏幕朝向播放循环，结束切回站姿。
+	if _animator != null and not bool(unit.get(&"isDead", false)):
 		set_pose(CharacterSheet.POSE_RUN)
 	var tween := create_tween()
 	for cell in path:
@@ -495,7 +474,7 @@ func move_along_path(path: Array, on_done: Callable) -> void:
 		if is_world_mode():
 			tween.tween_callback(func(): unit[&"position"] = cell)
 	tween.tween_callback(func():
-		if _using_sheet:
+		if _animator != null:
 			set_pose(CharacterSheet.POSE_IDLE)
 		update_state()
 		on_done.call()
@@ -513,13 +492,12 @@ func set_facing_world(facing_dir: Vector3) -> void:
 
 ## 姿态 API：idle=三视图（front/back/side 按相机解析），run/attack/hurt/downed=单帧。
 ## facing_dir 为世界空间水平朝向；省略时保持当前 _facing_world。
-## 旧立绘回退模式不换装（无多帧素材），仅记录朝向。
 func set_pose(pose: StringName, facing_dir := Vector3.INF) -> void:
 	if facing_dir != Vector3.INF:
 		var flat := Vector3(facing_dir.x, 0.0, facing_dir.z)
 		if flat.length_squared() > 0.0:
 			_facing_world = flat.normalized()
-	if not _using_sheet:
+	if _animator == null:
 		return
 	_pose = pose
 	_refresh_pose_texture()
@@ -527,17 +505,19 @@ func set_pose(pose: StringName, facing_dir := Vector3.INF) -> void:
 func get_pose() -> StringName:
 	return _pose
 
-## 按当前姿态+朝向刷新贴图帧与镜像。screen_delta 省略时按 _facing_world 经相机投影现算。
-## 统一走 CharacterSheet.resolve_pose：idle=三视图解析；run 在朝向/远离相机轴用
-## front/back 帧（不用固定 side run 帧覆盖三视图）；attack/hurt/downed=单帧+镜像。
+## 按当前姿态和相机朝向刷新图集帧。
 func _refresh_pose_texture(screen_delta := Vector2.INF) -> void:
-	if not _using_sheet or portrait == null:
+	if _animator == null:
 		return
-	var class_id: StringName = unit[&"classId"]
 	var delta := screen_delta
 	if delta == Vector2.INF:
-		var cam := _active_camera()
-		delta = CharacterSheet.facing_screen_delta(cam, global_position, _facing_world)
+		delta = CharacterSheet.facing_screen_delta(_active_camera(), global_position, _facing_world)
+	var running := _pose == CharacterSheet.POSE_RUN
+	_animator.set_locomotion(running, delta)
+	if running:
+		portrait.texture = _animator.current_texture()
+		portrait.flip_h = _animator.current_flip_h()
+		return
 	var resolved := CharacterSheet.resolve_pose(_pose, delta)
-	portrait.texture = CharacterSheet.frame_texture(class_id, resolved[&"frame"])
+	portrait.texture = CharacterSheet.character_frame(_character_id, resolved[&"frame"])
 	portrait.flip_h = resolved[&"flip"]

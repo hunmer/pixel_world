@@ -30,21 +30,21 @@ func _frame_has_alpha(image: Image, row: int, frame: int) -> bool:
 func _run() -> void:
 	var manifest := Sheet.manifest()
 	_expect(not manifest.is_empty(), "free character manifest parses")
-	_expect(Sheet.character_ids().size() == 20, "exactly 20 stable character ids")
-	_expect(Sheet.character_ids().front() == &"002", "first stable id is 002")
-	_expect(Sheet.character_ids().back() == &"021", "last stable id is 021")
+	_expect(Sheet.character_ids().size() == 16, "exactly 16 story character ids")
+	_expect(Sheet.character_ids().front() == &"hero", "first stable id is hero")
+	_expect(Sheet.character_ids().back() == &"hero_brother", "last stable id is hero_brother")
 	_expect(Sheet.foot_offset() == Vector2(0, 31), "bottom-center anchor maps to positive Sprite3D local Y")
-	_expect(is_equal_approx(Sheet.pixel_size(), 1.0 / 36.0), "world pixel size is independent from CharacterSheet")
-	_expect(FileAccess.file_exists(Sheet.PACK_PATH + "upstream_example/.gdignore"),
-		"upstream example scripts and nested project are ignored")
+	_expect(is_equal_approx(Sheet.pixel_size(), 1.0 / 36.0), "world pixel size matches the native 64px sheets")
 	_expect(Sheet.valid_frames(4) == [0, 1, 2], "row 4 excludes three blank tail frames")
 	_expect(Sheet.valid_frames(6) == [0, 1, 2], "row 6 excludes three blank tail frames")
 	_expect(Sheet.valid_frames(7) == [0, 1, 2, 3, 4, 5], "run row keeps all six frames")
-	_expect(Sheet.frame_texture(&"002", 4, 3) == null, "blank tail frame cannot produce an atlas")
+	_expect(Sheet.frame_texture(&"hero", 4, 3) == null, "blank tail frame cannot produce an atlas")
 
-	for entry_value: Variant in manifest.get("characters", []):
-		var entry: Dictionary = entry_value
-		var character_id := StringName(entry.get("id", ""))
+	for character_id: StringName in Sheet.character_ids():
+		var entry := Sheet.character_entry(character_id)
+		if character_id != &"mystery_merchant":
+			_expect(ResourceLoader.exists(entry.get("bust", ""), "Texture2D"), "%s bust exists" % character_id)
+			_expect(ResourceLoader.exists(entry.get("expressions", ""), "Texture2D"), "%s expression sheet exists" % character_id)
 		var path := Sheet.sheet_path(character_id)
 		_expect(FileAccess.get_sha256(path) == String(entry.get("sha256", "")),
 			"%s preserves migrated source bytes" % character_id)
@@ -66,9 +66,9 @@ func _run() -> void:
 				_expect(_frame_has_alpha(image, row, frame) == expected,
 					"%s row %d frame %d alpha matches valid_frames" % [character_id, row, frame])
 
-	var first := Sheet.frame_texture(&"002", 7, 0)
-	var same := Sheet.frame_texture(&"002", 7, 0)
-	var other := Sheet.frame_texture(&"003", 7, 0)
+	var first := Sheet.frame_texture(&"hero", 7, 0)
+	var same := Sheet.frame_texture(&"hero", 7, 0)
+	var other := Sheet.frame_texture(&"best_friend", 7, 0)
 	_expect(first != null and first == same, "same character/frame reuses AtlasTexture cache")
 	_expect(first != other and first.atlas != other.atlas, "character switches retain independent sheet/cache entries")
 	_expect(first.region == Rect2(0, 448, 64, 64), "run down frame zero region")
@@ -89,7 +89,7 @@ func _run() -> void:
 	_expect(Sheet.resolve_direction(Vector2(0, -1)).get(&"direction") == &"up", "screen up resolves up")
 	_expect(Sheet.resolve_direction(Vector2(1, 0)).get(&"direction") == &"right", "screen right resolves right")
 
-	var animator := Animator.new(&"002")
+	var animator := Animator.new(&"hero")
 	animator.set_locomotion(true, Vector2(10, 4))
 	_expect(animator.mode == &"run" and animator.current_row() == 7 and animator.frame_index == 0,
 		"run starts at down row frame zero")
@@ -114,12 +114,12 @@ func _run() -> void:
 	_expect(animator.mode == &"idle" and animator.preview_id == &"" and animator.frame_index == 0,
 		"one-shot preview ends at idle instead of looping blank frames")
 	_expect(not animator.start_preview(&"run"), "run cannot be triggered as one-shot preview")
-	_expect(animator.set_character(&"003"), "character switch accepts next stable id")
-	_expect(animator.character_id == &"003" and animator.mode == &"idle", "switch resets animation safely")
+	_expect(animator.set_character(&"best_friend"), "character switch accepts next stable id")
+	_expect(animator.character_id == &"best_friend" and animator.mode == &"idle", "switch resets animation safely")
 	_expect(not animator.set_character(&"999"), "unknown character is rejected")
-	var external_manifest := Sheet.manifest()
-	external_manifest["characters"] = []
-	_expect(Sheet.character_ids().size() == 20, "callers cannot mutate shared manifest cache")
+	var external_registry := Sheet.registry()
+	external_registry["characters"] = {}
+	_expect(Sheet.character_ids().size() == 16, "callers cannot mutate shared registry cache")
 
 	if failures.is_empty():
 		print("FREE_CHARACTER_SHEET_CONTRACT_OK checks=%d" % checks)

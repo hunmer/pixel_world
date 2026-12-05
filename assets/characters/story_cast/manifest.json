@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "pack_id": "story_cast",
+  "frame": {
+    "width": 64,
+    "height": 64,
+    "columns": 6,
+    "rows": 13,
+    "sheet_width": 384,
+    "sheet_height": 832,
+    "foot_anchor_px": [
+      32,
+      63
+    ],
+    "pixel_size": 0.027777777777777776,
+    "texture_filter": "nearest",
+    "alpha_threshold": 0
+  },
+  "directions": {
+    "down": {
+      "row": 7,
+      "flip_h": false
+    },
+    "left": {
+      "row": 8,
+      "flip_h": false
+    },
+    "right": {
+      "row": 8,
+      "flip_h": true
+    },
+    "up": {
+      "row": 9,
+      "flip_h": false
+    }
+  },
+  "rows": [
+    {
+      "id": "preview_00",
+      "row": 0,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "id": "preview_01",
+      "row": 1,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "id": "preview_02",
+      "row": 2,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "id": "preview_03",
+      "row": 3,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "id": "preview_04",
+      "row": 4,
+      "valid_frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "id": "preview_05",
+      "row": 5,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "id": "preview_06",
+      "row": 6,
+      "valid_frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "id": "run_down",
+      "row": 7,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "id": "run_left",
+      "row": 8,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "id": "run_up",
+      "row": 9,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "id": "preview_10",
+      "row": 10,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "id": "preview_11",
+      "row": 11,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    {
+      "id": "preview_12",
+      "row": 12,
+      "valid_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": false
+    }
+  ],
+  "preview_order": [
+    "preview_00",
+    "preview_01",
+    "preview_02",
+    "preview_03",
+    "preview_04",
+    "preview_05",
+    "preview_06",
+    "preview_10",
+    "preview_11",
+    "preview_12"
+  ]
+}

@@ -5,5 +5,5 @@
 
 [node name="CharacterMovementTest" unique_id=1585339878 instance=ExtResource("1_main")]
 script = ExtResource("2_test")
-initial_character = &"002"
+initial_character = &"hero"
 seed = 20261119

@@ -28,16 +28,16 @@
       "name": "[神权国圣座]",
       "title": "年轻的教廷祭司",
       "side": "right",
-      "portrait": "res://gen/神权国圣座.png",
-      "expression_sheet": "res://gen/神权国圣座_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hierarch.png",
+      "expression_sheet": "res://assets/characters/expressions/hierarch.webp",
       "color": "#F2D57E"
     },
     "young_priest": {
       "name": "[随军司祭]",
       "title": "年轻的教廷祭司",
       "side": "left",
-      "portrait": "res://gen/随军司祭.png",
-      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
       "color": "#9CC8B8"
     }
   },

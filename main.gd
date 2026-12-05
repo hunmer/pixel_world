@@ -71,7 +71,7 @@ const WanderingAnimalScript = preload("res://scripts/wandering_animal.gd")
 const ANIMAL_SORT_BIAS := WanderingAnimalScript.SORT_BIAS
 const PLAYER_SORT_BIAS := 0.5
 ## 世界玩家使用的职业精灵图（data/professions.json 8 职业 id 之一；缺图回退占位红点）。
-const PLAYER_SHEET_CLASS := &"swordsman"
+const PLAYER_SHEET_CLASS := &"recruitKnight"
 const ANIMAL_FLEE_RADIUS := 6
 const ANIMAL_FLEE_SPEED := 2.0
 const ANIMAL_FLEE_DISTANCE_WEIGHT := 1000.0
@@ -1242,9 +1242,9 @@ func _setup_player() -> void:
 ## 玩家使用真实 3D 脚点；sort_y 仅保留给旧调试接口，不再参与 Canvas 排序。
 func _set_player_render_position(visual_position: Vector2, _sort_y: float) -> void:
 	_player.position = IsoProjection.visual_to_world(visual_position, _player_current_stand_level())
-	# 精灵图锚点 bottom-center：格中心在脚底上方 140px，offset 上抬对齐脚点。
+	# 精灵图按原生图集脚点对齐地表。
 	if _player_uses_sheet:
-		_player.offset = Vector2(0, -CharacterSheet.FEET_FROM_CENTER_PX)
+		_player.offset = FreeCharacterSheet.foot_offset()
 	else:
 		_player.offset = Vector2(0, -_player.texture.get_height() / 2.0)
 

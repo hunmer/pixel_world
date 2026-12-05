@@ -185,7 +185,7 @@ static func extract(model: Dictionary, min_cell: Vector2i, max_cell: Vector2i) -
 		var cell := Vector2i(int(unit.get("x", -1)), int(unit.get("y", -1)))
 		if not _in_rect(cell, min_cell, max_cell):
 			continue
-		units.append({
+		var entry := {
 			"dx": cell.x - min_cell.x,
 			"dy": cell.y - min_cell.y,
 			"class": String(unit.get("class", "")),
@@ -193,7 +193,10 @@ static func extract(model: Dictionary, min_cell: Vector2i, max_cell: Vector2i) -
 			"level": int(unit.get("level", 1)),
 			"faction": String(unit.get("faction", "player")),
 			"tag": String(unit.get("tag", "")),
-		})
+		}
+		if unit.has("characterId"):
+			entry["characterId"] = String(unit["characterId"])
+		units.append(entry)
 	return {
 		"version": PAYLOAD_VERSION,
 		"w": w,
@@ -248,7 +251,7 @@ static func write(model: Dictionary, payload: Dictionary, origin: Vector2i) -> D
 		if not BattlefieldLoaderScript._is_standable(terrain):
 			dropped_units += 1
 			continue
-		(model.units as Array).append({
+		var entry := {
 			"class": String(unit.get("class", "")),
 			"name": String(unit.get("name", "")),
 			"level": int(unit.get("level", 1)),
@@ -256,7 +259,10 @@ static func write(model: Dictionary, payload: Dictionary, origin: Vector2i) -> D
 			"y": target.y,
 			"faction": String(unit.get("faction", "player")),
 			"tag": String(unit.get("tag", "")),
-		})
+		}
+		if unit.has("characterId"):
+			entry["characterId"] = String(unit["characterId"])
+		(model.units as Array).append(entry)
 	return _ok(dropped_units)
 
 

@@ -3,7 +3,7 @@
 ## 编辑器模型（Dictionary）：
 ##   { id:String, name:String, description:String, hosting:bool,
 ##     width:int, height:int, rows:Array[String]（图例行，与 BattlefieldLoader.DEFAULT_LEGEND 一致）,
-##     units:Array[{ class:String, name:String, level:int, x:int, y:int, faction:"player"|"enemy" }],
+##     units:Array[{ class:String, characterId?:String, name:String, level:int, x:int, y:int, faction:"player"|"enemy" }],
 ##     buildings:Array[{ instance_id:String, asset_id:String, x:int, y:int, rotation:int }]（建筑层，整栋条目） }
 ##
 ## 与 scripts/core/battlefield_loader.gd 的 JSON schema 互转；保存前用 loader 做权威校验。
@@ -580,6 +580,9 @@ static func to_json_dict(model: Dictionary) -> Dictionary:
 			"x": int(u.get("x", 0)),
 			"y": int(u.get("y", 0)),
 		}
+		var character_id := String(u.get("characterId", ""))
+		if not character_id.is_empty():
+			d["characterId"] = character_id
 		var uname := String(u.get("name", ""))
 		if not uname.is_empty():
 			d["name"] = uname
@@ -673,14 +676,19 @@ static func from_json_dict(d: Dictionary) -> Dictionary:
 	for key in ["playerUnits", "enemyUnits"]:
 		var faction := "player" if key == "playerUnits" else "enemy"
 		for u in d.get(key, []):
-			units.append({
-				"class": String(u.get("class", "swordsman")),
-				"name": String(u.get("name", "")),
+			var character_id := String(u.get("characterId", ""))
+			var character := FreeCharacterSheet.character_entry(StringName(character_id))
+			var entry := {
+				"class": String(u.get("class", u.get("classId", character.get("class_id", "swordsman")))),
+				"name": String(u.get("name", character.get("name_cn", ""))),
 				"level": int(u.get("level", 1)),
 				"x": int(u.get("x", 0)),
 				"y": int(u.get("y", 0)),
 				"faction": faction,
-			})
+			}
+			if not character_id.is_empty():
+				entry["characterId"] = character_id
+			units.append(entry)
 	# 植物层（可选；宽松解析：非法条目跳过；texture 与 asset_id 至少其一）
 	var props: Array = []
 	for p in d.get("props", []):

@@ -72,6 +72,10 @@ func _rebuild() -> void:
 	saves.name = "TitleSavesButton"
 	saves.pressed.connect(func() -> void: emit_action("title.saves"))
 	_menu.add_child(saves)
+	var characters := Ui.button("角色图鉴", "icon_helmet.png", ComponentThemeScript.SRPG_BLADE_BUTTON)
+	characters.name = "TitleCharactersButton"
+	characters.pressed.connect(func() -> void: emit_action("title.characters"))
+	_menu.add_child(characters)
 	var settings := Ui.button("设置", "icon_settings.png", ComponentThemeScript.SRPG_BLADE_BUTTON)
 	settings.name = "TitleSettingsButton"
 	settings.pressed.connect(func() -> void: emit_action("title.settings"))

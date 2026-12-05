@@ -215,7 +215,7 @@ func _run() -> void:
 
 	var portrait_grid: GridContainer = units_tab.get_node_or_null("PortraitGrid") if units_tab != null else null
 	_expect(portrait_grid != null and portrait_grid.get_child_count() == editor.CLASS_IDS.size(),
-		"角色 Tab：8 职业头像网格")
+		"角色 Tab：职业头像网格")
 
 	# ---- 素材 Tab：素材库面板（列表/过滤/导入/详情/弹窗）齐全 ----
 	var asset_tab: VBoxContainer = tabs.get_node_or_null("素材Scroll/素材Tab")

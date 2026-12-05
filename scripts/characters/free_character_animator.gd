@@ -6,7 +6,7 @@ signal preview_finished
 
 const Sheet = preload("res://scripts/characters/free_character_sheet.gd")
 
-var character_id: StringName = &"002"
+var character_id: StringName = &"hero"
 var mode: StringName = &"idle"
 var direction: StringName = &"down"
 var preview_id: StringName = &""
@@ -16,7 +16,7 @@ var _preview_elapsed: float = 0.0
 var _run_elapsed: float = 0.0
 
 
-func _init(initial_character: StringName = &"002") -> void:
+func _init(initial_character: StringName = &"hero") -> void:
 	character_id = initial_character
 
 

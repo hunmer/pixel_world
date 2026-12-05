@@ -14,56 +14,56 @@
       "name": "[主角]",
       "title": "义勇军领袖",
       "side": "left",
-      "portrait": "res://gen/主角.png",
-      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
       "color": "#66DBD8"
     },
     "best_friend": {
       "name": "[主角挚友]",
       "title": "名门剑士",
       "side": "left",
-      "portrait": "res://gen/主角挚友.png",
-      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
       "color": "#5CA8FF"
     },
     "adjutant": {
       "name": "[骑士团副官]",
       "title": "正规军副官",
       "side": "left",
-      "portrait": "res://gen/骑士团副官.png",
-      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
       "color": "#D4AF6A"
     },
     "brother": {
       "name": "[主角兄长]",
       "title": "商会家族长子",
       "side": "right",
-      "portrait": "res://gen/主角兄长.png",
-      "expression_sheet": "res://gen/主角兄长_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hero_brother.png",
+      "expression_sheet": "res://assets/characters/expressions/hero_brother.webp",
       "color": "#C98A5B"
     },
     "merc_archer": {
       "name": "[佣兵弓手]",
       "title": "自由雇佣兵",
       "side": "left",
-      "portrait": "res://gen/佣兵弓手.png",
-      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
       "color": "#A8C66C"
     },
     "priest": {
       "name": "[随军司祭]",
       "title": "学院随军司祭",
       "side": "left",
-      "portrait": "res://gen/随军司祭.png",
-      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
       "color": "#9CC8B8"
     },
     "shield_veteran": {
       "name": "[老将盾卫]",
       "title": "边防巨盾老兵",
       "side": "left",
-      "portrait": "res://gen/老将盾卫.png",
-      "expression_sheet": "res://gen/老将盾卫_表情3x4.png",
+      "portrait": "res://assets/characters/busts/veteran_shieldbearer.png",
+      "expression_sheet": "res://assets/characters/expressions/veteran_shieldbearer.webp",
       "color": "#D9A05B"
     },
     "council_envoy": {

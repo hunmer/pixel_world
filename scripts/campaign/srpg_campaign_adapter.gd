@@ -556,7 +556,7 @@ static func _unit_model(unit: Dictionary) -> Dictionary:
 		"attack_range": (ProfessionDataScript.unit_attack_range(unit) as Array).duplicate(),
 		"deployed": true,
 		"can_change_deployment": false,
-		"portrait": ProfessionVisualScript.portrait_path(class_id) if ProfessionVisualScript.portrait_exists(class_id) else "",
+		"portrait": ProfessionVisualScript.unit_portrait_path(unit),
 		"equipment": equipment,
 		"catalog": catalog,
 		"weapon": {
@@ -752,7 +752,7 @@ static func skilltree_model(session: Node, unit_id: String, selected_node_id := 
 		fill_index[StringName(branch_id)] = tier + 1
 	# 根节点 = 单位本身（真实职业立绘），位于圆心；连线：根 → 第一层 → 第二层 → 第三层。
 	# 视图节点图标取原型 UI 素材文件名（SrpgAssets.ui_path）；真实技能纹理 / 职业立绘另以 *_texture 键附带。
-	var root_portrait: String = ProfessionVisualScript.portrait_path(class_id) if ProfessionVisualScript.portrait_exists(class_id) else ""
+	var root_portrait: String = ProfessionVisualScript.unit_portrait_path(unit)
 	nodes.append({
 		"id": "root",
 		"name": unit_name,

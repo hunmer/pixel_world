@@ -1,5 +1,5 @@
-## tests/profession_growths_contract.gd — 八职业成长表（growths）契约
-## 覆盖：①表形状（固定九键、int 0–100、总和 250–300、八职齐全互异）
+## tests/profession_growths_contract.gd — 十二职业成长表（growths）契约
+## 覆盖：①表形状（固定九键、int 0–100、总和 250–300、十二职齐全互异）
 ## ②成长方向（魔法职 str=0/mag>0，物理职 str>0/mag=0，极值职业差异）
 ## ③创建链（create_random_unit / CampaignRoster.build_initial 新档与表逐键一致）
 ## ④回退与隔离（growths_for 缺键/非法值逐键回退 DEFAULT_GROWTHS、String 键等价、
@@ -8,9 +8,9 @@ extends SceneTree
 
 const NINE_KEYS: Array[StringName] = [&"hp", &"mp", &"str", &"mag", &"skl", &"spd", &"luk", &"def", &"res"]
 const PHYSICAL_PROFESSIONS: Array[StringName] = [
-	&"swordsman", &"knight", &"archer", &"berserker", &"assassin", &"lancer",
+	&"swordsman", &"knight", &"archer", &"berserker", &"assassin", &"lancer", &"recruitKnight", &"soldier", &"pegasusKnight",
 ]
-const MAGICAL_PROFESSIONS: Array[StringName] = [&"mage", &"priest"]
+const MAGICAL_PROFESSIONS: Array[StringName] = [&"mage", &"priest", &"bishop"]
 
 var failures := 0
 
@@ -48,7 +48,7 @@ func _growth(prof_id: StringName) -> Dictionary:
 
 func _run_table_shape() -> void:
 	var list: Array = ProfessionData.PROFESSION_LIST
-	_expect(list.size() == 8, "职业数应为 8，实际 %d" % list.size())
+	_expect(list.size() == 12, "职业数应为 12，实际 %d" % list.size())
 	var expected_keys: Array = NINE_KEYS.map(func(k: StringName) -> String: return String(k))
 	expected_keys.sort()
 	var unique_hashes := {}
@@ -71,7 +71,7 @@ func _run_table_shape() -> void:
 				sum += v
 		_expect(sum >= 250 and sum <= 300, "%s growths 总和 %d 超出 250–300" % [String(pid), sum])
 		unique_hashes[g.hash()] = true
-	_expect(unique_hashes.size() == 8, "八职成长表应互异（唯一表 %d/8）" % unique_hashes.size())
+	_expect(unique_hashes.size() == 12, "十二职成长表应互异（唯一表 %d/12）" % unique_hashes.size())
 
 
 func _run_growth_direction() -> void:

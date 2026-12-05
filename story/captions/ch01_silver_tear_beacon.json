@@ -14,39 +14,39 @@
       "name": "[主角]",
       "title": "见习骑士",
       "side": "left",
-      "portrait": "res://gen/主角.png",
-      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
       "color": "#66DBD8"
     },
     "best_friend": {
       "name": "[主角挚友]",
       "title": "名门剑士",
       "side": "left",
-      "portrait": "res://gen/主角挚友.png",
-      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
       "color": "#5CA8FF"
     },
     "adjutant": {
       "name": "[骑士团副官]",
       "title": "正规军副官",
       "side": "left",
-      "portrait": "res://gen/骑士团副官.png",
-      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
       "color": "#D4AF6A"
     },
     "imperial_friend": {
       "name": "[帝国旧友]",
       "title": "帝国前锋将领",
       "side": "right",
-      "portrait": "res://gen/帝国旧友.png",
-      "expression_sheet": "res://gen/帝国旧友_表情3x4.png",
+      "portrait": "res://assets/characters/busts/imperial_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/imperial_friend.webp",
       "color": "#E05A5A"
     },
     "messenger": {
       "name": "[边境传令兵]",
       "title": "封地哨兵",
       "side": "right",
-      "portrait": "res://assets/ui/class-warrior.png",
+      "portrait": "",
       "color": "#A3B1C2"
     }
   },

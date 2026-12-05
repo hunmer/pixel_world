@@ -14,48 +14,48 @@
       "name": "[主角]",
       "title": "义勇军统帅",
       "side": "left",
-      "portrait": "res://gen/主角.png",
-      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
       "color": "#66DBD8"
     },
     "best_friend": {
       "name": "[主角挚友]",
       "title": "名门剑士",
       "side": "left",
-      "portrait": "res://gen/主角挚友.png",
-      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
       "color": "#5CA8FF"
     },
     "elf": {
       "name": "[精灵同伴]",
       "title": "精灵族长之女",
       "side": "left",
-      "portrait": "res://gen/精灵同伴.png",
-      "expression_sheet": "res://gen/精灵同伴_表情3x4.png",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
       "color": "#7FE3B2"
     },
     "pegasus": {
       "name": "[天马斥候]",
       "title": "天马骑士",
       "side": "left",
-      "portrait": "res://gen/天马斥候.png",
-      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
       "color": "#F5A86E"
     },
     "priest": {
       "name": "[随军司祭]",
       "title": "学院随军司祭",
       "side": "left",
-      "portrait": "res://gen/随军司祭.png",
-      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
       "color": "#C7B8E8"
     },
     "berserker": {
       "name": "[烬民狂战士]",
       "title": "烬民重斧护卫",
       "side": "left",
-      "portrait": "res://gen/烬民狂战士.png",
-      "expression_sheet": "res://gen/烬民狂战士_表情3x4.png",
+      "portrait": "res://assets/characters/busts/ash_berserker.png",
+      "expression_sheet": "res://assets/characters/expressions/ash_berserker.webp",
       "color": "#D97A54"
     },
     "ash_mother": {
@@ -69,8 +69,8 @@
       "name": "[年轻圣裁骑士]",
       "title": "神权国圣裁军官",
       "side": "right",
-      "portrait": "res://gen/年轻圣裁骑士.png",
-      "expression_sheet": "res://gen/年轻圣裁骑士_表情3x4.png",
+      "portrait": "res://assets/characters/busts/young_crusader.png",
+      "expression_sheet": "res://assets/characters/expressions/young_crusader.webp",
       "color": "#F0D98C"
     }
   },

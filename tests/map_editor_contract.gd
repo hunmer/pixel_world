@@ -80,7 +80,7 @@ func _run() -> void:
 	doc.hosting = true
 	var cells := _find_plain_cells(doc, 2)
 	doc.units = [
-		{ "class": "swordsman", "name": "罗兰", "level": 3, "x": cells[0].x, "y": cells[0].y, "faction": "player" },
+		{ "class": "swordsman", "characterId": "best_friend", "name": "罗兰", "level": 3, "x": cells[0].x, "y": cells[0].y, "faction": "player" },
 		{ "class": "mage", "name": "暮语", "level": 2, "x": cells[1].x, "y": cells[1].y, "faction": "enemy" },
 	]
 	BattlefieldDocScript.set_cell_z(doc, Vector2i(0, 0), 7)
@@ -97,7 +97,7 @@ func _run() -> void:
 	_expect((back.units as Array).size() == 2, "from_json 单位回读")
 	_expect(BattlefieldDocScript.cell_z(back, Vector2i(0, 0)) == 7, "from_json 布局高度回读")
 	var u0: Dictionary = back.units[0]
-	_expect(u0.faction == "player" and u0.class == "swordsman" and u0.level == 3, "from_json 单位字段")
+	_expect(u0.faction == "player" and u0.class == "swordsman" and u0.level == 3 and u0.get("characterId") == "best_friend", "from_json 单位字段")
 
 	# map 全名写法（顶层字段，与 loader schema 一致）→ 图例行
 	var map_form := {

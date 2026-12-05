@@ -1,9 +1,10 @@
-## free_character_sheet.gd — 免费角色包的 64px 图集裁剪、朝向解析与独立缓存
+## 剧情角色的 64px 图集、立绘和朝向读取。
 class_name FreeCharacterSheet
 extends RefCounted
 
-const PACK_PATH := "res://assets/characters/free_character_pack/"
+const PACK_PATH := "res://assets/characters/story_cast/"
 const MANIFEST_PATH := PACK_PATH + "manifest.json"
+const REGISTRY_PATH := "res://assets/character_art_registry.json"
 const FRAME_WIDTH := 64
 const FRAME_HEIGHT := 64
 const RUN_DOWN_ROW := 7
@@ -11,6 +12,7 @@ const RUN_LEFT_ROW := 8
 const RUN_UP_ROW := 9
 
 static var _manifest_cache: Dictionary = {}
+static var _registry_cache: Dictionary = {}
 static var _sheet_cache: Dictionary = {}
 static var _frame_cache: Dictionary = {}
 
@@ -24,24 +26,48 @@ static func manifest() -> Dictionary:
 
 
 static func _data() -> Dictionary:
-	manifest()
+	if _manifest_cache.is_empty():
+		manifest()
 	return _manifest_cache
 
 
+static func registry() -> Dictionary:
+	_load_registry()
+	return _registry_cache.duplicate(true)
+
+
+static func _load_registry() -> void:
+	if _registry_cache.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY_PATH))
+		if parsed is Dictionary:
+			_registry_cache = parsed
+
+
 static func character_ids() -> Array[StringName]:
+	_load_registry()
 	var ids: Array[StringName] = []
-	for value: Variant in _data().get("characters", []):
-		var entry: Dictionary = value
-		ids.append(StringName(entry.get("id", "")))
+	for id: String in _registry_cache.get("characters", {}):
+		ids.append(StringName(id))
 	return ids
 
 
 static func character_entry(character_id: StringName) -> Dictionary:
-	for value: Variant in _data().get("characters", []):
-		var entry: Dictionary = value
-		if StringName(entry.get("id", "")) == character_id:
-			return entry
-	return {}
+	_load_registry()
+	var entries: Dictionary = _registry_cache.get("characters", {})
+	return (entries.get(String(character_id), {}) as Dictionary).duplicate()
+
+
+static func character_for_class(class_id: StringName) -> StringName:
+	_load_registry()
+	var defaults: Dictionary = _registry_cache.get("class_defaults", {})
+	return StringName(defaults.get(String(class_id), ""))
+
+
+static func character_for_unit(unit: Dictionary) -> StringName:
+	var id := StringName(unit.get(&"characterId", &""))
+	if not character_entry(id).is_empty():
+		return id
+	return character_for_class(StringName(unit.get(&"classId", unit.get(&"class_id", &""))))
 
 
 static func sheet_path(character_id: StringName) -> String:

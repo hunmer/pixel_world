@@ -14,64 +14,64 @@
       "name": "[主角]",
       "title": "义勇军统帅",
       "side": "left",
-      "portrait": "res://gen/主角.png",
-      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
       "color": "#66DBD8"
     },
     "best_friend": {
       "name": "[主角挚友]",
       "title": "名门剑士",
       "side": "left",
-      "portrait": "res://gen/主角挚友.png",
-      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
       "color": "#5CA8FF"
     },
     "elf": {
       "name": "[精灵同伴]",
       "title": "精灵族长之女",
       "side": "left",
-      "portrait": "res://gen/精灵同伴.png",
-      "expression_sheet": "res://gen/精灵同伴_表情3x4.png",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
       "color": "#7FE3B2"
     },
     "adjutant": {
       "name": "[骑士团副官]",
       "title": "正规军副官",
       "side": "left",
-      "portrait": "res://gen/骑士团副官.png",
-      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
       "color": "#D4AF6A"
     },
     "pegasus": {
       "name": "[天马斥候]",
       "title": "天马骑士",
       "side": "left",
-      "portrait": "res://gen/天马斥候.png",
-      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
       "color": "#F5A86E"
     },
     "priest": {
       "name": "[随军司祭]",
       "title": "学院随军司祭",
       "side": "left",
-      "portrait": "res://gen/随军司祭.png",
-      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
       "color": "#C7B8E8"
     },
     "hierarch": {
       "name": "[神权国圣座]",
       "title": "神权国教廷圣座",
       "side": "right",
-      "portrait": "res://gen/神权国圣座.png",
-      "expression_sheet": "res://gen/神权国圣座_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hierarch.png",
+      "expression_sheet": "res://assets/characters/expressions/hierarch.webp",
       "color": "#FFF0B3"
     },
     "emperor": {
       "name": "[帝国君主]",
       "title": "帝国铁血皇帝",
       "side": "right",
-      "portrait": "res://gen/帝国君主.png",
-      "expression_sheet": "res://gen/帝国君主_表情3x4.png",
+      "portrait": "res://assets/characters/busts/emperor.png",
+      "expression_sheet": "res://assets/characters/expressions/emperor.webp",
       "color": "#D94A4A"
     }
   },

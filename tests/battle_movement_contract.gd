@@ -18,23 +18,14 @@ func _expect(condition: bool, message: String) -> void:
 	push_error(message)
 
 
-## 移动结束后（idle 姿态）立绘呈现必须与最后一步移动朝向一致：
-## 新精灵图按 CharacterSheet 等距约定（front/back/side+镜像）解析；
-## 旧立绘回退路径保持"按屏幕水平方向翻转"的原有约定。
+## 移动结束后站姿应与最后一步朝向一致。
 func _expect_unit_facing_matches_last_step(sprite: UnitSprite3D, label: String) -> void:
 	var cam: Camera3D = sprite._active_camera()
 	var delta := CharacterSheet.facing_screen_delta(cam, sprite.global_position, sprite._facing_world)
-	if sprite._using_sheet:
-		var expected := CharacterSheet.resolve_facing(delta)
-		var frame: int = expected[&"frame"]
-		var atlas := sprite.portrait.texture as AtlasTexture
-		_expect(atlas != null and atlas.region.position.x == frame * CharacterSheet.CELL_SIZE,
-			"%s 移动后朝向帧与最后一步不一致（应 frame=%d）" % [label, frame])
-		_expect(sprite.portrait.flip_h == expected[&"flip"],
-			"%s 移动后镜像与等距朝向约定不一致（delta=%s）" % [label, str(delta)])
-	elif absf(delta.x) > UnitSprite3D.SCREEN_HORIZONTAL_EPSILON:
-		_expect(sprite.portrait.flip_h == ((delta.x > 0.0) != UnitSprite3D.SOURCE_FACES_RIGHT),
-			"%s 移动后未按屏幕水平方向翻转立绘" % label)
+	var expected := CharacterSheet.resolve_facing(delta)
+	var atlas := CharacterSheet.character_frame(sprite._character_id, expected[&"frame"])
+	_expect(atlas != null and sprite.portrait.texture == atlas, "%s 移动后朝向帧错误" % label)
+	_expect(sprite.portrait.flip_h == expected[&"flip"], "%s 移动后镜像错误" % label)
 
 
 func _run() -> void:
@@ -144,14 +135,11 @@ func _run_b2() -> void:
 		"落点预览清除后敌人闪烁状态必须清空")
 	player.attackRange = original_attack_range
 	# 浏览技能面板不能提交移动；Esc 必须同时恢复占位、立绘和可移动状态。
-	var skill_buttons: Array[Node] = battle.battle_ui.menu_container.find_children("*", "Button", true, false)
-	var opened_skill: bool = false
-	for button: Node in skill_buttons:
-		if String(button.get("text")).begins_with("技能（"):
-			button.emit_signal("pressed")
-			opened_skill = true
-			break
-	_expect(opened_skill and battle.battle_ui.has_open_menu(), "应通过真实技能按钮打开技能面板")
+	var skill_button := battle.battle_ui.menu_container.find_child("BattleActionSkill", true, false) as Button
+	if skill_button != null and not skill_button.disabled:
+		skill_button.pressed.emit()
+	_expect(skill_button != null and not skill_button.disabled and battle.battle_ui.has_open_menu(),
+		"应通过真实技能按钮打开技能面板")
 	battle._show_support_range(player, &"heal")
 	_expect(not battle.range_overlay._support_markers.is_empty(), "选择治疗指令应显示绿色辅助范围")
 	battle._show_support_range(player, &"smite")

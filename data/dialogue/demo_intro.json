@@ -5,14 +5,14 @@
       "name": "罗恩",
       "title": "见习骑士",
       "side": "left",
-      "portrait": "res://assets/ui/class-knight.png",
+      "portrait": "res://assets/characters/busts/hero.png",
       "color": "#66DBD8"
     },
     "elf": {
       "name": "莉娅",
       "title": "精灵法师",
       "side": "right",
-      "portrait": "res://assets/ui/class-mage.png",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
       "color": "#FFB866"
     }
   },

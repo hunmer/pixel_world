@@ -14,64 +14,64 @@
       "name": "[主角]",
       "title": "终局抉择者",
       "side": "left",
-      "portrait": "res://gen/主角.png",
-      "expression_sheet": "res://gen/主角_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
       "color": "#66DBD8"
     },
     "best_friend": {
       "name": "[主角挚友]",
       "title": "名门剑士",
       "side": "left",
-      "portrait": "res://gen/主角挚友.png",
-      "expression_sheet": "res://gen/主角挚友_表情3x4.png",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
       "color": "#5CA8FF"
     },
     "pegasus": {
       "name": "[天马斥候]",
       "title": "边境天马骑士",
       "side": "left",
-      "portrait": "res://gen/天马斥候.png",
-      "expression_sheet": "res://gen/天马斥候_表情3x4.png",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
       "color": "#9ED6FF"
     },
     "adjutant": {
       "name": "[骑士团副官]",
       "title": "正规军副官",
       "side": "left",
-      "portrait": "res://gen/骑士团副官.png",
-      "expression_sheet": "res://gen/骑士团副官_表情3x4.png",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
       "color": "#D4AF6A"
     },
     "priest": {
       "name": "[随军司祭]",
       "title": "随军司祭",
       "side": "left",
-      "portrait": "res://gen/随军司祭.png",
-      "expression_sheet": "res://gen/随军司祭_表情3x4.png",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
       "color": "#E6D8B8"
     },
     "merc": {
       "name": "[佣兵弓手]",
       "title": "自由佣兵",
       "side": "left",
-      "portrait": "res://gen/佣兵弓手.png",
-      "expression_sheet": "res://gen/佣兵弓手_表情3x4.png",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
       "color": "#C99A6B"
     },
     "brother": {
       "name": "[主角兄长]",
       "title": "贵族骑士",
       "side": "left",
-      "portrait": "res://gen/主角兄长.png",
-      "expression_sheet": "res://gen/主角兄长_表情3x4.png",
+      "portrait": "res://assets/characters/busts/hero_brother.png",
+      "expression_sheet": "res://assets/characters/expressions/hero_brother.webp",
       "color": "#D98A6C"
     },
     "shield_vet": {
       "name": "[老将盾卫]",
       "title": "边防巨盾老兵",
       "side": "left",
-      "portrait": "res://gen/老将盾卫.png",
-      "expression_sheet": "res://gen/老将盾卫_表情3x4.png",
+      "portrait": "res://assets/characters/busts/veteran_shieldbearer.png",
+      "expression_sheet": "res://assets/characters/expressions/veteran_shieldbearer.webp",
       "color": "#B7A688"
     }
   },
