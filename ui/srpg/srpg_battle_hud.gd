@@ -49,7 +49,7 @@ func _init() -> void:
 	_commands.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_commands)
 
-	_side_frame = Ui.frame(ComponentThemeScript.SRPG_HUD_PANEL, ComponentThemeScript.SRPG_PANEL_BG, ComponentThemeScript.SPACE_SM)
+	_side_frame = Ui.frame(ComponentThemeScript.SRPG_HUD_PANEL, ComponentThemeScript.SRPG_PANEL_BG, ComponentThemeScript.SPACE_MD)
 	_side_frame.name = "BattleSide"
 	_side_frame.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_side_frame.offset_left = -ComponentThemeScript.SRPG_SIDEBAR_WIDTH - ComponentThemeScript.SRPG_SCREEN_MARGIN
@@ -144,10 +144,15 @@ func _rebuild() -> void:
 	_side.remove_child(preserved)
 	Ui.clear_children(_side)
 	_side.add_child(preserved)
-	_side.add_child(Ui.label("回合 %s · %s" % [str(model.get("turn", "—")), str(model.get("phase", "未接入"))], ComponentThemeScript.SRPG_GOLD))
-	_side.add_child(Ui.label(str(model.get("objective", "胜利条件未接入")), ComponentThemeScript.SRPG_CAPTION, true))
+	var phase := Ui.label("回合 %s · %s" % [str(model.get("turn", "—")), str(model.get("phase", "未接入"))], ComponentThemeScript.SRPG_GOLD, true)
+	phase.name = "BattleSidePhase"
+	_side.add_child(phase)
+	var objective := Ui.label(str(model.get("objective", "胜利条件未接入")), ComponentThemeScript.SRPG_CAPTION, true)
+	objective.name = "BattleSideObjective"
+	_side.add_child(objective)
 	var end_turn := Ui.button("结束回合", "icon_flags.png", ComponentThemeScript.SRPG_BLADE_BUTTON)
 	end_turn.name = "EndTurnButton"
+	end_turn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	end_turn.disabled = not bool(model.get("can_end_turn", false))
 	end_turn.pressed.connect(func() -> void: action_requested.emit("battle.end_turn", {"screen_id": "battle"}))
 	_side.add_child(end_turn)

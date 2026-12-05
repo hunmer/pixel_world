@@ -307,6 +307,15 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 				_check(top.get_global_rect().end.y <= commands.get_global_rect().position.y + 1.0, "Top HUD overlaps commands: " + label)
 			if side != null and forecast != null:
 				_check(side.get_global_rect().end.y <= forecast.get_global_rect().position.y + 1.0, "Battle side overlaps forecast: %s (%s / %s)" % [label, side.get_global_rect(), forecast.get_global_rect()])
+			if side != null:
+				var inner_bounds := side.get_global_rect().grow(-16.0)
+				_assert_inside(view, "BattleSidePhase", inner_bounds, label)
+				var objective := view.find_child("BattleSideObjective", true, false) as Label
+				_check(objective != null and objective.get_line_count() > 1, "Long battle objective must wrap: " + label)
+				if objective != null:
+					var objective_bounds := objective.get_global_rect()
+					_check(objective_bounds.position.x >= inner_bounds.position.x and objective_bounds.end.x <= inner_bounds.end.x,
+						"Battle objective extends beyond the frame horizontally: " + label)
 			if viewport == Vector2i(1024, 640):
 				var hud := view as SrpgBattleHud
 				var browsing := _model("battle")
@@ -333,7 +342,8 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 				_check(int(view.get("_turn_page")) == 15 / int(view.get("_turn_page_size")), "External selected-unit change did not jump to its page")
 			_assert_inside(view, "TurnUnit_u15", top.get_global_rect() if top != null else bounds, label + " selected unit must stay visible")
 			await _scroll_to_end(side)
-			_assert_inside(view, "EndTurnButton", _scroll_rect(side), label)
+			var end_turn := _assert_inside(view, "EndTurnButton", _scroll_rect(side), label) as Button
+			_check(end_turn != null and end_turn.alignment == HORIZONTAL_ALIGNMENT_CENTER, "End turn text is not centered: " + label)
 			_check(view.find_children("PortraitPlaceholder", "Label", true, false).size() == 2, "Forecast portrait placeholders missing: " + label)
 			var skills := _assert_inside(view, "ForecastSkills_attacker", forecast.get_global_rect() if forecast != null else bounds, label)
 			var skill := _assert_inside(view, "ForecastSkill_attacker_flame", _scroll_rect(skills), label) as PixelButton
