@@ -1,40 +1,112 @@
 ---
 name: octopath-sprite-sheet-72
 description: >-
-  Generates pixel-exact 72-frame (384x832, 6x13 grid, 64x64/cell) Octopath Traveler / HD-2D
-  JRPG character sprite sheets from a character reference image (e.g., 3-view pixel turnaround)
-  via libtv CLI and General image V2.1. Packs the 72 frames into two 1:1 6x6 semantic
-  color-block joint templates (with bright-red outlines marking back-facing frames), sends
-  explicit per-cell action prompts, and post-processes the 2K outputs back into crisp 1x
-  native pixel RGBA PNGs with 0.00 px foot-Y drift. Use when the user asks to generate a
-  full Octopath-style 72-frame / 64x64 sprite sheet, convert a character ref into complete
-  walk/run/combat/idle/emote animations, or build color-coded joint templates for pixel sprite sheets.
+  Universal pixel-art sprite-sheet motion transfer & Octopath 72-frame generator via libtv CLI
+  and General image V2.1. Accepts EITHER any user-provided reference sprite sheet / folder of
+  animation strips (Idle/Run/Attack/Hurt/Death, any cell size & frame count) to transfer its
+  exact animations onto a new character reference image, OR uses the built-in 72-frame
+  (384x832, 6x13, 64x64/cell) Octopath Traveler / HD-2D JRPG preset. Automatically packs frames
+  into LibTV-friendly grids, extracts 1px-outlined semantic body-region color-block templates
+  (sky blue head, yellow face, pink hands, mint torso, lavender legs, cobalt feet, optional teal
+  weapon, red back-facing outline), generates 2K image2image outputs, and recovers crisp 1x
+  native pixel RGBA sheets + sliced animation strips. Use when the user asks for sprite-sheet
+  motion transfer (动作迁移 / 精灵图换皮 / 参考精灵图生成新角色动作), converting a character ref
+  into walk/run/attack/hurt/death animations, or generating a full Octopath 72-frame sprite sheet.
 ---
 
-# Octopath 72-Frame Pixel Sprite Sheet (`libtv` + General image V2.1)
+# Universal Sprite Motion Transfer & Octopath 72-Frame Sheet (`libtv` + General image V2.1)
 
-Turns a single character reference image (best paired with a 3-view pixel chibi ref such as output from `grid-guided-character-sheet`) into a game-ready **`384×832` RGBA (`6×13` grid, `64×64`/cell, 72 frames, 1× native pixel art)** sprite sheet matching the `frames64` Octopath pack layout.
+Supports two workflows in one skill:
+1. **Universal Motion Transfer (`transfer.py`)**: Supply **any** reference pose sprite sheet (`--pose-sheet`) or folder of horizontal animation strips (`--pose-dir`, e.g. `Idle.png`, `Run.png`, `Attack01.png`, `Hurt.png`, `Death.png`) + a target character reference (`--ref`). Automatically packs into a LibTV-friendly aspect ratio, builds a 1px-outlined semantic body-region template, generates via `General image V2.1`, recovers 1× Perfect-Pixel RGBA, and slices back into individual animation strips.
+2. **Octopath 72-Frame Preset (`generate.py`)**: Built-in `384×832` (`6×13`, `64×64`/cell, 72 frames) preset split into two `6×6` (`1:1`) sheets with bundled templates.
 
-Requires `libtv` logged in and `.libtv/project.json` in the working directory (e.g. `/Users/Zhuanz/Documents/pixel_world`), plus Python 3 with `numpy` and `Pillow`.
-
-## Why This Architecture Works
-
-- **Split `6×13` → two `6×6` (`1:1`) squares**: Rows 4 and 6 have 3 frames each, so `11×6 + 3 + 3 = 72 = 2 × (6×6)`. Running two exact `1:1` (`2K`) sheets eliminates `6:13`→`9:16` aspect-ratio distortion and 72-frame facing confusion.
-- **Semantic color-block joints + red back outlines**: Strips clothing/hair texture bias from the base pose pack while giving the model unambiguous joint landmarks (sky blue = head/hair, yellow = face, pink = hands/wrists, mint green = torso/arms, lavender = legs, cobalt blue = feet) and a bright-red `#E60000` outline specifically on back-facing frames.
-- **Per-cell `(row, col)` action prompts**: Every one of the 36 cells in Sheet A (actions/combat/idle/sitting/emotes) and Sheet B (front/side/back run & walk) is explicitly described.
-- **Default model: `General image V2.1`** (`modeType=image2image`, `ratio=1:1`, `quality=2K`): Measured **0.00 px foot-Y drift** and **0.54–0.74 px mean centroid drift** across all 72 frames (see [benchmark.md](./references/benchmark.md)).
-- **Perfect Pixel 1× recovery (`postprocess_sheet.py`)**:
-  1. High-res border flood-fill background removal (strips white + exterior neutral off-white haze while protecting interior silver hair & cream highlights).
-  2. **Per-cell sub-pixel grid-phase optimization** (`[-0.4, +0.4]` gradient-minimization) + **core-region medoid sampling** (`2048→384`) so sampling lands dead-center on AI pixel tiles without mixels or synthetic blended colors.
-  3. **Outer halo defringe + 1px dark-outline closure** (peels bright halo outside dark contours, closes washed-out outline gaps into hue-matched dark outlines, prunes orphan/pale spurs → `0%` white halo on dark dungeon backgrounds).
-  4. **Unified perceptual palette quantization** (Farthest-Point + weighted K-Means, default `--colors 40`, zero dithering) jointly across all 72 frames so rare accents (eyes, runes, potions) stay vivid while collapsing 20k+ noisy RGBs into a crisp indexed pixel palette.
-  5. Optional ±2 px foot-anchor micro-snap + dual light & dark-dungeon (`#181c2b`) QA previews.
+Requires `libtv` logged in and `.libtv/project.json` in the working directory, plus Python 3.8+ with `numpy` and `Pillow`.
 
 ---
 
-## One-Command End-to-End Generation
+## Why Semantic Body-Region Templates Work
 
-Run from the project root containing `.libtv/project.json` (set `S=.agents/skills/octopath-sprite-sheet-72/scripts`):
+- **Aspect-ratio locked grid packing**: Packing frames into native LibTV ratios (`1:1`, `4:3`, `3:2`, `16:9`) eliminates aspect-ratio distortion (e.g., 48 frames → `8×6` `4:3`; 72 frames → two `6×6` `1:1` sheets).
+- **Semantic color-block joints + 1px outline**: Strips the source sprite's clothing/hair texture bias while locking joint positions and facing:
+  - **Black `#000000`** outer outline: front / side facing
+  - **Bright Red `#E60000`** outer outline: back facing (no face drawn)
+  - **Sky Blue `#66B8FF`**: head / hair / hat
+  - **Yellow `#FFE680`**: face (front/side only)
+  - **Pink `#FF77CC`**: hands / wrists (never bright orange — avoids fireball hallucinations)
+  - **Mint Green `#70D888`**: torso / upper body / arms
+  - **Lavender `#C288FF`**: lower body / legs
+  - **Cobalt Blue `#3D62D6`**: feet / boots
+  - **Teal `#2EC4B6`** *(optional, `--has-weapon`)*: held weapon / staff / prop
+- **Default model: `General image V2.1`** (`modeType=image2image`, `quality=2K`): Measured **0.00–0.90 px foot-Y drift** and clean hard-edge pixel art (see [benchmark.md](./references/benchmark.md)).
+- **Perfect Pixel 1× recovery (`postprocess_grid.py` / `postprocess_sheet.py`)**:
+  1. High-res border flood-fill background removal (strips white + exterior neutral off-white haze).
+  2. Per-cell sub-pixel grid-phase optimization (`[-0.4, +0.4]`) + core-region medoid sampling (eliminates mixels and blended colors).
+  3. Detached-blob cleanup + outer halo defringe + 1px hue-matched dark-outline closure (`0%` white halo on dark dungeon backgrounds).
+  4. Unified perceptual palette quantization (Farthest-Point + weighted K-Means, default `--colors 40`, zero dithering).
+  5. Optional ±2 px foot-anchor micro-snap + light & dark (`#181c2b`) QA previews + automatic strip slicing.
+
+---
+
+## Mode 1: Universal Sprite Motion Transfer (`transfer.py`)
+
+### From a Folder of Animation Strips (`--pose-dir`)
+
+```bash
+python3 .agents/skills/octopath-sprite-sheet-72/scripts/transfer.py \
+  --pose-dir "path/to/Wizard" \
+  --ref "path/to/new_character.png" \
+  --name my_witch \
+  --desc "深紫黑色尖顶女巫帽（红带青点）、浅棕色波浪长发、白皙圆脸豆豆眼、深蓝黑红边学院袍、棕色斜挎包、深棕短靴" \
+  --has-weapon \
+  --weapon-desc "棕色木质法杖，杖顶镶嵌青蓝色水晶球" \
+  --head-rule "贴合模板尖顶帽与Q版大头比例" \
+  --out-dir gen/sprites/my_witch
+```
+
+### From an Existing Grid Sprite Sheet (`--pose-sheet`)
+
+```bash
+python3 .agents/skills/octopath-sprite-sheet-72/scripts/transfer.py \
+  --pose-sheet "path/to/reference_sheet.png" \
+  --cell 64x64 \
+  --ref "path/to/new_character.png" \
+  --name my_hero \
+  --desc "金色短发、银白色骑士板甲、白色金边披风、银色长枪" \
+  --has-weapon \
+  --head-rule "替换为金色短发，不保留原模板头饰" \
+  --max-snap 0 \
+  --out-dir gen/sprites/my_hero
+```
+
+### Key Flags (`transfer.py`)
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `--pose-dir` / `--pose-sheet` | *(one required)* | Source animation strip folder OR single grid sprite sheet |
+| `--cell` | auto for dir | Cell size `W` or `WxH` (required for `--pose-sheet`) |
+| `--order` | smart default | Comma-separated strip order (e.g. `Idle,Run,Attack01,Attack02,Hurt,Death`) |
+| `--grid` / `--ratio` | auto | Override packed grid `CxR` (e.g. `8x6`) and LibTV ratio (`4:3`, `1:1`, `16:9`) |
+| `--has-weapon` | `false` | Annotate held weapon/staff protrusions in teal (`#2EC4B6`) |
+| `--weapon-desc` | `""` | Target character's weapon description (keeps weapon consistent across all frames) |
+| `--head-rule` | `""` | Explicit head/hat adaptation rule (keep hat vs replace hat with hair) |
+| `--back-anims` / `--back-cells` | `""` | Mark back-facing animations or `r:c` cells with bright-red `#E60000` outlines |
+| `--actions-file` | auto | Optional UTF-8 text file with detailed per-row/cell action descriptions |
+| `--ref` / `--name` / `--desc` | *(required)* | Target character reference image, output prefix, and detailed visual description |
+| `--accessory-rule` | `""` | Explicit left/right rule for asymmetric items (satchel, cape clasp, pauldron) |
+| `--max-snap` | `2` | Foot-Y / center-X snap clamp in px (`0` when target proportions differ from source) |
+| `--colors` | `40` | Unified perceptual palette size (`0` disables quantization) |
+| `--dry-run` | `false` | Build semantic template & print rendered prompt without calling `libtv` |
+
+### Standalone Sub-Steps (Universal Mode)
+
+1. **Pack & Segment Only**: `scripts/pack_and_segment.py --src-dir <dir> --has-weapon --out-dir <tmpl_dir>` — inspect `tmpl_seg_4x.png` before spending a generation call.
+2. **Post-Process Only**: `scripts/postprocess_grid.py --raw <raw.png> --manifest <manifest.json> --gt-mask <gt_mask.npz> --out-dir <out> --prefix <name>` — tune `--white-thresh`, `--max-snap`, or `--colors` without regenerating.
+
+---
+
+## Mode 2: Octopath 72-Frame Preset (`generate.py`)
+
+Turns a 3-view pixel chibi ref into a `384×832` (`6×13`, `64×64`/cell, 72 frames) Octopath `frames64` sheet using bundled `6×6` Sheet A & Sheet B templates in [resources/](./resources/):
 
 ```bash
 python3 .agents/skills/octopath-sprite-sheet-72/scripts/generate.py \
@@ -45,68 +117,20 @@ python3 .agents/skills/octopath-sprite-sheet-72/scripts/generate.py \
   --out-dir gen/sprites/B8_var_9
 ```
 
-### Useful Flags
-
-| Flag | Default | Purpose |
-| --- | --- | --- |
-| `--ref` | *(required)* | Path to character reference (3-view side/front/back pixel ref works best) |
-| `--name` | *(required)* | Character ID / filename prefix |
-| `--desc` | *(required)* | Detailed hair, eye, outfit, armor, color description |
-| `--accessory-rule` | `""` | Explicit left/right rule for asymmetric items (side sash, single pauldron, eyepatch) |
-| `--out-dir` | *(required)* | Output directory for raw 2K images, 1× sheets, previews, and final `384×832` PNG |
-| `--sheet` | `all` | `all` (Sheet A + Sheet B in parallel), `A` (actions only), or `B` (run/walk only — great for single-sheet rerolls) |
-| `--model` | `General image V2.1` | LibTV model name (do not switch to Seedream 5.5 for locomotion; see benchmark) |
-| `--group` | `八方旅人72帧精灵图生成` | LibTV canvas group name (auto-created if missing) |
-| `--max-snap` | `2` | Per-cell foot-Y / center-X snap clamp in native px (`0` disables snapping) |
-| `--colors` | `40` | Unified perceptual palette count across all 72 frames (`0` disables quantization) |
-| `--no-perfect-pixel` | `false` | Fall back to raw median downsampling without phase alignment, defringe, or palette quantization |
-| `--dry-run` | `false` | Print rendered Sheet A & Sheet B prompts without calling `libtv` |
-
-### Outputs Produced
-
-- `<name>_frames64_384x832.png` — **Final game-ready 1× RGBA sprite sheet (`384×832`, 6×13, 72 frames)**
-- `<name>_frames64_2x_preview.png` / `<name>_frames64_2x_dark_preview.png` — 2× nearest-neighbor previews on light gray and dark dungeon (`#181c2b`) backgrounds for halo QA
-- `<name>_sheetA_384x384.png` / `<name>_sheetB_384x384.png` — Individual 1× `6×6` sheets + light & dark `4x_preview.png`
-- `<name>_sheetA_raw.*` / `<name>_sheetB_raw.*` — Raw 2K downloads from LibTV
-- JSON QA summary printed to stdout (`iou`, `areaRatio`, `meanDriftPx`, `maxDriftPx`, `footDriftPx`, `redLeakPx`, `pinkLeakPx`, `borderTouchCells`)
+- Use `--sheet A` or `--sheet B` to reroll only one half, then stitch with `scripts/postprocess_sheet.py`.
+- Re-extract preset templates from a different `384×832` base with `scripts/extract_templates.py`.
 
 ---
 
-## Standalone Sub-Steps (Customize or Re-Run)
+## Verification Checklist & Practical Gotchas
 
-### 1. Re-Extract Templates from a Different Base `384×832` Sprite Sheet
+After generation, always inspect both `*_light_preview.png` and `*_dark_preview.png` plus stdout JSON metrics:
 
-Pre-built templates and masks are already bundled in [resources/](./resources/). Only run this if swapping to a different `frames64` base pose pack:
-
-```bash
-python3 .agents/skills/octopath-sprite-sheet-72/scripts/extract_templates.py \
-  --source path/to/base_frames64.png \
-  --out-dir .agents/skills/octopath-sprite-sheet-72/resources \
-  --scale 4
-```
-
-### 2. Re-Run Post-Processing Only (e.g., Tune Threshold or Stitch After Reroll)
-
-```bash
-python3 .agents/skills/octopath-sprite-sheet-72/scripts/postprocess_sheet.py \
-  --sheet-a gen/sprites/hero/hero_sheetA_raw.jpg \
-  --sheet-b gen/sprites/hero/hero_sheetB_raw.png \
-  --out-dir gen/sprites/hero \
-  --prefix hero \
-  --white-thresh 228 \
-  --max-snap 2
-```
-
----
-
-## Verification Checklist & Gotchas
-
-After generation, always inspect `<name>_frames64_2x_preview.png` (and stdout JSON metrics):
-
-1. **QA metric thresholds (healthy `General image V2.1` run)**:
-   - `iou >= 0.78`, `footDriftPx <= 0.5`, `meanDriftPx <= 1.2`, `redLeakPx <= 20`, `pinkLeakPx == 0`.
-   - If one sheet looks off, reroll ONLY that half with `--sheet A` or `--sheet B`, then stitch with `postprocess_sheet.py`.
-2. **Never use bright orange for hand blocks**: Bright orange hands + attack prompts can trigger tiny floating fireball hallucinations; bundled templates use **pink (`#FF77CC`)** hands and forbid extra VFX.
-3. **Specify asymmetric accessories explicitly**: Pass `--accessory-rule` whenever the character has a one-sided sash, cape clasp, or pauldron so front/side/back frames don't flip left↔right.
-4. **Do not shrink raw 2K outputs with bilinear/lanczos**: Always run `postprocess_sheet.py` (core-pixel median downsampling) to keep 1× hard pixel edges and crisp binary alpha.
-5. **Template caching**: Uploaded static template `nodeKey`s are cached in `.libtv/octopath_sprite_72_cache.json` (verified live before reuse) so batch-generating dozens of characters won't clutter the canvas with duplicate template uploads.
+1. **Healthy QA thresholds (same-proportion transfer)**:
+   - `footDriftPx <= 1.0`, `meanDriftPx <= 1.5`, `borderHaloPct == 0.0`, `pinkLeakPx == 0`, `borderTouchCells == 0`.
+   - If the target character is naturally taller than the source pose (e.g., 48px knight on 30px chibi template), set `--max-snap 0` so snapping doesn't pull feet upward toward the smaller mask.
+2. **Colored background / ground shadows on `--ref`**: `prompt_generic.txt` explicitly forbids inheriting colored backgrounds or ground drop shadows from `--ref`. Always verify `*_dark_preview.png` for trapped white pockets between arms and held staffs/spears.
+3. **Never use bright orange for hand blocks**: Bundled and generic templates use **pink (`#FF77CC`)** hands and **teal (`#2EC4B6`)** weapons to prevent fireball hallucinations on attack frames.
+4. **Hit-flash red outlines in source `Hurt` strips**: `pack_and_segment.py` automatically neutralizes bright-red hit-flash outlines on `Hurt`/`Hit`/`Damage` strips into neutral interior seams so they are never mistaken for back-facing red outlines.
+5. **Custom per-row action descriptions (`--actions-file`)**: Auto-generated action lines work out of the box, but for complex multi-phase attacks or fallen death frames (e.g., preventing the model from vanishing the character on the final Death frame), passing a concise `--actions-file` noticeably improves frame-to-frame continuity.
+6. **Do not shrink raw 2K outputs with bilinear/lanczos**: Always run `postprocess_grid.py` / `postprocess_sheet.py` for hard 1× pixel edges and crisp binary alpha.

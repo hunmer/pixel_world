@@ -1,0 +1,82 @@
+{
+  "title": "秋日红枫林 · HD-2D Live Scene",
+  "loopSeconds": 6.0,
+  "width": 1920,
+  "height": 1080,
+  "bg": {
+    "swayYMin": 0.24,
+    "swayYMax": 0.675,
+    "swayAmp": 0.0020,
+    "skyYMax": 0.35,
+    "skyCloudEnabled": true,
+    "floorYStart": 0.66,
+    "floorDappleAmp": 0.055,
+    "floorCenterX": 0.50,
+    "floorCenterY": 0.77,
+    "mistEnabled": true,
+    "mistYMin": 0.42,
+    "mistYMax": 0.71,
+    "mistColor": [0.95, 0.78, 0.58],
+    "mistStrength": 0.14
+  },
+  "mid": {
+    "enabled": true,
+    "yShift": 0.050,
+    "rootY": 0.688,
+    "heightSpan": 0.35,
+    "swayAmp": 0.0046,
+    "gustAmp": 0.0020,
+    "rustleAmp": 0.00085,
+    "bendPow": 1.65,
+    "contactShadow": {
+      "enabled": true,
+      "strength": 0.42,
+      "spreadY": 0.014,
+      "color": [0.14, 0.05, 0.02]
+    },
+    "beamWarmth": 0.12,
+    "rootMist": 0.14
+  },
+  "fore": {
+    "enabled": true,
+    "heightSpan": 0.22,
+    "swayAmp": 0.0060,
+    "parallax": 0.022
+  },
+  "godRays": {
+    "enabled": true,
+    "slope": 0.44,
+    "beams": [
+      [0.088, 0.056, 1.00],
+      [0.280, 0.064, 0.88],
+      [-0.048, 0.042, 0.52]
+    ],
+    "intensity": 0.145,
+    "colorTop": [1.0, 0.96, 0.88],
+    "colorBottom": [1.0, 0.82, 0.52]
+  },
+  "motes": {
+    "enabled": true,
+    "count": 56,
+    "color": [1.0, 0.90, 0.62],
+    "sizeMin": 4,
+    "sizeMax": 12,
+    "alphaMin": 0.28,
+    "alphaMax": 0.72,
+    "onlyInBeams": true
+  },
+  "particles": {
+    "enabled": true,
+    "preset": "leaves",
+    "windDir": 1,
+    "counts": {
+      "far": 16,
+      "sky": 14,
+      "mid": 28,
+      "ground": 10,
+      "near": 8
+    },
+    "sizeScale": 1.0,
+    "speedScale": 1.0
+  }
+}

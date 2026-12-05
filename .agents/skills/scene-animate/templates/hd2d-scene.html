@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HD-2D Live Scene</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b0605;
+      display: flex; align-items: center; justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+    }
+    canvas {
+      display: block;
+      max-width: 100vw; max-height: 100vh;
+      aspect-ratio: 16 / 9;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl" width="1920" height="1080"></canvas>
+  </div>
+  <script id="scene-config" type="application/json">{}</script>
+  <script id="embedded-assets" type="application/json">{}</script>
+  <script>
+  (() => {
+    const DEFAULTS = {
+      title: 'HD-2D Live Scene',
+      loopSeconds: 6.0,
+      width: 1920,
+      height: 1080,
+      bg: {
+        swayYMin: 0.24,
+        swayYMax: 0.675,
+        swayAmp: 0.0020,
+        skyYMax: 0.35,
+        skyCloudEnabled: true,
+        floorYStart: 0.66,
+        floorDappleAmp: 0.055,
+        floorCenterX: 0.50,
+        floorCenterY: 0.77,
+        mistEnabled: true,
+        mistYMin: 0.42,
+        mistYMax: 0.71,
+        mistColor: [0.95, 0.78, 0.58],
+        mistStrength: 0.12,
+      },
+      mid: {
+        enabled: true,
+        yShift: 0.0,
+        rootY: 0.66,
+        heightSpan: 0.35,
+        swayAmp: 0.0046,
+        gustAmp: 0.0020,
+        rustleAmp: 0.00085,
+        bendPow: 1.65,
+        contactShadow: { enabled: true, strength: 0.42, spreadY: 0.014, color: [0.14, 0.05, 0.02] },
+        beamWarmth: 0.12,
+        rootMist: 0.14,
+      },
+      fore: {
+        enabled: true,
+        heightSpan: 0.22,
+        swayAmp: 0.0060,
+        parallax: 0.022,
+      },
+      godRays: {
+        enabled: true,
+        slope: 0.44,
+        beams: [
+          [0.088, 0.056, 1.00],
+          [0.280, 0.064, 0.88],
+          [-0.048, 0.042, 0.52],
+        ],
+        intensity: 0.145,
+        colorTop: [1.0, 0.96, 0.88],
+        colorBottom: [1.0, 0.82, 0.52],
+      },
+      motes: {
+        enabled: true,
+        count: 52,
+        color: [1.0, 0.90, 0.62],
+        sizeMin: 4,
+        sizeMax: 12,
+        alphaMin: 0.28,
+        alphaMax: 0.72,
+        onlyInBeams: true,
+      },
+      particles: {
+        enabled: true,
+        preset: 'leaves', // leaves | petals | snow | embers
+        windDir: 1,       // 1 = left->right, -1 = right->left
+        counts: { far: 16, sky: 14, mid: 28, ground: 10, near: 8 },
+        sizeScale: 1.0,
+        speedScale: 1.0,
+      },
+    };
+
+    function deepMerge(base, over) {
+      if (!over || typeof over !== 'object') return base;
+      const out = Array.isArray(base) ? base.slice() : { ...base };
+      for (const k of Object.keys(over)) {
+        const v = over[k];
+        if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
+          out[k] = deepMerge(base[k], v);
+        } else if (v !== undefined) {
+          out[k] = v;
+        }
+      }
+      return out;
+    }
+
+    let userCfg = {};
+    try { userCfg = JSON.parse(document.getElementById('scene-config').textContent || '{}'); } catch {}
+    const CFG = deepMerge(DEFAULTS, userCfg);
+    document.title = CFG.title || 'HD-2D Live Scene';
+
+    const params = new URLSearchParams(location.search);
+    const RECORD_MODE = params.get('record') === '1';
+    const WIDTH = parseInt(params.get('w') || String(CFG.width || 1920), 10);
+    const HEIGHT = parseInt(params.get('h') || String(CFG.height || 1080), 10);
+    const LOOP_T = Number(CFG.loopSeconds || 6.0);
+    const TAU = Math.PI * 2;
+    const WIND_DIR = CFG.particles.windDir >= 0 ? 1.0 : -1.0;
+
+    const canvas = document.getElementById('gl');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: true,
+      premultipliedAlpha: true,
+      preserveDrawingBuffer: RECORD_MODE,
+    });
+    if (!gl) {
+      document.body.innerHTML = '<p style="color:#f6d8a8;padding:24px;">WebGL2 is required to view this scene.</p>';
+      return;
+    }
+
+    function compile(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader error');
+      return s;
+    }
+    function program(vs, fs) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link error');
+      return p;
+    }
+
+    const beams = (CFG.godRays.beams || []).slice(0, 3);
+    while (beams.length < 3) beams.push([9.0, 0.05, 0.0]);
+    const B0 = beams[0], B1 = beams[1], B2 = beams[2];
+
+    const FULLSCREEN_VS = `#version 300 es
+      precision highp float;
+      const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+      out vec2 v_uv;
+      void main() {
+        vec2 p = POS[gl_VertexID];
+        v_uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+        gl_Position = vec4(p, 0.0, 1.0);
+      }
+    `;
+
+    const BG_FS = `#version 300 es
+      precision highp float;
+      in vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_phase;
+      uniform vec2 u_cam;
+      uniform float u_windDir;
+      uniform vec4 u_sway;    // yMin, yMax, amp, skyYMax
+      uniform vec4 u_floor;   // yStart, dappleAmp, centerX, centerY
+      uniform vec4 u_mist;    // yMin, yMax, strength, skyCloudOn
+      uniform vec3 u_mistCol;
+      out vec4 o_col;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+                   mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+
+      void main() {
+        vec2 uv = v_uv + u_cam * vec2(0.004, 0.002);
+        float tau = 6.2831853;
+
+        float treeMask = smoothstep(u_sway.y, max(0.0, u_sway.y - 0.12), uv.y) * smoothstep(u_sway.x, u_sway.x + 0.10, uv.y);
+        float treeH = clamp((u_sway.y - uv.y) / max(0.05, u_sway.y - u_sway.x), 0.0, 1.0);
+        float bgGust = (sin(tau * u_phase - uv.x * 5.2 * u_windDir) * u_sway.z
+                      + sin(tau * 2.0 * u_phase - uv.x * 9.8 * u_windDir + 0.7) * (u_sway.z * 0.45)) * u_windDir;
+        uv.x -= bgGust * pow(treeH, 1.4) * treeMask;
+
+        if (u_mist.w > 0.5) {
+          float skyMask = smoothstep(u_sway.w + 0.02, max(0.0, u_sway.w - 0.14), uv.y);
+          uv.x -= sin(tau * u_phase + uv.y * 5.0) * 0.0014 * skyMask * u_windDir;
+        }
+
+        vec4 col = texture(u_tex, clamp(uv, 0.001, 0.999));
+
+        if (u_floor.y > 0.0001) {
+          float floorMask = smoothstep(u_floor.x, min(1.0, u_floor.x + 0.08), v_uv.y);
+          float w1 = sin(tau * u_phase - v_uv.x * 4.5 * u_windDir + v_uv.y * 3.0);
+          float w2 = sin(tau * 2.0 * u_phase - v_uv.x * 8.2 * u_windDir + 1.4);
+          float dapple = (w1 * 0.65 + w2 * 0.35) * u_floor.y * floorMask;
+          float centerGlow = exp(-pow((v_uv.x - u_floor.z) / 0.34, 2.0) - pow((v_uv.y - u_floor.w) / 0.11, 2.0));
+          col.rgb *= 1.0 + dapple * (0.65 + 0.75 * centerGlow);
+          col.rgb += u_mistCol * 0.045 * centerGlow * (0.5 + 0.5 * sin(tau * u_phase + 0.6)) * floorMask;
+        }
+
+        if (u_mist.z > 0.0001) {
+          float midY = 0.5 * (u_mist.x + u_mist.y);
+          float mistBand = smoothstep(u_mist.x, midY, v_uv.y) * smoothstep(u_mist.y, midY + 0.04, v_uv.y);
+          float m1 = vnoise(vec2(fract(v_uv.x * 2.0 - u_phase * u_windDir) * 4.0, v_uv.y * 10.0));
+          float m2 = vnoise(vec2(fract(v_uv.x * 3.0 - u_phase * 2.0 * u_windDir) * 6.0 + 3.1, v_uv.y * 16.0));
+          float mist = (m1 * 0.6 + m2 * 0.4) * mistBand;
+          col.rgb = mix(col.rgb, u_mistCol, mist * u_mist.z);
+        }
+
+        if (u_mist.w > 0.5) {
+          float cBand = smoothstep(0.02, 0.18, v_uv.y) * smoothstep(u_sway.w, max(0.05, u_sway.w - 0.12), v_uv.y);
+          float cn = vnoise(vec2(fract(v_uv.x * 1.5 - u_phase * u_windDir) * 5.0, v_uv.y * 12.0));
+          col.rgb += vec3(0.055, 0.065, 0.075) * smoothstep(0.45, 0.85, cn) * cBand;
+        }
+
+        o_col = vec4(col.rgb, 1.0);
+      }
+    `;
+
+    const MID_FS = `#version 300 es
+      precision highp float;
+      in vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_phase;
+      uniform vec2 u_cam;
+      uniform float u_windDir;
+      uniform vec4 u_geo;      // yShift, rootY, heightSpan, bendPow
+      uniform vec4 u_amp;      // swayAmp, gustAmp, rustleAmp, beamWarmth
+      uniform vec4 u_sh;       // shadowStrength, shadowSpreadY, rootMist, raySlope
+      uniform vec3 u_shCol;
+      uniform vec3 u_mistCol;
+      uniform vec3 u_beam0;
+      uniform vec3 u_beam1;
+      uniform vec3 u_beam2;
+      out vec4 o_col;
+
+      float beamStrength(vec2 uv) {
+        float u = uv.x - uv.y * u_sh.w;
+        float b0 = exp(-pow((u - u_beam0.x) / max(0.01, u_beam0.y), 2.0)) * u_beam0.z;
+        float b1 = exp(-pow((u - u_beam1.x) / max(0.01, u_beam1.y), 2.0)) * u_beam1.z;
+        float b2 = exp(-pow((u - u_beam2.x) / max(0.01, u_beam2.y), 2.0)) * u_beam2.z;
+        return clamp(b0 + b1 + b2, 0.0, 1.0);
+      }
+
+      void main() {
+        float tau = 6.2831853;
+        float yShift = u_geo.x;
+        float rootY = u_geo.y;
+
+        vec2 baseUV = v_uv + u_cam * vec2(0.011, 0.005);
+        vec2 srcUV = vec2(baseUV.x, baseUV.y - yShift);
+
+        float h = clamp((rootY - baseUV.y) / max(0.05, u_geo.z), 0.0, 1.0);
+        float bend = pow(h, u_geo.w);
+
+        float gust = (sin(tau * u_phase - baseUV.x * 7.8 * u_windDir) * u_amp.x
+                    + sin(tau * 2.0 * u_phase - baseUV.x * 13.5 * u_windDir + 1.2) * u_amp.y
+                    + sin(tau * 3.0 * u_phase - baseUV.x * 5.0 * u_windDir + 2.4) * (u_amp.y * 0.45)) * u_windDir;
+
+        float canopyMask = smoothstep(0.16, 0.36, h);
+        float rustleX = sin(tau * 2.0 * u_phase + baseUV.x * 46.0 + baseUV.y * 38.0) * u_amp.z * canopyMask;
+        float rustleY = cos(tau * 2.0 * u_phase - baseUV.x * 39.0 + baseUV.y * 44.0) * (u_amp.z * 0.88) * canopyMask;
+        float dipY = abs(gust) * bend * 0.28;
+
+        vec2 sampleUV = vec2(
+          clamp(srcUV.x - (gust * bend + rustleX), 0.001, 0.999),
+          srcUV.y - (rustleY - dipY)
+        );
+
+        vec4 col = vec4(0.0);
+        if (sampleUV.y >= 0.0 && sampleUV.y <= 1.0) {
+          col = texture(u_tex, sampleUV);
+        }
+
+        if (u_sh.x > 0.001) {
+          float shBand = exp(-pow((baseUV.y - (rootY + 0.004)) / max(0.003, u_sh.y), 2.0));
+          if (shBand > 0.01) {
+            float footA = 0.0;
+            for (int k = -2; k <= 2; k++) {
+              float ox = float(k) * 0.0045;
+              footA += texture(u_tex, clamp(vec2(baseUV.x + ox, rootY - yShift - 0.012), 0.0, 1.0)).a;
+            }
+            footA *= 0.2;
+            float shadowAlpha = footA * shBand * u_sh.x;
+            float outA = col.a + shadowAlpha * (1.0 - col.a);
+            if (outA > 0.001) {
+              col.rgb = (col.rgb * col.a + u_shCol * shadowAlpha * (1.0 - col.a)) / outA;
+              col.a = outA;
+            }
+          }
+        }
+
+        if (col.a > 0.01) {
+          float bStr = beamStrength(baseUV);
+          if (u_amp.w > 0.001) {
+            float pulse = 0.55 + 0.45 * sin(tau * u_phase + 0.4);
+            float glow = bStr * u_amp.w * (0.7 + 0.6 * pulse) * smoothstep(0.05, 0.75, h);
+            col.rgb += vec3(1.0, 0.78, 0.42) * glow;
+          }
+          if (u_sh.z > 0.001) {
+            float rMist = smoothstep(rootY - 0.13, rootY + 0.01, baseUV.y) * (u_sh.z * (0.8 + bStr));
+            col.rgb = mix(col.rgb, u_mistCol, rMist * 0.45);
+          }
+        }
+
+        o_col = vec4(col.rgb * col.a, col.a);
+      }
+    `;
+
+    const FORE_FS = `#version 300 es
+      precision highp float;
+      in vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform float u_phase;
+      uniform vec2 u_cam;
+      uniform float u_windDir;
+      uniform vec3 u_fore; // heightSpan, swayAmp, parallax
+      out vec4 o_col;
+
+      void main() {
+        float tau = 6.2831853;
+        vec2 baseUV = v_uv + u_cam * vec2(u_fore.z, u_fore.z * 0.36);
+        float h = clamp((1.0 - baseUV.y) / max(0.05, u_fore.x), 0.0, 1.0);
+        float sway = (sin(tau * u_phase - baseUV.x * 6.5 * u_windDir + 0.3) * u_fore.y
+                    + sin(tau * 2.0 * u_phase - baseUV.x * 11.5 * u_windDir) * (u_fore.y * 0.4)) * pow(h, 1.5) * u_windDir;
+        vec2 uv = vec2(clamp(baseUV.x - sway, 0.001, 0.999), clamp(baseUV.y, 0.001, 0.999));
+        vec4 col = texture(u_tex, uv);
+        o_col = vec4(col.rgb * col.a, col.a);
+      }
+    `;
+
+    const RAYS_FS = `#version 300 es
+      precision highp float;
+      in vec2 v_uv;
+      uniform float u_phase;
+      uniform vec2 u_cam;
+      uniform float u_slope;
+      uniform float u_intensity;
+      uniform vec3 u_colTop;
+      uniform vec3 u_colBot;
+      uniform vec3 u_beam0;
+      uniform vec3 u_beam1;
+      uniform vec3 u_beam2;
+      out vec4 o_col;
+
+      void main() {
+        float tau = 6.2831853;
+        vec2 uv = v_uv + u_cam * vec2(0.007, 0.003);
+        float shift = sin(tau * u_phase) * 0.012;
+        float u = uv.x - uv.y * u_slope + shift;
+        float r0 = exp(-pow((u - u_beam0.x) / max(0.01, u_beam0.y), 2.0)) * u_beam0.z;
+        float r1 = exp(-pow((u - u_beam1.x) / max(0.01, u_beam1.y), 2.0)) * u_beam1.z;
+        float r2 = exp(-pow((u - u_beam2.x) / max(0.01, u_beam2.y), 2.0)) * u_beam2.z;
+        float fine = 0.72 + 0.28 * sin(u * 95.0 + sin(tau * u_phase) * 1.4);
+        float vFade = smoothstep(0.86, 0.16, uv.y) * smoothstep(-0.02, 0.10, uv.y);
+        float breath = 0.72 + 0.28 * sin(tau * u_phase + 0.35);
+        float intensity = (r0 + r1 + r2) * fine * vFade * breath * u_intensity;
+        vec3 col = mix(u_colTop, u_colBot, smoothstep(0.18, 0.72, uv.y));
+        o_col = vec4(col * intensity, 0.0);
+      }
+    `;
+
+    const PART_VS = `#version 300 es
+      precision highp float;
+      layout(location = 0) in vec2 a_quad;
+      layout(location = 1) in vec4 a_posSizeRot;
+      layout(location = 2) in vec4 a_atlasMeta;
+      uniform vec2 u_res;
+      out vec2 v_uv;
+      out float v_alpha;
+      out float v_warm;
+      void main() {
+        float c = cos(a_posSizeRot.w), s = sin(a_posSizeRot.w);
+        vec2 local = vec2(a_quad.x * a_atlasMeta.y, a_quad.y) * a_posSizeRot.z;
+        vec2 rotPos = vec2(local.x * c - local.y * s, local.x * s + local.y * c);
+        vec2 px = a_posSizeRot.xy * u_res + rotPos;
+        vec2 ndc = (px / u_res) * 2.0 - 1.0;
+        ndc.y = -ndc.y;
+        gl_Position = vec4(ndc, 0.0, 1.0);
+        float idx = floor(a_atlasMeta.x + 0.5);
+        float col = mod(idx, 3.0), row = floor(idx / 3.0);
+        v_uv = (vec2(col, row) + mix(vec2(0.03), vec2(0.97), a_quad + 0.5)) / 3.0;
+        v_alpha = a_atlasMeta.z;
+        v_warm = a_atlasMeta.w;
+      }
+    `;
+
+    const PART_FS = `#version 300 es
+      precision highp float;
+      in vec2 v_uv;
+      in float v_alpha;
+      in float v_warm;
+      uniform sampler2D u_tex;
+      uniform vec3 u_mistCol;
+      out vec4 o_col;
+      void main() {
+        vec4 tex = texture(u_tex, v_uv);
+        float a = tex.a * v_alpha;
+        if (a < 0.02) discard;
+        vec3 col = mix(tex.rgb, u_mistCol, max(0.0, -v_warm) * 0.42);
+        col += vec3(0.32, 0.22, 0.06) * max(0.0, v_warm);
+        o_col = vec4(col * a, a);
+      }
+    `;
+
+    const MOTE_VS = `#version 300 es
+      precision highp float;
+      layout(location = 0) in vec2 a_quad;
+      layout(location = 1) in vec4 a_mote;
+      uniform vec2 u_res;
+      out vec2 v_local;
+      out float v_alpha;
+      void main() {
+        vec2 px = a_mote.xy * u_res + a_quad * a_mote.z;
+        vec2 ndc = (px / u_res) * 2.0 - 1.0;
+        ndc.y = -ndc.y;
+        gl_Position = vec4(ndc, 0.0, 1.0);
+        v_local = a_quad * 2.0;
+        v_alpha = a_mote.w;
+      }
+    `;
+
+    const MOTE_FS = `#version 300 es
+      precision highp float;
+      in vec2 v_local;
+      in float v_alpha;
+      uniform vec3 u_moteCol;
+      out vec4 o_col;
+      void main() {
+        float d = length(v_local);
+        float glow = smoothstep(1.0, 0.15, d);
+        o_col = vec4(u_moteCol * (glow * glow) * v_alpha, 0.0);
+      }
+    `;
+
+    const progBg = program(FULLSCREEN_VS, BG_FS);
+    const progMid = program(FULLSCREEN_VS, MID_FS);
+    const progFore = program(FULLSCREEN_VS, FORE_FS);
+    const progRays = program(FULLSCREEN_VS, RAYS_FS);
+    const progPart = program(PART_VS, PART_FS);
+    const progMote = program(MOTE_VS, MOTE_FS);
+
+    function makeRng(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const PRESETS = {
+      leaves: { dySign: 1, dxMul: 1.0, dyMul: 1.0, tumble: 1.0, swayMul: 1.0 },
+      petals: { dySign: 1, dxMul: 1.15, dyMul: 0.78, tumble: 1.25, swayMul: 1.35 },
+      snow:   { dySign: 1, dxMul: 0.45, dyMul: 0.85, tumble: 0.35, swayMul: 1.1 },
+      embers: { dySign: -1, dxMul: 0.55, dyMul: 1.05, tumble: 0.5, swayMul: 0.85 },
+    };
+    const PSET = PRESETS[CFG.particles.preset] || PRESETS.leaves;
+    const szScale = Number(CFG.particles.sizeScale || 1.0);
+    const spScale = Number(CFG.particles.speedScale || 1.0);
+
+    function createParticleLayer(count, seed, cfg) {
+      const rnd = makeRng(seed);
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        list.push({
+          x0: rnd(),
+          y0: cfg.yMin + rnd() * (cfg.yMax - cfg.yMin),
+          phase0: rnd(),
+          cycles: cfg.cycles,
+          dxSpan: (cfg.dxMin + rnd() * (cfg.dxMax - cfg.dxMin)) * WIND_DIR * PSET.dxMul * spScale,
+          dySpan: (cfg.dyMin + rnd() * (cfg.dyMax - cfg.dyMin)) * (cfg.groundHop ? 1 : PSET.dySign * PSET.dyMul) * spScale,
+          swayAmpX: cfg.swayX * PSET.swayMul * (0.6 + rnd() * 0.8),
+          swayAmpY: cfg.swayY * (0.6 + rnd() * 0.8),
+          swayFreq: 1 + Math.floor(rnd() * 3),
+          rot0: rnd() * TAU,
+          rotTurns: (rnd() < 0.5 ? -1 : 1) * (1 + Math.floor(rnd() * 2)),
+          tumble0: rnd() * TAU,
+          tumbleFreq: 1 + Math.floor(rnd() * 3),
+          size: (cfg.sizeMin + rnd() * (cfg.sizeMax - cfg.sizeMin)) * szScale,
+          cell: Math.floor(rnd() * 9),
+          alphaMax: cfg.alphaMin + rnd() * (cfg.alphaMax - cfg.alphaMin),
+          mistTint: cfg.mistTint,
+          groundHop: !!cfg.groundHop,
+        });
+      }
+      return list;
+    }
+
+    const PC = CFG.particles.counts || {};
+    const isRising = PSET.dySign < 0;
+    const FAR_PARTS = createParticleLayer(PC.far ?? 16, 101, {
+      yMin: isRising ? 0.55 : 0.24, yMax: isRising ? 0.85 : 0.42, cycles: 1,
+      dxMin: 0.16, dxMax: 0.28, dyMin: 0.22, dyMax: 0.34,
+      swayX: 0.015, swayY: 0.008, sizeMin: 16, sizeMax: 24, alphaMin: 0.55, alphaMax: 0.78, mistTint: -0.75,
+    });
+    const SKY_PARTS = createParticleLayer(PC.sky ?? 14, 202, {
+      yMin: isRising ? 0.40 : 0.24, yMax: isRising ? 0.72 : 0.36, cycles: 1,
+      dxMin: 0.18, dxMax: 0.32, dyMin: 0.14, dyMax: 0.24,
+      swayX: 0.020, swayY: 0.012, sizeMin: 20, sizeMax: 32, alphaMin: 0.88, alphaMax: 1.0, mistTint: 0.12,
+    });
+    const MID_PARTS = createParticleLayer(PC.mid ?? 28, 303, {
+      yMin: isRising ? 0.55 : 0.28, yMax: isRising ? 0.92 : 0.56, cycles: 1,
+      dxMin: 0.22, dxMax: 0.40, dyMin: 0.30, dyMax: 0.48,
+      swayX: 0.024, swayY: 0.012, sizeMin: 22, sizeMax: 38, alphaMin: 0.90, alphaMax: 1.0, mistTint: 0.18,
+    });
+    const GROUND_PARTS = createParticleLayer(PC.ground ?? 10, 404, {
+      yMin: 0.71, yMax: 0.86, cycles: 2,
+      dxMin: 0.22, dxMax: 0.36, dyMin: 0.01, dyMax: 0.03,
+      swayX: 0.010, swayY: 0.014, sizeMin: 18, sizeMax: 28, alphaMin: 0.75, alphaMax: 0.95, mistTint: 0.05, groundHop: true,
+    });
+    const NEAR_PARTS = createParticleLayer(PC.near ?? 8, 505, {
+      yMin: isRising ? 0.48 : 0.18, yMax: isRising ? 0.96 : 0.62, cycles: 2,
+      dxMin: 0.34, dxMax: 0.52, dyMin: 0.26, dyMax: 0.44,
+      swayX: 0.028, swayY: 0.015, sizeMin: 40, sizeMax: 58, alphaMin: 0.78, alphaMax: 0.95, mistTint: 0.22,
+    });
+
+    const MOTES = (() => {
+      const rnd = makeRng(707);
+      const arr = [];
+      const n = CFG.motes.enabled ? (CFG.motes.count || 0) : 0;
+      for (let i = 0; i < n; i++) {
+        arr.push({
+          x0: 0.02 + rnd() * 0.92,
+          y0: 0.08 + rnd() * 0.70,
+          phase0: rnd(),
+          dx: (0.03 + rnd() * 0.05) * WIND_DIR,
+          dy: -0.02 + rnd() * 0.06,
+          sway: 0.008 + rnd() * 0.012,
+          size: CFG.motes.sizeMin + rnd() * (CFG.motes.sizeMax - CFG.motes.sizeMin),
+          alpha: CFG.motes.alphaMin + rnd() * (CFG.motes.alphaMax - CFG.motes.alphaMin),
+        });
+      }
+      return arr;
+    })();
+
+    const quadVerts = new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5]);
+    const quadBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, quadVerts, gl.STATIC_DRAW);
+
+    const MAX_P = Math.max(64, (PC.far || 0) + (PC.sky || 0) + (PC.mid || 0) + (PC.ground || 0) + (PC.near || 0));
+    const partData = new Float32Array(MAX_P * 8);
+    const partBuf = gl.createBuffer();
+    const partVao = gl.createVertexArray();
+    gl.bindVertexArray(partVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, partData.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0);
+    gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16);
+    gl.vertexAttribDivisor(2, 1);
+
+    const moteData = new Float32Array(Math.max(1, MOTES.length) * 4);
+    const moteBuf = gl.createBuffer();
+    const moteVao = gl.createVertexArray();
+    gl.bindVertexArray(moteVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, moteBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, moteData.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 16, 0);
+    gl.vertexAttribDivisor(1, 1);
+    gl.bindVertexArray(null);
+    const emptyVao = gl.createVertexArray();
+
+    function beamAt(x, y) {
+      if (!CFG.godRays.enabled) return 0;
+      const u = x - y * CFG.godRays.slope;
+      let sum = 0;
+      for (const [cx, w, wt] of beams) sum += Math.exp(-Math.pow((u - cx) / Math.max(0.01, w), 2)) * wt;
+      return Math.min(1, sum);
+    }
+
+    function drawPartBatch(list, phase, camOffset, tex) {
+      if (!tex || list.length === 0) return;
+      const scaleK = WIDTH / 1920;
+      let count = 0;
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        const age = (phase * p.cycles + p.phase0) % 1.0;
+        let x = p.x0 + age * p.dxSpan + Math.sin(TAU * (age * p.swayFreq + p.phase0)) * p.swayAmpX;
+        let y = p.y0 + age * p.dySpan;
+        y += p.groundHop
+          ? -Math.abs(Math.sin(TAU * (age * 2.0 + p.phase0))) * p.swayAmpY
+          : Math.cos(TAU * (age * p.swayFreq + p.phase0)) * p.swayAmpY;
+        x = ((x % 1.12) + 1.12) % 1.12 - 0.06 + camOffset[0];
+        y += camOffset[1];
+        const fade = Math.min(1, Math.sin(Math.PI * Math.min(1, Math.max(0, age))) * 2.4);
+        const alpha = p.alphaMax * fade;
+        if (alpha <= 0.01 || y > 1.05 || y < -0.05) continue;
+
+        const rot = p.rot0 + age * p.rotTurns * TAU + Math.sin(TAU * age * 2.0) * 0.25;
+        const tumble = Math.cos(p.tumble0 + age * p.tumbleFreq * TAU);
+        const sxMag = 1.0 - PSET.tumble * 0.72 * (1.0 - Math.abs(tumble));
+        const scaleX = (tumble >= 0 ? 1 : -1) * sxMag;
+        const bStr = beamAt(x, y);
+        const warm = p.mistTint < 0 ? p.mistTint : p.mistTint + bStr * 0.45 * Math.abs(tumble);
+
+        const o = count * 8;
+        partData[o + 0] = x; partData[o + 1] = y;
+        partData[o + 2] = p.size * scaleK; partData[o + 3] = rot;
+        partData[o + 4] = p.cell; partData[o + 5] = scaleX;
+        partData[o + 6] = alpha; partData[o + 7] = warm;
+        count++;
+      }
+      if (count === 0) return;
+
+      gl.useProgram(progPart);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(gl.getUniformLocation(progPart, 'u_tex'), 0);
+      gl.uniform2f(gl.getUniformLocation(progPart, 'u_res'), WIDTH, HEIGHT);
+      gl.uniform3fv(gl.getUniformLocation(progPart, 'u_mistCol'), CFG.bg.mistColor);
+      gl.bindVertexArray(partVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, partData.subarray(0, count * 8));
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
+      gl.bindVertexArray(null);
+    }
+
+    function drawMotes(phase, cam) {
+      if (!CFG.motes.enabled || MOTES.length === 0) return;
+      const scaleK = WIDTH / 1920;
+      let count = 0;
+      for (let i = 0; i < MOTES.length; i++) {
+        const m = MOTES[i];
+        const age = (phase + m.phase0) % 1.0;
+        const x = ((m.x0 + age * m.dx + Math.sin(TAU * (age + m.phase0)) * m.sway) % 1.0 + 1.0) % 1.0 + cam[0] * 0.015;
+        const y = m.y0 + age * m.dy + Math.cos(TAU * (age * 2.0 + m.phase0)) * m.sway * 0.5 + cam[1] * 0.006;
+        const mask = CFG.motes.onlyInBeams ? beamAt(x, y) : 1.0;
+        if (mask < 0.16) continue;
+        const a = m.alpha * mask * Math.sin(Math.PI * age);
+        if (a < 0.02) continue;
+        const o = count * 4;
+        moteData[o + 0] = x; moteData[o + 1] = y;
+        moteData[o + 2] = m.size * scaleK; moteData[o + 3] = a;
+        count++;
+      }
+      if (count === 0) return;
+
+      gl.useProgram(progMote);
+      gl.uniform2f(gl.getUniformLocation(progMote, 'u_res'), WIDTH, HEIGHT);
+      gl.uniform3fv(gl.getUniformLocation(progMote, 'u_moteCol'), CFG.motes.color);
+      gl.bindVertexArray(moteVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, moteBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, moteData.subarray(0, count * 4));
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
+      gl.bindVertexArray(null);
+    }
+
+    function loadTexOptional(url) {
+      if (!url) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          resolve(tex);
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    let mouseTarget = [0, 0], cam = [0, 0];
+    if (!RECORD_MODE) {
+      window.addEventListener('pointermove', (e) => {
+        mouseTarget[0] = (e.clientX / window.innerWidth - 0.5) * 2.0;
+        mouseTarget[1] = (e.clientY / window.innerHeight - 0.5) * 2.0;
+      });
+      window.addEventListener('pointerleave', () => { mouseTarget = [0, 0]; });
+    }
+
+    async function init() {
+      let embedded = {};
+      try { embedded = JSON.parse(document.getElementById('embedded-assets').textContent || '{}'); } catch {}
+      const [texBg, texMid, texFore, texPart] = await Promise.all([
+        loadTexOptional(embedded.bg ?? './bg.webp'),
+        CFG.mid.enabled ? loadTexOptional(embedded.mid ?? './mid.webp') : Promise.resolve(null),
+        CFG.fore.enabled ? loadTexOptional(embedded.fore ?? './fore.webp') : Promise.resolve(null),
+        CFG.particles.enabled ? loadTexOptional(embedded.particles ?? './particles.webp') : Promise.resolve(null),
+      ]);
+      if (!texBg) throw new Error('Failed to load background texture (bg.webp)');
+
+      function renderAt(tSeconds) {
+        const phase = (((tSeconds % LOOP_T) + LOOP_T) % LOOP_T) / LOOP_T;
+        const c = RECORD_MODE ? [0, 0] : cam;
+
+        gl.viewport(0, 0, WIDTH, HEIGHT);
+        gl.disable(gl.DEPTH_TEST);
+
+        // 1. Background
+        gl.disable(gl.BLEND);
+        gl.useProgram(progBg);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texBg);
+        gl.uniform1i(gl.getUniformLocation(progBg, 'u_tex'), 0);
+        gl.uniform1f(gl.getUniformLocation(progBg, 'u_phase'), phase);
+        gl.uniform2f(gl.getUniformLocation(progBg, 'u_cam'), c[0], c[1]);
+        gl.uniform1f(gl.getUniformLocation(progBg, 'u_windDir'), WIND_DIR);
+        gl.uniform4f(gl.getUniformLocation(progBg, 'u_sway'), CFG.bg.swayYMin, CFG.bg.swayYMax, CFG.bg.swayAmp, CFG.bg.skyYMax);
+        gl.uniform4f(gl.getUniformLocation(progBg, 'u_floor'), CFG.bg.floorYStart, CFG.bg.floorDappleAmp, CFG.bg.floorCenterX, CFG.bg.floorCenterY);
+        gl.uniform4f(gl.getUniformLocation(progBg, 'u_mist'), CFG.bg.mistYMin, CFG.bg.mistYMax, CFG.bg.mistEnabled ? CFG.bg.mistStrength : 0, CFG.bg.skyCloudEnabled ? 1 : 0);
+        gl.uniform3fv(gl.getUniformLocation(progBg, 'u_mistCol'), CFG.bg.mistColor);
+        gl.bindVertexArray(emptyVao);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        // 2. Far particles
+        drawPartBatch(FAR_PARTS, phase, [c[0] * 0.006, c[1] * 0.003], texPart);
+
+        // 3. Midground cutout layer
+        if (texMid) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.useProgram(progMid);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texMid);
+          gl.uniform1i(gl.getUniformLocation(progMid, 'u_tex'), 0);
+          gl.uniform1f(gl.getUniformLocation(progMid, 'u_phase'), phase);
+          gl.uniform2f(gl.getUniformLocation(progMid, 'u_cam'), c[0], c[1]);
+          gl.uniform1f(gl.getUniformLocation(progMid, 'u_windDir'), WIND_DIR);
+          gl.uniform4f(gl.getUniformLocation(progMid, 'u_geo'), CFG.mid.yShift, CFG.mid.rootY, CFG.mid.heightSpan, CFG.mid.bendPow);
+          gl.uniform4f(gl.getUniformLocation(progMid, 'u_amp'), CFG.mid.swayAmp, CFG.mid.gustAmp, CFG.mid.rustleAmp, CFG.godRays.enabled ? CFG.mid.beamWarmth : 0);
+          const sh = CFG.mid.contactShadow || {};
+          gl.uniform4f(gl.getUniformLocation(progMid, 'u_sh'), sh.enabled ? (sh.strength ?? 0.4) : 0, sh.spreadY ?? 0.014, CFG.mid.rootMist ?? 0, CFG.godRays.slope);
+          gl.uniform3fv(gl.getUniformLocation(progMid, 'u_shCol'), sh.color || [0.14, 0.05, 0.02]);
+          gl.uniform3fv(gl.getUniformLocation(progMid, 'u_mistCol'), CFG.bg.mistColor);
+          gl.uniform3fv(gl.getUniformLocation(progMid, 'u_beam0'), B0);
+          gl.uniform3fv(gl.getUniformLocation(progMid, 'u_beam1'), B1);
+          gl.uniform3fv(gl.getUniformLocation(progMid, 'u_beam2'), B2);
+          gl.bindVertexArray(emptyVao);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+
+        // 4. Diagonal God Rays
+        if (CFG.godRays.enabled) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE);
+          gl.useProgram(progRays);
+          gl.uniform1f(gl.getUniformLocation(progRays, 'u_phase'), phase);
+          gl.uniform2f(gl.getUniformLocation(progRays, 'u_cam'), c[0], c[1]);
+          gl.uniform1f(gl.getUniformLocation(progRays, 'u_slope'), CFG.godRays.slope);
+          gl.uniform1f(gl.getUniformLocation(progRays, 'u_intensity'), CFG.godRays.intensity);
+          gl.uniform3fv(gl.getUniformLocation(progRays, 'u_colTop'), CFG.godRays.colorTop);
+          gl.uniform3fv(gl.getUniformLocation(progRays, 'u_colBot'), CFG.godRays.colorBottom);
+          gl.uniform3fv(gl.getUniformLocation(progRays, 'u_beam0'), B0);
+          gl.uniform3fv(gl.getUniformLocation(progRays, 'u_beam1'), B1);
+          gl.uniform3fv(gl.getUniformLocation(progRays, 'u_beam2'), B2);
+          gl.bindVertexArray(emptyVao);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+
+        // 5. Dust motes
+        drawMotes(phase, c);
+
+        // 6. Mid/Sky/Ground/Near particles
+        drawPartBatch(SKY_PARTS, phase, [c[0] * 0.010, c[1] * 0.004], texPart);
+        drawPartBatch(MID_PARTS, phase, [c[0] * 0.014, c[1] * 0.006], texPart);
+        drawPartBatch(GROUND_PARTS, phase, [c[0] * 0.012, c[1] * 0.005], texPart);
+        drawPartBatch(NEAR_PARTS, phase, [c[0] * 0.020, c[1] * 0.008], texPart);
+
+        // 7. Foreground cutout layer
+        if (texFore) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.useProgram(progFore);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texFore);
+          gl.uniform1i(gl.getUniformLocation(progFore, 'u_tex'), 0);
+          gl.uniform1f(gl.getUniformLocation(progFore, 'u_phase'), phase);
+          gl.uniform2f(gl.getUniformLocation(progFore, 'u_cam'), c[0], c[1]);
+          gl.uniform1f(gl.getUniformLocation(progFore, 'u_windDir'), WIND_DIR);
+          gl.uniform3f(gl.getUniformLocation(progFore, 'u_fore'), CFG.fore.heightSpan, CFG.fore.swayAmp, CFG.fore.parallax);
+          gl.bindVertexArray(emptyVao);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+
+        gl.bindVertexArray(null);
+      }
+
+      window.__hd2d = {
+        ready: true,
+        loopSeconds: LOOP_T,
+        renderAt,
+        capturePng() { return canvas.toDataURL('image/png'); },
+      };
+
+      const fixedT = params.get('t');
+      if (RECORD_MODE || fixedT !== null) {
+        renderAt(fixedT !== null ? parseFloat(fixedT) : 0);
+      } else {
+        const t0 = performance.now();
+        function frame(now) {
+          cam[0] += (mouseTarget[0] - cam[0]) * 0.06;
+          cam[1] += (mouseTarget[1] - cam[1]) * 0.06;
+          renderAt((now - t0) / 1000);
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+    }
+
+    init().catch((err) => {
+      console.error(err);
+      window.__hd2dError = String(err);
+    });
+  })();
+  </script>
+</body>
+</html>
