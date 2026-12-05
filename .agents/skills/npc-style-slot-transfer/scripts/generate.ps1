@@ -175,7 +175,7 @@ if ($Stage -eq "mini" -or $Stage -eq "two-stage") {
   $miniName = if ($Stage -eq "mini") { $Name } else { "${Name}_mini" }
   $miniCount = if ($Stage -eq "mini") { $Count } else { 1 }
   Write-Host "=== Stage 1: Generating 2.5H Mini Reference ($MiniModel) ==="
-  $miniFiles = Run-ImageNode $miniName @($charKey) $MiniModel $MiniRatio $p1 $X ($Y + 240) $miniCount $miniName
+  $miniFiles = @(Run-ImageNode $miniName @($charKey) $MiniModel $MiniRatio $p1 $X ($Y + 240) $miniCount $miniName)
   if ($Stage -eq "mini") {
     $miniFiles | ForEach-Object { Write-Output $_ }
     exit 0
@@ -195,7 +195,7 @@ $p2 = $p2.Replace("{ROWS}", "$Rows").Replace("{COLS}", "$Cols").Replace("{EXISTI
 Write-Host "=== Stage 2 (Pass 1): Generating Slot Transfer ($Model, mode=$Mode) ==="
 $p1Count = if ($Passes -gt 1) { 1 } else { $Count }
 $p1Stem = if ($Passes -gt 1) { "${Name}_pass1" } else { $Name }
-$finalFiles = Run-ImageNode $p1Stem @($sheetKey, $charKey) $Model $Ratio $p2 $X $Y $p1Count $p1Stem
+$finalFiles = @(Run-ImageNode $p1Stem @($sheetKey, $charKey) $Model $Ratio $p2 $X $Y $p1Count $p1Stem)
 
 # --- Optional Iterative Multi-Pass Sampling (Pass 2..N) ---
 if ($Passes -gt 1) {
@@ -225,7 +225,7 @@ if ($Passes -gt 1) {
     $passStem = if ($pass -eq $Passes) { $Name } else { "${Name}_pass${pass}" }
     $passCount = if ($pass -eq $Passes) { $Count } else { 1 }
     Write-Host "=== Stage 2 (Pass $pass/$Passes): Recursive Style Deepening ($Model) ==="
-    $finalFiles = Run-ImageNode $passStem @($nextSheetKey, $nextCharKey) $Model $Ratio $pNext ($X + ($pass - 1) * 900 + 480) $Y $passCount $passStem
+    $finalFiles = @(Run-ImageNode $passStem @($nextSheetKey, $nextCharKey) $Model $Ratio $pNext ($X + ($pass - 1) * 900 + 480) $Y $passCount $passStem)
     $curSheetFile = $finalFiles[0]
   }
 }

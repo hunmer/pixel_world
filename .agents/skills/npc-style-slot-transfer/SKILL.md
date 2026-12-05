@@ -32,6 +32,12 @@ Backed by a 12-condition empirical benchmark ([references/benchmark.md](./refere
 Requires `libtv` logged in and `.libtv/project.json` in the cwd (`libtv project use <canvas-uuid>`).
 Run from the project root with `$S = ".agents/skills/npc-style-slot-transfer/scripts"`.
 
+### Fallback When `libtv` Is Unavailable (IMPORTANT)
+
+Before running `generate.ps1`, check whether `libtv` is installed and authenticated (`Get-Command libtv -ErrorAction SilentlyContinue; libtv account info`).
+- **If `libtv` is NOT installed or NOT logged in**: **Do NOT fabricate HTTP calls or silently abort.** Immediately inform the user that local `libtv` is unavailable and **ask the user to provide an alternative image-generation channel/backend** (for example: OpenAI GPT-Image API, Google Gemini / NanoBanana API, Volcengine Seedream API, local ComfyUI workflow, an installed image-generation MCP tool, or manual web UI upload).
+- **Everything else remains 100% local & reusable**: Still run all Python scripts (`make_slot_ref.py`, `prep_next_pass.py`, `extract_slot.py`, `make_parts_4col.py`) locally and render the exact prompt from `templates/*.txt` (replacing `{{Node ...}}` placeholders with the backend's image reference syntax such as "Image 1 / Image 2"), then send the prepared reference image(s) + prompt through the user's chosen channel and continue post-processing (`prep_next_pass.py` / `extract_slot.py`) on the returned image.
+
 ---
 
 ## Step-by-Step Procedure
