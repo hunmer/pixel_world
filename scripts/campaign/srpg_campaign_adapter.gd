@@ -541,6 +541,7 @@ static func _unit_model(unit: Dictionary) -> Dictionary:
 		"id": uid,
 		"name": CampaignFormatScript.as_text(unit.get("name", uid), uid),
 		"class_id": String(class_id),
+		"character_id": String(FreeCharacterSheet.character_for_unit(unit)),
 		"class_name": ProfessionDataScript.profession_name(class_id),
 		"level": level,
 		"exp": CampaignFormatScript.as_int(unit.get("exp", 0), 0),

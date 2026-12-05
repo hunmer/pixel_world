@@ -216,6 +216,18 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 			_assert_inside(view, "PrepPartyMp", bounds, label)
 			var portrait := _assert_inside(view, "PrepInspectorPortrait", _scroll_rect(inspector), label) as TextureRect
 			_check(portrait != null and portrait.texture == Assets.portrait("elwin", true), "Prep inspector portrait missing: " + label)
+			var portrait_window := view.find_child("PrepInspectorPortraitWindow", true, false) as Control
+			var ornament := view.find_child("PrepInspectorPortraitFrame", true, false) as TextureRect
+			if portrait != null and portrait_window != null and ornament != null:
+				_check(portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED and portrait_window.clip_contents
+					and portrait_window.get_global_rect().encloses(portrait.get_global_rect())
+					and ornament.get_global_rect().encloses(portrait_window.get_global_rect()),
+					"Prep portrait must fit within the ornament: " + label)
+				var source_size := ornament.texture.get_size()
+				_check(absf(ornament.size.x - ornament.size.y * source_size.x / source_size.y) <= 2.0,
+					"Prep ornament must preserve its aspect ratio: " + label)
+			else:
+				_check(false, "Prep portrait clipping window or ornament missing: " + label)
 			var deploy_check := _assert_inside(view, "DeployCheck_u0", _scroll_rect(roster), label) as Button
 			if deploy_check != null and viewport == Vector2i(1024, 640):
 				_actions.clear()

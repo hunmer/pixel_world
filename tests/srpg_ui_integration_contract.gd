@@ -332,6 +332,23 @@ func _test_campaign_to_battle(session: Node) -> void:
 		"整备应默认选中首位单位")
 	var prep_view: Control = campaign._srpg.get_view("prep")
 	_expect(prep_view != null, "prep 视图缺失")
+	if prep_view != null and not units.is_empty():
+		var first_id := String(units[0].id)
+		var roster_preview := prep_view.find_child("PrepRosterPreview_" + first_id, true, false)
+		var roster_sprite := roster_preview.get_node_or_null("IdleSprite") as AnimatedSprite2D if roster_preview != null else null
+		var deploy_preview := prep_view.find_child("PrepDeployPreview_" + first_id, true, false)
+		var deploy_sprite := deploy_preview.get_node_or_null("IdleSprite") as AnimatedSprite2D if deploy_preview != null else null
+		var expected := FreeCharacterSheet.front_idle_frames(StringName(units[0].get("character_id", "")))
+		var sprites := [roster_sprite, deploy_sprite]
+		for sprite: AnimatedSprite2D in sprites:
+			_expect(sprite != null and sprite.sprite_frames == expected and sprite.animation == &"idle"
+				and sprite.is_playing() and not sprite.flip_h and expected.get_animation_loop(&"idle"),
+				"名册和出击位应循环播放同一角色的正面待机")
+		if roster_sprite != null and deploy_sprite != null:
+			var initial_frame := roster_sprite.frame
+			await create_timer(0.25).timeout
+			_expect(roster_sprite.frame != initial_frame and deploy_sprite.frame == roster_sprite.frame,
+				"名册和出击位的待机帧应持续推进")
 	var tab_equipment: Button = _button_by_text(prep_view, "装备") if prep_view != null else null
 	_expect(tab_equipment != null, "整备应有「装备」页签")
 	if tab_equipment == null or units.is_empty():

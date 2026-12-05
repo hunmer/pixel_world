@@ -10,11 +10,13 @@ const FRAME_HEIGHT := 64
 const RUN_DOWN_ROW := 7
 const RUN_LEFT_ROW := 8
 const RUN_UP_ROW := 9
+const IDLE_FRONT_ROW := 10
 
 static var _manifest_cache: Dictionary = {}
 static var _registry_cache: Dictionary = {}
 static var _sheet_cache: Dictionary = {}
 static var _frame_cache: Dictionary = {}
+static var _front_idle_cache: Dictionary = {}
 
 
 static func manifest() -> Dictionary:
@@ -148,6 +150,21 @@ static func frame_texture(
 	texture.filter_clip = true
 	_frame_cache[key] = texture
 	return texture
+
+
+static func front_idle_frames(character_id: StringName) -> SpriteFrames:
+	if _front_idle_cache.has(character_id):
+		return _front_idle_cache[character_id]
+	if not sheet_exists(character_id):
+		return null
+	var frames := SpriteFrames.new()
+	frames.add_animation(&"idle")
+	frames.set_animation_speed(&"idle", float(row_spec(IDLE_FRONT_ROW).get("fps", 8.0)))
+	frames.set_animation_loop(&"idle", true)
+	for frame: int in valid_frames(IDLE_FRONT_ROW):
+		frames.add_frame(&"idle", frame_texture(character_id, IDLE_FRONT_ROW, frame))
+	_front_idle_cache[character_id] = frames
+	return frames
 
 
 static func direction_spec(direction: StringName) -> Dictionary:

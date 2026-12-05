@@ -15,7 +15,7 @@ const FRAME_ORDER: Array[StringName] = [
 	&"front", &"side", &"back", &"attack", &"hurt", &"run", &"downed", &"potion",
 ]
 const POSE_CELLS: Array[Vector2i] = [
-	Vector2i(0, 10), Vector2i(0, 11), Vector2i(0, 12), Vector2i(3, 1),
+	Vector2i(0, Sheet.IDLE_FRONT_ROW), Vector2i(0, 11), Vector2i(0, 12), Vector2i(3, 1),
 	Vector2i(0, 0), Vector2i(2, 8), Vector2i(0, 4), Vector2i(1, 5),
 ]
 

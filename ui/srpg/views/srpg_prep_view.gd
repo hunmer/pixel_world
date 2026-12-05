@@ -204,6 +204,31 @@ func _deployed_ids() -> Array[String]:
 	return ids
 
 
+## 64px 帧的原生脚点一致。将约 44px 高的有效区域放在预览中心。
+func _unit_preview(unit: Dictionary, preview_size := Vector2.ZERO) -> Control:
+	var character_id := StringName(unit.get("character_id", ""))
+	var frames := FreeCharacterSheet.front_idle_frames(character_id)
+	if frames == null:
+		return Ui.portrait(str(unit.get("portrait", unit.get("id", ""))), false, "left", true, preview_size)
+	var preview := Control.new()
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview.clip_contents = true
+	preview.custom_minimum_size = preview_size
+	var sprite := AnimatedSprite2D.new()
+	sprite.name = "IdleSprite"
+	sprite.sprite_frames = frames
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.offset.y = -10.0
+	preview.add_child(sprite)
+	var fit := func() -> void:
+		sprite.position = preview.size * 0.5
+		sprite.scale = Vector2.ONE * (minf(preview.size.x, preview.size.y) / 44.0)
+	preview.resized.connect(fit)
+	fit.call()
+	sprite.play(&"idle")
+	return preview
+
+
 func _rebuild_roster() -> void:
 	Ui.clear_children(_roster)
 	var units: Array = model.get("units", [])
@@ -234,7 +259,8 @@ func _rebuild_roster() -> void:
 		var ring := Ui.icon("ring_04.png", tint, 42)
 		ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(ring)
-		var head := Ui.portrait(str(unit.get("portrait", unit_id)), false, "left", true)
+		var head := _unit_preview(unit)
+		head.name = "PrepRosterPreview_%s" % unit_id
 		ring.add_child(head)
 		head.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		head.offset_left = 3
@@ -415,7 +441,8 @@ func _rebuild_deploy() -> void:
 		var slot := Ui.label("出击位 %02d" % position_index, ComponentThemeScript.SRPG_GOLD)
 		slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(slot)
-		var portrait := Ui.portrait(str(unit.get("portrait", unit_id)), false, "left", true, Vector2(40, 40))
+		var portrait := _unit_preview(unit, Vector2(40, 40))
+		portrait.name = "PrepDeployPreview_%s" % unit_id
 		portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		body.add_child(portrait)
 		var unit_name := Ui.label(str(unit.get("name", "未命名")), ComponentThemeScript.SRPG_TEXT)
@@ -455,19 +482,30 @@ func _rebuild_inspector(unit: Dictionary) -> void:
 	var portrait_card := Ui.info_card(Color(UIThemeScript.SRPG_DARK_GOLD, 0.22))
 	portrait_card.custom_minimum_size.y = 220
 	_inspector.add_child(portrait_card)
+	var ornament := Ui.icon("frame_02.png", UIThemeScript.SRPG_DARK_GOLD, 0)
+	var frame_fit := AspectRatioContainer.new()
+	frame_fit.ratio = ornament.texture.get_width() / float(ornament.texture.get_height())
+	portrait_card.add_child(frame_fit)
 	var portrait_content := Control.new()
-	portrait_card.add_child(portrait_content)
-	var circle := Ui.icon("magic_circle_04.png", Color(UIThemeScript.SRPG_DARK_GOLD, 0.22))
-	portrait_content.add_child(Ui.full_rect(circle))
+	frame_fit.add_child(portrait_content)
+	var portrait_window := Control.new()
+	portrait_window.name = "PrepInspectorPortraitWindow"
+	portrait_window.clip_contents = true
+	portrait_content.add_child(Ui.full_rect(portrait_window))
+	portrait_window.anchor_left = 0.08
+	portrait_window.anchor_top = 0.08
+	portrait_window.anchor_right = 0.92
+	portrait_window.anchor_bottom = 0.92
+	var circle := Ui.icon("magic_circle_04.png", Color(UIThemeScript.SRPG_DARK_GOLD, 0.22), 0)
+	portrait_window.add_child(Ui.full_rect(circle))
 	var portrait := Ui.portrait(portrait_value, true, "right")
 	portrait.name = "PrepInspectorPortrait"
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if portrait.texture == null:
 		portrait.texture = Assets.ui_texture("icon_helmet.png")
 		portrait.self_modulate = Color(UIThemeScript.SRPG_PARCHMENT, 0.48)
-	portrait_content.add_child(Ui.full_rect(portrait))
-	var ornament := Ui.icon("frame_vertical_05.png")
-	ornament.stretch_mode = TextureRect.STRETCH_SCALE
+	portrait_window.add_child(Ui.full_rect(portrait))
+	ornament.name = "PrepInspectorPortraitFrame"
 	portrait_content.add_child(Ui.full_rect(ornament))
 	var unit_name := Ui.label(str(unit.get("name", "未命名")), ComponentThemeScript.SRPG_TITLE, true)
 	unit_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
