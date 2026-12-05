@@ -1,5 +1,5 @@
 ---
-name: npc-style-slot-transfer
+name: sprite-style-transfer
 description: >-
   Transfers any character illustration (tall anime/concept art or chibi) into the exact style,
   head-to-body ratio, outline weight, and palette of an existing MxN NPC/chibi sprite sheet via
@@ -14,7 +14,7 @@ description: >-
   or produce style-matched exploded character parts + merged sprite.
 ---
 
-# NPC Style Slot Transfer (`libtv`, Two-Stage Mini → Pixel Slot)
+# Sprite Style Transfer (`libtv`, Two-Stage Mini → Pixel Slot)
 
 Migrates any character concept or illustration into the **exact pixel-art grid, 2–2.5 head chibi proportion, 1px dark outline, and isometric/3/4 stance** of an existing `MxN` NPC sprite sheet (e.g., a 3×3 sheet with 8 existing NPCs and 1 empty slot), then extracts a clean transparent RGBA sprite.
 
@@ -30,7 +30,7 @@ Backed by a 12-condition empirical benchmark ([references/benchmark.md](./refere
 | **Avoid in Stage 2** | Do **not** use `Seedream 5.5` for Stage 2 low-res pixel fill | — | Strong copy-paste prior causes smooth vector/high-res paste-ins (especially when fed a Mini ref). Use `Seedream 5.5` **only** for Stage 1 chibi compression. |
 
 Requires `libtv` logged in and `.libtv/project.json` in the cwd (`libtv project use <canvas-uuid>`).
-Run from the project root with `$S = ".agents/skills/npc-style-slot-transfer/scripts"`.
+Run from the project root with `$S = ".agents/skills/sprite-style-transfer/scripts"`.
 
 ### Fallback When `libtv` Is Unavailable (IMPORTANT)
 

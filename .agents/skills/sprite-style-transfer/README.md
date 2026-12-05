@@ -1,4 +1,4 @@
-# NPC Style Slot Transfer
+# Sprite Style Transfer
 
 **零 LoRA、零训练、纯上下文驱动的游戏角色跨画风迁移 Agent Skill**（基于 `libtv` CLI）。
 
@@ -67,7 +67,7 @@
 ## 目录结构
 
 ```text
-npc-style-slot-transfer/
+sprite-style-transfer/
 ├── README.md                          # 本说明文档
 ├── SKILL.md                           # Antigravity / AI Agent Skill 定义与操作手册
 ├── assets/                            # 实测展示图（供 README 引用）
@@ -104,7 +104,7 @@ npc-style-slot-transfer/
      ```
    - **如果本地没有安装/登录 `libtv`**：本 Skill 的全部预处理、红框标注、二次采样裁切与透明抠图脚本（`scripts/*.py`）以及提示词模板（`templates/*.txt`）均 **不依赖 `libtv`**。Agent 检测到本机无 `libtv` 时会主动提示你提供其他生图渠道（如 OpenAI Image API、Gemini / NanoBanana API、火山引擎 Seedream API、本地 ComfyUI、已安装的 MCP 生图工具，或手动上传网页端生成后再交回脚本抠图）。
 3. **作为 Antigravity / Agent Skill 使用**：
-   将本目录放到项目的 `.agents/skills/npc-style-slot-transfer`（或全局 `~/.gemini/config/skills/npc-style-slot-transfer`），Agent 会自动识别并在角色风格迁移任务中调用。
+   将本目录放到项目的 `.agents/skills/sprite-style-transfer`（或全局 `~/.gemini/config/skills/sprite-style-transfer`），Agent 会自动识别并在角色风格迁移任务中调用。
 
 ---
 
@@ -115,7 +115,7 @@ npc-style-slot-transfer/
 > **模型名称映射说明**：本文中的 **`gpt image 2.6`** 在 `libtv` CLI 中的参数名为 `"Lib Image 2.6 Pro"`，**`nanobanana 2.1`** 对应的参数名为 `"General image V2.1"`，下方命令已直接使用 CLI 可执行名称。
 
 ```powershell
-$S = ".agents/skills/npc-style-slot-transfer/scripts"
+$S = ".agents/skills/sprite-style-transfer/scripts"
 ```
 
 ### 方式一：标准两阶段 + 二次采样（推荐，适配绝大多数像素/Q版/涂鸦画风）

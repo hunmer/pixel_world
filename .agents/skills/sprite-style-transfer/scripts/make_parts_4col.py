@@ -274,7 +274,7 @@ def step_extract_col4(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="4-Column Exploded Parts + Merge helper for npc-style-slot-transfer.")
+    ap = argparse.ArgumentParser(description="4-Column Exploded Parts + Merge helper for sprite-style-transfer.")
     ap.add_argument("--step", required=True, choices=["prep-top3", "box-col4", "extract-col4"])
     # prep-top3 args
     ap.add_argument("--sheet", default="", help="Source MxN sheet to crop 3 characters from (prep-top3).")
