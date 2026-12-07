@@ -71,6 +71,34 @@ export function inspectBattlefield(document: unknown): BattlefieldInspection
  */
 export function setTerrain(document: object, x: number, y: number, terrain: string): object
 
+/** 地形默认站立层（对照 Godot battlefield_renderer.gd TERRAIN_STYLES.height；未知按 plain=2）。 */
+export const TERRAIN_STAND_LEVELS: Readonly<Record<string, number>>
+
+/** block_layout 高度契约（同 scripts/core/block_layout.gd）。 */
+export const BLOCK_LAYOUT_MIN_Z: 0
+export const BLOCK_LAYOUT_MAX_Z: 16
+
+/** 读取地形默认站立层；未知地形按 plain=2 兜底。 */
+export function terrainStandLevel(terrainId: string): number
+
+/**
+ * 隐式高度地图升级为显式 block_layout（每格 z 取地形默认站立层）；
+ * 已显式返回原引用（幂等）。
+ */
+export function ensureBlockLayout(document: object): object
+
+/**
+ * 设置显式 block_layout 中某格独立高度（set_z 语义：同值原引用、未命中 append）。
+ * 隐式地图抛错（先 ensureBlockLayout）；z 限 0..16、坐标界内。
+ */
+export function setBlockHeight(document: object, x: number, y: number, z: number): object
+
+/**
+ * 设置地块贴图覆盖（tile_overrides，key "x,y" → { asset_id }）。
+ * assetId 为 null 时删除该格覆盖；贴图与地形通行独立，不动 rows/map。
+ */
+export function setTileOverride(document: object, x: number, y: number, assetId: string | null): object
+
 /**
  * 追加一个单位（纯函数：新条目追加到目标阵营数组末尾，其余内容共享引用）。
  *
@@ -84,6 +112,42 @@ export function setTerrain(document: object, x: number, y: number, terrain: stri
  *   `"playerUnits[i]"` / `"enemyUnits[i]"` / `"rows[y]"` / `"map[y][x]"`。
  */
 export function placeUnit(document: object, side: "playerUnits" | "enemyUnits", classId: string, x: number, y: number): object
+
+/** 摆放植物素材引用：props 追加 {x, y, asset_id}（同格允许多株）。 */
+export function placeProp(document: object, assetId: string, x: number, y: number): object
+/** 删除第 index 个植物条目（0 起）；删空后移除 props 字段。 */
+export function removeProp(document: object, index: number): object
+
+/** 建筑素材占地表（asset_id → footprint；UI 从项目素材库构建）。 */
+export interface BuildingFootprint {
+  w: number
+  h: number
+}
+
+/** 摆放建筑入参（instance_id 省缺时自动生成 b1/b2…）。 */
+export interface BuildingEntryInput {
+  instanceId?: string
+  assetId: string
+  x: number
+  y: number
+  rotation?: number
+}
+
+export interface PlaceBuildingOptions {
+  footprints?: { [assetId: string]: BuildingFootprint }
+}
+
+/** 摆放建筑（占地/重叠/越界网页侧整笔拒绝；interior 校验由 Godot 执行）。 */
+export function placeBuilding(document: object, entry: BuildingEntryInput, options?: PlaceBuildingOptions): object
+/** 按 instance_id 删除建筑；删空后移除 buildings 字段。 */
+export function removeBuilding(document: object, instanceId: string): object
+/** 给单位附加/清除角色素材引用（unit.asset_id；null 删除）。 */
+export function attachUnitAsset(
+  document: object,
+  side: "playerUnits" | "enemyUnits",
+  index: number,
+  assetId: string | null,
+): object
 
 /**
  * 移动既有单位（纯函数：只重写目标条目的 `x` / `y`，条目内其余字段与顺序保真）。

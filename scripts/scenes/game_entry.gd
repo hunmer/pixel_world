@@ -8,6 +8,7 @@ extends Control
 
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const UIFactoryScript = preload("res://scripts/ui/ui_factory.gd")
+const BattleEntryTransition = preload("res://scripts/scenes/battle_entry_transition.gd")
 
 const GAME_SCENE := "res://scenes/Game.tscn"
 const BATTLE_SCENE := "res://scenes/Battle.tscn"
@@ -54,27 +55,7 @@ func _start() -> void:
 
 ## 用 GameSession 的决策结果切换到 Battle 场景（resume 带 save_state）。
 func _enter_battle(entry: Dictionary) -> void:
-	var chapter: Dictionary = entry.get("chapter", {})
-	if chapter.is_empty():
-		return
-	GameSession.open_battle(
-		String(entry.get("identity", "")), String(entry.get("kind", "")),
-		String(entry.get("source", "")),
-		entry.get("initial", chapter))
-	var args := {
-		"chapter": chapter,
-		"return_to": GAME_SCENE,
-		"hosting": bool(entry.get("hosting", false)),
-		"save_identity": String(entry.get("identity", "")),
-	}
-	var state: Dictionary = entry.get("state", {})
-	if not state.is_empty():
-		args["save_state"] = state
-	var notice := String(entry.get("notice", ""))
-	if notice != "":
-		args["save_notice"] = notice
-	SceneArgs.battle_args = args
-	get_tree().change_scene_to_file(BATTLE_SCENE)
+	BattleEntryTransition.enter(get_tree(), entry, GAME_SCENE)
 
 
 # ============================================================

@@ -31,7 +31,7 @@ const _GROWTH_FALLBACK := {
 
 
 static func _ensure_loaded() -> void:
-	if _loaded:
+	if _loaded or _context_active:
 		return
 	_loaded = true
 	var path := "res://data/professions.json"
@@ -48,7 +48,13 @@ static func _ensure_loaded() -> void:
 	if err != OK:
 		push_error("ProfessionData: professions.json 解析失败: %s" % json.get_error_message())
 		return
-	_config = json.data
+	_apply_config(json.data)
+
+
+## 把整份 professions 配置（内置 json 或项目快照）应用进静态表。
+## 内置装载与 set_context 注入共用此路径；config 归调用方所有（注入路径已深拷贝）。
+static func _apply_config(config: Dictionary) -> void:
+	_config = config
 	_default_id = StringName(_config.get("defaultProfession", "swordsman"))
 	_list = _config.get("professions", [])
 	_professions.clear()
@@ -211,3 +217,141 @@ static func default_weapon_for_class(class_id: StringName) -> StringName:
 	if prof.is_empty():
 		return &"ironSword"
 	return WeaponData.default_weapon_for_type(prof[&"weaponType"])
+
+
+# =====================================================================
+# 项目上下文注入（P4 计划 §6.3；由 GameContentContext 统一驱动，勿手工散调）
+# =====================================================================
+
+## 注入态标记：true 时 _ensure_loaded 永不读内置 res://data/professions.json。
+static var _context_active := false
+static var _context_id := ""
+
+const KNOWN_WEAPON_TYPES := [
+	&"sword", &"lance", &"axe", &"bow", &"anima", &"dark", &"staff",
+]
+const KNOWN_MOVE_TYPES := [
+	&"foot", &"armor", &"cavalry", &"flying",
+]
+
+## 注入一份项目职业表（schema 与 res://data/professions.json 相同）。
+## 先整体校验，全部通过才替换静态表；config 深拷贝后持有，调用方后续修改不影响本表。
+## 返回 {ok: bool, errors: Array[String]}。
+static func set_context(config: Dictionary, context_id: String = "") -> Dictionary:
+	var check := validate_context(config)
+	if not bool(check.get("ok", false)):
+		return check
+	_context_active = true
+	_context_id = context_id
+	_loaded = true
+	_apply_config(config.duplicate(true))
+	return { ok = true, errors = [] }
+
+
+## 退出注入态：清空静态表并把 _loaded 复位，下一次访问自动重读内置 json。
+static func clear_context() -> void:
+	_context_active = false
+	_context_id = ""
+	_loaded = false
+	_config = {}
+	_professions = {}
+	_list = []
+	_default_id = &"swordsman"
+
+
+static func has_context() -> bool:
+	return _context_active
+
+
+## 注入状态摘要（调试 / 契约断言用）。
+static func context_status() -> Dictionary:
+	_ensure_loaded()
+	return {
+		active = _context_active,
+		context_id = _context_id,
+		default_id = _default_id,
+		count = _professions.size(),
+	}
+
+
+## JSON 数值语义统一：拒 bool；int 或整值 float 均可。
+static func _is_int(v: Variant) -> bool:
+	if v is bool:
+		return false
+	if v is int:
+		return true
+	return v is float and is_finite(v) and float(int(v)) == v
+
+
+## 校验一份职业表快照（结构 + 值域），零副作用。
+## 校验锚：内置 res://data/professions.json 必须恒通过本函数（契约锁定）。
+## 返回 {ok: bool, errors: Array[String]}。
+static func validate_context(config: Dictionary) -> Dictionary:
+	var errors: Array = []
+	var profs: Variant = config.get("professions", null)
+	if profs is not Array or (profs as Array).is_empty():
+		return { ok = false, errors = ["professions: 缺少非空 professions 数组"] }
+	var seen := {}
+	for i in (profs as Array).size():
+		var raw: Variant = (profs as Array)[i]
+		if raw is not Dictionary:
+			errors.append("professions[%d]: 条目必须是对象" % i)
+			continue
+		var p: Dictionary = raw
+		var pid := String(p.get("id", ""))
+		if pid == "":
+			errors.append("professions[%d]: 缺少 id" % i)
+			continue
+		if seen.has(pid):
+			errors.append("professions[%d]: id 重复 %s" % [i, pid])
+			continue
+		seen[pid] = true
+		if String(p.get("name", "")) == "":
+			errors.append("professions %s: 缺少 name" % pid)
+		# title/image 是 _normalize 的无条件 String() 输入，缺失会在注入期崩溃，
+		# 内置数据恒携带，快照必须同构（缺失在此提前拦截）。
+		if String(p.get("title", "")) == "":
+			errors.append("professions %s: 缺少 title" % pid)
+		if String(p.get("image", "")) == "":
+			errors.append("professions %s: 缺少 image" % pid)
+		var wt := StringName(String(p.get("weaponType", "")))
+		if not KNOWN_WEAPON_TYPES.has(wt):
+			errors.append("professions %s: weaponType 未知值 %s（合法: %s）" % [
+				pid, String(wt),
+				", ".join(KNOWN_WEAPON_TYPES.map(func(t): return String(t))),
+			])
+		var mt := StringName(String(p.get("moveType", "")))
+		if not KNOWN_MOVE_TYPES.has(mt):
+			errors.append("professions %s: moveType 未知值 %s（合法: %s）" % [
+				pid, String(mt),
+				", ".join(KNOWN_MOVE_TYPES.map(func(t): return String(t))),
+			])
+		for num_key in ["hp", "power", "agility", "skl", "luk", "def", "res", "mov"]:
+			if not _is_int(p.get(num_key, null)) or int(p[num_key]) < 0:
+				errors.append("professions %s: %s 必须是 >= 0 的整数" % [pid, num_key])
+		var ar: Variant = p.get("attackRange", null)
+		var ar_ok: bool = ar is Array and (ar as Array).size() == 2 \
+			and _is_int((ar as Array)[0]) and _is_int((ar as Array)[1]) \
+			and int((ar as Array)[0]) >= 1 and int((ar as Array)[1]) >= int((ar as Array)[0])
+		if not ar_ok:
+			errors.append("professions %s: attackRange 必须是 [min,max] 且 1 <= min <= max" % pid)
+		var growths: Variant = p.get("growths", null)
+		if growths != null and growths is not Dictionary:
+			errors.append("professions %s: growths 必须是对象" % pid)
+		elif growths is Dictionary:
+			var g: Dictionary = growths
+			for k in g.keys():
+				var kstr := String(k)
+				var known := false
+				for gk in GROWTH_KEYS:
+					if String(gk) == kstr:
+						known = true
+						break
+				if not known:
+					errors.append("professions %s: growths 含未知键 %s（九键之外）" % [pid, kstr])
+				elif not _is_int(g[k]) or int(g[k]) < 0 or int(g[k]) > 100:
+					errors.append("professions %s: growths.%s 必须是 0-100 整数" % [pid, kstr])
+	var def_id := String(config.get("defaultProfession", "swordsman"))
+	if not seen.has(def_id):
+		errors.append("professions: defaultProfession '%s' 未定义于本表" % def_id)
+	return { ok = errors.is_empty(), errors = errors }

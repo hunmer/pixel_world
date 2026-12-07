@@ -20,7 +20,7 @@ static var _loaded := false
 
 
 static func _ensure_loaded() -> void:
-	if _loaded:
+	if _loaded or _context_active:
 		return
 	_loaded = true
 	var path := "res://data/items.json"
@@ -37,7 +37,13 @@ static func _ensure_loaded() -> void:
 	if err != OK:
 		push_error("ItemData: items.json 解析失败: %s" % json.get_error_message())
 		return
-	_config = json.data
+	_apply_config(json.data)
+
+
+## 把整份物品配置（内置 json 或项目快照）应用进静态表。
+## 内置装载与 set_context 注入共用此路径。
+static func _apply_config(config: Dictionary) -> void:
+	_config = config
 	_default_id = StringName(_config.get("defaultItem", "hpPotion"))
 	_list = _config.get("items", [])
 	_items.clear()
@@ -152,3 +158,149 @@ const DEFAULT_ITEMS := [
 	{ id = &"hpPotion", uses = 2 },
 	{ id = &"mpPotion", uses = 1 },
 ]
+
+
+# =====================================================================
+# 项目上下文注入（P4 计划 §6.3；由 GameContentContext 统一驱动，勿手工散调）
+# =====================================================================
+
+static var _context_active := false
+static var _context_id := ""
+
+const KNOWN_TYPES := [
+	&"consumable", &"throwable", &"equip", &"buff",
+]
+const KNOWN_TARGETS := [
+	&"self", &"ally", &"enemy", &"aoe_enemy",
+]
+const KNOWN_EFFECTS := [
+	&"heal_hp", &"heal_mp", &"damage", &"buff", &"cleanse", &"equip",
+]
+
+## 注入一份项目物品表（schema 与 res://data/items.json 相同）。
+## 先整体校验，全部通过才替换静态表；config 深拷贝后持有。
+## 返回 {ok: bool, errors: Array[String]}。
+static func set_context(config: Dictionary, context_id: String = "") -> Dictionary:
+	var check := validate_context(config)
+	if not bool(check.get("ok", false)):
+		return check
+	_context_active = true
+	_context_id = context_id
+	_loaded = true
+	_apply_config(config.duplicate(true))
+	return { ok = true, errors = [] }
+
+
+## 退出注入态：清空静态表并复位 _loaded，下一次访问自动重读内置 json。
+static func clear_context() -> void:
+	_context_active = false
+	_context_id = ""
+	_loaded = false
+	_config = {}
+	_items = {}
+	_list = []
+	_default_id = &"hpPotion"
+
+
+static func has_context() -> bool:
+	return _context_active
+
+
+## 注入状态摘要（调试 / 契约断言用）。
+static func context_status() -> Dictionary:
+	_ensure_loaded()
+	return {
+		active = _context_active,
+		context_id = _context_id,
+		default_id = _default_id,
+		count = _items.size(),
+	}
+
+
+static func _is_int(v: Variant) -> bool:
+	if v is bool:
+		return false
+	if v is int:
+		return true
+	return v is float and is_finite(v) and float(int(v)) == v
+
+
+## 校验一份物品表快照（结构 + 值域），零副作用。
+## 校验锚：内置 res://data/items.json 必须恒通过本函数（契约锁定）。
+## buff 类物品要求 stat 非空（item_system apply_buff 需要）。
+static func validate_context(config: Dictionary) -> Dictionary:
+	var errors: Array = []
+	var items: Variant = config.get("items", null)
+	if items is not Array or (items as Array).is_empty():
+		return { ok = false, errors = ["items: 缺少非空 items 数组"] }
+	var seen := {}
+	for i in (items as Array).size():
+		var raw: Variant = (items as Array)[i]
+		if raw is not Dictionary:
+			errors.append("items[%d]: 条目必须是对象" % i)
+			continue
+		var it: Dictionary = raw
+		var iid := String(it.get("id", ""))
+		if iid == "":
+			errors.append("items[%d]: 缺少 id" % i)
+			continue
+		if seen.has(iid):
+			errors.append("items[%d]: id 重复 %s" % [i, iid])
+			continue
+		seen[iid] = true
+		if String(it.get("name", "")) == "":
+			errors.append("items %s: 缺少 name" % iid)
+		# 内置数据恒携带 desc（_normalize 无条件 String()），快照同构必填。
+		if String(it.get("desc", "")) == "":
+			errors.append("items %s: 缺少 desc" % iid)
+		var t := StringName(String(it.get("type", "")))
+		if not KNOWN_TYPES.has(t):
+			errors.append("items %s: type 未知值 %s（合法: %s）" % [
+				iid, String(t),
+				", ".join(KNOWN_TYPES.map(func(x): return String(x))),
+			])
+		var tgt := StringName(String(it.get("target", "")))
+		if not KNOWN_TARGETS.has(tgt):
+			errors.append("items %s: target 未知值 %s（合法: %s）" % [
+				iid, String(tgt),
+				", ".join(KNOWN_TARGETS.map(func(x): return String(x))),
+			])
+		var eff := StringName(String(it.get("effect", "")))
+		if not KNOWN_EFFECTS.has(eff):
+			errors.append("items %s: effect 未知值 %s（合法: %s）" % [
+				iid, String(eff),
+				", ".join(KNOWN_EFFECTS.map(func(x): return String(x))),
+			])
+		# 内置锚：equip 类戒指（armorRing/powerRing）不带 range/power，字段可选，
+		# 存在才校验形状（缺省值由 _normalize 补 [0,0]/0/1）。
+		var r: Variant = it.get("range", null)
+		if r != null:
+			var r_ok: bool = r is Array and (r as Array).size() == 2 \
+				and _is_int((r as Array)[0]) and _is_int((r as Array)[1]) \
+				and int((r as Array)[0]) >= 0 and int((r as Array)[1]) >= int((r as Array)[0])
+			if not r_ok:
+				errors.append("items %s: range 必须是 [min,max] 且 0 <= min <= max" % iid)
+		for num_key in ["power", "uses"]:
+			var num_val: Variant = it.get(num_key, null)
+			if num_val != null and (not _is_int(num_val) or int(num_val) < 0):
+				errors.append("items %s: %s 必须是 >= 0 的整数" % [iid, num_key])
+		if eff == &"buff":
+			if StringName(String(it.get("stat", ""))) == &"":
+				errors.append("items %s: buff 类物品必须提供 stat" % iid)
+			var bt: Variant = it.get("buffTurns", null)
+			if not _is_int(bt) or int(bt) < 1:
+				errors.append("items %s: buff 类物品 buffTurns 必须是 >= 1 的整数" % iid)
+			var bv: Variant = it.get("buffValue", null)
+			if not _is_int(bv) or int(bv) == 0:
+				errors.append("items %s: buff 类物品 buffValue 必须是非零整数" % iid)
+		if t == &"equip":
+			var es := StringName(String(it.get("equipStat", "")))
+			if es == &"":
+				errors.append("items %s: equip 类物品必须提供 equipStat" % iid)
+			var ev: Variant = it.get("equipValue", null)
+			if not _is_int(ev) or int(ev) == 0:
+				errors.append("items %s: equip 类物品 equipValue 必须是非零整数" % iid)
+	var def_id := String(config.get("defaultItem", "hpPotion"))
+	if not seen.has(def_id):
+		errors.append("items: defaultItem '%s' 未定义于本表" % def_id)
+	return { ok = errors.is_empty(), errors = errors }

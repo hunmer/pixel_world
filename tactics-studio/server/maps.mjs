@@ -35,7 +35,8 @@ function mapDirectory(mapsRoot, projectId) {
   return join(mapsRoot, projectId, "maps")
 }
 
-function mapPath(mapsRoot, projectId, mapId) {
+// 发布 API（releases.mjs）复用此函数读取草稿信封，保持路径布局单一定义。
+export function mapPath(mapsRoot, projectId, mapId) {
   return join(mapDirectory(mapsRoot, projectId), `${mapId}.json`)
 }
 
@@ -112,7 +113,9 @@ function contentDisposition(fileName) {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
 }
 
-export function registerMapRoutes(app, { mapsRoot, projectExists }) {
+const PERMIT_ALL = { write: () => true, preview: () => true }
+
+export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL }) {
   const parseMapBody = express.json({ limit: MAP_BODY_LIMIT })
 
   // UUID 校验必须先于任何文件路径拼接（挡路径穿越）；未知项目一律 404。
@@ -142,6 +145,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists }) {
 
   app.get("/api/v1/projects/:projectId/maps", (request, response) => {
     if (!requireProject(request, response)) return
+    if (!authorize.preview(request, response, request.params.projectId)) return
     const maps = readEnvelopes(mapsRoot, request.params.projectId)
       .map(({ id, name, revision, updatedAt }) => ({ id, name, revision, updatedAt }))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || (a.id < b.id ? -1 : 1))
@@ -150,6 +154,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists }) {
 
   app.post("/api/v1/projects/:projectId/maps", parseMapBody, (request, response) => {
     if (!requireProject(request, response)) return
+    if (!authorize.write(request, response, request.params.projectId)) return
     const document = isPlainObject(request.body) ? request.body.document : undefined
     const failure = inspectDocument(document)
     if (failure) return response.status(400).json(failure)
@@ -169,6 +174,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists }) {
 
   app.get("/api/v1/projects/:projectId/maps/:mapId", (request, response) => {
     if (!requireProject(request, response)) return
+    if (!authorize.preview(request, response, request.params.projectId)) return
     const found = requireMap(request, response)
     if (!found) return
     const { envelope } = found
@@ -177,6 +183,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists }) {
 
   app.put("/api/v1/projects/:projectId/maps/:mapId", parseMapBody, (request, response) => {
     if (!requireProject(request, response)) return
+    if (!authorize.write(request, response, request.params.projectId)) return
     const found = requireMap(request, response)
     if (!found) return
     const { path, envelope } = found
@@ -199,6 +206,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists }) {
 
   app.get("/api/v1/projects/:projectId/maps/:mapId/export", (request, response) => {
     if (!requireProject(request, response)) return
+    if (!authorize.preview(request, response, request.params.projectId)) return
     const found = requireMap(request, response)
     if (!found) return
     const { envelope } = found

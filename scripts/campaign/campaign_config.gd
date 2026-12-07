@@ -15,10 +15,24 @@ const ItemDataScript := preload("res://scripts/core/items.gd")
 static var _cache: Dictionary = {}
 static var _cache_loaded := false
 
+## P4 项目上下文：安装战役注入后为 true，_cache 即注入配置。
+static var _context_active := false
+static var _context_id := ""
+static var _context_source_loader := Callable()
+
+
+static func load_level_source(source: String) -> Dictionary:
+	if _context_source_loader.is_valid():
+		return _context_source_loader.call(source)
+	return BattlefieldLoaderScript.load_battlefield(source)
+
 
 ## 读取并校验配置（带缓存）。返回 {ok:true, config} 或 {ok:false, error}。
 ## config = {version, levels:[{index,id,name,source,rewards?}], rewards:{first_clear,repeat}}
+## 上下文注入态下始终返回注入配置（force_reload 不回读内置文件）。
 static func load_config(force_reload := false) -> Dictionary:
+	if _context_active:
+		return _cache
 	if _cache_loaded and not force_reload:
 		return _cache
 	_cache_loaded = true
@@ -42,9 +56,12 @@ static func load_config(force_reload := false) -> Dictionary:
 
 
 ## 校验一个配置字典（不读文件）。load_config 与测试共用。
-static func parse_config(data: Dictionary) -> Dictionary:
+## opts.allow_user_sources=true 时 source 额外允许 user:// 前径（已安装战役的
+## 物化关卡）；默认 false 保持内置行为与错误文案不变。
+static func parse_config(data: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	var fail := func(msg: String) -> Dictionary:
 		return {"ok": false, "error": msg}
+	var allow_user_sources := bool(opts.get("allow_user_sources", false))
 
 	var version := _as_int(data.get("version", 0))
 	if version != SUPPORTED_VERSION:
@@ -62,6 +79,7 @@ static func parse_config(data: Dictionary) -> Dictionary:
 		var level_id := str(entry.get("id", ""))
 		var level_name := str(entry.get("name", ""))
 		var source := str(entry.get("source", ""))
+		var source_loader: Callable = opts.get("source_loader", Callable())
 		if level_id.strip_edges() == "":
 			return fail.call("关卡 #%d 缺少 id" % i)
 		if seen_ids.has(level_id):
@@ -69,11 +87,15 @@ static func parse_config(data: Dictionary) -> Dictionary:
 		seen_ids[level_id] = true
 		if level_name.strip_edges() == "":
 			return fail.call("关卡 %s 缺少 name" % level_id)
-		if source == "" or not source.begins_with("res://"):
-			return fail.call("关卡 %s source 必须是 res:// 路径" % level_id)
-		if not FileAccess.file_exists(source):
-			return fail.call("关卡 %s source 文件不存在：%s" % [level_id, source])
-		var probe: Dictionary = BattlefieldLoaderScript.load_battlefield(source)
+		if not source_loader.is_valid():
+			if source == "" or not source.begins_with("res://"):
+				if not (allow_user_sources and source.begins_with("user://")):
+					var prefix_hint := "res:// 或 user://" if allow_user_sources else "res://"
+					return fail.call("关卡 %s source 必须是 %s 路径" % [level_id, prefix_hint])
+			if not FileAccess.file_exists(source):
+				return fail.call("关卡 %s source 文件不存在：%s" % [level_id, source])
+		var probe: Dictionary = source_loader.call(source) if source_loader.is_valid() \
+			else BattlefieldLoaderScript.load_battlefield(source)
 		if not probe.get("ok", false):
 			return fail.call("关卡 %s source 无法装载：%s" % [level_id, str(probe.get("error", ""))])
 		var chapter: Dictionary = probe.get("chapter", {})
@@ -338,3 +360,40 @@ static func _is_json_int(v: Variant) -> bool:
 	if v is float:
 		return is_finite(v) and float(int(v)) == v
 	return false
+
+
+# ============================================================
+# 项目上下文注入（P4 战役安装）
+# ============================================================
+
+## 注入项目战役配置（data 与内置 campaign.json 同构）。校验通过即成为当前
+## 配置——levels()/get_level()/first_level_id()/rewards_for() 全量生效；
+## 失败零副作用（内置配置与缓存不动）。数据深拷贝后保存，防外部篡改。
+static func set_context(data: Dictionary, context_id := "", opts: Dictionary = {}) -> Dictionary:
+	var parsed := parse_config(data.duplicate(true), opts)
+	if not bool(parsed.get("ok", false)):
+		return {"ok": false, "error": str(parsed.get("error", ""))}
+	_cache = {"ok": true, "error": "", "config": parsed.config}
+	_cache_loaded = true
+	_context_active = true
+	_context_id = context_id
+	_context_source_loader = opts.get("source_loader", Callable())
+	return {"ok": true}
+
+
+## 清除注入，回到内置 res://data/campaign.json（下次访问时重读）。
+static func clear_context() -> void:
+	_context_source_loader = Callable()
+	_context_active = false
+	_context_id = ""
+	_cache = {}
+	_cache_loaded = false
+
+
+static func has_context() -> bool:
+	return _context_active
+
+
+## 上下文概览：{active, context_id, level_count}。
+static func context_status() -> Dictionary:
+	return {"active": _context_active, "context_id": _context_id, "level_count": level_count()}

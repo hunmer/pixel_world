@@ -18,6 +18,114 @@ static var _sheet_cache: Dictionary = {}
 static var _frame_cache: Dictionary = {}
 static var _idle_cache: Dictionary = {}
 
+# =====================================================================
+# 项目上下文注入（P4 计划 §6.3；由 GameContentContext 统一驱动，勿手工散调）
+# =====================================================================
+
+## 注入态：registry 来自项目快照，sheet 图集从 pack_dir（user:// 或绝对路径）解析。
+static var _context_active := false
+static var _context_id := ""
+static var _pack_dir := ""
+## 上下文代数：每次注入/清除 +1，纹理缓存键前缀，杜绝跨上下文串图。
+static var _generation := 0
+
+
+## 注入一份项目角色 registry（schema 同 assets/character_art_registry.json 的子集：
+## { characters: {id -> {name_cn, class_id, file, ...}}, class_defaults: {class_id -> id} }）。
+## file 相对 pack_dir 解析（也允许 res:// 绝对引用内置图集）。
+## 先整体校验（validate_registry），通过后深拷贝持有并清空纹理缓存。
+## 返回 {ok: bool, errors: Array[String]}。
+static func set_registry(reg: Dictionary, pack_dir: String = "", context_id: String = "") -> Dictionary:
+	var check := validate_registry(reg, pack_dir)
+	if not bool(check.get("ok", false)):
+		return check
+	_context_active = true
+	_context_id = context_id
+	_pack_dir = pack_dir
+	_registry_cache = reg.duplicate(true)
+	_bump_generation()
+	return { ok = true, errors = [] }
+
+
+## 退出注入态：清空 registry 与全部纹理缓存，下次访问重读内置 registry/图集。
+static func clear_context() -> void:
+	_context_active = false
+	_context_id = ""
+	_pack_dir = ""
+	_registry_cache = {}
+	_bump_generation()
+
+
+static func has_context() -> bool:
+	return _context_active
+
+
+## 注入状态摘要（调试 / 契约断言用）。
+static func context_status() -> Dictionary:
+	_load_registry()
+	var characters: Dictionary = _registry_cache.get("characters", {})
+	return {
+		active = _context_active,
+		context_id = _context_id,
+		pack_dir = _pack_dir,
+		generation = _generation,
+		count = characters.size(),
+	}
+
+
+static func _bump_generation() -> void:
+	_generation += 1
+	_sheet_cache = {}
+	_frame_cache = {}
+	_idle_cache = {}
+
+
+const KNOWN_SHEET_EXTS := [".png", ".webp", ".jpg", ".jpeg"]
+
+
+## 校验一份角色 registry 快照（结构 + 引用闭环），零副作用。
+## 校验锚：内置 res://assets/character_art_registry.json 必须恒通过（契约锁定，
+## pack_dir 参数取 "" 时内置 registry 的 file 均为相对名，此锚只在 pack_dir 非空
+## 校验时放宽——见 pack_dir 检查）。
+static func validate_registry(reg: Dictionary, pack_dir: String = "") -> Dictionary:
+	var errors: Array = []
+	var characters: Variant = reg.get("characters", null)
+	if characters is not Dictionary or (characters as Dictionary).is_empty():
+		return { ok = false, errors = ["characters: 缺少非空 characters 对象"] }
+	var ids := {}
+	var needs_pack := false
+	for cid in (characters as Dictionary).keys():
+		var raw: Variant = (characters as Dictionary)[cid]
+		if raw is not Dictionary:
+			errors.append("characters.%s: 条目必须是对象" % String(cid))
+			continue
+		var entry: Dictionary = raw
+		var file := String(entry.get("file", ""))
+		if file == "":
+			errors.append("characters.%s: 缺少 file" % String(cid))
+			continue
+		var ext_ok := false
+		for ext in KNOWN_SHEET_EXTS:
+			if file.to_lower().ends_with(ext):
+				ext_ok = true
+				break
+		if not ext_ok:
+			errors.append("characters.%s: file 必须是 %s 图像" % [String(cid), "/".join(KNOWN_SHEET_EXTS)])
+		elif not (file.begins_with("res://") or file.begins_with("user://") or file.begins_with("/")):
+			needs_pack = true
+		ids[String(cid)] = true
+	var defaults: Variant = reg.get("class_defaults", null)
+	if defaults != null and defaults is not Dictionary:
+		errors.append("characters: class_defaults 必须是对象")
+	elif defaults is Dictionary:
+		for klass in (defaults as Dictionary).keys():
+			var target := String((defaults as Dictionary)[klass])
+			if not ids.has(target):
+				errors.append("class_defaults.%s: 悬空引用 %s（不在 characters 内）" % [String(klass), target])
+	if needs_pack and pack_dir == "":
+		errors.append("characters: file 为相对路径时必须提供 pack_dir")
+	return { ok = errors.is_empty(), errors = errors }
+
 
 static func manifest() -> Dictionary:
 	if _manifest_cache.is_empty() and FileAccess.file_exists(MANIFEST_PATH):
@@ -39,6 +147,8 @@ static func registry() -> Dictionary:
 
 
 static func _load_registry() -> void:
+	if _context_active:
+		return
 	if _registry_cache.is_empty():
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY_PATH))
 		if parsed is Dictionary:
@@ -76,22 +186,60 @@ static func sheet_path(character_id: StringName) -> String:
 	var entry := character_entry(character_id)
 	if entry.is_empty():
 		return ""
-	return PACK_PATH + String(entry.get("file", ""))
+	var file := String(entry.get("file", ""))
+	if not _context_active:
+		return PACK_PATH + file
+	# 注入态：res:// 内置图集原样引用，其余相对 pack_dir 解析。
+	if file.begins_with("res://") or file.begins_with("user://") or file.is_absolute_path():
+		return file
+	if _pack_dir == "":
+		return ""
+	return _pack_dir.path_join(file)
 
 
 static func sheet_exists(character_id: StringName) -> bool:
 	var path := sheet_path(character_id)
-	return not path.is_empty() and ResourceLoader.exists(path)
+	if path.is_empty():
+		return false
+	if path.begins_with("res://"):
+		return ResourceLoader.exists(path)
+	return FileAccess.file_exists(path)
+
+
+## 外部（非 res://）sheet 图加载：按扩展分派字节解码，未导入资源不走 ResourceLoader。
+static func _load_external_texture(path: String) -> Texture2D:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty():
+		return null
+	var image := Image.new()
+	var err := FAILED
+	var lower := path.to_lower()
+	if lower.ends_with(".png"):
+		err = image.load_png_from_buffer(bytes)
+	elif lower.ends_with(".webp"):
+		err = image.load_webp_from_buffer(bytes)
+	elif lower.ends_with(".jpg") or lower.ends_with(".jpeg"):
+		err = image.load_jpg_from_buffer(bytes)
+	else:
+		return null
+	if err != OK:
+		return null
+	return ImageTexture.create_from_image(image)
 
 
 static func sheet_texture(character_id: StringName) -> Texture2D:
-	var key := String(character_id)
+	var key := "%d:%s" % [_generation, character_id]
 	if _sheet_cache.has(key):
 		return _sheet_cache[key] as Texture2D
 	var path := sheet_path(character_id)
-	if path.is_empty() or not ResourceLoader.exists(path):
+	if path.is_empty():
 		return null
-	var texture := load(path) as Texture2D
+	var texture: Texture2D = null
+	if path.begins_with("res://"):
+		if ResourceLoader.exists(path):
+			texture = load(path) as Texture2D
+	else:
+		texture = _load_external_texture(path)
 	if texture != null:
 		_sheet_cache[key] = texture
 	return texture
@@ -158,7 +306,7 @@ static func frame_texture(
 
 
 static func atlas_cell(character_id: StringName, row: int, column: int) -> AtlasTexture:
-	var key := "%s:%d:%d" % [character_id, row, column]
+	var key := "%d:%s:%d:%d" % [_generation, character_id, row, column]
 	if _frame_cache.has(key):
 		return _frame_cache[key] as AtlasTexture
 	var sheet := sheet_texture(character_id)
@@ -178,7 +326,7 @@ static func front_idle_frames(character_id: StringName) -> SpriteFrames:
 
 
 static func idle_frames(character_id: StringName, row: int) -> SpriteFrames:
-	var key := "%s:%d" % [character_id, row]
+	var key := "%d:%s:%d" % [_generation, character_id, row]
 	if _idle_cache.has(key):
 		return _idle_cache[key]
 	if not sheet_exists(character_id):

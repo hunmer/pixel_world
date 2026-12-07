@@ -1,9 +1,17 @@
 import {
   TERRAIN_IDS,
+  attachUnitAsset,
+  ensureBlockLayout,
   inspectBattlefield,
   moveUnit,
+  placeBuilding,
+  placeProp,
   placeUnit,
+  removeBuilding,
+  removeProp,
+  setBlockHeight,
   setTerrain,
+  setTileOverride,
   setVictory,
 } from "../../../shared/battlefield.mjs"
 import type { SharedFailure } from "./types"
@@ -11,7 +19,25 @@ import type { SharedFailure } from "./types"
 export type BattlefieldDocument = Parameters<typeof setTerrain>[0]
 export type VictoryPlan = Parameters<typeof setVictory>[1]
 
-export { moveUnit, placeUnit, setTerrain, setVictory }
+export {
+  attachUnitAsset,
+  ensureBlockLayout,
+  moveUnit,
+  placeBuilding,
+  placeProp,
+  placeUnit,
+  removeBuilding,
+  removeProp,
+  setBlockHeight,
+  setTerrain,
+  setTileOverride,
+  setVictory,
+}
+export type {
+  BuildingEntryInput,
+  BuildingFootprint,
+  PlaceBuildingOptions,
+} from "../../../shared/battlefield.d.mts"
 
 export interface InspectSuccess {
   ok: true
@@ -52,3 +78,20 @@ export function tryInspect(document: BattlefieldDocument): InspectOutcome {
     return { ok: false, failure: toSharedFailure(error) }
   }
 }
+
+// P5：AI/模板批次入口（CLI 与网页共用，见 shared/aiBatch.mjs）。
+export {
+  applyAiBatch,
+  validateAiBatch,
+  describeDocumentChanges,
+  createLocalTemplateSource,
+} from "../../../shared/aiBatch.mjs"
+export type {
+  BatchCommand,
+  BatchSelection,
+  ApplyBatchResult,
+  ValidateBatchResult,
+  DocumentDiff,
+  TemplateInfo,
+  AiBatchSource,
+} from "../../../shared/aiBatch.d.mts"

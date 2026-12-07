@@ -103,9 +103,11 @@ func _build() -> void:
 	_refresh_btn.name = "RefreshBtn"
 	footer.add_child(_refresh_btn)
 
-	_dev_btn = _make_action_button("开发入口 · Game.tscn", 1, _on_dev_entry)
-	_dev_btn.name = "DevEntryBtn"
-	footer.add_child(_dev_btn)
+	# 发行构建隐藏开发入口（编辑器 / 调试构建保留，含 headless 契约测试）。
+	if OS.is_debug_build():
+		_dev_btn = _make_action_button("开发入口 · Game.tscn", 1, _on_dev_entry)
+		_dev_btn.name = "DevEntryBtn"
+		footer.add_child(_dev_btn)
 
 
 ## 语义按钮统一入口：styled=false 走 PixelButton 组件变体（视觉一致）。

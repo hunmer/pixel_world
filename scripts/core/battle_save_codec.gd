@@ -1,6 +1,8 @@
 ## battle_save_codec.gd — 战棋存档的纯数据编码 / 解码 / 校验（版本 1）
 ## 职责：把 chapter（地图+双方全部单位）与 battle state（回合/阶段/托管/偏好/胜负）
 ## 转成可 JSON 化的纯数据，并在读档时完整校验，坏档 / 新版本档明确报错、绝不静默吞。
+## kind 取值：battlefield（内置/用户 JSON 战场）/ world（世界就地战旗）/
+## studio（工作室安装战场，存档走 GameSession 的 studio store）。
 ## 约定：存档只含 String / 数值 / bool / 数组 / 字典；Vector2i 用 {"$v2i":[x,y]} 显式标记，
 ## StringName 统一转 String，超大整数转 "$i" 前缀字符串防 JSON 精度丢失。
 
@@ -135,7 +137,7 @@ static func restore(record: Dictionary) -> Dictionary:
 	if not record.get("identity") is String or String(record["identity"]).is_empty():
 		return _restore_fail("identity 无效")
 	var kind := String(record.get("kind", ""))
-	if kind != "battlefield" and kind != "world":
+	if kind != "battlefield" and kind != "world" and kind != "studio":
 		return _restore_fail("kind 无效: %s" % kind)
 	var source := String(record.get("source", ""))
 	if not record.has("initial") or not record["initial"] is Dictionary:

@@ -37,6 +37,13 @@ var _stage_camera: Camera3D = null
 var _stage_visual_facing := Vector3.ZERO
 var _character_id: StringName
 var _animator: FreeCharacterAnimator
+# P3 自定义角色素材：StudioUnitVisual.resolve_frame 的结果（texture/atlas/
+# frame_width/frame_height/cols/frame_count/scale/anchor/actions）。setup 前注入；
+# 非空时立绘走自定义帧（无动画器），缺失/失败时不注入 → 安全走内置图集路径。
+# anchor（render.pivot 解析出的帧内锚点像素）落在单位原点；actions 为声明的
+# 动作帧（未声明的姿态回落帧 0，run 按 fps 轮播）。
+var _studio_frame: Dictionary = {}
+var _studio_run_elapsed := 0.0
 var _pose: StringName = CharacterSheet.POSE_IDLE
 var _has_diagonal_atlas := false
 var _diagonal_clip := Vector3i.ZERO
@@ -162,9 +169,35 @@ func _configure_billboard(sprite: Sprite3D) -> void:
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.shaded = false
 
+## 注入自定义角色立绘帧（必须在 setup/setup_world/setup_stage 之前调用）：
+## frame = StudioUnitVisual.resolve_frame(...) 的成功结果。空字典 = 不注入。
+## 自定义帧显示为静态帧 0（显式稳定帧序，不参与 run/attack 帧动画与对角帧）。
+func set_studio_frame(frame: Dictionary) -> void:
+	_studio_frame = frame if frame.get("texture", null) is Texture2D else {}
+
 func _build_visual() -> void:
 	_character_id = Sheet.character_for_unit(unit)
-	if Sheet.sheet_exists(_character_id):
+	if not _studio_frame.is_empty():
+		# P3 自定义角色：帧 0 立绘（无 actions 声明时静态），显示高度对齐内置
+		# 64px 帧语义（frame_height 归一到内置 FRAME_HEIGHT 的世界高度）。
+		var fh := maxi(1, int(_studio_frame.get("frame_height", Sheet.FRAME_HEIGHT)))
+		var fw := maxi(1, int(_studio_frame.get("frame_width", fh)))
+		var anchor: Vector2 = _studio_frame.get("anchor", Vector2(float(fw) * 0.5, float(fh) - 1.0))
+		portrait = Sprite3D.new()
+		portrait.texture = _studio_frame["texture"]
+		portrait.pixel_size = Sheet.pixel_size() * float(Sheet.FRAME_HEIGHT) / float(fh) \
+				* float(_studio_frame.get("scale", 1.0))
+		# 锚点像素（render.pivot/pivot_space 解析）落在单位原点：
+		# position = (anchor - frame/2) * pixel_size。
+		# 默认 anchor = (fw/2, fh-1)，与内置 foot_anchor [w/2, h-1] 数值一致
+		# （fh=64 时 position.y = (h/2-1)*ps，与内置公式完全对齐）。
+		portrait.position = Vector3(
+			(anchor.x - float(fw) * 0.5) * portrait.pixel_size,
+			(anchor.y - float(fh) * 0.5) * portrait.pixel_size, 0.0)
+		_configure_billboard(portrait)
+		add_child(portrait)
+		_head_y = _visible_top_world() + _HP_BAR_GAP_PX / 32.0
+	elif Sheet.sheet_exists(_character_id):
 		_animator = Animator.new(_character_id)
 		_has_diagonal_atlas = CharacterSheet.has_diagonal_atlas(_character_id)
 		portrait = Sprite3D.new()
@@ -254,8 +287,12 @@ func _process(delta: float) -> void:
 	if _diagonal_clip.y > 0:
 		_pose_elapsed += delta
 		_apply_diagonal_frame()
-	elif _pose == CharacterSheet.POSE_RUN and _animator != null and _animator.advance(delta):
-		portrait.texture = _animator.current_texture()
+	elif _pose == CharacterSheet.POSE_RUN:
+		if _animator != null:
+			if _animator.advance(delta):
+				portrait.texture = _animator.current_texture()
+		else:
+			_advance_studio_run(delta)
 	if portrait != null and _attack_preview_active and not bool(unit.get(&"isDead", false)):
 		_attack_preview_phase += delta * TAU * 4.0
 		var pulse := 0.5 + 0.5 * sin(_attack_preview_phase)
@@ -467,7 +504,8 @@ func move_along_path(path: Array, on_done: Callable) -> void:
 		on_done.call()
 		return
 	# 移动时按屏幕朝向播放循环，结束切回站姿。
-	if _animator != null and not bool(unit.get(&"isDead", false)):
+	# 自定义 studio 帧同样进入（有 actions 声明时 run 轮播，否则静态）。
+	if (_animator != null or not _studio_frame.is_empty()) and not bool(unit.get(&"isDead", false)):
 		set_pose(CharacterSheet.POSE_RUN)
 	var tween := create_tween()
 	for cell in path:
@@ -477,7 +515,7 @@ func move_along_path(path: Array, on_done: Callable) -> void:
 		if is_world_mode():
 			tween.tween_callback(func(): unit[&"position"] = cell)
 	tween.tween_callback(func():
-		if _animator != null:
+		if _animator != null or not _studio_frame.is_empty():
 			set_pose(CharacterSheet.POSE_IDLE)
 		update_state()
 		on_done.call()
@@ -501,9 +539,12 @@ func set_pose(pose: StringName, facing_dir := Vector3.INF) -> void:
 		if flat.length_squared() > 0.0:
 			_facing_world = flat.normalized()
 	if _animator == null:
-		return
+		# 自定义 studio 帧（无动画器）也消费姿态：换代表帧 / 触发 run 轮播。
+		if _studio_frame.is_empty():
+			return
 	if _pose != pose or pose == CharacterSheet.POSE_HURT:
 		_pose_elapsed = 0.0
+		_studio_run_elapsed = 0.0
 	_pose = pose
 	_refresh_pose_texture()
 
@@ -513,6 +554,10 @@ func get_pose() -> StringName:
 ## 按当前姿态和相机朝向刷新图集帧。
 func _refresh_pose_texture() -> void:
 	if _animator == null:
+		# 自定义 studio 帧：选姿态代表帧（不依赖相机朝向，不镜像）。
+		if _studio_frame.is_empty():
+			return
+		_apply_studio_pose_frame()
 		return
 	var visual_facing := _facing_world if _stage_visual_facing == Vector3.ZERO else _stage_visual_facing
 	var delta := CharacterSheet.facing_screen_delta(_active_camera(), global_position, visual_facing)
@@ -549,3 +594,56 @@ func _apply_diagonal_frame() -> void:
 	if cell != _diagonal_cell:
 		_diagonal_cell = cell
 		portrait.texture = CharacterSheet.diagonal_frame(_character_id, cell)
+
+
+# ---------------------------------------------------------------------------
+# P3 自定义角色帧（studio）：姿态代表帧选择与 run 轮播。
+# ---------------------------------------------------------------------------
+
+## studio 自定义帧的姿态代表帧：已声明的 pose → frames[0]；未声明 → 帧 0
+## （不猜动作分组）。run 的循环轮播由 _process/_advance_studio_run 推进。
+func _apply_studio_pose_frame() -> void:
+	if portrait == null:
+		return
+	var actions: Dictionary = _studio_frame.get("actions", {})
+	var decl: Variant = actions.get(String(_pose), {})
+	var frames := PackedInt32Array()
+	if decl is Dictionary:
+		var raw: Variant = (decl as Dictionary).get("frames", PackedInt32Array())
+		if raw is PackedInt32Array:
+			frames = raw
+	_apply_studio_frame_index(frames[0] if not frames.is_empty() else 0)
+
+
+## 切换自定义帧的图集 region（idx = 行优先帧索引，锚点沿用帧 0 的解析结果：
+## 帧格约定各帧同格，锚定稳定）。无帧格整图只有帧 0，不切。
+func _apply_studio_frame_index(idx: int) -> void:
+	if portrait == null or not (portrait.texture is AtlasTexture):
+		return
+	var atlas_tex := portrait.texture as AtlasTexture
+	var fw := maxi(1, int(_studio_frame.get("frame_width", Sheet.FRAME_HEIGHT)))
+	var fh := maxi(1, int(_studio_frame.get("frame_height", fw)))
+	var cols := maxi(1, int(_studio_frame.get("cols", 1)))
+	var frame_count := maxi(1, int(_studio_frame.get("frame_count", 1)))
+	idx = clampi(idx, 0, frame_count - 1)
+	var region := Rect2((idx % cols) * fw, (idx / cols) * fh, fw, fh)
+	if atlas_tex.region != region:
+		atlas_tex.region = region
+
+
+## studio 自定义 run 帧轮播：按声明的 fps 循环推进 frames；
+## 未声明 run 则保持帧 0（静态）。
+func _advance_studio_run(delta: float) -> void:
+	if portrait == null or _studio_frame.is_empty():
+		return
+	var actions: Dictionary = _studio_frame.get("actions", {})
+	var decl: Variant = actions.get(String(CharacterSheet.POSE_RUN), {})
+	if not (decl is Dictionary):
+		return
+	var frames: Variant = (decl as Dictionary).get("frames", PackedInt32Array())
+	if not (frames is PackedInt32Array) or (frames as PackedInt32Array).is_empty():
+		return
+	_studio_run_elapsed += delta
+	var fps := maxf(0.1, float((decl as Dictionary).get("fps", 8.0)))
+	var idx := int(_studio_run_elapsed * fps) % (frames as PackedInt32Array).size()
+	_apply_studio_frame_index((frames as PackedInt32Array)[idx])

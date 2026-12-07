@@ -45,7 +45,7 @@
     "world-camera": 1,
     "world-battle-bridge": 1,
     "simulation": 1,
-    "tactics-studio": 1
+    "tactics-studio": 6
   },
   "contracts": [
     {
@@ -622,6 +622,16 @@
       "parallel_safe": true,
       "fast_flag_safe": true,
       "evidence": "2026-11-19 原字节 SHA-256、20 角色全行有效/空白帧、四向镜像、8fps 循环、单次 preview 回 idle；FREE_CHARACTER_SHEET_CONTRACT_OK checks=1677"
+    },
+    {
+      "name": "project_content_context",
+      "path": "tests/project_content_context_contract.gd",
+      "group": "campaign",
+      "tags": ["pure", "campaign"],
+      "known_status": "pass",
+      "parallel_safe": true,
+      "fast_flag_safe": true,
+      "evidence": "项目内容上下文（P4 §6.3/§6.4）：内置数据自检锚、prepare 零副作用、快照激活/A→B→A/回内置、坏快照保留旧上下文、shop·equipment·class_defaults 跨表闭环、外部 pack 图加载链；PROJECT_CONTENT_CONTEXT_CONTRACT_OK checks=66"
     },
     {
       "name": "community_runtime",
@@ -1361,9 +1371,69 @@
       "parallel_safe": true,
       "fast_flag_safe": true,
       "evidence": "2026-12-07 新增（owner: agent-4）：Node→Godot 战场接缝契约。双模式：无参 standalone 自建夹具（arena 编辑后/非方阵 matrix/river/ambush/building + 既有 8 战场 generic 口径）；`-- --seam-spec <abs>.json` 接缝模式由 tactics-studio Node 测试驱动（spec={cases:[{file,kind}]}，kind ∈ arena_edited/river/matrix/ambush/building/existing），逐 case SEAM_CASE PASS/FAIL，全过 TACTICS_STUDIO_SEAM_OK。临时目录 = OS 临时区 + 进程号 + tick 每次运行独有、只清理自身；只读 res://，不触 user://battlefields"
+    },
+    {
+      "name": "studio_install",
+      "path": "tests/studio_install_contract.gd",
+      "group": "tactics-studio",
+      "tags": ["pure"],
+      "known_status": "pass",
+      "parallel_safe": true,
+      "fast_flag_safe": true,
+      "evidence": "发布清单、哈希缓存、失败回滚与安装隔离"
+    },
+    {
+      "name": "studio_http",
+      "path": "tests/studio_http_contract.gd",
+      "group": "tactics-studio",
+      "tags": ["pure"],
+      "known_status": "pass",
+      "parallel_safe": true,
+      "fast_flag_safe": true,
+      "evidence": "本机临时 HTTP 服务验证目录、清单、缓存、断线、取消和重试"
+    },
+    {
+      "name": "studio_session",
+      "path": "tests/studio_session_contract.gd",
+      "group": "tactics-studio",
+      "tags": ["pure"],
+      "known_status": "pass",
+      "parallel_safe": false,
+      "fast_flag_safe": true,
+      "evidence": "工作室会话按服务器与项目隔离，验证同名关卡的 A→B→A 存档恢复"
+    },
+    {
+      "name": "studio_zip",
+      "path": "tests/studio_zip_contract.gd",
+      "group": "tactics-studio",
+      "tags": ["pure"],
+      "known_status": "pass",
+      "parallel_safe": true,
+      "fast_flag_safe": true,
+      "evidence": "离线包安装、路径与大小校验、坏内容回滚、服务身份隔离"
+    },
+    {
+      "name": "studio_unit_visual",
+      "path": "tests/studio_unit_visual_contract.gd",
+      "group": "tactics-studio",
+      "tags": ["pure", "render"],
+      "known_status": "pass",
+      "parallel_safe": true,
+      "fast_flag_safe": true,
+      "evidence": "角色原图解码及帧格、帧底锚定、内置回退与工作室存档往返"
     }
   ],
   "probes": [
+    {
+      "name": "studio_campaign_probe",
+      "path": "tests/studio_campaign_probe.gd",
+      "note": "真实战役发布后的 HTTP 与 ZIP 安装及两关内容验证"
+    },
+    {
+      "name": "studio_release_probe",
+      "path": "tests/studio_release_probe.gd",
+      "note": "工作室 Node 接缝测试启动临时发布服务，验证下载、ZIP 导入与项目隔离"
+    },
     {
       "name": "campaign_battle_integration",
       "path": "tests/campaign_battle_integration_contract.gd",

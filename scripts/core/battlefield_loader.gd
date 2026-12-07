@@ -247,6 +247,12 @@ static func _build_chapter(d: Dictionary, file_id: String) -> Dictionary:
 		chapter["reinforcements"] = reinforcements["waves"]
 	if not (buildings["entries"] as Array).is_empty():
 		chapter["buildings"] = buildings["entries"]
+	if d.has("dialogues"):
+		var dialogue := preload("res://scripts/studio/studio_dialogue.gd").parse(d["dialogues"])
+		if not dialogue["ok"]:
+			return dialogue
+		if not str(dialogue["first"]).is_empty():
+			chapter["studio_dialogue"] = dialogue
 	return { "ok": true, "chapter": chapter, "info": info }
 
 
@@ -514,6 +520,11 @@ static func _parse_unit_entries(
 			uid, uname, faction, level, pos, ProfessionData.get_profession(class_id))
 		if character_id != &"":
 			unit[&"characterId"] = character_id
+		# P3 单位级自定义角色素材：服务器 attachUnitAsset 写入的 asset_id（snake_case JSON），
+		# 宽松透传为 unit.assetId——渲染层缺失/失败时走内置立绘，加载阶段不校验存在性。
+		var raw_asset_id: Variant = rd.get("asset_id", "")
+		if raw_asset_id is String and not (raw_asset_id as String).is_empty():
+			unit[&"assetId"] = StringName(raw_asset_id)
 		if rd.has("is_boss"):
 			if faction != &"enemy" or not rd["is_boss"] is bool:
 				return { "ok": false, "error": "%s 第 %d 项的 is_boss 仅支持敌方单位布尔值" % [label, i + 1] }

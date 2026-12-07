@@ -23,7 +23,6 @@ const CampaignConfigScript := preload("res://scripts/campaign/campaign_config.gd
 const Codec := preload("res://scripts/campaign/campaign_profile_codec.gd")
 const Roster := preload("res://scripts/campaign/campaign_roster.gd")
 const StoreScript := preload("res://scripts/campaign/campaign_profile_store.gd")
-const BattlefieldLoaderScript := preload("res://scripts/core/battlefield_loader.gd")
 const BattleSaveCodecScript := preload("res://scripts/core/battle_save_codec.gd")
 const ItemDataScript := preload("res://scripts/core/items.gd")
 const ShopCatalogScript := preload("res://scripts/campaign/shop_catalog.gd")
@@ -39,6 +38,39 @@ var _state: Dictionary = {}
 var _attempt: Dictionary = {}
 var _last_result: Dictionary = {}
 var _last_settled_token := ""
+var _studio_level_loader := Callable()
+var _builtin_store_dir := ""
+
+
+## 先验证固定版本的关卡，再切换配置与档案根目录。
+func open_studio_campaign(installed: Dictionary, level_loader: Callable) -> Dictionary:
+	if not installed.get("ok", false) or installed.get("kind") != "campaign" or not level_loader.is_valid():
+		return {"ok": false, "error": "缺少已安装的战役版本。"}
+	var identity := [str(installed.get("server_id", "")), str(installed.get("project_id", "")), str(installed.get("version", ""))]
+	if identity.has("") or not installed.get("campaign_document") is Dictionary:
+		return {"ok": false, "error": "战役版本标识不完整。"}
+	var scope := JSON.stringify(identity).sha256_text()
+	var snapshot: Dictionary = installed.get("content_snapshot", {})
+	var result := GameContentContext.with_snapshot(snapshot, scope, func() -> Dictionary:
+		return CampaignConfigScript.set_context(installed.campaign_document, scope, {"source_loader": level_loader})
+	, true)
+	if not result.get("ok", false):
+		return result
+	if not _studio_level_loader.is_valid():
+		_builtin_store_dir = base_dir
+	configure_store_dir(_builtin_store_dir.path_join("studio").path_join(scope))
+	_studio_level_loader = level_loader
+	return {"ok": true}
+
+
+func leave_studio_campaign() -> void:
+	if not _studio_level_loader.is_valid():
+		return
+	CampaignConfigScript.clear_context()
+	GameContentContext.deactivate()
+	_studio_level_loader = Callable()
+	configure_store_dir(_builtin_store_dir)
+	_builtin_store_dir = ""
 
 
 # ============================================================
@@ -723,7 +755,7 @@ func prepare_battle(level_id: String) -> Dictionary:
 		return {"ok": false, "error": "未知关卡：%s" % level_id}
 	if not _level_unlocked(int(level.index), _state.completed_levels):
 		return {"ok": false, "error": "关卡未解锁：%s" % str(level.name)}
-	var probe: Dictionary = BattlefieldLoaderScript.load_battlefield(str(level.source))
+	var probe: Dictionary = CampaignConfigScript.load_level_source(str(level.source))
 	if not probe.get("ok", false):
 		return {"ok": false, "error": "战场装载失败：%s" % str(probe.error)}
 	var snapshot := {

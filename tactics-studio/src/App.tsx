@@ -1,9 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { studioFetch, TOKEN_CHANGED_EVENT, TOKEN_STORAGE_KEY } from "./studioFetch.mjs"
+import { Collaborators } from "./features/releases/Collaborators"
+import { ReleaseHistory } from "./features/releases/ReleaseHistory"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowUpRight, Castle, Grid2X2, Layers3, Leaf, Map, Pencil, Plus, Swords, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { CampaignWorkspace } from "./features/campaigns/CampaignWorkspace"
+import { AssetWorkspace } from "./features/assets/AssetWorkspace"
 import { MapWorkspace } from "./features/maps/MapWorkspace"
 import { readUrlState, writeUrlState } from "./features/maps/url"
 
@@ -13,6 +18,8 @@ export type Project = {
   description: string
   createdAt: string
   updatedAt: string
+  ownerId?: string | null
+  collaborators?: string[]
 }
 
 const endpoint = "/api/v1/projects"
@@ -27,7 +34,7 @@ const workspaces = [
 const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" })
 
 async function api<T>(path = "", options?: RequestInit): Promise<T> {
-  const response = await fetch(endpoint + path, options)
+  const response = await studioFetch(endpoint + path, options)
   const result = await response.json()
   if (!response.ok) throw new Error(result.error ?? "请求失败。")
   return result as T
@@ -39,24 +46,45 @@ export function App() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
   const [editor, setEditor] = useState<"create" | Project | null>(null)
-  const [view, setView] = useState<"overview" | "maps">(() => (readUrlState().map ? "maps" : "overview"))
+  const [view, setView] = useState<"overview" | "maps" | "assets" | "campaigns">(() => (readUrlState().map ? "maps" : "overview"))
   const [initialMapId, setInitialMapId] = useState<string | null>(() => readUrlState().map)
   const selected = projects.find(({ id }) => id === selectedId) ?? projects[0]
 
-  async function refresh() {
+  const refreshEpoch = useRef(0)
+
+  async function refresh(clear = false) {
+    const epoch = ++refreshEpoch.current
+    if (clear) {
+      setProjects([])
+      setEditor(null)
+      exitMapsView()
+    }
     setLoading(true)
     setLoadError("")
     try {
       const result = await api<{ projects: Project[] }>()
-      setProjects(result.projects)
+      if (epoch === refreshEpoch.current) setProjects(result.projects)
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "无法加载档案。")
+      if (epoch === refreshEpoch.current) setLoadError(error instanceof Error ? error.message : "无法加载档案。")
     } finally {
-      setLoading(false)
+      if (epoch === refreshEpoch.current) setLoading(false)
     }
   }
 
-  useEffect(() => { void refresh() }, [])
+  useEffect(() => {
+    const onTokenChanged = () => { void refresh(true) }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === TOKEN_STORAGE_KEY || event.key === null) onTokenChanged()
+    }
+    void refresh()
+    window.addEventListener(TOKEN_CHANGED_EVENT, onTokenChanged)
+    window.addEventListener("storage", onStorage)
+    return () => {
+      refreshEpoch.current++
+      window.removeEventListener(TOKEN_CHANGED_EVENT, onTokenChanged)
+      window.removeEventListener("storage", onStorage)
+    }
+  }, [])
 
   function selectProject(id: string) {
     setSelectedId(id)
@@ -99,6 +127,13 @@ export function App() {
             initialMapId={initialMapId}
             onExit={exitMapsView}
           />
+        ) : view === "campaigns" && selected ? (
+          <CampaignWorkspace key={selected.id} project={selected} onExit={exitMapsView} />
+        ) : view === "assets" && selected ? (
+          <>
+            <Button variant="outline" size="sm" onClick={exitMapsView}>返回档案</Button>
+            <AssetWorkspace key={selected.id} projectId={selected.id} />
+          </>
         ) : (
           <>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-[36px]">游戏档案</h1>
@@ -150,26 +185,34 @@ export function App() {
                     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {workspaces.map(({ label, detail, icon: Icon }) => (
                         <li key={label}>
-                          {label === "地图" ? (
+                          {label === "关卡" ? (
                             <button
                               type="button"
                               onClick={() => {
                                 selectProject(selected.id)
-                                setView("maps")
+                                setView("campaigns")
                               }}
                               className="w-full rounded-lg border bg-background p-4 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                             >
                               <Icon className="mb-3 size-4 text-muted-foreground" aria-hidden />
                               <div className="text-sm font-medium">{label}</div>
                               <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-                              <p className="mt-2 text-xs font-medium text-primary">打开地图工作区 →</p>
+                              <p className="mt-2 text-xs font-medium text-primary">打开关卡工作区 →</p>
                             </button>
                           ) : (
-                            <div className="rounded-lg border bg-background p-4">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                selectProject(selected.id)
+                                setView(label === "地图" ? "maps" : "assets")
+                              }}
+                              className="w-full rounded-lg border bg-background p-4 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                            >
                               <Icon className="mb-3 size-4 text-muted-foreground" aria-hidden />
                               <div className="text-sm font-medium">{label}</div>
                               <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-                            </div>
+                              <p className="mt-2 text-xs font-medium text-primary">{label === "地图" ? "打开地图工作区 →" : "打开素材库 →"}</p>
+                            </button>
                           )}
                         </li>
                       ))}
@@ -191,6 +234,20 @@ export function App() {
                   )}
                 </section>
               )}
+            </div>
+            <div className="mt-5 grid gap-5">
+              <Collaborators
+                projectId={selected?.id}
+                ownerId={selected?.ownerId}
+                collaborators={selected?.collaborators}
+                onCollaboratorsChanged={() => void refresh()}
+              />
+              {selected && <ReleaseHistory key={selected.id} projectId={selected.id} onOpenMapDraft={(mapId) => {
+                setSelectedId(selected.id)
+                writeUrlState({ project: selected.id, map: mapId })
+                setInitialMapId(mapId)
+                setView("maps")
+              }} />}
             </div>
           </>
         )}

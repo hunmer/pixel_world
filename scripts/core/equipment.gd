@@ -42,9 +42,19 @@ static var _last_error: String = ""
 # ============================================================
 
 static func _ensure_loaded() -> void:
-	if _loaded:
+	if _loaded or _context_active:
 		return
 	force_reload()
+
+
+## 职业查找桥：{ has: Callable(pid)->bool, get: Callable(pid)->Dictionary }。
+## 内置目录走全局 ProfessionData；项目快照由 GameContentContext 传快照内闭包，
+## 保证「快照装备目录 → 快照职业表」闭环，不串读内置职业。
+static func _builtin_prof_bridge() -> Dictionary:
+	return {
+		"has": func(pid: StringName) -> bool: return ProfessionData.has_profession(pid),
+		"get": func(pid: StringName) -> Dictionary: return ProfessionData.get_profession(pid),
+	}
 
 
 ## 强制重新装载（测试注入坏档后用）。注意不能命名 reload()：会撞 GDScript 资源原生
@@ -69,26 +79,34 @@ static func force_reload() -> void:
 		_last_error = "装备目录不是 JSON 对象"
 		push_error("[equipment] " + _last_error)
 		return
-	var root: Dictionary = parsed
+	var check := validate_catalog(parsed, _builtin_prof_bridge())
+	if not bool(check.get("ok", false)):
+		_last_error = String(check.get("error", ""))
+		push_error("[equipment] " + _last_error)
+		return
+	_entries = check.get("entries", {})
+
+
+## 校验并归一一整份装备目录。纯函数：不读写静态变量，结果经返回值交出。
+## root 与 res://data/equipment.json 同 schema；prof_bridge 缺省走全局 ProfessionData。
+## 返回 { ok: bool, error: String, entries: Dictionary }；ok=false 时 error 为首个失败原因
+##（文案与 force_reload 逐字一致，契约锁定）。
+static func validate_catalog(root: Dictionary, prof_bridge: Dictionary = {}) -> Dictionary:
+	var bridge := prof_bridge if not prof_bridge.is_empty() else _builtin_prof_bridge()
 	var ver: Variant = _json_int(root.get("version", null))
 	if ver == null or int(ver) != VERSION:
-		_last_error = "装备目录版本不支持：%s（当前 %d）" % [str(root.get("version", null)), VERSION]
-		push_error("[equipment] " + _last_error)
-		return
+		return { ok = false, error = "装备目录版本不支持：%s（当前 %d）" % [str(root.get("version", null)), VERSION], entries = {} }
 	var raw_entries: Variant = root.get("equipment", null)
 	if raw_entries is not Array:
-		_last_error = "equipment 不是数组"
-		push_error("[equipment] " + _last_error)
-		return
-	var seen := {}  # String id -> true，查重
+		return { ok = false, error = "equipment 不是数组", entries = {} }
+	var entries := {}   # id:StringName -> 归一化条目
+	var seen := {}      # String id -> true，查重
 	var stat_keys := _equippable_stat_keys()
-	for i in raw_entries.size():
-		var err := _validate_entry(raw_entries[i], i, seen, stat_keys)
+	for i in (raw_entries as Array).size():
+		var err := _validate_entry((raw_entries as Array)[i], i, seen, stat_keys, bridge, entries)
 		if err != "":
-			_last_error = err
-			push_error("[equipment] " + err)
-			_entries = {}
-			return
+			return { ok = false, error = err, entries = {} }
+	return { ok = true, error = "", entries = entries }
 
 
 ## 可作为装备加成的属性键（九键，排除 mov）。
@@ -111,8 +129,8 @@ static func _json_int(v: Variant) -> Variant:
 	return null
 
 
-## 校验并归一单条目（就地写入归一结果）。返回 "" 或错误描述。
-static func _validate_entry(raw: Variant, index: int, seen: Dictionary, stat_keys: Dictionary) -> String:
+## 校验并归一单条目（归一结果写入 entries）。返回 "" 或错误描述。
+static func _validate_entry(raw: Variant, index: int, seen: Dictionary, stat_keys: Dictionary, prof_bridge: Dictionary, entries: Dictionary) -> String:
 	if raw is not Dictionary:
 		return "equipment[%d] 不是对象" % index
 	var src: Dictionary = raw
@@ -148,7 +166,7 @@ static func _validate_entry(raw: Variant, index: int, seen: Dictionary, stat_key
 	var allowed: Array[StringName] = []
 	for p in raw_allowed:
 		var pid := StringName(String(p))
-		if not ProfessionData.has_profession(pid):
+		if not prof_bridge["has"].call(pid):
 			return "装备 %s 授权未知职业：%s" % [id_str, String(pid)]
 		if not allowed.has(pid):
 			allowed.append(pid)
@@ -170,7 +188,7 @@ static func _validate_entry(raw: Variant, index: int, seen: Dictionary, stat_key
 		if slot == &"staff" and wtype != &"staff":
 			return "staff 槽装备 %s 的武器不是 staff 类型：%s" % [id_str, String(weapon_id)]
 		for pid in allowed:
-			var prof := ProfessionData.get_profession(pid)
+			var prof: Dictionary = prof_bridge["get"].call(pid)
 			if prof.is_empty() or StringName(prof[&"weaponType"]) != wtype:
 				return "装备 %s 授权职业 %s 的武器类型与 %s 不一致" % [id_str, String(pid), String(weapon_id)]
 	elif has_weapon_key:
@@ -183,7 +201,7 @@ static func _validate_entry(raw: Variant, index: int, seen: Dictionary, stat_key
 	if acquisition.strip_edges() == "":
 		return "装备 %s 缺少 acquisition" % id_str
 	seen[id_str] = true
-	_entries[id] = {
+	entries[id] = {
 		id = id,
 		name = name_str,
 		slot = slot,
@@ -454,3 +472,52 @@ static func normalize_unit_equipment(unit: Dictionary) -> String:
 			return "单位 %s 装备授权失效：%s" % [String(unit.get(&"id", "?")), String(check.reason)]
 	unit[&"equipment"] = eq_out
 	return ""
+
+
+# =====================================================================
+# 项目上下文注入（P4 计划 §6.3；由 GameContentContext 统一驱动，勿手工散调）
+# =====================================================================
+
+static var _context_active := false
+static var _context_id := ""
+
+## 注入一份项目装备目录（schema 与 res://data/equipment.json 相同）。
+## prof_bridge 必须来自同一快照的职业表（GameContentContext 负责构建），
+## 保证跨表引用在快照内闭环；缺省桥等价内置行为（走全局 ProfessionData）。
+## 先整体校验（validate_catalog），全部通过才替换静态目录。
+## 返回 {ok: bool, errors: Array[String]}。
+static func set_context(root: Dictionary, prof_bridge: Dictionary = {}, context_id: String = "") -> Dictionary:
+	var bridge := prof_bridge if not prof_bridge.is_empty() else _builtin_prof_bridge()
+	var check := validate_catalog(root, bridge)
+	if not bool(check.get("ok", false)):
+		return { ok = false, errors = [String(check.get("error", ""))] }
+	_context_active = true
+	_context_id = context_id
+	_loaded = true
+	_last_error = ""
+	_entries = check.get("entries", {})
+	return { ok = true, errors = [] }
+
+
+## 退出注入态：清空目录并复位 _loaded，下一次访问按 equipment_path 重读内置目录。
+static func clear_context() -> void:
+	_context_active = false
+	_context_id = ""
+	_loaded = false
+	_entries = {}
+	_last_error = ""
+
+
+static func has_context() -> bool:
+	return _context_active
+
+
+## 注入状态摘要（调试 / 契约断言用）。
+static func context_status() -> Dictionary:
+	_ensure_loaded()
+	return {
+		active = _context_active,
+		context_id = _context_id,
+		count = _entries.size(),
+		error = _last_error,
+	}

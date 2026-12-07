@@ -1,0 +1,14 @@
+// api.ts — 素材档案 API 客户端类型化门面（逻辑在 api.mjs，node --test 直接测；
+// 形状对齐 server/assets.mjs registerAssetRoutes，见 api.mjs 头注释）。
+export {
+  AssetApiError,
+  assetBlobUrl,
+  assetsPath,
+  getAsset,
+  listAssets,
+  putAsset,
+  requestJson,
+  uploadAssetBlob,
+  validateReferences,
+} from "./api.mjs"
+export type { ReferenceIssue } from "./api.mjs"

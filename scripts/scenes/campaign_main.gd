@@ -314,6 +314,9 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			_load_profile(sess, str(payload.get("profile_id", "")))
 		"saves.copy", "saves.rename", "saves.delete":
 			_open_save_action(action, str(payload.get("profile_id", "")))
+		"studio.projects":
+			if get_tree().change_scene_to_file("res://scenes/StudioProjects.tscn") == OK:
+				CampaignSession.leave_studio_campaign()
 		"title.settings", "title.uikit":
 			_srpg_state.settings_return = "title"
 			show_srpg("settings" if action == "title.settings" else "uikit")

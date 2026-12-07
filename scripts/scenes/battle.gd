@@ -175,6 +175,14 @@ func _ready() -> void:
 	mode = Mode.ANIMATING
 	set_process_input(false)
 	set_process_unhandled_input(false)
+	var dialogue: Dictionary = chapter.get("studio_dialogue", {})
+	if not dialogue.is_empty() and _save_state.is_empty():
+		var overlay := preload("res://scripts/battle/studio_dialogue_overlay.gd").new()
+		add_child(overlay)
+		overlay.start(dialogue, str(chapter.get("name", "战前对话")))
+		await overlay.finished
+	if not is_inside_tree() or _battle_ended:
+		return
 	await _play_encounter_opening()
 	if not is_inside_tree() or _battle_ended:
 		return
@@ -514,16 +522,15 @@ func _setup_b2_render() -> void:
 	board.add_child(renderer)
 	# JSON 战场植物层（chapter.props，编辑器放置的具体树/植物）——setup 前注入生效
 	renderer.set_custom_props(chapter.get("props", []))
-	# 用户素材视觉层（props 的 asset_id + tile_overrides；离线读 user://custom_assets 库+blob，
-	# 缺图返回占位 visual，引用不丢失）——setup 前注入生效
-	var visual_adapter: RefCounted = UserAssetVisualAdapterScript.new()
-	renderer.set_custom_assets(
-		visual_adapter.visual_for_entries(
-			chapter.get("props", []), chapter.get("tile_overrides", {})
-		)
-	)
+	# 发布战场使用安装版本中的素材快照，编辑器战场继续使用本地素材库。
+	var asset_root := String(chapter.get("studio_asset_root", ""))
+	var visual_adapter: RefCounted = UserAssetVisualAdapterScript.new() if asset_root.is_empty() else UserAssetVisualAdapterScript.new(asset_root)
+	var snapshot: Dictionary = chapter.get("user_assets", {})
+	renderer.set_custom_assets(visual_adapter.visual_for_entries(
+		chapter.get("props", []), chapter.get("tile_overrides", {}),
+		{} if asset_root.is_empty() else snapshot))
 	renderer.set_building_visuals(visual_adapter.visual_for_buildings(
-		chapter.get("buildings", []), chapter.get("user_assets", {})), false)
+		chapter.get("buildings", []), snapshot, not asset_root.is_empty()), false)
 	renderer.set_block_layout(chapter.get("block_layout", {}))
 	renderer.setup(grid)
 	_sync_building_view()
@@ -1010,6 +1017,12 @@ func _on_exit_to_list() -> void:
 func _spawn_unit_sprite(u: Dictionary) -> void:
 	var us := UnitSprite3D.new()
 	us.show_profession_icon = true
+	# P3 自定义角色素材：单位带 assetId 且版本快照能解析出 character 帧 → 注入自定义立绘；
+	# 解析失败/缺失 → 不注入，安全走内置图集（新出场与增援共用此路径，读档单位由
+	# 存档 codec 保留的 assetId 字段同样走到这里）。
+	var studio_frame := _studio_frame_for(u)
+	if not studio_frame.is_empty():
+		us.set_studio_frame(studio_frame)
 	if _b1_mode:
 		# B1 就地模式：挂 main.gd 下，用 setup_world 注入世界引用 + stand_level
 		var world_cell: Vector2i = _world_origin + u.position
@@ -1021,6 +1034,27 @@ func _spawn_unit_sprite(u: Dictionary) -> void:
 		board.add_child(us)
 		us.setup(u, board, Callable(renderer, "visual_top_level"))
 	_unit_sprites[u.id] = us
+
+
+## 解析单位的自定义角色立绘帧（P3）：unit.assetId → 版本快照/本地素材库 →
+## StudioUnitVisual.resolve_frame。发布战场用 chapter.studio_asset_root + user_assets
+## 快照；编辑器战场无 asset_root 时退回本地素材库 user://custom_assets（同一 blob
+## 布局）。任何失败返回空字典（调用方不注入 → 内置立绘）。
+func _studio_frame_for(u: Dictionary) -> Dictionary:
+	var asset_id := String(u.get(&"assetId", ""))
+	if asset_id.is_empty():
+		return {}
+	var snapshot: Dictionary = chapter.get("user_assets", {}) if chapter.get("user_assets", {}) is Dictionary else {}
+	if not snapshot.has(asset_id):
+		return {}
+	var descriptor: Dictionary = snapshot[asset_id] if snapshot[asset_id] is Dictionary else {}
+	if descriptor.is_empty():
+		return {}
+	var asset_root := String(chapter.get("studio_asset_root", ""))
+	if asset_root.is_empty():
+		asset_root = "user://custom_assets"
+	var frame := StudioUnitVisual.resolve_frame(asset_root, descriptor)
+	return frame if bool(frame.get("ok", false)) else {}
 
 
 func _debug_print_unit_alignment() -> void:

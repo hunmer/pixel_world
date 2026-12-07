@@ -62,6 +62,34 @@ export const TERRAIN_CN = Object.freeze({
   rocky: "岩坡",
 })
 
+/**
+ * 地形默认站立层（对照 Godot battlefield_renderer.gd 的 TERRAIN_STYLES.height：
+ * 单位头顶/站立高度，water 为水面层；未知地形按 plain=2）。
+ * 显式 block_layout 缺格时也以此兜底（z_at 语义同 block_layout.gd）。
+ */
+export const TERRAIN_STAND_LEVELS = Object.freeze({
+  plain: 2,
+  forest: 2,
+  mountain: 5,
+  water: 1,
+  fort: 3,
+  village: 2,
+  wall: 4,
+  sand: 2,
+  snow: 2,
+  grass: 2,
+  rocky: 3,
+})
+
+/** block_layout 高度契约（同 scripts/core/block_layout.gd）。 */
+export const BLOCK_LAYOUT_MIN_Z = 0
+export const BLOCK_LAYOUT_MAX_Z = 16
+
+export function terrainStandLevel(terrainId) {
+  const level = TERRAIN_STAND_LEVELS[terrainId]
+  return typeof level === "number" ? level : TERRAIN_STAND_LEVELS.plain
+}
+
 const TERRAIN_SET = new Set(TERRAIN_IDS)
 const NON_STANDABLE = new Set(["water", "wall"]) // 与 battlefield_loader.gd 的 _is_standable 同口径
 const SIDES = ["playerUnits", "enemyUnits"]
@@ -134,11 +162,294 @@ export function setTerrain(document, x, y, terrainId) {
 }
 
 /**
+ * 隐式高度地图升级为显式 block_layout：每格 z 取地形默认站立层
+ * （TERRAIN_STAND_LEVELS，未知按 plain），升级后站立层逐格连续、语义不变。
+ * 已含显式 block_layout 的文档返回原引用（幂等）。cells 为 row-major 全量
+ * 数组（与 block_layout.gd normalize 的索引兼容）。
+ */
+export function ensureBlockLayout(document) {
+  assertDocument(document)
+  if (document.block_layout !== undefined) return document
+  const terrain = parseTerrain(document)
+  const cells = new Array(terrain.width * terrain.height)
+  for (let y = 0; y < terrain.height; y += 1) {
+    for (let x = 0; x < terrain.width; x += 1) {
+      cells[y * terrain.width + x] = { x, y, z: terrainStandLevel(terrain.grid[y][x]) }
+    }
+  }
+  return { ...document, block_layout: { version: 1, default_z: 0, cells } }
+}
+
+/**
+ * 设置显式 block_layout 中某格的独立高度（block_layout.gd set_z 语义：
+ * 同值返回原引用；未命中则 append）。隐式地图抛错——先经 ensureBlockLayout
+ * 升级（整笔操作内组合，保证一笔原子性）。z 越界 0..16 或坐标越界抛错。
+ */
+export function setBlockHeight(document, x, y, z) {
+  assertDocument(document)
+  assertCoordinate("x", x)
+  assertCoordinate("y", y)
+  assertCoordinate("z", z)
+  const blockLayout = document.block_layout
+  if (blockLayout === undefined) {
+    throw fail("隐式高度地图需先升级为显式 block_layout（ensureBlockLayout）", "block_layout")
+  }
+  if (z < BLOCK_LAYOUT_MIN_Z || z > BLOCK_LAYOUT_MAX_Z) {
+    throw fail(`block_layout.z 必须在 ${BLOCK_LAYOUT_MIN_Z}..${BLOCK_LAYOUT_MAX_Z}`, "block_layout.z")
+  }
+  const terrain = parseTerrain(document)
+  if (x < 0 || y < 0 || x >= terrain.width || y >= terrain.height) {
+    const field = x < 0 || x >= terrain.width ? "x" : "y"
+    throw fail(`坐标越界: (${x},${y})，地图 ${terrain.width}×${terrain.height}`, field)
+  }
+  const cells = blockLayout.cells
+  for (let i = 0; i < cells.length; i += 1) {
+    const entry = cells[i]
+    if (entry && entry.x === x && entry.y === y) {
+      if (entry.z === z) return document
+      const nextCells = cells.slice()
+      nextCells[i] = { ...entry, z }
+      return { ...document, block_layout: { ...blockLayout, cells: nextCells } }
+    }
+  }
+  const nextCells = cells.slice()
+  nextCells.push({ x, y, z })
+  return { ...document, block_layout: { ...blockLayout, cells: nextCells } }
+}
+
+/**
+ * 设置地块贴图覆盖（tile_overrides，key "x,y"，值 {asset_id}；与
+ * battlefield_loader.gd _parse_tile_overrides 同口径）。贴图与地形通行独立：
+ * 本命令不动 rows/map。assetId 传 null 或空串删除该格覆盖；非空字符串写入。
+ * 目标值未变化时返回原引用；其余条目原样保留。
+ */
+export function setTileOverride(document, x, y, assetId) {
+  assertDocument(document)
+  assertCoordinate("x", x)
+  assertCoordinate("y", y)
+  if (assetId !== null && (typeof assetId !== "string" || assetId === "")) {
+    throw fail("assetId 必须是非空字符串或 null（删除覆盖）", "tile_overrides")
+  }
+  const terrain = parseTerrain(document)
+  if (x < 0 || y < 0 || x >= terrain.width || y >= terrain.height) {
+    const field = x < 0 || x >= terrain.width ? "x" : "y"
+    throw fail(`坐标越界: (${x},${y})，地图 ${terrain.width}×${terrain.height}`, field)
+  }
+  const key = `${x},${y}`
+  const existing = document.tile_overrides
+  const currentEntry = existing && typeof existing === "object" ? existing[key] : undefined
+  if (assetId === null) {
+    if (currentEntry === undefined) return document
+    const nextOverrides = { ...existing }
+    delete nextOverrides[key]
+    // 删空后移除字段，保持“无覆盖即无字段”的导出形状
+    if (Object.keys(nextOverrides).length === 0) {
+      const next = { ...document }
+      delete next.tile_overrides
+      return next
+    }
+    return { ...document, tile_overrides: nextOverrides }
+  }
+  if (currentEntry && currentEntry.asset_id === assetId) return document
+  const nextOverrides = { ...(existing ?? {}) }
+  nextOverrides[key] = { asset_id: assetId }
+  return { ...document, tile_overrides: nextOverrides }
+}
+
+/**
  * 在指定阵营追加一个初始单位。追加条目的字段顺序固定为 class, x, y；
  * 职业存在性由 Godot 校验。目标格必须是界内、可通行且未被占用。
  */
-export function placeUnit(document, side, classId, x, y) {
+/**
+ * 摆放植物素材引用：props 追加 {x, y, asset_id}（Godot 宽松解析，同格允许多株，
+ * 渲染层缺图显示占位、引用永不丢失）。assetId 必须是非空字符串，坐标必须界内。
+ */
+export function placeProp(document, assetId, x, y) {
   assertDocument(document)
+  if (!nonEmptyString(assetId)) {
+    throw fail("assetId 必须是非空字符串（素材库 ID）", "props.asset_id")
+  }
+  const terrain = parseTerrain(document)
+  if (!isJsonInt(x) || !isJsonInt(y)) {
+    throw fail("植物坐标 x/y 必须是整数", "props.x")
+  }
+  if (x < 0 || x >= terrain.width || y < 0 || y >= terrain.height) {
+    throw fail(`植物坐标越界: (${x},${y})，地图 ${terrain.width}×${terrain.height}`, "props.x")
+  }
+  const entry = { x, y, asset_id: assetId }
+  const list = Array.isArray(document.props) ? document.props.concat([entry]) : [entry]
+  return { ...document, props: list }
+}
+
+/**
+ * 删除第 index 个植物条目（0 起，texture 旧条目同样按索引删除）；
+ * 删空后移除整个 props 字段（无植物即无字段，保持导出形状干净）。
+ */
+export function removeProp(document, index) {
+  assertDocument(document)
+  if (!isJsonInt(index)) throw fail("\"index\" 必须是整数", "index")
+  const list = document.props
+  if (!Array.isArray(list) || index < 0 || index >= list.length) {
+    const range = Array.isArray(list) ? `（0..${list.length - 1}）` : "（还没有植物）"
+    throw fail(`index ${index} 超出 props 的范围${range}`, "index")
+  }
+  const next = list.filter((_, i) => i !== index)
+  if (next.length === 0) {
+    const { props: _removed, ...rest } = document
+    return rest
+  }
+  return { ...document, props: next }
+}
+
+/**
+ * 建筑占用格（网页侧镜像 Godot BuildingLayout.occupied_cells 的派生规则）：
+ * footprint 缺省 1×1；奇数 rotation 宽高互换。纯派生，不裁界不查重叠。
+ */
+function buildingOccupiedCells(entry, footprints) {
+  const footprint = (footprints && footprints[entry.asset_id]) || { w: 1, h: 1 }
+  const w = entry.rotation % 2 === 1 ? footprint.h : footprint.w
+  const h = entry.rotation % 2 === 1 ? footprint.w : footprint.h
+  const cells = []
+  for (let dy = 0; dy < h; dy++) {
+    for (let dx = 0; dx < w; dx++) cells.push([entry.x + dx, entry.y + dy])
+  }
+  return cells
+}
+
+/**
+ * 摆放建筑：buildings 追加 {instance_id, asset_id, x, y, rotation}。
+ * 占地校验是 Godot BuildingLayout.validate_entries 的网页前置版：
+ * - options.footprints：{ [assetId]: {w, h} }（UI 从项目素材库构建，缺失按 1×1）
+ * - 旋转后矩形全格必须界内；不得与既有建筑占用或任一单位落点重叠
+ * - instance_id 省缺时自动生成（"b1"、"b2"…，跳过已占用 ID）
+ * interior 地面高度等完整校验仍由 Godot 加载器执行（本命令只做形状与占用的
+ * 整笔拒绝，保证「不部分落盘」）。
+ */
+export function placeBuilding(document, entry, options = {}) {
+  assertDocument(document)
+  if (!isPlainObject(entry)) throw fail("entry 必须是对象", "buildings")
+  const assetId = entry.assetId
+  if (!nonEmptyString(assetId)) {
+    throw fail("assetId 必须是非空字符串（素材库 ID）", "buildings.asset_id")
+  }
+  const { x, y } = entry
+  const rotation = entry.rotation === undefined ? 0 : entry.rotation
+  if (!isJsonInt(x) || !isJsonInt(y)) {
+    throw fail("建筑坐标 x/y 必须是整数", "buildings.x")
+  }
+  if (!isJsonInt(rotation) || rotation < 0 || rotation > 3) {
+    throw fail("rotation 必须是 0..3 的整数（四方向）", "buildings.rotation")
+  }
+  const footprints = isPlainObject(options.footprints) ? options.footprints : {}
+  const buildings = Array.isArray(document.buildings) ? document.buildings : []
+  let instanceId = entry.instanceId
+  if (instanceId === undefined || instanceId === "") {
+    let n = buildings.length + 1
+    const used = new Set(buildings.map((item) => String(item.instance_id)))
+    while (used.has(`b${n}`)) n++
+    instanceId = `b${n}`
+  } else if (!nonEmptyString(instanceId)) {
+    throw fail("instanceId 必须是非空字符串或省缺（自动生成）", "buildings.instance_id")
+  }
+  if (buildings.some((item) => isPlainObject(item) && item.instance_id === instanceId)) {
+    throw fail(`建筑 instance_id 重复: "${instanceId}"`, "buildings.instance_id")
+  }
+  const terrain = parseTerrain(document)
+  const units = parseUnits(document, terrain, { strict: false })
+  const normalized = { instance_id: instanceId, asset_id: assetId, x, y, rotation }
+  const cells = buildingOccupiedCells(normalized, footprints)
+  const seenCells = new Set()
+  for (const item of buildings) {
+    if (!isPlainObject(item) || !nonEmptyString(item.asset_id)) continue
+    const itemRotation = Number.isInteger(item.rotation) ? item.rotation : 0
+    for (const [cx, cy] of buildingOccupiedCells(
+      { asset_id: item.asset_id, x: item.x, y: item.y, rotation: itemRotation },
+      footprints,
+    )) {
+      seenCells.add(`${cx},${cy}`)
+    }
+  }
+  for (const [cx, cy] of cells) {
+    if (cx < 0 || cy < 0 || cx >= terrain.width || cy >= terrain.height) {
+      throw fail(
+        `建筑 ${instanceId} 占用越界 (${cx},${cy})，地图 ${terrain.width}×${terrain.height}`,
+        "buildings.x",
+      )
+    }
+    const key = `${cx},${cy}`
+    if (seenCells.has(key)) {
+      throw fail(`建筑 ${instanceId} 与既有建筑占用重叠于 (${cx},${cy})`, "buildings.instance_id")
+    }
+    const holder = units.occupied.get(key)
+    if (holder !== undefined) {
+      throw fail(
+        `建筑 ${instanceId} 占用与 ${holder.side}[${holder.index}] 重叠于 (${cx},${cy})`,
+        "buildings.instance_id",
+      )
+    }
+  }
+  return { ...document, buildings: buildings.concat([normalized]) }
+}
+
+/**
+ * 按 instance_id 删除建筑；删空后移除整个 buildings 字段。
+ * 不存在该 instance_id 时抛错（整笔拒绝，防误删）。
+ */
+export function removeBuilding(document, instanceId) {
+  assertDocument(document)
+  if (!nonEmptyString(instanceId)) {
+    throw fail("instanceId 必须是非空字符串", "buildings.instance_id")
+  }
+  const list = document.buildings
+  if (!Array.isArray(list) || !list.some((item) => isPlainObject(item) && item.instance_id === instanceId)) {
+    throw fail(`建筑不存在: "${instanceId}"`, "buildings.instance_id")
+  }
+  const next = list.filter((item) => !(isPlainObject(item) && item.instance_id === instanceId))
+  if (next.length === 0) {
+    const { buildings: _removed, ...rest } = document
+    return rest
+  }
+  return { ...document, buildings: next }
+}
+
+/**
+ * 给指定单位附加/清除角色素材引用（unit 条目 asset_id 字段）。
+ * assetId 传 null 删除字段；非空字符串写入。条目其余字段（name/level 等）
+ * 原样保留（字段级替换，其他条目按引用共享）。
+ * 注意：当前 Godot battlefield_loader 忽略单位级 asset_id（不报错也不渲染），
+ * 引用随 user_assets 快照进入发布版；渲染接缝见任务报告。
+ */
+export function attachUnitAsset(document, side, index, assetId) {
+  assertDocument(document)
+  assertSide(side)
+  if (!isJsonInt(index)) throw fail("\"index\" 必须是整数", "index")
+  if (assetId !== null && !nonEmptyString(assetId)) {
+    throw fail("assetId 必须是非空字符串或 null（清除引用）", `${side}[${index}].asset_id`)
+  }
+  const list = document[side]
+  if (!Array.isArray(list) || index < 0 || index >= list.length) {
+    const range = Array.isArray(list) ? `（0..${list.length - 1}）` : "（该阵营还没有单位）"
+    throw fail(`index ${index} 超出 ${side} 的范围${range}`, "index")
+  }
+  const target = list[index]
+  if (!isPlainObject(target)) {
+    throw fail(`"${side}" 第 ${index + 1} 项必须是对象`, `${side}[${index}]`)
+  }
+  if (assetId === null) {
+    if (target.asset_id === undefined) return document
+    const next = list.map((unit, i) => {
+      if (i !== index) return unit
+      const { asset_id: _removed, ...rest } = unit
+      return rest
+    })
+    return { ...document, [side]: next }
+  }
+  if (target.asset_id === assetId) return document
+  const next = list.map((unit, i) => (i === index ? { ...unit, asset_id: assetId } : unit))
+  return { ...document, [side]: next }
+}
+
+export function placeUnit(document, side, classId, x, y) {  assertDocument(document)
   assertSide(side)
   if (!nonEmptyString(classId)) {
     throw fail("\"classId\" 必须是非空字符串（职业存在性由 Godot 校验）", "classId")

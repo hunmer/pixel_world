@@ -307,7 +307,7 @@ func placeholder_visual(asset_id: String) -> Dictionary:
 ## 把 chapter.props（asset_id 条目）与 tile_overrides 翻译成渲染层条目列表：
 ##   [{ x:int, y:int, layer:"prop"|"tile", visual:Dictionary }]
 ## 坏条目（坐标非法/asset_id 空）直接跳过。
-func visual_for_entries(props: Array, tile_overrides: Dictionary) -> Array:
+func visual_for_entries(props: Array, tile_overrides: Dictionary, snapshots: Dictionary = {}) -> Array:
 	var out: Array = []
 	for p in props:
 		if not (p is Dictionary):
@@ -318,7 +318,7 @@ func visual_for_entries(props: Array, tile_overrides: Dictionary) -> Array:
 		var cell := Vector2i(int(p.get("x", -1)), int(p.get("y", -1)))
 		if cell.x < 0 or cell.y < 0:
 			continue
-		out.append({ "x": cell.x, "y": cell.y, "layer": "prop", "visual": resolve(aid) })
+		out.append({ "x": cell.x, "y": cell.y, "layer": "prop", "visual": resolve_snapshot(snapshots[aid]) if snapshots.has(aid) else resolve(aid) })
 	for key in tile_overrides.keys():
 		var entry: Dictionary = tile_overrides[key] if tile_overrides[key] is Dictionary else {}
 		var aid := String(entry.get("asset_id", ""))
@@ -330,7 +330,7 @@ func visual_for_entries(props: Array, tile_overrides: Dictionary) -> Array:
 		var cell := Vector2i(int(parts[0]), int(parts[1]))
 		if cell.x < 0 or cell.y < 0:
 			continue
-		out.append({ "x": cell.x, "y": cell.y, "layer": "tile", "visual": resolve(aid) })
+		out.append({ "x": cell.x, "y": cell.y, "layer": "tile", "visual": resolve_snapshot(snapshots[aid]) if snapshots.has(aid) else resolve(aid) })
 	return out
 
 
@@ -375,7 +375,7 @@ func resolve_snapshot(descriptor: Dictionary) -> Dictionary:
 
 ## 输出 renderer.set_building_visuals() 的单实例建筑条目。
 ## user_assets 是 document.buildings 对应的快照；编辑器新预览可传空表以读当前素材库。
-func visual_for_buildings(buildings: Array, user_assets: Dictionary = {}) -> Array:
+func visual_for_buildings(buildings: Array, user_assets: Dictionary = {}, pinned := false) -> Array:
 	var entries: Array = []
 	for raw in buildings:
 		if not raw is Dictionary:
@@ -389,7 +389,7 @@ func visual_for_buildings(buildings: Array, user_assets: Dictionary = {}) -> Arr
 			continue
 		var descriptor: Dictionary = user_assets.get(aid, {})
 		var use_library := bool(building.get("use_library", false))
-		if use_library:
+		if use_library and not pinned:
 			descriptor = {}
 		var front := _building_visual(aid, descriptor)
 		if front.is_empty():

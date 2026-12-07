@@ -1,23 +1,19 @@
 import { randomUUID } from "node:crypto"
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
-import { dirname } from "node:path"
 import express from "express"
 import { defaultMapsRoot, registerMapRoutes } from "./maps.mjs"
+import { registerLevelRoutes } from "./levels.mjs"
+import { defaultReleasesRoot, registerReleaseRoutes } from "./releases.mjs"
+import { defaultAssetsRoot, registerAssetRoutes } from "./assets.mjs"
+import { createLocalGenerator, registerGenerationRoutes } from "./generations.mjs"
+import { createStateStore, createUser, findUserById } from "./state.mjs"
+import { createAccessGuard } from "./access.mjs"
 
-function readProjects(filename) {
-  try {
-    return JSON.parse(readFileSync(filename, "utf8"))
-  } catch (error) {
-    if (error.code === "ENOENT") return []
-    throw error
-  }
+function isPlainObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-function saveProjects(filename, projects) {
-  mkdirSync(dirname(filename), { recursive: true })
-  const temporary = filename + ".tmp"
-  writeFileSync(temporary, JSON.stringify(projects, null, 2) + "\n", { mode: 0o600 })
-  renameSync(temporary, filename)
+function isUUID(value) {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 }
 
 function projectDetails(body) {
@@ -30,46 +26,192 @@ function projectDetails(body) {
   return { name, description }
 }
 
-export function createApp({ database, webRoot, mapsRoot }) {
+export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoot, access, generator }) {
   const app = express()
   app.disable("x-powered-by")
 
+  const mapsDirectory = mapsRoot ?? defaultMapsRoot(database)
+
+  // P5 事务状态：档案/账号/权限集中于单状态文件，原子替换提交（见 state.mjs）。
+  // 旧单机档案（顶层数组）在启动时自动迁移，原文件语义升级为 v1 状态对象。
+  const store = createStateStore(database)
+  const guard = createAccessGuard({ store, mode: access })
+  const projectExists = (id) => store.read().projects.some((project) => project.id === id)
+  const findProject = (id) => store.read().projects.find((project) => project.id === id) ?? null
+  // 权限钩子：本地模式恒放行（零回归），账号模式按作者/协作者矩阵判定。
+  const authorize = { write: guard.requireWrite, preview: guard.requirePreview }
+
   // 地图草稿路由必须先于 /api/v1 的 16KB 解析器注册：地图负载走独立上限（见 maps.mjs）。
   registerMapRoutes(app, {
-    mapsRoot: mapsRoot ?? defaultMapsRoot(database),
-    projectExists: (id) => readProjects(database).some((project) => project.id === id),
+    mapsRoot: mapsDirectory,
+    projectExists,
+    authorize,
+  })
+
+  // 生成任务路由必须在素材路由之前注册：
+  // GET /assets/generations 是字面段，晚注册会被 /assets/:assetId 抢占。
+  registerGenerationRoutes(app, {
+    assetsRoot: assetsRoot ?? defaultAssetsRoot(database),
+    projectExists,
+    authorize,
+    generator: generator ?? createLocalGenerator(),
+  })
+
+  // 素材路由也在 16KB 解析器之前：blob 上传走 raw 32MB，描述符/引用校验自带解析器。
+  registerAssetRoutes(app, {
+    assetsRoot: assetsRoot ?? defaultAssetsRoot(database),
+    projectExists,
+    authorize,
+  })
+
+  // 关卡路由同样在 16KB 解析器之前：关卡负载走独立上限（见 levels.mjs）。
+  registerLevelRoutes(app, {
+    mapsRoot: mapsDirectory,
+    projectExists,
+    authorize,
   })
 
   app.use("/api/v1", express.json({ limit: "16kb" }))
 
+  // 发布路由复用草稿存储读取信封；请求体只有 mapId 与 revision，16KB 上限足够。
+  // 发布同时从项目素材库固化依赖快照，因此需要 assetsRoot。
+  registerReleaseRoutes(app, {
+    releasesRoot: releasesRoot ?? defaultReleasesRoot(database),
+    mapsRoot: mapsDirectory,
+    assetsRoot: assetsRoot ?? defaultAssetsRoot(database),
+    projectExists,
+    findProject,
+    authorize,
+  })
+
+  app.get("/api/v1/session", (request, response) => {
+    const user = guard.identify(request)
+    response.json({
+      mode: guard.mode,
+      user: user ? { id: user.id, name: user.name } : null,
+    })
+  })
+
+  // 账号注册：仅账号模式开放；token 一次性返回，库中只存哈希。
+  app.post("/api/v1/users", (request, response) => {
+    if (guard.mode !== "accounts") {
+      return response.status(403).json({ error: "本地模式无需账号；设置 STUDIO_ACCESS=accounts 启用账号与协作。" })
+    }
+    const name = isPlainObject(request.body) && typeof request.body.name === "string" ? request.body.name.trim() : ""
+    if (!name || name.length > 40) {
+      return response.status(400).json({ error: "账号名称需要 1 至 40 个字符。", path: "name" })
+    }
+    const { user, token } = createUser(name)
+    store.transaction((state) => state.users.push(user))
+    response.status(201).json({ id: user.id, name, token })
+  })
+
   app.get("/api/v1/projects", (_request, response) => {
-    const projects = readProjects(database)
+    const projects = store.read().projects
     response.json({ projects: projects.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) })
   })
 
   app.post("/api/v1/projects", (request, response) => {
+    if (guard.mode === "accounts") {
+      const user = guard.identify(request)
+      if (!user) return response.status(401).json({ error: "需要登录后才能创建游戏档案。" })
+    }
     const details = projectDetails(request.body)
     if (details.error) return response.status(400).json(details)
 
-    const projects = readProjects(database)
     const now = new Date().toISOString()
-    const project = { id: randomUUID(), ...details, createdAt: now, updatedAt: now }
-    projects.push(project)
-    saveProjects(database, projects)
+    const project = {
+      id: randomUUID(),
+      ...details,
+      createdAt: now,
+      updatedAt: now,
+      // 账号模式下创建者即作者；本地模式不加权限字段，响应形状与 P1–P4 一致。
+      ...(guard.mode === "accounts"
+        ? { ownerId: guard.identify(request).id, collaborators: [] }
+        : {}),
+    }
+    store.transaction((state) => state.projects.push(project))
     response.status(201).json({ project })
   })
 
   app.patch("/api/v1/projects/:id", (request, response) => {
-    const projects = readProjects(database)
-    const project = projects.find(({ id }) => id === request.params.id)
-    if (!project) return response.status(404).json({ error: "找不到游戏档案。" })
+    const existing = findProject(request.params.id)
+    if (!existing) return response.status(404).json({ error: "找不到游戏档案。" })
+    if (!guard.requireWrite(request, response, existing.id)) return
 
-    const details = projectDetails({ name: project.name, description: project.description, ...request.body })
+    const details = projectDetails({ name: existing.name, description: existing.description, ...request.body })
     if (details.error) return response.status(400).json(details)
 
-    Object.assign(project, details, { updatedAt: new Date().toISOString() })
-    saveProjects(database, projects)
+    // 修改在事务内作用于 staged 副本：写盘失败时内存与磁盘都不残留。
+    const project = store.transaction((state) => {
+      const target = state.projects.find((candidate) => candidate.id === existing.id)
+      if (!target) return null
+      Object.assign(target, details, { updatedAt: new Date().toISOString() })
+      return target
+    })
+    if (!project) return response.status(404).json({ error: "找不到游戏档案。" })
     response.json({ project })
+  })
+
+  // 迁移档案认领：账号模式下 ownerId 为 null 的旧档案先到先得。
+  app.post("/api/v1/projects/:id/claim", (request, response) => {
+    if (guard.mode !== "accounts") {
+      return response.status(403).json({ error: "本地模式无需认领；设置 STUDIO_ACCESS=accounts 启用账号与协作。" })
+    }
+    const user = guard.identify(request)
+    if (!user) return response.status(401).json({ error: "需要登录后才能认领档案。" })
+    const project = findProject(request.params.id)
+    if (!project) return response.status(404).json({ error: "找不到游戏档案。" })
+    if (project.ownerId !== null && project.ownerId !== undefined) {
+      return response.status(409).json({ error: "档案已被认领。" })
+    }
+    // 认领写在事务内的 staged 副本上；响应使用事务返回值（发布后的新对象）。
+    const claimed = store.transaction((state) => {
+      const target = state.projects.find((candidate) => candidate.id === project.id)
+      if (!target) return null
+      target.ownerId = user.id
+      if (!Array.isArray(target.collaborators)) target.collaborators = []
+      return target
+    })
+    if (!claimed) return response.status(404).json({ error: "找不到游戏档案。" })
+    response.json({ project: claimed })
+  })
+
+  // 协作者管理：全量替换，仅作者。
+  app.put("/api/v1/projects/:id/collaborators", (request, response) => {
+    if (guard.mode !== "accounts") {
+      return response.status(403).json({ error: "本地模式无协作者；设置 STUDIO_ACCESS=accounts 启用账号与协作。" })
+    }
+    const project = findProject(request.params.id)
+    if (!project) return response.status(404).json({ error: "找不到游戏档案。" })
+    if (!guard.requireOwner(request, response, project.id)) return
+
+    const body = isPlainObject(request.body) ? request.body : {}
+    if (!Array.isArray(body.userIds)) {
+      return response.status(400).json({ error: "userIds 必须是账号 ID 数组。", path: "userIds" })
+    }
+    const seen = new Set()
+    for (const [index, userId] of body.userIds.entries()) {
+      if (!isUUID(typeof userId === "string" ? userId : "")) {
+        return response.status(400).json({ error: "userIds 每项必须是账号 UUID。", path: `userIds[${index}]` })
+      }
+      if (userId === project.ownerId) {
+        return response.status(400).json({ error: "作者不能同时是协作者。", path: `userIds[${index}]` })
+      }
+      if (!findUserById(store.read(), userId)) {
+        return response.status(400).json({ error: `账号不存在：${userId}`, path: `userIds[${index}]` })
+      }
+      seen.add(userId)
+    }
+    // 协作者全量替换同样落在 staged 副本上；响应用事务返回值。
+    const collaborators = store.transaction((state) => {
+      const target = state.projects.find((candidate) => candidate.id === project.id)
+      if (!target) return null
+      target.collaborators = [...seen]
+      return target.collaborators
+    })
+    if (!collaborators) return response.status(404).json({ error: "找不到游戏档案。" })
+    response.json({ projectId: project.id, collaborators })
   })
 
   app.use("/api", (_request, response) => {

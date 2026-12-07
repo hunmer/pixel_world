@@ -1,3 +1,4 @@
+import { studioFetch } from "../../studioFetch.mjs"
 import type { BattlefieldDocument } from "./shared"
 import type { MapMeta, MapRecord } from "./types"
 
@@ -43,7 +44,7 @@ async function raiseApiError(response: Response): Promise<never> {
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(path, init)
+    response = await studioFetch(path, init)
   } catch {
     throw new ApiError("网络请求失败，请确认开发服务正在运行。", 0)
   }
@@ -95,7 +96,7 @@ export async function updateMap(
 export async function exportMapBlob(projectId: string, mapId: string): Promise<{ blob: Blob; filename: string }> {
   let response: Response
   try {
-    response = await fetch(`${mapsPath(projectId, mapId)}/export`)
+    response = await studioFetch(`${mapsPath(projectId, mapId)}/export`)
   } catch {
     throw new ApiError("网络请求失败，请确认开发服务正在运行。", 0)
   }

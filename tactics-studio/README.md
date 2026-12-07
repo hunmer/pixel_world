@@ -14,7 +14,7 @@ npm run dev
 
 打开 [本地工作室](http://localhost:5173)。Vite 将 `/api` 请求代理到默认端口 `4318`。开发时可以通过 `STUDIO_PORT` 同时修改 API 端口和代理目标。执行 `npm run build` 后可用 `npm start` 由 Node.js 在同一端口提供页面和 API。
 
-当前可新建、选择、重命名和编辑多个档案的简介。档案按 UUID 隔离，同名档案可并存。档案默认保存在 `.local/projects.json`，可用 `STUDIO_DATABASE` 指定其他文件。地图草稿默认写到该文件同级的 `projects/<projectId>/maps/`，可用 `STUDIO_MAPS_ROOT` 指定地图目录。服务仅监听本机。
+当前可新建、选择、重命名和编辑多个档案的简介。档案按 UUID 隔离，同名档案可并存。档案默认保存在 `.local/projects.json`，可用 `STUDIO_DATABASE` 指定其他文件。地图草稿默认写到该文件同级的 `projects/<projectId>/maps/`，可用 `STUDIO_MAPS_ROOT` 指定地图目录。服务仅监听本机。状态文件采用同步事务（写盘成功才提交到内存），由单个 Node 进程独占写入目录——不要用多个进程指向同一份数据目录同时写入。
 
 ## 编辑战场并进入游戏
 
@@ -30,6 +30,12 @@ npm run dev
 
    macOS 上如果 `godot` 不在 `PATH`，可用 `/Applications/Godot.app/Contents/MacOS/Godot`。也可以直接运行世界场景，按 `O` 在战场列表中选择导出的地图。
 
+## 发布并安装战场
+
+1. 在地图页保存草稿，然后在「发布」面板发布当前修订。面板会显示版本号及验证结果。再次发布同一保存修订会返回已有版本。
+2. 从 Godot 标题页或战略地图打开「工作室项目」，输入服务基础地址。本机默认可用 `http://127.0.0.1:4318`。选择「读取目录」，再下载对应项目的推荐版本。
+3. 从「已安装」选择版本游玩。成功安装后可离线进入。同一服务器中各项目分别保留自己的继续记录，同名关卡也能独立恢复。
+
 ## 测试
 
 从仓库根目录运行。
@@ -44,6 +50,8 @@ python3 tools/run_contracts.py --test battlefields --out "$(mktemp -d)"
 
 `npm --prefix tactics-studio run test:seam`（也包含在 `npm test` 中）启动使用临时数据的 HTTP 服务，创建草稿、保存编辑并下载 5 个战场。随后将下载原件交给 headless Godot 的 `tests/tactics_studio_battlefield_contract.gd`，由真实加载器断言编辑坐标、角色、胜负条件、增援与建筑。单独执行 `python3 tools/run_contracts.py --test tactics_studio_battlefield --out "$(mktemp -d)"` 也可以验证 Godot 加载器与内置样例。
 
+接缝测试还通过真实发布接口创建两个关卡 ID 相同的项目，由 Godot 下载并安装，再从本地按 A → B → A 加载。下载、清单和会话的单独契约可用 `python3 tools/run_contracts.py --test studio_install studio_http studio_session` 执行。
+
 可用 `GODOT` 指定 Godot 可执行文件，macOS 默认使用 `/Applications/Godot.app/Contents/MacOS/Godot`，其他平台默认从 `PATH` 查找 `godot`。
 
 ## API
@@ -51,6 +59,17 @@ python3 tools/run_contracts.py --test battlefields --out "$(mktemp -d)"
 档案 API 为 `GET /api/v1/projects`、`POST /api/v1/projects` 和 `PATCH /api/v1/projects/:id`。
 
 地图草稿 API 位于 `/api/v1/projects/:projectId/maps`。`GET /` 列出草稿，`POST /` 用 `{document}` 创建草稿，`GET /:mapId` 读取草稿，`PUT /:mapId` 用 `{revision, document}` 保存，`GET /:mapId/export` 下载已保存的战场 JSON。保存时用 `revision` 检查并发更新，过期申请返回 `409` 和服务器当前修订号。
+
+### 素材生成任务
+
+生成任务挂在素材路由下（`POST` 在 `/assets/:assetId` 之前注册，列表路径不会被当成 assetId）：
+
+- `POST /api/v1/projects/:projectId/assets/generations` 提交 `{kind, prompt, count?}`（`kind` 同素材档案四类，`prompt` 1–500 字符，`count` 1–8 默认 1），返回 `201 {task}`。任务是异步的，提交时通常还是 `queued`。
+- `GET /api/v1/projects/:projectId/assets/generations` 列出本项目任务（新任务在前）。
+- `GET .../generations/:taskId` 查询单个任务：`status ∈ queued | running | completed | failed`，完成后 `assets` 列出 `{id, name, sha256}`。
+- `POST .../generations/:taskId/retry` 重试失败任务（仅 `failed` 可重试，否则 `409`）；`seed` 保留，确定性适配器重试结果与首次一致。
+
+生成结果经与手工上传相同的通道（魔数探测 → 描述符校验 → 内容寻址 blob → 入库）进入草稿库，`id` 由服务端分配（`gen.<任务前缀>.<序号>`），适配器只提供业务字段与字节。生成适配器可注入：`createApp({ generator })`，协议为 `{id, async generate({projectId, taskId, kind, prompt, count, seed, attempt}) → {assets: [{descriptor, bytes}]}}`；默认 `createLocalGenerator()` 是纯本地确定性合成（无网络、不消耗第三方额度），服务端不会自动调用任何外部服务。网页端夹具可直接用默认适配器提交 `{kind:"plant", prompt:"测试", count:1}` 轮询到 `completed`。
 
 ## 实施计划
 

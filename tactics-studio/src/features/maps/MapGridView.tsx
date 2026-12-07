@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { cn } from "@/lib/utils"
 import { sideLabel, unitLabel } from "./documentView"
+import { rectContains } from "./regionOps.mjs"
+import type { Rect } from "./regionOps.mjs"
 import { TERRAIN_COLOR_UNKNOWN, terrainMeta } from "./terrain"
 import type { UnitSide, UnitView } from "./types"
 
@@ -10,6 +12,16 @@ interface MapGridViewProps {
   selection: { side: UnitSide; index: number } | null
   targetCell: [number, number] | null
   onActivate: (x: number, y: number) => void
+  // 笔刷/区域扩展（可选，缺省保持纯点击行为）：
+  strokeKeys?: readonly string[] | null
+  bandRect?: Rect | null
+  regionRect?: Rect | null
+  pasteRect?: { rect: Rect; valid: boolean } | null
+  previewRect?: Rect | null
+  movementCosts?: ReadonlyMap<string, number>
+  movementPath?: ReadonlySet<string>
+  onPointerDownCell?: (x: number, y: number) => void
+  onPointerEnterCell?: (x: number, y: number) => void
 }
 
 interface CellPosition {
@@ -17,12 +29,48 @@ interface CellPosition {
   y: number
 }
 
-export function MapGridView({ grid, units, selection, targetCell, onActivate }: MapGridViewProps) {
+export function MapGridView({
+  grid,
+  units,
+  selection,
+  targetCell,
+  onActivate,
+  strokeKeys = null,
+  bandRect = null,
+  regionRect = null,
+  pasteRect = null,
+  previewRect = null,
+  movementCosts,
+  movementPath,
+  onPointerDownCell,
+  onPointerEnterCell,
+}: MapGridViewProps) {
   const [focused, setFocused] = useState<CellPosition>({ x: 0, y: 0 })
   const cellRefs = useRef(new Map<string, HTMLButtonElement>())
+  // 指针流程：按住拖动（跨格）后抑制紧随的 click——单击路径完全不变，
+  // 拖动路径由父级在 window pointerup 时整笔提交。
+  const draggingRef = useRef(false)
+  const lastCellRef = useRef<string | null>(null)
+  const suppressClickRef = useRef(false)
 
   const rows = grid.length
   const cols = rows > 0 ? grid[0].length : 0
+
+  useEffect(() => {
+    function endDrag() {
+      draggingRef.current = false
+    }
+    function cancelDrag() {
+      draggingRef.current = false
+      suppressClickRef.current = false
+    }
+    window.addEventListener("pointerup", endDrag)
+    window.addEventListener("pointercancel", cancelDrag)
+    return () => {
+      window.removeEventListener("pointerup", endDrag)
+      window.removeEventListener("pointercancel", cancelDrag)
+    }
+  }, [])
 
   useEffect(() => {
     setFocused({ x: 0, y: 0 })
@@ -36,6 +84,27 @@ export function MapGridView({ grid, units, selection, targetCell, onActivate }: 
       }
     }
   }, [focused])
+
+  const strokeSet = useMemo(() => new Set(strokeKeys), [strokeKeys])
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) {
+    if (event.button !== 0) return
+    lastCellRef.current = `${x},${y}`
+    draggingRef.current = true
+    onPointerDownCell?.(x, y)
+  }
+
+  function handlePointerEnter(x: number, y: number) {
+    if (!draggingRef.current) {
+      onPointerEnterCell?.(x, y)
+      return
+    }
+    const key = `${x},${y}`
+    if (key === lastCellRef.current) return
+    lastCellRef.current = key
+    suppressClickRef.current = true
+    onPointerEnterCell?.(x, y)
+  }
 
   function moveFocus(dx: number, dy: number) {
     setFocused((current) => ({
@@ -106,6 +175,11 @@ export function MapGridView({ grid, units, selection, targetCell, onActivate }: 
                 unit && selection && unit.side === selection.side && unit.index === selection.index,
               )
               const isTarget = Boolean(targetCell && targetCell[0] === x && targetCell[1] === y)
+              const inStroke = strokeSet.has(key)
+              const inBand = bandRect !== null && rectContains(bandRect, x, y)
+              const inRegion = regionRect !== null && rectContains(regionRect, x, y)
+              const inPaste = pasteRect !== null && rectContains(pasteRect.rect, x, y)
+              const inPreview = previewRect !== null && rectContains(previewRect, x, y)
               const label = `第${y + 1}行第${x + 1}列 ${meta?.label ?? `未知地形 ${cell}`}${
                 unit ? `，${sideLabel(unit.side)} ${unitLabel(unit)}` : ""
               }`
@@ -121,17 +195,37 @@ export function MapGridView({ grid, units, selection, targetCell, onActivate }: 
                   tabIndex={isFocused ? 0 : -1}
                   aria-selected={isSelected || undefined}
                   aria-label={label}
-                  title={label}
+                  title={movementCosts?.has(key) ? `${label}，移动消耗 ${movementCosts.get(key)}` : label}
+                  onPointerDown={(event) => handlePointerDown(event, x, y)}
+                  onPointerEnter={() => handlePointerEnter(x, y)}
                   onClick={() => {
+                    if (suppressClickRef.current) {
+                      suppressClickRef.current = false
+                      return
+                    }
                     setFocused({ x, y })
                     onActivate(x, y)
                   }}
                   className={cn(
                     "relative aspect-square w-full rounded-[2px] text-[11px] font-semibold leading-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
                     isTarget && "ring-2 ring-primary ring-offset-1",
+                    inBand && "ring-2 ring-primary/40",
+                    inRegion && "ring-2 ring-primary",
+                    inPaste && pasteRect?.valid === false && "ring-2 ring-destructive",
+                    inPaste && pasteRect?.valid === true && "ring-2 ring-emerald-600/70",
+                    inPreview && "ring-2 ring-emerald-500/60",
                   )}
                   style={{ backgroundColor: meta?.color ?? TERRAIN_COLOR_UNKNOWN }}
                 >
+                  {movementCosts?.has(key) && (
+                    <span className={cn("pointer-events-none absolute inset-0 rounded-[2px]", movementPath?.has(key) ? "bg-blue-800/80" : "bg-sky-300/65")} aria-hidden />
+                  )}
+                  {inStroke && (
+                    <span
+                      className="pointer-events-none absolute inset-0 rounded-[2px] bg-primary/30"
+                      aria-hidden
+                    />
+                  )}
                   {unit && (
                     <span
                       className={cn(

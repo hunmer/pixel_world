@@ -1,0 +1,412 @@
+// assets.test.mjs — P3 素材档案针对性测试：
+// 成功建档/上传/读回、跨项目同 ID 隔离、替换保持 ID、缺四向与坏请求可定位字段、
+// 坏引用可定位字段、character 帧格、与既有地图 API 共存。
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { once } from "node:events"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { test } from "node:test"
+import { createApp } from "./app.mjs"
+
+function makePng(width, height) {
+  // 最小 PNG：签名 + IHDR（服务端只读魔数与 IHDR，不解码像素）。
+  const header = Buffer.alloc(25)
+  header.write("\x89PNG\r\n\x1a\n", 0, "binary")
+  header.writeUInt32BE(13, 8) // IHDR 长度
+  header.write("IHDR", 12, "ascii")
+  header.writeUInt32BE(width, 16)
+  header.writeUInt32BE(height, 20)
+  return header
+}
+
+function makeGif(width, height) {
+  const header = Buffer.alloc(13)
+  header.write("GIF89a", 0, "ascii")
+  header.writeUInt16LE(width, 6)
+  header.writeUInt16LE(height, 8)
+  return header
+}
+
+function sha256(bytes) {
+  return createHash("sha256").update(bytes).digest("hex")
+}
+
+async function startStudio(options = {}) {
+  const directory = await mkdtemp(join(tmpdir(), "tactics-studio-assets-"))
+  const server = createApp({ database: join(directory, "projects.json") }).listen(0, "127.0.0.1")
+  await once(server, "listening")
+  const base = `http://127.0.0.1:${server.address().port}`
+  const stop = () => new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
+  const cleanup = async () => {
+    await stop()
+    await rm(directory, { force: true, recursive: true })
+  }
+  return { base, directory, stop, cleanup }
+}
+
+function request(base, method, path, body) {
+  return fetch(base + path, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+async function createProject(base, name) {
+  const response = await request(base, "POST", "/api/v1/projects", { name })
+  assert.equal(response.status, 201)
+  return (await response.json()).project
+}
+
+function assetPath(projectId, assetId, suffix = "") {
+  return `/api/v1/projects/${projectId}/assets/${assetId}${suffix}`
+}
+
+const plantDescriptor = {
+  id: "oak.tree",
+  kind: "plant",
+  name: "橡树",
+  image: "https://example.com/oak.png",
+  render: { pivot: { x: 0.5, y: 1 }, scale: 1 },
+}
+
+const terrainDescriptor = {
+  id: "grass.tile",
+  kind: "terrain",
+  name: "草地",
+  image: "https://example.com/grass.png",
+}
+
+const buildingDescriptor = {
+  id: "watch.tower",
+  kind: "building",
+  name: "哨塔",
+  image: "https://example.com/tower.png",
+  render: { footprint: { w: 2, h: 2 } },
+}
+
+const characterDescriptor = {
+  id: "hero.knight",
+  kind: "character",
+  name: "骑士",
+  image: "https://example.com/knight.png",
+  animation: { frame_width: 64, frame_height: 64 },
+}
+
+test("素材建档、上传字节、读回与磁盘布局", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "素材项目")
+
+    const created = await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+    assert.equal(created.status, 201)
+    const { asset: createdAsset } = await created.json()
+    assert.equal(createdAsset.id, "oak.tree")
+    assert.equal(createdAsset.sha256 ?? "", "")
+
+    const png = makePng(48, 64)
+    const uploaded = await fetch(studio.base + assetPath(project.id, "oak.tree", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-SHA256": sha256(png) },
+      body: png,
+    })
+    assert.equal(uploaded.status, 200)
+    const { asset, format } = await uploaded.json()
+    assert.equal(format, "png")
+    assert.equal(asset.sha256, sha256(png))
+    assert.equal(asset.bytes, png.length)
+    assert.equal(asset.width, 48)
+    assert.equal(asset.height, 64)
+    assert.equal(asset.id, "oak.tree")
+
+    // blob 落在全局内容寻址布局 <assetsRoot>/blobs/<sha 前 2>/<sha>
+    const stored = await readFile(join(studio.directory, "assets", "blobs", asset.sha256.slice(0, 2), asset.sha256))
+    assert.ok(stored.equals(png))
+
+    const downloaded = await fetch(studio.base + assetPath(project.id, "oak.tree", "/blob"))
+    assert.equal(downloaded.status, 200)
+    assert.equal(downloaded.headers.get("etag"), `"${asset.sha256}"`)
+    assert.ok(Buffer.from(await downloaded.arrayBuffer()).equals(png))
+
+    const listed = await request(studio.base, "GET", `/api/v1/projects/${project.id}/assets?kind=plant`)
+    assert.equal(listed.status, 200)
+    const { library } = await listed.json()
+    assert.deepEqual(
+      library.assets.map((entry) => entry.id),
+      ["oak.tree"],
+    )
+
+    // 建档但未上传字节 → GET blob 409；下载端点不误报缺失文件
+    await request(studio.base, "PUT", assetPath(project.id, "grass.tile"), terrainDescriptor)
+    const pending = await fetch(studio.base + assetPath(project.id, "grass.tile", "/blob"))
+    assert.equal(pending.status, 409)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("跨项目同 ID 互不可见且字节不串", async () => {
+  const studio = await startStudio()
+  try {
+    const projectA = await createProject(studio.base, "项目 A")
+    const projectB = await createProject(studio.base, "项目 B")
+    const pngA = makePng(32, 32)
+    const pngB = makeGif(32, 32)
+
+    for (const [project, bytes] of [
+      [projectA, pngA],
+      [projectB, pngB],
+    ]) {
+      const created = await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+      assert.equal(created.status, 201)
+      const uploaded = await fetch(studio.base + assetPath(project.id, "oak.tree", "/blob"), {
+        method: "POST",
+        headers: { "Content-Type": bytes === pngA ? "image/png" : "image/gif" },
+        body: bytes,
+      })
+      assert.equal(uploaded.status, 200)
+    }
+
+    for (const project of [projectA, projectB]) {
+      const fetched = await request(studio.base, "GET", assetPath(project.id, "oak.tree"))
+      assert.equal(fetched.status, 200)
+    }
+
+    const bytesA = Buffer.from(await (await fetch(studio.base + assetPath(projectA.id, "oak.tree", "/blob"))).arrayBuffer())
+    const bytesB = Buffer.from(await (await fetch(studio.base + assetPath(projectB.id, "oak.tree", "/blob"))).arrayBuffer())
+    assert.ok(bytesA.equals(pngA))
+    assert.ok(bytesB.equals(pngB))
+    assert.notEqual(sha256(bytesA), sha256(bytesB))
+
+    // 各自项目库只有一个素材，互不泄漏
+    for (const project of [projectA, projectB]) {
+      const { library } = await (await request(studio.base, "GET", `/api/v1/projects/${project.id}/assets`)).json()
+      assert.equal(library.assets.length, 1)
+      assert.equal(library.assets[0].id, "oak.tree")
+    }
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("替换保持 ID，元数据与字节均可换", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "替换项目")
+    await request(studio.base, "PUT", assetPath(project.id, "watch.tower"), {
+      ...buildingDescriptor,
+      width: 256,
+      height: 64,
+    })
+
+    const replaced = await request(studio.base, "PUT", assetPath(project.id, "watch.tower"), {
+      ...buildingDescriptor,
+      name: "石制哨塔",
+      render: { footprint: { w: 2, h: 2 }, pivot: { x: 0.5, y: 1 } },
+    })
+    assert.equal(replaced.status, 200)
+    const { asset } = await replaced.json()
+    assert.equal(asset.id, "watch.tower")
+    assert.equal(asset.name, "石制哨塔")
+    assert.equal(asset.render.direction_mode, "four_directions")
+
+    // 第一次上传 4:1 字节成功，第二次换 1:1 字节 → 422 且描述符回滚
+    const good = makePng(256, 64)
+    const first = await fetch(studio.base + assetPath(project.id, "watch.tower", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: good,
+    })
+    assert.equal(first.status, 200)
+    const { asset: uploaded } = await first.json()
+    assert.equal(uploaded.sha256, sha256(good))
+
+    const bad = makePng(64, 64)
+    const second = await fetch(studio.base + assetPath(project.id, "watch.tower", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: bad,
+    })
+    assert.equal(second.status, 422)
+    const failure = await second.json()
+    assert.equal(failure.path, "width")
+    assert.match(failure.error, /四方向/)
+
+    const { asset: afterFailure } = await (await request(studio.base, "GET", assetPath(project.id, "watch.tower"))).json()
+    assert.equal(afterFailure.sha256, sha256(good))
+    assert.equal(afterFailure.width, 256)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("缺四向与坏请求可定位字段", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "校验项目")
+
+    const cases = [
+      [{ ...buildingDescriptor, id: "wide.house", width: 100, height: 40 }, 400, "width", /四方向/],
+      [{ ...plantDescriptor, id: "Bad-ID" }, 400, "id", /小写字母开头/],
+      [{ ...plantDescriptor, id: "oak.tree", kind: "weapon" }, 400, "kind", /kind 必须是/],
+      [{ ...plantDescriptor, id: "oak.tree", render: { mode: "full", scale: 32 } }, 400, "render.scale", /scale/],
+      [
+        { ...plantDescriptor, id: "oak.tree", width: 32, height: 32, render: { mode: "crop", crop: { x: 4, y: 4, w: 64, h: 8 } } },
+        400,
+        "render.crop",
+        /超出图片范围/,
+      ],
+      [{ ...plantDescriptor, id: "oak.tree", sha256: "ABC" }, 400, "sha256", /64 位小写/],
+      [
+        { ...characterDescriptor, id: "hero.knight", width: 100, height: 64 },
+        400,
+        "animation.frame_width",
+        /整除/,
+      ],
+      [{ ...buildingDescriptor, id: "back.house", back_mode: "auto" }, 400, "back_mode", /back_mode/],
+    ]
+    for (const [body, status, path, pattern] of cases) {
+      const response = await request(studio.base, "PUT", assetPath(project.id, body.id), body)
+      assert.equal(response.status, status, JSON.stringify(body))
+      const failure = await response.json()
+      assert.equal(failure.path, path, JSON.stringify(body))
+      assert.match(failure.error, pattern)
+    }
+
+    // body.id 与路径不一致
+    const mismatch = await request(studio.base, "PUT", assetPath(project.id, "other.tree"), plantDescriptor)
+    assert.equal(mismatch.status, 400)
+    assert.equal((await mismatch.json()).path, "id")
+
+    // 上传字节：非图片 Content-Type / 坏魔数 / 校验和不符
+    await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+    const wrongType = await fetch(studio.base + assetPath(project.id, "oak.tree", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: "not an image",
+    })
+    assert.equal(wrongType.status, 415)
+    assert.equal((await wrongType.json()).path, "header[Content-Type]")
+
+    const badMagic = await fetch(studio.base + assetPath(project.id, "oak.tree", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: Buffer.from("definitely not a png"),
+    })
+    assert.equal(badMagic.status, 415)
+
+    const png = makePng(16, 16)
+    const checksum = await fetch(studio.base + assetPath(project.id, "oak.tree", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-SHA256": sha256(makePng(8, 8)) },
+      body: png,
+    })
+    assert.equal(checksum.status, 422)
+    assert.equal((await checksum.json()).path, "header[X-Asset-SHA256]")
+
+    // 非法 UUID / 合法但不存在的项目
+    const badUuid = await request(
+      studio.base,
+      "GET",
+      "/api/v1/projects/12345678-1234-1234-890a-bcdefabcdef0/assets",
+    )
+    assert.equal(badUuid.status, 400)
+    const unknownProject = await request(
+      studio.base,
+      "GET",
+      "/api/v1/projects/22345678-1234-4567-890a-bcdefabcdef0/assets",
+    )
+    assert.equal(unknownProject.status, 404)
+    const missing = await request(studio.base, "GET", assetPath(project.id, "ghost.tree"))
+    assert.equal(missing.status, 404)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("坏引用可定位字段且修复后通过", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "引用项目")
+    const plant = await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+    assert.equal(plant.status, 201)
+    const terrain = await request(studio.base, "PUT", assetPath(project.id, "grass.tile"), terrainDescriptor)
+    assert.equal(terrain.status, 201)
+
+    const document = {
+      buildings: [{ instance_id: "b1", asset_id: "ghost.tower", x: 1, y: 1, rotation: 0 }],
+      props: [{ x: 2, y: 2, asset_id: "grass.tile" }, { x: 3, y: 3, texture: "res://built/in.png" }],
+      tile_overrides: { "2,3": { asset_id: "grass.tile" }, "4,5": { asset_id: "missing.tile" } },
+      user_assets: { "oak.tree": { kind: "plant", name: "橡树" }, "old.bush": { kind: "plant" } },
+    }
+    const first = await request(studio.base, "POST", `/api/v1/projects/${project.id}/assets/validate-references`, {
+      document,
+    })
+    assert.equal(first.status, 200)
+    const { ok, errors } = await first.json()
+    assert.equal(ok, false)
+    const paths = errors.map((error) => error.path)
+    assert.deepEqual(paths, [
+      "buildings[0].asset_id",
+      "props[0].asset_id",
+      "tile_overrides[4,5].asset_id",
+      "user_assets[old.bush]",
+    ])
+    assert.match(errors[1].message, /期望 plant 素材，实际是 terrain/)
+
+    // 修正后全部通过（texture 条目始终跳过）
+    const fixed = await request(studio.base, "POST", `/api/v1/projects/${project.id}/assets/validate-references`, {
+      document: {
+        buildings: [],
+        props: [{ x: 2, y: 2, asset_id: "oak.tree" }],
+        tile_overrides: { "2,3": { asset_id: "grass.tile" } },
+        user_assets: { "oak.tree": { kind: "plant" } },
+      },
+    })
+    const fixedBody = await fixed.json()
+    assert.equal(fixedBody.ok, true)
+    assert.deepEqual(fixedBody.errors, [])
+
+    // 快照 kind 漂移可定位
+    const drifted = await request(studio.base, "POST", `/api/v1/projects/${project.id}/assets/validate-references`, {
+      document: { user_assets: { "oak.tree": { kind: "terrain" } } },
+    })
+    const driftBody = await drifted.json()
+    assert.equal(driftBody.ok, false)
+    assert.equal(driftBody.errors[0].path, "user_assets[oak.tree]")
+    assert.match(driftBody.errors[0].message, /不一致/)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("character 帧格与既有地图 API 共存", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "角色项目")
+    const created = await request(studio.base, "PUT", assetPath(project.id, "hero.knight"), characterDescriptor)
+    assert.equal(created.status, 201)
+
+    const sheet = await fetch(studio.base + assetPath(project.id, "hero.knight", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: makePng(640, 128),
+    })
+    assert.equal(sheet.status, 200)
+    const { asset } = await sheet.json()
+    assert.equal(asset.width, 640)
+    assert.equal(asset.height, 128)
+
+    // 素材路由不影响草稿/项目 API：空草稿列表正常返回
+    const maps = await request(studio.base, "GET", `/api/v1/projects/${project.id}/maps`)
+    assert.equal(maps.status, 200)
+    assert.deepEqual((await maps.json()).maps, [])
+    const projects = await request(studio.base, "GET", "/api/v1/projects")
+    assert.equal(projects.status, 200)
+    assert.equal((await projects.json()).projects.length, 1)
+  } finally {
+    await studio.cleanup()
+  }
+})

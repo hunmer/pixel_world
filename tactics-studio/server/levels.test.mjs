@@ -1,0 +1,537 @@
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { once } from "node:events"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { test } from "node:test"
+import { unzipSync } from "fflate"
+import { createApp } from "./app.mjs"
+
+// levels.test.mjs — P4 关卡与战役发布契约：关卡引用地图、两关同图不同目标、
+// 固定修订合成、错误引用拒绝、manifest 类型与能力声明、与 P2 单战场发布共存。
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+// 合法字符画草稿（rows 写法，图例走 DEFAULT_LEGEND）。
+const rowsDocument = {
+  id: "level_map_rows",
+  name: "关卡底图",
+  rows: ["...", ".f.", "..."],
+  playerUnits: [{ class: "swordsman", name: "罗兰", level: 3, x: 0, y: 1 }],
+  enemyUnits: [{ class: "berserker", name: "血斧", level: 3, x: 2, y: 1 }],
+}
+
+const rowsDocumentV2 = { ...rowsDocument, name: "关卡底图二版", rows: ["..s", ".f.", "..."] }
+
+async function startStudio(options = {}) {
+  const directory = options.directory ?? (await mkdtemp(join(tmpdir(), "tactics-studio-levels-")))
+  const server = createApp({ database: join(directory, "projects.json") }).listen(0, "127.0.0.1")
+  await once(server, "listening")
+  const base = `http://127.0.0.1:${server.address().port}`
+  const stop = () => new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
+  const cleanup = async () => {
+    await stop()
+    await rm(directory, { force: true, recursive: true })
+  }
+  return { base, directory, stop, cleanup }
+}
+
+function request(base, method, path, body) {
+  return fetch(base + path, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+async function createProject(base, name) {
+  const response = await request(base, "POST", "/api/v1/projects", { name: name ?? "灰谷", description: "关卡 API 测试" })
+  assert.equal(response.status, 201)
+  const { project } = await response.json()
+  return project.id
+}
+
+async function createMap(base, projectId, document) {
+  const response = await request(base, "POST", `/api/v1/projects/${projectId}/maps`, { document })
+  assert.equal(response.status, 201)
+  return response.json()
+}
+
+async function saveMap(base, projectId, mapId, revision, document) {
+  const response = await request(base, "PUT", `/api/v1/projects/${projectId}/maps/${mapId}`, { revision, document })
+  assert.equal(response.status, 200)
+  return response.json()
+}
+
+async function createLevel(base, projectId, document) {
+  const response = await request(base, "POST", `/api/v1/projects/${projectId}/levels`, { document })
+  return { response, body: await response.json() }
+}
+
+async function publishCampaign(base, projectId, levelIds) {
+  const response = await request(base, "POST", `/api/v1/projects/${projectId}/campaign-releases`, { levelIds })
+  return { response, body: await response.json() }
+}
+
+async function downloadZip(base, projectId, version) {
+  const response = await fetch(`${base}/api/v1/catalog/${projectId}/releases/${version}/package.zip`)
+  assert.equal(response.status, 200)
+  return unzipSync(Buffer.from(await response.arrayBuffer()))
+}
+
+test("关卡 CRUD：创建引用存活地图、列表、读取、乐观锁与未知键拒绝", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+
+  const levelDocument = {
+    mapId: map.id,
+    name: "初战",
+    victory: { type: "rout" },
+  }
+  const created = await createLevel(studio.base, projectId, levelDocument)
+  assert.equal(created.response.status, 201)
+  assert.equal(created.body.revision, 1)
+  assert.match(created.body.id, UUID_PATTERN)
+
+  const listed = await request(studio.base, "GET", `/api/v1/projects/${projectId}/levels`)
+  assert.equal(listed.status, 200)
+  const { levels } = await listed.json()
+  assert.equal(levels.length, 1)
+  assert.equal(levels[0].mapId, map.id)
+  assert.equal(levels[0].name, "初战")
+  assert.equal(levels[0].mapRevision, null)
+
+  const read = await request(studio.base, "GET", `/api/v1/projects/${projectId}/levels/${created.body.id}`)
+  assert.equal(read.status, 200)
+  assert.deepEqual((await read.json()).document, levelDocument)
+
+  // 乐观锁：先成功更新一次（revision 1→2），再用旧修订 PUT 得 409 并带回服务端修订。
+  const updated = await request(studio.base, "PUT", `/api/v1/projects/${projectId}/levels/${created.body.id}`, {
+    revision: 1,
+    document: levelDocument,
+  })
+  assert.equal(updated.status, 200)
+  const stale = await request(studio.base, "PUT", `/api/v1/projects/${projectId}/levels/${created.body.id}`, {
+    revision: 1,
+    document: levelDocument,
+  })
+  assert.equal(stale.status, 409)
+  assert.equal((await stale.json()).revision, 2)
+
+  // 未知键拒绝（防拼写错误）。
+  const unknown = await createLevel(studio.base, projectId, { mapId: map.id, vicotry: { type: "rout" } })
+  assert.equal(unknown.response.status, 400)
+  assert.equal(unknown.body.path, "level.vicotry")
+
+  // 引用不存在的地图 → 404。
+  const dangling = await createLevel(studio.base, projectId, { mapId: created.body.id, victory: { type: "rout" } })
+  assert.equal(dangling.response.status, 404)
+
+  // 未知项目一律 404。
+  const unknownProject = await request(studio.base, "GET", "/api/v1/projects/00000000-0000-4000-8000-000000000000/levels")
+  assert.equal(unknownProject.status, 404)
+})
+
+test("两关同图不同目标：战役发布合成声明式产物，固定修订且幂等", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+
+  const levelA = await createLevel(studio.base, projectId, {
+    mapId: map.id,
+    mapRevision: map.revision,
+    name: "歼灭战",
+    victory: { type: "rout" },
+    rewards: { first_clear: { gold: 120, items: [{ id: "hpPotion", count: 2 }] } },
+  })
+  assert.equal(levelA.response.status, 201)
+  const levelB = await createLevel(studio.base, projectId, {
+    mapId: map.id,
+    name: "坚守战",
+    victory: { type: "defend_turns", turns: 3 },
+    units: { enemyUnits: [{ class: "berserker", name: "血斧卫", level: 4, x: 2, y: 1 }] },
+  })
+  assert.equal(levelB.response.status, 201)
+
+  const published = await publishCampaign(studio.base, projectId, [levelA.body.id, levelB.body.id])
+  assert.equal(published.response.status, 201)
+  assert.equal(published.body.manifest.kind, "campaign")
+  assert.ok(published.body.manifest.requires.includes("campaign.v1"))
+  assert.ok(published.body.manifest.requires.includes("builtin.content.v1"))
+
+  // campaign.json 与 CampaignConfig.parse_config 同构：两关按序、rewards 归一化进战役不进战场。
+  const campaignFile = published.body.manifest.files.find((file) => file.path === "campaign/campaign.json")
+  assert.ok(campaignFile)
+  const campaignBlob = await (await fetch(`${studio.base}/api/v1/blobs/${campaignFile.sha256}`)).text()
+  const campaign = JSON.parse(campaignBlob)
+  assert.equal(campaign.version, 1)
+  assert.equal(campaign.levels.length, 2)
+  assert.equal(campaign.levels[0].id, levelA.body.id)
+  assert.equal(campaign.levels[0].name, "歼灭战")
+  assert.equal(campaign.levels[0].source, "campaign/levels/1.json")
+  assert.deepEqual(campaign.levels[0].rewards.first_clear, {
+    gold: 120,
+    items: [{ id: "hpPotion", count: 2 }],
+    loot_table: [],
+    loot_rolls: 0,
+  })
+  assert.equal(campaign.levels[1].rewards, undefined)
+
+  // 两关同图不同目标：合成文档共享地图 rows，victory / enemyUnits 各自生效。
+  const level1Blob = JSON.parse(
+    await (await fetch(`${studio.base}/api/v1/blobs/${published.body.manifest.files.find((f) => f.path === "campaign/levels/1.json").sha256}`)).text(),
+  )
+  const level2Blob = JSON.parse(
+    await (await fetch(`${studio.base}/api/v1/blobs/${published.body.manifest.files.find((f) => f.path === "campaign/levels/2.json").sha256}`)).text(),
+  )
+  assert.deepEqual(level1Blob.rows, rowsDocument.rows)
+  assert.deepEqual(level2Blob.rows, rowsDocument.rows)
+  assert.deepEqual(level1Blob.victory, { type: "rout" })
+  assert.deepEqual(level2Blob.victory, { type: "defend_turns", turns: 3 })
+  assert.equal(level1Blob.enemyUnits[0].name, "血斧")
+  assert.equal(level2Blob.enemyUnits[0].name, "血斧卫")
+  assert.equal(level1Blob.name, "歼灭战")
+  // 关卡元数据不进战场文档。
+  assert.equal(level1Blob.mapId, undefined)
+  assert.equal(level1Blob.rewards, undefined)
+
+  // 幂等：同 levelsKey 同依赖重发 → 200 同版本，不落新文件。
+  const again = await publishCampaign(studio.base, projectId, [levelA.body.id, levelB.body.id])
+  assert.equal(again.response.status, 200)
+  assert.equal(again.body.version, published.body.version)
+
+  // ZIP 与 manifest 同源：文件哈希逐一校验通过。
+  const zip = await downloadZip(studio.base, projectId, published.body.version)
+  const manifestEntry = JSON.parse(Buffer.from(zip["manifest.json"]).toString("utf8"))
+  assert.equal(manifestEntry.kind, "campaign")
+  for (const file of published.body.manifest.files) {
+    const bytes = Buffer.from(zip[file.path])
+    assert.equal(bytes.length, file.size, file.path)
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), file.sha256, file.path)
+  }
+})
+
+test("改动关卡目标后发布新版本并保留旧版产物", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+  const document = { mapId: map.id, mapRevision: map.revision, victory: { type: "rout" } }
+  const level = await createLevel(studio.base, projectId, document)
+  assert.equal(level.response.status, 201)
+  const levelIds = [level.body.id]
+  const first = await publishCampaign(studio.base, projectId, levelIds)
+  assert.equal(first.response.status, 201)
+
+  const victory = { type: "defend_turns", turns: 3 }
+  const edited = await request(studio.base, "PUT", `/api/v1/projects/${projectId}/levels/${level.body.id}`, {
+    revision: level.body.revision,
+    document: { ...document, victory },
+  })
+  assert.equal(edited.status, 200)
+  const second = await publishCampaign(studio.base, projectId, levelIds)
+  assert.equal(second.response.status, 201)
+  assert.notEqual(second.body.version, first.body.version)
+
+  const oldZip = await downloadZip(studio.base, projectId, first.body.version)
+  const newZip = await downloadZip(studio.base, projectId, second.body.version)
+  assert.deepEqual(JSON.parse(Buffer.from(oldZip["campaign/levels/1.json"])).victory, document.victory)
+  assert.deepEqual(JSON.parse(Buffer.from(newZip["campaign/levels/1.json"])).victory, victory)
+})
+
+test("固定修订：地图改版后跟随关卡与锁定关卡各得其所", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+
+  const locked = await createLevel(studio.base, projectId, { mapId: map.id, mapRevision: map.revision })
+  assert.equal(locked.response.status, 201)
+  const following = await createLevel(studio.base, projectId, { mapId: map.id })
+  assert.equal(following.response.status, 201)
+
+  // 地图改版：锁定关卡保存即 409（提示新修订），跟随关卡照常更新。
+  const saved = await saveMap(studio.base, projectId, map.id, map.revision, rowsDocumentV2)
+  assert.equal(saved.revision, map.revision + 1)
+
+  const lockedStale = await request(studio.base, "PUT", `/api/v1/projects/${projectId}/levels/${locked.body.id}`, {
+    revision: 1,
+    document: { mapId: map.id, mapRevision: map.revision },
+  })
+  assert.equal(lockedStale.status, 409)
+  assert.equal((await lockedStale.json()).revision, saved.revision)
+
+  const followUpdate = await request(studio.base, "PUT", `/api/v1/projects/${projectId}/levels/${following.body.id}`, {
+    revision: 1,
+    document: { mapId: map.id, victory: { type: "rout" } },
+  })
+  assert.equal(followUpdate.status, 200)
+
+  // 发布侧：锁定过期关卡 → 409；跟随关卡 → 拿到地图最新修订并发布成功。
+  const stalePublish = await publishCampaign(studio.base, projectId, [locked.body.id])
+  assert.equal(stalePublish.response.status, 409)
+
+  const freshPublish = await publishCampaign(studio.base, projectId, [following.body.id])
+  assert.equal(freshPublish.response.status, 201)
+  assert.equal(freshPublish.body.manifest.levels[0].mapRevision, saved.revision)
+  // 锁定关卡刷新 mapRevision 后可发布，且产物取当前地图内容（V2 rows）。
+  const refreshed = await request(studio.base, "PUT", `/api/v1/projects/${projectId}/levels/${locked.body.id}`, {
+    revision: 1,
+    document: { mapId: map.id, mapRevision: saved.revision, name: "锁定新版" },
+  })
+  assert.equal(refreshed.status, 200)
+  const republish = await publishCampaign(studio.base, projectId, [locked.body.id])
+  assert.equal(republish.response.status, 201)
+  const lockedDoc = JSON.parse(
+    await (await fetch(`${studio.base}/api/v1/blobs/${republish.body.manifest.files.find((f) => f.path === "campaign/levels/1.json").sha256}`)).text(),
+  )
+  assert.deepEqual(lockedDoc.rows, rowsDocumentV2.rows)
+})
+
+test("发布输入校验：levelIds 形状、悬空引用与奖励结构", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+  const level = await createLevel(studio.base, projectId, { mapId: map.id, victory: { type: "rout" } })
+  assert.equal(level.response.status, 201)
+
+  const empty = await publishCampaign(studio.base, projectId, [])
+  assert.equal(empty.response.status, 400)
+  const duplicated = await publishCampaign(studio.base, projectId, [level.body.id, level.body.id])
+  assert.equal(duplicated.response.status, 400)
+  const notAUuid = await publishCampaign(studio.base, projectId, ["not-a-uuid"])
+  assert.equal(notAUuid.response.status, 400)
+  const missing = await publishCampaign(studio.base, projectId, ["00000000-0000-4000-8000-000000000000"])
+  assert.equal(missing.response.status, 404)
+
+  // 奖励结构：loot_table id 重复 → 保存即 400。
+  const badRewards = await createLevel(studio.base, projectId, {
+    mapId: map.id,
+    victory: { type: "rout" },
+    rewards: { repeat: { loot_table: [{ id: "ironSword", count: 1, weight: 1 }, { id: "ironSword", count: 1, weight: 2 }] } },
+  })
+  assert.equal(badRewards.response.status, 400)
+  assert.equal(badRewards.body.path, "level.rewards.repeat.loot_table[1].id")
+
+  // 关卡引用的地图被外部删除（信封悬空）→ 发布 404，不落任何文件。
+  const otherProject = await createProject(studio.base, "影子项目")
+  const danglingLevel = await createLevel(studio.base, otherProject, { mapId: map.id })
+  assert.equal(danglingLevel.response.status, 404)
+})
+
+test("与 P2 单战场发布共存：版本序列共用、互不干扰", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+  const level = await createLevel(studio.base, projectId, { mapId: map.id, victory: { type: "seize", cell: [2, 1] } })
+  assert.equal(level.response.status, 201)
+
+  // 先发单战场（P2），再发战役：版本 1 → 2 递增；旧 manifest 无 kind 字段视为 battlefield。
+  const battlefield = await request(studio.base, "POST", `/api/v1/projects/${projectId}/releases`, {
+    mapId: map.id,
+    revision: map.revision,
+  })
+  assert.equal(battlefield.status, 201)
+  const battlefieldBody = await battlefield.json()
+  assert.equal(battlefieldBody.manifest.kind, undefined)
+  assert.equal(battlefieldBody.manifest.entry.kind, "battlefield")
+
+  const campaign = await publishCampaign(studio.base, projectId, [level.body.id])
+  assert.equal(campaign.response.status, 201)
+  assert.equal(Number(campaign.body.version), Number(battlefieldBody.version) + 1)
+
+  // 单战场幂等不受战役发布影响：同 (mapId, revision, deps) 仍返回原版本。
+  const battlefieldAgain = await request(studio.base, "POST", `/api/v1/projects/${projectId}/releases`, {
+    mapId: map.id,
+    revision: map.revision,
+  })
+  assert.equal(battlefieldAgain.status, 200)
+  assert.equal((await battlefieldAgain.json()).version, battlefieldBody.version)
+
+  // 项目目录把最新发布作为推荐版本。
+  const catalog = await (await request(studio.base, "GET", "/api/v1/catalog")).json()
+  const entry = catalog.projects.find((project) => project.id === projectId)
+  assert.equal(entry.recommendedVersion, campaign.body.version)
+})
+
+// ---- 战役内容快照（Lead 2026-12-07 指令）：campaign/content.json + project_content.v1 ----
+
+import { loadBuiltinTables } from "./project-content.mjs"
+
+test("战役内容快照：缺省全内置、manifest require、campaign.json 指针与幂等", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+  const level = await createLevel(studio.base, projectId, { mapId: map.id })
+  assert.equal(level.response.status, 201)
+
+  // 缺省发布：content.json = 五张规则表全部回填内置，不含 characters 键（客户端回内置）。
+  const first = await publishCampaign(studio.base, projectId, [level.body.id])
+  assert.equal(first.response.status, 201)
+  assert.ok(first.body.manifest.requires.includes("project_content.v1"))
+  const contentEntry = first.body.manifest.files.find((file) => file.path === "campaign/content.json")
+  assert.ok(contentEntry, "manifest.files 应包含 campaign/content.json")
+  const zip = await downloadZip(studio.base, projectId, first.body.version)
+  const snapshot = JSON.parse(Buffer.from(zip["campaign/content.json"]).toString("utf8"))
+  assert.deepEqual(
+    Object.keys(snapshot).sort(),
+    ["equipment", "items", "professions", "shop", "skills"],
+  )
+  assert.ok(snapshot.professions.professions.length > 0)
+  assert.ok(snapshot.items.items.length > 0)
+  const campaignDoc = JSON.parse(Buffer.from(zip["campaign/campaign.json"]).toString("utf8"))
+  assert.equal(campaignDoc.content, "campaign/content.json")
+
+  // 幂等：同 levelIds、同内容快照（缺省）重发 → 200 命中同一版本。
+  const replay = await publishCampaign(studio.base, projectId, [level.body.id])
+  assert.equal(replay.response.status, 200)
+  assert.equal(replay.body.version, first.body.version)
+
+  // 快照字节相同（显式提供与内置全等的表）也命中幂等——内容等价即同版本。
+  const builtin = loadBuiltinTables()
+  assert.ok(!builtin.error)
+  const equivalent = await request(studio.base, "POST", `/api/v1/projects/${projectId}/campaign-releases`, {
+    levelIds: [level.body.id],
+    content: { professions: structuredClone(builtin.tables.professions) },
+  })
+  assert.equal(equivalent.status, 200)
+  assert.equal((await equivalent.json()).version, first.body.version)
+
+  // 真实覆盖（改职业名）→ 201 新版本，包内快照反映覆盖内容。
+  const overridden = structuredClone(builtin.tables.professions)
+  overridden.professions = overridden.professions.map((profession) =>
+    profession.id === overridden.defaultProfession
+      ? { ...profession, name: `${profession.name ?? ""}·改` }
+      : profession,
+  )
+  const second = await request(studio.base, "POST", `/api/v1/projects/${projectId}/campaign-releases`, {
+    levelIds: [level.body.id],
+    content: { professions: overridden },
+  })
+  assert.equal(second.status, 201)
+  const secondBody = await second.json()
+  assert.notEqual(secondBody.version, first.body.version)
+  const zip2 = await downloadZip(studio.base, projectId, secondBody.version)
+  const snapshot2 = JSON.parse(Buffer.from(zip2["campaign/content.json"]).toString("utf8"))
+  const renamed = snapshot2.professions.professions.find(
+    (profession) => profession.id === snapshot2.professions.defaultProfession,
+  )
+  assert.ok(renamed.name.endsWith("·改"))
+})
+
+test("战役内容快照：坏快照与角色图集定位错误 → 400 path 定位", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+  const level = await createLevel(studio.base, projectId, { mapId: map.id })
+  assert.equal(level.response.status, 201)
+
+  // 未知顶层键 → 400 定位到该键。
+  const unknownKey = await request(studio.base, "POST", `/api/v1/projects/${projectId}/campaign-releases`, {
+    levelIds: [level.body.id],
+    content: { bad_key: {} },
+  })
+  assert.equal(unknownKey.status, 400)
+  const unknownBody = await unknownKey.json()
+  assert.equal(unknownBody.path, "bad_key")
+
+  // content 非对象 → 400 定位 content。
+  const notObject = await request(studio.base, "POST", `/api/v1/projects/${projectId}/campaign-releases`, {
+    levelIds: [level.body.id],
+    content: "nope",
+  })
+  assert.equal(notObject.status, 400)
+  assert.equal((await notObject.json()).path, "content")
+
+  // 角色图集：相对路径必须提供 pack_dir 且命中发布清单；res:// 前缀直接放行。
+  const relative = await request(studio.base, "POST", `/api/v1/projects/${projectId}/campaign-releases`, {
+    levelIds: [level.body.id],
+    content: {
+      characters: {
+        pack_dir: "",
+        registry: { characters: { hero: { name_cn: "主角", file: "hero.png" } } },
+      },
+    },
+  })
+  assert.equal(relative.status, 400)
+  assert.equal((await relative.json()).path, "characters.registry.characters.hero.file")
+
+  const resBuiltIn = await request(studio.base, "POST", `/api/v1/projects/${projectId}/campaign-releases`, {
+    levelIds: [level.body.id],
+    content: {
+      characters: {
+        pack_dir: "",
+        registry: { characters: { hero: { name_cn: "主角", file: "res://assets/characters/hero.png" } } },
+      },
+    },
+  })
+  assert.equal(resBuiltIn.status, 201)
+  const resBody = await resBuiltIn.json()
+  const zip = await downloadZip(studio.base, projectId, resBody.version)
+  const snapshot = JSON.parse(Buffer.from(zip["campaign/content.json"]).toString("utf8"))
+  assert.equal(snapshot.characters.registry.characters.hero.file, "res://assets/characters/hero.png")
+
+  // 发布成功不产生多余版本目录之外的残留：重放幂等仍 200。
+  const replay = await publishCampaign(studio.base, projectId, [level.body.id])
+  assert.equal(replay.response.status, 201) // content 不同（无 characters）→ 新版本
+})
+
+// 两项目同 ID 不同值：同名职业各自封存，互不串扰（task_mxctuq96og4ufv 验收）。
+test("两项目同 ID 不同值：同名职业各自封存互不影响", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const builtin = loadBuiltinTables()
+  const overridden = structuredClone(builtin.tables.professions)
+  overridden.professions = overridden.professions.map((profession) =>
+    profession.id === overridden.defaultProfession
+      ? { ...profession, name: `${profession.name ?? ""}·甲项目` }
+      : profession,
+  )
+
+  // 甲项目：覆盖同名职业；乙项目：缺省内置。
+  const projectA = await createProject(studio.base, "甲项目")
+  const mapA = await createMap(studio.base, projectA, rowsDocument)
+  const levelA = await createLevel(studio.base, projectA, { mapId: mapA.id })
+  assert.equal(levelA.response.status, 201)
+  const releaseA = await request(studio.base, "POST", `/api/v1/projects/${projectA}/campaign-releases`, {
+    levelIds: [levelA.body.id],
+    content: { professions: overridden },
+  })
+  assert.equal(releaseA.status, 201)
+  const releaseABody = await releaseA.json()
+
+  const projectB = await createProject(studio.base, "乙项目")
+  const mapB = await createMap(studio.base, projectB, rowsDocument)
+  const levelB = await createLevel(studio.base, projectB, { mapId: mapB.id })
+  assert.equal(levelB.response.status, 201)
+  const releaseB = await publishCampaign(studio.base, projectB, [levelB.body.id])
+  assert.equal(releaseB.response.status, 201)
+
+  // 两项目的 content.json 各自独立：甲保留覆盖名，乙为内置名。
+  const zipA = await downloadZip(studio.base, projectA, releaseABody.version)
+  const snapshotA = JSON.parse(Buffer.from(zipA["campaign/content.json"]).toString("utf8"))
+  const renamedA = snapshotA.professions.professions.find(
+    (profession) => profession.id === snapshotA.professions.defaultProfession,
+  )
+  assert.ok(renamedA.name.endsWith("·甲项目"))
+  const zipB = await downloadZip(studio.base, projectB, releaseB.body.version)
+  const snapshotB = JSON.parse(Buffer.from(zipB["campaign/content.json"]).toString("utf8"))
+  const sameIdB = snapshotB.professions.professions.find(
+    (profession) => profession.id === snapshotB.professions.defaultProfession,
+  )
+  assert.ok(!sameIdB.name.endsWith("·甲项目"), "乙项目不受甲项目同 ID 覆盖影响")
+  assert.notEqual(renamedA.name, sameIdB.name)
+
+  // 乙项目重发（缺省）幂等命中自身版本；甲覆盖内容不改变乙的产物。
+  const releaseBAgain = await publishCampaign(studio.base, projectB, [levelB.body.id])
+  assert.equal(releaseBAgain.response.status, 200)
+  assert.equal(releaseBAgain.body.version, releaseB.body.version)
+})

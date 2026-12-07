@@ -9,7 +9,6 @@
 class_name CampaignRoster
 extends RefCounted
 
-const BattlefieldLoaderScript := preload("res://scripts/core/battlefield_loader.gd")
 const ItemDataScript := preload("res://scripts/core/items.gd")
 const CampaignConfigScript := preload("res://scripts/campaign/campaign_config.gd")
 const TerrainDataScript := preload("res://scripts/core/terrain.gd")
@@ -26,7 +25,7 @@ static func build_initial(first_level_id: String) -> Dictionary:
 	var level: Dictionary = CampaignConfigScript.get_level(first_level_id)
 	if level.is_empty():
 		return {"ok": false, "error": "未知关卡：%s" % first_level_id}
-	var probe: Dictionary = BattlefieldLoaderScript.load_battlefield(str(level.source))
+	var probe: Dictionary = CampaignConfigScript.load_level_source(str(level.source))
 	if not probe.get("ok", false):
 		return {"ok": false, "error": "战场装载失败：%s" % str(probe.get("error", ""))}
 	var chapter: Dictionary = probe.get("chapter", {})

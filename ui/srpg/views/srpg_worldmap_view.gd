@@ -30,6 +30,10 @@ func _init() -> void:
 	header.add_child(map_title)
 	_funds = Ui.label("", ComponentThemeScript.SRPG_GOLD)
 	header.add_child(_funds)
+	var studio := Ui.button("工作室项目", "icon_flags.png", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
+	studio.name = "MapStudioProjectsButton"
+	studio.pressed.connect(func() -> void: emit_action("studio.projects"))
+	header.add_child(studio)
 	var settings := Ui.button("设置", "icon_settings.png", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
 	settings.name = "MapSettingsButton"
 	settings.pressed.connect(func() -> void: emit_action("map.settings"))
