@@ -135,6 +135,53 @@ test("关卡 CRUD：创建引用存活地图、列表、读取、乐观锁与未
   assert.equal(unknownProject.status, 404)
 })
 
+test("关卡演出背景 backdrop：白名单 ID 保存与透传、路径与自造 ID 拒绝", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+
+  const created = await createLevel(studio.base, projectId, {
+    mapId: map.id,
+    name: "花海关卡",
+    victory: { type: "rout" },
+    backdrop: "flower_meadow",
+  })
+  assert.equal(created.response.status, 201)
+  const read = await request(
+    studio.base,
+    "GET",
+    `/api/v1/projects/${projectId}/levels/${created.body.id}`,
+  )
+  assert.equal(read.status, 200)
+  assert.equal((await read.json()).document.backdrop, "flower_meadow")
+
+  for (const bad of [
+    "res://scenes/FlowerMeadowBattleStage.tscn",
+    "assets/bg/battle_flower_meadow.png",
+    "custom_stage",
+    42,
+  ]) {
+    const rejected = await createLevel(studio.base, projectId, {
+      mapId: map.id,
+      victory: { type: "rout" },
+      backdrop: bad,
+    })
+    assert.equal(rejected.response.status, 400, `应拒绝 backdrop=${JSON.stringify(bad)}`)
+    assert.equal(rejected.body.path, "level.backdrop")
+  }
+
+  // 旧文档无 backdrop 字段照常保存（默认舞台）。
+  const legacy = await createLevel(studio.base, projectId, { mapId: map.id, victory: { type: "rout" } })
+  assert.equal(legacy.response.status, 201)
+  const legacyRead = await request(
+    studio.base,
+    "GET",
+    `/api/v1/projects/${projectId}/levels/${legacy.body.id}`,
+  )
+  assert.equal((await legacyRead.json()).document.backdrop, undefined)
+})
+
 test("两关同图不同目标：战役发布合成声明式产物，固定修订且幂等", async (t) => {
   const studio = await startStudio()
   t.after(() => studio.cleanup())
@@ -146,6 +193,7 @@ test("两关同图不同目标：战役发布合成声明式产物，固定修�
     mapRevision: map.revision,
     name: "歼灭战",
     victory: { type: "rout" },
+    backdrop: "ancient_grove",
     rewards: { first_clear: { gold: 120, items: [{ id: "hpPotion", count: 2 }] } },
   })
   assert.equal(levelA.response.status, 201)
@@ -195,9 +243,11 @@ test("两关同图不同目标：战役发布合成声明式产物，固定修�
   assert.equal(level1Blob.enemyUnits[0].name, "血斧")
   assert.equal(level2Blob.enemyUnits[0].name, "血斧卫")
   assert.equal(level1Blob.name, "歼灭战")
-  // 关卡元数据不进战场文档。
+  // 关卡元数据不进战场文档；演出背景进（Godot 关卡配置）。
   assert.equal(level1Blob.mapId, undefined)
   assert.equal(level1Blob.rewards, undefined)
+  assert.equal(level1Blob.backdrop, "ancient_grove")
+  assert.equal(level2Blob.backdrop, undefined)
 
   // 幂等：同 levelsKey 同依赖重发 → 200 同版本，不落新文件。
   const again = await publishCampaign(studio.base, projectId, [levelA.body.id, levelB.body.id])
@@ -534,4 +584,136 @@ test("两项目同 ID 不同值：同名职业各自封存互不影响", async (
   const releaseBAgain = await publishCampaign(studio.base, projectB, [levelB.body.id])
   assert.equal(releaseBAgain.response.status, 200)
   assert.equal(releaseBAgain.body.version, releaseB.body.version)
+})
+
+// ---- 对话立绘：仅被对话引用的角色素材也进发布依赖 -------------------------------
+
+function makePng(width, height) {
+  const header = Buffer.alloc(25)
+  header.write("PNG\r\n\x1a\n", 0, "binary")
+  header.writeUInt32BE(13, 8)
+  header.write("IHDR", 12, "ascii")
+  header.writeUInt32BE(width, 16)
+  header.writeUInt32BE(height, 20)
+  return header
+}
+
+async function putAsset(base, projectId, descriptor) {
+  const response = await request(base, "PUT", `/api/v1/projects/${projectId}/assets/${descriptor.id}`, descriptor)
+  assert.equal(response.status, 201, `建档 ${descriptor.id} 失败`)
+}
+
+async function uploadAssetBlob(base, projectId, assetId, bytes) {
+  const response = await fetch(`${base}/api/v1/projects/${projectId}/assets/${assetId}/blob`, {
+    method: "POST",
+    headers: { "Content-Type": "image/png" },
+    body: bytes,
+  })
+  assert.equal(response.status, 200, `上传 ${assetId} 失败`)
+  return response.json()
+}
+
+const heroDescriptor = {
+  id: "hero.knight",
+  kind: "character",
+  name: "骑士",
+  image: "https://example.com/knight.png",
+  animation: { frame_width: 64, frame_height: 64 },
+}
+
+async function readManifestFile(base, manifest, path) {
+  const file = manifest.files.find((entry) => entry.path === path)
+  assert.ok(file, `manifest 缺少 ${path}`)
+  const blob = await (await fetch(`${base}/api/v1/blobs/${file.sha256}`)).arrayBuffer()
+  assert.equal(createHash("sha256").update(Buffer.from(blob)).digest("hex"), file.sha256, path)
+  return blob
+}
+
+test("对话立绘：仅对话引用的角色素材进依赖快照与 ZIP，双项目同 ID 不串", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+
+  // 项目甲：角色素材只被对话引用（战场无 character asset_id）。
+  const projectA = await createProject(studio.base, "对话甲")
+  const heroA = makePng(64, 64)
+  await putAsset(studio.base, projectA, heroDescriptor)
+  await uploadAssetBlob(studio.base, projectA, "hero.knight", heroA)
+  const mapA = await createMap(studio.base, projectA, rowsDocument)
+  const levelA = await createLevel(studio.base, projectA, {
+    mapId: mapA.id,
+    name: "战前喊话",
+    victory: { type: "rout" },
+    dialogues: [
+      { id: "start", speaker: "骑士", text: "站住！", next: "end", left_portrait: "hero.knight", right_portrait: "hero.knight" },
+      { id: "end", speaker: "旁白", text: "战斗开始。" },
+    ],
+  })
+  assert.equal(levelA.response.status, 201)
+  const publishedA = await publishCampaign(studio.base, projectA, [levelA.body.id])
+  assert.equal(publishedA.response.status, 201, JSON.stringify(publishedA.body))
+
+  // requires 声明素材能力；library.json 只含仅对话引用的 hero.knight。
+  const manifestA = publishedA.body.manifest
+  assert.ok(manifestA.requires.includes("user_assets.v1"))
+  const libraryA = JSON.parse(Buffer.from(await readManifestFile(studio.base, manifestA, "assets/library.json")).toString("utf8"))
+  assert.deepEqual(
+    libraryA.assets.map((asset) => asset.id),
+    ["hero.knight"],
+  )
+  const heroShaA = createHash("sha256").update(heroA).digest("hex")
+  assert.equal(libraryA.assets[0].sha256, heroShaA)
+
+  // 关卡产物：user_assets 快照固化 + dialogues 立绘字段原样保留。
+  const levelEntry = JSON.parse(
+    Buffer.from(await readManifestFile(studio.base, manifestA, "campaign/levels/1.json")).toString("utf8"),
+  )
+  assert.equal(levelEntry.user_assets["hero.knight"].sha256, heroShaA)
+  assert.equal(levelEntry.dialogues[0].left_portrait, "hero.knight")
+  assert.equal(levelEntry.dialogues[0].right_portrait, "hero.knight")
+
+  // ZIP 与 manifest 同源：立绘 blob 按内容寻址入包。
+  const zipA = await downloadZip(studio.base, projectA, publishedA.body.version)
+  const blobPathA = `blobs/${heroShaA.slice(0, 2)}/${heroShaA}`
+  assert.ok(zipA[blobPathA], `ZIP 缺少立绘 blob ${blobPathA}`)
+  assert.ok(Buffer.from(zipA[blobPathA]).equals(heroA))
+
+  // 缺引用：对话引用不存在的素材 → 422 定位到 dialogues 路径。
+  const projectB = await createProject(studio.base, "对话乙")
+  const mapB = await createMap(studio.base, projectB, rowsDocument)
+  const levelB = await createLevel(studio.base, projectB, {
+    mapId: mapB.id,
+    name: "悬空引用",
+    victory: { type: "rout" },
+    dialogues: [{ id: "start", speaker: "骑士", text: "站住！", left_portrait: "ghost.hero" }],
+  })
+  assert.equal(levelB.response.status, 201)
+  const refused = await publishCampaign(studio.base, projectB, [levelB.body.id])
+  assert.equal(refused.response.status, 422)
+  assert.equal(refused.body.path, "dialogues[0].left_portrait")
+
+  // 双项目同 ID：乙项目同 id 素材字节不同，各自发布各自固化，互不串。
+  const heroB = makePng(128, 128)
+  await putAsset(studio.base, projectB, heroDescriptor)
+  await uploadAssetBlob(studio.base, projectB, "hero.knight", heroB)
+  const fixed = await request(studio.base, "PUT", `/api/v1/projects/${projectB}/levels/${levelB.body.id}`, {
+    revision: 1,
+    document: {
+      mapId: mapB.id,
+      name: "悬空引用",
+      victory: { type: "rout" },
+      dialogues: [{ id: "start", speaker: "骑士", text: "站住！", left_portrait: "hero.knight" }],
+    },
+  })
+  assert.equal(fixed.status, 200)
+  const publishedB = await publishCampaign(studio.base, projectB, [levelB.body.id])
+  assert.equal(publishedB.response.status, 201)
+  const heroShaB = createHash("sha256").update(heroB).digest("hex")
+  assert.notEqual(heroShaA, heroShaB)
+  const libraryB = JSON.parse(
+    Buffer.from(await readManifestFile(studio.base, publishedB.body.manifest, "assets/library.json")).toString("utf8"),
+  )
+  assert.equal(libraryB.assets.find((asset) => asset.id === "hero.knight").sha256, heroShaB)
+  const zipB = await downloadZip(studio.base, projectB, publishedB.body.version)
+  assert.ok(Buffer.from(zipB[`blobs/${heroShaB.slice(0, 2)}/${heroShaB}`]).equals(heroB))
+  assert.ok(zipA[`blobs/${heroShaB.slice(0, 2)}/${heroShaB}`] === undefined, "甲包不应混入乙字节")
 })

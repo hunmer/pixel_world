@@ -12,6 +12,7 @@
 
 import { inspectBattlefield } from "../../../shared/battlefield.mjs"
 import { validateDialogue } from "../../../shared/dialogue.mjs"
+import { isStageBackdropId } from "../../../shared/stages.mjs"
 
 const LEVEL_NAME_MAX = 80
 const SIDES = ["playerUnits", "enemyUnits"]
@@ -111,6 +112,7 @@ export function emptyLevelForm(mapId) {
       first_clear: emptyRewardBranch(),
       repeat: emptyRewardBranch(),
     },
+    backdrop: "",
   }
 }
 
@@ -164,6 +166,9 @@ export function levelDocumentToForm(document) {
         form.rewards[branch] = rewardBranchFromRaw(document.rewards[branch])
       }
     }
+  }
+  if (typeof document.backdrop === "string" && document.backdrop) {
+    form.backdrop = document.backdrop
   }
   return form
 }
@@ -337,6 +342,15 @@ function toDocumentInternal(form) {
   }
   if (Object.keys(rewards).length > 0) document.rewards = rewards
 
+  // 演出背景：值域来自内置舞台下拉（受控）；非空才写入，空串 = 不配置走默认。
+  const backdrop = typeof form.backdrop === "string" ? form.backdrop.trim() : ""
+  if (backdrop) {
+    if (!isStageBackdropId(backdrop)) {
+      return { error: "未知的演出背景 ID；只允许内置舞台白名单。", path: "level.backdrop" }
+    }
+    document.backdrop = backdrop
+  }
+
   return { document }
 }
 
@@ -361,7 +375,7 @@ export function compileLevelPreview(mapDocument, levelDocument) {
       if (levelDocument.units[side] !== undefined) compiled[side] = levelDocument.units[side]
     }
   }
-  for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock"]) {
+  for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock", "backdrop"]) {
     if (levelDocument[key] !== undefined) compiled[key] = levelDocument[key]
   }
   return compiled

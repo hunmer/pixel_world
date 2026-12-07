@@ -104,6 +104,12 @@ func _run() -> void:
 		return installer.load_campaign_level(other_entry, source))
 	if not _check(opened.get("ok", false) and session.list_profiles().is_empty() and ProfessionData.profession_name(&"swordsman") == "另一项目剑士", opened):
 		return
+	caster = {&"stats": {&"mag": 12}, &"mp": 10}
+	target = {&"stats": {&"hp": 30}, &"hp": 10}
+	heal_preview = SkillSystem.preview(caster, target, &"heal")
+	heal_result = SkillSystem.execute(caster, [target], &"heal")
+	if not _check(heal_preview.get("hp_delta") == 18 and target[&"hp"] == 28 and heal_result.get("mp_cost") == 4 and caster[&"mp"] == 6 and caster[&"skillCooldowns"].get(&"heal") == 1, "B 项目技能快照须应用同 ID heal 的独立数值（12/4/1 → 18 治疗）。"):
+		return
 	var other_profile: Dictionary = session.create_profile("另一项目档案")
 	if not _check(other_profile.get("ok", false), other_profile):
 		return
@@ -120,6 +126,12 @@ func _run() -> void:
 	var restored: Dictionary = session.load_profile(created["profile_id"])
 	if not _check(restored.get("ok", false) and restored.get("interrupted_level_id") == args[6] and ProfessionData.profession_name(&"swordsman") == "工作室剑士", restored):
 		return
+	caster = {&"stats": {&"mag": 12}, &"mp": 10}
+	target = {&"stats": {&"hp": 30}, &"hp": 10}
+	heal_preview = SkillSystem.preview(caster, target, &"heal")
+	heal_result = SkillSystem.execute(caster, [target], &"heal")
+	if not _check(heal_preview.get("hp_delta") == 14 and heal_result.get("mp_cost") == 7 and caster[&"skillCooldowns"].get(&"heal") == 2, "切回 A 项目后技能快照须恢复 A 的 heal 数值（8/7/2 → 14 治疗）。"):
+		return
 	var missing := offline.load_installed_chapter(server_id, args[2], args[7])
 	if not _check(not missing.get("ok", false) and session.get_profile().get("id") == created["profile_id"], "拒载缺失版本时须保留当前档案。"):
 		return
@@ -132,6 +144,12 @@ func _run() -> void:
 	var newest_loader := func(source: String) -> Dictionary: return installer.load_campaign_level(newest_entry, source)
 	opened = session.open_studio_campaign(newest_entry, newest_loader)
 	if not _check(opened.get("ok", false) and session.list_profiles().is_empty() and ProfessionData.profession_name(&"swordsman") == "剑士", opened):
+		return
+	caster = {&"stats": {&"mag": 12}, &"mp": 10}
+	target = {&"stats": {&"hp": 50}, &"hp": 10}
+	heal_preview = SkillSystem.preview(caster, target, &"heal")
+	heal_result = SkillSystem.execute(caster, [target], &"heal")
+	if not _check(heal_preview.get("hp_delta") == 21 and heal_result.get("mp_cost") == 5 and caster[&"skillCooldowns"].get(&"heal") == 0, "新版无内容覆盖时 heal 须恢复内置数值（15/5/0 → 21 治疗）。"):
 		return
 	session.leave_studio_campaign()
 	if not _check(session.base_dir == builtin_store and session.list_profiles().is_empty() and not GameContentContext.has_context() and ProfessionData.profession_name(&"swordsman") == "剑士", "退出战役后应恢复内置存档目录和职业规则。"):

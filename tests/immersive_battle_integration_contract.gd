@@ -134,6 +134,44 @@ func _run() -> void:
 	_check(sprite.get_facing_world().is_equal_approx(world_aim), "结束沉浸演出后真实战场单位面向攻击目标")
 	_assert_camera_untouched(camera, original, "演出中关闭真实相机零写入")
 
+	# ④ 关卡演出背景配置：chapter.backdrop=pine_clearing → 装配接线选中索引 2；
+	#    默认关闭沉浸时背景未实例化且舞台层不可见；开启后演出用松林空地背景，
+	#    演出期间舞台层可见、结束后恢复隐藏。
+	var backdrop_chapter: Dictionary = loaded["chapter"].duplicate(true)
+	backdrop_chapter["backdrop"] = "pine_clearing"
+	scene_args.set("battle_args", {
+		"chapter": backdrop_chapter,
+		"return_to": "res://main.tscn",
+		"hosting": false,
+		"save_identity": "",
+	})
+	var backdrop_battle = load("res://scenes/Battle.tscn").instantiate()
+	root.add_child(backdrop_battle)
+	await backdrop_battle.battle_ready
+	var backdrop_stage = backdrop_battle._immersive_stage
+	_check(backdrop_stage._backdrop_scene == 2, "chapter.backdrop=pine_clearing → 舞台选中索引 2")
+	_check(backdrop_stage._backdrop == null, "关闭沉浸时背景未实例化")
+	_check(backdrop_battle._stage_layer.visible == false, "关闭沉浸时舞台层不可见（背景不显示）")
+	var bd_caster: Dictionary = backdrop_battle.chapter.playerUnits[0]
+	backdrop_battle.turn_director.set_pref(bd_caster.id, "anim_speed", 8.0)
+	var bd_visible_during: Array = []
+	var bd_finished: Array = []
+	backdrop_stage.presentation_started.connect(func(_event): bd_visible_during.append(backdrop_battle._stage_layer.visible))
+	backdrop_stage.presentation_finished.connect(func(_event, skipped): bd_finished.append(skipped))
+	backdrop_battle.battle_ui.immersive_toggle.button_pressed = true
+	await backdrop_battle._resolve_skill(bd_caster, [bd_caster], &"guard")
+	_check(bd_finished.size() == 1, "背景舞台演出恰完成一次")
+	var bd_backdrop = backdrop_stage._backdrop
+	_check(bd_backdrop != null and bd_backdrop._selected_index == 2, "演出后背景已实例化且选中松林空地")
+	_check(bd_backdrop != null and bd_backdrop._backdrop != null
+		and String(bd_backdrop._backdrop.scene_file_path) == "res://scenes/PineClearingBattleStage.tscn",
+		"背景实例为松林空地场景")
+	_check(bd_visible_during.size() == 1 and bool(bd_visible_during[0]), "演出期间舞台层可见（背景显示）")
+	_check(backdrop_battle._stage_layer.visible == false, "演出结束舞台层恢复隐藏（背景不显示）")
+	backdrop_battle.queue_free()
+	await process_frame
+	await process_frame
+
 	settings.call("set_battle_immersive_presentation", old_setting)
 	scene_args.set("battle_args", {})
 	battle.queue_free()

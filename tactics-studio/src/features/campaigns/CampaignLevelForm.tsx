@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import type { LevelForm, MapSummary, SideForm, UnitEntryForm } from "./api"
 import type { Profession } from "../maps/professions"
-import { DialogueEditor } from "./DialogueEditor"
+import { DialogueEditor, type PortraitAsset } from "./DialogueEditor"
+import type { StageBackdropInfo } from "./stages"
 
 type Side = "playerUnits" | "enemyUnits"
 type Patch = (updater: (form: LevelForm) => LevelForm) => void
@@ -56,6 +57,49 @@ function Section({
   )
 }
 
+// 演出背景站位预览：背景图（或舞台地板示意渐变）+ 双方站位点阵。
+// 预览目的是表达「左右阵营、槽位数与大致站位分布」，不是像素级等距复刻：
+// 网格坐标 → 屏幕：left = 50% + x·4.8%（左右），top = 50% + y·6%（+y 朝近景下方）。
+function StageBackdropPreview({ backdrop }: { backdrop: StageBackdropInfo }) {
+  const cellStyle = (cell: [number, number]) => ({
+    left: `${50 + cell[0] * 4.8}%`,
+    top: `${50 + cell[1] * 6}%`,
+  })
+  return (
+    <div className="mt-4 space-y-2">
+      <div className="relative h-40 overflow-hidden rounded-lg border bg-gradient-to-b from-sky-200/50 to-emerald-300/40 dark:from-sky-900/50 dark:to-emerald-900/40">
+        {backdrop.hasImage && (
+          <img
+            src={`/api/v1/stages/${backdrop.id}/image`}
+            alt={`${backdrop.label}背景`}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+        {backdrop.allyCells.map((cell, index) => (
+          <span
+            key={`ally-${index}`}
+            style={cellStyle(cell)}
+            title={`我方站位 ${index + 1}（${cell[0]}, ${cell[1]}）`}
+            className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-blue-500 shadow"
+          />
+        ))}
+        {backdrop.enemyCells.map((cell, index) => (
+          <span
+            key={`enemy-${index}`}
+            style={cellStyle(cell)}
+            title={`敌方站位 ${index + 1}（${cell[0]}, ${cell[1]}）`}
+            className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-red-500 shadow"
+          />
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {backdrop.label} · 我方 {backdrop.allyCells.length} 槽 · 敌方 {backdrop.enemyCells.length} 槽
+        {backdrop.useStageFloor ? " · 复用舞台地板" : ""}
+      </p>
+    </div>
+  )
+}
+
 function NumberField(props: {
   value: number
   onChange: (value: number) => void
@@ -93,6 +137,9 @@ export function CampaignLevelForm(props: {
   errorPath: string | null
   errorMessage: string | null
   counts: { playerUnits: number; enemyUnits: number }
+  projectId?: string
+  portraitAssets?: PortraitAsset[]
+  stageBackdrops?: StageBackdropInfo[]
   onPatch: Patch
   onCopyFromMap: (side: Side) => void
 }) {
@@ -373,13 +420,46 @@ export function CampaignLevelForm(props: {
       </Section>
 
       <Section
+        title="演出背景"
+        hint="沉浸演出启用时战场使用的内置舞台背景与双方站位；不配置则使用默认舞台（花海）。"
+        error={sectionError(props.errorPath, props.errorMessage, "level.backdrop")}
+      >
+        <label className="block max-w-sm text-sm">
+          <span className="mb-1.5 block font-medium">背景舞台</span>
+          <select
+            className={selectClass}
+            value={form.backdrop}
+            onChange={(event) => onPatch((current) => ({ ...current, backdrop: event.target.value }))}
+          >
+            <option value="">默认（花海，不配置）</option>
+            {(props.stageBackdrops ?? []).map((stage) => (
+              <option key={stage.id} value={stage.id}>
+                {stage.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {(() => {
+          const backdrop = (props.stageBackdrops ?? []).find((stage) => stage.id === form.backdrop)
+          if (!backdrop) {
+            return form.backdrop ? (
+              <p className="mt-3 text-xs text-muted-foreground">
+                当前值 {form.backdrop}（目录暂不可用，保存时会按内置白名单校验）
+              </p>
+            ) : null
+          }
+          return <StageBackdropPreview backdrop={backdrop} />
+        })()}
+      </Section>
+
+      <Section
         title="战前对话"
         hint="从第一节开始播放。每节可以继续到下一节、提供分支或结束。"
         error={sectionError(props.errorPath, props.errorMessage, "level.dialogues")}
       >
         <DialogueEditor value={form.json.dialogues} onChange={(dialogues) =>
           onPatch((current) => ({ ...current, json: { ...current.json, dialogues } }))
-        } />
+        } projectId={props.projectId} portraitAssets={props.portraitAssets} />
       </Section>
 
       <Section

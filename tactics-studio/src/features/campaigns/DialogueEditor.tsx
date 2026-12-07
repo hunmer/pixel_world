@@ -1,11 +1,29 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useAssetImage } from "../assets/useAssetImage"
+import { assetBlobUrl } from "../assets/api"
 
 interface Choice { text: string; to: string }
-interface DialogueNode { id: string; speaker: string; text: string; next?: string; choices?: Choice[] }
+interface DialogueNode { id: string; speaker: string; text: string; next?: string; choices?: Choice[]; left_portrait?: string; right_portrait?: string }
 
-export function DialogueEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+/** 关卡表单透传的角色素材摘要（来自素材库 character 列表）。 */
+export interface PortraitAsset { id: string; name: string; sha256?: string }
+
+function PortraitSlot(props: { projectId: string; assets: PortraitAsset[]; assetId?: string; side: string }) {
+  const asset = props.assets.find((entry) => entry.id === props.assetId)
+  const url = useAssetImage(asset ? assetBlobUrl(props.projectId, asset.id, asset.sha256) : null)
+  if (!props.assetId) return <div aria-label={`${props.side}侧未设置立绘`} className="grid h-24 w-24 place-items-center rounded-md border border-dashed text-xs text-muted-foreground">{props.side}·无</div>
+  if (!asset || !url) return <div aria-label={`${props.side}侧立绘 ${props.assetId} 不可用`} className="grid h-24 w-24 place-items-center rounded-md border bg-muted/40 px-1 text-center text-[10px] leading-tight text-muted-foreground break-all">{props.side}·{props.assetId}</div>
+  return <img src={url} alt={`${props.side}侧立绘 ${asset.name || asset.id}`} aria-label={`${props.side}侧立绘 ${asset.name || asset.id}`} className="h-24 w-24 rounded-md border bg-background object-contain" style={{ imageRendering: "pixelated" }} />
+}
+
+export function DialogueEditor({ value, onChange, projectId, portraitAssets }: {
+  value: string
+  onChange: (value: string) => void
+  projectId?: string
+  portraitAssets?: PortraitAsset[]
+}) {
   const [preview, setPreview] = useState<string | null>(null)
   let nodes: DialogueNode[] = []
   try {
@@ -28,6 +46,7 @@ export function DialogueEditor({ value, onChange }: { value: string; onChange: (
     save([...nodes, { id: `line-${counter}`, speaker: "", text: "" }])
   }
   const active = nodes.find((node) => node.id === preview)
+  const options = portraitAssets ?? []
   const target = (label: string, node: DialogueNode, value: string, onSelect: (id: string) => void) => {
     const options = nodes.filter((candidate) => candidate.id !== node.id)
     return <label className="block text-sm">{label}
@@ -38,11 +57,24 @@ export function DialogueEditor({ value, onChange }: { value: string; onChange: (
       </select>
     </label>
   }
+  const portraitSelect = (label: string, node: DialogueNode, current: string | undefined, onPick: (assetId: string | undefined) => void) => {
+    return <label className="block text-sm">{label}
+      <select aria-label={label} className="block w-full rounded-md border bg-background p-2" value={current ?? ""} onChange={(event) => onPick(event.target.value || undefined)}>
+        <option value="">不设置立绘</option>
+        {options.map((asset) => <option key={asset.id} value={asset.id}>{asset.name || asset.id}</option>)}
+        {current && !options.some((asset) => asset.id === current) && <option value={current}>缺失素材 {current}</option>}
+      </select>
+    </label>
+  }
   return <div className="grid gap-3">
     {nodes.map((node, index) => <fieldset key={`${node.id}:${index}`} className="grid gap-2 rounded-md border p-3">
       <legend className="px-1 text-sm">{index === 0 ? "开场 · " : ""}{node.id}</legend>
       <Input aria-label="说话者" placeholder="说话者" value={node.speaker} maxLength={80} onChange={(event) => update(index, { ...node, speaker: event.target.value })} />
       <textarea aria-label="台词" placeholder="台词" className="rounded-md border bg-transparent p-2 text-sm" value={node.text} maxLength={2000} onChange={(event) => update(index, { ...node, text: event.target.value })} />
+      <div className="grid gap-2 sm:grid-cols-2">
+        {portraitSelect("左侧立绘", node, node.left_portrait, (assetId) => update(index, { ...node, left_portrait: assetId }))}
+        {portraitSelect("右侧立绘", node, node.right_portrait, (assetId) => update(index, { ...node, right_portrait: assetId }))}
+      </div>
       {!node.choices?.length && target("继续到", node, node.next ?? "", (id) => update(index, { ...node, next: id || undefined }))}
       {node.choices?.map((choice, choiceIndex) => <div key={choiceIndex} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <Input aria-label="选项文字" placeholder="选项文字" value={choice.text} maxLength={200} onChange={(event) => update(index, { ...node, choices: node.choices?.map((item, i) => i === choiceIndex ? { ...item, text: event.target.value } : item) })} />
@@ -60,6 +92,12 @@ export function DialogueEditor({ value, onChange }: { value: string; onChange: (
       <Button type="button" variant="ghost" disabled={!value} onClick={() => { setPreview(null); onChange("") }}>沿用地图对话</Button>
     </div>
     {active && <div className="grid gap-2 rounded-md border bg-muted/40 p-3" aria-live="polite">
+      {projectId && portraitAssets && (
+        <div className="flex items-center justify-center gap-6 py-1">
+          <PortraitSlot projectId={projectId} assets={portraitAssets} assetId={active.left_portrait} side="左" />
+          <PortraitSlot projectId={projectId} assets={portraitAssets} assetId={active.right_portrait} side="右" />
+        </div>
+      )}
       <strong>{active.speaker}</strong><p className="whitespace-pre-wrap text-sm">{active.text}</p>
       <div className="flex flex-wrap gap-2">
         {active.choices?.length ? active.choices.map((choice, i) => <Button key={i} type="button" size="sm" onClick={() => setPreview(choice.to)}>{choice.text}</Button>) : <Button type="button" size="sm" onClick={() => setPreview(active.next ?? null)}>{active.next ? "继续" : "结束预览"}</Button>}

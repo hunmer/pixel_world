@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.mjs",
     "test": "node --test",
-    "test:seam": "node --test test/seam_godot.test.mjs"
+    "test:seam": "node --test test/seam_godot.test.mjs",
+    "test:release": "node --test test/release_acceptance.test.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

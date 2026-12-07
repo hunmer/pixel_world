@@ -247,6 +247,14 @@ static func _build_chapter(d: Dictionary, file_id: String) -> Dictionary:
 		chapter["reinforcements"] = reinforcements["waves"]
 	if not (buildings["entries"] as Array).is_empty():
 		chapter["buildings"] = buildings["entries"]
+	# 演出背景：显式类型 + 轻校验后透传（白名单闭环在 BattleBackdrop.scene_index_for_id，未知回退默认）。
+	if d.has("backdrop"):
+		if typeof(d["backdrop"]) != TYPE_STRING:
+			return { "ok": false, "error": "backdrop 必须是字符串（内置舞台 ID）" }
+		var backdrop := String(d["backdrop"])
+		if backdrop.is_empty() or backdrop.length() > 32 or backdrop.contains("/") or backdrop.contains("://"):
+			return { "ok": false, "error": "backdrop 必须是内置舞台 ID（非空、≤32 字符、不含路径）" }
+		chapter["backdrop"] = backdrop
 	if d.has("dialogues"):
 		var dialogue := preload("res://scripts/studio/studio_dialogue.gd").parse(d["dialogues"])
 		if not dialogue["ok"]:

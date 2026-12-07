@@ -20,3 +20,11 @@ test("定位缺失目标、重复 ID、循环和不可达对话", () => {
   assert.equal(validateDialogue([line("start", { next: "next" }), line("next", { next: "start" })])?.path, "dialogues[1].next")
   assert.equal(validateDialogue([line("start"), line("orphan")])?.path, "dialogues[1]")
 })
+
+test("对话节点可声明左右立绘素材 ID，清除即删键", () => {
+  assert.equal(validateDialogue([line("start", { left_portrait: "charA", right_portrait: "charB" })]), null)
+  assert.equal(validateDialogue([line("start", { right_portrait: "charB" })]), null)
+  assert.equal(validateDialogue([line("start", { left_portrait: "   " })])?.path, "dialogues[0].left_portrait")
+  assert.equal(validateDialogue([line("start", { right_portrait: "x".repeat(65) })])?.path, "dialogues[0].right_portrait")
+  assert.equal(validateDialogue([line("start", { left_portrait: 42 })])?.path, "dialogues[0].left_portrait")
+})

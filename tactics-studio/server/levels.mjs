@@ -4,6 +4,7 @@ import { dirname, join } from "node:path"
 import express from "express"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
 import { validateDialogue } from "../shared/dialogue.mjs"
+import { validateStageBackdrop } from "../shared/stages.mjs"
 import { mapPath } from "./maps.mjs"
 
 // levels.mjs — P4 关卡记录 API：关卡引用地图，覆盖单位 / 目标 / 增援 / 对话 / 奖励。
@@ -31,7 +32,7 @@ const PROJECT_NOT_FOUND = "找不到游戏档案。"
 const LEVEL_NOT_FOUND = "找不到关卡。"
 const MAP_NOT_FOUND = "关卡引用的地图草稿不存在。"
 
-const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards"]
+const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards", "backdrop"]
 const KNOWN_UNITS_KEYS = ["playerUnits", "enemyUnits"]
 const KNOWN_REWARD_BRANCH_KEYS = ["first_clear", "repeat"]
 const KNOWN_REWARD_ENTRY_KEYS = ["gold", "items", "loot_table", "loot_rolls"]
@@ -118,6 +119,8 @@ export function validateLevelDocument(document) {
   }
   const dialogueIssue = validateDialogue(document.dialogues, "level.dialogues")
   if (dialogueIssue) return dialogueIssue
+  const backdropIssue = validateStageBackdrop(document.backdrop, "level.backdrop")
+  if (backdropIssue) return backdropIssue
   for (const key of ["reinforcements", "unlock"]) {
     if (document[key] !== undefined && !Array.isArray(document[key])) {
       return { error: `${key} 必须是数组。`, path: `level.${key}` }
@@ -219,7 +222,7 @@ export function compileLevel(mapDocument, levelDocument) {
       if (levelDocument.units[side] !== undefined) compiled[side] = levelDocument.units[side]
     }
   }
-  for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock"]) {
+  for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock", "backdrop"]) {
     if (levelDocument[key] !== undefined) compiled[key] = levelDocument[key]
   }
   return compiled

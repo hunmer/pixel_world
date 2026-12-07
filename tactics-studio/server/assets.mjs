@@ -353,6 +353,16 @@ function visitCharacterReferences(document, visit) {
 }
 
 // 收集 document 实际引用的 asset_id → 首个引用位置（发布依赖收集用，与校验同源语义）。
+function visitDialogueReferences(document, visit) {
+  if (!Array.isArray(document?.dialogues)) return
+  document.dialogues.forEach((node, index) => {
+    if (!isPlainObject(node)) return
+    for (const key of ["left_portrait", "right_portrait"]) {
+      if (Object.hasOwn(node, key)) visit(node[key], `dialogues[${index}].${key}`)
+    }
+  })
+}
+
 export function collectReferencedAssetIds(document) {
   const references = new Map()
   const record = (assetId, path) => {
@@ -381,6 +391,9 @@ export function collectReferencedAssetIds(document) {
     }
   }
   visitCharacterReferences(document, (assetId, path) => {
+    if (typeof assetId === "string") record(assetId, path)
+  })
+  visitDialogueReferences(document, (assetId, path) => {
     if (typeof assetId === "string") record(assetId, path)
   })
   if (isPlainObject(document?.user_assets)) {
@@ -440,6 +453,7 @@ function collectReferenceErrors(document, assetsById) {
   }
 
   visitCharacterReferences(document, (assetId, path) => lookup(assetId, path, "character"))
+  visitDialogueReferences(document, (assetId, path) => lookup(assetId, path, "character"))
 
   if (document.user_assets !== undefined) {
     if (!isPlainObject(document.user_assets)) {

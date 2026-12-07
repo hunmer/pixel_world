@@ -9,6 +9,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
+import { collectReferencedAssetIds } from "./assets.mjs"
 
 function makePng(width, height) {
   // 最小 PNG：签名 + IHDR（服务端只读魔数与 IHDR，不解码像素）。
@@ -377,6 +378,56 @@ test("坏引用可定位字段且修复后通过", async () => {
     assert.equal(driftBody.ok, false)
     assert.equal(driftBody.errors[0].path, "user_assets[oak.tree]")
     assert.match(driftBody.errors[0].message, /不一致/)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("对话立绘引用参与校验与依赖收集", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "对话立绘项目")
+    const character = await request(studio.base, "PUT", assetPath(project.id, "hero.knight"), characterDescriptor)
+    assert.equal(character.status, 201)
+    const plant = await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+    assert.equal(plant.status, 201)
+
+    // 缺失 ID 与错误 kind 都能定位到 dialogues[i].字段路径
+    const bad = await request(studio.base, "POST", `/api/v1/projects/${project.id}/assets/validate-references`, {
+      document: {
+        dialogues: [
+          { id: "start", speaker: "骑士", text: "站住。", left_portrait: "ghost.hero", right_portrait: "oak.tree" },
+          { id: "end", speaker: "旁白", text: "结束。" },
+        ],
+      },
+    })
+    assert.equal(bad.status, 200)
+    const badBody = await bad.json()
+    assert.equal(badBody.ok, false)
+    assert.deepEqual(
+      badBody.errors.map((error) => error.path),
+      ["dialogues[0].left_portrait", "dialogues[0].right_portrait"],
+    )
+    assert.match(badBody.errors[0].message, /素材库中不存在 asset_id "ghost.hero"/)
+    assert.match(badBody.errors[1].message, /期望 character 素材，实际是 plant/)
+
+    // 正确引用通过；仅被对话引用的素材也进入发布依赖收集
+    const good = await request(studio.base, "POST", `/api/v1/projects/${project.id}/assets/validate-references`, {
+      document: {
+        dialogues: [{ id: "start", speaker: "骑士", text: "站住。", left_portrait: "hero.knight" }],
+      },
+    })
+    const goodBody = await good.json()
+    assert.equal(goodBody.ok, true)
+
+    const references = collectReferencedAssetIds({
+      dialogues: [
+        { id: "start", speaker: "骑士", text: "站住。", left_portrait: "hero.knight", right_portrait: "hero.knight" },
+        { id: "end", speaker: "旁白", text: "结束。" },
+      ],
+    })
+    assert.equal(references.size, 1)
+    assert.equal(references.get("hero.knight"), "dialogues[0].left_portrait")
   } finally {
     await studio.cleanup()
   }

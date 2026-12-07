@@ -1421,9 +1421,44 @@
       "parallel_safe": true,
       "fast_flag_safe": true,
       "evidence": "角色原图解码及帧格、帧底锚定、内置回退与工作室存档往返"
+    },
+    {
+      "name": "studio_presentation_scene",
+      "path": "tests/studio_presentation_scene_contract.gd",
+      "group": "tactics-studio",
+      "tags": ["render"],
+      "known_status": "pass",
+      "parallel_safe": false,
+      "fast_flag_safe": false,
+      "evidence": "真实战斗场景中的自定义角色帧与锚点、移动动画和战前对话"
+    },
+    {
+      "name": "studio_dialogue_portrait",
+      "path": "tests/studio_dialogue_portrait_contract.gd",
+      "group": "tactics-studio",
+      "tags": ["render"],
+      "known_status": "pass",
+      "parallel_safe": false,
+      "fast_flag_safe": false,
+      "evidence": "战前对话的左右立绘、角色素材解析和缺失素材回退"
+    },
+    {
+      "name": "stage_backdrop",
+      "path": "tests/stage_backdrop_contract.gd",
+      "group": "tactics-studio",
+      "tags": ["render"],
+      "known_status": "pass",
+      "parallel_safe": false,
+      "fast_flag_safe": false,
+      "evidence": "关卡背景 ID、引擎场景白名单与网页目录一致性"
     }
   ],
   "probes": [
+    {
+      "name": "release_acceptance_probe",
+      "path": "tests/release_acceptance_probe.gd",
+      "note": "由工作室 test:release 使用 Windows 正式包和隔离服务执行"
+    },
     {
       "name": "studio_campaign_probe",
       "path": "tests/studio_campaign_probe.gd",

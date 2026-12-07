@@ -57,6 +57,8 @@ export interface LevelForm {
   victory: VictoryForm
   json: { defeat: string; reinforcements: string; dialogues: string; unlock: string }
   rewards: { first_clear: RewardBranchForm; repeat: RewardBranchForm }
+  /** 内置演出背景 ID；空串 = 不配置（默认舞台花海）。 */
+  backdrop: string
 }
 
 /** 服务端关卡 document（未知字段宽松保留）。 */

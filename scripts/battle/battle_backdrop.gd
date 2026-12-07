@@ -3,18 +3,18 @@ extends CanvasLayer
 const BattleStageSceneScript = preload("res://scripts/battle/battle_stage_scene.gd")
 const BACKDROP_LAYER := -10
 const SCENES := [
-	{"label": "花海", "path": "res://scenes/FlowerMeadowBattleStage.tscn"},
-	{"label": "原版舞台", "path": "res://scenes/OriginalBattleStage.tscn"},
+	{"id": "flower_meadow", "label": "花海", "path": "res://scenes/FlowerMeadowBattleStage.tscn"},
+	{"id": "original", "label": "原版舞台", "path": "res://scenes/OriginalBattleStage.tscn"},
 	{
-		"label": "松林空地", "path": "res://scenes/PineClearingBattleStage.tscn",
+		"id": "pine_clearing", "label": "松林空地", "path": "res://scenes/PineClearingBattleStage.tscn",
 		"preview_teams": {&"player": [&"hero", &"mercenary"], &"enemy": [&"thief", &"ash_berserker"]},
 	},
 	{
-		"label": "阔叶林小径", "path": "res://scenes/BroadleafPathBattleStage.tscn",
+		"id": "broadleaf_path", "label": "阔叶林小径", "path": "res://scenes/BroadleafPathBattleStage.tscn",
 		"preview_teams": {&"player": [&"knight_officer", &"priest"], &"enemy": [&"best_friend", &"mercenary"]},
 	},
 	{
-		"label": "巨木古林", "path": "res://scenes/AncientGroveBattleStage.tscn",
+		"id": "ancient_grove", "label": "巨木古林", "path": "res://scenes/AncientGroveBattleStage.tscn",
 		"preview_teams": {&"player": [&"elf_companion", &"veteran_shieldbearer"], &"enemy": [&"hierarch", &"young_crusader"]},
 	},
 ]
@@ -22,6 +22,15 @@ const SCENES := [
 var _environment: Environment
 var _backdrop: BattleStageSceneScript
 var _selected_index := -1
+
+
+## 按 ID 取舞台索引（工具链 backdrop 白名单闭环；空串/未知 ID 回退默认花海=0）。
+static func scene_index_for_id(scene_id: String) -> int:
+	for index in SCENES.size():
+		var entry: Dictionary = SCENES[index]
+		if String(entry.get("id", "")) == scene_id:
+			return index
+	return 0
 
 
 func setup(environment: Environment) -> void:

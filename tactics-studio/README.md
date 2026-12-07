@@ -19,7 +19,7 @@ npm run dev
 ## 编辑战场并进入游戏
 
 1. 新建或选择一个游戏档案，打开「地图」，导入 `data/battlefields/arena_1v1.json`。也可以导入自己的 Godot 战场 JSON。工作室会创建一份独立草稿。
-2. 在俯视格子上绘制地形、放置或移动单位，或调整关卡目标。坐标从 `(0, 0)` 开始，`x` 向右、`y` 向下。带显式 `block_layout` 的地图可以导入和导出，地形与高度在 P1 中只读。
+2. 在俯视或等距画布上绘制地形、放置或移动单位，以及调整关卡目标。坐标从 `(0, 0)` 开始，`x` 向右、`y` 向下。带显式 `block_layout` 的地图支持编辑高度和单位，地形类型由布局生成。
 3. 保存后刷新页面，URL 中的 `project` 与 `map` 参数会打开该档案的已保存草稿。发生版本冲突时，可以重新加载服务器版本或将当前编辑另存为新草稿。「导出文件」会先保存未提交的编辑，再下载服务器上最近保存的战场 JSON。
 4. 将导出的 JSON 放入 Godot 的 `user://battlefields/`。可以从 Godot 编辑器的「项目 → 打开用户数据文件夹」找到 `user://`，缺少 `battlefields` 时新建该子目录。给导出文件取一个唯一文件名，例如 `studio_arena_review.json`，避免同名内置文件优先显示。
 5. 在仓库根目录用显式战场入口启动，`--battlefield` 填实际文件名，并确认游戏打开的是导出的地图。
@@ -53,6 +53,29 @@ python3 tools/run_contracts.py --test battlefields --out "$(mktemp -d)"
 接缝测试还通过真实发布接口创建两个关卡 ID 相同的项目，由 Godot 下载并安装，再从本地按 A → B → A 加载。下载、清单和会话的单独契约可用 `python3 tools/run_contracts.py --test studio_install studio_http studio_session` 执行。
 
 可用 `GODOT` 指定 Godot 可执行文件，macOS 默认使用 `/Applications/Godot.app/Contents/MacOS/Godot`，其他平台默认从 `PATH` 查找 `godot`。
+
+### Godot 呈现契约
+
+在仓库根目录运行 `python3 tools/run_contracts.py --test studio_unit_visual studio_presentation_scene studio_dialogue_portrait stage_backdrop immersive_battle_integration`。契约在真实战斗中验证角色帧格、落脚锚点、移动动画与战前对话时序，并覆盖左右立绘、缺图回退、舞台背景的选择与显隐。
+
+在工作室的关卡表单可以编辑战前对话分支、预览对话并选择左右角色立绘，也可以从五种内置演出背景中选择并预览双方站位。发布版本包含对话所引用的自定义素材。
+
+### 正式 Windows 包验收
+
+安装与本机 Godot 版本一致的 Windows 导出模板，在仓库根目录执行下列命令。发布验收使用临时服务、独立客户端数据目录和导出的正式包。
+
+```bash
+godot --headless --path . --export-release "Windows Player"
+GODOT=/path/to/godot npm --prefix tactics-studio run test:release
+# 或显式指定包目录（缺产物直接失败）：
+RA_PACKAGE_DIR=/path/to/pack GODOT=/path/to/godot node --test tactics-studio/test/release_acceptance.test.mjs
+```
+
+验收覆盖包内容、HTTP 下载、真实战斗结算（A/B 两剧本共四关默认全走真实战斗与真实结算链路）、项目间存档隔离及停服后的离线恢复。胜负夹具使用受支持的公开难度设置：建档难度档 `profile_difficulty`（默认 `squire`，敌方 novice AI + 敌军降级）与托管玩家 AI `host_ai`（默认 `hard`），均可经 spec/env 覆盖。
+
+正式包只在两条显式路径被消费：`npm run test:release`（默认导出目录 `.tmp/export/win_player`）或 `RA_PACKAGE_DIR=<包目录>`；两者缺必要产物时测试直接失败。`npm test` 默认跳过正式包验收。调试开关：`RA_SKIP_BATTLE=1` 全部回退模拟结算，`RA_A2_SIMULATED=1` 仅 A 二关回退模拟结算。
+
+要用浏览器实际发布的剧本复跑，设置 `RA_EXTERNAL_BASE`、`RA_EXTERNAL_PROJECT_A` 和 `RA_EXTERNAL_PROJECT_B`。可用 `RA_EXTERNAL_VERSION_A/B` 选择版本（默认 1），用 `RA_EXTERNAL_LEVELS_A/B` 指定各项目按发布顺序排列的两关 ID，用 `RA_PROF_NAME_A/B` 指定各项目的剑士职业预期名称。外部服务由调用方管理，离线探针只读取本地安装和存档。
 
 ## API
 

@@ -7,6 +7,8 @@ extends SceneTree
 const PresentationScript = preload("res://scripts/battle/result_presentation.gd")
 # BattleUI 依赖 Settings autoload，须等 SceneTree 启动后再加载。
 const BATTLE_UI_PATH := "res://scripts/battle/battle_ui.gd"
+const ResultStageScript = preload("res://scripts/battle/battle_result_stage.gd")
+const UnitSpriteScript = preload("res://scripts/iso/unit_sprite.gd")
 
 var failures: Array[String] = []
 
@@ -49,6 +51,7 @@ func _run() -> void:
 	await _test_chapter_skip(presentation)
 	await _test_defeat_key_skip(presentation)
 	await _test_battle_ui_wrapper()
+	await _test_restore_after_release()
 
 	_finish(presentation)
 
@@ -189,6 +192,64 @@ func _test_battle_ui_wrapper() -> void:
 	_expect(ui.end_turn_btn.disabled, "结算禁用结束回合")
 	await _flush_frames()
 	ui.queue_free()
+	await _flush_frames()
+
+
+## 定向回归：败北/退出链路里场景拆除可能先 free 捕获时记录的 sprite 或其
+## 子节点，restore 必须跳过已释放对象并继续恢复其余单位（原实现对 freed
+## 对象执行 as 窄化抛 "Trying to cast a freed object"，错误中断 restore：
+## 存活单位不再恢复且 states 不清空——正是发行验收日志中
+## battle_result_stage.gd restore 的败北崩溃）。两条子用例分别覆盖
+## children 条目先释放与 sprite 本体先释放。
+func _test_restore_after_release() -> void:
+	var stage: Node = ResultStageScript.new()
+	root.add_child(stage)
+	var sprites: Dictionary = {}
+	for unit_id: StringName in [&"ra_a", &"ra_b"]:
+		var sprite: Node = UnitSpriteScript.new()
+		sprite.unit = {&"id": unit_id}
+		sprite.portrait = Sprite3D.new()
+		sprite.add_child(sprite.portrait)
+		# 捕获面需要的可恢复子节点：状态图标/回合数字的等价物。
+		sprite.add_child(Sprite3D.new() if unit_id == &"ra_a" else Label3D.new())
+		root.add_child(sprite)
+		sprites[unit_id] = sprite
+	await _flush_frames()
+	stage.setup(sprites)
+	# 演出改写姿态：A 欢呼（位置上抛 tween）、B 倒地（立绘 rotation:z tween）。
+	stage.cheer({&"id": &"ra_a"})
+	stage.collapse({&"id": &"ra_b"})
+	_expect(stage.states.has(&"ra_a") and stage.states.has(&"ra_b"), "欢呼/倒地捕获两单位姿态")
+	var captured_position: Vector3 = sprites[&"ra_b"].global_position
+	await _flush_frames()
+
+	# 用例 1：A 的一个已捕获子节点在 restore 前被释放（场景拆除语义）。
+	var freed_child: Node = sprites[&"ra_a"].get_child(sprites[&"ra_a"].get_child_count() - 1)
+	freed_child.free()
+	stage.restore()
+	_expect(stage.states.is_empty(), "child 先释放后 restore 走完全程并清空 states")
+	_expect(
+		sprites[&"ra_b"].global_position.is_equal_approx(captured_position)
+			and is_zero_approx(sprites[&"ra_b"].portrait.rotation.z),
+		"child 先释放不影响存活单位恢复位置与立绘角度",
+	)
+
+	# 用例 2：重新捕获后，A 的 sprite 本体（含全部子节点）在 restore 前被释放。
+	stage.cheer({&"id": &"ra_a"})
+	stage.collapse({&"id": &"ra_b"})
+	_expect(stage.states.has(&"ra_a") and stage.states.has(&"ra_b"), "重演再次捕获两单位姿态")
+	sprites[&"ra_b"].global_position = captured_position + Vector3(0.3, 0.0, 0.0)
+	sprites[&"ra_a"].free()
+	stage.restore()
+	_expect(stage.states.is_empty(), "sprite 先释放后 restore 走完全程并清空 states")
+	_expect(
+		sprites[&"ra_b"].global_position.is_equal_approx(captured_position),
+		"sprite 先释放不影响存活单位恢复位置",
+	)
+	for sprite in sprites.values():
+		if is_instance_valid(sprite):
+			sprite.queue_free()
+	stage.queue_free()
 	await _flush_frames()
 
 

@@ -118,10 +118,16 @@ func _layout_portraits() -> void:
 func _rebuild() -> void:
 	var left_value := str(model.get("left_portrait", ""))
 	var right_value := str(model.get("right_portrait", ""))
-	_left.texture = Assets.portrait(left_value, true)
-	_right.texture = Assets.portrait(right_value, true)
-	_left.flip_h = bool(model.get("left_flip_h", Assets.should_flip(left_value, "left")))
-	_right.flip_h = bool(model.get("right_flip_h", Assets.should_flip(right_value, "right")))
+	# 自定义立绘：left_texture/right_texture 直接给 Texture2D（工作室对话立绘）；
+	# 未提供时回退内置立绘解析（left_portrait 为内置素材名）。
+	var left_texture: Variant = model.get("left_texture")
+	var right_texture: Variant = model.get("right_texture")
+	var left_is_texture := left_texture is Texture2D
+	var right_is_texture := right_texture is Texture2D
+	_left.texture = left_texture if left_is_texture else Assets.portrait(left_value, true)
+	_right.texture = right_texture if right_is_texture else Assets.portrait(right_value, true)
+	_left.flip_h = bool(model.get("left_flip_h", false if left_is_texture else Assets.should_flip(left_value, "left")))
+	_right.flip_h = bool(model.get("right_flip_h", false if right_is_texture else Assets.should_flip(right_value, "right")))
 	var active := str(model.get("active_side", "left"))
 	_left.modulate.a = 1.0 if active == "left" else 0.42
 	_right.modulate.a = 1.0 if active == "right" else 0.42

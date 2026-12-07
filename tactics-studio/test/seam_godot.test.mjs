@@ -276,8 +276,11 @@ test('tactics-studio 战役发布 → Godot 安装同图不同目标的两关', 
 			}));
 		}
 		professions.professions.find(({ id }) => id === 'swordsman').name = '另一项目剑士';
+		const otherSkills = JSON.parse(await readFile(path.join(REPO_ROOT, 'data/skills.json'), 'utf8'));
+		const otherHeal = otherSkills.skills.find(({ id }) => id === 'heal');
+		Object.assign(otherHeal, { power: 12, mpCost: 4, cooldown: 1 });
 		const otherRelease = await jsonRequest(`${otherUrl}/campaign-releases`, 'POST', 201, {
-			levelIds: otherLevels.map(({ id }) => id), content: { professions },
+			levelIds: otherLevels.map(({ id }) => id), content: { professions, skills: otherSkills },
 		});
 		const stdout = await runGodotSeam(godot, 'res://tests/studio_campaign_probe.gd', [
 			base, workDir, project.id, release.version, zipPath, first.id, second.id, newer.version,

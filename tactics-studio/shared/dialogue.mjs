@@ -1,4 +1,4 @@
-const nodeKeys = new Set(["id", "speaker", "text", "next", "choices"])
+const nodeKeys = new Set(["id", "speaker", "text", "next", "choices", "left_portrait", "right_portrait"])
 const choiceKeys = new Set(["text", "to"])
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value)
 const isText = (value, limit) => typeof value === "string" && value.trim().length > 0 && value.length <= limit
@@ -19,6 +19,11 @@ export function validateDialogue(nodes, root = "dialogues") {
     if (!isText(node.speaker, 80)) return fail(`${path}.speaker`, "说话者必须非空，最多 80 字符。")
     if (!isText(node.text, 2000)) return fail(`${path}.text`, "台词必须非空，最多 2000 字符。")
     indexById.set(node.id, index)
+    for (const portraitKey of ["left_portrait", "right_portrait"]) {
+      if (node[portraitKey] !== undefined && !isText(node[portraitKey], 64)) {
+        return fail(`${path}.${portraitKey}`, "对话立绘必须引用角色素材 ID，最多 64 字符。")
+      }
+    }
     const edges = []
     if (node.next !== undefined) {
       if (!isText(node.next, 64)) return fail(`${path}.next`, "下一节必须引用对话 ID。")

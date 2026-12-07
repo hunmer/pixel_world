@@ -27,6 +27,9 @@ import {
   type MapSummary,
 } from "./api"
 import { CampaignLevelForm } from "./CampaignLevelForm"
+import { fetchStageBackdrops, type StageBackdropInfo } from "./stages"
+import type { PortraitAsset } from "./DialogueEditor"
+import { listAssets } from "../assets/api"
 import { SkillSnapshotEditor, type SkillSnapshot } from "./SkillSnapshotEditor"
 
 type Side = "playerUnits" | "enemyUnits"
@@ -53,6 +56,9 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
 
   const [mapEnvelope, setMapEnvelope] = useState<MapEnvelope | null>(null)
   const [mapError, setMapError] = useState<string | null>(null)
+
+  const [portraitAssets, setPortraitAssets] = useState<PortraitAsset[] | null>(null)
+  const [stageBackdrops, setStageBackdrops] = useState<StageBackdropInfo[] | null>(null)
 
   const [saving, setSaving] = useState(false)
   const [savedAt, setSavedAt] = useState<string | null>(null)
@@ -101,6 +107,37 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
   useEffect(() => {
     void loadLists()
   }, [loadLists])
+
+  // 对话立绘候选：拉一次角色素材列表（失败静默为 null，表单仍可手写 JSON）。
+  useEffect(() => {
+    let cancelled = false
+    listAssets(project.id, "character")
+      .then((library) => {
+        if (cancelled) return
+        setPortraitAssets(library.assets.map((asset) => ({ id: asset.id, name: asset.name || asset.id, sha256: asset.sha256 })))
+      })
+      .catch(() => {
+        if (!cancelled) setPortraitAssets(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [project.id])
+
+  // 内置演出背景目录：全局共享端点，拉一次（失败静默为 null，表单退化为默认单项）。
+  useEffect(() => {
+    let cancelled = false
+    fetchStageBackdrops()
+      .then((backdrops) => {
+        if (!cancelled) setStageBackdrops(backdrops)
+      })
+      .catch(() => {
+        if (!cancelled) setStageBackdrops(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const openLevel = useCallback(
     async (levelId: string) => {
@@ -459,6 +496,9 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
                 errorPath={errorPath}
                 errorMessage={errorMessage}
                 counts={counts ?? { playerUnits: 0, enemyUnits: 0 }}
+                projectId={project.id}
+                portraitAssets={portraitAssets ?? undefined}
+                stageBackdrops={stageBackdrops ?? undefined}
                 onPatch={(updater) => setForm((current) => (current ? updater(current) : current))}
                 onCopyFromMap={copyFromMap}
               />

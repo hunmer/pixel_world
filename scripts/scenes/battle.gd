@@ -179,8 +179,17 @@ func _ready() -> void:
 	if not dialogue.is_empty() and _save_state.is_empty():
 		var overlay := preload("res://scripts/battle/studio_dialogue_overlay.gd").new()
 		add_child(overlay)
-		overlay.start(dialogue, str(chapter.get("name", "战前对话")))
+		# 战前对话期间隐藏战斗 HUD（layer 101 高于对话层 40 会遮盖立绘/底部
+		# 按钮，且 HUD 控件仍参与命中测试会抢对话点击）；对话结束恢复，只动
+		# 显示，不碰战斗规则。
+		var hud_visible := battle_ui.visible
+		battle_ui.visible = false
+		overlay.start(dialogue, str(chapter.get("name", "战前对话")), {
+			"root": String(chapter.get("studio_asset_root", "")),
+			"snapshot": chapter.get("user_assets", {}) if chapter.get("user_assets", {}) is Dictionary else {},
+		})
 		await overlay.finished
+		battle_ui.visible = hud_visible
 	if not is_inside_tree() or _battle_ended:
 		return
 	await _play_encounter_opening()
@@ -450,6 +459,10 @@ func _configure_action_modules() -> void:
 	_immersive_stage = ImmersiveStageScript.instantiate() as ImmersiveStage
 	stage_container.add_child(_immersive_stage)
 	_immersive_stage.set_enabled(_standalone_debug or Settings.battle_immersive_presentation)
+	# 关卡配置的演出背景（battlefield_loader 透传；无字段/未知 ID → 默认花海，旧图行为不变）。
+	_immersive_stage.set_backdrop_scene(
+		BattleBackdropScript.scene_index_for_id(String(chapter.get("backdrop", "")))
+	)
 	if _standalone_debug:
 		battle_ui.immersive_toggle.set_pressed_no_signal(true)
 	battle_ui.immersive_presentation_changed.connect(_immersive_stage.set_enabled)

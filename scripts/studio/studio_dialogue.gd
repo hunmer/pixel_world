@@ -17,6 +17,9 @@ static func parse(raw: Variant) -> Dictionary:
 			return _invalid("说话者或台词无效")
 		if node.has("next") and not _valid_text(node["next"], 64):
 			return _invalid("对话后续节点无效")
+		for portrait_key in ["left_portrait", "right_portrait"]:
+			if node.has(portrait_key) and not _valid_text(node[portrait_key], 64):
+				return _invalid("对话立绘必须引用角色素材 ID，最多 64 字符")
 		var choices: Variant = node.get("choices", [])
 		if not choices is Array or choices.size() > 8 or (node.has("next") and not choices.is_empty()):
 			return _invalid("对话节点的选项无效")

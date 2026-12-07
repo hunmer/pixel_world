@@ -122,14 +122,21 @@ func restore() -> void:
 	tweens.clear()
 	for raw_state in states.values():
 		var state := raw_state as Dictionary
-		var sprite := state.get("sprite") as UnitSprite3D
-		if not is_instance_valid(sprite) or not sprite.is_inside_tree():
+		# 结算演出期间场景可能已开始拆除（败北退出链路尤甚）：
+		# as 对 freed 对象会抛 "Trying to cast a freed object"，
+		# 必须先 is_instance_valid(Variant 安全) 再窄化。
+		var raw_sprite: Variant = state.get("sprite")
+		if raw_sprite == null or not is_instance_valid(raw_sprite):
+			continue
+		var sprite := raw_sprite as UnitSprite3D
+		if not sprite.is_inside_tree():
 			continue
 		sprite.global_position = state["position"]
 		sprite.scale = state["scale"]
 		sprite.visible = state["visible"]
-		var visual := state.get("visual") as Node3D
-		if is_instance_valid(visual):
+		var raw_visual: Variant = state.get("visual")
+		var visual := (raw_visual as Node3D) if is_instance_valid(raw_visual) else null
+		if visual != null:
 			visual.rotation = state["visual_rotation"]
 			if visual is Sprite3D and state.has("visual_modulate"):
 				(visual as Sprite3D).modulate = state["visual_modulate"]
@@ -137,7 +144,8 @@ func restore() -> void:
 			sprite._status_badges.set_alpha(float(state.get("status_alpha", 1.0)))
 		for entry_value in state["children"]:
 			var entry := entry_value as Dictionary
-			var child := entry.get("node") as Node
-			if is_instance_valid(child):
+			var raw_child: Variant = entry.get("node")
+			var child := (raw_child as Node) if is_instance_valid(raw_child) else null
+			if child != null:
 				child.set("modulate", entry["modulate"])
 	states.clear()

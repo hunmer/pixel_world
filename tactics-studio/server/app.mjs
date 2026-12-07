@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto"
+import { resolve } from "node:path"
 import express from "express"
 import { defaultMapsRoot, registerMapRoutes } from "./maps.mjs"
 import { registerLevelRoutes } from "./levels.mjs"
 import { defaultReleasesRoot, registerReleaseRoutes } from "./releases.mjs"
 import { defaultAssetsRoot, registerAssetRoutes } from "./assets.mjs"
+import { registerStageRoutes } from "./stages.mjs"
 import { createLocalGenerator, registerGenerationRoutes } from "./generations.mjs"
 import { createStateStore, createUser, findUserById } from "./state.mjs"
 import { createAccessGuard } from "./access.mjs"
@@ -69,6 +71,11 @@ export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoo
     mapsRoot: mapsDirectory,
     projectExists,
     authorize,
+  })
+
+  // 内置演出背景目录/预览图：只读公开端点（白名单单源 shared/stages.mjs）。
+  registerStageRoutes(app, {
+    gameRoot: process.env.STUDIO_GAME_ROOT ? resolve(process.env.STUDIO_GAME_ROOT) : undefined,
   })
 
   app.use("/api/v1", express.json({ limit: "16kb" }))
