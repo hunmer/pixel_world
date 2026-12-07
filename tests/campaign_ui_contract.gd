@@ -589,6 +589,30 @@ func _run() -> void:
 	var profile_title_a: Label = campaign.find_child("ProfileTitle", true, false) as Label
 	check(profile_title_a.text == "旧档冒险", "16 已加载旧档冒险")
 
+	# ⑯b 挂起战斗提供继续、重开、返回选图，返回后解除出征挂起。
+	stub.interrupted_battle = true
+	campaign.call("_load_profile", stub, "a")
+	await process_frame
+	modal = campaign.find_child("CampaignModal", true, false)
+	check(
+		modal != null and String(modal.find_child("ModalPanel", true, false).get("title")) == "战斗存档提示",
+		"16b 中断战斗弹层标题正确"
+	)
+	if modal != null:
+		var resume_button: Button = modal.find_child("Action_resume", true, false) as Button
+		var restart_button: Button = modal.find_child("Action_restart", true, false) as Button
+		check(resume_button != null and resume_button.text == "继续战斗", "16b 提供继续战斗")
+		check(restart_button != null and restart_button.text == "重新战斗", "16b 提供重新战斗")
+		var levels_button: Button = modal.find_child("Action_levels", true, false) as Button
+		check(levels_button != null and levels_button.text == "返回选图", "16b 保留返回选图")
+		if levels_button != null:
+			levels_button.pressed.emit()
+	await process_frame
+	check(not stub.interrupted_battle, "16b 返回选图解除挂起战斗")
+	check(stub.settled_tokens.has("interrupted_token"), "16b 返回选图结算原出征令牌")
+	check(stub.get_last_result().is_empty(), "16b 返回选图清除撤退结算提示")
+	check(campaign.find_child("Levels", true, false).visible, "16b 返回关卡选择屏")
+
 	# ⑰ 删除旧档 a（按卡 title 定位删除按钮；删除后列表仅剩 p0/B/C）。
 	campaign.call("go_save_select")
 	await process_frame
@@ -844,6 +868,7 @@ class StubSession extends Node:
 	var settled_tokens := {}
 	## 非空模拟出征挂起：装卸一律拒绝「战斗进行中，不能更换装备」。
 	var attempt := ""
+	var interrupted_battle := false
 	## 购买调用流水（无论成败都记录）——供防重/失败路径断言。
 	var buy_calls: Array = []
 	## 商店货架（实例字段而非 const：remaining 随购买递减需可变）。
@@ -923,6 +948,11 @@ class StubSession extends Node:
 		_emit()
 		return {"ok": true, "id": id}
 
+	func get_interrupted_battle() -> Dictionary:
+		if not interrupted_battle:
+			return {}
+		return {"level_id": "plains_skirmish", "token": "interrupted_token", "chapter": {}, "state": {}}
+
 	func load_profile(id: String) -> Dictionary:
 		if not profiles.has(id):
 			return {"ok": false, "error": "存档不存在"}
@@ -931,7 +961,7 @@ class StubSession extends Node:
 			return {"ok": false, "error": String(profile.get("notice", ""))}
 		current = id
 		_emit()
-		return {"ok": true}
+		return {"ok": true, "notice": "上次战斗中断" if interrupted_battle else str(profile.get("notice", ""))}
 
 	func rename_profile(id: String, profile_name: String) -> Dictionary:
 		if not profiles.has(id):
@@ -1105,6 +1135,7 @@ class StubSession extends Node:
 			}
 			_emit()
 			return {"ok": true}
+		interrupted_battle = false
 		last_result = {"result": String(result), "level_name": "平原前哨战"}
 		return {"ok": true}
 

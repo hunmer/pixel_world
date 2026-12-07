@@ -12,8 +12,8 @@ const Animator = preload("res://scripts/characters/free_character_animator.gd")
 
 var unit: Dictionary
 var portrait: Sprite3D
+var show_profession_icon := false
 var _board: IsoBoard
-var _hp_bg: Sprite3D
 var _hp_bar: Sprite3D
 var _name_label: Label3D
 var _hp_bar_y: float = 0.06
@@ -25,8 +25,7 @@ var _attack_preview_active := false
 var _attack_preview_phase := 0.0
 ## 上次头顶锚点的立绘签名；换姿态后只更新伤害数字和指针位置。
 var _hp_bar_y_key := ""
-## 常驻血条显隐：战斗中隐藏（受击改用 pixelfx 演出），退出战斗恢复。
-## update_state / fade_alpha 只动 modulate，不得让被隐藏的血条复活。
+## 常驻血条默认显示，编辑器中的单位预览可以关闭。
 var _persistent_bar_visible := true
 var _world: Node2D = null
 var _stand_level: int = 0
@@ -35,10 +34,15 @@ var _visual_pos: Vector3 = Vector3.ZERO
 var _level_fn: Callable = Callable()
 # 沉浸舞台模式：独立 SubViewport 相机（第三初始化路径，B1/B2 之外的纯演出代理）。
 var _stage_camera: Camera3D = null
+var _stage_visual_facing := Vector3.ZERO
 var _character_id: StringName
 var _animator: FreeCharacterAnimator
 var _pose: StringName = CharacterSheet.POSE_IDLE
-# 世界空间朝向（水平）。idle 按相机投影解析 front/back/side；姿态帧按屏幕水平位移镜像。
+var _has_diagonal_atlas := false
+var _diagonal_clip := Vector3i.ZERO
+var _pose_elapsed := 0.0
+var _diagonal_cell := -1
+# 世界空间朝向（水平），由相机投影解析成屏幕朝向。
 var _facing_world := Vector3(0.0, 0.0, 1.0)
 var _last_camera_yaw := 1.0e20
 # 头顶状态图标行（buff/debuff → StatusIcons 图标 + 剩余回合数字）。
@@ -56,8 +60,9 @@ const FACTION_NAME := {
 	ally = "友军",
 	other = "中立",
 }
-const _HP_BAR_W := 24.0
-const _HP_BAR_H := 3.0
+const _HP_BAR_W := 24
+const _HP_BAR_H := 3
+const _HP_BAR_TRACK := Color(0.07, 0.07, 0.07)
 ## 血条与"可见头顶"的间距（像素，32px=1 世界单位）。血条 Y 不再用整张画布高度
 ## 定位，而是按立绘 alpha 实际可见范围计算。
 const _HP_BAR_GAP_PX := 8.0
@@ -67,7 +72,8 @@ const _VISIBLE_ALPHA_MIN := 13
 const _VISIBLE_TOP_FALLBACK := 1.0
 const _LABEL_Y := 66.0
 
-static var _white_texture: ImageTexture = null
+static var _hp_bar_textures: Dictionary = {}
+static var _stage_shadow_texture: GradientTexture2D
 
 func _enter_tree() -> void:
 	add_to_group("building_occlusion_units")
@@ -91,12 +97,34 @@ func setup_world(p_unit: Dictionary, p_world: Node2D, p_stand_level: int, p_worl
 
 ## 沉浸舞台代理初始化：坐标走 IsoProjection.grid_to_world(level 0)，
 ## 相机取舞台 SubViewport 的独立相机；unit 为舞台持有的深拷贝，不写回真实数据。
-func setup_stage(p_unit: Dictionary, p_camera: Camera3D) -> void:
+func setup_stage(p_unit: Dictionary, p_camera: Camera3D, visual_facing := Vector3.ZERO) -> void:
 	unit = p_unit
 	_stage_camera = p_camera
+	_stage_visual_facing = visual_facing
 	_board = null
 	_world = null
 	_build_visual()
+	if portrait != null:
+		_add_stage_shadow()
+
+func _add_stage_shadow() -> void:
+	if _stage_shadow_texture == null:
+		var gradient := Gradient.new()
+		gradient.colors = PackedColorArray([Color(0.04, 0.05, 0.03, 0.55), Color(0.04, 0.05, 0.03, 0.0)])
+		_stage_shadow_texture = GradientTexture2D.new()
+		_stage_shadow_texture.gradient = gradient
+		_stage_shadow_texture.fill = GradientTexture2D.FILL_RADIAL
+		_stage_shadow_texture.fill_from = Vector2(0.5, 0.5)
+		_stage_shadow_texture.fill_to = Vector2(1.0, 0.5)
+	var shadow := Sprite3D.new()
+	shadow.name = "FootShadow"
+	shadow.texture = _stage_shadow_texture
+	shadow.pixel_size = 0.95 / float(_stage_shadow_texture.get_width())
+	shadow.scale.y = 0.8
+	shadow.rotation.x = -PI * 0.5
+	shadow.position.y = 0.012
+	shadow.render_priority = -1
+	add_child(shadow)
 
 func _b2_cell_world(pos: Vector2i) -> Vector3:
 	var lvl := 0
@@ -138,6 +166,7 @@ func _build_visual() -> void:
 	_character_id = Sheet.character_for_unit(unit)
 	if Sheet.sheet_exists(_character_id):
 		_animator = Animator.new(_character_id)
+		_has_diagonal_atlas = CharacterSheet.has_diagonal_atlas(_character_id)
 		portrait = Sprite3D.new()
 		portrait.texture = CharacterSheet.character_frame(_character_id, CharacterSheet.FRAME_FRONT)
 		portrait.pixel_size = Sheet.pixel_size()
@@ -145,27 +174,12 @@ func _build_visual() -> void:
 		_configure_billboard(portrait)
 		add_child(portrait)
 		_head_y = _visible_top_world() + _HP_BAR_GAP_PX / 32.0
-	if _white_texture == null:
-		var image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
-		image.fill(Color.WHITE)
-		_white_texture = ImageTexture.create_from_image(image)
-	_hp_bg = Sprite3D.new()
-	_hp_bg.texture = _white_texture
-	_hp_bg.pixel_size = 1.0 / 32.0
-	_hp_bg.scale = Vector3(_HP_BAR_W, _HP_BAR_H, 1.0)
-	_hp_bg.position = Vector3(0.0, _hp_bar_y, 0.0)
-	_hp_bg.modulate = Color(0.07, 0.07, 0.07, 0.85)
-	_configure_billboard(_hp_bg)
-	_hp_bg.offset.y = -4.0 / _HP_BAR_H
-	_hp_bg.no_depth_test = true
-	_hp_bg.render_priority = 1
-	add_child(_hp_bg)
 	_hp_bar = Sprite3D.new()
-	_hp_bar.texture = _white_texture
 	_hp_bar.pixel_size = 1.0 / 32.0
-	_hp_bar.scale = Vector3(_HP_BAR_W, _HP_BAR_H, 1.0)
 	_hp_bar.position = Vector3(0.0, _hp_bar_y, 0.0)
+	_hp_bar.offset.y = -4.0
 	_configure_billboard(_hp_bar)
+	_hp_bar.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	_hp_bar.no_depth_test = true
 	_hp_bar.render_priority = 2
 	add_child(_hp_bar)
@@ -216,8 +230,16 @@ func _visible_top_world() -> float:
 			x += 2
 	return _VISIBLE_TOP_FALLBACK
 
-func _hp_bar_color(_ratio: float) -> Color:
-	return FACTION_COLOR.get(unit.get(&"faction", &"other"), Color.WHITE)
+## 将当前血量和空槽合在一张纹理中，避免叠放的底条盖住阵营色。
+static func _hp_bar_texture(fill_width: int, faction_color: Color) -> Texture2D:
+	var textures: Dictionary = _hp_bar_textures.get_or_add(faction_color, {})
+	if not textures.has(fill_width):
+		var image := Image.create(_HP_BAR_W, _HP_BAR_H, false, Image.FORMAT_RGBA8)
+		image.fill(_HP_BAR_TRACK)
+		if fill_width > 0:
+			image.fill_rect(Rect2i(0, 0, fill_width, _HP_BAR_H), faction_color)
+		textures[fill_width] = ImageTexture.create_from_image(image)
+	return textures[fill_width]
 
 func _build_name_label(u: Dictionary) -> String:
 	var faction_key: StringName = u[&"faction"]
@@ -227,18 +249,21 @@ func _build_name_label(u: Dictionary) -> String:
 	return "%s · %s Lv.%d" % [faction_text, prof_name, lv]
 
 func _process(delta: float) -> void:
-	_update_hp_depth()
+	_refresh_hp_bar_y()
 	_track_camera_yaw()
-	if _pose == CharacterSheet.POSE_RUN and _animator != null and _animator.advance(delta):
+	if _diagonal_clip.y > 0:
+		_pose_elapsed += delta
+		_apply_diagonal_frame()
+	elif _pose == CharacterSheet.POSE_RUN and _animator != null and _animator.advance(delta):
 		portrait.texture = _animator.current_texture()
 	if portrait != null and _attack_preview_active and not bool(unit.get(&"isDead", false)):
 		_attack_preview_phase += delta * TAU * 4.0
 		var pulse := 0.5 + 0.5 * sin(_attack_preview_phase)
 		var base := 0.58 if bool(unit.get(&"hasActed", false)) else 1.0
-		portrait.modulate = Color(base, base * (0.28 + pulse * 0.48), base * (0.28 + pulse * 0.48), 1.0)
+		portrait.modulate = Color(base, base * (0.28 + pulse * 0.48), base * (0.28 + pulse * 0.48), portrait.modulate.a)
 	elif portrait != null:
 		var base := 0.58 if bool(unit.get(&"hasActed", false)) else 1.0
-		portrait.modulate = Color(base, base, base, 1.0)
+		portrait.modulate = Color(base, base, base, portrait.modulate.a)
 	if _hover_marker != null and _hover_marker.visible:
 		_hover_phase += delta * TAU
 		# 指针跳动基准锚在有状态图标时抬到状态行上方，指针不遮挡图标/数字。
@@ -312,9 +337,9 @@ func hit_test_screen(screen_pos: Vector2) -> bool:
 	return Rect2(Vector2(feet.x - half_width, head.y), Vector2(half_width * 2.0, height + 4.0)).has_point(screen_pos)
 
 
-## 相机旋转后 idle 朝向的屏幕解析会变：yaw 变化时按当前世界朝向重算 front/back/side。
+## 相机旋转后按同一世界朝向重选屏幕方向。
 func _track_camera_yaw() -> void:
-	if _animator == null or _pose != CharacterSheet.POSE_IDLE:
+	if _animator == null or (not _has_diagonal_atlas and _pose != CharacterSheet.POSE_IDLE):
 		return
 	var camera := _active_camera()
 	if camera == null:
@@ -336,18 +361,7 @@ func _active_camera() -> Camera3D:
 	return null
 
 
-func _update_hp_depth() -> void:
-	if _hp_bg == null or _hp_bar == null:
-		return
-	var camera := _active_camera()
-	var toward_camera := Vector3.FORWARD * 0.002
-	if camera != null:
-		toward_camera = (camera.global_position - global_position).normalized() * 0.002
-	_refresh_hp_bar_y()
-	_hp_bg.position = Vector3(0.0, _hp_bar_y, 0.0)
-	_hp_bar.position = _hp_bg.position + toward_camera
-
-## 立绘签名（贴图 id + pixel_size + position.y）变化时按新的可见头顶重算血条 Y。
+## 立绘签名（贴图 id + pixel_size + position.y）变化时重算可见头顶。
 func _refresh_hp_bar_y() -> void:
 	if portrait == null or portrait.texture == null:
 		return
@@ -369,26 +383,30 @@ func _sync_status_badges_anchor() -> void:
 		_status_badges.position.y = _status_badges.anchor_y(_head_y)
 
 
-## hover 指针参考高度：有状态图标时抬到状态行上方，避免遮挡；无状态保持原锚点。
+## hover 指针参考高度：头顶有图标时抬到图标行上方。
 func _hover_anchor_y() -> float:
-	if _status_badges != null and _status_badges.slot_count() > 0:
+	if _status_badges != null:
 		return _status_badges.top_world_y(_head_y)
 	return _head_y
 
-## 常驻血条显隐开关。恢复时按当前 hp 重新推导填充条可见性（满血隐藏填充条）。
+## 常驻血条显隐开关，恢复时按当前 HP 刷新纹理。
 func set_persistent_bar_visible(visible_: bool) -> void:
 	_persistent_bar_visible = visible_
-	if _hp_bg != null:
-		_hp_bg.visible = visible_
-	if _hp_bar == null:
+	if _hp_bar != null:
+		_refresh_hp_bar()
+
+
+func _refresh_hp_bar() -> void:
+	var max_hp := maxi(1, EquipmentData.capacity_hp(unit))
+	var hp := clampi(int(unit.get(&"hp", 0)), 0, max_hp)
+	_hp_bar.visible = _persistent_bar_visible and hp > 0
+	if not _hp_bar.visible:
 		return
-	if not visible_:
-		_hp_bar.visible = false
-		return
-	# 恢复时按当前 hp 重新推导填充条可见性（与 update_state 同一规则）。
-	var stats: Dictionary = unit.get(&"stats", {})
-	var ratio: float = clampf(float(unit.get(&"hp", 0)) / float(max(1, int(stats.get(&"hp", 1)))), 0.0, 1.0)
-	_hp_bar.visible = _HP_BAR_W * ratio > 0.0
+	var width := _HP_BAR_W
+	if hp < max_hp:
+		width = clampi(roundi(float(hp) / max_hp * _HP_BAR_W), 1, _HP_BAR_W - 1)
+	var faction_color: Color = FACTION_COLOR.get(unit.get(&"faction", &"other"), Color.WHITE)
+	_hp_bar.texture = _hp_bar_texture(width, faction_color)
 
 ## 常驻血条位于脚底；伤害数字与指针使用独立头顶锚点。
 func get_head_y() -> float:
@@ -408,16 +426,7 @@ func update_state() -> void:
 		global_position = _b2_cell_world(unit[&"position"])
 	else:
 		return
-	var stats: Dictionary = unit[&"stats"]
-	var ratio: float = clampf(float(unit[&"hp"]) / float(max(1, stats[&"hp"])), 0.0, 1.0)
-	var fill_w := _HP_BAR_W * ratio
-	_hp_bar.modulate = _hp_bar_color(ratio)
-	# 常驻血条被隐藏（战斗中）时，状态更新不得让其复活。
-	_hp_bar.visible = _persistent_bar_visible and fill_w > 0.0
-	_hp_bar.scale.x = fill_w
-	# Sprite3D.offset 也受 scale.x 影响，除回去才能保持左边缘固定。
-	_hp_bar.offset = Vector2(-(_HP_BAR_W - fill_w) * 0.5 / maxf(fill_w, 0.0001), -4.0 / _HP_BAR_H)
-	_hp_bg.modulate.a = 1.0 if ratio < 1.0 else 0.7
+	_refresh_hp_bar()
 	var faction_key: StringName = unit[&"faction"]
 	_name_label.modulate = FACTION_COLOR.get(faction_key, Color.WHITE)
 	_name_label.text = _build_name_label(unit)
@@ -432,7 +441,10 @@ func update_state() -> void:
 		if bool(unit.get(&"isDead", false)):
 			_status_badges.clear()
 		else:
-			_status_badges.refresh(unit.get(&"buffs", []))
+			var profession_icon: Texture2D = null
+			if show_profession_icon:
+				profession_icon = ProfessionVisual.profession_icon(unit[&"classId"])
+			_status_badges.refresh(unit.get(&"buffs", []), profession_icon)
 
 func _set_children_alpha(a: float) -> void:
 	for c in get_children():
@@ -447,16 +459,7 @@ func fade_alpha(a: float) -> void:
 
 ## 记录移动方向并用相机投影选择图集朝向。
 func face_movement(target: Vector3) -> void:
-	var camera := _active_camera()
-	if camera == null:
-		return
-	var world_delta := target - global_position
-	world_delta.y = 0.0
-	if world_delta.length_squared() > 0.0:
-		_facing_world = world_delta.normalized()
-	_refresh_pose_texture(
-		IsoProjection.world_to_screen(camera, target) - IsoProjection.world_to_screen(camera, global_position)
-	)
+	set_facing_world(target - global_position)
 
 
 func move_along_path(path: Array, on_done: Callable) -> void:
@@ -490,7 +493,7 @@ func set_facing_world(facing_dir: Vector3) -> void:
 	_facing_world = flat.normalized()
 	_refresh_pose_texture()
 
-## 姿态 API：idle=三视图（front/back/side 按相机解析），run/attack/hurt/downed=单帧。
+## 站立、跑步、受击和倒地优先使用双斜向动画。
 ## facing_dir 为世界空间水平朝向；省略时保持当前 _facing_world。
 func set_pose(pose: StringName, facing_dir := Vector3.INF) -> void:
 	if facing_dir != Vector3.INF:
@@ -499,6 +502,8 @@ func set_pose(pose: StringName, facing_dir := Vector3.INF) -> void:
 			_facing_world = flat.normalized()
 	if _animator == null:
 		return
+	if _pose != pose or pose == CharacterSheet.POSE_HURT:
+		_pose_elapsed = 0.0
 	_pose = pose
 	_refresh_pose_texture()
 
@@ -506,12 +511,22 @@ func get_pose() -> StringName:
 	return _pose
 
 ## 按当前姿态和相机朝向刷新图集帧。
-func _refresh_pose_texture(screen_delta := Vector2.INF) -> void:
+func _refresh_pose_texture() -> void:
 	if _animator == null:
 		return
-	var delta := screen_delta
-	if delta == Vector2.INF:
-		delta = CharacterSheet.facing_screen_delta(_active_camera(), global_position, _facing_world)
+	var visual_facing := _facing_world if _stage_visual_facing == Vector3.ZERO else _stage_visual_facing
+	var delta := CharacterSheet.facing_screen_delta(_active_camera(), global_position, visual_facing)
+	if _has_diagonal_atlas:
+		var clip_direction := delta
+		# 横向对峙使用朝镜头的斜向待机，左右仍按原朝向镜像。
+		if _stage_camera != null and _pose == CharacterSheet.POSE_IDLE and absf(delta.y) <= 0.0001:
+			clip_direction.y = absf(delta.x)
+		_diagonal_clip = CharacterSheet.diagonal_clip(_pose, clip_direction)
+		if _diagonal_clip.y > 0:
+			portrait.flip_h = delta.x < 0.0
+			_apply_diagonal_frame()
+			return
+		_diagonal_cell = -1
 	var running := _pose == CharacterSheet.POSE_RUN
 	_animator.set_locomotion(running, delta)
 	if running:
@@ -519,5 +534,18 @@ func _refresh_pose_texture(screen_delta := Vector2.INF) -> void:
 		portrait.flip_h = _animator.current_flip_h()
 		return
 	var resolved := CharacterSheet.resolve_pose(_pose, delta)
-	portrait.texture = CharacterSheet.character_frame(_character_id, resolved[&"frame"])
+	var frame: int = resolved[&"frame"]
 	portrait.flip_h = resolved[&"flip"]
+	portrait.texture = CharacterSheet.character_frame(_character_id, frame)
+
+
+func _apply_diagonal_frame() -> void:
+	var frame := int(_pose_elapsed * _diagonal_clip.z)
+	if _pose == CharacterSheet.POSE_IDLE or _pose == CharacterSheet.POSE_RUN:
+		frame %= _diagonal_clip.y
+	else:
+		frame = mini(frame, _diagonal_clip.y - 1)
+	var cell := _diagonal_clip.x + frame
+	if cell != _diagonal_cell:
+		_diagonal_cell = cell
+		portrait.texture = CharacterSheet.diagonal_frame(_character_id, cell)

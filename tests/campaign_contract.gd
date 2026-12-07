@@ -62,6 +62,7 @@ func _run() -> void:
 	_test_rename_delete()
 	_test_save_current_during_battle()
 	_test_interrupted_marker()
+	_test_interrupted_battle_resume()
 	_test_persist_failure()
 	_test_bak_heal()
 	_test_recent_marker()
@@ -854,8 +855,52 @@ func _test_interrupted_marker() -> void:
 	for s in fresh.list_profiles():
 		if str(s.id) == pid:
 			_expect(str(s.notice).contains("中断"), "interrupted: 列表摘要应有中断提示")
-	var re: Dictionary = fresh.prepare_battle(L0)
-	_expect(re.ok, "interrupted: 恢复后应可再次出征")
+	var interrupted := fresh.get_interrupted_battle()
+	_expect(interrupted.has("level_id") and not interrupted.has("chapter"),
+		"interrupted: 旧版仅有出征标记时无可恢复快照")
+	var blocked: Dictionary = fresh.prepare_battle(L0)
+	_expect(not blocked.ok, "interrupted: 未处理挂起战斗前不能另开战斗")
+	for s in fresh.list_profiles():
+		if str(s.id) == pid:
+			_expect(str(s.notice).contains("中断"), "interrupted: 列表摘要应有中断提示")
+	var restarted: Dictionary = fresh.restart_interrupted_battle()
+	_expect(restarted.ok and str(restarted.level_id) == L0 and restarted.has("chapter"),
+		"interrupted: 重新战斗应回滚出征快照并重开")
+
+
+func _test_interrupted_battle_resume() -> void:
+	var session := _begin("interrupted_resume")
+	var created: Dictionary = session.create_profile("恢复战斗")
+	var pid := str(created.profile_id)
+	var prepared: Dictionary = session.prepare_battle(L0)
+	_expect(prepared.ok, "resume: 首次出征成功")
+	if not bool(prepared.get("ok", false)):
+		return
+	var chapter: Dictionary = prepared.chapter
+	chapter.playerUnits[0]["hp"] = maxi(1, int(chapter.playerUnits[0].get("hp", 1)) - 3)
+	chapter.playerUnits[0]["hasMoved"] = true
+	var state := {
+		"turn_number": 4,
+		"phase": &"player",
+		"hosting": false,
+		"prefs": {},
+		"result": &"",
+	}
+	var saved: Dictionary = session.save_battle_progress(str(prepared.token), chapter, state)
+	_expect(saved.ok, "resume: 行动边界快照成功落盘")
+	var fresh := _mk_session()
+	var loaded: Dictionary = fresh.load_profile(pid)
+	_expect(loaded.ok and str(loaded.notice).contains("中断"), "resume: 重载后提示战斗中断")
+	var restored: Dictionary = fresh.get_interrupted_battle()
+	_expect(restored.has("chapter") and restored.has("state"), "resume: 重载战场与回合状态")
+	if restored.has("chapter") and restored.has("state"):
+		_expect(int(restored.state.turn_number) == 4, "resume: 保留回合数")
+		_expect(int(restored.chapter.playerUnits[0].hp) == int(chapter.playerUnits[0].hp),
+			"resume: 保留战场单位生命")
+		_expect(bool(restored.chapter.playerUnits[0].hasMoved), "resume: 保留单位行动标记")
+	var restarted: Dictionary = fresh.restart_interrupted_battle()
+	_expect(restarted.ok and int(restarted.chapter.playerUnits[0].hp) > int(chapter.playerUnits[0].hp),
+		"resume: 重新战斗丢弃旧战场损伤")
 
 
 # ============================================================

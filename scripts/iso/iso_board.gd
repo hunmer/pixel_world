@@ -69,7 +69,7 @@ func pan(dx_screen: float, dy_screen: float) -> void:
 func zoom_by(factor: float, anchor_screen: Vector2, _viewport_size: Vector2) -> void:
 	# factor<1 = 放大（调用方约定：滚轮上/捏合张开传 1/factor<1），与世界 _zoom_step(+1) 同向。
 	# 连续倍率 + 指数缓动：捏合小 delta 累积为平滑缩放，滚轮一档约 ±10%。
-	_target_zoom = clampf(_target_zoom * factor, ZOOM_MIN, ZOOM_MAX)
+	_target_zoom = clampf(_target_zoom / factor, ZOOM_MIN, ZOOM_MAX)
 	_zoom_anchor = anchor_screen
 
 func _screen_to_world(screen_pos: Vector2) -> Vector3:

@@ -3,6 +3,16 @@ extends SceneTree
 const DeterministicRngScript = preload("res://scripts/world/deterministic_rng.gd")
 const CellContextScript = preload("res://scripts/world/cell_context.gd")
 const CellStateScript = preload("res://scripts/world/cell_state.gd")
+const FloraCollisionScript = preload("res://scripts/world/flora_collision.gd")
+
+
+class CollisionFlora:
+	extends "res://scripts/world/flora_spawner.gd"
+
+	var selected_cells: Dictionary = {}
+
+	func raw_selected_flora_for_cell(cell: Vector2i) -> Dictionary:
+		return selected_cells.get(cell, {})
 
 var failures: Array[String] = []
 
@@ -137,7 +147,43 @@ func _test_cell_state() -> void:
 	_expect(not water_state.can_spawn_fauna(true), "水域出生忽略了显式占用标签")
 
 
+func _test_flora_collision() -> void:
+	var collision: Dictionary = {"enabled": true, "width": 2, "height": 3}
+	var anchor: Vector2i = Vector2i(-3, -2)
+	var occupied: Array[Vector2i] = FloraCollisionScript.occupied_cells(anchor, collision)
+	_expect(occupied.size() == 6 and anchor in occupied and Vector2i(-2, 0) in occupied,
+		"矩形碰撞必须覆盖锚点及宽高范围，支持负坐标")
+	_expect(Vector2i(-1, 0) not in occupied, "矩形碰撞不得越过宽度边界")
+	_expect(FloraCollisionScript.validation_error(collision).is_empty(), "合法矩形碰撞配置应通过")
+	for invalid: Variant in [null, {}, {"enabled": 1, "width": 1, "height": 1},
+		{"enabled": true, "width": 1.5, "height": 1},
+		{"enabled": true, "width": 0, "height": 1},
+		{"enabled": true, "width": 9, "height": 1},
+		{"enabled": true, "width": 1, "height": 1, "unknown": true}]:
+		_expect(not FloraCollisionScript.validation_error(invalid).is_empty(), "非法碰撞配置必须拒绝")
+	var disabled: Dictionary = {"enabled": false, "width": 2, "height": 3}
+	_expect(FloraCollisionScript.occupied_cells(anchor, disabled).is_empty(), "关闭碰撞时不得占用任何格")
+	_expect(bool(FloraCollisionScript.definition({}, "tree", "ground")["enabled"]), "旧树木配置保持阻挡")
+	_expect(not bool(FloraCollisionScript.definition({"traits": {"blocks_movement": false}}, "tree", "ground")["enabled"]), "旧 traits 开关保持兼容")
+	_expect(not bool(FloraCollisionScript.definition({"collision": collision}, "tree", "water_surface")["enabled"]), "水面摆件不阻挡地面")
+	var flora := CollisionFlora.new()
+	flora.set("_plant_species", {"tree": {"collision": collision}})
+	flora.set("_collision_extent", Vector2i(2, 3))
+	flora.selected_cells[anchor] = {"species_id": "tree", "layer": "tree", "placement": "ground"}
+	var occupants: Array[Dictionary] = flora.neighboring_collision_occupants(Vector2i(-2, 0))
+	_expect(occupants.size() == 1, "邻格碰撞应覆盖完整矩形，查询无需已加载锚点")
+	var state := CellStateScript.new(_temperate_context())
+	state.add_collision_occupant(occupants[0])
+	_expect(state.blocks_movement() and not state.can_spawn_fauna(false, false), "跨格碰撞必须同时阻挡人物与动物")
+	_expect(state.collision_occupants[0]["anchor"] == anchor and state.collision_occupants[0]["occupied_cells"] == occupied,
+		"占用记录必须保留来源锚点与完整占用范围")
+	_expect(flora.neighboring_collision_occupants(Vector2i(-1, 0)).is_empty(), "相邻边界外仍可通行")
+	flora.set("_plant_species", {"tree": {"collision": disabled}})
+	_expect(flora.neighboring_collision_occupants(Vector2i(-2, 0)).is_empty(), "关闭后跨格占用也应释放")
+
+
 func _run() -> void:
+	_test_flora_collision()
 	_test_deterministic_rng()
 	_test_cell_context()
 	_test_cell_state()

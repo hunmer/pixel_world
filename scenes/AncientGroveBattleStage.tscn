@@ -1,0 +1,27 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ForestBattleStage.tscn" id="1_stage"]
+[ext_resource type="Texture2D" path="res://assets/bg/battle_ancient_grove.webp" id="2_background"]
+
+[ext_resource type="Shader" path="res://shaders/forest_stage_wind.gdshader" id="3_wind"]
+[ext_resource type="Texture2D" path="res://assets/bg/battle_ancient_grove_grass_mask.png" id="4_grass_mask"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wind"]
+shader = ExtResource("3_wind")
+shader_parameter/canopy_bounds = Vector2(0.018, 0.245)
+shader_parameter/foreground_grass_mask = ExtResource("4_grass_mask")
+shader_parameter/trunk_bounds = Vector2(0.40, 0.59)
+shader_parameter/canopy_sway = 0.009
+shader_parameter/foreground_sway = 0.004
+shader_parameter/shafts = Vector3(0.36, 0.67, 0.50)
+shader_parameter/sunlight = 0.17
+shader_parameter/mote_strength = 0.70
+
+[node name="AncientGroveBattleStage" instance=ExtResource("1_stage")]
+ally_cells = Array[Vector2i]([Vector2i(-3, 0), Vector2i(-6, -2), Vector2i(-9, 1), Vector2i(-5, 3), Vector2i(-8, -2)])
+enemy_cells = Array[Vector2i]([Vector2i(3, 0), Vector2i(6, -2), Vector2i(9, 1), Vector2i(5, 3), Vector2i(8, -2)])
+camera_focus_height = 1.63
+
+[node name="Background" parent="." index="0"]
+material = SubResource("ShaderMaterial_wind")
+texture = ExtResource("2_background")

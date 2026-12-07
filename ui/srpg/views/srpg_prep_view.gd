@@ -1,4 +1,4 @@
-## srpg_prep_view.gd — 出征名册、五页签与角色检查器；装备/部署仅发出请求
+## srpg_prep_view.gd — 出征名册、三页签与角色检查器；背包网格 + 右栏装备/技能，装备替换走弹层；仅发出请求
 extends SrpgView
 
 const Ui = preload("res://ui/srpg/srpg_ui.gd")
@@ -7,14 +7,27 @@ const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const TABS: Array[Dictionary] = [
 	{"id": "deploy", "label": "编队配置", "icon": "icon_flags.png"},
 	{"id": "units", "label": "单位", "icon": "icon_shield.png"},
-	{"id": "equipment", "label": "装备", "icon": "icon_swords.png"},
-	{"id": "skills", "label": "技能", "icon": "icon_flame.png"},
 	{"id": "inventory", "label": "背包", "icon": "icon_potion.png"},
 ]
 const STAT_LABELS := {
 	"hp": "生命", "mp": "法力", "str": "力量", "mag": "魔力", "skl": "技巧",
 	"spd": "速度", "luk": "幸运", "def": "防御", "res": "抗性", "mov": "移动",
 }
+const EQUIPMENT_SLOT_ORDER: Array[String] = ["weapon", "shield", "staff", "relic"]
+const SLOT_ICONS := {
+	"weapon": "icon_swords.png", "shield": "icon_shield.png",
+	"staff": "icon_crystal.png", "relic": "icon_scroll.png",
+}
+const SKILL_TYPE_ICONS := {
+	"attack": "icon_flame.png", "heal": "icon_heart.png",
+	"support": "icon_crystal.png", "debuff": "icon_skull.png",
+}
+const INVENTORY_CELL_WIDTH := 168
+const INVENTORY_CELL_HEIGHT := 76
+const INVENTORY_MAX_COLUMNS := 6
+const EQUIP_PICKER_WIDTH := 380.0
+const EQUIP_PICKER_MAX_HEIGHT := 640.0
+const EQUIP_PICKER_LIST_HEIGHT := 260
 
 var _chapter: Label
 var _deployment: Label
@@ -25,6 +38,10 @@ var _inspector: PixelVBox
 var _launch: SrpgButton
 var _party_mp: Label
 var _content_transition: Tween
+var _inventory_grid: PixelGrid
+var _picker_layer: ColorRect
+var _picker_frame: Control
+var _picker_opener: Control
 
 
 func _init() -> void:
@@ -108,6 +125,7 @@ func _init() -> void:
 	center_frame.get_content_slot().add_child(tab_scroll)
 	_tab_content = Ui.vbox()
 	_tab_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_content.resized.connect(_update_inventory_columns)
 	tab_scroll.add_child(_tab_content)
 	var inspector_frame := Ui.frame(ComponentThemeScript.SRPG_PREP_INSPECTOR, ComponentThemeScript.SRPG_PANEL_BG, 18)
 	inspector_frame.name = "PrepInspector"
@@ -305,6 +323,7 @@ func _select_unit(unit_id: String) -> void:
 func _rebuild_tabs() -> void:
 	Ui.clear_children(_tabs)
 	Ui.clear_children(_tab_content)
+	_inventory_grid = null
 	var active := str(model.get("active_tab", "units"))
 	for tab: Dictionary in TABS:
 		var tab_id := str(tab["id"])
@@ -338,10 +357,6 @@ func _rebuild_tabs() -> void:
 		_tab_content.add_child(Ui.placeholder("从名册选择单位"))
 		return
 	match active:
-		"equipment":
-			_rebuild_equipment(unit)
-		"skills":
-			_rebuild_entries(unit.get("skills", []), unit, "技能数据未接入")
 		"inventory":
 			_rebuild_inventory(unit)
 		"deploy":
@@ -362,59 +377,88 @@ func _rebuild_stats(unit: Dictionary) -> void:
 		_tab_content.add_child(Ui.label(description, ComponentThemeScript.SRPG_TEXT, true))
 
 
-func _rebuild_equipment(unit: Dictionary) -> void:
-	var equipment: Variant = unit.get("equipment", {})
-	if equipment is Dictionary and not equipment.is_empty():
-		for slot: Variant in equipment:
-			var entry: Variant = equipment[slot]
-			if not entry is Dictionary:
-				continue
-			var row := Ui.hbox()
-			_tab_content.add_child(row)
-			var caption := Ui.label("%s · %s" % [str(entry.get("slot_label", slot)), str(entry.get("name", "空槽"))], ComponentThemeScript.SRPG_TEXT, true)
-			caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(caption)
-			var unequip := Ui.button("卸下", "", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
-			unequip.disabled = str(entry.get("id", "")).is_empty() or not bool(entry.get("can_unequip", true))
-			unequip.pressed.connect(func() -> void: emit_action("prep.unequip", {"unit_id": str(unit.get("id", "")), "slot": str(slot)}))
-			row.add_child(unequip)
-	else:
-		_tab_content.add_child(Ui.placeholder("当前装备未接入"))
-	_tab_content.add_child(Ui.divider())
-	_tab_content.add_child(Ui.label("装备目录", ComponentThemeScript.SRPG_GOLD))
-	_rebuild_entries(unit.get("catalog", model.get("inventory", [])), unit, "装备目录未接入", true)
-
-
+## 背包页签：条目按自适应网格平铺（1–6 列，列数随可用宽度重算）。
 func _rebuild_inventory(unit: Dictionary) -> void:
-	_rebuild_entries(model.get("inventory", []), unit, "背包数据未接入")
-	_tab_content.add_child(Ui.label("选择仅发出查询请求；装备与卸下均由真实规则确认后落盘。", ComponentThemeScript.SRPG_CAPTION, true))
-
-
-func _rebuild_entries(items: Variant, unit: Dictionary, empty_text: String, equippable: bool = false) -> void:
+	var items: Variant = model.get("inventory", [])
 	if not items is Array or items.is_empty():
-		_tab_content.add_child(Ui.placeholder(empty_text))
+		_tab_content.add_child(Ui.placeholder("背包数据未接入"))
 		return
+	_inventory_grid = Ui.grid(1)
+	_inventory_grid.name = "PrepInventoryGrid"
+	_inventory_grid.h_gap = ComponentThemeScript.SPACE_MD
+	_inventory_grid.v_gap = ComponentThemeScript.SPACE_MD
+	_tab_content.add_child(_inventory_grid)
 	for value: Variant in items:
 		if not value is Dictionary:
-			_tab_content.add_child(Ui.label(str(value), ComponentThemeScript.SRPG_TEXT))
 			continue
-		var entry: Dictionary = value
-		var entry_id := str(entry.get("id", ""))
-		var row := Ui.hbox()
-		_tab_content.add_child(row)
-		var select := Ui.button(str(entry.get("name", entry_id)), entry.get("icon", entry.get("icon_id", "")), ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
-		select.name = "SelectEntry_%s" % entry_id
-		select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		select.pressed.connect(func() -> void: emit_action("prep.select_entry", {"unit_id": str(unit.get("id", "")), "entry_id": entry_id}))
-		row.add_child(select)
-		if equippable:
-			var equip := Ui.button("装备", "", ComponentThemeScript.SRPG_PLAQUE_BUTTON)
-			equip.name = "EquipEntry_%s" % entry_id
-			equip.disabled = not bool(entry.get("can_equip", false))
-			equip.tooltip_text = str(entry.get("reason", "需要真实装备规则确认"))
-			equip.pressed.connect(func() -> void: emit_action("prep.equip", {"unit_id": str(unit.get("id", "")), "entry_id": entry_id}))
-			row.add_child(equip)
-		_tab_content.add_child(Ui.label(str(entry.get("description", entry.get("desc", ""))), ComponentThemeScript.SRPG_CAPTION, true))
+		_inventory_grid.add_child(_make_inventory_cell(value, unit))
+	_update_inventory_columns()
+	_tab_content.add_child(Ui.label("选择仅发出查询请求；使用由战斗流程确认后落盘。", ComponentThemeScript.SRPG_CAPTION, true))
+
+
+func _update_inventory_columns() -> void:
+	if not is_instance_valid(_inventory_grid) or not _inventory_grid.is_inside_tree():
+		return
+	var width := _tab_content.size.x
+	if width <= 0.0:
+		return
+	var step := INVENTORY_CELL_WIDTH + _inventory_grid.h_gap
+	var columns := clampi(int((width + _inventory_grid.h_gap) / step), 1, INVENTORY_MAX_COLUMNS)
+	columns = clampi(columns, 1, maxi(1, _inventory_grid.get_child_count()))
+	if _inventory_grid.columns != columns:
+		_inventory_grid.columns = columns
+
+
+func _make_inventory_cell(entry: Dictionary, unit: Dictionary) -> Control:
+	var entry_id := str(entry.get("id", ""))
+	var button := Ui.button("", "", ComponentThemeScript.SRPG_PICKER_ROW)
+	button.name = "SelectEntry_%s" % entry_id
+	button.custom_minimum_size = Vector2(INVENTORY_CELL_WIDTH, INVENTORY_CELL_HEIGHT)
+	button.tooltip_text = str(entry.get("description", entry.get("desc", "")))
+	if button.tooltip_text.is_empty():
+		button.tooltip_text = str(entry.get("name", entry_id))
+	button.pressed.connect(func() -> void:
+		emit_action("prep.select_entry", {"unit_id": str(unit.get("id", "")), "entry_id": entry_id}))
+	var margin := PixelMargin.new()
+	margin.set_margin_all(8)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(Ui.full_rect(margin))
+	var line := Ui.hbox(8)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(line)
+	line.add_child(_entry_icon(entry, "icon_potion.png", 40))
+	var captions := Ui.vbox(2)
+	captions.alignment = BoxContainer.ALIGNMENT_CENTER
+	captions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(captions)
+	var name_label := Ui.label(str(entry.get("name", entry_id)))
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	captions.add_child(name_label)
+	captions.add_child(Ui.label(_inventory_caption(entry), ComponentThemeScript.SRPG_CAPTION))
+	return button
+
+
+func _inventory_caption(entry: Dictionary) -> String:
+	var parts: Array[String] = []
+	var count := int(entry.get("count", 1))
+	if count > 1:
+		parts.append("持有 ×%d" % count)
+	var max_uses := int(entry.get("max_uses", -1))
+	if max_uses > 0:
+		parts.append("耐久 %d/%d" % [maxi(int(entry.get("uses", 0)), 0), max_uses])
+	if parts.is_empty():
+		parts.append(str(entry.get("type", "物品")))
+	return " · ".join(parts)
+
+
+func _entry_icon(entry: Dictionary, fallback_file: String, extent: int) -> TextureRect:
+	var art := Ui.icon(fallback_file, UIThemeScript.SRPG_DARK_GOLD, extent)
+	var icon: Variant = entry.get("icon", null)
+	if icon is Texture2D:
+		art.texture = icon
+		art.self_modulate = Color.WHITE
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return art
 
 
 func _rebuild_deploy() -> void:
@@ -519,6 +563,301 @@ func _rebuild_inspector(unit: Dictionary) -> void:
 	var stats: Variant = unit.get("stats", {})
 	if stats is Dictionary and not stats.is_empty():
 		_add_stat_grid(_inspector, stats, 2)
+	_inspector.add_child(Ui.divider("divider_08.png"))
+	_add_equipment_section(unit)
+	_inspector.add_child(Ui.divider("divider_08.png"))
+	_add_skill_section(unit)
+
+
+## 右栏装备区：四槽一行横向图标，点击打开替换弹层。
+func _add_equipment_section(unit: Dictionary) -> void:
+	var header := Ui.hbox(8)
+	_inspector.add_child(header)
+	header.add_child(Ui.icon("icon_swords.png"))
+	var title := Ui.label("装备", ComponentThemeScript.SRPG_GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	header.add_child(Ui.label("点击替换", ComponentThemeScript.SRPG_CAPTION))
+	var equipment: Variant = unit.get("equipment", {})
+	if not equipment is Dictionary or equipment.is_empty():
+		_inspector.add_child(Ui.placeholder("装备数据未接入"))
+		return
+	var row := Ui.hbox(8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_inspector.add_child(row)
+	for slot: String in _equipment_slots(equipment):
+		var entry: Variant = equipment.get(slot, {})
+		if not entry is Dictionary:
+			entry = {}
+		row.add_child(_make_slot_stack(slot, entry, unit))
+
+
+func _equipment_slots(equipment: Dictionary) -> Array[String]:
+	var slots: Array[String] = []
+	for slot: String in EQUIPMENT_SLOT_ORDER:
+		if equipment.has(slot):
+			slots.append(slot)
+	for key: Variant in equipment:
+		var slot := str(key)
+		if not slots.has(slot):
+			slots.append(slot)
+	return slots
+
+
+func _make_slot_stack(slot: String, entry: Dictionary, unit: Dictionary) -> Control:
+	var stack := Ui.vbox(4)
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	var slot_label := str(entry.get("slot_label", slot))
+	var button := Ui.button("", "", ComponentThemeScript.SRPG_ICON_BUTTON)
+	button.name = "PrepSlot_%s" % slot
+	button.custom_minimum_size = Vector2(48, 48)
+	var equipped_id := str(entry.get("id", ""))
+	var current_name := str(entry.get("name", ""))
+	if current_name.is_empty() or current_name == "（未装备）":
+		current_name = "空槽"
+	button.tooltip_text = "%s：%s\n%s" % [slot_label, current_name,
+		"点击选择替换装备" if not equipped_id.is_empty() else "点击选择装备"]
+	button.pressed.connect(func() -> void: _open_equipment_picker(slot, unit, button))
+	var art := _entry_icon(entry, str(SLOT_ICONS.get(slot, "icon_scroll.png")), 32)
+	art.name = "PrepSlotIcon_%s" % slot
+	if equipped_id.is_empty():
+		art.self_modulate = Color(UIThemeScript.SRPG_PARCHMENT, 0.45)
+	var margin := PixelMargin.new()
+	margin.set_margin_all(6)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(Ui.full_rect(margin))
+	margin.add_child(art)
+	stack.add_child(button)
+	var caption := Ui.label(slot_label, ComponentThemeScript.SRPG_CAPTION)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(caption)
+	return stack
+
+
+## 右栏技能区：左图标右信息的只读列表。
+func _add_skill_section(unit: Dictionary) -> void:
+	var header := Ui.hbox(8)
+	_inspector.add_child(header)
+	header.add_child(Ui.icon("icon_flame.png"))
+	var title := Ui.label("技能", ComponentThemeScript.SRPG_GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var skills: Variant = unit.get("skills", [])
+	if not skills is Array or skills.is_empty():
+		header.add_child(Ui.label("0 项", ComponentThemeScript.SRPG_CAPTION))
+		_inspector.add_child(Ui.placeholder("技能数据未接入"))
+		return
+	header.add_child(Ui.label("%d 项" % skills.size(), ComponentThemeScript.SRPG_CAPTION))
+	for value: Variant in skills:
+		if value is Dictionary:
+			_inspector.add_child(_make_skill_row(value))
+		else:
+			_inspector.add_child(Ui.label(str(value), ComponentThemeScript.SRPG_TEXT))
+
+
+func _make_skill_row(skill: Dictionary) -> Control:
+	var card := Ui.info_card(Color(UIThemeScript.SRPG_PARCHMENT, 0.12), 1, 8)
+	card.name = "PrepSkillRow_%s" % str(skill.get("id", ""))
+	var body := Ui.hbox(8)
+	card.add_child(body)
+	body.add_child(_entry_icon(skill, str(SKILL_TYPE_ICONS.get(str(skill.get("type", "")), "icon_scroll.png")), 32))
+	var info := Ui.vbox(2)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(info)
+	var title_row := Ui.hbox()
+	info.add_child(title_row)
+	var name_label := Ui.label(str(skill.get("name", "")))
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(name_label)
+	title_row.add_child(Ui.label(_skill_caption(skill), ComponentThemeScript.SRPG_GOLD))
+	var desc := Ui.label(str(skill.get("desc", "")), ComponentThemeScript.SRPG_CAPTION, true)
+	desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	desc.max_lines_visible = 2
+	desc.tooltip_text = desc.text
+	info.add_child(desc)
+	return card
+
+
+func _skill_caption(skill: Dictionary) -> String:
+	var parts: Array[String] = []
+	var mp := int(skill.get("mp_cost", 0))
+	if mp > 0:
+		parts.append("MP %d" % mp)
+	var cooldown := int(skill.get("cooldown", 0))
+	if cooldown > 0:
+		parts.append("冷却 %d" % cooldown)
+	var range_value: Variant = skill.get("range", null)
+	if range_value is Array and not (range_value as Array).is_empty():
+		var values: Array = range_value
+		if values.size() >= 2 and str(values[0]) == str(values[1]):
+			parts.append("射程 %s" % str(values[0]))
+		elif values.size() >= 2:
+			parts.append("射程 %s-%s" % [str(values[0]), str(values[1])])
+		else:
+			parts.append("射程 %s" % str(values[0]))
+	if parts.is_empty():
+		parts.append(str(skill.get("type", "技能")))
+	return " · ".join(parts)
+
+
+## 装备替换弹层：全屏遮罩 + 居中选择面板；卸下/装备行均只发请求并关闭弹层。
+func _open_equipment_picker(slot: String, unit: Dictionary, opener: Control = null) -> void:
+	_close_equipment_picker()
+	var unit_id := str(unit.get("id", ""))
+	var equipment: Variant = unit.get("equipment", {})
+	var current: Dictionary = {}
+	if equipment is Dictionary and equipment.has(slot) and equipment.get(slot) is Dictionary:
+		current = equipment.get(slot)
+	var slot_label := str(current.get("slot_label", slot))
+	var current_id := str(current.get("id", ""))
+	var current_name := str(current.get("name", ""))
+	if current_name.is_empty() or current_name == "（未装备）":
+		current_name = "空槽"
+	var layer := ColorRect.new()
+	layer.name = "PrepEquipPicker"
+	layer.color = Color(UIThemeScript.SRPG_DEEP_INK, 0.74)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.mouse_force_pass_scroll_events = false
+	add_child(Ui.full_rect(layer))
+	layer.gui_input.connect(_on_picker_layer_input)
+	_picker_layer = layer
+	_picker_opener = opener if opener != null and is_instance_valid(opener) else null
+	var frame := Ui.frame(ComponentThemeScript.SRPG_PICKER_PANEL, ComponentThemeScript.SRPG_PANEL_BG, ComponentThemeScript.SPACE_MD)
+	frame.name = "PrepEquipPickerPanel"
+	layer.add_child(frame)
+	_picker_frame = frame
+	var fit := func() -> void:
+		var available := layer.size - Vector2.ONE * (2.0 * ComponentThemeScript.SRPG_SCREEN_MARGIN)
+		frame.size = available.clamp(Vector2.ZERO, Vector2(EQUIP_PICKER_WIDTH, EQUIP_PICKER_MAX_HEIGHT))
+		frame.position = (layer.size - frame.size) * 0.5
+	layer.resized.connect(fit)
+	fit.call()
+	var content := frame.get_content_slot()
+	var header := Ui.hbox(8)
+	content.add_child(header)
+	header.add_child(Ui.icon(str(SLOT_ICONS.get(slot, "icon_scroll.png"))))
+	var title := Ui.label("%s · 替换装备" % slot_label, ComponentThemeScript.SRPG_GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	header.add_child(title)
+	var close := Ui.button("", "icon_close.png", ComponentThemeScript.SRPG_ICON_BUTTON)
+	close.name = "PrepPickerClose"
+	close.custom_minimum_size.x = ComponentThemeScript.SRPG_PLAQUE_HEIGHT
+	close.tooltip_text = "关闭装备选择"
+	close.pressed.connect(_close_equipment_picker)
+	header.add_child(close)
+	content.add_child(Ui.label("%s · 当前：%s" % [str(unit.get("name", "未命名")), current_name], ComponentThemeScript.SRPG_CAPTION, true))
+	content.add_child(Ui.divider())
+	var scroll := Ui.scroll()
+	scroll.name = "PrepPickerScroll"
+	scroll.custom_minimum_size.y = EQUIP_PICKER_LIST_HEIGHT
+	content.add_child(scroll)
+	var list := Ui.vbox()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	if not current_id.is_empty():
+		var unequip := Ui.button("卸下当前装备", "", ComponentThemeScript.SRPG_PLAQUE_DANGER)
+		unequip.name = "PrepPickerUnequip"
+		unequip.tooltip_text = "%s · %s" % [slot_label, current_name]
+		unequip.disabled = not bool(current.get("can_unequip", true))
+		unequip.pressed.connect(func() -> void:
+			_close_equipment_picker()
+			emit_action("prep.unequip", {"unit_id": unit_id, "slot": slot}))
+		list.add_child(unequip)
+	var catalog: Variant = unit.get("catalog", model.get("catalog", []))
+	var shown := 0
+	if catalog is Array:
+		for value: Variant in catalog:
+			if not value is Dictionary:
+				continue
+			var entry: Dictionary = value
+			var entry_slot := str(entry.get("slot", ""))
+			if not entry_slot.is_empty() and entry_slot != slot:
+				continue
+			list.add_child(_make_picker_row(entry, unit_id))
+			shown += 1
+	if shown == 0 and current_id.is_empty():
+		list.add_child(Ui.placeholder("该槽位暂无可选装备"))
+	close.call_deferred("grab_focus")
+
+
+func _make_picker_row(entry: Dictionary, unit_id: String) -> Control:
+	var entry_id := str(entry.get("id", ""))
+	var equipped := bool(entry.get("equipped", false))
+	var can_equip := bool(entry.get("can_equip", false))
+	var status_text := "可装备"
+	var status_variation: StringName = ComponentThemeScript.SRPG_GOLD
+	var button := Ui.button("", "", ComponentThemeScript.SRPG_PICKER_ROW)
+	button.name = "PrepPick_%s" % entry_id
+	button.custom_minimum_size.y = 48
+	button.disabled = equipped or not can_equip
+	if equipped:
+		status_text = "已装备"
+		status_variation = ComponentThemeScript.SRPG_GREEN
+	elif not can_equip:
+		status_text = "不可装备"
+		status_variation = ComponentThemeScript.SRPG_MUTED
+	button.tooltip_text = str(entry.get("reason", "")) if not can_equip else str(entry.get("description", entry.get("desc", "")))
+	button.pressed.connect(func() -> void:
+		_close_equipment_picker()
+		emit_action("prep.equip", {"unit_id": unit_id, "entry_id": entry_id}))
+	var margin := PixelMargin.new()
+	margin.set_margin_all(8)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(Ui.full_rect(margin))
+	var line := Ui.hbox(8)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(line)
+	line.add_child(_entry_icon(entry, str(SLOT_ICONS.get(str(entry.get("slot", "")), "icon_swords.png")), 30))
+	var name_label := Ui.label(str(entry.get("name", entry_id)))
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(name_label)
+	var status := Ui.label(status_text, status_variation)
+	status.custom_minimum_size.x = 68
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_child(status)
+	return button
+
+
+func _close_equipment_picker() -> void:
+	var opener := _picker_opener
+	_picker_opener = null
+	if is_instance_valid(_picker_layer):
+		var layer := _picker_layer
+		_picker_layer = null
+		_picker_frame = null
+		layer.queue_free()
+	if opener != null and is_instance_valid(opener) and opener.is_inside_tree():
+		opener.call_deferred("grab_focus")
+
+
+func _on_picker_layer_input(event: InputEvent) -> void:
+	if not is_instance_valid(_picker_layer) or not is_instance_valid(_picker_frame):
+		return
+	if event is InputEventMouseButton and event.pressed:
+		var click := event as InputEventMouseButton
+		if not _picker_frame.get_global_rect().has_point(click.global_position):
+			_close_equipment_picker()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _picker_layer == null or not visible:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		_close_equipment_picker()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible:
+		_close_equipment_picker()
+
+
+func _exit_tree() -> void:
+	_close_equipment_picker()
+	super._exit_tree()
 
 
 func _add_meter(caption: String, current: Variant, maximum: Variant, skin: StringName) -> void:

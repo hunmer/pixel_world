@@ -22,11 +22,15 @@
 extends Node2D
 
 const BattlefieldRendererScript = preload("res://scripts/iso/battlefield_renderer.gd")
+const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
+const BattleBackdropScript = preload("res://scripts/battle/battle_backdrop.gd")
+const DEBUG_BATTLEFIELD := "res://data/battlefields/arena_1v1.json"
 const UserAssetVisualAdapterScript = preload("res://scripts/assets/user_asset_visual_adapter.gd")
 const AIDifficulty = preload("res://scripts/systems/ai_difficulty.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 const SunlightSystemScript = preload("res://scripts/sunlight_system.gd")
 const EncounterTransitionScript = preload("res://scripts/battle/encounter_transition.gd")
+const CampaignAdapter = preload("res://scripts/campaign/srpg_campaign_adapter.gd")
 const BattlePresentationScript = preload("res://scripts/battle/battle_presentation.gd")
 const ActionAnimScript = preload("res://scripts/battle/action_anim.gd")
 const ImmersiveCameraScript = preload("res://scripts/battle/immersive_camera.gd")
@@ -98,6 +102,7 @@ var board: IsoBoard
 var renderer: Node2D = null
 ## 仅独立 B2 创建静态白昼；B1 复用主世界的昼夜太阳。
 var _sunlight: Node3D = null
+var _standalone_debug := false
 var _unit_sprites: Dictionary = {}  # unitId -> UnitSprite3D
 # 范围/光标可视化层（地形回退铺底 + 移动/攻击范围菱形墙 + 光标金色呼吸墙）
 var range_overlay: RangeOverlay = null
@@ -109,8 +114,12 @@ var _level_up: LevelUpPresentationScript = null
 
 # 状态机
 enum Mode { IDLE, UNIT_SELECTED, MOVING, MENU, ENEMY_TURN, ANIMATING }
+const NEXT_UNIT_DELAY := 0.35
+const NEXT_UNIT_FOCUS_DURATION := 0.30
 var mode: int = Mode.IDLE
 var selected_unit: Dictionary = {}
+var _next_unit_handoff: Tween
+var _next_unit_focus: Tween
 var current_move_range: Dictionary = {}   # { "x,y" -> cost }
 var current_attack_tiles: Dictionary = {} # { "x,y" -> true }
 ## 当前移动落点预览可攻击的敌方单位 ID。
@@ -151,7 +160,10 @@ var _drop_ctx: Dictionary = {}
 ## ① SceneArgs 参数 → ② 核心（网格/回合/编排器/存档/托管）→ ③ 渲染层+音效/结算
 ## → ④ UI 层+单位 sprite → ⑤ 演出模块 → 帧边界 → ⑥ 回合信号 → 开场 → ⑦ 首回合。
 func _ready() -> void:
-	_configure_scene_args()
+	if not _configure_scene_args():
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		return
 	_configure_battle_core()
 	_configure_render_layer()
 	_configure_ui_layer()
@@ -169,12 +181,27 @@ func _ready() -> void:
 	range_overlay.create_cursor_particles()
 	set_process_input(true)
 	set_process_unhandled_input(true)
+	if _standalone_debug:
+		BattleBackdropScript.add_debug_controls(
+			self, _immersive_stage.set_backdrop_scene, _reset_debug_battle, true
+		)
 	print("[Battle] BattleReady units=%d" % _unit_sprites.size())
 	_start_first_turn_or_resume()
 
 
+func _reset_debug_battle() -> void:
+	get_tree().reload_current_scene()
+
+
 ## _ready 拆分件①：从 SceneArgs 读战斗参数（由 main.gd._enter_battle 设置）。
-func _configure_scene_args() -> void:
+func _configure_scene_args() -> bool:
+	if chapter.is_empty() and SceneArgs.battle_args.is_empty():
+		var sample := BattlefieldLoaderScript.load_battlefield(DEBUG_BATTLEFIELD)
+		if not sample.get("ok", false):
+			push_error("独立战场调试地图加载失败：%s" % sample.get("error", "未知错误"))
+			return false
+		setup_battle(sample.chapter, scene_file_path)
+		_standalone_debug = true
 	if SceneArgs.battle_args.has("chapter"):
 		chapter = SceneArgs.battle_args["chapter"]
 		return_to_scene = SceneArgs.battle_args.get("return_to", "res://main.tscn")
@@ -194,15 +221,18 @@ func _configure_scene_args() -> void:
 	_args_difficulty = StringName(String(SceneArgs.battle_args.get("difficulty", "")))
 	if not _campaign_token.is_empty():
 		_save_identity = ""
-		_save_state = {}
+		if not bool(SceneArgs.battle_args.get("campaign_resume", false)):
+			_save_state = {}
 	# 击杀掉落上下文（W4）：种子 = 战场 id + campaign token 的哈希 —— 独立随机流，
 	# 不消耗全局 randf（结算/经验契约不变），同一场战斗重放/保存重试掷出相同掉落；
 	# 无 drop_table 的敌人零随机消费。pending_loot 每次 进 战 斗 重 置（chapter 每次新建，
 	# 此处显式赋空防实例复用污染）。
 	_drop_rng = RandomNumberGenerator.new()
 	_drop_rng.seed = hash("%s|%s" % [String(chapter.get("id", "")), _campaign_token])
-	chapter["pending_loot"] = []
+	if _save_state.is_empty():
+		chapter["pending_loot"] = []
 	_drop_ctx = { "rng": _drop_rng, "loot": chapter["pending_loot"], "rolled": {} }
+	return true
 
 
 ## _ready 拆分件②：网格 + 单位 + 回合 + 回合编排器 + 战旗持久化 + 托管接管。
@@ -216,6 +246,7 @@ func _configure_battle_core() -> void:
 			grid.place_unit(u, u.position.x, u.position.y)
 	turn = TurnManager.new(chapter.playerUnits + chapter.enemyUnits)
 	turn.victory = chapter.get("victory", { &"type": &"rout" })
+	turn.defeat = chapter.get("defeat", {})
 	add_child(turn)
 	# 1b. 回合编排器（敌方 AI + 玩家方托管）
 	turn_director = TurnDirector.new()
@@ -231,11 +262,20 @@ func _configure_battle_core() -> void:
 	turn_director.host_difficulty = AIDifficulty.normalize(Settings.host_ai_difficulty)
 	# 1a. 战旗持久化模块（完整行动边界提交；toast 经 battle_ui 回交，调用时才求值）
 	_save = BattleSaveScript.new()
-	_save.setup(		_save_identity,
+	var campaign_commit := Callable()
+	if not _campaign_token.is_empty():
+		campaign_commit = func(saved_chapter: Dictionary, saved_state: Dictionary) -> Dictionary:
+			var campaign_session: Node = get_tree().root.get_node_or_null("CampaignSession")
+			if campaign_session == null:
+				return {"ok": false, "error": "冒险服务不可用"}
+			return campaign_session.save_battle_progress(_campaign_token, saved_chapter, saved_state)
+	_save.setup(
+		_save_identity,
 		_save_state,
 		turn,
 		turn_director,
-		func(msg: String) -> void: battle_ui.show_toast(msg)
+		func(msg: String) -> void: battle_ui.show_toast(msg),
+		campaign_commit
 	)
 	_inject_turn_director_callables()
 	add_child(turn_director)
@@ -323,7 +363,7 @@ func _orient_units_toward_opponents() -> void:
 
 ## 把逻辑朝向 unit.facing（网格空间）同步到 sprite 世界朝向。
 ## 换算用 IsoProjection.grid_to_world 的纯水平差（B1/B2 通用，不依赖地形高度）。
-## 读档重入开场链路与取消移动恢复视觉时复用；facing 为 NO_FACING（旧档）时不动 sprite。
+## 开场、移动撤销和攻击演出复用；旧档没有朝向时保留 sprite 原朝向。
 func _sync_sprite_facing(unit: Dictionary) -> void:
 	var sprite: UnitSprite3D = _unit_sprites.get(unit.get(&"id", &""))
 	if sprite == null or not is_instance_valid(sprite):
@@ -382,9 +422,8 @@ func _configure_action_modules() -> void:
 		Callable(_fx, "spawn_action_float_text")
 	)
 	action_anim.phase_started.connect(_camera_kick.on_phase_started)
-	action_anim.finished.connect(_on_action_anim_finished)
 	action_anim.finished.connect(_camera_kick.on_anim_finished)
-	# 受伤特效：impacts 带 hp_before/hp_after，比 float_text 回调信息全。
+	# 命中时播放音效与实际伤害数字。
 	action_anim.impact_presented.connect(_on_impact_presented)
 	# 独立沉浸舞台：layer 99 压在 B1 世界/B2 战场之上、两侧 HUD（100/101）之下；
 	# 开关跟随沉浸设置，旧沉浸相机从此不再被驱动（模块保留，契约另测）。
@@ -402,7 +441,9 @@ func _configure_action_modules() -> void:
 	_stage_layer.add_child(stage_container)
 	_immersive_stage = ImmersiveStageScript.instantiate() as ImmersiveStage
 	stage_container.add_child(_immersive_stage)
-	_immersive_stage.set_enabled(Settings.battle_immersive_presentation)
+	_immersive_stage.set_enabled(_standalone_debug or Settings.battle_immersive_presentation)
+	if _standalone_debug:
+		battle_ui.immersive_toggle.set_pressed_no_signal(true)
 	battle_ui.immersive_presentation_changed.connect(_immersive_stage.set_enabled)
 	_immersive_stage.strike_scheduled.connect(_sfx.play_strike)
 	_immersive_stage.impact_presented.connect(_sfx.play_impact)
@@ -453,15 +494,9 @@ func _play_encounter_opening() -> void:
 	)
 	if not is_inside_tree() or _battle_ended:
 		return
-	var opening_units: Array = grid.units.values()
-	var boss: Dictionary = chapter.get("boss", {})
-	await battle_ui.play_opening(opening_units, boss)
-
-
-## 演出结束（含跳过/中断）立即按当前 HP 恢复常驻血条。
-## 镜头踢击清零由 BattleCameraKick.on_anim_finished（并列订阅）负责。
-func _on_action_anim_finished(_event: Dictionary, _skipped: bool) -> void:
-	_set_unit_bars_visible(true)
+	await battle_ui.play_opening(
+		CampaignAdapter.victory_text(turn.victory), CampaignAdapter.defeat_text(turn.victory, turn.defeat)
+	)
 
 
 ## B2 切场景模式渲染初始化：等距方块地形（像素版 Minecraft 风格，复用世界渲染管线）
@@ -519,7 +554,7 @@ func _setup_b1_render() -> void:
 	var coord_fn := Callable(self, "_b1_cell_to_screen")
 	var sort_fn := Callable(self, "_b1_cell_to_sort_y")
 	var level_fn := Callable(self, "_b1_cell_level")
-	range_overlay.setup_world(_world, grid, block_titles, coord_fn, sort_fn, level_fn)
+	range_overlay.setup_world(_world, grid, block_titles, coord_fn, sort_fn, level_fn, _world_origin)
 	# B1 不画 terrain fallback（main.gd 已有真实地形）
 	_apply_b1_fullwidth_layout()
 
@@ -689,8 +724,6 @@ func _inject_battle_ui_callables() -> void:
 	battle_ui.on_clear_support_range = _clear_support_range
 	battle_ui.on_select_unit = _select_unit
 	battle_ui.on_set_mode = _set_mode_from_director
-	battle_ui.on_check_battle_end = _check_battle_end
-	battle_ui.on_should_end_turn_after_action = _should_end_turn_after_action
 	# 行动记录（【记录】Tab）：记一条 / 点条目回退
 	battle_ui.on_record_action = _on_ui_record_action
 	battle_ui.on_rewind_action = _rewind_player_action
@@ -704,7 +737,7 @@ func _inject_battle_ui_callables() -> void:
 	battle_ui.on_hud_select_unit = _hud_select_unit
 	battle_ui.on_hud_command = _hud_command
 	battle_ui.on_hud_undo = _hud_undo
-	battle_ui.on_hud_confirm_attack = _hud_confirm_attack
+	battle_ui.on_attack_target_selected = _on_attack_target_selected
 
 
 # ============================================================
@@ -757,7 +790,9 @@ func _build_hud_model() -> Dictionary:
 
 ## 行动序头像点选：我方未行动 → 选中并把光标移过去；其它 → 详情面板。
 func _hud_select_unit(unit_id: String) -> void:
-	if unit_id.is_empty() or mode == Mode.ANIMATING or mode == Mode.ENEMY_TURN or turn_director.is_hosting():
+	if unit_id.is_empty() or mode == Mode.ANIMATING or mode == Mode.ENEMY_TURN \
+			or turn_director.is_hosting() or battle_ui.is_picking_skill_target() \
+			or (mode == Mode.MENU and not battle_ui.preview_engagement_pair().is_empty()):
 		return
 	var unit: Dictionary = grid.units.get(StringName(unit_id), {})
 	if unit.is_empty():
@@ -793,7 +828,7 @@ func _hud_command(command_id: String, unit_id: String) -> void:
 			var targets := battle_ui.attack_targets_for(unit, unit.position)
 			if targets.is_empty():
 				return
-			# 与菜单原地打开同口径记录可撤销移动，ESC 期间走 _cancel_move 取消预览。
+			# 保存行动菜单的出发点，子菜单取消后仍可撤销移动。
 			if _pending_move_undo.is_empty():
 				_pending_move_undo = { &"unit": unit, &"from": unit.position, &"facing": FacingRules.get_facing(unit) }
 			battle_ui.close_unit_detail()
@@ -823,7 +858,6 @@ func _hud_wait(unit: Dictionary) -> void:
 	_pending_move_undo.clear()
 	unit.hasActed = true
 	battle_ui.update_unit_sprite(unit)
-	_clear_range_highlight()
 	_finish_player_action(unit, "等待 " + String(unit.get(&"name", unit.id)))
 
 
@@ -835,17 +869,13 @@ func _hud_undo() -> void:
 	_rewind_player_action(labels.size() - 1)
 
 
-## 预测条「攻击交锋」：预测配对必须仍匹配，再走 confirm_attack（取消等待协程 + 结算）。
-func _hud_confirm_attack(attacker_id: String, defender_id: String) -> void:
-	var pair: Dictionary = battle_ui.preview_engagement_pair()
-	var attacker: Dictionary = pair.get(&"attacker", {})
-	var defender: Dictionary = pair.get(&"defender", {})
-	if attacker.is_empty() or defender.is_empty():
+## 目标点选时复查单位、阶段和射程。键盘点选同样可以提交。
+func _on_attack_target_selected(attacker: Dictionary, defender: Dictionary) -> void:
+	if mode != Mode.MENU or turn.phase != &"player" or turn_director.is_hosting():
 		return
-	if String(attacker.get(&"id", "")) != attacker_id or String(defender.get(&"id", "")) != defender_id:
+	if attacker.isDead or attacker.hasActed or not battle_ui.attack_targets_for(attacker, attacker.position).has(defender):
 		return
-	if mode != Mode.MENU or turn_director.is_hosting():
-		return
+	battle_ui.close_menu()
 	battle_ui.confirm_attack(attacker, defender)
 
 
@@ -859,11 +889,8 @@ func _on_menu_closed() -> void:
 		mode = Mode.IDLE
 
 
-func _should_end_turn_after_action() -> bool:
-	return turn.phase == &"player" and turn.all_player_acted()
-
-
 func _on_player_phase(turn_num: int) -> void:
+	_cancel_next_unit_handoff()
 	if _battle_ended:
 		return  # 战斗已分胜负，丢弃后续回合信号
 	# L1 埋点：回合切换（按 AGENTS.md 调试埋点强制原则）
@@ -889,6 +916,7 @@ func _on_player_phase(turn_num: int) -> void:
 
 
 func _on_enemy_phase(turn_num: int) -> void:
+	_cancel_next_unit_handoff()
 	if _battle_ended:
 		return  # 战斗已分胜负，丢弃后续回合信号
 	# L1 埋点：回合切换
@@ -981,6 +1009,7 @@ func _on_exit_to_list() -> void:
 # ============================================================
 func _spawn_unit_sprite(u: Dictionary) -> void:
 	var us := UnitSprite3D.new()
+	us.show_profession_icon = true
 	if _b1_mode:
 		# B1 就地模式：挂 main.gd 下，用 setup_world 注入世界引用 + stand_level
 		var world_cell: Vector2i = _world_origin + u.position
@@ -992,14 +1021,6 @@ func _spawn_unit_sprite(u: Dictionary) -> void:
 		board.add_child(us)
 		us.setup(u, board, Callable(renderer, "visual_top_level"))
 	_unit_sprites[u.id] = us
-
-
-## 常驻血条显隐：仅在攻击/技能/物品等演出期间隐藏（受击特效在同一锚点演出），
-## 演出结束/中断/退出按各 sprite 当前 hp 与原有可见性规则恢复。
-func _set_unit_bars_visible(visible_: bool) -> void:
-	for us in _unit_sprites.values():
-		if is_instance_valid(us):
-			(us as UnitSprite3D).set_persistent_bar_visible(visible_)
 
 
 func _debug_print_unit_alignment() -> void:
@@ -1135,7 +1156,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		var cancel_key: InputEventKey = event as InputEventKey
-		if cancel_key.keycode == KEY_ESCAPE and cancel_key.pressed and not cancel_key.echo:
+		if cancel_key.is_action_pressed("ui_cancel") or cancel_key.is_action_pressed("menu_back"):
 			_on_cancel()
 			get_viewport().set_input_as_handled()
 			return
@@ -1177,8 +1198,19 @@ func _input(event: InputEvent) -> void:
 # ============================================================
 # 输入路由（演出期拦截 / 键盘路由表 / 鼠标分发；B1 也由 main.gd 直接调用）
 # ============================================================
-## 键盘路由表（keycode → handler Callable；Q/X/R 的 B1 guard 在 handler 内）。
-## 惰性构建：首次按键时填充一次。
+## 方向键与 WASD 共用移动方向，允许系统按键重复事件。
+const CURSOR_KEY_DIRECTIONS := {
+	KEY_UP: Vector2i.UP,
+	KEY_W: Vector2i.UP,
+	KEY_DOWN: Vector2i.DOWN,
+	KEY_S: Vector2i.DOWN,
+	KEY_LEFT: Vector2i.LEFT,
+	KEY_A: Vector2i.LEFT,
+	KEY_RIGHT: Vector2i.RIGHT,
+	KEY_D: Vector2i.RIGHT,
+}
+
+## 单次按键路由（相机操作在 B1 由世界相机处理）。
 var _key_handlers: Dictionary = {}
 
 
@@ -1202,6 +1234,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## 演出期间只保留「跳过」语义，其余输入一律吞掉。
 func _handle_input_while_animating(event: InputEvent) -> void:
+	if battle_ui != null and battle_ui.is_showing_objectives():
+		get_viewport().set_input_as_handled()
+		return
 	if battle_ui != null and battle_ui.is_presentation_active() and _is_presentation_skip_event(event):
 		battle_ui.skip_presentation()
 	elif _is_presentation_skip_event(event):
@@ -1210,34 +1245,37 @@ func _handle_input_while_animating(event: InputEvent) -> void:
 
 
 func _handle_key_input(k: InputEventKey) -> void:
-	if not k.pressed or k.echo:
+	if not k.pressed or (k.echo and not CURSOR_KEY_DIRECTIONS.has(k.keycode)):
 		return
-	if battle_ui != null and battle_ui.handle_action_menu_shortcut(k.keycode):
+	if not k.echo and battle_ui != null and battle_ui.handle_action_menu_shortcut(k.keycode):
 		get_viewport().set_input_as_handled()
 		return
 	var handler: Callable = _key_route().get(k.keycode, Callable())
 	if handler.is_valid():
 		handler.call()
+		if k.keycode in [KEY_Q, KEY_E]:
+			get_viewport().set_input_as_handled()
 
 
 func _key_route() -> Dictionary:
 	if _key_handlers.is_empty():
 		_key_handlers = {
 			KEY_ESCAPE: Callable(self, "_on_cancel"),
+			KEY_K: Callable(self, "_on_cancel"),
 			KEY_ENTER: Callable(self, "_on_confirm"),
 			KEY_Z: Callable(self, "_on_confirm"),
-			KEY_E: Callable(self, "_on_end_turn"),
-			KEY_Q: Callable(self, "_rotate_camera").bind(-1),
+			KEY_J: Callable(self, "_on_confirm"),
+			KEY_Q: Callable(self, "_cycle_movable_unit").bind(-1),
+			KEY_E: Callable(self, "_cycle_movable_unit").bind(1),
 			KEY_X: Callable(self, "_rotate_camera").bind(1),
 			KEY_R: Callable(self, "_reset_camera_rotation"),
 			KEY_T: Callable(self, "_toggle_enemy_danger"),
 			KEY_G: Callable(self, "_toggle_all_enemy_danger"),
 			KEY_I: Callable(self, "_toggle_battle_panel"),
-			KEY_UP: Callable(self, "_move_cursor").bind(0, -1),
-			KEY_DOWN: Callable(self, "_move_cursor").bind(0, 1),
-			KEY_LEFT: Callable(self, "_move_cursor").bind(-1, 0),
-			KEY_RIGHT: Callable(self, "_move_cursor").bind(1, 0),
 		}
+		for key: Key in CURSOR_KEY_DIRECTIONS:
+			var direction: Vector2i = CURSOR_KEY_DIRECTIONS[key]
+			_key_handlers[key] = Callable(self, "_move_cursor").bind(direction.x, direction.y)
 	return _key_handlers
 
 
@@ -1324,26 +1362,37 @@ func _handle_middle_click(mb: InputEventMouseButton) -> void:
 		_panning = false
 
 
+## 屏幕上多个立绘重叠时，悬浮和点击都命中离相机最近的单位。
+func _unit_sprite_at_screen(screen_pos: Vector2) -> UnitSprite3D:
+	var candidate: UnitSprite3D = null
+	var closest := INF
+	for raw_sprite in _unit_sprites.values():
+		var sprite := raw_sprite as UnitSprite3D
+		if not is_instance_valid(sprite) or not sprite.hit_test_screen(screen_pos):
+			continue
+		var camera := sprite._active_camera()
+		var distance := camera.global_position.distance_squared_to(sprite.global_position)
+		if distance < closest:
+			closest = distance
+			candidate = sprite
+	return candidate
+
+
 ## 鼠标静止时也更新指针，保证镜头移动、死亡和演出切换后不会留下旧目标。
 func _process(_delta: float) -> void:
+	_refresh_pointer_hover(get_viewport().get_mouse_position())
+
+
+func _refresh_pointer_hover(mouse: Vector2) -> void:
 	if grid == null or battle_ui == null or turn_director == null:
 		return
-	var mouse := get_viewport().get_mouse_position()
 	var candidate: UnitSprite3D = null
 	var can_hover := mode in [Mode.IDLE, Mode.UNIT_SELECTED, Mode.MENU] \
 		and not turn_director.is_hosting() and not _panning \
 		and not battle_ui.is_over_ui(mouse)
 	if can_hover:
-		var closest := INF
-		for raw_sprite in _unit_sprites.values():
-			var sprite := raw_sprite as UnitSprite3D
-			if not is_instance_valid(sprite) or not sprite.hit_test_screen(mouse):
-				continue
-			var camera := sprite._active_camera()
-			var distance := camera.global_position.distance_squared_to(sprite.global_position)
-			if distance < closest:
-				closest = distance
-				candidate = sprite
+		candidate = _unit_sprite_at_screen(mouse)
+	battle_ui.show_hovered_unit(candidate.unit if candidate != null else {})
 	var menu_target := false
 	var menu_attack_pick := false
 	if mode == Mode.MENU and not turn_director.is_hosting():
@@ -1366,6 +1415,7 @@ func _process(_delta: float) -> void:
 	# hover 离开 / 取消（close_preview 清 pair）/ 技能切换 / 模式变化在此统一兜底清理。
 	var engage_defender: Dictionary = {}
 	var preview_pair: Dictionary = battle_ui.preview_engagement_pair()
+	var selected_id: StringName = selected_unit.get(&"id", &"")
 	for raw_sprite in _unit_sprites.values():
 		var sprite := raw_sprite as UnitSprite3D
 		if not is_instance_valid(sprite):
@@ -1381,7 +1431,8 @@ func _process(_delta: float) -> void:
 				and (in_tiles or menu_attack_pick)
 			if can_engage:
 				engage_defender = sprite.unit
-		sprite.set_hovered(sprite == candidate, attack_target)
+		var is_selected: bool = sprite.unit.id == selected_id
+		sprite.set_hovered(is_selected or sprite == candidate, attack_target and not is_selected)
 	if engage_defender.is_empty() and not preview_pair.is_empty():
 		engage_defender = preview_pair.get(&"defender", {})
 	_update_engagement_marks(engage_defender)
@@ -1507,18 +1558,30 @@ func _on_tile_click_at_screen(screen_pos: Vector2) -> void:
 		return
 	if mode == Mode.ENEMY_TURN or mode == Mode.ANIMATING:
 		return
-	if battle_ui.has_open_menu():
+	var picking_skill_target := mode == Mode.MENU and battle_ui.is_picking_skill_target()
+	if battle_ui.has_open_menu() and not picking_skill_target:
 		return
 	# 详情面板打开时，左键先关闭它（详情是临时查看，不与操作混用）
 	if battle_ui.is_unit_detail_open():
 		battle_ui.close_unit_detail()
 		return
+	if picking_skill_target:
+		if battle_ui.is_over_ui(screen_pos):
+			return
+		var sprite := _unit_sprite_at_screen(screen_pos)
+		if sprite != null:
+			battle_ui.select_skill_target(sprite.unit.id)
+			return
 	var cell: Vector2i
 	if _b1_mode:
 		cell = _screen_to_battle_cell(screen_pos)
 	else:
 		cell = _pick_battle_cell(screen_pos)
 	if cell.x < 0 or cell.x >= grid.width or cell.y < 0 or cell.y >= grid.height:
+		return
+	if picking_skill_target:
+		var unit := grid.unit_at(cell.x, cell.y)
+		battle_ui.select_skill_target(unit.get(&"id", &""))
 		return
 	cursor_pos = cell
 	cursor_visible = true
@@ -1543,6 +1606,11 @@ func _move_cursor(dx: int, dy: int) -> void:
 func _on_confirm() -> void:
 	if turn_director.is_hosting():
 		return
+	if mode == Mode.MENU:
+		var pair := battle_ui.preview_engagement_pair()
+		if not pair.is_empty():
+			_on_attack_target_selected(pair[&"attacker"], pair[&"defender"])
+			return
 	if not grid.in_bounds(cursor_pos.x, cursor_pos.y):
 		return
 	_on_tile_click(cursor_pos.x, cursor_pos.y)
@@ -1556,7 +1624,17 @@ func _on_cancel() -> void:
 		return
 	if mode in [Mode.ANIMATING, Mode.ENEMY_TURN]:
 		return
-	# 未提交的移动优先撤销，技能/攻击/背包子菜单都保留同一出发点。
+	_cancel_next_unit_handoff()
+	if mode == Mode.MENU and battle_ui.has_action_submenu():
+		if battle_ui.go_back_in_action_menu():
+			return
+		var unit: Dictionary = _pending_move_undo.get(&"unit", selected_unit)
+		if not unit.is_empty():
+			battle_ui.cancel_action_preview()
+			battle_ui.close_menu()
+			battle_ui.open_unit_menu(unit, unit.position, _pending_move_undo.get(&"from", unit.position))
+			return
+	# 顶层行动菜单的 Esc 才撤销未提交的移动。
 	if not _pending_move_undo.is_empty():
 		battle_ui.close_unit_detail()
 		_cancel_move()
@@ -1614,7 +1692,8 @@ func _on_tile_click(x: int, y: int) -> void:
 			var reach: Array = ProfessionData.unit_attack_range(selected_unit)
 			var distance: int = GridSystem.distance(selected_unit.position, u.position)
 			if distance >= int(reach[0]) and distance <= int(reach[1]):
-				_perform_attack_from_current(selected_unit, u)
+				_pending_move_undo = { &"unit": selected_unit, &"from": selected_unit.position, &"facing": FacingRules.get_facing(selected_unit) }
+				battle_ui.open_attack_target_picker(selected_unit, [u])
 			else:
 				# 红格包含移动后射程，必须先走到合法站位，不能隔空结算。
 				var stand: Vector2i = _find_attack_stand(u.position)
@@ -1631,9 +1710,13 @@ func _on_tile_click(x: int, y: int) -> void:
 # 选中 & 范围高亮
 # ============================================================
 func _select_unit(u: Dictionary) -> void:
+	_cancel_next_unit_handoff()
 	_clear_attack_preview_targets()
+	var selection_changed: bool = selected_unit.get(&"id") != u.id
 	selected_unit = u
 	mode = Mode.UNIT_SELECTED
+	if selection_changed:
+		Sfx.play(&"ui_select")
 	var res: Dictionary = BattleThreatDataScript.unit_ranges(grid, u)
 	current_move_range = res.moveRange
 	current_attack_tiles = res.attackTiles
@@ -1846,7 +1929,7 @@ func _open_menu_in_place() -> void:
 func _perform_move(u: Dictionary, target: Vector2i) -> void:
 	mode = Mode.ANIMATING
 	_clear_range_highlight()
-	# 记录出发点：菜单期间按 ESC 取消移动时把单位送回这里。
+	# 记录出发点：顶层行动菜单撤销移动时把单位送回这里。
 	var from_pos: Vector2i = u.position
 	# _pending_move_undo 由 battle.gd 维护（菜单确认/取消时读它），弹出菜单前先设置。
 	# 同时记录出发朝向：取消移动时一并恢复（place_unit 会把朝向转成移动方向）。
@@ -1872,19 +1955,6 @@ func _perform_move(u: Dictionary, target: Vector2i) -> void:
 	)
 
 
-func _perform_attack_from_current(u: Dictionary, target: Dictionary) -> void:
-	_clear_range_highlight()
-
-	_resolve_combat(u, target, func():
-		_record_player_action("攻击 " + String(target.get(&"name", target.id)))
-		selected_unit = {}
-
-		mode = Mode.IDLE
-		_commit_snapshot()
-		_check_battle_end()
-	)
-
-
 # ============================================================
 # 战斗演出
 # ============================================================
@@ -1901,6 +1971,14 @@ func _log_pincer_result(tag: String, result: Dictionary) -> void:
 	print("[%s-pincer] %s 追击 +%d%s" % [
 		tag, partner_name, int(pincer.get(&"damage", 0)),
 		" 击倒" if bool(pincer.get(&"died", false)) else ""])
+
+
+## 演出会恢复开演时的姿态；先应用结算后的朝向，使收尾时仍面向目标。
+func _sync_attack_facings(attacker: Dictionary, result: Dictionary) -> void:
+	_sync_sprite_facing(attacker)
+	var pincer: Dictionary = result.get(&"pincer", {})
+	if bool(pincer.get(&"active", false)):
+		_sync_sprite_facing(grid.units.get(pincer[&"partner_id"], {}))
 
 
 func _resolve_combat(attacker: Dictionary, defender: Dictionary, on_done: Callable) -> void:
@@ -1922,6 +2000,7 @@ func _resolve_combat_async(attacker: Dictionary, defender: Dictionary) -> void:
 	# 结算（execute+死亡标志+hasActed+经验）走共享 resolver；演出在结算后播放。
 	var outcome := BattleActionResolver.resolve_attack(attacker, defender, grid, _drop_ctx)
 	var result: Dictionary = outcome[&"combat"]
+	_sync_attack_facings(attacker, result)
 	var event: Dictionary = result.get(&"attack_event", {})
 	var options := turn_director.get_action_anim_options(attacker.id)
 	print("[combat-event] impacts=%d anim_speed=%.2f skip=%s" % [
@@ -1933,7 +2012,6 @@ func _resolve_combat_async(attacker: Dictionary, defender: Dictionary) -> void:
 	if action_anim != null and not event.is_empty():
 		var animation_speed := float(options.get(&"anim_speed", 1.0))
 		var skipped := bool(options.get(&"skip", false))
-		_set_unit_bars_visible(false)
 		if _use_immersive_stage(event, skipped):
 			# 独立舞台路径：隔离 World3D 内逐 impact 演出，真实战场链路不被驱动。
 			await _immersive_stage.present(event, _unit_sprites, animation_speed, skipped)
@@ -1943,7 +2021,6 @@ func _resolve_combat_async(attacker: Dictionary, defender: Dictionary) -> void:
 			await action_anim.play(event, animation_speed, skipped)
 			if not is_inside_tree():
 				return
-		_set_unit_bars_visible(true)
 	atk_us.update_state()
 	def_us.update_state()
 	# 死亡收尾（isDead 已由 resolver 置位，这里补 grid 移除 + 演出）
@@ -1957,7 +2034,7 @@ func _resolve_combat_async(attacker: Dictionary, defender: Dictionary) -> void:
 # ============================================================
 # 战斗音效 / 演出特效（BattleSfx / BattleFx 模块；battle.gd 只留 impact 委托）
 # ============================================================
-## impact 呈现回调：受击音（BattleSfx.play_impact）+ 伤害数字/血条受击（BattleFx.spawn_damage_from_impact）。
+## impact 呈现回调：受击音与伤害数字。
 func _on_impact_presented(impact: Dictionary) -> void:
 	_sfx.play_impact(impact)
 	_fx.spawn_damage_from_impact(impact)
@@ -1979,6 +2056,7 @@ func _resolve_skill(caster: Dictionary, targets: Array, skill_id: StringName) ->
 	# grid 实参启用物理伤害技能的夹击追击（与普攻同规则，见 resolver 文件头）。
 	var outcome := BattleActionResolver.resolve_skill(caster, targets, skill_id, _drop_ctx, grid)
 	var result: Dictionary = outcome[&"skill"]
+	_sync_attack_facings(caster, result)
 	var event: Dictionary = result.get(&"attack_event", {})
 	var options := turn_director.get_action_anim_options(caster.id)
 	print("[skill-event] skill=%s impacts=%d skip=%s" % [
@@ -1990,7 +2068,6 @@ func _resolve_skill(caster: Dictionary, targets: Array, skill_id: StringName) ->
 	if action_anim != null and not event.is_empty():
 		var animation_speed := float(options.get(&"anim_speed", 1.0))
 		var skipped := bool(options.get(&"skip", false))
-		_set_unit_bars_visible(false)
 		if _use_immersive_stage(event, skipped):
 			# 独立舞台路径：隔离 World3D 内逐 impact 演出，真实战场链路不被驱动。
 			await _immersive_stage.present(event, _unit_sprites, animation_speed, skipped)
@@ -2000,7 +2077,6 @@ func _resolve_skill(caster: Dictionary, targets: Array, skill_id: StringName) ->
 			await action_anim.play(event, animation_speed, skipped)
 			if not is_inside_tree():
 				return true
-		_set_unit_bars_visible(true)
 	# 统一刷新施法者与全部目标（命中、未命中、治疗、buff 均由事件负责表现）。
 	if atk_us != null:
 		atk_us.update_state()
@@ -2027,10 +2103,10 @@ func _resolve_item(user: Dictionary, targets: Array, item_entry: Dictionary) -> 
 		user.hasActed = true
 		return true
 	mode = Mode.ANIMATING
-	_set_unit_bars_visible(false)
 	var us: UnitSprite3D = _unit_sprites.get(user.id)
 	# 结算先行（execute+死亡标志+hasActed）走共享 resolver：伤害数值确定后才能预热对应 FX 变体。
 	var outcome := BattleActionResolver.resolve_item(user, targets, item_entry, _drop_ctx)
+	_sync_sprite_facing(user)
 	var result: Dictionary = outcome[&"item"]
 	# 预热在抬升动画窗口内完成，投掷命中瞬间零冷启动。
 	_fx.prewarm_item_damage_fx(result)
@@ -2048,8 +2124,7 @@ func _resolve_item(user: Dictionary, targets: Array, item_entry: Dictionary) -> 
 		if delta > 0:
 			_fx.spawn_float_text(t, "+%d" % delta, Color(0.29, 0.87, 0.50))
 		elif delta < 0:
-			var hp_after := int(t.get(&"hp", 0))
-			_fx.spawn_damage_fx(t, -delta, hp_after - delta, hp_after)
+			_fx.spawn_damage_fx(t, -delta)
 			if _unit_sprites.get(t.id) != null:
 				_fx.shake_sprite(_unit_sprites[t.id])
 	# MP 恢复飘字（蓝）
@@ -2069,8 +2144,6 @@ func _resolve_item(user: Dictionary, targets: Array, item_entry: Dictionary) -> 
 	# 结算（execute+死亡标志+hasActed）走共享 resolver；投掷致死在演出后收尾。
 	for victim in outcome[&"deaths"]:
 		_on_unit_death(victim)
-	# 物品演出结束：按当前 HP 恢复常驻血条。
-	_set_unit_bars_visible(true)
 	mode = Mode.IDLE
 	_check_battle_end()
 	return true
@@ -2116,25 +2189,103 @@ func _present_level_up(u: Dictionary, exp_info: Dictionary) -> void:
 # ============================================================
 # 玩家行动收尾（菜单UI在 battle_ui；这里只保留状态机收尾）
 # ============================================================
-## 玩家手动行动（攻击/技能/物品）结束后的统一收尾。
+## 玩家手动行动（攻击/技能/物品/等待）结束后的统一收尾。
 ## label：行动记录文案（battle_ui 传入；空则记「行动 · 单位名」）。
 func _finish_player_action(u: Dictionary, label: String = "") -> void:
+	_cancel_next_unit_handoff()
 	if label.is_empty():
 		label = "行动 · " + String(u.get(&"name", u.id))
 	_record_player_action(label)
+	_clear_range_highlight()
 	selected_unit = {}
+	if _battle_ended:
+		return
 	mode = Mode.IDLE
 	_commit_snapshot()
 	_check_battle_end()
+	if _battle_ended or turn.phase != &"player" or turn_director.is_hosting():
+		return
 	if turn.all_player_acted():
 		await get_tree().create_timer(0.3).timeout
-		turn.end_turn()
+		if not _battle_ended and turn.phase == &"player" and turn.all_player_acted() and mode == Mode.IDLE:
+			turn.end_turn()
+		return
+	_next_unit_handoff = create_tween()
+	_next_unit_handoff.tween_interval(NEXT_UNIT_DELAY)
+	_next_unit_handoff.tween_callback(_select_next_ready_unit.bind(u.id))
+
+
+func _cancel_next_unit_handoff() -> void:
+	if _next_unit_handoff != null:
+		_next_unit_handoff.kill()
+		_next_unit_handoff = null
+	if _next_unit_focus != null:
+		_next_unit_focus.kill()
+		_next_unit_focus = null
+
+
+func _select_next_ready_unit(previous_id: StringName) -> void:
+	_next_unit_handoff = null
+	if _battle_ended or mode != Mode.IDLE or turn.phase != &"player" or turn_director.is_hosting():
+		return
+	_select_ready_unit(previous_id, 1)
+
+
+## Q/E 按行动顺序循环。行动菜单内需先确认或撤销当前移动。
+func _cycle_movable_unit(step: int) -> void:
+	if _battle_ended or turn.phase != &"player" or turn_director.is_hosting():
+		return
+	if mode not in [Mode.IDLE, Mode.UNIT_SELECTED] or battle_ui.has_open_menu():
+		return
+	_select_ready_unit(selected_unit.get(&"id", &""), step, true)
+
+
+func _select_ready_unit(previous_id: StringName, step: int, require_move := false) -> void:
+	var current_index := turn.units.find_custom(func(unit: Dictionary) -> bool: return unit.id == previous_id)
+	if current_index == -1 and step < 0:
+		current_index = 0
+	for offset in range(1, turn.units.size() + 1):
+		var next_unit: Dictionary = turn.units[posmod(current_index + offset * step, turn.units.size())]
+		if next_unit.faction != &"player" or next_unit.isDead or next_unit.hasActed:
+			continue
+		if require_move and (next_unit.id == previous_id or not _has_legal_move(next_unit)):
+			continue
+		if require_move:
+			battle_ui.close_unit_detail()
+		cursor_pos = next_unit.position
+		cursor_visible = true
+		_select_unit(next_unit)
+		_focus_next_unit(next_unit)
+		return
+
+
+func _has_legal_move(unit: Dictionary) -> bool:
+	var movement: int = unit.stats.mov
+	if unit.hasMoved or movement <= 0:
+		return false
+	var pos: Vector2i = unit.position
+	var reachable := grid.compute_move_range(pos.x, pos.y, unit.moveType, movement, unit.faction)
+	for cell_key: String in reachable:
+		if grid.unit_at(cell_key.get_slice(",", 0).to_int(), cell_key.get_slice(",", 1).to_int()).is_empty():
+			return true
+	return false
+
+
+func _focus_next_unit(unit: Dictionary) -> void:
+	var sprite := _unit_sprites.get(unit.id) as UnitSprite3D
+	if not is_instance_valid(sprite):
+		return
+	_next_unit_focus = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if _b1_mode:
+		_world.tween_battle_camera_to(sprite.global_position, _next_unit_focus, NEXT_UNIT_FOCUS_DURATION)
+	else:
+		_next_unit_focus.tween_property(board.camera, "focus_position", sprite.global_position, NEXT_UNIT_FOCUS_DURATION)
 
 
 # ============================================================
 # 玩家行动记录与回退（battle_action_history.gd + 【记录】Tab）
 # ============================================================
-## battle_ui 注入回调：菜单侧收尾（等待/交换/菜单攻击）记一条已结算行动。
+## battle_ui 注入回调：记录菜单侧的自由动作（交换）。
 func _on_ui_record_action(label: String) -> void:
 	_record_player_action(label)
 
@@ -2168,8 +2319,12 @@ func _rewind_player_action(index: int) -> void:
 	var snap: Dictionary = _action_history.consume_rewind(index)
 	if snap.is_empty():
 		return
+	_cancel_next_unit_handoff()
 	var labels: Array = _action_history.labels()
 	print("[history] 回退玩家行动 #%d（%s）→ 回到 T%d" % [index + 1, labels[index] if index < labels.size() else "?", int(snap.get(&"turn", 1))])
+	if battle_ui != null:
+		battle_ui.cancel_action_preview()
+		battle_ui.close_menu()
 	_apply_history_snapshot(snap)
 	_action_history.truncate_after_rewind(index)
 	_refresh_action_history_ui()
@@ -2299,6 +2454,7 @@ func _toggle_battle_panel() -> void:
 
 
 func _toggle_hosting() -> void:
+	_cancel_next_unit_handoff()
 	turn_director.toggle_hosting(turn.phase == &"player" and mode == Mode.IDLE)
 
 
@@ -2313,9 +2469,9 @@ func _open_pref_panel() -> void:
 # ============================================================
 # 胜负
 # ============================================================
-func _check_battle_end(p_end_of_round: bool = false) -> void:
+func _check_battle_end(p_end_of_round: bool = false) -> bool:
 	if _battle_ended:
-		return  # 已结束，避免重复结算演出
+		return true  # 已结束，避免重复结算演出
 	# 敌存活集合 = chapter.enemyUnits（含已刷入增援）+ 未到点波次（防提前判胜）
 	var enemies: Array = (chapter.enemyUnits as Array).duplicate()
 	enemies.append_array(ReinforcementSpawner.pending_units(chapter))
@@ -2327,7 +2483,7 @@ func _check_battle_end(p_end_of_round: bool = false) -> void:
 		ctx["seize_held"] = _seize_cell_held()
 	var result := turn.check_victory(enemies, ctx)
 	if result != &"win" and result != &"lose":
-		return
+		return false
 	if result == &"win":
 		print("[battle] 胜利！回合数=%d 存活玩家=%d" % [turn.turn_number, _alive_count(&"player")])
 	else:
@@ -2339,6 +2495,7 @@ func _check_battle_end(p_end_of_round: bool = false) -> void:
 	_restore_result_visuals()
 	_commit_snapshot(result)  # 终局记录先行落盘：结算演出中断也不丢胜负
 	_present_result(result)
+	return true
 
 
 ## seize 条件：目标格当前是否有存活玩家单位（回合结束时由 _check_battle_end 查询）。
@@ -2372,7 +2529,9 @@ func _present_result(result: StringName) -> void:
 		"gold": int(_campaign_receipt.get("gold", chapter.get("gold", 0))),
 		"chapter_end": bool(chapter.get("chapterEnd", false)),
 		"chapter_title": String(chapter.get("title", "")),
-		"return_hint": "返回营地" if not _campaign_token.is_empty() else "返回世界",
+		"return_hint": "重新开始" if _standalone_debug else (
+			"返回营地" if not _campaign_token.is_empty() else "返回世界"
+		),
 		# 升级差分随成功 receipt 发布；非 campaign receipt 为空 → 空数组，
 		# 演出层按空省略成长分节，不虚构成长。
 		"level_ups": _campaign_receipt.get("level_ups", []),
@@ -2409,7 +2568,8 @@ func _on_presentation_collapse(unit: Dictionary) -> void:
 
 ## 跳过/退出只结束显示时间轴；恢复姿态与透明度，绝不写 HP、isDead 或逻辑格。
 func _restore_result_visuals() -> void:
-	_result_stage.restore()
+	if _result_stage != null:
+		_result_stage.restore()
 
 
 func _on_presentation_sound(cue: StringName) -> void:
@@ -2479,10 +2639,8 @@ func _exit_tree() -> void:
 		_level_up.cancel()
 	# 防御：加载遮罩只在战斗演出预热窗口内使用，任何退出路径（胜/负/切场景/异常）都不残留。
 	LoadingScreen.hide_loading()
-	# 防御：退出战斗（含 B1 就地模式）时恢复全部常驻血条。
-	_set_unit_bars_visible(true)
 	_restore_result_visuals()
-	if _save != null:
+	if _save != null and _campaign_receipt.is_empty():
 		_save.flush()  # 防半途退出：用最近一次完整快照补落盘（幂等）
 	if _presentation_audio != null:
 		_presentation_audio.stop()

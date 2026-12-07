@@ -7,6 +7,7 @@
 extends SceneTree
 
 const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
+const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
 const ARENA := "res://data/battlefields/arena_1v1.json"
 
@@ -121,10 +122,16 @@ func _run() -> void:
 	_check(not defender.is_empty(), "存在敌方单位")
 	_reset_unit(attacker, 999)
 	_reset_unit(defender, 999)
+	var sprite: UnitSprite3D = battle._unit_sprites[attacker.id]
+	var delta: Vector2i = defender.position - attacker.position
+	var aim := Vector2i(signi(delta.x), signi(delta.y))
+	var world_aim := IsoProjection.grid_to_world(aim).normalized()
+	sprite.set_facing_world(-world_aim)
 	await battle._resolve_combat(attacker, defender, func() -> void: pass)
 	_check(bool(disable_state["fired"]), "演出中关闭发生在舞台演出期间")
 	_check(skip_finished.size() == 1 and bool(skip_finished[0]), "演出中关闭立即跳过收尾")
 	_check(not stage.is_presenting(), "跳过收尾后舞台复位")
+	_check(sprite.get_facing_world().is_equal_approx(world_aim), "结束沉浸演出后真实战场单位面向攻击目标")
 	_assert_camera_untouched(camera, original, "演出中关闭真实相机零写入")
 
 	settings.call("set_battle_immersive_presentation", old_setting)

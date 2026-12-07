@@ -26,7 +26,8 @@ const WORLD_FIELDS := [
 	"pool_selection",
 	"metadata",
 ]
-const PLANT_FIELDS := ["layer", "texture", "habitat", "tags", "traits", "metadata"]
+const FloraCollisionScript = preload("res://scripts/world/flora_collision.gd")
+const PLANT_FIELDS := ["layer", "texture", "habitat", "tags", "traits", "metadata", "collision"]
 const PLANT_HABITAT_FIELDS := ["near_flora_layer", "radius", "fallback_species"]
 const ANIMAL_FIELDS := [
 	"directory",
@@ -729,6 +730,10 @@ func _validate_and_normalize_species_definition(
 		"plants":
 			if not _reject_unknown_fields(definition, PLANT_FIELDS, source_path, "plant %s" % species_id):
 				return
+			if definition.has("collision"):
+				var collision_error: String = FloraCollisionScript.validation_error(definition["collision"])
+				if not collision_error.is_empty():
+					_add_error(source_path, "plant %s.%s" % [species_id, collision_error])
 			var texture_path := _resolve_path(String(definition.get("texture", "")), source_path)
 			definition["texture"] = texture_path
 			_validate_resource_path(texture_path, source_path, "plant %s.texture" % species_id, false)

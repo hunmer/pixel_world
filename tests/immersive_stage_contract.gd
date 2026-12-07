@@ -18,7 +18,7 @@
 ##   D. B1（世界内联战斗）：同样的舞台路径，世界相机零写入；独演期间隐藏战斗侧栏 +
 ##      世界 HUD 左栏/右侧栏，结束恢复；演出中退出战斗经 _exit_tree 精确恢复世界侧栏。
 ##   E. 取景自适应：宽/窄/小窗口 × 2/6/10 人，以舞台相机实际投影断言全员（脚/头采样）
-##      不越出视口、阵营对角分立（敌方右上/我方左下）、人数越多取景越广（zoom 单调）。
+##      不越出视口、阵营左右分立、人数越多取景越广（zoom 单调）。
 ## 契约跑法：python3 tools/run_contracts.py --test immersive_stage --out <dir>
 ## 注意：SceneTree 契约下 autoload 标识符不可用，一律 root.get_node("Settings"/"SceneArgs")。
 extends SceneTree
@@ -175,6 +175,22 @@ func _test_layout() -> void:
 		"稳定排序：后参加的 x1 应占前排右侧（实际 %s）" % str(stable_slots[&"x1"][&"cell"]))
 	_expect(stable_slots[&"e1"][&"cell"] == Vector2i(0, -Layout.ANCHOR_STEPS), "稳定排序：主目标仍敌方前排中央")
 
+	var configured_allies: Array[Vector2i] = [Vector2i(-3, 4)]
+	var configured_enemies: Array[Vector2i] = [Vector2i(-4, 5)]
+	var custom_slots := Layout.build_slots(event, participants, configured_allies, configured_enemies)
+	_expect(custom_slots[&"p1"][&"cell"] == configured_allies[0]
+		and custom_slots[&"e1"][&"cell"] == configured_enemies[0],
+		"攻守双方应使用场景指定的主站位")
+	_expect(custom_slots[&"a1"][&"cell"] == Vector2i(-2, 3),
+		"超出场景配置的人物应使用自动站位并避开已占用的格位")
+	_expect(custom_slots[&"p1"][&"facing"].is_equal_approx(
+		Layout.facing_world(configured_allies[0], configured_enemies[0])),
+		"角色应面向场景指定的对方主站位")
+	var aligned_slots := Layout.build_slots(event, participants, configured_allies, configured_enemies, true)
+	_expect(aligned_slots[&"a1"][&"facing"].is_equal_approx(aligned_slots[&"p1"][&"facing"])
+		and aligned_slots[&"e1"][&"facing"].is_equal_approx(-aligned_slots[&"p1"][&"facing"]),
+		"启用统一朝向时，同阵营应沿主站位连线朝向对方")
+
 
 ## ————— 战场搭建/工具 —————
 
@@ -305,6 +321,7 @@ func _assert_sequenced(watcher: StageWatcher, label: String) -> Dictionary:
 
 func _run() -> void:
 	_test_layout()
+	await _run_forest_preview()
 	await _run_framing()
 	var settings: Node = root.get_node("Settings")
 	var immersive_saved := bool(settings.get("battle_immersive_presentation"))
@@ -351,9 +368,22 @@ func _run_b2_arena(settings: Node) -> void:
 	var camera: Camera3D = battle.board.camera
 	var cam_before := _camera_state(camera)
 	var fast_start := Time.get_ticks_msec()
+	var stage = battle._immersive_stage
+	stage.presentation_finished.connect(func(_event, _skipped):
+		var backdrop := stage.get_node("StageBackdrop") as CanvasLayer
+		var environment: Environment = stage.find_world_3d().environment
+		var flower := backdrop.get_node_or_null("FlowerMeadowBattleStage/Background") as TextureRect
+		_expect(flower != null and flower.get_viewport() == stage
+			and environment.background_mode == Environment.BG_CANVAS
+			and environment.background_canvas_max_layer == backdrop.layer,
+			"默认花海背景应渲染在角色所在的沉浸视口中")
+		_expect(stage.get_node("StageFloor").get_child_count() == 0,
+			"花海演出不应被原版舞台地板遮挡")
+	, CONNECT_ONE_SHOT)
 	await battle._resolve_combat(attacker, defender, func() -> void: pass)
 	var fast_ms := Time.get_ticks_msec() - fast_start
 	var event := _assert_sequenced(watcher, "①开启整场")
+	_expect(fast_ms >= event.get(&"impacts", []).size() * 2000, "每次出手后都应保留两秒")
 	_expect(not battle._immersive_stage.is_presenting(), "演出结束舞台应复位")
 	if not event.is_empty():
 		var last_def_hp := 999
@@ -376,7 +406,7 @@ func _run_b2_arena(settings: Node) -> void:
 	_expect(sidebar.visible, "①演出结束右侧战斗侧栏应恢复可见")
 	_expect(battle._stage_hidden_columns.is_empty(), "①恢复后侧栏隐藏记录应清空")
 
-	# ② 敌方先手（序列级）：敌方出手者仍在 -y 侧、玩家仍在 +y 侧。
+	# ② 敌方先手（序列级）：花海舞台仍按阵营左右分立。
 	var enemy_watcher := StageWatcher.new()
 	enemy_watcher.attach(battle._immersive_stage, battle.action_anim)
 	var atk_pos_before := attacker[&"position"] as Vector2i
@@ -387,19 +417,15 @@ func _run_b2_arena(settings: Node) -> void:
 	if not enemy_event.is_empty() and not enemy_watcher.slots_at_finish.is_empty():
 		var enemy_cell: Vector2i = enemy_watcher.slots_at_finish.get(defender.id, {}).get(&"cell", Vector2i.ZERO)
 		var player_cell: Vector2i = enemy_watcher.slots_at_finish.get(attacker.id, {}).get(&"cell", Vector2i.ZERO)
-		_expect(enemy_cell.y < 0, "敌方先手序列：敌方仍应站 -y 侧（实际 %s）" % str(enemy_cell))
-		_expect(player_cell.y > 0, "敌方先手序列：玩家仍应站 +y 侧（实际 %s）" % str(player_cell))
+		_expect(enemy_cell.x > 0, "敌方先手序列：敌方仍应站右侧（实际 %s）" % str(enemy_cell))
+		_expect(player_cell.x < 0, "敌方先手序列：玩家仍应站左侧（实际 %s）" % str(player_cell))
 	_expect((attacker[&"position"] as Vector2i) == atk_pos_before, "B2 真实格位零写回")
 
-	# ③ 倍速可感知：speed 1 耗时 > speed 8。
+	# ③ 以同一事件比较倍速。每次出手后的固定停留会放大不同段数的耗时差。
 	var slow_watcher := StageWatcher.new()
 	slow_watcher.attach(battle._immersive_stage, battle.action_anim)
-	battle.turn_director.set_pref(defender.id, &"anim_speed", 1.0)
-	battle.turn_director.set_pref(defender.id, &"skip_anim", false)
-	_reset_unit(attacker, 999)
-	_reset_unit(defender, 999)
 	var slow_start := Time.get_ticks_msec()
-	await battle._resolve_combat(defender, attacker, func() -> void: pass)
+	await stage.present_units(event, {attacker.id: attacker, defender.id: defender}, 1.0)
 	var slow_ms := Time.get_ticks_msec() - slow_start
 	_assert_sequenced(slow_watcher, "③慢速")
 	_expect(slow_ms > fast_ms, "倍速应可感知: 慢速 %dms <= 快速 %dms" % [slow_ms, fast_ms])
@@ -725,6 +751,124 @@ func _run_b1_world() -> void:
 const FRAME_HALF := 0.35
 const FRAME_HEAD := 1.45
 
+func _run_forest_preview() -> void:
+	var preview: SubViewportContainer = load("res://scenes/ImmersiveStagePreview.tscn").instantiate()
+	root.add_child(preview)
+	await process_frame
+	var stage = preview.stage
+	var selector := preview.find_child("BattleSceneSelector", true, false) as OptionButton
+	var forests := {
+		"松林空地": ["pine_clearing", &"hero", &"thief"],
+		"阔叶林小径": ["broadleaf_path", &"knight_officer", &"best_friend"],
+		"巨木古林": ["ancient_grove", &"elf_companion", &"hierarch"],
+	}
+	var tested := 0
+	for index in range(selector.item_count):
+		var label := selector.get_item_text(index)
+		if not forests.has(label):
+			continue
+		tested += 1
+		var expected: Array = forests[label]
+		selector.select(index)
+		selector.item_selected.emit(index)
+		var scene = stage._backdrop.get_child(0) if stage._backdrop.get_child_count() > 0 else null
+		_expect(scene != null, "%s：应成功实例化背景场景" % label)
+		if scene == null:
+			continue
+		var background := scene.get_node("Background") as TextureRect
+		var material := background.material as ShaderMaterial
+		_expect(material != null and material.shader != null and material.shader.resource_path ==
+			"res://shaders/forest_stage_wind.gdshader", "%s：背景应使用森林动态材质" % label)
+		if material != null and material.shader != null:
+			material.shader.get_shader_uniform_list()
+			for parameter in [&"canopy_sway", &"foreground_sway", &"sunlight", &"mote_strength"]:
+				_expect(float(material.get_shader_parameter(parameter)) > 0.0,
+					"%s：应启用背景动态参数 %s" % [label, parameter])
+			if label == "松林空地":
+				var canopy_mask := material.get_shader_parameter(&"canopy_mask") as Texture2D
+				_expect(bool(material.get_shader_parameter(&"use_canopy_mask")) and canopy_mask != null,
+					"松林空地应使用树冠遮罩，避免颜色阈值压掉暗色松针的摆动")
+				_expect(float(material.get_shader_parameter(&"canopy_sway")) <= 0.006,
+					"松林空地只应有轻微的松针摆动")
+				if canopy_mask != null:
+					var canopy_image := canopy_mask.get_image()
+					_expect(canopy_image.get_pixel(100, 60).r > 0.8
+						and canopy_image.get_pixel(700, 60).r > 0.8,
+						"树冠遮罩应覆盖左右松针")
+					for point in [Vector2i(57, 60), Vector2i(225, 60), Vector2i(314, 60),
+							Vector2i(445, 60), Vector2i(600, 60), Vector2i(717, 60), Vector2i(310, 225)]:
+						_expect(is_zero_approx(canopy_image.get_pixelv(point).r),
+							"树冠遮罩应排除露出的树干 %s" % point)
+			var grass_mask := material.get_shader_parameter(&"foreground_grass_mask") as Texture2D
+			_expect(grass_mask != null and grass_mask.resource_path ==
+				"res://assets/bg/battle_%s_grass_mask.png" % expected[0], "%s：应加载本场景的草地遮罩" % label)
+			if grass_mask != null:
+				var image := grass_mask.get_image()
+				var center_x := image.get_width() >> 1
+				var height := image.get_height()
+				_expect(image.get_pixel(center_x, int(height * 0.89)).r > 0.5
+					and is_zero_approx(image.get_pixel(center_x, int(height * 0.74)).r)
+					and is_zero_approx(image.get_pixel(center_x, int(height * 0.96)).r),
+					"%s：前景遮罩应覆盖草地并排除泥地和最前沿" % label)
+		_expect(background.texture != null and background.texture.resource_path ==
+			"res://assets/bg/battle_%s.webp" % expected[0], "%s：加载对应的背景贴图" % label)
+		_expect(stage._sprites.size() == 4 and stage._stage_units[&"player_0"].characterId == expected[1]
+			and stage._stage_units[&"enemy_0"].characterId == expected[2], "%s：显示默认预览阵容" % label)
+		var team_size := 2
+		if label == "巨木古林":
+			preview._add_character(&"player")
+			preview._add_character(&"enemy")
+			preview._refresh_preview()
+			_assert_grove_formation(stage)
+			team_size = 3
+		for side: StringName in [&"player", &"enemy"]:
+			for slot in range(team_size, 5):
+				preview._add_character(side)
+		preview._refresh_preview()
+		_expect(stage._sprites.size() == 10, "%s：支持双方各五个预览角色" % label)
+		for slot in range(5):
+			_expect(stage._slots[StringName("player_%d" % slot)].cell == scene.ally_cells[slot]
+				and stage._slots[StringName("enemy_%d" % slot)].cell == scene.enemy_cells[slot],
+				"%s：角色按本场阵型就位" % label)
+		_framing_assert(stage, label)
+		selector.select(0)
+		selector.item_selected.emit(0)
+		selector.select(index)
+		selector.item_selected.emit(index)
+		_expect(stage._sprites.size() == 10, "%s：切回来应保留已添加的角色" % label)
+		preview._initialize_characters()
+		_expect(stage._sprites.size() == 4, "%s：初始化应恢复本场阵容" % label)
+	_expect(tested == forests.size(), "预览选择器应包含三个森林场景")
+	preview.queue_free()
+	await process_frame
+
+
+func _assert_grove_formation(stage) -> void:
+	var camera: Camera3D = stage._camera
+	var pixels_per_unit: float = stage.get_visible_rect().size.y / camera.size
+	_expect(stage._sprites.size() == 6, "巨木古林应显示双方各三人")
+	for side: String in ["player", "enemy"]:
+		var positions: Array[float] = []
+		for index in range(3):
+			var sprite = stage._sprites[StringName("%s_%d" % [side, index])]
+			positions.append(camera.unproject_position(sprite.global_position).x)
+			var shadow := sprite.get_node_or_null("FootShadow") as Sprite3D
+			_expect(shadow != null and shadow.position.y > 0.0
+				and is_equal_approx(shadow.rotation.x, -PI * 0.5)
+				and shadow.texture is GradientTexture2D, "舞台人物应有贴地的渐变阴影")
+			sprite.fade_alpha(0.25)
+			_expect(is_equal_approx(shadow.modulate.a, 0.25), "脚底阴影应随角色淡出")
+			sprite.fade_alpha(1.0)
+			sprite._process(0.2)
+			var idle_frame := CharacterSheet.diagonal_frame(sprite.unit.characterId, 1)
+			_expect(sprite.portrait.texture == idle_frame and sprite.portrait.flip_h == (side == "enemy"),
+				"横向站位应播放斜向待机帧并面向对手")
+		positions.sort()
+		for index in range(1, positions.size()):
+			_expect(positions[index] - positions[index - 1] >= 1.8 * pixels_per_unit,
+				"巨木古林三人组的相邻人物应留出至少一个精灵画布的横向间距")
+
+
 func _run_framing() -> void:
 	var windows: Array = [
 		{"label": "宽1280x800", "size": Vector2(1280, 800)},
@@ -809,7 +953,7 @@ func _framing_assert(stage, label: String) -> float:
 				screen.x >= -tol and screen.x <= rect.size.x + tol
 					and screen.y >= -tol and screen.y <= rect.size.y + tol,
 				"%s: 参战者 %s 采样点越出视口（%s → %s）" % [label, String(unit_id), str(sample), str(screen)])
-		var feet: Vector2 = camera.unproject_position(ground + Vector3(0.0, 0.6, 0.0))
+		var feet: Vector2 = camera.unproject_position(ground)
 		if slot[&"side"] == Layout.SIDE_ALLY:
 			ally_sum += feet
 			ally_n += 1
@@ -819,6 +963,9 @@ func _framing_assert(stage, label: String) -> float:
 	if ally_n > 0 and enemy_n > 0:
 		var ally_mean := ally_sum / float(ally_n)
 		var enemy_mean := enemy_sum / float(enemy_n)
-		_expect(enemy_mean.x > ally_mean.x and enemy_mean.y < ally_mean.y,
-			"%s: 阵营对角分立错误：ally=%s enemy=%s" % [label, str(ally_mean), str(enemy_mean)])
+		_expect(enemy_mean.x > ally_mean.x,
+			"%s: 阵营左右分立错误：ally=%s enemy=%s" % [label, str(ally_mean), str(enemy_mean)])
+		if ally_n == 1 and enemy_n == 1:
+			_expect(absf(enemy_mean.y - ally_mean.y) < tol and ally_mean.y > rect.get_center().y,
+				"%s: 单挑双方应在画面下半部的同一条地面线上" % label)
 	return zoom

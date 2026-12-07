@@ -324,6 +324,9 @@ func _on_load(id: String) -> void:
 		)
 		return
 	var notice := _collect_load_notice(id, result)
+	if not CampaignFormatScript.call_raw_dict(session, "get_interrupted_battle").is_empty():
+		_main.call("_open_interrupted_battle_prompt", notice if notice != "" else "上次战斗中断")
+		return
 	if notice != "":
 		var modal: Control = _main.call(
 			"open_modal",

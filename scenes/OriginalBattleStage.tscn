@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/battle_stage_scene.gd" id="1_stage_scene"]
+
+[node name="OriginalBattleStage" type="Control"]
+mouse_filter = 2
+script = ExtResource("1_stage_scene")
+ally_cells = Array[Vector2i]([Vector2i(0, 5), Vector2i(-1, 6), Vector2i(1, 4)])
+enemy_cells = Array[Vector2i]([Vector2i(0, -5), Vector2i(-1, -4), Vector2i(1, -6)])
+use_stage_floor = true

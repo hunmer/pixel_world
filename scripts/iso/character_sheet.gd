@@ -25,6 +25,41 @@ const POSE_ATTACK := &"attack"
 const POSE_HURT := &"hurt"
 const POSE_DOWNED := &"downed"
 
+const DIAGONAL_START_ROW := 13
+const DIAGONAL_COLUMNS := 6
+const DIAGONAL_DIRECTION_FRAMES := 25
+const DIAGONAL_ATLAS_HEIGHT := 22 * Sheet.FRAME_HEIGHT
+# 起始帧、帧数、每秒帧数。右下段之后紧接右上段，水平镜像得到左侧两向。
+const DIAGONAL_CLIPS := {
+	POSE_IDLE: Vector3i(0, 4, 6),
+	POSE_RUN: Vector3i(4, 8, 10),
+	POSE_HURT: Vector3i(12, 6, 30),
+	POSE_DOWNED: Vector3i(18, 7, 24),
+}
+
+static func has_diagonal_atlas(character_id: StringName) -> bool:
+	var texture := Sheet.sheet_texture(character_id)
+	return texture != null and texture.get_width() == DIAGONAL_COLUMNS * Sheet.FRAME_WIDTH \
+		and texture.get_height() == DIAGONAL_ATLAS_HEIGHT
+
+
+static func diagonal_clip(pose: StringName, screen_delta: Vector2) -> Vector3i:
+	if is_zero_approx(screen_delta.x) or is_zero_approx(screen_delta.y):
+		return Vector3i.ZERO
+	var clip: Vector3i = DIAGONAL_CLIPS.get(pose, Vector3i.ZERO)
+	if clip.y > 0 and screen_delta.y < 0.0:
+		clip.x += DIAGONAL_DIRECTION_FRAMES
+	return clip
+
+
+static func diagonal_frame(character_id: StringName, cell: int) -> AtlasTexture:
+	if cell < 0 or cell >= DIAGONAL_DIRECTION_FRAMES * 2:
+		return null
+	@warning_ignore("integer_division")
+	var row := DIAGONAL_START_ROW + cell / DIAGONAL_COLUMNS
+	return Sheet.atlas_cell(character_id, row, cell % DIAGONAL_COLUMNS)
+
+
 static func sheet_path(class_id: StringName) -> String:
 	return Sheet.sheet_path(Sheet.character_for_class(class_id))
 

@@ -21,6 +21,10 @@ signal cell_pressed(cell: Vector2i)
 signal cell_dragged(cell: Vector2i)
 signal cell_released(cell: Vector2i)
 signal hover_changed(cell: Vector2i)
+signal paint_rectangle_released(area: Rect2i)
+
+var can_paint_rectangle: Callable
+var active_prop_preview: Callable
 
 const HOVER_COLOR := Color(1.0, 0.85, 0.3, 0.55)
 const SELECTION_COLOR := Color(0.25, 0.95, 1.0, 0.62)
@@ -67,9 +71,17 @@ var asset_preview_visual: Dictionary = {}:
 		asset_preview_visual = v
 		_update_asset_preview_marker()
 var _asset_preview_marker: Node2D = null
+var _prop_preview_sprite: Sprite3D
+var _prop_preview_outline: Node2D
+var _prop_preview_path := ""
+var _prop_preview_offset := Vector2.ZERO
 var _hover_marker: Polygon2D = null
 var _selection_marker: Polygon2D = null
 var _region_marker: Node2D = null
+var _paint_rectangle_marker: Node2D = null
+var _paint_rectangle_button: MouseButton = MOUSE_BUTTON_NONE
+var _paint_rectangle_start := Vector2i.ZERO
+var _paint_rectangle_area := Rect2i()
 ## 粘贴预览标记（绿/红虚线框；与区域虚线同一套几何与 dash 参数）
 var _paste_marker: Node2D = null
 ## 粘贴预览区域：{"min": Vector2i, "max": Vector2i, "valid": bool}
@@ -140,6 +152,11 @@ func _ready() -> void:
 	_region_marker.line_width = REGION_LINE_WIDTH
 	_region_marker.visible = false
 	_world.add_child(_region_marker)
+	_paint_rectangle_marker = _region_marker.duplicate()
+	_paint_rectangle_marker.name = "PaintRectangleMark"
+	_paint_rectangle_marker.line_color = Color(1.0, 0.85, 0.3, 0.98)
+	_paint_rectangle_marker.z_index = 18
+	_world.add_child(_paint_rectangle_marker)
 	# 粘贴预览框（绿=合法/红=非法落点；置于区域虚线之下，粘贴目标与框选可并存）
 	_paste_marker = _RegionOutlineMark.new()
 	_paste_marker.name = "PastePreviewMark"
@@ -150,6 +167,19 @@ func _ready() -> void:
 	_paste_marker.line_width = REGION_LINE_WIDTH
 	_paste_marker.visible = false
 	_world.add_child(_paste_marker)
+	_prop_preview_outline = _paste_marker.duplicate()
+	_prop_preview_outline.name = "PropPreviewOutline"
+	_world.add_child(_prop_preview_outline)
+	_prop_preview_sprite = Sprite3D.new()
+	_prop_preview_sprite.name = "PropPreviewSprite"
+	_prop_preview_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_prop_preview_sprite.pixel_size = 1.0 / IsoProjection.TILE_PIXELS
+	_prop_preview_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_prop_preview_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_prop_preview_sprite.no_depth_test = true
+	_prop_preview_sprite.modulate.a = 0.7
+	_prop_preview_sprite.hide()
+	_board.add_child(_prop_preview_sprite)
 	# 素材预览块（选中素材时跟随悬停格顶面中心，z 介于选中与悬停标记之间）
 	_asset_preview_marker = _AssetPreviewMark.new()
 	_asset_preview_marker.name = "AssetPreviewMark"
@@ -158,17 +188,20 @@ func _ready() -> void:
 	_world.add_child(_asset_preview_marker)
 	# 容器化布局：尺寸由父容器分配（首帧 0->实际值），变化时重居中地图
 	resized.connect(_on_canvas_resized)
+	mouse_exited.connect(_set_hover_cell.bind(Vector2i(-1, -1)))
+	get_window().focus_exited.connect(cancel_paint_rectangle)
 
 
 func _rebuild() -> void:
 	if _world == null:
 		return  # _ready 未跑（未进树）
+	cancel_paint_rectangle()
 	_placement_model = {}
 	_placement_cell_count = 0
 	_clear_unit_markers()
 	if model.is_empty():
 		_renderer.setup(null)
-		_hover_marker.visible = false
+		_update_hover_marker()
 		_selection_marker.visible = false
 		if _region_marker != null:
 			_region_marker.visible = false
@@ -330,11 +363,41 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		_refresh_hover(mm.position)
 		var c := hover_cell
+		if _paint_rectangle_button != MOUSE_BUTTON_NONE:
+			if c.x >= 0 and Rect2(Vector2.ZERO, size).has_point(mm.position):
+				_update_paint_rectangle(c)
+			accept_event()
+			return
 		if _dragging and c.x >= 0:
 			cell_dragged.emit(c)
 			accept_event()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if _paint_rectangle_button != MOUSE_BUTTON_NONE \
+				and mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			if mb.button_index == _paint_rectangle_button and not mb.pressed:
+				if Rect2(Vector2.ZERO, size).has_point(mb.position):
+					var end_cell := _pick(mb.position)
+					if end_cell.x >= 0:
+						_update_paint_rectangle(end_cell)
+				var area := _paint_rectangle_area
+				cancel_paint_rectangle()
+				paint_rectangle_released.emit(area)
+			accept_event()
+			return
+		# Godot 在 macOS 上把 Ctrl+左键上报为右键，松开时仍使用同一键号。
+		var paint_button := mb.button_index == MOUSE_BUTTON_LEFT \
+			or (OS.get_name() == "macOS" and mb.button_index == MOUSE_BUTTON_RIGHT)
+		if mb.pressed and mb.ctrl_pressed and paint_button and not _dragging and not _panning \
+				and not Input.is_key_pressed(KEY_SPACE) and can_paint_rectangle.is_valid() \
+				and can_paint_rectangle.call():
+			var start := _pick(mb.position)
+			if start.x >= 0:
+				_paint_rectangle_button = mb.button_index
+				_paint_rectangle_start = start
+				_update_paint_rectangle(start)
+				accept_event()
+				return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				if Input.is_key_pressed(KEY_SPACE):
@@ -397,7 +460,10 @@ func _screen_to_local(screen_pos: Vector2) -> Vector2:
 
 
 func _refresh_hover(local_pos: Vector2) -> void:
-	var cell := _pick(local_pos)
+	_set_hover_cell(_pick(local_pos) if Rect2(Vector2.ZERO, size).has_point(local_pos) else Vector2i(-1, -1))
+
+
+func _set_hover_cell(cell: Vector2i) -> void:
 	if cell == hover_cell:
 		return
 	hover_cell = cell
@@ -443,6 +509,9 @@ func _process(_delta: float) -> void:
 		_update_selection_marker()
 		_update_region_marker()
 		_update_paste_marker()
+		_update_paint_rectangle_marker()
+	else:
+		_update_prop_preview()
 
 
 func _sync_building_quadrant() -> void:
@@ -465,12 +534,40 @@ func _target_camera_quadrant() -> int:
 func _update_hover_marker() -> void:
 	if _hover_marker == null:
 		return
+	_update_prop_preview(true)
 	if hover_cell.x < 0 or _renderer.grid == null:
 		_hover_marker.visible = false
+		_update_asset_preview_marker()
 		return
 	_hover_marker.polygon = _poly_to_local(_renderer.top_polygon_for(hover_cell.x, hover_cell.y))
 	_hover_marker.visible = true
 	_update_asset_preview_marker()
+
+
+func _update_prop_preview(refresh_projection: bool = false) -> void:
+	if not active_prop_preview.is_valid() or _prop_preview_sprite == null:
+		return
+	var path: String = active_prop_preview.call()
+	var bounds := Rect2i(0, 0, int(model.get("width", 0)), int(model.get("height", 0)))
+	if _renderer.grid == null or not bounds.has_point(hover_cell):
+		path = ""
+	if path != _prop_preview_path:
+		_prop_preview_path = path
+		var visual: Dictionary = {} if path.is_empty() else _renderer.prop_visual(path)
+		_prop_preview_sprite.texture = visual.get("texture")
+		_prop_preview_offset = visual.get("render_offset", Vector2.ZERO)
+		refresh_projection = true
+	if not refresh_projection:
+		return
+	var show_preview := _prop_preview_sprite.texture != null
+	_prop_preview_sprite.visible = show_preview
+	_prop_preview_outline.visible = show_preview
+	if show_preview:
+		var level: int = _renderer.visual_top_level(hover_cell.x, hover_cell.y)
+		var anchor := IsoProjection.grid_to_world(hover_cell, level)
+		anchor.y -= _prop_preview_offset.y / (IsoProjection.TILE_PIXELS * cos(IsoProjection.CAMERA_ELEVATION))
+		_prop_preview_sprite.position = anchor
+		_prop_preview_outline.polylines = region_outline_polylines(hover_cell, hover_cell)
 
 
 ## 素材预览跟随悬停格（视觉烘焙含 render_offset；与 renderer 素材块同一套锚点规则）
@@ -644,6 +741,31 @@ func _update_region_marker() -> void:
 		int(selection_region.get("z", -1)), int(selection_region.get("z_max", -1)))
 	_region_marker.polylines = lines
 	_region_marker.visible = not lines.is_empty()
+
+
+func _update_paint_rectangle(cell: Vector2i) -> void:
+	var low := _paint_rectangle_start.min(cell)
+	var high := _paint_rectangle_start.max(cell)
+	var area := Rect2i(low, high - low + Vector2i.ONE)
+	if _paint_rectangle_area != area:
+		_paint_rectangle_area = area
+		_update_paint_rectangle_marker()
+
+
+func cancel_paint_rectangle() -> bool:
+	if _paint_rectangle_button == MOUSE_BUTTON_NONE:
+		return false
+	_paint_rectangle_button = MOUSE_BUTTON_NONE
+	_paint_rectangle_area = Rect2i()
+	_update_paint_rectangle_marker()
+	return true
+
+
+func _update_paint_rectangle_marker() -> void:
+	var area := _paint_rectangle_area
+	var lines: Array = region_outline_polylines(area.position, area.end - Vector2i.ONE) if area.has_area() else []
+	_paint_rectangle_marker.polylines = lines
+	_paint_rectangle_marker.visible = not lines.is_empty()
 
 
 # ============================================================

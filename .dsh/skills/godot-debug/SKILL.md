@@ -68,7 +68,7 @@ dbg_launch({"scene":"res://main.tscn","stop_on_entry":false})
 
 战斗先确认世界就绪、真实节点路径与入口签名，再通过 `runtime_call_method({path,method,args,confirm:true})` 调用入口（如 `_enter_battle()`）。预制战场使用对应流程接口并传完整参数；不要为推进流程注入 P 或点击托管按钮。
 
-`res://scenes/Battle.tscn` 依赖 `SceneArgs.battle_args["chapter"]`，不能无参直启；测试夹具可在实例化前准备完整 `SceneArgs`，无需绕世界输入。入口和状态字段以当前代码为准。
+无参运行 `res://scenes/Battle.tscn` 会打开单挑示例并启用沉浸式演出，可切换演出背景。验证指定独立战场时，测试夹具可以在实例化前准备带 `chapter` 的 `SceneArgs.battle_args`。入口和状态字段以当前代码为准。
 
 仅验证 P 输入处理时才使用下面事件（历史实现 `KEY_P=80`，调用前确认当前输入代码）：
 

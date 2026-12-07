@@ -1,0 +1,44 @@
+export type UnitSide = "playerUnits" | "enemyUnits"
+
+export interface MapMeta {
+  id: string
+  name: string
+  revision: number
+  updatedAt: string
+}
+
+export interface MapRecord {
+  id: string
+  revision: number
+  updatedAt: string
+  document: unknown
+}
+
+export interface SharedFailure {
+  message: string
+  path?: string
+}
+
+export interface UnitView {
+  side: UnitSide
+  index: number
+  x: number
+  y: number
+  classId?: string
+  name?: string
+  level?: number
+  characterId?: string
+  isBoss: boolean
+}
+
+export interface VictoryView {
+  type: string
+  turns?: number
+  cell?: [number, number]
+  editable: boolean
+  hasRaw: boolean
+}
+
+export type EditorTool = "select" | "terrain" | "place"
+
+export type GridShape = "rows" | "map-array" | "map-string" | "unknown"

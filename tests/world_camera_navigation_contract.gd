@@ -149,6 +149,9 @@ func _run() -> void:
 	var chapter: Dictionary = WorldToChapter.world_to_chapter(
 		world.get("_terrain_sampler"), world.get("_player_cell"), 4, 42
 	)
+	var ally: Dictionary = chapter.enemyUnits.pop_back()
+	ally.faction = &"player"
+	chapter.playerUnits.append(ally)
 	world._enter_battle_inline(chapter)
 	world.set("_battle_cam_offset", Vector2(48.0, -24.0))
 	world._set_camera_position(world._battle_camera_focus())
@@ -161,6 +164,25 @@ func _run() -> void:
 		world._set_camera_position(world._battle_camera_focus())
 		_expect(camera.unproject_position(anchor).distance_to(start) < 0.05,
 			"B1 camera update must preserve cursor terrain anchor")
+	var battle: Node = world.get("_battle_system")
+	await battle.battle_ready
+	var yaw_before: float = camera.get("target_yaw_radians")
+	var rotate_key := InputEventKey.new()
+	rotate_key.keycode = KEY_E
+	rotate_key.physical_keycode = KEY_E
+	rotate_key.pressed = true
+	root.push_input(rotate_key, true)
+	_expect(not is_equal_approx(float(camera.get("target_yaw_radians")), yaw_before),
+		"B1 E key rotates the camera")
+	_expect(battle.turn.phase == &"player" and not battle.turn_director.is_hosting(),
+		"B1 E key preserves the player phase and hosting state")
+	battle._hud_wait(chapter.playerUnits[0])
+	await create_timer(battle.NEXT_UNIT_DELAY + battle.NEXT_UNIT_FOCUS_DURATION + 0.1).timeout
+	var ally_sprite: UnitSprite3D = battle._unit_sprites[ally.id]
+	_expect(battle.selected_unit.get(&"id") == ally.id, "B1 automatically selects the next ally")
+	var center: Vector2 = camera.unproject_position(camera.get("focus_position"))
+	_expect(camera.unproject_position(ally_sprite.global_position).distance_to(center) < 0.05,
+		"B1 auto focus centers the next ally at the unit's actual height")
 	world._exit_battle(&"contract")
 	var restored_focus: Vector3 = camera.get("focus_position")
 	world._process(0.016)

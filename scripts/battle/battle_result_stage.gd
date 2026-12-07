@@ -105,6 +105,8 @@ func collapse(unit: Dictionary) -> void:
 func play_death_fade(unit_id: StringName, us: UnitSprite3D) -> void:
 	var tw := create_tween()
 	_track_tween(unit_id, tw)
+	us.set_pose(CharacterSheet.POSE_DOWNED)
+	us.visible = true
 	# 通过 UnitSprite3D.fade_alpha 统一淡出立绘与头顶状态图标、回合数字。
 	tw.tween_method(us.fade_alpha, 1.0, 0.0, 0.4)
 	tw.parallel().tween_property(us, "scale", us.scale * 1.5, 0.4)

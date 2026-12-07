@@ -12,6 +12,8 @@ const OCCUPANCY_BLOCKS_FAUNA_SPAWN: StringName = &"blocks_fauna_spawn"
 var context: CellContextType
 var render_blocks: Array[Dictionary] = []
 var static_objects: Array[Dictionary] = []
+## 所有覆盖此格的碰撞摆件，包含从邻格伸入的矩形。
+var collision_occupants: Array[Dictionary] = []
 var occupancy_tags: Dictionary[StringName, bool] = {}
 
 
@@ -44,6 +46,11 @@ func add_static_object(object_data: Dictionary) -> void:
 		add_occupancy_tag(OCCUPANCY_BLOCKS_FAUNA_SPAWN)
 	for tag_value in stored_object.get("occupancy_tags", []):
 		add_occupancy_tag(StringName(tag_value))
+
+
+func add_collision_occupant(object_data: Dictionary) -> void:
+	collision_occupants.append(object_data.duplicate(true))
+	add_occupancy_tag(OCCUPANCY_BLOCKS_MOVEMENT)
 
 
 func add_render_block(block_data: Dictionary) -> void:

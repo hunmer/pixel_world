@@ -21,7 +21,8 @@
 ##     ],
 ##     "playerUnits": [ { "class": "swordsman", "name": "罗兰", "level": 3, "x": 1, "y": 2 } ],
 ##     "enemyUnits":  [ { "class": "berserker", "level": 2, "x": 6, "y": 2 } ],
-##     "victory": { "type": "rout" },      # 可选胜利条件：
+##     "defeat": { "type": "all_players_dead" }, # 可选失败条件，可附加 turn_limit
+##     "victory": { "type": "rout" },      # 可选胜利条件（含 defeat_boss）：
 ##                                        #   rout（默认，=敌全灭）| {"type":"defend_turns","turns":N}
 ##                                        #   | {"type":"seize","cell":[x,y]}
 ##     "reinforcements": [                # 可选增援波次（FE 式按回合刷敌军）：
@@ -202,9 +203,12 @@ static func _build_chapter(d: Dictionary, file_id: String) -> Dictionary:
 			return {"ok": false, "error": String(layout_result.get("error", "block_layout 非法"))}
 		block_layout = layout_result["layout"]
 	# 5b) 胜利条件（可选 "victory"）：严格校验，规范化为 turn_manager.victory 同构 dict。
-	var victory := _parse_victory(d, width, height)
+	var victory := _parse_victory(d, width, height, eu["units"])
 	if not bool(victory.get("ok", false)):
 		return { "ok": false, "error": victory.get("error", "") }
+	var defeat := _parse_defeat(d)
+	if not bool(defeat["ok"]):
+		return defeat
 	# 5c) 增援波次（可选 "reinforcements"）：与初始单位共享 occupied 做静态重叠检查
 	var reinforcements := _parse_reinforcements(d, map, width, height, occupied)
 	if not bool(reinforcements.get("ok", false)):
@@ -237,6 +241,8 @@ static func _build_chapter(d: Dictionary, file_id: String) -> Dictionary:
 		chapter["user_assets"] = user_assets
 	if not (victory["victory"] as Dictionary).is_empty():
 		chapter["victory"] = victory["victory"]
+	if d.has("defeat"):
+		chapter["defeat"] = defeat["defeat"]
 	if not (reinforcements["waves"] as Array).is_empty():
 		chapter["reinforcements"] = reinforcements["waves"]
 	if not (buildings["entries"] as Array).is_empty():
@@ -247,9 +253,9 @@ static func _build_chapter(d: Dictionary, file_id: String) -> Dictionary:
 ## ---- 内部实现 ----------------------------------------------------------
 
 
-## 胜利条件解析：{"type":"rout"} | {"type":"defend_turns","turns":N} | {"type":"seize","cell":[x,y]}。
+## 击败首领时，在初始敌军中用 "is_boss": true 标记唯一目标。
 ## 缺省/空 → rout（不写入 chapter，保持旧行为）。返回 { ok, victory } 或 { ok:false, error }。
-static func _parse_victory(d: Dictionary, width: int, height: int) -> Dictionary:
+static func _parse_victory(d: Dictionary, width: int, height: int, enemies: Array) -> Dictionary:
 	if not d.has("victory"):
 		return { "ok": true, "victory": {} }
 	var raw = d["victory"]
@@ -259,6 +265,13 @@ static func _parse_victory(d: Dictionary, width: int, height: int) -> Dictionary
 	var vtype := String(v.get("type", "rout"))
 	if vtype == "rout":
 		return { "ok": true, "victory": { &"type": &"rout" } }
+	if vtype == "defeat_boss":
+		var bosses := enemies.filter(func(unit: Dictionary) -> bool: return unit.get(&"is_boss", false))
+		if bosses.size() != 1:
+			return { "ok": false, "error": "victory.defeat_boss 需要初始敌军中恰好一名 is_boss 单位" }
+		return { "ok": true, "victory": {
+			&"type": &"defeat_boss", &"boss_id": bosses[0]["id"], &"boss_name": bosses[0]["name"],
+		} }
 	if vtype == "defend_turns":
 		var turns := int(v.get("turns", 0))
 		if turns < 1:
@@ -274,7 +287,20 @@ static func _parse_victory(d: Dictionary, width: int, height: int) -> Dictionary
 		if x < 0 or y < 0 or x >= width or y >= height:
 			return { "ok": false, "error": "victory.seize 的 cell (%d,%d) 越界（地图 %dx%d）" % [x, y, width, height] }
 		return { "ok": true, "victory": { &"type": &"seize", &"cell": Vector2i(x, y) } }
-	return { "ok": false, "error": "未知 victory.type \"%s\"（可用: rout/defend_turns/seize）" % vtype }
+	return { "ok": false, "error": "未知 victory.type \"%s\"（可用: rout/defeat_boss/defend_turns/seize）" % vtype }
+
+
+static func _parse_defeat(d: Dictionary) -> Dictionary:
+	var raw: Variant = d.get("defeat", {})
+	if not raw is Dictionary or raw.get("type", "all_players_dead") != "all_players_dead":
+		return { "ok": false, "error": "defeat 必须是对象，type 支持 all_players_dead" }
+	var defeat := { &"type": &"all_players_dead" }
+	if raw.has("turn_limit"):
+		var limit: Variant = raw["turn_limit"]
+		if not _is_json_int(limit) or int(limit) < 1:
+			return { "ok": false, "error": "defeat.turn_limit 必须是 ≥1 的整数" }
+		defeat[&"turn_limit"] = int(limit)
+	return { "ok": true, "defeat": defeat }
 
 
 ## JSON 数字（int/float，float 需整值）是否可当整数坐标用。
@@ -488,6 +514,10 @@ static func _parse_unit_entries(
 			uid, uname, faction, level, pos, ProfessionData.get_profession(class_id))
 		if character_id != &"":
 			unit[&"characterId"] = character_id
+		if rd.has("is_boss"):
+			if faction != &"enemy" or not rd["is_boss"] is bool:
+				return { "ok": false, "error": "%s 第 %d 项的 is_boss 仅支持敌方单位布尔值" % [label, i + 1] }
+			unit[&"is_boss"] = rd["is_boss"]
 		if rd.has("drop_table"):
 			var drop_res := _parse_drop_table(
 				rd["drop_table"], "%s 第 %d 项（%s）" % [label, i + 1, class_str], faction)

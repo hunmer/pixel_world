@@ -18,7 +18,8 @@ func _run() -> void:
 	for raw in ProfessionData.PROFESSION_LIST:
 		var class_id: StringName = raw[&"id"]
 		var tex := CharacterSheet.sheet_texture(class_id)
-		_expect(tex != null and tex.get_size() == Vector2(384, 832), "%s 职业图集尺寸错误" % class_id)
+		_expect(tex != null and tex.get_size() == Vector2(384, CharacterSheet.DIAGONAL_ATLAS_HEIGHT),
+			"%s 职业图集尺寸错误" % class_id)
 		for frame in CharacterSheet.FRAME_ORDER.size():
 			var atlas := CharacterSheet.frame_texture(class_id, frame)
 			_expect(atlas != null and atlas.get_size() == Vector2(64, 64) and atlas.filter_clip,
@@ -61,6 +62,8 @@ func _run() -> void:
 	_expect(attack_pose[&"frame"] == CharacterSheet.FRAME_ATTACK and attack_pose[&"flip"] == true,
 		"resolve_pose(attack,右) 应 attack 帧+flip")
 
+	_check_diagonal_atlases()
+	_check_sprite_playback()
 
 	if failures > 0:
 		push_error("character_sheet_contract: %d 项失败" % failures)
@@ -68,3 +71,67 @@ func _run() -> void:
 	else:
 		print("character_sheet_contract: OK")
 		quit(0)
+
+
+func _check_diagonal_atlases() -> void:
+	for id: StringName in FreeCharacterSheet.character_ids():
+		var has_class := FreeCharacterSheet.character_entry(id).has("class_id")
+		_expect(CharacterSheet.has_diagonal_atlas(id) == has_class, "%s 新图集覆盖错误" % id)
+		if not has_class:
+			continue
+		var image := FreeCharacterSheet.sheet_texture(id).get_image()
+		for cell in range(50):
+			var frame := CharacterSheet.diagonal_frame(id, cell)
+			_expect(frame != null and frame.filter_clip, "%s 新图集第 %d 帧读取失败" % [id, cell])
+			if frame != null:
+				var pixels := image.get_region(Rect2i(frame.region))
+				_expect(pixels.get_used_rect().has_area(), "%s 新图集第 %d 帧为空" % [id, cell])
+
+
+func _check_sprite_playback() -> void:
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	root.add_child(camera)
+	camera.position = Vector3(7, 5.7, 7)
+	camera.look_at(Vector3.ZERO)
+	var unit := UnitSprite3D.new()
+	root.add_child(unit)
+	unit.set_process(false)
+	unit.setup_stage({
+		&"id": &"test", &"classId": &"recruitKnight", &"faction": &"player",
+		&"position": Vector2i.ZERO, &"stats": {&"hp": 5}, &"hp": 5,
+		&"hasActed": false, &"isDead": false,
+	}, camera)
+	unit.set_pose(CharacterSheet.POSE_IDLE, Vector3.RIGHT)
+	_expect_frame(unit, 0, false, "右下站立")
+	unit.set_facing_world(Vector3.BACK)
+	_expect_frame(unit, 0, true, "左下站立镜像")
+	unit.set_pose(CharacterSheet.POSE_RUN, Vector3.FORWARD)
+	_expect_frame(unit, 29, false, "右上跑步")
+	unit._process(0.11)
+	_expect_frame(unit, 30, false, "跑步动画逐帧推进")
+	unit.set_facing_world(Vector3.LEFT)
+	_expect_frame(unit, 30, true, "左上跑步镜像并保留相位")
+	unit.set_pose(CharacterSheet.POSE_IDLE)
+	_expect_frame(unit, 25, true, "停止移动后保持朝向")
+	unit._process(0.18)
+	_expect_frame(unit, 26, true, "站立动画逐帧推进")
+	unit.set_pose(CharacterSheet.POSE_HURT)
+	unit._process(0.21)
+	_expect_frame(unit, 42, true, "受击停留在最后一帧")
+	unit.set_pose(CharacterSheet.POSE_HURT)
+	_expect_frame(unit, 37, true, "再次受击重新播放")
+	unit.set_pose(CharacterSheet.POSE_DOWNED, Vector3.RIGHT)
+	unit._process(0.3)
+	_expect_frame(unit, 24, false, "倒地停留在最后一帧")
+	camera.position.x = -7.0
+	camera.look_at(Vector3.ZERO)
+	unit._process(0.1)
+	_expect_frame(unit, 49, false, "旋转相机后重新选择倒地方向")
+	unit.free()
+	camera.free()
+
+
+func _expect_frame(unit: UnitSprite3D, cell: int, flip: bool, label: String) -> void:
+	var expected := CharacterSheet.diagonal_frame(&"hero", cell)
+	_expect(unit.portrait.texture == expected and unit.portrait.flip_h == flip, label)

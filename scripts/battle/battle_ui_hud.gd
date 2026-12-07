@@ -27,6 +27,7 @@ extends RefCounted
 
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const UIFactoryScript = preload("res://scripts/ui/ui_factory.gd")
+const BattleAdapter = preload("res://scripts/battle/srpg_battle_adapter.gd")
 const Widgets = preload("res://scripts/battle/battle_ui_status_widgets.gd")
 const Tokens = preload("res://ui/theme/component_theme.gd")
 const Ui = preload("res://ui/srpg/srpg_ui.gd")
@@ -115,7 +116,7 @@ func build(end_turn_cb: Callable, toggle_hosting_cb: Callable, open_pref_cb: Cal
 	_objective_label.name = "BattleHudObjective"
 	hud.add_child(_objective_label)
 	_add_turn_status_rows(hud)
-	end_turn_btn = _button("结束回合" if _ui.srpg_ui else "结束回合 (E)", end_turn_cb, true)
+	end_turn_btn = _button("结束回合", end_turn_cb, true)
 	turn_tab.add_child(end_turn_btn)
 	turn_tab.add_child(_label("全部行动后自动结束回合。", true, TEXT_DIM))
 
@@ -450,15 +451,9 @@ func refresh_turn_status() -> void:
 func _refresh_objective() -> void:
 	if _objective_label == null:
 		return
-	var victory: Dictionary = _ui.chapter.get("victory", {"type": "rout"})
-	match String(victory.get("type", "rout")):
-		"defend_turns":
-			_objective_label.text = "目标 · 坚守 %d 回合（当前第 %d 轮）" % [int(victory.get("turns", 1)), int(_ui.turn.turn_number)]
-		"seize":
-			var cell: Vector2i = victory.get("cell", Vector2i.ZERO)
-			_objective_label.text = "目标 · 占领 (%d, %d)" % [cell.x, cell.y]
-		_:
-			_objective_label.text = "目标 · 歼灭全部敌军"
+	_objective_label.text = "目标 · " + BattleAdapter.objective_text(
+		_ui.chapter.get("victory", {}), _ui.turn.turn_number, _ui.chapter.get("defeat", {})
+	)
 
 
 ## 悬停单位/地形情报文本（写入【情报】Tab 的 info_label）。

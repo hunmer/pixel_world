@@ -3,6 +3,8 @@ extends SceneTree
 
 var BattleUIScript: GDScript
 const UnitScript = preload("res://scripts/core/unit.gd")
+const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
+const ComponentThemeScript = preload("res://ui/theme/component_theme.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -32,6 +34,13 @@ func _text(node: Node) -> String:
 func _settle() -> void:
 	for i in range(5):
 		await process_frame
+
+func _expect_forecast_target_color(forecast: Control, expected: Color) -> void:
+	var gauge := forecast.find_child("ForecastHpRight", true, false) as SrpgForecastGauge
+	_expect(gauge != null and gauge.side == "right" and gauge.fill_color == expected,
+		"右侧预测血条应按目标阵营配色并保留右对齐")
+	var circle := forecast.get("_right_circle") as TextureRect
+	_expect(circle != null and circle.self_modulate == expected, "右侧预测装饰应匹配目标阵营")
 
 func _run() -> void:
 	var sfx := root.get_node_or_null("Sfx")
@@ -77,9 +86,11 @@ func _run() -> void:
 	var menu: Node = ui.menu_container.find_child("SrpgBattleActionMenu", true, false)
 	_expect(menu != null and ui.menu_container.find_child("BattleMenuCard", true, false) == null, "行动菜单使用原型刀锋指令")
 	_expect(_text(ui.menu_container).contains(player.name), "行动菜单显示真实单位")
+	var menu_portrait := menu.find_child("ActiveUnitPortrait", true, false) as TextureRect
+	_expect(menu_portrait != null and menu_portrait.texture != null, "行动指令右侧显示角色头像")
 	for button in _buttons(ui.menu_container):
 		_expect(button.theme_type_variation == &"SrpgBladeButton" and button.icon != null, "行动指令用刀锋样式和图标")
-	_expect(ui.handle_action_menu_shortcut(KEY_S), "菜单内 S 应打开技能列表")
+	_expect(ui.handle_action_menu_shortcut(KEY_2), "菜单内 2 应打开技能列表")
 	await _settle()
 	_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "技能使用 SRPG 金边选择器")
 	var skill_buttons := _buttons(ui.menu_container)
@@ -128,7 +139,7 @@ func _run() -> void:
 					"目标保留悬浮定位及 SRPG 样式")
 		ui.close_menu()
 	ui.open_unit_menu(player, player.position, player.position)
-	_expect(ui.handle_action_menu_shortcut(KEY_A), "菜单内 A 应打开攻击选择")
+	_expect(ui.handle_action_menu_shortcut(KEY_1), "菜单内 1 应打开攻击选择")
 	await _settle()
 	_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "攻击目标使用 SRPG 金边选择器")
 	for target in _buttons(ui.menu_container):
@@ -136,6 +147,30 @@ func _run() -> void:
 			"攻击目标保留战场预览标记和新版样式")
 	ui.close_menu()
 	grid.units.erase(other_enemy.id)
+	var resolved_targets: Array = []
+	ui.on_resolve_item = func(_user: Dictionary, targets: Array, _entry: Dictionary) -> void:
+		resolved_targets.assign(targets)
+	ui.on_finish_player_action = func(_unit: Dictionary, _label: String): pass
+	for item_id: StringName in [&"shuriken", &"mightPotion"]:
+		player.items = [{id = item_id, uses = 2}]
+		var expected_id: StringName = enemy.id if item_id == &"shuriken" else player.id
+		resolved_targets.clear()
+		ui.open_item_picker(player)
+		var entries := _buttons(ui.menu_container)
+		_expect(entries.size() == 1 and not entries[0].disabled, "单目标物品应可选")
+		if entries.size() != 1 or entries[0].disabled:
+			ui.close_menu()
+			continue
+		entries[0].pressed.emit()
+		_expect(resolved_targets.is_empty(), "选中物品后必须等待目标确认")
+		var targets := _buttons(ui.menu_container)
+		_expect(targets.size() == 1 and targets[0].get_meta("hover_target_id", &"") == expected_id,
+			"物品目标列表应显示唯一合法目标")
+		if targets.size() == 1:
+			targets[0].pressed.emit()
+			_expect(resolved_targets.size() == 1 and resolved_targets[0].id == expected_id,
+				"确认目标后应按所选目标结算")
+		ui.close_menu()
 	player.mp = 0
 	player.items = original_items
 	var before := [player.hp, enemy.hp, player.mp]
@@ -152,13 +187,27 @@ func _run() -> void:
 	var skill_preview: PanelContainer = ui.preview_container.find_child("BattleSkillPreviewCard", true, false)
 	_expect(skill_preview != null and skill_preview.get("icon") == SkillData.skill_icon(&"fireball"), "技能预测显示当前技能图标")
 	_expect(before == [player.hp, enemy.hp, player.mp], "预测不得改动战斗数值")
+	_expect_forecast_target_color(ui.srpg_hud.forecast, UIThemeScript.SRPG_BLOOD_RED)
+	var ally := UnitScript.create_random_unit(&"ui_ally", "友方目标", &"player", 3, Vector2i(1, 2), swordsman)
+	ui._show_skill_preview(player, ally, &"haste")
+	_expect_forecast_target_color(ui.srpg_hud.forecast, UIThemeScript.SRPG_LEY_BLUE)
+	ui._show_skill_preview(player, enemy, &"fireball")
+	_expect_forecast_target_color(ui.srpg_hud.forecast, UIThemeScript.SRPG_BLOOD_RED)
 	ui.close_preview()
 	var long_loot: Array = []
 	for index in range(30):
 		long_loot.append({name = "战利品 %d · 用于检验长奖励列表的完整展示" % index, count = index + 1})
+	var hud_model := SrpgBattleAdapter.hud_model(turn, grid, ui.chapter, player,
+		SrpgBattleAdapter.commands_model(player, [], true, true, true), true, true, true, false)
+	hud_model["minimap"] = {"columns": 21, "rows": 21}
+	ui.srpg_hud.set_model(hud_model)
 	for viewport in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1640, 800)]:
 		root.content_scale_size = viewport
 		root.size = viewport
+		ui.show_hovered_unit(enemy)
+		await _settle()
+		_expect_hud_corners(ui, viewport, enemy.name)
+		ui.show_hovered_unit({})
 		ui.toggle_sidebar()
 		await _settle()
 		var intel := ui.get_sidebar() as Control
@@ -188,16 +237,25 @@ func _run() -> void:
 		ui.close_menu()
 		ui._show_preview_panel(player, enemy, prediction)
 		await _settle()
+		var minimap := ui.srpg_hud.get_node("BattleMinimap") as Control
+		var forecast: Control = ui.srpg_hud.forecast
+		_expect(minimap.visible and not minimap.get_global_rect().intersects(forecast.get_global_rect()),
+			"打开预测条后小地图应缩放到预测条上方 %s" % viewport)
 		var preview_card: Control = ui.preview_container.find_child("BattlePreviewCard", true, false)
 		if preview_card != null:
 			var rect: Rect2 = preview_card.get_global_rect()
-			# 新全幅布局（srpg_ui，默认）：无常驻侧栏，预测卡片靠右全幅取景，只需不越出视口、
-			# 不压住顶部行动序 HUD 与底部预测条；旧布局（srpg_ui=false）仍须避让右侧栏。
+			# 新全幅布局（srpg_ui，默认）：无常驻侧栏，预测卡片靠左全幅取景，只需不越出视口、
+			# 不压住底部行动序行与预测条；可选详情卡在低于设计档（1024x640 起）的视口放不下时
+			# 允许压过行动序行，但绝不压底部预测条主读数；旧布局（srpg_ui=false）仍须避让右侧栏。
 			var theme: GDScript = load("res://ui/theme/component_theme.gd")
 			if bool(ui.get("srpg_ui")):
-				var ok_layout: bool = rect.position.x >= 0 and rect.position.y >= theme.SRPG_TOP_HUD_HEIGHT \
-					and rect.end.x <= viewport.x + 1 and rect.end.y <= viewport.y - theme.SRPG_FORECAST_HEIGHT + 1
-				_expect(ok_layout, "预测卡片越界或压住顶部HUD/底部预测条 %s：%s" % [viewport, rect])
+				var bar_top: float = viewport.y - theme.SRPG_SCREEN_MARGIN - theme.SRPG_FORECAST_HEIGHT - theme.SPACE_SM - theme.SRPG_TURN_BAR_HEIGHT
+				var forecast_top: float = viewport.y - theme.SRPG_FORECAST_HEIGHT
+				var fits_band: bool = rect.size.y + theme.SPACE_MD <= bar_top
+				var ok_layout: bool = rect.position.x >= 0 and rect.position.y >= 0 \
+					and rect.end.x <= viewport.x + 1 \
+					and (rect.end.y <= bar_top + 1.0 or (not fits_band and rect.end.y <= forecast_top + 1.0))
+				_expect(ok_layout, "预测卡片越界或压住底部行动序行/预测条 %s：%s" % [viewport, rect])
 			else:
 				_expect(rect.position.x >= 0 and rect.end.x <= viewport.x - ui.SIDEBAR_WIDTH + 1 and rect.end.y <= viewport.y + 1, "预测卡片越界或遮住侧栏 %s：%s" % [viewport, rect])
 		ui.close_preview()
@@ -232,3 +290,28 @@ func _run() -> void:
 	if failures == 0:
 		print("BATTLE_UI_COMPONENTS_CONTRACT_OK")
 	quit(0 if failures == 0 else 1)
+
+
+func _expect_hud_corners(ui: Node, viewport: Vector2i, hovered_name: String) -> void:
+	var hud: Control = ui.srpg_hud
+	var map := hud.get_node("BattleMinimap") as Control
+	var turn_bar := hud.get_node("BattleTurnOrderBar") as Control
+	var row := hud.find_child("BattleTurnButtons", true, false) as HBoxContainer
+	var card := hud.get_node("BattleHoverUnit") as Control
+	var name_label := card.find_child("HoverUnitName", true, false) as Label
+	var viewport_rect := Rect2(Vector2.ZERO, Vector2(viewport))
+	_expect(viewport_rect.encloses(map.get_global_rect()) and map.get_global_rect().get_center().x > viewport.x / 2.0
+		and map.get_global_rect().end.y == viewport.y - ComponentThemeScript.SRPG_SCREEN_MARGIN,
+		"小地图应完整位于右下角 %s" % viewport)
+	_expect(turn_bar != null and viewport_rect.encloses(turn_bar.get_global_rect())
+		and absf(turn_bar.get_global_rect().end.y - map.get_global_rect().end.y) <= 1.0
+		and turn_bar.get_global_rect().end.x <= map.get_global_rect().position.x,
+		"行动序条应在底部与小地图同一行且不压小地图 %s" % viewport)
+	_expect(row != null and row.get_child_count() == 3 and viewport_rect.encloses(row.get_global_rect())
+		and row.get_global_rect().get_center().x > viewport.x / 2.0, "三个回合按钮应在右上角横排 %s" % viewport)
+	var portrait := hud.get_node("BattleCommands").find_child("ActiveUnitPortrait", true, false) as TextureRect
+	_expect(portrait != null and portrait.texture != null, "选中单位应在左上指令旁显示头像")
+	_expect(card.visible and name_label.text == hovered_name and viewport_rect.encloses(card.get_global_rect())
+		and card.get_global_rect().end.y <= viewport.y - ComponentThemeScript.SRPG_SCREEN_MARGIN - ComponentThemeScript.SRPG_TURN_BAR_HEIGHT - ComponentThemeScript.SPACE_SM,
+		"鼠标悬停信息应显示在左下角行动序行上方 %s" % viewport)
+	_expect(not ui.is_over_ui(card.get_global_rect().get_center()), "悬停信息卡不得拦截战场点击")

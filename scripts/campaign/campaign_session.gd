@@ -24,6 +24,7 @@ const Codec := preload("res://scripts/campaign/campaign_profile_codec.gd")
 const Roster := preload("res://scripts/campaign/campaign_roster.gd")
 const StoreScript := preload("res://scripts/campaign/campaign_profile_store.gd")
 const BattlefieldLoaderScript := preload("res://scripts/core/battlefield_loader.gd")
+const BattleSaveCodecScript := preload("res://scripts/core/battle_save_codec.gd")
 const ItemDataScript := preload("res://scripts/core/items.gd")
 const ShopCatalogScript := preload("res://scripts/campaign/shop_catalog.gd")
 const CampaignDifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
@@ -319,15 +320,40 @@ func load_profile(profile_id: String) -> Dictionary:
 	var interrupted_level := ""
 	if from_bak:
 		notice = "主档损坏，已从备份恢复"
-	if state.get("attempt", null) != null:
-		interrupted_level = str(state.attempt.get("level_id", ""))
-		notice = (notice + "；" if notice != "" else "") + "上次战斗中断，已恢复到出征前状态"
-	# 旧档没有 last_opened_level：中断关卡就是上次打开的关卡。
-	if str(state.get("last_opened_level", "")).strip_edges() == "" and interrupted_level != "":
+	var attempt_marker: Variant = state.get("attempt", null)
+	if attempt_marker is Dictionary:
+		interrupted_level = str(attempt_marker.get("level_id", ""))
+		var attempt_token := str(attempt_marker.get("token", ""))
+		if attempt_token.is_empty():
+			attempt_token = _gen_token()
+		var attempt_loot_seed: Variant = attempt_marker.get("loot_seed", null)
+		if attempt_loot_seed is not int:
+			attempt_loot_seed = randi()
+		_attempt = {
+			"token": attempt_token,
+			"level_id": interrupted_level,
+			"prepared_at": float(attempt_marker.get("prepared_at", Time.get_unix_time_from_system())),
+			"snapshot": {
+				"gold": int(state.gold),
+				"roster": state.roster.duplicate(true),
+				"inventory": state.inventory.duplicate(true),
+				"completed": state.completed_levels.duplicate(true),
+			},
+			"loot_seed": int(attempt_loot_seed),
+		}
+		if attempt_marker.get("battle_record", null) is Dictionary:
+			_attempt["battle_record"] = attempt_marker.battle_record.duplicate(true)
+			var recovered_record: Dictionary = BattleSaveCodecScript.restore(attempt_marker.battle_record)
+			if bool(recovered_record.get("ok", false)):
+				_attempt["initial_chapter"] = recovered_record.initial.duplicate(true)
+				state["inventory"] = (attempt_marker.get("battle_inventory", state.inventory) as Array).duplicate(true)
+		notice = (notice + "；" if notice != "" else "") + "上次战斗中断"
+	else:
+		_attempt = {}
+	if str(state.get("last_opened_level", "")).is_empty() and interrupted_level != "":
 		state["last_opened_level"] = interrupted_level
 	state.erase("attempt")
 	_state = state
-	_attempt = {}
 	_last_result = {}
 	_last_settled_token = ""
 	_mark_latest(str(state.id))
@@ -335,6 +361,7 @@ func load_profile(profile_id: String) -> Dictionary:
 	var result := {"ok": true, "error": "", "notice": notice}
 	if interrupted_level != "":
 		result["interrupted_level_id"] = interrupted_level
+		result["battle_record"] = _attempt.get("battle_record", {}).duplicate(true)
 	return result
 
 
@@ -718,6 +745,7 @@ func prepare_battle(level_id: String) -> Dictionary:
 		"level_id": str(level.id),
 		"prepared_at": Time.get_unix_time_from_system(),
 		"snapshot": snapshot,
+		"initial_chapter": deployment.chapter.duplicate(true),
 		"loot_seed": randi(),
 	}
 	# 出征前快照必须落盘成功：失败则回滚出征扣减与挂起态，阻止进入战斗
@@ -741,6 +769,62 @@ func prepare_battle(level_id: String) -> Dictionary:
 	}
 	_emit_changed("prepared")
 	return out
+
+
+func get_interrupted_battle() -> Dictionary:
+	if _attempt.is_empty():
+		return {}
+	var out := {"level_id": str(_attempt.get("level_id", "")), "token": str(_attempt.get("token", ""))}
+	var record: Variant = _attempt.get("battle_record", null)
+	if record is Dictionary:
+		var restored: Dictionary = BattleSaveCodecScript.restore(record)
+		if bool(restored.get("ok", false)):
+			out["chapter"] = restored.chapter
+			out["state"] = restored.state
+			_attempt["initial_chapter"] = restored.initial.duplicate(true)
+	return out
+
+
+func save_battle_progress(token: String, chapter: Dictionary, battle_state: Dictionary) -> Dictionary:
+	if _attempt.is_empty() or str(_attempt.get("token", "")) != token:
+		return {"ok": false, "error": "出征令牌不匹配，战斗快照未保存"}
+	var level: Dictionary = CampaignConfigScript.get_level(str(_attempt.level_id))
+	if level.is_empty():
+		return {"ok": false, "error": "中断关卡不存在，战斗快照未保存"}
+	var initial: Dictionary = _attempt.get("initial_chapter", chapter).duplicate(true)
+	if initial.is_empty():
+		initial = chapter.duplicate(true)
+	var captured: Dictionary = BattleSaveCodecScript.capture(
+		"campaign:%s:%s" % [str(_state.get("id", "")), str(_attempt.level_id)],
+		"battlefield", str(level.get("source", "")), initial, chapter, battle_state, "")
+	if not bool(captured.get("ok", false)):
+		return captured
+	_attempt["battle_record"] = captured.record
+	var persisted := _persist_safe()
+	if not bool(persisted.get("ok", false)):
+		return {"ok": false, "error": "战斗快照落盘失败：%s" % str(persisted.get("error", ""))}
+	return {"ok": true}
+
+
+## 重开时直接提交新的出征记录，失败保留原战斗快照供重试。
+func restart_interrupted_battle() -> Dictionary:
+	if _attempt.is_empty():
+		return {"ok": false, "error": "没有可重开的中断战斗"}
+	var previous_state: Dictionary = _state.duplicate(true)
+	var previous_attempt: Dictionary = _attempt
+	var snapshot: Dictionary = previous_attempt.snapshot
+	_state.merge({
+		"gold": snapshot.gold,
+		"roster": snapshot.roster.duplicate(true),
+		"inventory": snapshot.inventory.duplicate(true),
+		"completed_levels": snapshot.completed.duplicate(true),
+	}, true)
+	_attempt = {}
+	var prepared: Dictionary = prepare_battle(str(previous_attempt.level_id))
+	if not bool(prepared.get("ok", false)):
+		_state = previous_state
+		_attempt = previous_attempt
+	return prepared
 
 
 ## 结算（幂等）：result 兼容 String/StringName 的 "win"/"lose"/"abandon"。
@@ -952,13 +1036,13 @@ func _diff_level_ups(before_roster: Array, after_roster: Array) -> Array:
 
 
 ## 胜利掉落：关卡 loot_table 掷骰（独立 RandomNumberGenerator，种子为出征时
-## 生成的 _attempt.loot_seed（int，非 RNG 对象，不落盘），绝不触碰战斗全局随机流）
+## 生成并随中断标记保存的 _attempt.loot_seed（int，非 RNG 对象），绝不触碰战斗全局随机流）
 ## 合并战斗层积累的 chapter.pending_loot[{id,count}]（对 chapter 只读，未知物品
 ## 条目跳过），同 id 合并计数、按首次出现序输出
 ## [{id:StringName, name:String, count:int, uses:int}]（uses = 掉落统一满充）。
 ## 掷出结果缓存于内存 _attempt.loot_rolled：落盘失败重试直接复用绝不重掷
-## （「保存失败重试不重掷」）；进程重启后 attempt 标记恢复为出征前态，缓存自然
-## 失效则重掷——上一次结果从未入账，无重复风险。
+## （「保存失败重试不重掷」）；进程重启后用保存的 loot_seed 重算同一结果，
+## 上一次未入账的结算可安全重试。
 func _victory_loot(rewards: Dictionary, chapter: Dictionary) -> Array:
 	if _attempt.has("loot_rolled"):
 		return (_attempt.loot_rolled as Array).duplicate(true)
@@ -1047,11 +1131,17 @@ func _persist_safe(override_name := "") -> Dictionary:
 			"roster": snapshot.roster,
 			"inventory": snapshot.inventory,
 			"completed_levels": snapshot.completed,
-			"attempt": {
-				"level_id": str(_attempt.level_id),
-				"prepared_at": float(_attempt.prepared_at),
-			},
 		}, true)
+		var marker := {
+			"level_id": str(_attempt.level_id),
+			"prepared_at": float(_attempt.prepared_at),
+			"token": str(_attempt.token),
+			"loot_seed": int(_attempt.loot_seed),
+			"battle_inventory": _state.inventory.duplicate(true),
+		}
+		if _attempt.get("battle_record", null) is Dictionary:
+			marker["battle_record"] = _attempt.battle_record.duplicate(true)
+		st["attempt"] = marker
 	var persisted := _persist(st)
 	if persisted.get("ok", false):
 		_state["saved_at"] = now

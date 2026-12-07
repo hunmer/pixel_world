@@ -1,9 +1,6 @@
 ## battle/range_overlay.gd — 战场范围/光标可视化层（从 phaserjs 的 Node3D 版重写为 Node2D）
 ##
-## pixel_world 是 2D 项目，所有 mesh（.obj + CylinderMesh）改为 Line2D + 自绘 _draw。
-## **保留原 API 签名**（setup/highlight_range/clear_range_highlight/
-## create_cursor_particles/update_cursor_particles/show_path/clear_path），让 battle.gd 不用改。
-## 地形渲染由 BattlefieldRenderer 负责（等距方块柱），本类只画范围/光标/路径标记。
+## 移动/攻击范围贴 3D 地面，与单位共享深度缓冲。光标和其他提示使用 2D 投影。
 ##
 ## 视觉风格：扁平贴地菱形描边（不用 3D 高墙）。
 ##   - 光标框（金色）：上下浮动
@@ -15,6 +12,8 @@
 class_name RangeOverlay
 extends Node2D
 
+const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
+
 # ---- 注入的只读引用（setup 时由 battle.gd 设置）----
 var board: IsoBoard                     # B2 模式：IsoBoard 实例（保留兼容）
 var grid: GridSystem
@@ -24,18 +23,23 @@ var _parent: Node2D = null              # marker 挂哪（B1=main.gd；B2=注入
 var _coord_fn := Callable()            # (x, y) -> Vector2 屏幕坐标（B1=main._grid_to_screen；B2=空→IsoCoords.to_screen）
 var _sort_fn := Callable()             # (x, y) -> float sort_y（B1=main._column_sort_y；B2=空→固定 0）
 var _level_fn := Callable()            # (x, y) -> int，高度层（B1/等距方块模式用于范围描边透明度）
+var _grid_origin := Vector2i.ZERO      # 内联战场的局部格转世界格
 
 # ---- 内部状态 ----
 var _cursor_marker: Node2D = null
 var _cursor_float_root: Node2D = null
 var _cursor_frame: Node2D = null
 var _cursor_float_tween: Tween = null
-var _range_markers: Array = []         # Array[Node2D]
-var _range_tweens: Array = []
+var _range_mesh: MeshInstance3D = null
 var _cursor_cell := Vector2i.ZERO
 
 # ---- 常量（颜色与原版一致）----
 const _RANGE_COLOR_MOVABLE: Color = Color(0.25, 0.55, 1.0, 0.4)
+const _MOVE_BORDER_COLOR := Color(0.35, 0.65, 1.0)
+const _MOVE_BORDER_WIDTH := IsoProjection.GRID_STEP * 0.14
+const _RANGE_SURFACE_OFFSET := 0.002  # 略抬离柱顶，避免深度冲突
+# 顺序与 _cell_corners 的四条边一致。
+const _EDGE_NEIGHBORS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 const _RANGE_COLOR_ATTACK: Color = Color(1.0, 0.25, 0.25, 0.4)
 const _RANGE_COLOR_SUPPORT: Color = Color(0.2, 0.9, 0.4, 0.42)
 const _RANGE_COLOR_DANGER: Color = Color(0.75, 0.35, 1.0, 0.32)
@@ -57,7 +61,7 @@ const _QUAD_INSET_SCALE := 0.85
 
 ## Camera3D 旋转/缩放只改变屏幕投影；刷新轻量标记，不触碰地形 mesh。
 func _process(_delta: float) -> void:
-	var projected_markers: Array = _range_markers + _danger_markers + _support_markers
+	var projected_markers: Array = _danger_markers + _support_markers
 	for marker: Node2D in projected_markers:
 		if not is_instance_valid(marker) or not marker.has_meta("cell"):
 			continue
@@ -91,13 +95,14 @@ func setup(p_board: IsoBoard, p_grid: GridSystem, p_block_titles: Array) -> void
 ## p_coord_fn：(x: int, y: int) -> Vector2，cell 局部坐标 → 屏幕坐标
 ## p_sort_fn：(x: int, y: int) -> float，cell 局部坐标 → sort_y（参与父节点 y_sort）
 func setup_world(p_parent: Node2D, p_grid: GridSystem, p_block_titles: Array,
-		p_coord_fn: Callable, p_sort_fn: Callable, p_level_fn := Callable()) -> void:
+		p_coord_fn: Callable, p_sort_fn: Callable, p_level_fn := Callable(), p_grid_origin := Vector2i.ZERO) -> void:
 	_parent = p_parent
 	grid = p_grid
 	block_titles = p_block_titles
 	_coord_fn = p_coord_fn
 	_sort_fn = p_sort_fn
 	_level_fn = p_level_fn
+	_grid_origin = p_grid_origin
 
 
 ## 当前模式：true=B1 就地（有 _parent），false=B2 切场景（有 board）
@@ -155,22 +160,17 @@ func _make_color_block(x: int, y: int, color: Color) -> Node2D:
 	node.corners = _cell_corners(x, y)
 	node.set_meta("cell", Vector2i(x, y))
 	node.set_meta("corner_scale", 1.0)
-	# B1 模式：直接 position=屏幕坐标 + z_index 保证在地形之上
-	if is_world_mode():
-		node.z_index = 5  # 地形之上、单位之下（单位 z_index=10）
 	return node
 
 
 ## 在 cell(x,y) 画菱形描边（替代 board.make_cell_outline，自带工厂）
-func _make_outline_block(x: int, y: int, color: Color, line_width: float = 2.0) -> Node2D:
+func _make_outline_block(x: int, y: int, color: Color, line_width: float) -> Node2D:
 	var node := _OutlineDraw.new()
 	node.color = color
 	node.width = line_width
 	node.corners = _cell_corners(x, y, _QUAD_INSET_SCALE)
 	node.set_meta("cell", Vector2i(x, y))
 	node.set_meta("corner_scale", _QUAD_INSET_SCALE)
-	if is_world_mode():
-		node.z_index = 5
 	return node
 
 
@@ -178,27 +178,101 @@ func _make_outline_block(x: int, y: int, color: Color, line_width: float = 2.0) 
 # 范围高亮
 # ============================================================
 func highlight_range(move_range: Dictionary, attack_tiles: Dictionary, selected_unit: Dictionary, support_tiles: Dictionary = {}) -> void:
-	_clear_range_markers()
+	_clear_range_mesh()
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var has_attack_fill := false
 	var selected_cell: Vector2i = selected_unit.get(&"position", Vector2i(-1, -1))
 	# 移动格始终蓝色；武器红格只画移动范围之外，辅助覆盖独立维护。
 	for raw_key: Variant in attack_tiles:
 		if not move_range.has(raw_key):
-			_add_range_cell(String(raw_key), _RANGE_COLOR_ATTACK, selected_unit, selected_cell)
+			var cell := _cell_from_key(String(raw_key))
+			if cell != selected_cell and _has_visible_cell(cell.x, cell.y):
+				_add_range_cell(surface, cell, _RANGE_COLOR_ATTACK, selected_unit)
+				has_attack_fill = true
+	var move_cells: Dictionary = {}
 	for raw_key: Variant in move_range:
-		_add_range_cell(String(raw_key), _RANGE_COLOR_MOVABLE, selected_unit, selected_cell)
+		var cell := _cell_from_key(String(raw_key))
+		if not _has_visible_cell(cell.x, cell.y):
+			continue
+		move_cells[cell] = true
+		if cell != selected_cell and grid.unit_at(cell.x, cell.y).is_empty():
+			_add_range_cell(surface, cell, _RANGE_COLOR_MOVABLE, selected_unit)
+	_add_move_border(surface, move_cells)
+	if not move_cells.is_empty() or has_attack_fill:
+		var material := StandardMaterial3D.new()
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.vertex_color_use_as_albedo = true
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.render_priority = 1  # 水面与地面之后，头顶血条之前
+		surface.set_material(material)
+		_range_mesh = MeshInstance3D.new()
+		_range_mesh.name = "GroundRange"
+		_range_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_range_mesh.mesh = surface.commit()
+		add_child(_range_mesh)
 	show_support_tiles(support_tiles)
 
 
-func _add_range_cell(key: String, color: Color, selected_unit: Dictionary, selected_cell: Vector2i) -> void:
+func _cell_from_key(key: String) -> Vector2i:
 	var parts: PackedStringArray = key.split(",")
-	var cell: Vector2i = Vector2i(int(parts[0]), int(parts[1]))
-	if cell == selected_cell or not _has_visible_cell(cell.x, cell.y):
-		return
+	return Vector2i(int(parts[0]), int(parts[1]))
+
+
+func _add_range_cell(surface: SurfaceTool, cell: Vector2i, color: Color, selected_unit: Dictionary) -> void:
 	var tint: Color = color
 	tint.a *= _range_alpha_for_cell(cell.x, cell.y, selected_unit)
-	var marker: Node2D = _make_color_block(cell.x, cell.y, tint)
-	_attach(marker)
-	_range_markers.append(marker)
+	var corners := _range_ground_corners(cell)
+	_add_ground_quad(surface, tint, corners[0], corners[1], corners[2], corners[3])
+
+
+func _range_ground_corners(cell: Vector2i) -> PackedVector3Array:
+	var center := IsoProjection.grid_to_world(_grid_origin + cell, _cell_level(cell.x, cell.y))
+	center.y += _RANGE_SURFACE_OFFSET
+	var half := IsoProjection.GRID_STEP * 0.5
+	return PackedVector3Array([
+		center + Vector3(-half, 0, -half), center + Vector3(half, 0, -half),
+		center + Vector3(half, 0, half), center + Vector3(-half, 0, half),
+	])
+
+
+func _add_ground_quad(surface: SurfaceTool, color: Color, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	surface.set_color(color)
+	for vertex: Vector3 in [a, b, c, a, c, d]:
+		surface.add_vertex(vertex)
+
+
+func _add_move_border(surface: SurfaceTool, move_cells: Dictionary) -> void:
+	if move_cells.is_empty():
+		return
+	var bounds := Rect2i(move_cells.keys()[0], Vector2i.ONE)
+	for cell: Vector2i in move_cells:
+		bounds = bounds.merge(Rect2i(cell, Vector2i.ONE))
+	bounds = bounds.grow(1)
+	# 从包围框外圈探索空格，内部孔洞和共用边都不描边。
+	var outside: Dictionary = {bounds.position: true}
+	var queue: Array[Vector2i] = [bounds.position]
+	var head := 0
+	while head < queue.size():
+		var cell := queue[head]
+		head += 1
+		for direction: Vector2i in _EDGE_NEIGHBORS:
+			var neighbor := cell + direction
+			if bounds.has_point(neighbor) and not move_cells.has(neighbor) and not outside.has(neighbor):
+				outside[neighbor] = true
+				queue.append(neighbor)
+	for cell: Vector2i in move_cells:
+		var corners := _range_ground_corners(cell)
+		for edge in _EDGE_NEIGHBORS.size():
+			var direction: Vector2i = _EDGE_NEIGHBORS[edge]
+			if not outside.has(cell + direction):
+				continue
+			var inward := Vector3(-direction.x, 0, -direction.y) * _MOVE_BORDER_WIDTH
+			var a := corners[edge]
+			var b := corners[(edge + 1) % corners.size()]
+			_add_ground_quad(surface, _MOVE_BORDER_COLOR, a, b, b + inward, a + inward)
 
 
 ## 独立辅助层：切换技能时不重建蓝红格；传入实际技能/道具射程生成的格集。
@@ -276,8 +350,7 @@ func _aim_screen_dir(aim: Vector2i) -> Vector2:
 func _make_tile_layer(tiles: Dictionary, color: Color, outline: bool) -> Array[Node2D]:
 	var markers: Array[Node2D] = []
 	for raw_key: Variant in tiles:
-		var parts: PackedStringArray = String(raw_key).split(",")
-		var cell: Vector2i = Vector2i(int(parts[0]), int(parts[1]))
+		var cell := _cell_from_key(String(raw_key))
 		if not _has_visible_cell(cell.x, cell.y):
 			continue
 		var marker: Node2D = _make_outline_block(cell.x, cell.y, color, 3.0) if outline else _make_color_block(cell.x, cell.y, color)
@@ -325,7 +398,7 @@ func _higher_neighbor_count(x: int, y: int, level: int) -> int:
 
 
 func clear_range_highlight() -> void:
-	_clear_range_markers()
+	_clear_range_mesh()
 	clear_support_tiles()
 	clear_path()
 	clear_threat_arrows()
@@ -333,13 +406,13 @@ func clear_range_highlight() -> void:
 
 ## marker 挂在外部投影父节点，overlay 退出时须主动回收。
 func _exit_tree() -> void:
-	_clear_range_markers()
-	clear_support_tiles()
-	clear_danger_tiles()
-	clear_engagement_marks()
-	for marker: Node2D in [_cursor_marker, _path_marker, _threat_marker]:
-		if is_instance_valid(marker):
-			marker.queue_free()
+	# 外部父节点也可能正在退树，此时不能同步移除子节点。
+	for layer: Array in [_support_markers, _danger_markers, _engage_markers,
+			[_cursor_marker, _path_marker, _threat_marker]]:
+		for marker: Node2D in layer:
+			if is_instance_valid(marker):
+				marker.queue_free()
+		layer.clear()
 
 
 # ============================================================
@@ -494,25 +567,10 @@ func _start_cursor_float(root: Node2D) -> void:
 		0.0, TAU, _CURSOR_FLOAT_PERIOD)
 
 
-func _clear_range_markers() -> void:
-	for tw in _range_tweens:
-		if tw != null and tw is Tween and tw.is_valid():
-			tw.kill()
-	_range_tweens.clear()
-	for node in _range_markers:
-		if is_instance_valid(node):
-			if node.get_parent() != null:
-				node.get_parent().remove_child(node)
-			node.free()
-	_range_markers.clear()
-
-
-# ============================================================
-# 辅助：取 cell 顶面 Y（2D 下无高度概念，返回 fallback）
-# ============================================================
-func _cell_top_y(_cell_key: String, fallback_y: float) -> float:
-	# 2D 下 block 顶面 Y 已无意义；返回 fallback。
-	return fallback_y
+func _clear_range_mesh() -> void:
+	if is_instance_valid(_range_mesh):
+		_range_mesh.free()
+	_range_mesh = null
 
 
 # ============================================================
@@ -529,7 +587,7 @@ class _ColorBlock:
 		draw_colored_polygon(PackedVector2Array(corners), color)
 
 
-## 描边菱形（_draw 画 4 条线）。
+## 描边菱形。
 class _OutlineDraw:
 	extends Node2D
 	var color: Color = Color.WHITE

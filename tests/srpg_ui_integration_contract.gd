@@ -4,9 +4,9 @@
 ## 用真实 CampaignSession（临时目录 user://srpg_ui_integration_tmp）替换同名 autoload，
 ## 从默认入口 Campaign.tscn（srpg_ui 默认 true）出发，**按真实新路径按钮的 payload** 驱动：
 ## ①无档标题 → 新建档案 → 战略地图（真实 6 关 / 解锁状态 / 胜利条件 / 战场简报）
-## ②整备：真实名册 / 装备目录「装备」按钮 payload(entry_id) 真实落盘 / 「卸下」/ 选中条目详情
+## ②整备：真实名册 / 背包网格 + 选中条目 / 右栏装备槽弹层「装备」payload(entry_id) 真实落盘 / 「卸下」
 ## ③整备 → 商店（兼容旧屏）→ ESC 回整备；技能树占位不消费资源
-## ④整备 → 战前简报（占位，真实战场情报）→ battle_requested + 真实出征快照 → B2 战场
+## ④整备出击 → 直接出征（battle_requested + 真实出征快照，不经战前简报）→ B2 战场
 ## ⑤战场：全幅 HUD 模型 / 侧栏默认隐藏 / 相机不预留 / 头像真实立绘 / 预测条权威序列 /
 ##   详情卡可展开 / HUD 待机指令走真实状态机 / 放弃出征幂等结算 → 回冒险「结算」屏 → 继续
 ## ⑥B1 世界内联战斗：世界相机预留清零 + 世界 HUD 左右栏隐藏 + 平移基准按相机预留 → 退出恢复
@@ -349,11 +349,11 @@ func _test_campaign_to_battle(session: Node) -> void:
 			await create_timer(0.25).timeout
 			_expect(roster_sprite.frame != initial_frame and deploy_sprite.frame == roster_sprite.frame,
 				"名册和出击位的待机帧应持续推进")
-	var tab_equipment: Button = _button_by_text(prep_view, "装备") if prep_view != null else null
-	_expect(tab_equipment != null, "整备应有「装备」页签")
-	if tab_equipment == null or units.is_empty():
+	var tab_inventory: Button = _button_by_text(prep_view, "背包") if prep_view != null else null
+	_expect(tab_inventory != null, "整备应有「背包」页签")
+	if tab_inventory == null or units.is_empty():
 		return
-	tab_equipment.pressed.emit()
+	tab_inventory.pressed.emit()
 	var tab_body: Control = prep_view.get("_tab_content")
 	var inspector: Control = prep_view.get("_inspector")
 	_expect(prep_view.modulate.a == 1.0 and tab_body.modulate.a == 0.0 and inspector.modulate.a == 1.0,
@@ -378,7 +378,23 @@ func _test_campaign_to_battle(session: Node) -> void:
 					"关闭过渡时应直接显示新角色内容")
 				campaign._srpg.transition_enabled = true
 	await process_frame
-	_expect(String(_srpg_state(campaign).get("active_tab", "")) == "equipment", "装备页签应经 prep.tab 进入 equipment")
+	_expect(String(_srpg_state(campaign).get("active_tab", "")) == "inventory", "背包页签应经 prep.tab 进入 inventory")
+	var inventory_model: Array = prep.get("inventory", [])
+	var grid: GridContainer = prep_view.find_child("PrepInventoryGrid", true, false) as GridContainer
+	_expect(grid != null and grid.get_child_count() == inventory_model.size(),
+		"背包应以网格展示真实库存（%d 项，实际 %d）" % [inventory_model.size(), grid.get_child_count() if grid != null else -1])
+	if not inventory_model.is_empty() and grid != null:
+		var first_entry: Dictionary = inventory_model[0]
+		var first_cell: Button = grid.get_child(0) as Button
+		_expect(first_cell != null, "背包格应为可点击按钮")
+		if first_cell != null:
+			first_cell.pressed.emit()
+			await process_frame
+			var prep_sel: Dictionary = campaign.call("_build_srpg_model", "prep")
+			_expect(String(prep_sel.get("selected_entry_id", "")) == String(first_entry.get("id", "")),
+				"背包格点击应记录选中条目（实际 %s）" % str(prep_sel.get("selected_entry_id", "")))
+			var sel: Dictionary = prep_sel.get("selected_entry", {})
+			_expect(String(sel.get("name", "")) == String(first_entry.get("name", "")), "选中条目详情应来自真实库存")
 	var unit0: Dictionary = units[0]
 	var unit_id := String(unit0.get("id", ""))
 	var equippable: Array = []
@@ -390,20 +406,23 @@ func _test_campaign_to_battle(session: Node) -> void:
 		return
 	var entry: Dictionary = equippable[0]
 	var entry_id := String(entry.get("id", ""))
-	var select_btn: Button = prep_view.find_child("SelectEntry_%s" % entry_id, true, false)
-	_expect(select_btn != null, "装备目录应有条目按钮 SelectEntry_%s" % entry_id)
-	if select_btn != null:
-		select_btn.pressed.emit()
-		await process_frame
-		var prep2: Dictionary = campaign.call("_build_srpg_model", "prep")
-		_expect(String(prep2.get("selected_entry_id", "")) == entry_id, "select_entry 应记录选中条目")
-		var sel: Dictionary = prep2.get("selected_entry", {})
-		_expect(String(sel.get("name", "")) == String(entry.get("name", "")), "选中条目详情应来自真实装备目录")
-	var equip_btn: Button = prep_view.find_child("EquipEntry_%s" % entry_id, true, false)
-	_expect(equip_btn != null and not equip_btn.disabled, "装备目录应有可用「装备」按钮 EquipEntry_%s" % entry_id)
-	if equip_btn == null:
+	var slot_id := String(entry.get("slot", ""))
+	var slot_btn: Button = prep_view.find_child("PrepSlot_%s" % slot_id, true, false) as Button
+	_expect(slot_btn != null and not slot_btn.disabled, "右栏应有 %s 槽位按钮 PrepSlot_%s" % [slot_id, slot_id])
+	if slot_btn == null:
 		return
-	equip_btn.pressed.emit()
+	slot_btn.pressed.emit()
+	await process_frame
+	var panel: Control = prep_view.find_child("PrepEquipPickerPanel", true, false)
+	_expect(panel != null, "%s 槽位点击应弹出替换装备面板" % slot_id)
+	if panel == null:
+		return
+	var pick_btn: Button = prep_view.find_child("PrepPick_%s" % entry_id, true, false) as Button
+	_expect(pick_btn != null and not pick_btn.disabled, "替换装备面板应含可装备条目 PrepPick_%s" % entry_id)
+	if pick_btn == null:
+		(panel.get_parent().find_child("PrepPickerClose", true, false) as Button).pressed.emit()
+		return
+	pick_btn.pressed.emit()
 	await process_frame
 	await process_frame
 	var refreshed: Dictionary = session.get_profile()
@@ -411,24 +430,27 @@ func _test_campaign_to_battle(session: Node) -> void:
 	for u: Variant in refreshed.get("roster", []):
 		if u is Dictionary and String(u.get("id", "")) == unit_id:
 			roster_unit = u
-	_expect(String(roster_unit.get("equipment", {}).get(String(entry.get("slot", "")), "")) == entry_id,
-		"prep.equip payload(entry_id) 应真实装备并落盘到 %s.%s" % [unit_id, String(entry.get("slot", ""))])
+	_expect(String(roster_unit.get("equipment", {}).get(slot_id, "")) == entry_id,
+		"prep.equip payload(entry_id) 应真实装备并落盘到 %s.%s" % [unit_id, slot_id])
 	_expect(campaign.find_child("CampaignModal", true, false) == null, "合法装备不应弹出错误")
+	_expect(prep_view.find_child("PrepEquipPickerPanel", true, false) == null, "装备确认后面板应关闭")
 	var prep3: Dictionary = campaign.call("_build_srpg_model", "prep")
 	var unit3: Dictionary = {}
 	for u: Variant in prep3.get("units", []):
 		if String(u.get("id", "")) == unit_id:
 			unit3 = u
-	_expect(String((unit3.get("equipment", {}) as Dictionary).get(String(entry.get("slot", "")), {}).get("id", "")) == entry_id,
+	_expect(String((unit3.get("equipment", {}) as Dictionary).get(slot_id, {}).get("id", "")) == entry_id,
 		"整备模型装备槽应反映真实装备")
-	# 卸下：装备行「卸下」按钮 payload(unit_id, slot) → 真实卸下。
-	var unequip_btn: Button = null
-	for b in _buttons(prep_view):
-		if String(b.text).strip_edges() == "卸下" and not b.disabled:
-			unequip_btn = b
-			break
-	_expect(unequip_btn != null, "已装备槽应有可用「卸下」按钮")
-	if unequip_btn != null:
+	# 卸下：装备槽弹层「卸下当前装备」 payload(unit_id, slot) → 真实卸下。
+	slot_btn = prep_view.find_child("PrepSlot_%s" % slot_id, true, false) as Button
+	_expect(slot_btn != null, "装备后 %s 槽位按钮应随刷新重建" % slot_id)
+	if slot_btn != null:
+		slot_btn.pressed.emit()
+		await process_frame
+		var unequip_btn: Button = prep_view.find_child("PrepPickerUnequip", true, false) as Button
+		_expect(unequip_btn != null and not unequip_btn.disabled, "已装备槽应有可用「卸下」按钮")
+		if unequip_btn == null:
+			return
 		unequip_btn.pressed.emit()
 		await process_frame
 		await process_frame
@@ -437,8 +459,9 @@ func _test_campaign_to_battle(session: Node) -> void:
 		for u: Variant in after.get("roster", []):
 			if u is Dictionary and String(u.get("id", "")) == unit_id:
 				after_unit = u
-		_expect(String((after_unit.get("equipment", {}) as Dictionary).get(String(entry.get("slot", "")), "")) == "",
-			"prep.unequip 应真实卸下 %s.%s" % [unit_id, String(entry.get("slot", ""))])
+		_expect(String((after_unit.get("equipment", {}) as Dictionary).get(slot_id, "")) == "",
+			"prep.unequip 应真实卸下 %s.%s" % [unit_id, slot_id])
+		_expect(prep_view.find_child("PrepEquipPickerPanel", true, false) == null, "卸下后面板应关闭")
 
 	# ③ 整备 → 新商店 → 确认购买 → ESC 回整备。
 	var shop_btn: Button = _button_by_text(prep_view, "商店")
@@ -450,13 +473,13 @@ func _test_campaign_to_battle(session: Node) -> void:
 		_expect(shop != null and shop.visible and campaign._srpg.visible, "prep.shop 应打开 SRPG 商店")
 		if shop != null:
 			await _test_shop_purchase(campaign, session, shop)
-		var ev := InputEventAction.new()
-		ev.action = "ui_cancel"
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_K
 		ev.pressed = true
 		campaign._unhandled_input(ev)
 		await process_frame
 		_expect(campaign.call("srpg_screen_id") == "prep" and campaign._srpg.visible and shop != null and not shop.visible,
-			"商店 ESC 应回到整备屏（shop_return），实际 %s" % str(campaign.call("srpg_screen_id")))
+			"商店按 K 应回到整备屏（shop_return），实际 %s" % str(campaign.call("srpg_screen_id")))
 	# 技能树占位：入口可达、解锁不消费资源。
 	var gold_before := int(session.get_profile().get("gold", 0))
 	var skilltree_btn: Button = null
@@ -489,7 +512,7 @@ func _test_campaign_to_battle(session: Node) -> void:
 		await process_frame
 		_expect(campaign.call("srpg_screen_id") == "prep", "技能树返回应回整备")
 
-	# ④ 整备 → 战前简报（占位）→ 真实出征。
+	# ④ 整备 → 直接出征（战前简报已移除，不经剧情屏）。
 	var launch_btn: Button = _button_by_text(prep_view, "开始出征")
 	if launch_btn == null:
 		for b in _buttons(prep_view):
@@ -501,22 +524,7 @@ func _test_campaign_to_battle(session: Node) -> void:
 		return
 	launch_btn.pressed.emit()
 	await process_frame
-	_expect(campaign.call("srpg_screen_id") == "dialogue", "出击应先到战前简报（实际 %s）" % str(campaign.call("srpg_screen_id")))
-	var dlg: Dictionary = campaign.call("_build_srpg_model", "dialogue")
-	_expect(String(dlg.get("chapter_title", "")) == String((prep.get("chapter", {}) as Dictionary).get("name", "")), "简报标题应为真实关卡名")
-	_expect(String(dlg.get("text", "")) != "" and bool(dlg.get("placeholder", false)), "简报正文应为真实战场情报且标明占位")
-	var dialogue_view: Control = campaign._srpg.get_view("dialogue")
-	var advance_btn: Button = null
-	for b in _buttons(dialogue_view):
-		if String(b.text).strip_edges() in ["继续", "前进", "下一句", "开始战斗", "确定"]:
-			advance_btn = b
-			break
-	_expect(advance_btn != null, "简报应有继续按钮")
-	if advance_btn == null:
-		return
-	advance_btn.pressed.emit()
-	await process_frame
-	_expect(_battle_requested.size() == 1 and String(_battle_requested[0]) == LEVEL0, "简报继续应发出 battle_requested(%s)" % LEVEL0)
+	_expect(_battle_requested.size() == 1 and String(_battle_requested[0]) == LEVEL0, "出击应直接发出 battle_requested(%s)（不经战前简报，实际 %s）" % [LEVEL0, str(_battle_requested)])
 	# 真实出征快照：prepare_battle 先落盘；商店/装备在此期间应被拒绝。
 	var attempt: Dictionary = session.list_shop()
 	_expect(bool(attempt.get("ok", false)), "出征中商店列表应可读")
@@ -606,7 +614,7 @@ func _test_campaign_to_battle(session: Node) -> void:
 	ko_enemy[&"hp"] = 1
 	var prev_ko: Dictionary = CombatSystem.preview(player, ko_enemy, 0, 0, (battle.get("grid").units as Dictionary).values())
 	if int(prev_ko.get(&"atkDmg", 0)) >= 1:
-		var fc_ko: Dictionary = SrpgBattleAdapter.forecast_combat(player, ko_enemy, prev_ko, battle.get("grid"), true)
+		var fc_ko: Dictionary = SrpgBattleAdapter.forecast_combat(player, ko_enemy, prev_ko, battle.get("grid"))
 		_expect(int((fc_ko.get("defender", {}) as Dictionary).get("remaining_hp", -1)) == 0, "首击击倒：目标剩余应为 0")
 		_expect(int((fc_ko.get("attacker", {}) as Dictionary).get("remaining_hp", -1)) == int(player.get(&"hp", 0)), "首击击倒：无反击，攻方余量不变")
 		_expect(int((fc_ko.get("defender", {}) as Dictionary).get("damage", -1)) == 0, "首击击倒：目标伤害应为 0")
@@ -949,8 +957,8 @@ func _test_forecast_authority() -> void:
 	var prev_low: Dictionary = CombatSystem.preview(attacker, low_def, 0, 0)
 	var prev_high: Dictionary = CombatSystem.preview(attacker, high_def, 0, 0)
 	_expect(int(prev_low[&"atkDmg"]) > 0 and int(prev_high[&"atkDmg"]) == 0, "低防目标应可造成伤害、高防目标伤害为 0（真实 preview）")
-	var fc_low: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, low_def, prev_low, null, true)
-	var fc_high: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, high_def, prev_high, null, true)
+	var fc_low: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, low_def, prev_low, null)
+	var fc_high: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, high_def, prev_high, null)
 	print("[diag] forecast low atkDmg=%d double=%s defDmg=%d defDouble=%s shown=%d remaining=%d | high atkDmg=%d shown=%d" % [
 		int(prev_low[&"atkDmg"]), str(prev_low[&"doubleAttack"]), int(prev_low[&"defDmg"]), str(prev_low[&"defenderDouble"]),
 		int((fc_low.get("defender", {}) as Dictionary).get("damage", -1)), int((fc_low.get("defender", {}) as Dictionary).get("remaining_hp", -1)),
@@ -968,8 +976,8 @@ func _test_forecast_authority() -> void:
 	var prev_glass: Dictionary = CombatSystem.preview(attacker_glass, low_def, 0, 0)
 	var prev_wall: Dictionary = CombatSystem.preview(attacker_wall, low_def, 0, 0)
 	_expect(int(prev_glass[&"defDmg"]) > 0 and int(prev_wall[&"defDmg"]) == 0, "0 防攻方应受到反击、99 防攻方反击伤害为 0（真实 preview）")
-	var fc_glass: Dictionary = SrpgBattleAdapter.forecast_combat(attacker_glass, low_def, prev_glass, null, true)
-	var fc_wall: Dictionary = SrpgBattleAdapter.forecast_combat(attacker_wall, low_def, prev_wall, null, true)
+	var fc_glass: Dictionary = SrpgBattleAdapter.forecast_combat(attacker_glass, low_def, prev_glass, null)
+	var fc_wall: Dictionary = SrpgBattleAdapter.forecast_combat(attacker_wall, low_def, prev_wall, null)
 	_expect(int((fc_glass.get("attacker", {}) as Dictionary).get("remaining_hp", -1)) == maxi(0, 60 - int(prev_glass[&"defDmg"])), "反击：攻方剩余 HP 应按单次反击推演")
 	_expect(int((fc_wall.get("attacker", {}) as Dictionary).get("remaining_hp", -1)) == 60, "0 伤害反击：攻方余量不变")
 	_expect(int((fc_wall.get("defender", {}) as Dictionary).get("damage", -1)) == 0 and int((fc_wall.get("defender", {}) as Dictionary).get("hit", -1)) == int(prev_wall[&"defHit"]),
@@ -983,7 +991,7 @@ func _test_forecast_authority() -> void:
 	fast_def[&"stats"][&"spd"] = int(attacker[&"stats"][&"spd"]) + 4
 	var prev_fast: Dictionary = CombatSystem.preview(attacker, fast_def, 0, 0)
 	_expect(bool(prev_fast[&"defenderDouble"]) and not bool(prev_fast[&"doubleAttack"]), "守方速差 ≥ 4 时 preview 应标记 defenderDouble")
-	var fc_fast: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, fast_def, prev_fast, null, true)
+	var fc_fast: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, fast_def, prev_fast, null)
 	_expect(int((fc_fast.get("defender", {}) as Dictionary).get("damage", -1)) == int(prev_fast[&"defDmg"]), "守方速差：预测条反击伤害不得 ×2")
 	_expect(int((fc_fast.get("attacker", {}) as Dictionary).get("remaining_hp", -1)) == maxi(0, 60 - int(prev_fast[&"defDmg"])), "守方速差：攻方余量只扣一次反击")
 	_expect(not String(fc_fast.get("counter_text", "")).contains("×2"), "守方速差：文案不得宣称守方追击")
@@ -995,7 +1003,7 @@ func _test_forecast_authority() -> void:
 	slow_def[&"hp"] = 60
 	var prev_slow: Dictionary = CombatSystem.preview(attacker, slow_def, 0, 0)
 	_expect(bool(prev_slow[&"doubleAttack"]), "攻方速差 ≥ 4 时 preview 应标记 doubleAttack")
-	var fc_slow: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, slow_def, prev_slow, null, true)
+	var fc_slow: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, slow_def, prev_slow, null)
 	_expect(int((fc_slow.get("defender", {}) as Dictionary).get("remaining_hp", -1)) == maxi(0, 60 - 2 * int(prev_slow[&"atkDmg"])), "攻方追击：目标余量应扣两次")
 	_expect(String(fc_slow.get("advantage_text", "")).contains("追击 ×2"), "攻方追击：文案应标明追击 ×2")
 	# 守方射程够不着攻方（距离 = 攻方最大射程 + 1 > 守方射程）：无法反击，目标命中显示 0，
@@ -1005,7 +1013,7 @@ func _test_forecast_authority() -> void:
 	far_def[&"position"] = Vector2i(1 + int(attacker[&"attackRange"][1]) + 1, 1)
 	_expect(not CombatSystem.can_counter(attacker, far_def), "守方射程不及：can_counter 为 false")
 	var prev_far: Dictionary = CombatSystem.preview(attacker, far_def, 0, 0)
-	var fc_far: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, far_def, prev_far, null, true)
+	var fc_far: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, far_def, prev_far, null)
 	var far_counter_text := String(fc_far.get("counter_text", ""))
 	_expect(far_counter_text.contains("无法反击") and far_counter_text.contains("射程不及")
 		and int((fc_far.get("defender", {}) as Dictionary).get("hit", -1)) == 0,
@@ -1026,7 +1034,7 @@ func _test_forecast_authority() -> void:
 	ko2_def[&"hp"] = dmg + 1
 	var prev_ko2: Dictionary = CombatSystem.preview(attacker, ko2_def, 0, 0, allies)
 	_expect(bool(prev_ko2[&"doubleAttack"]) and bool((prev_ko2[&"pincer"] as Dictionary).get(&"active", false)), "二击倒用例：preview 应标记 doubleAttack 且夹击 active")
-	var fc_ko2: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, ko2_def, prev_ko2, null, true)
+	var fc_ko2: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, ko2_def, prev_ko2, null)
 	_expect(bool(fc_ko2.get("second_strike_landed", false)) and not bool(fc_ko2.get("pincer_applied", true)), "二击倒：第二击命中后目标倒下，夹击不得追加")
 	_expect(int((fc_ko2.get("defender", {}) as Dictionary).get("remaining_hp", -1)) == 0, "二击倒：目标余量 0")
 	_expect(int((fc_ko2.get("attacker", {}) as Dictionary).get("damage", -1)) == 2 * dmg, "二击倒：攻方总伤害 = 两击，不含夹击伤害")
@@ -1044,7 +1052,7 @@ func _test_forecast_authority() -> void:
 	var plain_row: Array = [[&"plain", &"plain", &"plain", &"plain"], [&"plain", &"plain", &"plain", &"plain"], [&"plain", &"plain", &"plain", &"plain"], [&"plain", &"plain", &"plain", &"plain"]]
 	var grid := GridSystem.new(4, 4, plain_row)
 	grid.units = {attacker[&"id"]: attacker, ally[&"id"]: ally, tank_def[&"id"]: tank_def}
-	var fc_tank: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, tank_def, prev_tank, grid, true)
+	var fc_tank: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, tank_def, prev_tank, grid)
 	_expect(bool(fc_tank.get("pincer_applied", false)), "存活：夹击追击应生效")
 	_expect(int((fc_tank.get("defender", {}) as Dictionary).get("remaining_hp", -1)) == 400 - 2 * dmg - pincer_dmg, "存活：目标余量 = 首击 + 追击 + 夹击")
 	_expect(int((fc_tank.get("attacker", {}) as Dictionary).get("damage", -1)) == 2 * dmg + pincer_dmg, "存活：攻方总伤害含夹击伤害")
@@ -1056,7 +1064,7 @@ func _test_forecast_authority() -> void:
 	ko1_def[&"stats"][&"hp"] = 1
 	ko1_def[&"hp"] = 1
 	var prev_ko1: Dictionary = CombatSystem.preview(attacker, ko1_def, 0, 0, allies)
-	var fc_ko1: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, ko1_def, prev_ko1, null, true)
+	var fc_ko1: Dictionary = SrpgBattleAdapter.forecast_combat(attacker, ko1_def, prev_ko1, null)
 	_expect(bool(fc_ko1.get("first_strike_ko", false)) and int((fc_ko1.get("defender", {}) as Dictionary).get("damage", -1)) == 0, "一击倒：守方伤害 0")
 	_expect(String(fc_ko1.get("counter_text", "")) == "首击击倒 · 目标无法反击", "一击倒：反击文案不得宣称反击命中/伤害")
 	_expect(int((fc_ko1.get("attacker", {}) as Dictionary).get("remaining_hp", -1)) == 60, "一击倒：攻方余量不变（无反击）")

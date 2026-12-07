@@ -1,0 +1,315 @@
+import { useEffect, useMemo, useState } from "react"
+import { ApiError, createMap, exportMapBlob, getMap, listMaps, updateMap } from "./api"
+import { defaultProfessionId, listProfessions } from "./professions"
+import { toSharedFailure, tryInspect, type BattlefieldDocument, type InspectOutcome } from "./shared"
+import type { MapMeta, MapRecord } from "./types"
+import { useFeedback } from "./feedback"
+
+export type EditOperation = (document: BattlefieldDocument) => BattlefieldDocument
+
+export interface NewMapInput {
+  name: string
+  width: number
+  height: number
+}
+
+export interface ConflictState {
+  message: string
+  serverRevision: number | null
+}
+
+const UNDO_LIMIT = 100
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function withName(document: BattlefieldDocument, name: string): BattlefieldDocument {
+  return { ...(document as unknown as Record<string, unknown>), name } as unknown as BattlefieldDocument
+}
+
+function slugify(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40)
+  return slug || "custom_map"
+}
+
+function starterDocument({ name, width, height }: NewMapInput): BattlefieldDocument {
+  const enemyClass = listProfessions().some((profession) => profession.id === "soldier")
+    ? "soldier"
+    : defaultProfessionId()
+  const midY = Math.floor(height / 2)
+  return {
+    id: slugify(name),
+    name,
+    rows: Array.from({ length: height }, () => ".".repeat(width)),
+    playerUnits: [{ classId: defaultProfessionId(), x: 1, y: midY }],
+    enemyUnits: [{ classId: enemyClass, x: Math.max(1, width - 2), y: (midY + 1) % height }],
+  } as unknown as BattlefieldDocument
+}
+
+export function useMapEditor(projectId: string, initialMapId: string | null, onMapChange: (mapId: string | null) => void) {
+  const feedback = useFeedback()
+  const [maps, setMaps] = useState<MapMeta[] | null>(null)
+  const [mapsError, setMapsError] = useState("")
+  const [record, setRecord] = useState<MapRecord | null>(null)
+  const [document, setDocument] = useState<BattlefieldDocument | null>(null)
+  const [savedDocument, setSavedDocument] = useState<BattlefieldDocument | null>(null)
+  const [undoStack, setUndoStack] = useState<BattlefieldDocument[]>([])
+  const [saving, setSaving] = useState(false)
+  const [conflict, setConflict] = useState<ConflictState | null>(null)
+
+  const inspect: InspectOutcome | null = useMemo(
+    () => (document ? tryInspect(document) : null),
+    [document],
+  )
+  const dirty = useMemo(
+    () => Boolean(document && savedDocument && JSON.stringify(document) !== JSON.stringify(savedDocument)),
+    [document, savedDocument],
+  )
+
+  function notifyApiError(prefix: string, error: unknown) {
+    if (error instanceof ApiError) {
+      feedback.notify("error", `${prefix}${error.message}`, error.path)
+    } else {
+      feedback.notify("error", `${prefix}${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  async function refreshMaps(): Promise<MapMeta[]> {
+    setMapsError("")
+    try {
+      const result = await listMaps(projectId)
+      setMaps(result)
+      return result
+    } catch (error) {
+      setMaps([])
+      setMapsError(error instanceof Error ? error.message : "无法加载地图列表。")
+      return []
+    }
+  }
+
+  function adopt(next: MapRecord) {
+    setRecord(next)
+    setDocument(next.document as BattlefieldDocument)
+    setSavedDocument(next.document as BattlefieldDocument)
+    setUndoStack([])
+    setConflict(null)
+    onMapChange(next.id)
+  }
+
+  async function openMap(mapId: string): Promise<boolean> {
+    try {
+      const next = await getMap(projectId, mapId)
+      adopt(next)
+      return true
+    } catch (error) {
+      notifyApiError("打开地图失败：", error)
+      if (error instanceof ApiError && error.status === 404) {
+        onMapChange(null)
+        void refreshMaps()
+      }
+      return false
+    }
+  }
+
+  function closeMap() {
+    setRecord(null)
+    setDocument(null)
+    setSavedDocument(null)
+    setUndoStack([])
+    setConflict(null)
+    onMapChange(null)
+  }
+
+  function applyEdit(label: string, operation: EditOperation): boolean {
+    if (!document) return false
+    let next: BattlefieldDocument
+    try {
+      next = operation(document)
+    } catch (error) {
+      const failure = toSharedFailure(error)
+      feedback.notify("error", `${label}失败：${failure.message}`, failure.path)
+      return false
+    }
+    if (next === document) return false // no-op：编辑函数返回原引用，不入撤销栈。
+    // 提交前用严格 inspect 拦截无效中间态（如把单位脚下画成不可站立地形），
+    // 保证工作区文档始终可保存、网格始终可渲染。
+    const outcome = tryInspect(next)
+    if (!outcome.ok) {
+      feedback.notify("error", `${label}未生效：${outcome.failure.message}`, outcome.failure.path)
+      return false
+    }
+    setUndoStack((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), document])
+    setDocument(next)
+    return true
+  }
+
+  function undo(): boolean {
+    if (undoStack.length === 0 || !document) return false
+    const previous = undoStack[undoStack.length - 1]
+    setUndoStack((stack) => stack.slice(0, -1))
+    setDocument(previous)
+    return true
+  }
+
+  async function save(): Promise<boolean> {
+    if (!record || !document) return false
+    if (!dirty) return true
+    setSaving(true)
+    setConflict(null)
+    try {
+      const updated = await updateMap(projectId, record.id, record.revision, document)
+      setRecord(updated)
+      setSavedDocument(updated.document as BattlefieldDocument)
+      feedback.notify("success", "地图已保存。", `当前修订 ${updated.revision}`)
+      return true
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        setConflict({
+          message: error.message || "服务器上存在更新的版本。",
+          serverRevision: typeof error.revision === "number" ? error.revision : null,
+        })
+        feedback.notify("error", "保存被拒绝：版本冲突，请处理后重试。")
+      } else {
+        notifyApiError("保存失败：", error)
+      }
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function saveAs(name: string): Promise<boolean> {
+    if (!document) return false
+    try {
+      const created = await createMap(projectId, withName(document, name))
+      adopt(created)
+      await refreshMaps()
+      feedback.notify("success", `已另存为新地图「${name}」。`)
+      return true
+    } catch (error) {
+      notifyApiError("另存失败：", error)
+      return false
+    }
+  }
+
+  async function importJson(text: string, nameOverride: string): Promise<boolean> {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(text)
+    } catch (error) {
+      feedback.notify("error", "导入失败：JSON 解析错误。", error instanceof Error ? error.message : undefined)
+      return false
+    }
+    if (!isRecord(parsed)) {
+      feedback.notify("error", "导入失败：战场文档必须是 JSON 对象。")
+      return false
+    }
+    // 导入保真：未显式改名时原样提交解析后的文档，不 trim/补写 name；
+    // 显示名仅用于反馈消息派生，不落进文档。
+    const explicitName = nameOverride.trim()
+    const source = parsed as BattlefieldDocument
+    const displayName =
+      explicitName ||
+      (typeof parsed.name === "string" && parsed.name.trim() ? parsed.name.trim() : "未命名地图")
+    try {
+      const created = await createMap(projectId, explicitName ? withName(source, explicitName) : source)
+      adopt(created)
+      await refreshMaps()
+      feedback.notify("success", `已导入地图「${displayName}」。`)
+      return true
+    } catch (error) {
+      notifyApiError("导入失败：", error)
+      return false
+    }
+  }
+
+  async function createNewMap(input: NewMapInput): Promise<boolean> {
+    try {
+      const created = await createMap(projectId, starterDocument(input))
+      adopt(created)
+      await refreshMaps()
+      feedback.notify("success", `已创建地图「${input.name}」。`)
+      return true
+    } catch (error) {
+      notifyApiError("创建失败：", error)
+      return false
+    }
+  }
+
+  async function reloadFromServer(): Promise<boolean> {
+    if (!record) return false
+    try {
+      const next = await getMap(projectId, record.id)
+      adopt(next)
+      feedback.notify("info", "已加载服务器上的最新版本。")
+      return true
+    } catch (error) {
+      notifyApiError("加载失败：", error)
+      return false
+    }
+  }
+
+  async function downloadExport(): Promise<void> {
+    if (!record) return
+    if (dirty) {
+      const saved = await save()
+      if (!saved) {
+        feedback.notify("error", "已暂停下载：请先解决版本冲突，再导出。")
+        return
+      }
+    }
+    try {
+      const { blob, filename } = await exportMapBlob(projectId, record.id)
+      const url = URL.createObjectURL(blob)
+      const anchor = window.document.createElement("a")
+      anchor.href = url
+      anchor.download = filename
+      anchor.rel = "noopener"
+      window.document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000)
+      feedback.notify("success", "已下载最新保存的地图文件。")
+    } catch (error) {
+      notifyApiError("下载失败：", error)
+    }
+  }
+
+  useEffect(() => {
+    void refreshMaps()
+    if (initialMapId) void openMap(initialMapId)
+    // 仅在挂载时执行一次初始加载。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return {
+    maps,
+    mapsError,
+    refreshMaps,
+    record,
+    document,
+    inspect,
+    dirty,
+    undoCount: undoStack.length,
+    saving,
+    conflict,
+    setConflict,
+    openMap,
+    closeMap,
+    applyEdit,
+    undo,
+    save,
+    saveAs,
+    importJson,
+    createNewMap,
+    reloadFromServer,
+    downloadExport,
+  }
+}
+
+export type MapEditor = ReturnType<typeof useMapEditor>

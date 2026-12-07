@@ -1,8 +1,8 @@
-## battle/battle_fx.gd — 战斗演出特效（伤害数字 / 血条受击 / 飘字 / 抖动）+ PixelFx 预热
+## battle/battle_fx.gd — 战斗演出特效（伤害数字 / 飘字 / 抖动）+ PixelFx 预热
 ##
 ## 职责：
 ##   - 通用飘字（治疗绿 / buff 黄 / 回 MP 蓝；伤害红已由 pixelfx damage-number 接管）
-##   - 受击特效：damage-number 头顶数字 + health-bar-hit 血条闪减（含 impact 分发门控）
+##   - 受击特效：damage-number 头顶数字（含 impact 分发门控）
 ##   - 单位受击抖动（相机右方向 4 美术像素）
 ##   - 演出前预热：impacts 的动态变体提前烘焙进 PixelFx2D 静态缓存；
 ##     首次沉浸预热经 LoadingScreen 遮罩覆盖烘焙卡顿
@@ -17,7 +17,7 @@
 ##   spawn_action_float_text(unit_id, text, color, font_size)  # ActionAnim 飘字回调
 ##   spawn_float_text(u, text, color, font_size)
 ##   spawn_damage_from_impact(impact)                          # impact → 伤害特效（含门控）
-##   spawn_damage_fx(u, damage, hp_before, hp_after)
+##   spawn_damage_fx(u, damage)
 ##   shake_sprite(us)
 ##   prewarm_action_fx(event, impacts, skipped) -> bool        # await；false=等待期间战斗已退出
 ##   prewarm_item_damage_fx(result)
@@ -67,7 +67,7 @@ func spawn_action_float_text(unit_id: StringName, text: String, color: Color, fo
 
 ## 通用飘字（ActionAnim/物品用：治疗绿、buff 黄、回 MP 蓝；伤害红已由 pixelfx 接管）。
 func spawn_float_text(u: Dictionary, text: String, color: Color, font_size: int = 18) -> void:
-	# 伤害数字（"-N"）统一走 pixelfx damage-number + health-bar-hit，不再叠标签飘字。
+	# 伤害数字（"-N"）由 pixelfx damage-number 显示。
 	if text.begins_with("-"):
 		return
 	var lbl := UIFactoryScript.outline_label(text, font_size, color, 4)
@@ -82,7 +82,7 @@ func spawn_float_text(u: Dictionary, text: String, color: Color, font_size: int 
 
 
 ## ActionAnim 每次 impact 回调一次的分发（battle.gd _on_impact_presented 的特效半段）：
-## 实际受伤（命中且 damage>0）播 pixelfx 伤害数字 + 血条受击特效。零伤害 / 未命中 / 治疗 / 纯 buff 均不触发。
+## 实际受伤（命中且 damage>0）播 pixelfx 伤害数字。
 func spawn_damage_from_impact(impact: Dictionary) -> void:
 	if not bool(impact.get(&"hit", false)):
 		return
@@ -93,11 +93,11 @@ func spawn_damage_from_impact(impact: Dictionary) -> void:
 	var u: Dictionary = grid.units.get(unit_id, {})
 	if u.is_empty():
 		return
-	spawn_damage_fx(u, damage, int(impact.get(&"hp_before", int(u.get(&"hp", 0)))), int(impact.get(&"hp_after", int(u.get(&"hp", 0)))))
+	spawn_damage_fx(u, damage)
 
 
-## 演出前预热：把 impacts 的动态变体（伤害数字 text / 血条 from/to）提前烘焙进 PixelFx2D 静态缓存。
-## BAKED 缓存键 = 脚本路径|JSON.stringify(options)|layer —— 动态参数几乎每个伤害值/血量比都是冷变体，
+## 演出前预热：把 impacts 的伤害数字提前烘焙进 PixelFx2D 静态缓存。
+## BAKED 缓存键 = 脚本路径|JSON.stringify(options)|layer —— 每种伤害值都对应一个变体，
 ## 冷播放要逐帧 CPU 渲染 + ImageTexture 创建上传（headless 实测约 120~194ms/帧，拖垮整个 2s 动画）；
 ## 在 action_anim.play 的走位窗口里同步预热（单变体毫秒级），受伤瞬间即为热重放（≤1.7ms/帧）。
 func prewarm_damage_fx_variants(impacts: Array) -> void:
@@ -109,14 +109,7 @@ func prewarm_damage_fx_variants(impacts: Array) -> void:
 		if u.is_empty():
 			continue
 		var damage := int(impact.get(&"damage", 0))
-		var max_hp: int = max(1, EquipmentData.capacity_hp(u))
-		var hp_before := int(impact.get(&"hp_before", int(u.get(&"hp", 0))))
-		var hp_after := int(impact.get(&"hp_after", int(u.get(&"hp", 0))))
 		prewarm_fx_variant("ui/damage-number", {"text": "-%d" % damage})
-		prewarm_fx_variant("ui/health-bar-hit", {
-			"from": clampf(float(hp_before) / float(max_hp), 0.0, 1.0),
-			"to": clampf(float(hp_after) / float(max_hp), 0.0, 1.0),
-		})
 
 
 ## 遮罩只在本场战斗首次预热时展示：缓存键含伤害值文本，几乎每个伤害值都是冷变体，
@@ -165,22 +158,14 @@ func prewarm_fx_variant(effect_name: String, opts: Dictionary) -> void:
 ## 物品路径预热：由 hp_deltas 反推伤害变体（与 _resolve_item 的 spawn_damage_fx 参数一致）。
 func prewarm_item_damage_fx(result: Dictionary) -> void:
 	for h in result.get(&"hp_deltas", []):
-		var t: Dictionary = h[&"unit"]
 		var delta: int = int(h[&"delta"])
 		if delta >= 0:
 			continue
-		var hp_after := int(t.get(&"hp", 0))
-		var u: Dictionary = grid.units.get(StringName(t.get(&"id", &"")), t)
-		var max_hp: int = max(1, EquipmentData.capacity_hp(u))
 		prewarm_fx_variant("ui/damage-number", {"text": "-%d" % -delta})
-		prewarm_fx_variant("ui/health-bar-hit", {
-			"from": clampf(float(hp_after - delta) / float(max_hp), 0.0, 1.0),
-			"to": clampf(float(hp_after) / float(max_hp), 0.0, 1.0),
-		})
 
 
-## 伤害特效：damage-number 绑头顶（实际伤害数字），health-bar-hit 绑同锚点（from=伤前 to=伤后 占最大生命比）。
-func spawn_damage_fx(u: Dictionary, damage: int, hp_before: int, hp_after: int) -> void:
+## 在受击单位头顶播放实际伤害数字。
+func spawn_damage_fx(u: Dictionary, damage: int) -> void:
 	if damage <= 0:
 		return
 	var us: UnitSprite3D = unit_sprites.get(u.get(&"id", &""))
@@ -196,31 +181,6 @@ func spawn_damage_fx(u: Dictionary, damage: int, hp_before: int, hp_after: int) 
 	dn.free_when_done = true
 	dn.position = head + Vector2(0, -10)
 	(float_container_fn.call() as CanvasItem).add_child(dn)
-	var hit_fx: Node2D = PixelFx2DScript.new()
-	hit_fx.effect = "ui/health-bar-hit"
-	var max_hp: int = max(1, EquipmentData.capacity_hp(u))
-	hit_fx.options = {
-		"from": clampf(float(hp_before) / float(max_hp), 0.0, 1.0),
-		"to": clampf(float(hp_after) / float(max_hp), 0.0, 1.0),
-	}
-	var faction_color: Color = UnitSprite3D.FACTION_COLOR.get(u.get(&"faction", &"other"), Color.WHITE)
-	hit_fx.options["palette"] = [
-		"#" + faction_color.darkened(0.9).to_html(false),
-		"#" + faction_color.darkened(0.7).to_html(false),
-		"#" + faction_color.darkened(0.4).to_html(false),
-		"#" + faction_color.darkened(0.2).to_html(false),
-		"#" + faction_color.to_html(false),
-		"#" + faction_color.lightened(0.3).to_html(false),
-		"#" + faction_color.lightened(0.65).to_html(false),
-		"#ffffff",
-	]
-	hit_fx.free_when_done = true
-	# 原特效填充条宽 104px，缩至 24px 并对齐脚底血条；伤害数字保持头顶锚点。
-	var bar_scale := 24.0 / 104.0
-	hit_fx.scale = Vector2.ONE * bar_scale
-	var feet := camera.unproject_position(us.global_position + Vector3.UP * us.get_bar_y())
-	hit_fx.position = feet + Vector2(0, 4) - Vector2(84, 30) * bar_scale
-	(float_container_fn.call() as CanvasItem).add_child(hit_fx)
 
 
 func shake_sprite(us: Node3D) -> void:

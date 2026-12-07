@@ -32,7 +32,7 @@
 ##   set_phase_text(text, color)
 ##   disable_end_turn(disabled)
 ##   show_result_banner(text, color)  # 旧入口；新演出用 play_result
-##   play_opening(units, boss = {})
+##   play_opening(victory, defeat)
 ##   play_result(result, data = {}, survivors = [], defeated = [])
 ##   play_chapter_result(data = {}, survivors = [])
 ##   skip_presentation()
@@ -50,17 +50,14 @@
 ##   on_cancel_move()
 ##   on_select_unit(u)
 ##   on_set_mode(m: int)
-##   on_check_battle_end()
-##   on_should_end_turn_after_action()  # turn.phase==player && all_player_acted() 时 end_turn
 ##   on_record_action(label) / on_rewind_action(index)  # 【记录】Tab
 ##
 ## SRPG 全幅 HUD（ui/srpg/srpg_battle_hud.gd，默认开启 `srpg_ui`）：
 ##   战场情报在居中弹窗中展示（含日志、记录、托管和设置），
-##   顶部行动序 + 左上指令 + 右上缩略图 + 底部预测条由 SrpgBattleHud 渲染。
+##   行动序、指令、角落信息和底部预测条由 SrpgBattleHud 渲染。
 ##   模型由 battle.gd 经 on_build_hud_model 提供并以 on_hud_signature 变化检测增量刷新；
 ##   预测条数值只来自 CombatSystem/SkillSystem.preview（SrpgBattleAdapter 翻译）。
-##   HUD 动作经本层转发：on_hud_select_unit / on_hud_command / on_hud_undo /
-##   on_hud_confirm_attack（攻击确认走 confirm_attack：先取消等待协程再结算）。
+##   HUD 动作经本层转发：on_hud_select_unit / on_hud_command / on_hud_undo。
 class_name BattleUI
 extends CanvasLayer
 
@@ -79,8 +76,6 @@ const SrpgUiScript = preload("res://ui/srpg/srpg_ui.gd")
 const SrpgBattleAdapterScript = preload("res://scripts/battle/srpg_battle_adapter.gd")
 
 ## 开战/结算演出事件；场景集成者连接这些信号驱动音效与单位视觉钩子。
-signal nameplate_shown(unit: Dictionary, index: int)
-signal boss_banner_shown(unit: Dictionary)
 signal loot_shown(entry: Dictionary, index: int)
 signal cheer_requested(unit: Dictionary)
 signal collapse_requested(unit: Dictionary)
@@ -112,8 +107,6 @@ var on_clear_pending_move_undo: Callable
 var on_cancel_move: Callable
 var on_select_unit: Callable
 var on_set_mode: Callable
-var on_check_battle_end: Callable
-var on_should_end_turn_after_action: Callable
 var on_show_support_range: Callable
 var on_clear_support_range: Callable
 ## 每次取消预览递增，阻止已经取消的协程落地行动。
@@ -124,13 +117,14 @@ var on_record_action: Callable
 var on_rewind_action: Callable
 ## SRPG 全幅 HUD 注入面（battle.gd）：on_hud_signature() -> String（变化才重建模型）、
 ## on_build_hud_model() -> Dictionary、on_hud_select_unit(unit_id)、on_hud_command(command_id, unit_id)、
-## on_hud_undo()、on_hud_confirm_attack(attacker_id, defender_id)。
+## on_hud_undo()。
 var on_hud_signature: Callable
 var on_build_hud_model: Callable
 var on_hud_select_unit: Callable
 var on_hud_command: Callable
 var on_hud_undo: Callable
-var on_hud_confirm_attack: Callable
+## 目标菜单点选后，由战斗场景复查行动有效性。
+var on_attack_target_selected: Callable
 ## 新 UI 开关：默认全幅 HUD + 情报弹窗；置 false 回旧常驻侧栏布局。
 var srpg_ui := true
 var srpg_hud: Control = null
@@ -430,10 +424,6 @@ func _on_srpg_hud_action(action: String, payload: Dictionary) -> void:
 		"battle.undo":
 			if on_hud_undo.is_valid():
 				on_hud_undo.call()
-		"battle.attack":
-			if on_hud_confirm_attack.is_valid():
-				on_hud_confirm_attack.call(
-					String(payload.get("attacker_id", "")), String(payload.get("defender_id", "")))
 		"battle.weapon":
 			# 战斗内换武器无权威接口：预测条已禁用该按钮（can_change_weapon=false）。
 			pass
@@ -441,8 +431,7 @@ func _on_srpg_hud_action(action: String, payload: Dictionary) -> void:
 			pass
 
 
-## 预测条「攻击交锋」确认：先取消等待中的预览协程（revision 递增），再立即按
-## 与菜单目标选择完全相同的结算路径落地（on_resolve_combat + 收尾回调）。
+## 玩家确认攻击后关闭预览，再进入结算。
 func confirm_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	cancel_action_preview()
 	_menu.confirm_attack(attacker, defender)
@@ -453,8 +442,20 @@ func open_attack_target_picker(u: Dictionary, targets: Array) -> void:
 	_menu._open_attack_target_picker(u, targets)
 
 
+func preview_attack(attacker: Dictionary, defender: Dictionary) -> void:
+	_menu.preview_attack(attacker, defender)
+
+
 func open_skill_picker(u: Dictionary) -> void:
 	_menu._open_skill_picker(u)
+
+
+func is_picking_skill_target() -> bool:
+	return _menu != null and _menu.is_picking_skill_target()
+
+
+func select_skill_target(unit_id: StringName) -> void:
+	_menu.select_skill_target(unit_id)
 
 
 func open_item_picker(u: Dictionary) -> void:
@@ -487,6 +488,8 @@ func is_over_ui(screen_pos: Vector2) -> bool:
 
 
 func _hit_ui(node: Node, screen_pos: Vector2) -> bool:
+	if node is Control and node.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED:
+		return false
 	var interactive := node is Button or node is OptionButton or node is ItemList \
 		or node is ScrollContainer or node is Slider or node is SpinBox \
 		or node is LineEdit or node is TextEdit or node is Panel \
@@ -498,6 +501,23 @@ func _hit_ui(node: Node, screen_pos: Vector2) -> bool:
 		if _hit_ui(child, screen_pos):
 			return true
 	return false
+
+
+var _hover_unit_signature: Array = []
+
+
+func show_hovered_unit(unit: Dictionary) -> void:
+	if not srpg_ui or srpg_hud == null:
+		return
+	var signature := []
+	if not unit.is_empty():
+		signature = [unit.id, unit.name, unit.classId, unit.get(&"characterId", &""),
+			unit.get(&"level", 1), unit.hp, EquipmentData.capacity_hp(unit),
+			unit.get(&"mp", 0), EquipmentData.capacity_mp(unit)]
+	if signature == _hover_unit_signature:
+		return
+	_hover_unit_signature = signature
+	srpg_hud.set_hovered_unit(SrpgBattleAdapterScript.unit_hud_model(unit) if not unit.is_empty() else {})
 
 
 func show_support_range(unit: Dictionary, skill_id: StringName) -> void:
@@ -522,6 +542,14 @@ func cancel_action_preview() -> void:
 
 func has_open_menu() -> bool:
 	return menu_container.get_child_count() > 0
+
+
+func has_action_submenu() -> bool:
+	return _menu.submenu_open or not _preview_detail_request.is_empty()
+
+
+func go_back_in_action_menu() -> bool:
+	return _menu.go_back()
 
 
 ## 飘字容器（战斗演出 _spawn_float_text 用 —— 飘字叠加在预览面板同层）。
@@ -639,6 +667,7 @@ func is_preview_open() -> bool:
 
 ## 关菜单：free 掉控件 + 若当前是 MENU 态则回到 IDLE（mode 由 battle.gd 改）。
 func close_menu() -> void:
+	_menu.clear_menu_state()
 	for c in menu_container.get_children():
 		menu_container.remove_child(c)
 		c.queue_free()
@@ -662,11 +691,10 @@ func _show_preview_panel(attacker: Dictionary, defender: Dictionary, prev: Dicti
 	else:
 		close_preview()
 	_preview_detail_request = { &"kind": &"combat", &"a": attacker, &"b": defender, &"prev": prev }
-	# 记录配对供战场标记在预览确认期（1.2s）维持显示；close_preview 清空。
+	# 待确认的配对同时供战场标记使用；close_preview 清空。
 	_preview_engagement_pair = { &"attacker": attacker, &"defender": defender }
 	# 底部预测条：同一份 CombatSystem.preview 结果（反击/追击/背击/夹击全部保留），
-	# 「攻击交锋」= 立即确认（confirm_attack）。
-	srpg_set_forecast(SrpgBattleAdapterScript.forecast_combat(attacker, defender, prev, grid, true))
+	srpg_set_forecast(SrpgBattleAdapterScript.forecast_combat(attacker, defender, prev, grid))
 
 
 ## 预览确认期只读取（attack picker 确认窗口内战场标记的兜底数据源）。
@@ -683,8 +711,6 @@ func _ensure_result_presentation() -> ResultPresentationScript:
 	result_presentation = ResultPresentationScript.new()
 	result_presentation.name = "ResultPresentation"
 	add_child(result_presentation)
-	result_presentation.nameplate_shown.connect(func(unit: Dictionary, index: int): nameplate_shown.emit(unit, index))
-	result_presentation.boss_banner_shown.connect(func(unit: Dictionary): boss_banner_shown.emit(unit))
 	result_presentation.loot_shown.connect(func(entry: Dictionary, index: int): loot_shown.emit(entry, index))
 	result_presentation.cheer_requested.connect(func(unit: Dictionary): cheer_requested.emit(unit))
 	result_presentation.collapse_requested.connect(func(unit: Dictionary): collapse_requested.emit(unit))
@@ -694,9 +720,16 @@ func _ensure_result_presentation() -> ResultPresentationScript:
 	return result_presentation
 
 
-## units 的 Array 顺序就是名牌亮出顺序；boss 传 {} 表示无 Boss。
-func play_opening(units: Array, boss: Dictionary = {}) -> void:
-	await _ensure_result_presentation().play_opening(units, boss)
+func play_opening(victory: String, defeat: String) -> void:
+	var presentation := _ensure_result_presentation()
+	# 无窗口运行的场景契约在下一帧自动确认，仍走同一条开场完成链。
+	if DisplayServer.get_name() == "headless":
+		presentation.confirm_opening.call_deferred()
+	await presentation.play_opening(victory, defeat, self)
+
+
+func is_showing_objectives() -> bool:
+	return is_instance_valid(result_presentation) and result_presentation.is_showing_objectives()
 
 
 ## data 复用逻辑层现有结果：{ loot, exp, gold, chapter_end, chapter_title, title, return_hint }。

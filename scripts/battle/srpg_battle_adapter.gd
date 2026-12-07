@@ -53,9 +53,9 @@ static func phase_label(phase: StringName) -> String:
 
 
 ## 胜利条件文案（与 battle_ui_hud._refresh_objective 同口径，不含虚构条件）。
-static func objective_text(victory: Dictionary, turn_number: int) -> String:
+static func objective_text(victory: Dictionary, turn_number: int, defeat: Dictionary = {}) -> String:
 	var description := _objective_description(victory, turn_number)
-	var limit := int(victory.get(&"turn_limit", 0))
+	var limit := int(defeat.get(&"turn_limit", victory.get(&"turn_limit", 0)))
 	return "%s · 第 %d 回合前完成" % [description, limit + 1] if limit > 0 else description
 
 
@@ -63,11 +63,8 @@ static func _objective_description(victory: Dictionary, turn_number: int) -> Str
 	match StringName(victory.get(&"type", &"rout")):
 		&"defend_turns":
 			return "坚守 %d 回合（当前第 %d 轮）" % [int(victory.get(&"turns", 0)), turn_number]
-		&"seize":
-			var cell: Vector2i = victory.get(&"cell", Vector2i.ZERO)
-			return "占领 (%d, %d)" % [cell.x, cell.y]
 		_:
-			return "歼灭全部敌军"
+			return CampaignAdapter.victory_text(victory)
 
 
 ## 角色半身像优先，未绑定角色的单位使用职业默认图。
@@ -88,6 +85,8 @@ static func unit_hud_model(unit: Dictionary) -> Dictionary:
 		"level": int(unit.get(&"level", 1)),
 		"hp": int(unit.get(&"hp", 0)),
 		"max_hp": int(EquipmentDataScript.capacity_hp(unit)),
+		"mp": int(unit.get(&"mp", 0)),
+		"max_mp": int(EquipmentDataScript.capacity_mp(unit)),
 		"team": team_of(unit),
 		"acted": bool(unit.get(&"hasActed", false)),
 		"dead": bool(unit.get(&"isDead", false)),
@@ -178,7 +177,7 @@ static func hud_model(
 		"turn": turn_number,
 		"phase": phase_label(phase),
 		"phase_key": String(phase),
-		"objective": objective_text(chapter.get(&"victory", {}) if not chapter.is_empty() else {}, turn_number),
+		"objective": objective_text(chapter.get(&"victory", {}) if not chapter.is_empty() else {}, turn_number, chapter.get(&"defeat", {})),
 		"units": units,
 		"turn_order": turn_order_ids(turn.units if turn != null else [], phase),
 		"selected_unit_id": selected_id,
@@ -231,6 +230,7 @@ static func _combatant_model(grid, unit: Dictionary, damage: int, hit: int, crit
 	return {
 		"id": String(unit.get(&"id", "")),
 		"name": String(unit.get(&"name", "")),
+		"team": team_of(unit),
 		"class_name": class_name_of(unit),
 		"level": int(unit.get(&"level", 1)),
 		"hp": hp,
@@ -298,7 +298,6 @@ static func skills_model(unit: Dictionary) -> Array:
 
 
 ## 普通攻击预测 → 底部预测条模型。prev 必须是 CombatSystem.preview 的权威结果；
-## can_attack=true 时显示「攻击交锋」确认键（battle.gd 走 confirm_attack 立即结算）。
 ## 余量 HP 严格按结算内核 CombatSystem.execute 的攻击序列逐步推演（假定全部命中、不含必杀）：
 ##   ① 攻方首击 → 目标倒下即结束（无反击/追击/夹击）
 ##   ② 目标存活且守方射程覆盖攻方（法杖不构成反击；0 伤害反击仍是反击）→ 反击一次 → 攻方倒下即结束
@@ -306,7 +305,7 @@ static func skills_model(unit: Dictionary) -> Array:
 ##   ③ 攻方存活且 doubleAttack → 攻方追击
 ##   ④ 夹击追击按 resolver._apply_pincer 口径：主攻击命中且目标在整场普通交锋后仍存活
 ##      （target.hp > 0，不额外要求攻方存活）才追加 partner 伤害
-static func forecast_combat(attacker: Dictionary, defender: Dictionary, prev: Dictionary, grid, can_attack: bool = true) -> Dictionary:
+static func forecast_combat(attacker: Dictionary, defender: Dictionary, prev: Dictionary, grid) -> Dictionary:
 	var atk_dmg := int(prev.get(&"atkDmg", 0))
 	var def_dmg := int(prev.get(&"defDmg", 0))
 	var double_attack := bool(prev.get(&"doubleAttack", false))
@@ -371,13 +370,11 @@ static func forecast_combat(attacker: Dictionary, defender: Dictionary, prev: Di
 	var model := {
 		"attacker": _combatant_model(grid, attacker, shown_attacker_damage, int(prev.get(&"atkHit", 0)), int(prev.get(&"atkCrit", 0)), attacker_remaining),
 		"defender": _combatant_model(grid, defender, shown_defender_damage, int(prev.get(&"defHit", 0)) if can_counter else 0, 0, defender_remaining),
-		"can_attack": can_attack,
 		"can_change_weapon": false,
 		"advantage_text": advantage,
 		"counter_text": counter_text,
 		"triangle": triangle,
 		"pincer_damage": pincer_damage if pincer_applied else 0,
-		"attack_label": "攻击交锋",
 		"assumption_text": "假定全部命中，不含必杀",
 		"kind": "combat",
 		"pincer_applied": pincer_applied,
@@ -406,11 +403,10 @@ static func forecast_skill(caster: Dictionary, target: Dictionary, skill_id: Str
 	var model := {
 		"attacker": _combatant_model(grid, caster, 0, 100, 0, int(caster.get(&"hp", 0))),
 		"defender": _combatant_model(grid, target, -hp_delta if not is_heal else 0, hit, 0, target_remaining),
-		"can_attack": false,
 		"can_change_weapon": false,
 		"advantage_text": " · ".join(notes),
 		"counter_text": "技能预测 · MP %d" % int(skill.get(&"mpCost", 0)),
-		"attack_label": "%s → %s" % [String(skill.get(&"name", skill_id)), String(target.get(&"name", ""))],
+		"skill_title": "%s → %s" % [String(skill.get(&"name", skill_id)), String(target.get(&"name", ""))],
 		"kind": "skill",
 		"heal": is_heal,
 	}

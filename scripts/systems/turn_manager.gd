@@ -17,6 +17,7 @@ var units: Array = [] # [UnitData dict, ...]
 ##   {&"type": &"defend_turns", &"turns": N}           完整存活 N 回合=胜
 ##   {&"type": &"seize", &"cell": Vector2i(x, y)}      回合结束占领目标格=胜
 var victory: Dictionary = { &"type": &"rout" }
+var defeat: Dictionary = {}
 
 
 func _init(p_units: Array = []) -> void:
@@ -87,19 +88,12 @@ func all_enemy_acted() -> bool:
 
 
 ## 胜负判定：win / lose / 空(null)。
-## 歼灭兜底对三种条件一致：敌全灭=win / 我方全灭=lose。
+## 敌全灭可直接获胜，击败指定首领可提前获胜。
 ## p_ctx 可选注入（保持确定性、可单测，不引全局）：
 ##   "end_of_round": bool     是否在完整回合结束时调用（defend_turns/seize 仅在此判定）
 ##   "turns_survived": int    已完整度过的回合数（defend_turns 用；缺省用 turn_number）
 ##   "seize_held": bool       目标格当前是否有存活玩家单位（seize 用）
 func check_victory(enemies: Array, p_ctx: Dictionary = {}) -> StringName:
-	var alive_enemies := false
-	for e in enemies:
-		if not e[&"isDead"]:
-			alive_enemies = true
-			break
-	if not alive_enemies:
-		return &"win"
 	var alive_players := false
 	for u in units:
 		if u[&"faction"] == &"player" and not u[&"isDead"]:
@@ -107,9 +101,21 @@ func check_victory(enemies: Array, p_ctx: Dictionary = {}) -> StringName:
 			break
 	if not alive_players:
 		return &"lose"
-	if not bool(p_ctx.get("end_of_round", false)):
-		return &"" # null 语义：回合中只判歼灭
+	var alive_enemies := false
+	for e in enemies:
+		if not e[&"isDead"]:
+			alive_enemies = true
+			break
+	if not alive_enemies:
+		return &"win"
 	var vtype := String(victory.get(&"type", &"rout"))
+	if vtype == "defeat_boss":
+		var boss_id := StringName(victory.get(&"boss_id", &""))
+		for enemy: Dictionary in enemies:
+			if boss_id != &"" and enemy.get(&"id", &"") == boss_id and enemy[&"isDead"]:
+				return &"win"
+	if not bool(p_ctx.get("end_of_round", false)):
+		return &""
 	if vtype == "defend_turns":
 		var survived := int(p_ctx.get("turns_survived", turn_number))
 		if survived >= int(victory.get(&"turns", 1)):
@@ -117,7 +123,7 @@ func check_victory(enemies: Array, p_ctx: Dictionary = {}) -> StringName:
 	elif vtype == "seize":
 		if bool(p_ctx.get("seize_held", false)):
 			return &"win"
-	var turn_limit := int(victory.get(&"turn_limit", 0))
+	var turn_limit := int(defeat.get(&"turn_limit", victory.get(&"turn_limit", 0)))
 	if turn_limit > 0 and int(p_ctx.get("turns_survived", turn_number)) >= turn_limit:
 		return &"lose"
 	return &"" # null 语义

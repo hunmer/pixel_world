@@ -16,7 +16,7 @@ static var _manifest_cache: Dictionary = {}
 static var _registry_cache: Dictionary = {}
 static var _sheet_cache: Dictionary = {}
 static var _frame_cache: Dictionary = {}
-static var _front_idle_cache: Dictionary = {}
+static var _idle_cache: Dictionary = {}
 
 
 static func manifest() -> Dictionary:
@@ -127,6 +127,22 @@ static func valid_frames(row: int) -> Array[int]:
 	return frames
 
 
+## 预览播放节奏：一轮动作播完后停驻的秒数（选中预览 / 画廊 / 矩阵共用）。
+const REPLAY_HOLD_SECONDS := 2.0
+
+
+## 一次性播放 + 停驻重播的帧序号：播放段按 fps 前进，播完停在末帧，
+## 停驻 REPLAY_HOLD_SECONDS 后回到首帧重新播放。
+static func replay_index(elapsed: float, frame_count: int, fps: float) -> int:
+	if frame_count <= 0:
+		return 0
+	var play := float(frame_count) / maxf(fps, 0.001)
+	var t := fmod(maxf(elapsed, 0.0), play + REPLAY_HOLD_SECONDS)
+	if t >= play:
+		return frame_count - 1
+	return mini(int(t * fps), frame_count - 1)
+
+
 static func frame_region(row: int, frame: int) -> Rect2:
 	return Rect2(frame * FRAME_WIDTH, row * FRAME_HEIGHT, FRAME_WIDTH, FRAME_HEIGHT)
 
@@ -138,32 +154,42 @@ static func frame_texture(
 ) -> AtlasTexture:
 	if not valid_frames(row).has(frame):
 		return null
-	var key := "%s:%d:%d" % [character_id, row, frame]
+	return atlas_cell(character_id, row, frame)
+
+
+static func atlas_cell(character_id: StringName, row: int, column: int) -> AtlasTexture:
+	var key := "%s:%d:%d" % [character_id, row, column]
 	if _frame_cache.has(key):
 		return _frame_cache[key] as AtlasTexture
 	var sheet := sheet_texture(character_id)
-	if sheet == null:
+	var region := frame_region(row, column)
+	if sheet == null or not Rect2(Vector2.ZERO, sheet.get_size()).encloses(region):
 		return null
 	var texture := AtlasTexture.new()
 	texture.atlas = sheet
-	texture.region = frame_region(row, frame)
+	texture.region = region
 	texture.filter_clip = true
 	_frame_cache[key] = texture
 	return texture
 
 
 static func front_idle_frames(character_id: StringName) -> SpriteFrames:
-	if _front_idle_cache.has(character_id):
-		return _front_idle_cache[character_id]
+	return idle_frames(character_id, IDLE_FRONT_ROW)
+
+
+static func idle_frames(character_id: StringName, row: int) -> SpriteFrames:
+	var key := "%s:%d" % [character_id, row]
+	if _idle_cache.has(key):
+		return _idle_cache[key]
 	if not sheet_exists(character_id):
 		return null
 	var frames := SpriteFrames.new()
 	frames.add_animation(&"idle")
-	frames.set_animation_speed(&"idle", float(row_spec(IDLE_FRONT_ROW).get("fps", 8.0)))
+	frames.set_animation_speed(&"idle", float(row_spec(row).get("fps", 8.0)))
 	frames.set_animation_loop(&"idle", true)
-	for frame: int in valid_frames(IDLE_FRONT_ROW):
-		frames.add_frame(&"idle", frame_texture(character_id, IDLE_FRONT_ROW, frame))
-	_front_idle_cache[character_id] = frames
+	for frame: int in valid_frames(row):
+		frames.add_frame(&"idle", frame_texture(character_id, row, frame))
+	_idle_cache[key] = frames
 	return frames
 
 

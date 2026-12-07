@@ -58,7 +58,11 @@ static func participants_for(event: Dictionary, units: Dictionary) -> Array:
 
 ## 对角站位：{ unitId -> { cell: Vector2i, side: StringName, facing: Vector3 } }。
 ## facing 为世界空间水平朝向（面向对侧阵营锚点）。
-static func build_slots(event: Dictionary, participants: Array) -> Dictionary:
+static func build_slots(
+		event: Dictionary, participants: Array,
+		ally_cells: Array[Vector2i] = [], enemy_cells: Array[Vector2i] = [],
+		align_side_facing := false
+) -> Dictionary:
 	var attacker_id := StringName(event.get(&"attacker_id", &""))
 	var primary_id := AttackEventScript.primary_target_id(event)
 	var ally_order: Array = []
@@ -72,8 +76,13 @@ static func build_slots(event: Dictionary, participants: Array) -> Dictionary:
 	_prioritize(ally_order, attacker_id, primary_id)
 	_prioritize(enemy_order, attacker_id, primary_id)
 	var slots := {}
-	_assign_camp(slots, ally_order, SIDE_ALLY)
-	_assign_camp(slots, enemy_order, SIDE_ENEMY)
+	var reserved := {}
+	for cell in ally_cells + enemy_cells:
+		reserved[cell] = true
+	var ally_anchor := _anchor_for(SIDE_ALLY) if ally_cells.is_empty() else ally_cells[0]
+	var enemy_anchor := _anchor_for(SIDE_ENEMY) if enemy_cells.is_empty() else enemy_cells[0]
+	_assign_camp(slots, ally_order, SIDE_ALLY, ally_cells, enemy_anchor, reserved, align_side_facing)
+	_assign_camp(slots, enemy_order, SIDE_ENEMY, enemy_cells, ally_anchor, reserved, align_side_facing)
 	return slots
 
 
@@ -106,27 +115,41 @@ static func _rank(unit: Dictionary, attacker_id: StringName, primary_id: StringN
 
 
 ## 单侧阵营布阵：前排中央起，前左/前右，再退一排；后排沿对角外方向（更深的角落）。
-static func _assign_camp(slots: Dictionary, order: Array, side: StringName) -> void:
-	if order.is_empty():
-		return
-	var anchor := _anchor_for(side)
+static func _assign_camp(
+		slots: Dictionary, order: Array, side: StringName,
+		configured: Array[Vector2i], opposite_anchor: Vector2i, reserved: Dictionary,
+		align_side_facing: bool
+) -> void:
+	var anchor := _anchor_for(side) if configured.is_empty() else configured[0]
 	var outward := _outward_for(side)
+	var cells := configured.duplicate()
+	var candidate_index := cells.size()
+	while cells.size() < order.size():
+		var candidate := _formation_cell(anchor, outward, candidate_index)
+		candidate_index += 1
+		if not reserved.has(candidate):
+			cells.append(candidate)
+			reserved[candidate] = true
 	for i in range(order.size()):
 		var unit: Dictionary = order[i]
-		var row := i / ROW_SLOTS
-		var col := i % ROW_SLOTS
-		var lateral := Vector2i.ZERO
-		match col:
-			1:
-				lateral = Vector2i(-1, 1)
-			2:
-				lateral = Vector2i(1, -1)
-		var cell := anchor + lateral + outward * (row * ROW_DEPTH_STEPS)
+		var cell: Vector2i = cells[i]
+		var facing_origin := anchor if align_side_facing else cell
 		slots[unit[&"id"]] = {
 			&"cell": cell,
 			&"side": side,
-			&"facing": facing_world(cell, _anchor_for(_opposite(side))),
+			&"facing": facing_world(facing_origin, opposite_anchor),
 		}
+
+
+static func _formation_cell(anchor: Vector2i, outward: Vector2i, index: int) -> Vector2i:
+	var row := index / ROW_SLOTS
+	var lateral := Vector2i.ZERO
+	match index % ROW_SLOTS:
+		1:
+			lateral = Vector2i(-1, 1)
+		2:
+			lateral = Vector2i(1, -1)
+	return anchor + lateral + outward * (row * ROW_DEPTH_STEPS)
 
 
 static func _anchor_for(side: StringName) -> Vector2i:
@@ -136,10 +159,6 @@ static func _anchor_for(side: StringName) -> Vector2i:
 ## 本阵营"更深处"方向：我方继续往左下，敌方继续往右上。
 static func _outward_for(side: StringName) -> Vector2i:
 	return Vector2i(0, -1) if side == SIDE_ENEMY else Vector2i(0, 1)
-
-
-static func _opposite(side: StringName) -> StringName:
-	return SIDE_ALLY if side == SIDE_ENEMY else SIDE_ENEMY
 
 
 ## 格位 → 世界水平朝向（面向对侧锚点）；零向量兜底朝向敌方侧。
@@ -197,6 +216,8 @@ static func strike_anim_for(event: Dictionary, unit: Dictionary) -> StringName:
 ## 出手可辨识标签：反击 = 非事件出手者的出手；连击 = 普攻事件 double_attack 的第二段。
 ## 追击（夹击）已有金色菱形高亮 + 伤害「追击」前缀，这里返回空串避免重复。
 static func strike_label(event: Dictionary, index: int, impact: Dictionary) -> String:
+	if event.get(&"kind", &"") == &"preview":
+		return ""
 	if bool(impact.get(&"pincer", false)):
 		return ""
 	var attacker_id := StringName(event.get(&"attacker_id", &""))

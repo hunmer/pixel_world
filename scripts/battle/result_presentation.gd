@@ -1,12 +1,10 @@
-## battle/result_presentation.gd — 开战名牌、Boss 横幅与胜负/章节末结算演出
+## battle/result_presentation.gd — 战前胜负条件与胜负/章节末结算演出
 ##
 ## 纯表现层：只展示调用方传入的单位、loot/exp/gold，不生成或发放奖励。
-## 所有时间轴均可通过 Space/Enter/Escape/点击或 skip() 跳过；每次播放只发一次完成信号。
+## 结算时间轴可通过 Space/Enter/Escape/点击或 skip() 跳过；每次播放只发一次完成信号。
 class_name BattleResultPresentation
 extends Control
 
-signal nameplate_shown(unit: Dictionary, index: int)
-signal boss_banner_shown(unit: Dictionary)
 signal loot_shown(entry: Dictionary, index: int)
 signal cheer_requested(unit: Dictionary)
 signal collapse_requested(unit: Dictionary)
@@ -14,11 +12,8 @@ signal sound_requested(cue: StringName)
 signal opening_finished(skipped: bool)
 signal result_finished(result: StringName, skipped: bool)
 
-const NAMEPLATE_INTERVAL := 0.15
-const NAMEPLATE_FADE_DURATION := 0.12
-const BOSS_HOLD_DURATION := 0.65
-const OPENING_HOLD_DURATION := 0.25
 const LOOT_INTERVAL := 0.20
+const LOOT_FADE_DURATION := 0.12
 const ROLL_DURATION := 0.65
 const CHAPTER_HOLD_DURATION := 0.35
 const DEFEAT_FADE_DURATION := 0.55
@@ -35,6 +30,8 @@ const PixelHBoxScript = preload("res://ui/components/pixel_h_box.gd")
 const PixelMarginScript = preload("res://ui/components/pixel_margin.gd")
 const PixelCenterScript = preload("res://ui/components/pixel_center.gd")
 const PixelScrollScript = preload("res://ui/components/pixel_scroll.gd")
+const CampaignModal = preload("res://scripts/scenes/campaign_modal.gd")
+const SrpgUiScript = preload("res://ui/srpg/srpg_ui.gd")
 const CampaignFormatScript = preload("res://scripts/scenes/campaign_format.gd")
 
 const _DEFEAT_SHADER_CODE := """
@@ -55,13 +52,7 @@ var _stage: Control
 var _skip_button: Button
 var _tweens: Array[Tween] = []
 
-var _opening_root: Control
-var _opening_units: Array = []
-var _boss: Dictionary = {}
-var _nameplate_rows: Array[PanelContainer] = []
-var _nameplate_sent: Array[bool] = []
-var _boss_panel: PanelContainer
-var _boss_sent := false
+var _opening_modal: CampaignModal
 
 var _result_root: Control
 var _result_data: Dictionary = {}
@@ -108,7 +99,7 @@ func is_playing() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_playing():
+	if not is_playing() or is_showing_objectives():
 		return
 	if event is InputEventKey:
 		var key := event as InputEventKey
@@ -122,29 +113,45 @@ func _input(event: InputEvent) -> void:
 			skip()
 
 
-## 按传入顺序逐个亮出名牌；boss 非空时追加黑底金字横幅。
-func play_opening(units: Array, boss: Dictionary = {}) -> void:
+func is_showing_objectives() -> bool:
+	return _active_kind == &"opening"
+
+
+## 战前确认由按钮或键盘焦点处理，遮罩点击不结束开场。
+func play_opening(victory: String, defeat: String, background: Node = null) -> void:
 	_ensure_widgets()
-	_opening_units = units.duplicate()
-	_boss = boss.duplicate(true)
 	var run_id := _begin(&"opening")
-	_build_opening()
-	print("[result_presentation] opening units=%d boss=%s" % [_opening_units.size(), "none" if _boss.is_empty() else _unit_name(_boss)])
-	for index in range(_opening_units.size()):
-		if not _is_current(run_id):
-			return
-		_reveal_nameplate(index, true)
-		if index < _opening_units.size() - 1 or not _boss.is_empty():
-			await get_tree().create_timer(NAMEPLATE_INTERVAL).timeout
-	if not _is_current(run_id):
-		return
-	if not _boss.is_empty():
-		_show_boss(true)
-		await get_tree().create_timer(BOSS_HOLD_DURATION).timeout
-	else:
-		await get_tree().create_timer(OPENING_HOLD_DURATION).timeout
-	if _is_current(run_id):
-		_finish(run_id, false)
+	_skip_button.hide()
+	var conditions := SrpgUiScript.vbox(12)
+	_add_condition(conditions, "VictoryCondition", "胜利条件", victory, UIThemeScript.SRPG_DARK_GOLD)
+	_add_condition(conditions, "DefeatCondition", "失败条件", defeat, UIThemeScript.ERROR)
+	_opening_modal = CampaignModal.new()
+	_opening_modal.srpg_style = true
+	_opening_modal.build("战斗目标", "", [
+		{ "id": "start", "text": "开始战斗", "semantic": 0, "focus": true },
+	], background, false, "", "", false, [], "", { "body": conditions, "ornate": true })
+	_stage.add_child(_opening_modal)
+	_opening_modal.chosen.connect(func(action: String) -> void: _finish(run_id, action != "start"))
+	_opening_modal.open()
+	await opening_finished
+
+
+func confirm_opening() -> void:
+	if is_showing_objectives():
+		_opening_modal.close("start")
+
+
+func _add_condition(parent: Container, node_name: String, heading: String, text: String, color: Color) -> void:
+	var card := SrpgUiScript.info_card(Color(color, 0.60), 3, 10)
+	var row := SrpgUiScript.vbox(4)
+	var caption := SrpgUiScript.label(heading, ComponentThemeScript.SRPG_GOLD)
+	caption.add_theme_color_override("font_color", color)
+	row.add_child(caption)
+	var description := SrpgUiScript.label(text, ComponentThemeScript.SRPG_TEXT, true)
+	description.name = node_name
+	row.add_child(description)
+	card.add_child(row)
+	parent.add_child(card)
 
 
 ## result 接受现有战斗的 win/lose（也兼容 victory/defeat）。
@@ -176,6 +183,9 @@ func play_chapter_result(data: Dictionary = {}, survivors: Array = []) -> void:
 ## 立即落到当前演出的最终状态并发出唯一完成信号；重复调用安全。
 func skip() -> void:
 	if not is_playing():
+		return
+	if is_showing_objectives():
+		_opening_modal.close("skip")
 		return
 	_finish(_generation, true)
 
@@ -214,7 +224,7 @@ func _finish(run_id: int, skipped: bool) -> void:
 	_skip_button.hide()
 	print("[result_presentation] finished kind=%s skipped=%s" % [finished_kind, str(skipped)])
 	if finished_kind == &"opening":
-		_finalize_opening()
+		_opening_modal = null
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		opening_finished.emit(skipped)
 	else:
@@ -241,125 +251,6 @@ func _kill_tweens() -> void:
 		if tween != null and tween.is_valid():
 			tween.kill()
 	_tweens.clear()
-
-
-# ============================================================
-# 开战名牌 / Boss 横幅
-# ============================================================
-func _build_opening() -> void:
-	_nameplate_rows.clear()
-	_nameplate_sent.clear()
-	_boss_sent = false
-	_opening_root = Control.new()
-	_opening_root.name = "Opening"
-	_opening_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_opening_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.add_child(_opening_root)
-
-	var plates := PanelContainer.new()
-	plates.name = "Nameplates"
-	plates.custom_minimum_size = Vector2(280, 0)
-	plates.position = Vector2(42, 84)
-	plates.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plates.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.035, 0.06, 0.90), Color(0.55, 0.68, 0.86)))
-	_opening_root.add_child(plates)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 7)
-	plates.add_child(list)
-	for index in range(_opening_units.size()):
-		var unit: Dictionary = _opening_units[index]
-		var row := PanelContainer.new()
-		row.name = "Nameplate%d" % index
-		row.visible = false
-		row.modulate.a = 0.0
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_stylebox_override("panel", _panel_style(Color(0.06, 0.08, 0.12, 0.94), _faction_color(unit)))
-		list.add_child(row)
-		var label := UIFactoryScript.label(
-			_nameplate_text(unit), 18, _faction_color(unit))
-		row.add_child(label)
-		_nameplate_rows.append(row)
-		_nameplate_sent.append(false)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_opening_root.add_child(center)
-	_boss_panel = PanelContainer.new()
-	_boss_panel.name = "BossBanner"
-	_boss_panel.custom_minimum_size = Vector2(480, 112)
-	_boss_panel.visible = false
-	_boss_panel.modulate.a = 0.0
-	_boss_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boss_panel.add_theme_stylebox_override("panel", _panel_style(Color.BLACK, Color(0.95, 0.75, 0.25), 18))
-	center.add_child(_boss_panel)
-	var boss_box := VBoxContainer.new()
-	_boss_panel.add_child(boss_box)
-	var boss_title := UIFactoryScript.label(
-		"BOSS · %s" % String(_boss.get(&"title", "强敌")), 16, Color(0.95, 0.75, 0.25))
-	boss_title.name = "BossTitle"
-	boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_box.add_child(boss_title)
-	var boss_name := UIFactoryScript.label(_unit_name(_boss), 36, Color(1.0, 0.88, 0.52))
-	boss_name.name = "BossName"
-	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_box.add_child(boss_name)
-
-
-func _reveal_nameplate(index: int, with_sound: bool) -> void:
-	if index < 0 or index >= _nameplate_rows.size():
-		return
-	var row := _nameplate_rows[index]
-	if _nameplate_sent[index]:
-		if not with_sound:
-			row.show()
-			row.modulate.a = 1.0
-		return
-	_nameplate_sent[index] = true
-	row.visible = true
-	if with_sound:
-		row.modulate.a = 0.0
-		var tween := create_tween()
-		tween.tween_property(row, "modulate:a", 1.0, NAMEPLATE_FADE_DURATION)
-		_track(tween)
-	else:
-		row.modulate.a = 1.0
-	var unit: Dictionary = _opening_units[index]
-	var run_id := _generation
-	nameplate_shown.emit(unit, index)
-	if with_sound and _is_current(run_id):
-		sound_requested.emit(&"nameplate")
-
-
-func _show_boss(with_sound: bool) -> void:
-	if _boss.is_empty():
-		return
-	if _boss_sent:
-		if not with_sound:
-			_boss_panel.show()
-			_boss_panel.modulate.a = 1.0
-		return
-	_boss_sent = true
-	_boss_panel.visible = true
-	if with_sound:
-		_boss_panel.modulate.a = 0.0
-		var tween := create_tween()
-		tween.tween_property(_boss_panel, "modulate:a", 1.0, NAMEPLATE_FADE_DURATION)
-		_track(tween)
-	else:
-		_boss_panel.modulate.a = 1.0
-	var run_id := _generation
-	boss_banner_shown.emit(_boss)
-	if with_sound and _is_current(run_id):
-		sound_requested.emit(&"boss")
-
-
-func _finalize_opening() -> void:
-	for index in range(_nameplate_rows.size()):
-		_reveal_nameplate(index, false)
-	_show_boss(false)
-	if is_instance_valid(_opening_root):
-		_opening_root.hide()
 
 
 # ============================================================
@@ -633,8 +524,8 @@ func _reveal_loot(index: int, with_sound: bool) -> void:
 		row.scale = Vector2(0.96, 0.96)
 		var tween := create_tween()
 		tween.set_parallel(true)
-		tween.tween_property(row, "modulate:a", 1.0, NAMEPLATE_FADE_DURATION)
-		tween.tween_property(row, "scale", Vector2.ONE, NAMEPLATE_FADE_DURATION)
+		tween.tween_property(row, "modulate:a", 1.0, LOOT_FADE_DURATION)
+		tween.tween_property(row, "scale", Vector2.ONE, LOOT_FADE_DURATION)
 		_track(tween)
 	else:
 		row.modulate.a = 1.0
@@ -709,36 +600,3 @@ func _loot_text(entry: Dictionary) -> String:
 	var item_name := String(entry.get(&"name", entry.get(&"item_name", entry.get(&"id", entry.get(&"item_id", "战利品")))))
 	var count := int(entry.get(&"count", entry.get(&"quantity", entry.get(&"amount", 1))))
 	return "%s ×%d" % [item_name, count]
-
-
-func _nameplate_text(unit: Dictionary) -> String:
-	var faction := StringName(unit.get(&"faction", &""))
-	var faction_name: String = {
-		&"player": "我方",
-		&"enemy": "敌方",
-		&"ally": "友军",
-	}.get(faction, "中立")
-	var level := int(unit.get(&"level", 1))
-	var profession_name := String(unit.get(&"class_name", unit.get(&"classId", "")))
-	var detail := "%s · Lv.%d" % [faction_name, level]
-	if not profession_name.is_empty():
-		detail += " · " + profession_name
-	return "%s\n%s" % [_unit_name(unit), detail]
-
-
-func _unit_name(unit: Dictionary) -> String:
-	return String(unit.get(&"name", unit.get(&"display_name", unit.get(&"id", "未知单位"))))
-
-
-func _faction_color(unit: Dictionary) -> Color:
-	var colors := {
-		&"player": Color(0.376, 0.647, 0.980),
-		&"enemy": Color(0.973, 0.443, 0.443),
-		&"ally": Color(0.290, 0.867, 0.502),
-	}
-	return colors.get(StringName(unit.get(&"faction", &"")), Color(0.984, 0.749, 0.141))
-
-
-func _panel_style(background: Color, border: Color, margin: int = 10) -> StyleBoxFlat:
-	# 卡片配色随演出内容变化，结构统一走 ui_theme.flat_style（1px 边 / 圆角 5）
-	return UIThemeScript.flat_style(background, border, 1, 5, float(margin))

@@ -587,6 +587,8 @@ static func to_json_dict(model: Dictionary) -> Dictionary:
 		if not uname.is_empty():
 			d["name"] = uname
 		if String(u.get("faction", "player")) == "enemy":
+			if u.has("is_boss"):
+				d["is_boss"] = u["is_boss"]
 			enemies.append(d)
 		else:
 			players.append(d)
@@ -644,6 +646,9 @@ static func to_json_dict(model: Dictionary) -> Dictionary:
 	var user_assets: Dictionary = model.get("user_assets", {})
 	if not user_assets.is_empty():
 		out["user_assets"] = user_assets.duplicate(true)
+	for condition in ["victory", "defeat"]:
+		if model.get(condition) is Dictionary:
+			out[condition] = (model[condition] as Dictionary).duplicate(true)
 	if model.has("block_layout"):
 		out["block_layout"] = (model["block_layout"] as Dictionary).duplicate(true)
 	return out
@@ -688,6 +693,8 @@ static func from_json_dict(d: Dictionary) -> Dictionary:
 			}
 			if not character_id.is_empty():
 				entry["characterId"] = character_id
+			if u.has("is_boss"):
+				entry["is_boss"] = u["is_boss"]
 			units.append(entry)
 	# 植物层（可选；宽松解析：非法条目跳过；texture 与 asset_id 至少其一）
 	var props: Array = []
@@ -757,6 +764,9 @@ static func from_json_dict(d: Dictionary) -> Dictionary:
 		"tile_overrides": overrides,
 		"user_assets": user_assets,
 	}
+	for condition in ["victory", "defeat"]:
+		if d.get(condition) is Dictionary:
+			out[condition] = (d[condition] as Dictionary).duplicate(true)
 	# 旧 JSON 进入编辑器后统一成为 z=0 的显式单块平面；仅磁盘中途加载器保留旧柱路径。
 	if d.has("block_layout"):
 		out["block_layout"] = (d["block_layout"] as Dictionary).duplicate(true) if d["block_layout"] is Dictionary else d["block_layout"]

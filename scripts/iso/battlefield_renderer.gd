@@ -643,16 +643,25 @@ func _prop_for(cell: Vector2i, tile_type: StringName) -> Dictionary:
 		if candidates.is_empty():
 			return {}
 		path = candidates[(cell.x * 31 + cell.y * 17) % candidates.size()]
+	var visual := prop_visual(path)
+	if visual.is_empty():
+		return {}
+	# 2D 顶面中心比格原点高 2px；3D 锚点本身就是真实顶面。
+	var offset: Vector2 = visual.render_offset
+	if _terrain_3d == null:
+		offset.y += ColumnBatchScript.TOP_CENTER_OFFSET.y
+	var block := _block(visual.texture, visual_top_level(cell.x, cell.y), Color.WHITE, 1, offset)
+	block["occluder_class"] = &"prop"
+	return block
+
+
+## 内置树木/装饰在地图上使用同一纹理和可见像素底缘锚点。
+func prop_visual(path: String) -> Dictionary:
 	var tex := _prop_texture(path)
 	if tex == null:
 		return {}
 	var bottom_from_center := _prop_content_bottom(path, tex) - tex.get_size().y * 0.5
-	# 2D 顶面中心比格原点高 2px；3D 锚点本身就是真实顶面，不能再加这份屏幕偏移。
-	var top_offset_y := 0.0 if _terrain_3d != null else ColumnBatchScript.TOP_CENTER_OFFSET.y
-	var offset := Vector2(0.0, top_offset_y - bottom_from_center)
-	var block := _block(tex, visual_top_level(cell.x, cell.y), Color.WHITE, 1, offset)
-	block["occluder_class"] = &"prop"
-	return block
+	return {"texture": tex, "render_offset": Vector2(0.0, -bottom_from_center)}
 
 
 ## 显式 block_layout 只渲染用户明确放置的装饰物；没有 props 时保持纯方块。

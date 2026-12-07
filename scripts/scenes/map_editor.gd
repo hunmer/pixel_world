@@ -323,6 +323,9 @@ func _build_ui() -> void:
 	_canvas.cell_pressed.connect(_on_cell_pressed)
 	_canvas.cell_dragged.connect(_on_cell_dragged)
 	_canvas.cell_released.connect(_on_cell_released)
+	_canvas.can_paint_rectangle = MapEditorCellToolsScript.can_paint_rectangle.bind(self)
+	_canvas.active_prop_preview = MapEditorCellToolsScript.active_prop_preview.bind(self)
+	_canvas.paint_rectangle_released.connect(MapEditorModelOpsScript.paint_rectangle.bind(self))
 	_canvas.hover_changed.connect(_on_hover_changed)
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# 3D 取景让出右侧栏宽度（同世界 reserved_right_px），画布内容对齐舞台中心
@@ -940,6 +943,7 @@ func _refresh_canvas() -> void:
 
 
 func _on_tool_changed() -> void:
+	_canvas.cancel_paint_rectangle()
 	MapEditorGenerateScript.on_tool_changed(self)
 
 

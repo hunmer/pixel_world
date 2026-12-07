@@ -26,6 +26,28 @@ manifest -> EcologyRegistry
 The renderer only consumes `CellState`. Placement and movement must use context,
 traits, and occupancy tags rather than texture names or render priority.
 
+## Plant collision
+
+Each plant may declare a grid-aligned collision rectangle in its species definition.
+
+```json
+"collision": {"enabled": true, "width": 2, "height": 3}
+```
+
+`width` and `height` are integers from 1 through 8. The placement cell is the
+rectangle's origin. A plant at `(x, y)` with the example above occupies
+`(x, y)` through `(x + 1, y + 2)`. Disabling collision releases the whole rectangle.
+Only ground placement enables movement collision. The bundled trees and
+decorations have enabled 1×1 rectangles. Ground cover has disabled 1×1 rectangles.
+
+`CellState.collision_occupants` records each blocking plant's ID, anchor, collision
+definition and absolute `occupied_cells`, including rectangles extending from
+neighboring cells. Player and animal movement consume the resulting occupancy.
+Neighbor occupancy comes from deterministic flora queries, including anchors
+outside the loaded window. Overlapping rectangles retain every blocking source.
+Old species definitions without `collision` continue to use
+`traits.blocks_movement` and the layer's default single-cell occupancy.
+
 ## Adding a biome
 
 1. Add a script extending `scripts/world/biomes/biome_module.gd`.

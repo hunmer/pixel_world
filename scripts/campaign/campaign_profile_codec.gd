@@ -68,14 +68,12 @@ static func capture(state: Dictionary) -> Dictionary:
 	if not _valid_preset(preset_id, overrides):
 		return {"ok": false, "error": "冒险难度规则非法"}
 	var attempt: Variant = null
-	if state.get("attempt", null) != null:
-		var marker: Dictionary = state.attempt
-		if str(marker.get("level_id", "")) == "":
-			return {"ok": false, "error": "attempt 标记缺少 level_id"}
-		attempt = {
-			"level_id": str(marker.level_id),
-			"prepared_at": float(marker.get("prepared_at", 0.0)),
-		}
+	var attempt_value: Variant = state.get("attempt", null)
+	if attempt_value != null:
+		err = _validate_attempt(attempt_value)
+		if err != "":
+			return {"ok": false, "error": err}
+		attempt = (attempt_value as Dictionary).duplicate(true)
 	var record := {
 		"version": VERSION,
 		"id": str(state.id),
@@ -146,8 +144,10 @@ static func restore(record: Variant) -> Dictionary:
 	if err != "":
 		return {"ok": false, "newer": false, "error": "携带方案校验失败：%s" % err}
 	var attempt: Variant = data.get("attempt", null)
-	if attempt != null and attempt is not Dictionary:
-		return {"ok": false, "newer": false, "error": "attempt 标记不是对象"}
+	if attempt != null:
+		err = _validate_attempt(attempt)
+		if err != "":
+			return {"ok": false, "newer": false, "error": err}
 	var purchases: Dictionary = _normalize_purchases(data.get("shop_purchases", null))
 	if not purchases.get("ok", false):
 		return {"ok": false, "newer": false, "error": "限购记录校验失败：%s" % str(purchases.error)}
@@ -176,6 +176,32 @@ static func restore(record: Variant) -> Dictionary:
 			"difficulty_overrides": overrides,
 		},
 	}
+
+
+## 战场进度可选，兼容仅有出征标记的旧档。
+static func _validate_attempt(value: Variant) -> String:
+	if value is not Dictionary:
+		return "attempt 标记不是对象"
+	var marker: Dictionary = value
+	if str(marker.get("level_id", "")).is_empty():
+		return "attempt 标记缺少 level_id"
+	if marker.has("token") and (marker.token is not String or str(marker.token).is_empty()):
+		return "attempt 出征令牌无效"
+	if marker.has("loot_seed") and marker.loot_seed is not int:
+		return "attempt 掉落种子无效"
+	if marker.has("battle_inventory"):
+		if marker.battle_inventory is not Array:
+			return "attempt 战斗库存不是数组"
+		var inventory_error: String = _normalize_inventory(marker.battle_inventory)
+		if not inventory_error.is_empty():
+			return "attempt 战斗库存无效：" + inventory_error
+	if marker.has("battle_record"):
+		if marker.battle_record is not Dictionary:
+			return "attempt 战场快照不是对象"
+		var restored: Dictionary = BattleSaveCodecScript.restore(marker.battle_record)
+		if not bool(restored.get("ok", false)):
+			return "attempt 战场快照无效：%s" % str(restored.get("error", ""))
+	return ""
 
 
 static func _valid_preset(id: String, overrides: Variant) -> bool:

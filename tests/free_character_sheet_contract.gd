@@ -47,13 +47,14 @@ func _run() -> void:
 			_expect(ResourceLoader.exists(entry.get("expressions", ""), "Texture2D"), "%s expression sheet exists" % character_id)
 		var path := Sheet.sheet_path(character_id)
 		_expect(FileAccess.get_sha256(path) == String(entry.get("sha256", "")),
-			"%s preserves migrated source bytes" % character_id)
+			"%s matches the registered atlas hash" % character_id)
 		var texture := Sheet.sheet_texture(character_id)
 		_expect(texture != null, "%s sheet loads" % character_id)
 		if texture == null:
 			continue
-		_expect(texture.get_width() == 384 and texture.get_height() == 832,
-			"%s sheet dimensions are 384x832" % character_id)
+		var expected_height := CharacterSheet.DIAGONAL_ATLAS_HEIGHT if entry.has("class_id") else 832
+		_expect(texture.get_width() == 384 and texture.get_height() == expected_height,
+			"%s sheet dimensions are 384x%d" % [character_id, expected_height])
 		var image := texture.get_image()
 		_expect(image != null and not image.is_empty(), "%s source image decodes" % character_id)
 		if image == null or image.is_empty():

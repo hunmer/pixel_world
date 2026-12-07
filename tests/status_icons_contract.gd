@@ -19,6 +19,8 @@
 ## 运行：godot --headless --path . --script res://tests/status_icons_contract.gd
 extends SceneTree
 
+const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
+
 ## 四个真实状态技能的结算数值基线（data/skills.json 现值，防映射契约依赖漂移）。
 const SKILL_BASELINE := {
 	&"powerSurge": {stat = &"str", buffValue = 4, buffTurns = 3, mpCost = 4},
@@ -352,10 +354,37 @@ func _run_head_badges() -> void:
 	_expect(is_equal_approx(badges._labels[0].outline_modulate.a, 1.0) and is_equal_approx(badges._alpha, 1.0),
 		"restore 应同时恢复数字描边和状态行后续新节点使用的 alpha")
 	stage.queue_free()
+	# 职业图标和状态图标共用一行，状态槽仍显示原有回合数。
+	sprite.show_profession_icon = true
+	u[&"classId"] = &"swordsman"
+	sprite.update_state()
+	var profession_badge := badges.get_node_or_null("ProfessionIcon") as Sprite3D
+	_expect(profession_badge != null and profession_badge.texture != null,
+		"启用职业图标后应显示剑士图标")
+	if profession_badge != null:
+		var icon_size := profession_badge.texture.get_size()
+		_expect(is_equal_approx(maxf(icon_size.x, icon_size.y) * profession_badge.pixel_size,
+			14.0 * UnitStatusBadges.PIXEL_SIZE), "职业图标最长边应显示为 14px")
+		var status_badge := badges._sprites[0]
+		var icon_spacing := status_badge.offset.x * status_badge.pixel_size - profession_badge.offset.x * profession_badge.pixel_size
+		_expect(is_equal_approx(icon_spacing, (UnitStatusBadges.STATUS_ICON_SIZE_PX + UnitStatusBadges.STATUS_ICON_GAP_PX) * UnitStatusBadges.PIXEL_SIZE),
+			"职业与状态图标应有固定间距")
+		var sword_icon := profession_badge.texture
+		var icon_position := profession_badge.global_position
+		u[&"classId"] = &"archer"
+		u[&"position"] += Vector2i.RIGHT
+		sprite.update_state()
+		_expect(profession_badge.texture != sword_icon and profession_badge.texture == ProfessionVisual.profession_icon(&"archer"),
+			"职业改变后应刷新头顶图标")
+		_expect((profession_badge.global_position - icon_position).is_equal_approx(
+			IsoProjection.grid_to_world(Vector2i.RIGHT, 0.0)), "图标应随单位移动")
+		sprite.fade_alpha(0.25)
+		_expect(is_equal_approx(profession_badge.modulate.a, 0.25), "职业图标应随立绘淡出")
 	# 死亡：清理不残留，单位隐藏。
 	u[&"isDead"] = true
 	sprite.update_state()
 	_expect(badges.slot_count() == 0, "死亡后状态行必须清空，实际 %d 槽" % badges.slot_count())
+	_expect(profession_badge == null or not profession_badge.visible, "死亡后应隐藏职业图标")
 	_expect(not sprite.visible, "死亡单位应隐藏")
 	board.queue_free()
 	sprite.queue_free()
@@ -364,6 +393,11 @@ func _run_head_badges() -> void:
 
 ## ⑤素材纹理性：齐全才验收；整体未就绪 SKIP；部分缺失失败。
 func _run_textures() -> void:
+	var profession_textures := {}
+	for profession: Dictionary in ProfessionData.PROFESSION_LIST:
+		var texture := ProfessionVisual.profession_icon(profession[&"id"])
+		_expect(texture != null and not profession_textures.has(texture), "%s 应使用独立的职业图标" % profession[&"name"])
+		profession_textures[texture] = true
 	var missing: Array = []
 	for iid in StatusIcons.ICON_LIST:
 		var path: String = StatusIcons.icon_path(iid)

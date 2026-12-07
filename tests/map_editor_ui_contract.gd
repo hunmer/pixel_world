@@ -404,7 +404,23 @@ func _run() -> void:
 	var canvas_point: Vector2 = editor._canvas._screen_to_local(
 		editor._canvas._renderer.top_center_for(pick_cell.x, pick_cell.y))
 	_expect(editor._canvas._pick(canvas_point) == pick_cell, "默认缩放顶面中心命中")
+	var board: IsoBoard = editor._canvas._board
+	var initial_zoom: float = board.camera.zoom
+	var pinch := InputEventMagnifyGesture.new()
+	pinch.position = editor._canvas._renderer.top_center_for(pick_cell.x, pick_cell.y)
+	pinch.factor = 1.2
+	editor._canvas._gui_input(pinch)
+	board._process(0.25)
+	var expanded_zoom: float = board.camera.zoom
+	_expect(expanded_zoom > initial_zoom, "双指张开应放大地图")
+	pinch.factor = 0.8
+	editor._canvas._gui_input(pinch)
+	board._process(0.25)
+	_expect(board.camera.zoom < expanded_zoom, "双指捏合应缩小地图")
+	var zoom_before_wheel: float = board.camera.zoom
 	editor._canvas._zoom_wheel(editor._canvas.WHEEL_ZOOM_IN, Vector2(120, 100))
+	board._process(0.25)
+	_expect(board.camera.zoom > zoom_before_wheel, "滚轮向上应放大地图")
 	canvas_point = editor._canvas._screen_to_local(
 		editor._canvas._renderer.top_center_for(pick_cell.x, pick_cell.y))
 	_expect(editor._canvas._pick(canvas_point) == pick_cell, "缩放后顶面中心仍命中同格")
@@ -966,7 +982,114 @@ func _run() -> void:
 		and int(editor._block_z_box.value) == BattlefieldDocScript.cell_z(editor.model, Vector2i(5, 5)),
 		"10 单格选择与方块面板联动不回退")
 
+	_check_rectangle_brush_and_prop_previews(editor, terrain_tab)
 	_finish(editor)
+
+
+func _check_rectangle_brush_and_prop_previews(editor: Node, terrain_tab: VBoxContainer) -> void:
+	var canvas = editor._canvas
+	editor.model = BattlefieldDocScript.create_empty(8, 8)
+	editor._history.clear()
+	editor._init_history()
+	editor._refresh_canvas()
+	editor._tabs.current_tab = 2  # 地形 Tab
+	editor._tool_buttons[editor.Tool.PAINT].button_pressed = true
+	editor._terrain_buttons[&"forest"].button_pressed = true
+	var before: Dictionary = editor.model.duplicate(true)
+	var history_cursor: int = editor._history_cursor
+	var start := Vector2i(4, 4)
+	var end := Vector2i(2, 3)
+	var press := InputEventMouseButton.new()
+	press.position = canvas._screen_to_local(canvas._renderer.top_center_for(start.x, start.y))
+	press.button_index = MOUSE_BUTTON_RIGHT if OS.get_name() == "macOS" else MOUSE_BUTTON_LEFT
+	press.ctrl_pressed = true
+	press.pressed = true
+	canvas._gui_input(press)
+	var motion := InputEventMouseMotion.new()
+	motion.position = canvas._screen_to_local(canvas._renderer.top_center_for(end.x, end.y))
+	canvas._gui_input(motion)
+	_expect(canvas._paint_rectangle_marker.visible and canvas._paint_rectangle_area == Rect2i(2, 3, 3, 2),
+		"Ctrl 反向拖动：高亮包含两个端点的矩形")
+	_expect(editor.model == before and editor._history_cursor == history_cursor,
+		"拖动预览期间地图和历史不变")
+	var release := InputEventMouseButton.new()
+	release.position = motion.position
+	release.button_index = press.button_index
+	canvas._gui_input(release)
+	var expected_rows: Array[String] = before.rows.duplicate()
+	var forest_rect := String(BattlefieldDocScript.TERRAIN_GLYPH[&"forest"]).repeat(3)
+	for y in range(3, 5):
+		expected_rows[y] = expected_rows[y].substr(0, 2) + forest_rect + expected_rows[y].substr(5)
+	_expect(not canvas._paint_rectangle_marker.visible and editor.model.rows == expected_rows,
+		"松开鼠标：填充整个矩形，清除高亮")
+	_expect(editor._history_cursor == history_cursor + 1, "矩形只增加一步历史")
+	editor._undo()
+	_expect(editor.model == before, "一次撤销恢复整个矩形")
+	canvas._gui_input(press)
+	_send_key(editor, KEY_ESCAPE)
+	canvas._gui_input(release)
+	_expect(not canvas._paint_rectangle_marker.visible and editor.model == before,
+		"Esc 取消矩形，后续松手不填充")
+
+	var asset_id := "a_land"
+	editor._tabs.current_tab = editor.TAB_BLOCK
+	editor._on_block_asset_btn_pressed(asset_id)
+	canvas._gui_input(press)
+	canvas._gui_input(motion)
+	_expect(canvas._paint_rectangle_marker.visible and editor.model == before,
+		"方块素材矩形：拖动时只显示高亮")
+	canvas._gui_input(release)
+	var overrides: Dictionary = editor.model.tile_overrides
+	var asset_rectangle_ok := overrides.size() == 6
+	for y in range(3, 5):
+		for x in range(2, 5):
+			asset_rectangle_ok = asset_rectangle_ok and BattlefieldDocScript.tile_override_at(
+				editor.model, Vector2i(x, y)) == asset_id
+	_expect(asset_rectangle_ok and editor.model.rows == before.rows
+		and editor.model.block_layout == before.block_layout,
+		"方块素材矩形：只写入选区内六格的素材覆盖，保留地形和高度")
+	editor._undo()
+	_expect(editor.model == before, "一次撤销恢复整个素材矩形")
+	editor._tabs.current_tab = 2  # 地形 Tab
+
+	for title in ["树木", "装饰"]:
+		var grid: GridContainer = terrain_tab.get_node("%sGrid" % title)
+		var button := grid.get_child(0) as Button
+		button.button_pressed = true
+		canvas._gui_input(motion)
+		canvas._update_prop_preview()
+		_expect(canvas._prop_preview_sprite.visible and canvas._prop_preview_outline.visible
+			and canvas._prop_preview_sprite.texture.resource_path == button.get_meta("prop")
+			and canvas._prop_preview_outline.polylines == canvas.region_outline_polylines(end, end),
+			"选中%s：悬停显示对应贴图与单格落点框" % title)
+		_expect(editor.model == before, "%s预览期间地图不变" % title)
+		var preview_texture: Texture2D = canvas._prop_preview_sprite.texture
+		var preview_offset: Vector2 = canvas._prop_preview_offset
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = motion.position
+		click.pressed = true
+		canvas._gui_input(click)
+		click.pressed = false
+		canvas._gui_input(click)
+		var placed_blocks: Array = canvas._renderer.cell_blocks_snapshot(end)
+		var placed_prop := false
+		for block: Dictionary in placed_blocks:
+			if block.get("occluder_class") == &"prop" and block.get("texture") == preview_texture \
+					and block.get("render_offset") == preview_offset:
+				placed_prop = true
+		_expect(placed_prop, "%s实际落在预览格，贴图与底缘偏移一致" % title)
+		editor._undo()
+		_expect(editor.model == before, "%s放置后可撤销" % title)
+		canvas._gui_input(motion)
+		canvas.mouse_exited.emit()
+		_expect(not canvas._prop_preview_sprite.visible and not canvas._prop_preview_outline.visible,
+			"鼠标离开画布后清除%s预览" % title)
+	canvas._gui_input(motion)
+	editor._tabs.current_tab = editor.TAB_BLOCK
+	canvas._update_prop_preview()
+	_expect(not canvas._prop_preview_sprite.visible and not canvas._prop_preview_outline.visible,
+		"切换页签后清除装饰预览")
 
 
 func _check_viewport_layout(editor: Node, viewport_size: Vector2i) -> void:

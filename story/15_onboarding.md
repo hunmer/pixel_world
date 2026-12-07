@@ -432,10 +432,10 @@ var _pending_move_undo: Dictionary = {}   # 移动可撤销记录
 
 - **触发条件**：`mode == IDLE` && `所有己方单位 hasActed` && `beat14_seen == false`。
 - **提示形式**：手指指向 `end_turn_btn`（脉动金边）+ 气泡。
-- **提示文案**：「全员行动完毕。点『**结束回合 (E)**』，轮到敌方。」
+- **提示文案**：「全员行动完毕。点『**结束回合**』，轮到敌方。」
 - **锚定**：`battle_ui.end_turn_btn`（现 `(16,50)`，[10] 重构后右下角）。
-- **消失条件**：玩家点按钮 / 按 E。
-- **容错**：玩家在全员行动前按 E → 弹确认「还有 N 个单位未行动，确认结束？」（对齐 [10] §6.2 防误操作）。
+- **消失条件**：玩家点按钮。
+- **容错**：玩家在全员行动前点「结束回合」→ 弹确认「还有 N 个单位未行动，确认结束？」（对齐 [10] §6.2 防误操作）。
 
 ---
 
@@ -625,7 +625,7 @@ var _pending_move_undo: Dictionary = {}   # 移动可撤销记录
 |----------|----------|----------|--------|----------|
 | **Motor 运动控制** | 手滑点错格，单位移动到错误位置 | 移动可撤销：菜单「撤销移动」/按 Esc（对齐 `battle.gd::_cancel_move` + `_pending_move_undo`）+ beat 8 教过 | Minor→Moderate | `_pending_move_undo` 已有 |
 | **Motor** | 攻击错目标 | 攻击前**必看预测面板** + 「确认/取消」按钮（[10] §3.4 新增） | Moderate | `_show_preview_panel` 升级 |
-| **Procedure 流程** | 不知道怎么结束回合 | 全员行动后高亮 `end_turn_btn`（beat 14）+ 5 秒无操作弹角标「按 E 结束」 | Moderate | 监听 `all_player_acted()` |
+| **Procedure 流程** | 不知道怎么结束回合 | 全员行动后高亮 `end_turn_btn`（beat 14）+ 5 秒无操作弹角标「点击结束回合」 | Moderate | 监听 `all_player_acted()` |
 | **Procedure** | 以为要回主菜单才能换装备 | 整备界面 Tab 明确标注（[10] §4）；主菜单不放装备入口 | Moderate | UI 清晰化 |
 | **Omission 遗漏** | 忘记还有单位没动 | 未行动单位头顶金色叹号闪烁 + Tab 切换提示（beat 12） | Moderate | 监听 `hasActed` |
 | **Omission** | 误结束回合（漏了单位） | 结束回合前弹确认「N 个单位未行动，确认？」（[10] §6.2） | Moderate | `end_turn` 前检查 |

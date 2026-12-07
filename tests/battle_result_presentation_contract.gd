@@ -1,6 +1,6 @@
 ## tests/battle_result_presentation_contract.gd — 开战/胜负/章节末演出 UI 契约
 ## 运行：godot --headless --path . --script res://tests/battle_result_presentation_contract.gd
-## 覆盖：0.15s 名牌/Boss、自然完成、立即跳过、奖励只读与最终值、失败褪色/倒地钩子、
+## 覆盖：战前条件弹窗与确认、结算自然完成与立即跳过、奖励只读与最终值、失败褪色/倒地钩子、
 ##       键盘跳过、BattleUI 公开包装、完成信号幂等。
 extends SceneTree
 
@@ -42,11 +42,9 @@ func _run() -> void:
 		return
 	root.add_child(presentation)
 	await _flush_frames()
-	_expect(is_equal_approx(PresentationScript.NAMEPLATE_INTERVAL, 0.15), "名牌节奏必须为 0.15s")
 	_expect(not presentation.is_playing(), "初始无活动演出")
 
-	await _test_opening_natural(presentation)
-	await _test_opening_skip(presentation)
+	await _test_opening(presentation)
 	await _test_victory_natural(presentation)
 	await _test_chapter_skip(presentation)
 	await _test_defeat_key_skip(presentation)
@@ -55,72 +53,35 @@ func _run() -> void:
 	_finish(presentation)
 
 
-func _test_opening_natural(presentation: PresentationScript) -> void:
-	var names: Array[String] = []
-	var bosses: Array[String] = []
-	var sounds: Array[StringName] = []
+func _test_opening(presentation: PresentationScript) -> void:
 	var finished: Array[bool] = []
-	presentation.nameplate_shown.connect(func(unit: Dictionary, _index: int): names.append(String(unit.id)))
-	presentation.boss_banner_shown.connect(func(unit: Dictionary): bosses.append(String(unit.name)))
-	presentation.sound_requested.connect(func(cue: StringName): sounds.append(cue))
-	presentation.opening_finished.connect(func(skipped: bool): finished.append(skipped))
-	var units := [
-		{&"id": &"p1", &"name": "艾琳", &"faction": &"player", &"level": 3, &"classId": &"swordsman"},
-		{&"id": &"e1", &"name": "荒原狼", &"faction": &"enemy", &"level": 2},
-	]
-	var boss := {&"id": &"boss", &"name": "熔核君王", &"title": "灰烬之主"}
-	presentation.play_opening(units, boss)
-	_expect(presentation.is_playing(), "开战后演出进入活动态")
-	_expect(presentation._nameplate_rows.size() == 2, "按输入创建两张名牌")
-	_expect(presentation._nameplate_rows[0].visible and not presentation._nameplate_rows[1].visible, "名牌逐个而非同时亮出")
-	_expect(not presentation._boss_panel.visible, "Boss 横幅等待名牌后播放")
-	await create_timer(1.25).timeout
-	_expect(names == ["p1", "e1"], "自然完成按输入顺序亮名牌（实际 %s）" % str(names))
-	_expect(bosses == ["熔核君王"], "Boss 横幅只触发一次")
-	_expect(sounds.count(&"nameplate") == 2 and sounds.count(&"boss") == 1, "名牌/Boss 提供音效钩子")
-	_expect(finished == [false], "开战自然完成信号一次且 skipped=false")
-	_expect(not presentation.is_playing(), "开战自然完成后解除活动态")
-	_expect(not presentation._opening_root.visible, "开战完成后隐藏开场层")
-	_expect(presentation.mouse_filter == Control.MOUSE_FILTER_IGNORE, "开战结束恢复棋盘输入")
-	for connection in presentation.nameplate_shown.get_connections():
-		presentation.nameplate_shown.disconnect(connection.callable)
-	for connection in presentation.boss_banner_shown.get_connections():
-		presentation.boss_banner_shown.disconnect(connection.callable)
-	for connection in presentation.sound_requested.get_connections():
-		presentation.sound_requested.disconnect(connection.callable)
-	for connection in presentation.opening_finished.get_connections():
-		presentation.opening_finished.disconnect(connection.callable)
+	var record := func(skipped: bool): finished.append(skipped)
+	presentation.opening_finished.connect(record)
+	presentation.play_opening("击败首领「影刃」", "我方全军阵亡")
 	await _flush_frames()
-
-
-func _test_opening_skip(presentation: PresentationScript) -> void:
-	var name_count := [0]
-	var boss_count := [0]
-	var finished: Array[bool] = []
-	presentation.nameplate_shown.connect(func(_unit: Dictionary, _index: int): name_count[0] += 1)
-	presentation.boss_banner_shown.connect(func(_unit: Dictionary): boss_count[0] += 1)
-	presentation.opening_finished.connect(func(skipped: bool): finished.append(skipped))
-	presentation.play_opening([
-		{&"id": &"p1", &"name": "甲"},
-		{&"id": &"p2", &"name": "乙"},
-		{&"id": &"e1", &"name": "丙"},
-	], {&"name": "Boss", &"title": "称号"})
-	presentation.skip()
-	_expect(name_count[0] == 3 and boss_count[0] == 1, "立即跳过补齐全部名牌与 Boss 事件")
-	_expect(finished == [true], "开战跳过完成信号一次")
-	_expect(not presentation.is_playing(), "开战跳过后无活动演出")
-	for row in presentation._nameplate_rows:
-		_expect(row.visible and is_equal_approx(row.modulate.a, 1.0), "跳过名牌落最终可见状态")
-	_expect(presentation._boss_panel.visible and is_equal_approx(presentation._boss_panel.modulate.a, 1.0), "跳过 Boss 落最终可见状态")
-	presentation.skip()
-	await create_timer(0.60).timeout
-	_expect(finished.size() == 1 and name_count[0] == 3 and boss_count[0] == 1, "重复 skip/旧协程不重复完成或补发事件")
-	for connection in presentation.nameplate_shown.get_connections():
-		presentation.nameplate_shown.disconnect(connection.callable)
-	for connection in presentation.boss_banner_shown.get_connections():
-		presentation.boss_banner_shown.disconnect(connection.callable)
-	for connection in presentation.opening_finished.get_connections():
-		presentation.opening_finished.disconnect(connection.callable)
+	_expect(presentation.is_showing_objectives(), "胜负条件弹窗等待确认")
+	_expect(_label(presentation, "VictoryCondition").text == "击败首领「影刃」", "展示传入的胜利条件")
+	_expect(_label(presentation, "DefeatCondition").text == "我方全军阵亡", "展示传入的失败条件")
+	var border := presentation.find_child("OrnateBorder", true, false) as Panel
+	var panel := presentation.find_child("SrpgModalPanel", true, false) as PanelContainer
+	_expect(border != null and border.get_theme_stylebox("panel") is StyleBoxTexture,
+		"弹窗使用战棋九宫格边框")
+	_expect(border != null and border.get_global_rect().is_equal_approx(panel.get_global_rect()),
+		"装饰边框覆盖整个面板")
+	var backdrop_click := InputEventMouseButton.new()
+	backdrop_click.button_index = MOUSE_BUTTON_LEFT
+	backdrop_click.pressed = true
+	presentation._input(backdrop_click)
+	_expect(finished.is_empty() and presentation.is_showing_objectives(), "点击遮罩不跳过战前确认")
+	var confirm := presentation.find_child("Action_start", true, false) as Button
+	_expect(confirm.has_focus(), "开始战斗按钮取得焦点")
+	confirm.pressed.emit()
+	presentation.confirm_opening()
+	_expect(finished == [false], "确认只触发一次开场完成")
+	_expect(not presentation.is_playing() and presentation.find_child("CampaignModal", true, false) == null,
+		"确认后关闭弹窗并解除活动态")
+	_expect(presentation.mouse_filter == Control.MOUSE_FILTER_IGNORE, "确认后恢复战场输入")
+	presentation.opening_finished.disconnect(record)
 	await _flush_frames()
 
 

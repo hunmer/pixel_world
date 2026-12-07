@@ -2131,6 +2131,15 @@ func _handle_battle_input(event: InputEvent) -> bool:
 	return false
 
 
+## 用单位实际投影计算新的平移偏移，保留战场中心和现有手动平移坐标系。
+func tween_battle_camera_to(world_position: Vector3, tween: Tween, duration: float) -> void:
+	var displacement := _cam.unproject_position(world_position) - _cam.unproject_position(_cam.focus_position)
+	tween.tween_method(func(offset: Vector2) -> void:
+		_battle_cam_offset = offset
+		_set_camera_position(_battle_camera_focus())
+	, _battle_cam_offset, _battle_cam_offset + displacement, duration)
+
+
 ## B1 平移仍以屏幕像素累积，最终通过同一 Camera3D 射线换算为连续网格偏移。
 func _battle_camera_focus() -> Vector2:
 	if _battle_cam_offset.is_zero_approx() or not is_instance_valid(_cam):

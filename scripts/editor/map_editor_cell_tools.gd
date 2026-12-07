@@ -15,7 +15,25 @@ const BattlefieldDocScript = preload("res://scripts/editor/battlefield_doc.gd")
 
 ## 切 Tab 时封存上一动作（画笔拖动在换页瞬间定格为一步）
 static func on_tab_changed(ed, _idx: int) -> void:
+	ed._canvas.cancel_paint_rectangle()
 	ed._seal_pending()
+
+
+static func active_prop_preview(ed) -> String:
+	if ed._alt_pick_active or ed._building_place_mode or ed._place_mode or ed._paste_mode or ed._move_tool_active:
+		return ""
+	return ed.current_prop if active_tool(ed) == ed.Tool.PLANT else ""
+
+
+static func can_paint_rectangle(ed) -> bool:
+	if ed._alt_pick_active or ed._building_place_mode or ed._place_mode or ed._paste_mode or ed._move_tool_active:
+		return false
+	var tool := active_tool(ed)
+	if tool == ed.Tool.PAINT:
+		return true
+	# 方块调色板选中素材时，普通点击仍走素材放置；Ctrl 拖拽使用前景方块。
+	return tool == ed.Tool.ASSET and ed.current_tool == ed.Tool.PAINT \
+		and not ed._selected_block_asset.is_empty() and ed._block_fg.get("kind") == "asset"
 
 
 ## 当前生效工具：高度升降/替换始终遵循工具条；素材选中优先于工具条画笔——

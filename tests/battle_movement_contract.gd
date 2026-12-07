@@ -3,6 +3,7 @@ extends SceneTree
 
 const WorldToChapter = preload("res://scripts/core/world_to_chapter.gd")
 const BlockLayout = preload("res://scripts/core/block_layout.gd")
+const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
 var failures := 0
 
@@ -22,13 +23,17 @@ func _expect(condition: bool, message: String) -> void:
 func _expect_unit_facing_matches_last_step(sprite: UnitSprite3D, label: String) -> void:
 	var cam: Camera3D = sprite._active_camera()
 	var delta := CharacterSheet.facing_screen_delta(cam, sprite.global_position, sprite._facing_world)
-	var expected := CharacterSheet.resolve_facing(delta)
-	var atlas := CharacterSheet.character_frame(sprite._character_id, expected[&"frame"])
-	_expect(atlas != null and sprite.portrait.texture == atlas, "%s 移动后朝向帧错误" % label)
-	_expect(sprite.portrait.flip_h == expected[&"flip"], "%s 移动后镜像错误" % label)
+	var clip := CharacterSheet.diagonal_clip(CharacterSheet.POSE_IDLE, delta)
+	var frames: Array[AtlasTexture] = []
+	for i in clip.y:
+		frames.append(CharacterSheet.diagonal_frame(sprite._character_id, clip.x + i))
+	_expect(sprite.portrait.texture != null and frames.has(sprite.portrait.texture),
+		"%s 移动后斜向站立帧错误" % label)
+	_expect(sprite.portrait.flip_h == (delta.x < 0.0), "%s 移动后镜像错误" % label)
 
 
 func _run() -> void:
+	_test_move_overlay()
 	await _run_b2()
 	await _run_b1()
 	if failures == 0:
@@ -36,6 +41,63 @@ func _run() -> void:
 	else:
 		printerr("BATTLE_MOVEMENT_CONTRACT_FAILED: %d 处失败" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func _test_move_overlay() -> void:
+	var row := [&"plain", &"plain", &"plain"]
+	var grid := GridSystem.new(3, 3, [row, row, row])
+	var player := {&"id": &"player", &"position": Vector2i.ZERO, &"faction": &"player"}
+	var ally := {&"id": &"ally", &"position": Vector2i(1, 0), &"faction": &"player"}
+	var enemy := {&"id": &"enemy", &"position": Vector2i(1, 1), &"faction": &"enemy"}
+	grid.place_unit(player, 0, 0)
+	grid.place_unit(ally, 1, 0)
+	grid.place_unit(enemy, 1, 1)
+	var parent := Node2D.new()
+	var overlay := RangeOverlay.new()
+	parent.add_child(overlay)
+	var origin := Vector2i(8, -5)
+	overlay.setup_world(parent, grid, [], IsoCoords.to_screen, Callable(), func(_x, _y): return 2, origin)
+	var moves := grid.compute_move_range(0, 0, &"foot", 8, &"player")
+	overlay.highlight_range(moves, {}, player)
+	var ground := overlay._range_mesh
+	_expect(ground != null and ground.mesh != null, "移动范围应生成共享 3D 深度的地面网格")
+	if ground == null or ground.mesh == null:
+		parent.free()
+		return
+	var material := ground.mesh.surface_get_material(0) as StandardMaterial3D
+	_expect(not material.no_depth_test and material.depth_draw_mode == BaseMaterial3D.DEPTH_DRAW_DISABLED,
+		"地面遮罩应接受深度遮挡，且不写入深度")
+	var arrays := ground.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var filled: Dictionary = {}
+	var edges: Dictionary = {}
+	var directions := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+	for i in range(0, vertices.size(), 6):
+		var center := (vertices[i] + vertices[i + 2]) * 0.5
+		var world_cell := IsoProjection.world_to_grid(center)
+		var cell := world_cell - origin
+		if colors[i].a < 1.0:
+			filled[cell] = true
+		else:
+			var boundary_mid := (vertices[i] + vertices[i + 1]) * 0.5
+			var delta := IsoProjection.world_to_grid_position(boundary_mid) - Vector2(world_cell)
+			var edge := directions.find(Vector2i((delta * 2.0).round()))
+			_expect(edge >= 0, "描边应贴在格子外沿")
+			if edge >= 0:
+				edges[cell] = int(edges.get(cell, 0)) | (1 << edge)
+	_expect(absf(vertices[0].y - 2.0 * IsoProjection.LEVEL_HEIGHT) < 0.01, "地面遮罩应贴合实际顶面高度")
+	_expect(moves.has("1,0") and filled.size() == 6 and not filled.has(Vector2i.ZERO)
+		and not filled.has(Vector2i(1, 0)) and not filled.has(Vector2i(1, 1)),
+		"角色占用格不应铺移动色块，友军格仍允许经过")
+	_expect(edges == {
+		Vector2i(0, 0): 0b1001, Vector2i(1, 0): 0b0001, Vector2i(2, 0): 0b0011,
+		Vector2i(0, 1): 0b1000, Vector2i(2, 1): 0b0010,
+		Vector2i(0, 2): 0b1100, Vector2i(1, 2): 0b0100, Vector2i(2, 2): 0b0110,
+	}, "只应描绘移动范围的外沿，范围内的共用边与孔洞不描边")
+	overlay.clear_range_highlight()
+	_expect(not is_instance_valid(ground), "清除移动高亮时应同时移除色块和描边")
+	parent.free()
 
 
 func _run_b2() -> void:
@@ -75,7 +137,13 @@ func _run_b2() -> void:
 		and enemy_status.text.contains("弓手 未行动 HP"), "B2 顶部阵营角色/行动/HP状态不完整")
 	var target := Vector2i(1, 0)
 	var start_screen: Vector2 = battle._b2_cell_to_screen(0, 0)
-	battle._select_unit(player)
+	var selection_play_times: Dictionary = root.get_node("Sfx").get("_last_play_at")
+	selection_play_times.erase(&"ui_select")
+	battle._on_tile_click(0, 0)
+	_expect(selection_play_times.has(&"ui_select"), "点选我方单位应播放选中音效")
+	selection_play_times.erase(&"ui_select")
+	battle._hud_select_unit(String(player.id))
+	_expect(not selection_play_times.has(&"ui_select"), "重复点选当前单位不应重播选中音效")
 	_expect(battle.current_move_range.has("1,0"), "B2 高差目标不在移动指示范围")
 	battle._last_path_update_msec = -100
 	battle._update_hover_path(target)
@@ -134,7 +202,7 @@ func _run_b2() -> void:
 	_expect(not enemy_sprite.is_attack_preview_active() and not second_enemy_sprite.is_attack_preview_active(),
 		"落点预览清除后敌人闪烁状态必须清空")
 	player.attackRange = original_attack_range
-	# 浏览技能面板不能提交移动；Esc 必须同时恢复占位、立绘和可移动状态。
+	# 技能菜单先返回，顶层菜单才撤销移动。
 	var skill_button := battle.battle_ui.menu_container.find_child("BattleActionSkill", true, false) as Button
 	if skill_button != null and not skill_button.disabled:
 		skill_button.pressed.emit()
@@ -148,21 +216,33 @@ func _run_b2() -> void:
 	cancel.keycode = KEY_ESCAPE
 	cancel.pressed = true
 	battle._input(cancel)
-	_expect(player.position == Vector2i.ZERO and not player.hasMoved, "技能菜单 Esc 未恢复初始位置与移动状态")
+	_expect(player.position == target and player.hasMoved and not battle._pending_move_undo.is_empty(),
+		"技能菜单第一次 Esc 应保留移动和撤销记录")
+	_expect(battle.battle_ui.menu_container.find_child("BattleActionSkill", true, false) != null
+		and not battle.battle_ui.has_action_submenu(), "技能菜单第一次 Esc 应返回行动菜单")
+	_expect(battle.grid.unit_at(target.x, target.y).get(&"id", &"") == player.id
+		and sprite.global_position.is_equal_approx(sprite._b2_cell_world(target)), "返回菜单时应保留网格占位及立绘位置")
+	battle._input(cancel)
+	_expect(player.position == Vector2i.ZERO and not player.hasMoved, "行动菜单 Esc 应恢复初始位置与移动状态")
 	_expect(battle.grid.unit_at(0, 0).get(&"id", &"") == player.id
 		and battle.grid.unit_at(target.x, target.y).is_empty(), "Esc 后网格占位错误")
 	_expect(sprite.global_position.is_equal_approx(sprite._b2_cell_world(Vector2i.ZERO)), "Esc 后立绘未回原位")
 	_expect(battle.mode == battle.Mode.UNIT_SELECTED and battle._pending_move_undo.is_empty(), "Esc 后应回到选中态")
 	battle._perform_move(player, target)
 	await create_timer(0.5).timeout
-	# 攻击预览已启动的计时器也必须被 Esc 作废。
+	# 预览保持到明确确认或取消，超过旧的自动出手延时也不能结算。
 	var enemy_hp: int = enemy.hp
 	battle.battle_ui.close_menu()
-	battle.battle_ui._menu._preview_and_attack(player, enemy)
-	battle._input(cancel)
+	battle.battle_ui.preview_attack(player, enemy)
 	await create_timer(1.3).timeout
-	_expect(enemy.hp == enemy_hp and not player.hasActed, "取消预览后旧协程仍执行了攻击")
-	_expect(player.position == Vector2i.ZERO, "预览 Esc 未撤回初始位置")
+	_expect(enemy.hp == enemy_hp and not player.hasActed and not battle.battle_ui.preview_engagement_pair().is_empty(),
+		"等待时应保留预览，目标和行动状态不应变化")
+	battle._input(cancel)
+	_expect(battle.battle_ui.preview_engagement_pair().is_empty(), "取消后应清空攻击预览")
+	_expect(player.position == target and not battle.battle_ui.has_action_submenu(),
+		"预览第一次 Esc 应回到行动菜单并保留移动")
+	battle._input(cancel)
+	_expect(player.position == Vector2i.ZERO, "行动菜单 Esc 应撤回初始位置")
 	# 悬停 / 固定 / 全体危险层可以与玩家移动范围共存。
 	battle._hovered_enemy = enemy
 	battle._refresh_enemy_danger()
@@ -200,6 +280,43 @@ func _run_b2() -> void:
 	press.pressed = false
 	press.position = drag.position
 	battle._unhandled_input(press)
+	# 地图点选射程内敌人也进入目标菜单，悬停预览、点选出手。
+	battle.battle_ui.close_menu()
+	player.hasActed = false
+	battle.grid.place_unit(enemy, 2, 0)
+	var attacks := [0]
+	battle.battle_ui.on_resolve_combat = func(attacker: Dictionary, defender: Dictionary, _done: Callable) -> void:
+		if attacker.id == player.id and defender.id == enemy.id:
+			attacks[0] += 1
+	battle._select_unit(player)
+	battle._on_tile_click(player.position.x, player.position.y)
+	var attack_command := battle.battle_ui.menu_container.find_child("BattleActionAttack", true, false) as Button
+	_expect(attack_command != null and not attack_command.disabled, "单个目标时攻击指令应可用")
+	if attack_command != null and not attack_command.disabled:
+		attack_command.pressed.emit()
+		var targets: Array[Node] = battle.battle_ui.menu_container.find_children("AttackTarget_*", "Button", true, false)
+		_expect(targets.size() == 1 and battle.battle_ui.get_srpg_forecast().is_empty(),
+			"攻击指令应打开单目标菜单，并等待悬停才显示预测")
+		battle._input(cancel)
+		_expect(battle.battle_ui.has_open_menu() and not battle.battle_ui.has_action_submenu(),
+			"取消目标菜单应返回行动菜单")
+	battle.battle_ui.close_menu()
+	battle._select_unit(player)
+	battle._on_tile_click(2, 0)
+	var attack := battle.battle_ui.menu_container.find_child("AttackTarget_%s" % enemy.id, true, false) as Button
+	_expect(battle.battle_ui.has_action_submenu() and attack != null,
+		"地图在射程内点选单个敌人也应打开目标菜单")
+	if attack != null:
+		attack.mouse_entered.emit()
+		var forecast: Dictionary = battle.battle_ui.get_srpg_forecast()
+		_expect(attacks[0] == 0 and forecast.get("defender", {}).get("id") == String(enemy.id),
+			"悬停目标应展示底部预测且不提交攻击")
+		attack.mouse_exited.emit()
+		_expect(battle.battle_ui.get_srpg_forecast().is_empty(), "移开目标后应清空预测")
+		attack.mouse_entered.emit()
+		attack.pressed.emit()
+	_expect(attacks[0] == 1 and battle.battle_ui.get_srpg_forecast().is_empty()
+		and not battle.battle_ui.has_open_menu(), "点选目标后应提交一次攻击并关闭菜单、预测")
 	battle.queue_free()
 	await process_frame
 	await process_frame

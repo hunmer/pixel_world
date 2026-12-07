@@ -6,6 +6,7 @@ const ACTION_RIGHT := &"character_test_right"
 const ACTION_UP := &"character_test_up"
 const ACTION_DOWN := &"character_test_down"
 const Sheet = preload("res://scripts/characters/free_character_sheet.gd")
+const BattleSheet = preload("res://scripts/iso/character_sheet.gd")
 
 var failures: Array[String] = []
 var checks: int = 0
@@ -62,7 +63,7 @@ func _expect_drawable_sprite(world: Node, label: String) -> void:
 	var animator: RefCounted = world.get("_animator")
 	var character_id: StringName = animator.get("character_id")
 	var row := int(animator.call("current_row"))
-	var frame := int(animator.get("frame_index"))
+	var frame := int(animator.call("current_column"))
 	var expected_region := Sheet.frame_region(row, frame)
 	_expect(sprite.is_visible_in_tree() and sprite.transparency < 1.0 and sprite.modulate.a > 0.0,
 		"%s is visible with non-transparent draw state" % label)
@@ -75,7 +76,7 @@ func _expect_drawable_sprite(world: Node, label: String) -> void:
 		"%s cannot inherit a stale frame override" % label)
 	var region := Rect2i(Vector2i(sprite.region_rect.position), Vector2i(sprite.region_rect.size))
 	_expect(Rect2i(Vector2i.ZERO, Vector2i(sprite.texture.get_size())).encloses(region),
-		"%s source region stays inside the 384x832 sheet" % label)
+		"%s source region stays inside the current sheet" % label)
 	var opaque_rect := sprite.texture.get_image().get_region(region).get_used_rect()
 	_expect(opaque_rect.size.x > 0 and opaque_rect.size.y > 0,
 		"%s source region contains opaque character pixels" % label)
@@ -234,7 +235,7 @@ func _exercise_continuous_movement(world: Node) -> void:
 	Input.action_release(ACTION_RIGHT)
 	_expect(cell_changes == 10, "real parent loop completes ten consecutive passable cells")
 	_expect(not saw_idle, "held direction has no one-frame idle at cell boundaries")
-	_expect(frames_seen.size() == 6, "continuous parent loop renders all six run frame indices")
+	_expect(frames_seen.size() == 8, "continuous parent loop renders all eight diagonal run frame indices")
 	_expect(directions_seen.size() == 1, "continuous same-direction movement keeps a stable facing")
 	_expect(camera_samples >= cell_changes, "inherited camera follows a continuous smoothed trajectory")
 	_expect(max_pending <= 68, "far-edge generation queue remains bounded while moving")
@@ -296,14 +297,52 @@ func _exercise_continuous_movement(world: Node) -> void:
 		camera.rotate_step(1, false)
 		world._refresh_player_visual()
 		var animator: RefCounted = world.get("_animator")
-		var spec := Sheet.direction_spec(animator.get("direction"))
-		_expect(animator.get("mode") == &"run"
-			and int(animator.call("current_row")) == int(spec.get("row", -1))
-			and (world.get("_player") as Sprite3D).flip_h == bool(spec.get("flip_h", false)),
+		var sprite: Sprite3D = world.get("_player")
+		var delta := Sheet.facing_screen_delta(camera, sprite.global_position, world.get("_player_facing"))
+		var clip := BattleSheet.diagonal_clip(&"run", delta)
+		_expect(animator.get("mode") == &"run" and clip.y == 8
+			and sprite.region_rect == BattleSheet.diagonal_frame(animator.get("character_id"), clip.x + int(animator.get("frame_index"))).region
+			and sprite.flip_h == (delta.x < 0.0),
 			"running camera quarter %d keeps a valid directional animation" % quarter)
 	Input.action_release(ACTION_RIGHT)
 	world._process(0.2)
 	_drain_character_world(world)
+
+
+func _exercise_diagonal_step(world: Node) -> void:
+	var start: Vector2i = world.get("_player_cell")
+	var states: Dictionary = world.get("_cell_states")
+	for direction: Vector2i in [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+		var horizontal := Vector2i(direction.x, 0)
+		var vertical := Vector2i(0, direction.y)
+		if states[start + direction].blocks_movement() or states[start + horizontal].blocks_movement() \
+				or states[start + vertical].blocks_movement():
+			continue
+		var horizontal_action := _action_for_direction(horizontal)
+		var vertical_action := _action_for_direction(vertical)
+		Input.action_press(horizontal_action)
+		Input.action_press(vertical_action)
+		_expect(world._input_dir() == direction, "combined movement actions resolve diagonally")
+		world._process(0.016)
+		Input.action_release(horizontal_action)
+		Input.action_release(vertical_action)
+		var center := start + direction
+		_expect(world.get("_player_cell") == center, "real process advances both grid axes in a single step")
+		var animator: RefCounted = world.get("_animator")
+		_expect(animator.get("mode") == &"run" and int(animator.call("current_row")) < BattleSheet.DIAGONAL_START_ROW,
+			"diagonal grid step projects onto a screen axis and uses its run row")
+		world._process(0.2)
+		_drain_character_world(world)
+		var extent := int(world.get("stream_extent"))
+		var missing := 0
+		for y in range(-extent, extent + 1):
+			for x in range(-extent, extent + 1):
+				if not states.has(center + Vector2i(x, y)):
+					missing += 1
+		_expect(missing == 0 and states.size() == (extent * 2 + 1) * (extent * 2 + 1),
+			"diagonal streaming replaces exactly the two changed window edges")
+		return
+	_expect(false, "seeded world has a clear diagonal path")
 
 
 func _run() -> void:
@@ -321,16 +360,17 @@ func _run() -> void:
 		_expect(not key_route.has(keycode), "physical route removes movement/entry conflict %d" % keycode)
 	for keycode: int in [KEY_P, KEY_O, KEY_E]:
 		_expect(not entry_route.has(keycode), "logical fallback also blocks old entry %d" % keycode)
-	for keycode: int in [KEY_J, KEY_H, KEY_K, KEY_L, KEY_U, KEY_I]:
-		_expect(key_route.has(keycode) and entry_route.has(keycode), "test action key is routed %d" % keycode)
+	for keycode: int in [KEY_J, KEY_H, KEY_U, KEY_I]:
+		_expect(not key_route.has(keycode) and not entry_route.has(keycode), "preview shortcut is removed %d" % keycode)
+	for keycode: int in [KEY_K, KEY_L]:
+		_expect(key_route.has(keycode) and entry_route.has(keycode), "character switching stays routed %d" % keycode)
 	_expect(key_route.has(KEY_Q) and key_route.has(KEY_X), "Q/X retain quarter-turn camera navigation")
 	_expect(routes.resolve_grid_direction(Vector2.ZERO) == Vector2i.ZERO, "deadzone has no grid movement")
 	_expect(routes.resolve_grid_direction(Vector2(1, 0)) == Vector2i.RIGHT, "right resolves one cell")
 	_expect(routes.resolve_grid_direction(Vector2(0, -1)) == Vector2i.UP, "up resolves one cell")
-	_expect(routes.resolve_grid_direction(Vector2(0.7, -0.7), 0) == Vector2i.RIGHT,
-		"diagonal held keys use latest horizontal axis without diagonal speed")
-	_expect(routes.resolve_grid_direction(Vector2(0.7, -0.7), 1) == Vector2i.UP,
-		"diagonal held keys use latest vertical axis without diagonal speed")
+	for direction: Vector2i in [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+		_expect(routes.resolve_grid_direction(Vector2(direction).normalized()) == direction,
+			"two held axes resolve a diagonal grid step %s" % direction)
 	routes._enter_battle()
 	routes._enter_battlefield("res://unused.json")
 	routes._open_map_editor()
@@ -386,9 +426,11 @@ func _run() -> void:
 		world._refresh_player_visual()
 		var facing: StringName = (world.get("_animator") as RefCounted).get("direction")
 		directions_seen.append(facing)
-		var direction_spec := Sheet.direction_spec(facing)
-		_expect(int((world.get("_animator") as RefCounted).call("current_row")) == int(direction_spec.get("row", -1))
-			and sprite.flip_h == bool(direction_spec.get("flip_h", false)),
+		var delta := Sheet.facing_screen_delta(camera, sprite.global_position, world.get("_player_facing"))
+		var clip := BattleSheet.diagonal_clip(&"idle", delta)
+		var frame := int(world.get("_animator").get("frame_index"))
+		_expect(clip.y == 4 and sprite.region_rect == BattleSheet.diagonal_frame(&"hero", clip.x + frame).region
+			and sprite.flip_h == (delta.x < 0.0),
 			"camera quarter %d selects matching directional row and mirror" % quarter)
 		_expect_drawable_sprite(world, "idle at camera quarter %d" % quarter)
 	for direction_name: StringName in [&"down", &"left", &"up", &"right"]:
@@ -416,7 +458,7 @@ func _run() -> void:
 		_expect((world.get("_animator") as RefCounted).get("mode") == &"run",
 			"grid movement drives run animation")
 		_expect_drawable_sprite(world, "running character hero")
-		_expect(not world.trigger_selected_preview(), "preview cannot restart/teleport during a grid step")
+		_expect(not world.play_preview(&"preview_04"), "preview cannot restart/teleport during a grid step")
 		Input.action_release(action_name)
 		world._process(0.2)
 		_expect(float(world.get("_move_t")) >= 1.0, "one grid step completes")
@@ -434,6 +476,7 @@ func _run() -> void:
 	var before_blocked: Vector2i = world.get("_player_cell")
 	var before_move_t: float = world.get("_move_t")
 	world._try_move(Vector2i.LEFT)
+	world._try_move(Vector2i(-1, -1))
 	_expect(world.get("_player_cell") == before_blocked and is_equal_approx(float(world.get("_move_t")), before_move_t),
 		"blocks_movement rejects the step without movement or teleport")
 	if had_state:
@@ -450,29 +493,57 @@ func _run() -> void:
 	world.cycle_character(-1)
 	_expect_drawable_sprite(world, "idle character hero after switching back")
 	var animator: RefCounted = world.get("_animator")
-	var previews := Sheet.preview_ids()
-	world.set("_preview_index", previews.find(&"preview_04"))
-	_expect(world.trigger_selected_preview(), "J operation starts a non-moving preview while idle")
+	var actions := world.get_node("GameHUD/HUDRoot/CharacterActions") as Control
+	var scroll := actions.find_child("ActionScroll", true, false) as ScrollContainer
+	var list := scroll.get_node("ActionList") as VBoxContainer
+	var preview := list.get_node("preview_04") as Button
+	var previous_size := root.size
+	for layout_size: Vector2i in [Vector2i(1024, 640), Vector2i(1920, 1080)]:
+		root.size = layout_size
+		await process_frame
+		await process_frame
+		_expect(actions.get_rect().end.x == root.get_visible_rect().end.x
+			and scroll.size.y > 0.0 and scroll.get_global_rect().end.y <= root.get_visible_rect().end.y
+			and not scroll.get_h_scroll_bar().visible, "right-side list fits %s" % layout_size)
+	root.size = previous_size
+	await process_frame
+	await process_frame
+	_expect(actions.get_rect().end.x == root.get_visible_rect().end.x and scroll.size.y > 0.0
+		and scroll.get_v_scroll_bar().visible and not scroll.get_h_scroll_bar().visible,
+		"right-hand action panel has usable vertical scrolling only")
+	_expect(list.get_child_count() == Sheet.preview_ids().size() + 10,
+		"action list includes eight run directions and all numbered previews")
+	preview.pressed.emit()
 	var action_cell: Vector2i = world.get("_player_cell")
 	_expect(animator.get("mode") == &"preview" and int(animator.call("current_row")) == 4,
 		"selected numbered preview drives source row")
 	_expect_drawable_sprite(world, "numbered preview frame")
-	_expect(not world.trigger_selected_preview(), "J cannot repeatedly restart active action")
+	_expect(not world.play_preview(&"preview_04"), "preview cannot restart while active")
 	world._process(0.25)
 	_expect(world.get("_player_cell") == action_cell and float(world.get("_move_t")) >= 1.0,
 		"preview never changes grid position or starts movement")
 	world._process(0.125)
 	_expect(animator.get("mode") == &"idle" and world.get("_player_cell") == action_cell,
 		"one-shot ends idle without blank tail frames")
-	world.trigger_selected_preview()
-	world._key_reset_preview(_key(KEY_H))
-	_expect(animator.get("mode") == &"idle", "H explicitly resets an active preview")
+	world.play_preview(&"preview_04")
+	var stop := actions.find_child("StopPreview", true, false) as Button
+	stop.pressed.emit()
+	_expect(animator.get("mode") == &"idle", "stop button returns to idle")
+	var run_left_up := list.get_node("Run_-1_-1") as Button
+	run_left_up.pressed.emit()
+	var run_clip := BattleSheet.diagonal_clip(&"run", Vector2(-1, -1))
+	_expect(animator.get("mode") == &"preview" and sprite.flip_h
+		and sprite.region_rect == BattleSheet.diagonal_frame(&"hero", run_clip.x).region,
+		"directional action button starts the correct mirrored run in place")
+	world._process(0.81)
+	_expect(animator.get("mode") == &"idle" and world.get("_player_cell") == action_cell,
+		"directional run preview completes one loop in place")
 
 	# 地图、Control 焦点、暂停、失焦都同时禁止移动和测试动作。
 	Input.action_press(ACTION_UP)
 	world._toggle_world_map()
 	_expect(world._input_dir() == Vector2i.ZERO and not world.cycle_character(1)
-		and not world.trigger_selected_preview(), "world map modal blocks movement and actions")
+		and not world.play_preview(&"preview_04"), "world map modal blocks movement and actions")
 	world.get("_world_map").close_map()
 	_expect(world._input_dir() == Vector2i.UP, "closing map restores allowed input")
 	var focus := LineEdit.new()
@@ -482,7 +553,7 @@ func _run() -> void:
 		"Control text focus blocks movement and actions")
 	focus.free()
 	paused = true
-	_expect(world._input_dir() == Vector2i.ZERO and not world.trigger_selected_preview(),
+	_expect(world._input_dir() == Vector2i.ZERO and not world.play_preview(&"preview_04"),
 		"SceneTree pause blocks movement and actions")
 	paused = false
 	world.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
@@ -500,6 +571,7 @@ func _run() -> void:
 	_expect(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/Campaign.tscn",
 		"default application entry remains Campaign.tscn")
 
+	_exercise_diagonal_step(world)
 	await _exercise_continuous_movement(world)
 	world.queue_free()
 	await process_frame

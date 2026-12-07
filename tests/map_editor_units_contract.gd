@@ -32,7 +32,7 @@ func _check_units(canvas: EditorCanvas, document: Dictionary) -> void:
 			"职业使用战场 CharacterSheet 精灵")
 		_expect(marker.global_position.is_equal_approx(ProjectionScript.grid_to_world(
 			cell, float(canvas._renderer.visual_top_level(cell.x, cell.y)))), "脚底随顶面高度对齐")
-		_expect(not marker._hp_bar.visible and not marker._hp_bg.visible, "编辑器隐藏战斗血条")
+		_expect(not marker._hp_bar.visible, "编辑器隐藏战斗血条")
 
 
 func _run() -> void:

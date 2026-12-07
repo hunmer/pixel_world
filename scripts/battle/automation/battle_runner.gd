@@ -83,6 +83,7 @@ func _run(scenario: Dictionary) -> Dictionary:
 	_turn = TurnManager.new(all_units)
 	# 胜利条件（chapter 可选键；缺省 rout = 旧歼灭制）
 	_turn.victory = _chapter.get("victory", { &"type": &"rout" })
+	_turn.defeat = _chapter.get("defeat", {})
 	# 5) 初始快照（overrides 之后、任何行动之前）
 	_initial_units = _units_snapshot()
 	_emit({

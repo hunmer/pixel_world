@@ -27,6 +27,23 @@ static func apply_paint_block(ed, cell: Vector2i) -> void:
 	ed._set_tile_override(cell, "")
 
 
+## 矩形画笔沿用前景方块的平面填充语义，并一次刷新画布、封存历史。
+static func paint_rectangle(area: Rect2i, ed) -> void:
+	var kind := StringName(ed._block_fg.get("kind", "terrain"))
+	var id := String(ed._block_fg.get("id", "plain"))
+	if kind == &"asset" and id.is_empty():
+		return
+	var cells: Array[Vector2i] = []
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			cells.append(Vector2i(x, y))
+	ed._push_undo("矩形画笔")
+	var result := MapEditorPaintOpsScript.fill_region(ed.model, Vector3i.ZERO, Vector3i.ZERO, kind, id, cells)
+	ed._canvas._render_model(ed.model)
+	ed._seal_pending()
+	ed._status("矩形画笔：已填充 %d 格" % int(result.count))
+
+
 ## 吸管只读取模型：素材覆盖优先，否则取 rows 图例；Alt/背景参数决定写入哪个槽。
 static func pick_block(ed, cell: Vector2i, to_background: bool = false) -> void:
 	if cell.x < 0 or cell.y < 0 or cell.x >= int(ed.model.width) or cell.y >= int(ed.model.height):

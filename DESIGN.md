@@ -195,7 +195,7 @@ func get_view(screen_id: String) -> Control
 
 每个 action 自动补 `payload.screen_id`；实体使用稳定 ID（如 `chapter_id / unit_id / node_id / entry_id`）。`prep.equip` 的规范键是 `entry_id`。按钮只发请求，真实规则与落盘由场景/系统确认。
 
-战斗 HUD 为独立 `SrpgBattleHud`：`set_model(model)`、`set_forecast(model)`、`clear_forecast()`；`SrpgCombatForecast.show_forecast(model)` 只消费 attacker/defender 的预计算数据。战场保持全幅、无右侧栏；行动序超宽时本地分页，仅外部 `selected_unit_id` 变化时自动跳到其所在页，用户主动翻页不被拉回。预测出现时侧栏主动让位，长简报/对话/奖励与装备目录通过纵向滚动保证操作可达。
+战斗 HUD 为独立 `SrpgBattleHud`：`set_model(model)`、`set_forecast(model)`、`clear_forecast()`；`SrpgCombatForecast.show_forecast(model)` 只消费 attacker/defender 的预计算数据。战场保持全幅、无右侧栏；行动序条置于底部与小地图同一行（共享底边、右边界让开小地图），悬停情报卡退到该行上方，超宽时本地分页，仅外部 `selected_unit_id` 变化时自动跳到其所在页，用户主动翻页不被拉回。预测出现时行动序行与小地图随 `bottom_limit` 整体上移让位，长简报/对话/奖励与装备目录通过纵向滚动保证操作可达。
 
 双翼战技槽消费 `attacker/defender.skills` 与 `skills_empty_text`，展示真实 owned_skills 顺序；空数据明确显示“战技待接入”。`usable=false` 时 tooltip 使用 `disabled_reason`，`selectable=false` 时使用 `select_hint`，预览阶段不伪造战技切换。只有 adapter 明确给出 `selectable=true && usable=true` 才发 `battle.select_skill{unit_id,skill_id}`；战技区纵向紧凑滚动，无横向滚动。
 
@@ -208,7 +208,9 @@ func get_view(screen_id: String) -> Control
 	--script res://tests/srpg_ui_contract.gd
 ```
 
-验收覆盖八屏 × 1024x640 / 1280x800 / 1920x1080、关键命名区域 global rect、长文本滚动可达、16 单位手动翻页/外部选中跳页、真实装备按钮 payload、战技禁用/占位、137 UI PNG + 18 立绘和 action 路由。
+整备（`SrpgPrepView`）只保留「编队配置 / 单位 / 背包」三个页签：背包用 `PixelGrid` 网格（1–6 列随容器宽度自适应，格高固定，不横向滚动），点击格子发 `prep.select_entry` 查询请求；装备与技能不再占页签，移入右侧检查器——装备按 weapon/shield/staff/relic 槽序一行横向图标展示，点击槽位弹出居中替换面板（列出 `unit.catalog` 中同槽条目与当前装备状态，选中发 `prep.equip`，已装备槽提供「卸下」发 `prep.unequip`）；技能以「左图标 + 右名称/消耗/描述」行列表展示。替换面板遮罩点击/ESC/关闭钮均可关闭，且关闭后焦点回到触发槽位。
+
+验收覆盖八屏 × 1024x640 / 1280x800 / 1920x1080、关键命名区域 global rect、长文本滚动可达、16 单位手动翻页/外部选中跳页、背包网格列数自适应与真实库存条数、装备槽弹层与真实装备 payload、战技禁用/占位、137 UI PNG + 18 立绘和 action 路由。
 
 ## 9. AI 提示词（生成新界面时整段携带）
 

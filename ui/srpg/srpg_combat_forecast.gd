@@ -50,14 +50,22 @@ func _init() -> void:
 	_right_circle.offset_bottom = 0
 	add_child(_right_circle)
 	_left_portrait = Ui.portrait("", true, "left", false, Vector2(ComponentThemeScript.SRPG_FORECAST_BUST_WIDTH, ComponentThemeScript.SRPG_FORECAST_BUST))
-	_left_portrait.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_left_portrait.offset_top = -ComponentThemeScript.SRPG_FORECAST_BUST + ComponentThemeScript.SPACE_LG
+	_left_portrait.name = "ForecastPortraitLeft"
+	_left_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_left_portrait.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_left_portrait.offset_left = 0
+	_left_portrait.offset_right = ComponentThemeScript.SRPG_FORECAST_BUST_WIDTH
+	_left_portrait.offset_top = -ComponentThemeScript.SRPG_FORECAST_BUST
+	_left_portrait.offset_bottom = 0
 	add_child(_left_portrait)
 	_right_portrait = Ui.portrait("", true, "right", false, Vector2(ComponentThemeScript.SRPG_FORECAST_BUST_WIDTH, ComponentThemeScript.SRPG_FORECAST_BUST))
-	_right_portrait.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_right_portrait.name = "ForecastPortraitRight"
+	_right_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_right_portrait.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_right_portrait.offset_left = -ComponentThemeScript.SRPG_FORECAST_BUST_WIDTH
 	_right_portrait.offset_right = 0
-	_right_portrait.offset_top = -ComponentThemeScript.SRPG_FORECAST_BUST + ComponentThemeScript.SPACE_LG
+	_right_portrait.offset_top = -ComponentThemeScript.SRPG_FORECAST_BUST
+	_right_portrait.offset_bottom = 0
 	add_child(_right_portrait)
 	_content = PixelMargin.new()
 	_content.name = "ForecastContent"
@@ -93,11 +101,15 @@ func show_forecast(value: Dictionary) -> void:
 		return
 	var attacker: Dictionary = model.get("attacker", {})
 	var defender: Dictionary = model.get("defender", {})
+	var left_color := _team_color(attacker, "ally")
+	var right_color := _team_color(defender, "enemy")
+	_left_circle.self_modulate = left_color
+	_right_circle.self_modulate = right_color
 	_update_portrait(_left_portrait, attacker, "left")
 	_update_portrait(_right_portrait, defender, "right")
-	_rebuild_wing(_left_wing, attacker, true)
-	_rebuild_wing(_right_wing, defender, false)
-	_rebuild_center(attacker, defender)
+	_rebuild_wing(_left_wing, attacker, true, left_color)
+	_rebuild_wing(_right_wing, defender, false, right_color)
+	_rebuild_center(attacker, defender, left_color, right_color)
 	call_deferred("_play_enter")
 
 
@@ -123,11 +135,17 @@ func _update_portrait(rect: TextureRect, unit: Dictionary, side: String) -> void
 		rect.add_child(placeholder)
 
 
-func _rebuild_wing(box: PixelVBox, unit: Dictionary, attacker: bool) -> void:
+func _team_color(unit: Dictionary, fallback_team: String) -> Color:
+	return UIThemeScript.SRPG_BLOOD_RED if unit.get("team", fallback_team) == "enemy" else UIThemeScript.SRPG_LEY_BLUE
+
+
+func _rebuild_wing(box: PixelVBox, unit: Dictionary, attacker: bool, team_color: Color) -> void:
 	Ui.clear_children(box)
 	var heading := Ui.hbox(ComponentThemeScript.SPACE_SM)
 	box.add_child(heading)
-	heading.add_child(Ui.label("先攻" if attacker else "后攻", ComponentThemeScript.SRPG_BLUE if attacker else ComponentThemeScript.SRPG_RED))
+	var role := Ui.label("先攻" if attacker else "后攻", ComponentThemeScript.SRPG_BLUE)
+	role.add_theme_color_override("font_color", team_color)
+	heading.add_child(role)
 	heading.add_child(Ui.label(str(unit.get("name", "暂无单位")), ComponentThemeScript.SRPG_FORECAST_NAME))
 	var class_text := "%s · Lv.%s" % [str(unit.get("class_name", "未接入职业")), str(unit.get("level", "—"))]
 	if unit.has("mp") and unit.has("max_mp"):
@@ -187,19 +205,12 @@ func _rebuild_skills(box: PixelVBox, unit: Dictionary, attacker: bool) -> void:
 		list.add_child(slot)
 
 
-func _rebuild_center(attacker: Dictionary, defender: Dictionary) -> void:
+func _rebuild_center(attacker: Dictionary, defender: Dictionary, left_color: Color, right_color: Color) -> void:
 	Ui.clear_children(_center)
-	var attack := Ui.button(str(model.get("attack_label", "攻击交锋")), "icon_swords.png", ComponentThemeScript.SRPG_PLAQUE_DANGER)
-	attack.name = "AttackButton"
-	attack.disabled = not bool(model.get("can_attack", false)) or attacker.is_empty() or defender.is_empty()
-	attack.pressed.connect(func() -> void:
-		action_requested.emit("battle.attack", {
-			"screen_id": "battle",
-			"attacker_id": str(attacker.get("id", "")),
-			"defender_id": str(defender.get("id", "")),
-		})
-	)
-	_center.add_child(attack)
+	if model.get("kind", "") == "skill":
+		var skill_title := Ui.label(str(model.get("skill_title", "")), ComponentThemeScript.SRPG_GOLD)
+		skill_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_center.add_child(skill_title)
 	var hp_row := Ui.hbox(ComponentThemeScript.SPACE_SM)
 	hp_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_center.add_child(hp_row)
@@ -218,14 +229,16 @@ func _rebuild_center(attacker: Dictionary, defender: Dictionary) -> void:
 	var gauges := Ui.hbox(ComponentThemeScript.SPACE_MD)
 	_center.add_child(gauges)
 	var left_gauge: SrpgForecastGauge = GaugeScript.new()
+	left_gauge.name = "ForecastHpLeft"
 	left_gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_gauge.set_values(float(attacker.get("hp", 0)), float(attacker.get("remaining_hp", attacker.get("hp", 0))), float(attacker.get("max_hp", 1)), "left")
+	left_gauge.set_values(float(attacker.get("hp", 0)), float(attacker.get("remaining_hp", attacker.get("hp", 0))), float(attacker.get("max_hp", 1)), "left", left_color)
 	gauges.add_child(left_gauge)
 	var remaining := Ui.label("%s  ↔  %s" % [str(attacker.get("remaining_hp", attacker.get("hp", "—"))), str(defender.get("remaining_hp", defender.get("hp", "—")))], ComponentThemeScript.SRPG_TITLE)
 	gauges.add_child(remaining)
 	var right_gauge: SrpgForecastGauge = GaugeScript.new()
+	right_gauge.name = "ForecastHpRight"
 	right_gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_gauge.set_values(float(defender.get("hp", 0)), float(defender.get("remaining_hp", defender.get("hp", 0))), float(defender.get("max_hp", 1)), "right")
+	right_gauge.set_values(float(defender.get("hp", 0)), float(defender.get("remaining_hp", defender.get("hp", 0))), float(defender.get("max_hp", 1)), "right", right_color)
 	gauges.add_child(right_gauge)
 	_center.add_child(Ui.label(str(model.get("counter_text", "反击数据由战斗系统提供")), ComponentThemeScript.SRPG_CAPTION))
 

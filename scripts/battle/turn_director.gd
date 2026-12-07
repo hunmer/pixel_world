@@ -29,7 +29,7 @@
 ##   on_resolve_combat_sync(attacker, defender)  # 旧敌方同步回退
 ##   on_resolve_combat_async(attacker, defender) # 可选：结算+await ActionAnim 的新路径
 ##   on_resolve_skill/on_resolve_item 返回 true 表示已自行完成演出，不再追加旧固定等待。
-##   on_check_battle_end()
+##   on_check_battle_end() -> bool（已分胜负）
 ##   on_clear_range_highlight()
 ##   on_clear_selection()           # 托管/切开关时清 selected_unit
 ##   on_set_mode(m: int)            # 设 battle.gd 的 mode
@@ -204,9 +204,7 @@ func start_player_auto_phase() -> void:
 			continue
 		await _player_auto_act(u)
 		# 每次行动后查胜负，若已分胜负则停止托管循环
-		var vr := turn.check_victory(chapter.enemyUnits)
-		if vr == &"win" or vr == &"lose":
-			on_check_battle_end.call()
+		if bool(on_check_battle_end.call()):
 			_hosting_running = false
 			return
 		# 单位完整行动完成 → 提交快照（battle.gd 注入；无身份时是空操作）
@@ -293,14 +291,15 @@ func start_enemy_phase() -> void:
 			var us: UnitSprite3D = unit_sprites.get(enemy.id)
 			if us != null:
 				us.update_state()
+		if bool(on_check_battle_end.call()):
+			return
 		# 单位完整行动完成 → 提交快照（battle.gd 注入；无身份时是空操作）
 		if on_action_committed.is_valid():
 			on_action_committed.call()
 	await get_tree().create_timer(0.4).timeout
-	if on_round_end_check.is_valid():
-		on_round_end_check.call()
-	else:
-		on_check_battle_end.call()
+	var check := on_round_end_check if on_round_end_check.is_valid() else on_check_battle_end
+	if bool(check.call()):
+		return
 	if turn.phase == &"enemy":
 		turn.end_turn()
 

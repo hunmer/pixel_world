@@ -44,7 +44,8 @@
     "user-assets": 9,
     "world-camera": 1,
     "world-battle-bridge": 1,
-    "simulation": 1
+    "simulation": 1,
+    "tactics-studio": 1
   },
   "contracts": [
     {
@@ -1349,7 +1350,17 @@
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
-      "evidence": "2026-12-02 新 UI 真实接入契约（owner: logic-integration）：真实 CampaignSession（临时目录）从默认 Campaign.tscn 出发按真实按钮 payload 驱动 标题→建档→战略地图（6 关/解锁/胜利条件）→整备（真实名册/装备目录装备+卸下落盘）→兼容商店 ESC 回整备→占位技能树不消费→战前简报→真实出征快照（出征中购买被拒）→B2 全幅 HUD/侧栏默认隐藏/相机零预留/权威预测条/详情卡开合/HUD 待机走真实状态机→放弃出征幂等结算→结算屏→继续→uikit 开关写 Settings；B1 世界内联：相机预留清零+世界 HUD 左右栏隐藏+平移基准按相机预留+退出恢复；预测条权威口径（低防/高防、0 伤害反击、守方速差≥4 不×2、攻方追击×2）；须正常 process_frame"
+      "evidence": "2026-12-02 新 UI 真实接入契约（owner: logic-integration）：真实 CampaignSession（临时目录）从默认 Campaign.tscn 出发按真实按钮 payload 驱动 标题→建档→战略地图（6 关/解锁/胜利条件）→整备（真实名册/装备目录装备+卸下落盘）→兼容商店 ESC 回整备→占位技能树不消费→真实出征快照（战前简报已移除，出击直接进战斗；出征中购买被拒）→B2 全幅 HUD/侧栏默认隐藏/相机零预留/权威预测条/详情卡开合/HUD 待机走真实状态机→放弃出征幂等结算→结算屏→继续→uikit 开关写 Settings；B1 世界内联：相机预留清零+世界 HUD 左右栏隐藏+平移基准按相机预留+退出恢复；预测条权威口径（低防/高防、0 伤害反击、守方速差≥4 不×2、攻方追击×2）；须正常 process_frame"
+    },
+    {
+      "name": "tactics_studio_battlefield",
+      "path": "tests/tactics_studio_battlefield_contract.gd",
+      "group": "tactics-studio",
+      "tags": ["pure"],
+      "known_status": "pass",
+      "parallel_safe": true,
+      "fast_flag_safe": true,
+      "evidence": "2026-12-07 新增（owner: agent-4）：Node→Godot 战场接缝契约。双模式：无参 standalone 自建夹具（arena 编辑后/非方阵 matrix/river/ambush/building + 既有 8 战场 generic 口径）；`-- --seam-spec <abs>.json` 接缝模式由 tactics-studio Node 测试驱动（spec={cases:[{file,kind}]}，kind ∈ arena_edited/river/matrix/ambush/building/existing），逐 case SEAM_CASE PASS/FAIL，全过 TACTICS_STUDIO_SEAM_OK。临时目录 = OS 临时区 + 进程号 + tick 每次运行独有、只清理自身；只读 res://，不触 user://battlefields"
     }
   ],
   "probes": [

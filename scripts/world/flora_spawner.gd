@@ -10,6 +10,7 @@
 class_name FloraSpawner
 extends RefCounted
 
+const FloraCollisionScript = preload("res://scripts/world/flora_collision.gd")
 const TerrainTextureCatalogScript = preload("res://scripts/world/terrain_texture_catalog.gd")
 const EcosystemMatchScript = preload("res://scripts/world/ecosystem_match.gd")
 const SpeciesPickerScript = preload("res://scripts/world/species_picker.gd")
@@ -17,6 +18,7 @@ const CommunitySpawnerScript = preload("res://scripts/ecology/community_spawner.
 const DeterministicRngScript = preload("res://scripts/world/deterministic_rng.gd")
 
 var _plant_species: Dictionary = {}
+var _collision_extent: Vector2i = Vector2i.ONE
 var _ambient_species: Dictionary = {}
 var _flora_layer_configs: Dictionary = {}
 var _dominant_species_chance := 0.0
@@ -60,6 +62,12 @@ func configure(
 	render_block: Callable
 ) -> void:
 	_plant_species = plant_species
+	_collision_extent = Vector2i.ONE
+	for species: Dictionary in _plant_species.values():
+		var collision: Dictionary = FloraCollisionScript.definition(species, String(species.get("layer", "")), "ground")
+		if bool(collision["enabled"]):
+			_collision_extent.x = maxi(_collision_extent.x, int(collision["width"]))
+			_collision_extent.y = maxi(_collision_extent.y, int(collision["height"]))
 	_ambient_species = ambient_species
 	_flora_layer_configs = flora_layer_configs
 	_dominant_species_chance = dominant_species_chance
@@ -303,6 +311,29 @@ func spawn_flora(
 			int(selected["render_priority"]),
 			selected.get("modulate", Color.WHITE)
 		)
+	for occupant: Dictionary in neighboring_collision_occupants(cell):
+		state.add_collision_occupant(occupant)
+
+
+## 由确定性候选查询跨格占用，生成顺序和流式卸载均不影响结果。
+func neighboring_collision_occupants(cell: Vector2i) -> Array[Dictionary]:
+	var occupants: Array[Dictionary] = []
+	for y: int in range(_collision_extent.y):
+		for x: int in range(_collision_extent.x):
+			if x == 0 and y == 0:
+				continue
+			var anchor: Vector2i = cell - Vector2i(x, y)
+			var selected: Dictionary = raw_selected_flora_for_cell(anchor)
+			if selected.is_empty():
+				continue
+			var species_id: String = resolve_flora_habitat_species(anchor, String(selected["species_id"]))
+			var collision: Dictionary = FloraCollisionScript.definition(
+				_plant_species.get(species_id, {}), String(selected["layer"]), String(selected["placement"])
+			)
+			var occupied: Array[Vector2i] = FloraCollisionScript.occupied_cells(anchor, collision)
+			if cell in occupied:
+				occupants.append({"id": species_id, "anchor": anchor, "collision": collision, "occupied_cells": occupied})
+	return occupants
 
 
 func flora_candidates_with_spatial(
@@ -465,17 +496,21 @@ func place_flora(
 	var species: Dictionary = _plant_species.get(species_id, {})
 	var traits_value: Variant = species.get("traits", {})
 	var traits: Dictionary = traits_value if traits_value is Dictionary else {}
-	var blocks_movement_default := (
-		placement == "ground" and layer_id in ["tree", "decoration"]
-	)
+	var collision: Dictionary = FloraCollisionScript.definition(species, layer_id, placement)
+	var anchor: Vector2i = state.context.cell
+	var occupied: Array[Vector2i] = FloraCollisionScript.occupied_cells(anchor, collision)
+	if not occupied.is_empty():
+		state.add_collision_occupant({
+			"id": species_id, "anchor": anchor, "collision": collision, "occupied_cells": occupied,
+		})
 	state.add_static_object({
 		"id": species_id,
 		"category": "flora",
 		"layer": layer_id,
 		"placement": placement,
-		"blocks_movement": bool(
-			traits.get("blocks_movement", blocks_movement_default)
-		),
+		"blocks_movement": bool(collision["enabled"]),
+		"collision": collision,
+		"occupied_cells": occupied,
 		"blocks_fauna_spawn": bool(traits.get("blocks_fauna_spawn", false)),
 		"tags": species.get("tags", []),
 	})

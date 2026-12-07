@@ -120,7 +120,10 @@ func _ready() -> void:
 			else:
 				show_srpg("worldmap")
 			if not startup_notice.is_empty():
-				open_error("存档提示", startup_notice)
+				if not CampaignFormatScript.call_raw_dict(sess, "get_interrupted_battle").is_empty():
+					_open_interrupted_battle_prompt(startup_notice)
+				else:
+					open_error("存档提示", startup_notice)
 		else:
 			show_srpg("title")
 	elif has_profile:
@@ -269,8 +272,6 @@ func _build_srpg_model(screen_id: String) -> Dictionary:
 			return SrpgAdapter.skilltree_model(
 				sess, String(_srpg_state.selected_unit_id), String(_srpg_state.skilltree_node)
 			)
-		"dialogue":
-			return SrpgAdapter.dialogue_model(sess, String(_srpg_state.chapter_id))
 		"results":
 			return SrpgAdapter.results_model(sess)
 		"saves":
@@ -372,12 +373,6 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			# 无持久技能树 / 转职系统：明示占位，绝不消费任何资源。
 			open_error("技能树", SrpgAdapter.NOTICE_SKILLTREE)
 		"skilltree.back":
-			show_srpg("prep")
-		"dialogue.advance", "dialogue.skip", "dialogue.confirm":
-			_launch(sess)
-		"dialogue.choice":
-			open_error("剧情", SrpgAdapter.NOTICE_DIALOGUE)
-		"dialogue.back":
 			show_srpg("prep")
 		"results.continue", "results.back":
 			CampaignFormatScript.call_void(sess, "clear_last_result")
@@ -486,8 +481,54 @@ func _load_profile(sess: Node, profile_id: String) -> bool:
 	show_srpg("worldmap")
 	var notice := str(loaded.get("notice", ""))
 	if not notice.is_empty():
-		open_error.call_deferred("存档提示", notice)
+		if not CampaignFormatScript.call_raw_dict(sess, "get_interrupted_battle").is_empty():
+			_open_interrupted_battle_prompt(notice)
+		else:
+			open_error.call_deferred("存档提示", notice)
 	return true
+
+
+func _open_interrupted_battle_prompt(notice: String) -> void:
+	var interrupted := CampaignFormatScript.call_raw_dict(session(), "get_interrupted_battle")
+	var actions: Array = []
+	var message := notice + "\n选择继续上次战斗、从头重新战斗，或返回选图（恢复出征前状态）。"
+	if interrupted.has("chapter"):
+		actions.append({"text": "继续战斗", "semantic": 0, "id": "resume", "focus": true})
+	else:
+		message = notice + "\n此存档没有战场快照，无法继续上次战斗，可重新战斗或返回选图（恢复出征前状态）。"
+	actions.append({"text": "重新战斗", "semantic": 1, "id": "restart", "focus": actions.is_empty()})
+	actions.append({"text": "返回选图", "semantic": 1, "id": "levels"})
+	var modal := open_modal("战斗存档提示", message, actions, false, "", "", false)
+	modal.connect("chosen", _on_interrupted_battle_chosen)
+
+
+func _on_interrupted_battle_chosen(action_id: String) -> void:
+	if action_id == "levels":
+		var sess := session()
+		var interrupted := CampaignFormatScript.call_raw_dict(sess, "get_interrupted_battle")
+		var restored := CampaignFormatScript.call_dict(
+			sess, "settle_battle", [str(interrupted.get("token", "")), &"abandon", {}]
+		)
+		if not bool(restored.get("ok", false)):
+			_open_interrupted_battle_prompt("返回选图失败：%s" % str(restored.get("error", "未知错误")))
+			return
+		CampaignFormatScript.call_void(sess, "clear_last_result")
+		_srpg_state.chapter_id = ""
+		go_levels()
+		if not bool(restored.get("persisted", true)):
+			open_error("存档提示", str(restored.get("persist_warning", "存档写入失败，请重试保存。")))
+		return
+	if action_id == "resume":
+		var resumed: Dictionary = BattleBridgeScript.resume_battle(get_tree())
+		if not bool(resumed.get("ok", false)):
+			_open_interrupted_battle_prompt("继续战斗失败：%s" % str(resumed.get("error", "未知错误")))
+		return
+	if action_id == "restart":
+		var entered: Dictionary = BattleBridgeScript.enter_battle(
+			get_tree(), "", true
+		)
+		if not bool(entered.get("ok", false)):
+			_open_interrupted_battle_prompt("重新战斗失败：%s" % str(entered.get("error", "未知错误")))
 
 
 func _open_save_action(action: String, profile_id: String) -> void:
@@ -679,14 +720,11 @@ func _unequip(sess: Node, payload: Dictionary) -> void:
 		open_error("卸下失败", CampaignFormatScript.as_text(result.get("error", ""), "未知错误"))
 
 
-## 出征：整备 → 剧情占位（真实战前简报）→ request_battle（先落盘快照再进战斗）。
+## 出征：整备 → request_battle（先落盘快照再进战斗）。战前简报已移除，出击直接进战斗。
 func _launch(sess: Node) -> void:
 	if String(_srpg_state.chapter_id) == "":
 		open_error("无法出征", "未选择关卡。")
 		show_srpg("worldmap")
-		return
-	if _srpg_screen_id != "dialogue":
-		show_srpg("dialogue")
 		return
 	var chapter: Dictionary = SrpgAdapter.chapter_model(sess, String(_srpg_state.chapter_id))
 	if not bool(chapter.get("unlocked", false)):
@@ -792,7 +830,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _handle_difficulty_shortcut(event):
 			get_viewport().set_input_as_handled()
 			return
-	if not event.is_action_pressed("ui_cancel"):
+	if not (event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back")):
 		return
 	if srpg_ui and _srpg.visible:
 		get_viewport().set_input_as_handled()
@@ -847,8 +885,6 @@ func _srpg_back() -> void:
 		"shop":
 			go_hub()
 		"skilltree":
-			show_srpg("prep")
-		"dialogue":
 			show_srpg("prep")
 		"results":
 			CampaignFormatScript.call_void(session(), "clear_last_result")

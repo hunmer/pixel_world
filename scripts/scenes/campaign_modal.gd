@@ -22,7 +22,7 @@ var srpg_style := false
 var _input_edit: LineEdit
 var _difficulty_group: ButtonGroup
 var _difficulty_buttons: Array[Button] = []
-var _scope: Control
+var _scope: Node
 var _cancelable := true
 var _cancel_on_b := false
 var _default_focus: Control
@@ -41,7 +41,7 @@ func build(
 	title: String,
 	message: String,
 	actions: Array,
-	scope_focus: Control,
+	scope_focus: Node,
 	want_input: bool = false,
 	input_placeholder: String = "",
 	input_default: String = "",
@@ -78,6 +78,18 @@ func build(
 		panel.name = "SrpgModalPanel"
 		panel.custom_minimum_size.x = 460
 		center.add_child(panel)
+		if bool(presentation.get("ornate", false)):
+			var trim := Control.new()
+			trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			panel.add_child(trim)
+			var frame := Panel.new()
+			frame.name = "OrnateBorder"
+			frame.theme_type_variation = ComponentThemeScript.SRPG_DIALOG_PANEL
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			trim.add_child(frame)
+			frame.set_anchors_and_offsets_preset(
+				Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -ComponentThemeScript.SPACE_LG
+			)
 		var content := SrpgUi.vbox(12)
 		panel.add_child(content)
 		var header := SrpgUi.hbox(8)
@@ -181,7 +193,7 @@ func open() -> void:
 	if _scope != null:
 		for node: Variant in _scope.find_children("*", "Control", true, false):
 			var control := node as Control
-			if control != null and control.focus_mode != Control.FOCUS_NONE:
+			if control != self and not is_ancestor_of(control) and control.focus_mode != Control.FOCUS_NONE:
 				_focus_disabled.append([control, control.focus_mode])
 				control.focus_mode = Control.FOCUS_NONE
 	# 默认焦点：带输入框时输入框优先（caret 到末尾），否则取 spec 标记的
@@ -244,7 +256,7 @@ func _on_action(action_id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _cancelable and (event.is_action_pressed("ui_cancel") or
+	if _cancelable and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back") or
 		(_cancel_on_b and event is InputEventKey and event.keycode == KEY_B and event.pressed)):
 		get_viewport().set_input_as_handled()
 		close("cancel")

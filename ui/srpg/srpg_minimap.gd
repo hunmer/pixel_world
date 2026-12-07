@@ -19,8 +19,12 @@ func set_model(value: Dictionary) -> void:
 	columns = maxi(1, int(value.get("columns", 8)))
 	rows = maxi(1, int(value.get("rows", 7)))
 	cells = value.get("cells", [])
-	custom_minimum_size = Vector2(columns, rows) * ComponentThemeScript.SRPG_MINIMAP_CELL
 	queue_redraw()
+
+
+func fit_to_edge(edge: float) -> void:
+	var cell_size := minf(ComponentThemeScript.SRPG_MINIMAP_CELL, edge / maxi(columns, rows))
+	custom_minimum_size = Vector2(columns, rows) * cell_size
 
 
 func _draw() -> void:

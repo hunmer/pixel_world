@@ -1,8 +1,8 @@
-## battle/immersive_stage.gd — 独立沉浸战斗舞台（SubViewport 内的对角阵营演出场景）。
+## battle/immersive_stage.gd — 独立沉浸战斗舞台（SubViewport 内的演出场景）。
 ##
 ## 职责：把一次结算事件(AttackEvent)搬进隔离 World3D 的独立舞台演出——
 ##   - 参战者 = 出手者 + 主目标 + 每个 impact 的 source/target 去重（含真实夹击友军与反击方）；
-##   - 我方/友军站屏幕左下角、敌方站右上角（faction 固定，不因敌方先手换侧）；
+##   - 我方和敌方站位读取背景场景的配置（按 faction 固定，不因先手换侧）；
 ##   - 代理单位 = 真实单位深拷贝；HP 用各自首个作为目标的 impact.hp_before 重建，
 ##     逐 impact 推进（含死亡），绝不写回真实战斗数据；
 ##   - 严格按原 impacts 顺序逐次出手：每次 run_strike 一个 impact，
@@ -26,6 +26,8 @@ signal strike_scheduled(pseudo_event: Dictionary)
 signal impact_presented(impact: Dictionary)
 
 const ImmersiveStageLayoutScript = preload("res://scripts/battle/immersive_stage_layout.gd")
+const BattleBackdropScript = preload("res://scripts/battle/battle_backdrop.gd")
+const BattleStageSceneScript = preload("res://scripts/battle/battle_stage_scene.gd")
 const ActionAnimScript = preload("res://scripts/battle/action_anim.gd")
 const BattleFxScript = preload("res://scripts/battle/battle_fx.gd")
 const UnitSpriteScript = preload("res://scripts/iso/unit_sprite.gd")
@@ -34,7 +36,7 @@ const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
 const CharacterSheet = preload("res://scripts/iso/character_sheet.gd")
 
-## 舞台取景：近平视正交（四角 yaw 之一），两阵营对角分立画面两侧。
+## 缺省舞台取景沿用原版对角视角。
 ## 取景自适应：以参战者脚/头采样点的实际投影为准，内容溢出视口时按比例缩小
 ## zoom（正交投影线性缩放，一次换算即可），不裁切任何参战者。
 const STAGE_YAW := IsoProjection.CAMERA_YAW
@@ -49,6 +51,7 @@ const HEAD_SAMPLE_HEIGHT := 1.45
 ## 转场时长（秒，基准速度）；按演出倍速缩短。
 const ENTER_FADE := 0.16
 const EXIT_FADE := 0.16
+const POST_STRIKE_HOLD_MS := 2000
 ## 转场基准帧率（帧数换算用，与引擎实际帧率无关）。
 const TRANSITION_FPS := 60.0
 const DEATH_FADE := 0.32
@@ -56,6 +59,8 @@ const DEATH_FADE := 0.32
 var _camera: Camera3D = null
 var _unit_root: Node3D = null
 var _floor_root: Node3D = null
+var _backdrop: BattleBackdropScript
+var _backdrop_scene := 0
 var _ui_layer: CanvasLayer = null
 var _float_container: Control = null
 var _fade_rect: ColorRect = null
@@ -103,6 +108,29 @@ func is_presenting() -> bool:
 	return _presenting
 
 
+func set_backdrop_scene(index: int) -> void:
+	_backdrop_scene = index
+
+
+## 仅搭建预览站位。传入的单位数据与正式演出共用代理表现。
+func preview_units(ally: Dictionary, enemy: Dictionary) -> void:
+	var preview_ally := ally.duplicate()
+	var preview_enemy := enemy.duplicate()
+	preview_ally[&"id"] = &"preview_ally"
+	preview_ally[&"faction"] = &"player"
+	preview_enemy[&"id"] = &"preview_enemy"
+	preview_enemy[&"faction"] = &"enemy"
+	preview_formation({&"preview_ally": preview_ally, &"preview_enemy": preview_enemy})
+
+
+func preview_formation(units: Dictionary) -> void:
+	if _presenting:
+		return
+	_real_units = units
+	_build_stage({}, units.values())
+	_fade_rect.color.a = 0.0
+
+
 ## 是否走舞台路径：开关开启、非整体 skip、事件有 impact 且存在可站上舞台的参战者。
 func should_present(event: Dictionary, unit_sprites: Dictionary, skipped: bool) -> bool:
 	if not _enabled or skipped:
@@ -119,6 +147,15 @@ func should_present(event: Dictionary, unit_sprites: Dictionary, skipped: bool) 
 
 ## 主入口：await 至整场演出结束（含退出淡出）。
 func present(event: Dictionary, unit_sprites: Dictionary, anim_speed: float = 1.0, skipped: bool = false) -> void:
+	var units := {}
+	for unit_id in unit_sprites.keys():
+		var sprite: Node = unit_sprites[unit_id]
+		if sprite != null and is_instance_valid(sprite):
+			units[unit_id] = sprite.unit
+	await present_units(event, units, anim_speed, skipped)
+
+
+func present_units(event: Dictionary, units: Dictionary, anim_speed: float = 1.0, skipped: bool = false) -> void:
 	if _presenting:
 		push_error("ImmersiveStage.present: 上一场演出尚未结束")
 		return
@@ -127,11 +164,7 @@ func present(event: Dictionary, unit_sprites: Dictionary, anim_speed: float = 1.
 	_skipped = skipped
 	_speed = clampf(anim_speed, 0.1, 8.0)
 	_last_event = event
-	_real_units = {}
-	for unit_id in unit_sprites.keys():
-		var sprite: Node = unit_sprites[unit_id]
-		if sprite != null and is_instance_valid(sprite):
-			_real_units[unit_id] = sprite.unit
+	_real_units = units
 	presentation_started.emit(event)
 	_build_stage(event)
 	await get_tree().process_frame
@@ -152,6 +185,9 @@ func present(event: Dictionary, unit_sprites: Dictionary, anim_speed: float = 1.
 			_current_impact_index = i
 			_impact_applied = false
 			var pseudo := _build_strike_event(event, impact, i)
+			var striker: UnitSprite3D = _sprites.get(pseudo[&"attacker_id"])
+			if is_instance_valid(striker):
+				striker.set_hovered(true)
 			strike_scheduled.emit(pseudo)
 			_announce_label(pseudo)
 			await _anim.run_strike(pseudo)
@@ -162,6 +198,17 @@ func present(event: Dictionary, unit_sprites: Dictionary, anim_speed: float = 1.
 			# 兜底：HIT 帧信号被 skip 截断（未发生）时才补推，绝不双推。
 			if not _impact_applied:
 				_apply_impact_state(impact)
+			if _anim.is_playing():
+				for participant_key in [&"source_id", &"target_id"]:
+					var unit_id := StringName(impact.get(participant_key, &""))
+					var sprite: UnitSprite3D = _sprites.get(unit_id)
+					if is_instance_valid(sprite) and not bool(sprite.unit.get(&"isDead", false)):
+						sprite.set_pose(CharacterSheet.POSE_IDLE, _slots[unit_id][&"facing"])
+				await _hold_after_strike()
+			if is_instance_valid(striker):
+				striker.set_hovered(false)
+			if _cancelled:
+				return
 			if not _anim.is_playing():
 				break
 		_anim.finish_event()
@@ -204,11 +251,21 @@ func _exit_tree() -> void:
 
 
 ## 搭建代理单位/站位/地板。代理 = 真实单位深拷贝，不写回。
-func _build_stage(event: Dictionary) -> void:
+func _build_stage(event: Dictionary, participants: Array = []) -> void:
 	_ensure_nodes()
 	_teardown_dynamic()
-	var participants: Array = ImmersiveStageLayoutScript.participants_for(event, _real_units)
-	_slots = ImmersiveStageLayoutScript.build_slots(event, participants)
+	var scene := _backdrop.apply_scene(_backdrop_scene)
+	var show_floor := scene == null or scene.use_stage_floor
+	var align_side_facing := scene != null and scene.align_side_facing
+	if participants.is_empty():
+		participants = ImmersiveStageLayoutScript.participants_for(event, _real_units)
+	if scene == null:
+		_slots = ImmersiveStageLayoutScript.build_slots(event, participants)
+	else:
+		_slots = ImmersiveStageLayoutScript.build_slots(
+			event, participants, scene.ally_cells, scene.enemy_cells, align_side_facing
+		)
+	_center_camera(scene)
 	var participants_units := {}
 	for unit in participants:
 		participants_units[unit[&"id"]] = unit
@@ -224,11 +281,14 @@ func _build_stage(event: Dictionary) -> void:
 		_stage_units[unit_id] = proxy
 		var sprite: UnitSprite3D = UnitSpriteScript.new()
 		_unit_root.add_child(sprite)
-		sprite.setup_stage(proxy, _camera)
+		var visual_facing: Vector3 = slot[&"facing"] if align_side_facing else Vector3.ZERO
+		sprite.setup_stage(proxy, _camera, visual_facing)
 		sprite.set_facing_world(slot[&"facing"])
 		_sprites[unit_id] = sprite
-		_spawn_floor_slot(slot)
-	_spawn_floor_backdrop()
+		if show_floor:
+			_spawn_floor_slot(slot)
+	if show_floor:
+		_spawn_floor_backdrop()
 	_fx.setup(
 		{&"units": _stage_units},
 		_sprites,
@@ -237,7 +297,6 @@ func _build_stage(event: Dictionary) -> void:
 		Callable(self, "_stage_camera"),
 		Callable(self, "_get_float_container")
 	)
-	_center_camera()
 
 
 func _ensure_nodes() -> void:
@@ -255,6 +314,13 @@ func _ensure_nodes() -> void:
 	_floor_root = Node3D.new()
 	_floor_root.name = "StageFloor"
 	add_child(_floor_root)
+	var stage_environment := WorldEnvironment.new()
+	stage_environment.environment = Environment.new()
+	add_child(stage_environment)
+	_backdrop = BattleBackdropScript.new()
+	_backdrop.name = "StageBackdrop"
+	add_child(_backdrop)
+	_backdrop.setup(stage_environment.environment)
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.name = "StageUI"
 	_ui_layer.layer = 10
@@ -306,6 +372,13 @@ func _teardown() -> void:
 
 
 ## ————— 演出流程 —————
+
+
+## 固定停留按实际时间计算，保持待机动画运行，并允许跳过或关闭场景。
+func _hold_after_strike() -> void:
+	var until := Time.get_ticks_msec() + POST_STRIKE_HOLD_MS
+	while not _skip_requested and not _cancelled and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
 
 
 ## 进入/退出转场：逐帧步进，时长随演出倍速缩短（speed=8 时约 1 帧），
@@ -448,15 +521,17 @@ func _cell_to_screen(x: int, y: int) -> Vector2:
 ## ————— 视觉装配 —————
 
 
-## 焦点 = 全部站位包围盒水平中心（对角分立时即两阵营锚点中点）；取景自适应：
+## 焦点水平位置取全部站位的包围盒中心，高度和观察角度由舞台配置。
 ## 先按基准 zoom 放好相机，再把每个参战者脚/头采样点经实际投影比对视口安全框，
 ## 溢出则按比例缩小 zoom（正交线性换算，一次到位），保证任何窗口比例/人数不裁切。
-func _center_camera() -> void:
+func _center_camera(scene: BattleStageSceneScript) -> void:
 	var script: Object = _camera
-	script.yaw_radians = STAGE_YAW
-	script.target_yaw_radians = STAGE_YAW
-	script.elevation_radians = STAGE_ELEVATION
-	script.target_elevation_radians = STAGE_ELEVATION
+	var yaw := STAGE_YAW if scene == null else deg_to_rad(scene.camera_yaw_degrees)
+	var elevation := STAGE_ELEVATION if scene == null else deg_to_rad(scene.camera_elevation_degrees)
+	script.yaw_radians = yaw
+	script.target_yaw_radians = yaw
+	script.elevation_radians = elevation
+	script.target_elevation_radians = elevation
 	script.presentation_distance = IsoCameraScript.CAMERA_DISTANCE
 	var min_v := Vector3.INF
 	var max_v := -Vector3.INF
@@ -467,6 +542,8 @@ func _center_camera() -> void:
 	var focus := Vector3.ZERO
 	if min_v.x <= max_v.x:
 		focus = Vector3((min_v.x + max_v.x) * 0.5, 0.0, (min_v.z + max_v.z) * 0.5)
+	if scene != null:
+		focus.y = scene.camera_focus_height
 	script.focus_position = focus
 	script.zoom = STAGE_ZOOM
 	var overflow := _projected_overflow()

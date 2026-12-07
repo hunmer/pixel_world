@@ -6,6 +6,8 @@ const Animator = preload("res://scripts/characters/free_character_animator.gd")
 const Terrain3DScript = preload("res://scripts/scenes/character_movement_terrain_3d.gd")
 const TestFaunaStreamerScript = preload("res://scripts/scenes/character_movement_fauna_streamer.gd")
 const PixelMarginScript = preload("res://ui/components/pixel_margin.gd")
+const PixelButtonScript = preload("res://ui/components/pixel_button.gd")
+const PixelScrollScript = preload("res://ui/components/pixel_scroll.gd")
 const PixelVBoxScript = preload("res://ui/components/pixel_v_box.gd")
 const PixelPanelScene = preload("res://ui/components/pixel_panel.tscn")
 
@@ -20,6 +22,10 @@ const ACTION_KEYS := {
 	ACTION_UP: [KEY_W, KEY_UP],
 	ACTION_DOWN: [KEY_S, KEY_DOWN],
 }
+const RUN_DIRECTIONS := {
+	Vector2.DOWN: "下", Vector2(1, 1): "右下", Vector2.RIGHT: "右", Vector2(1, -1): "右上",
+	Vector2.UP: "上", Vector2(-1, -1): "左上", Vector2.LEFT: "左", Vector2(-1, 1): "左下",
+}
 const INPUT_DEADZONE := 0.2
 const DIGITAL_MOVE_THRESHOLD := 0.5
 const STREAM_CELL_BUDGET_PER_FRAME := 12
@@ -28,17 +34,16 @@ const FAUNA_BUCKET_BUDGET_PER_FRAME := 24
 @export var initial_character: StringName = &"hero"
 
 var _animator := Animator.new()
-var _preview_order: Array[StringName] = Sheet.preview_ids()
-var _preview_index: int = 0
 var _character_index: int = 0
-var _preferred_axis: int = 1
 var _window_focus_lost: bool = false
 var _registered_actions: Array[StringName] = []
 var _registered_events: Dictionary = {}
 var _test_key_handlers: Dictionary = {}
 var _test_entry_key_handlers: Dictionary = {}
 var _status_label: Label
-var _selection_label: Label
+var _preview_label: Label
+var _preview_name := ""
+var _diagonal_buttons: Array[Button] = []
 var _blocked_entry_attempts: int = 0
 var _continue_run_pose: bool = false
 var _has_stream_center: bool = false
@@ -53,7 +58,7 @@ func _ready() -> void:
 	_register_test_actions()
 	_character_index = maxi(0, Sheet.character_ids().find(initial_character))
 	_animator.set_character(initial_character)
-	_animator.preview_finished.connect(_update_status)
+	_animator.preview_finished.connect(_finish_preview)
 	super._ready()
 	var test_terrain := _terrain as Terrain3DScript
 	if test_terrain != null:
@@ -135,11 +140,11 @@ func _regenerate(new_seed: int) -> void:
 		test_terrain.set_incremental_flush(true)
 
 
-## 单格行走只替换流式窗口的一条边，远边新格分帧生成；初次生成与跳转仍走父完整流程。
+## 单格行走只替换流式窗口的一至两条边，远边新格分帧生成；初次生成与跳转仍走父完整流程。
 ## 玩家可到达的下一格本来就在旧窗口内，因此排队不改变 _try_move/阻挡或内容种子。
 func _update_streaming() -> void:
 	var delta := _stream_center - _last_stream_center
-	if not _has_stream_center or absi(delta.x) + absi(delta.y) != 1:
+	if not _has_stream_center or delta == Vector2i.ZERO or absi(delta.x) > 1 or absi(delta.y) > 1:
 		_reset_stream_queue()
 		var test_fauna := _fauna as TestFaunaStreamerScript
 		if test_fauna != null:
@@ -159,12 +164,15 @@ func _update_streaming() -> void:
 		var entering_x := _stream_center.x + delta.x * stream_extent
 		for y in range(_stream_center.y - stream_extent, _stream_center.y + stream_extent + 1):
 			_queue_stream_cell(Vector2i(entering_x, y))
-	else:
+	if delta.y != 0:
+		# 与 X 边共用一角，Y 边只处理新旧窗口重叠的 X 范围。
+		var x_min := maxi(_last_stream_center.x, _stream_center.x) - stream_extent
+		var x_max := mini(_last_stream_center.x, _stream_center.x) + stream_extent
 		var leaving_y := _last_stream_center.y - delta.y * stream_extent
-		for x in range(_last_stream_center.x - stream_extent, _last_stream_center.x + stream_extent + 1):
+		for x in range(x_min, x_max + 1):
 			_remove_stream_cell(Vector2i(x, leaving_y))
 		var entering_y := _stream_center.y + delta.y * stream_extent
-		for x in range(_stream_center.x - stream_extent, _stream_center.x + stream_extent + 1):
+		for x in range(x_min, x_max + 1):
 			_queue_stream_cell(Vector2i(x, entering_y))
 	_cleanup_streamed_animals()
 	_fauna_refresh_pending = true
@@ -251,7 +259,16 @@ func _set_player_pose(pose: StringName) -> void:
 
 func _try_move(direction: Vector2i) -> void:
 	var previous_cell := _player_cell
-	super._try_move(direction)
+	# 斜向一步不能从阻挡物的角上穿过。目标格仍由父流程校验。
+	var can_step := true
+	if direction.x != 0 and direction.y != 0:
+		for offset: Vector2i in [Vector2i(direction.x, 0), Vector2i(0, direction.y)]:
+			var state = _cell_states.get(_player_cell + offset)
+			if state != null and state.blocks_movement():
+				can_step = false
+				break
+	if can_step:
+		super._try_move(direction)
 	if _player_cell == previous_cell and _continue_run_pose:
 		_continue_run_pose = false
 		super._set_player_pose(&"idle")
@@ -264,7 +281,7 @@ func _refresh_player_visual() -> void:
 		var screen_delta := Sheet.facing_screen_delta(
 			_cam, _player.global_position, _player_facing
 		)
-		_animator.set_locomotion(_move_t < 1.0, screen_delta)
+		_animator.set_locomotion(_move_t < 1.0, screen_delta, true)
 	_apply_animator()
 
 
@@ -276,7 +293,7 @@ func _apply_animator() -> void:
 	_player.hframes = 1
 	_player.vframes = 1
 	_player.frame = 0
-	_player.region_rect = Sheet.frame_region(_animator.current_row(), _animator.frame_index)
+	_player.region_rect = Sheet.frame_region(_animator.current_row(), _animator.current_column())
 	_player.region_enabled = true
 	_player.flip_h = _animator.current_flip_h()
 	_player.pixel_size = Sheet.pixel_size()
@@ -296,25 +313,18 @@ func _process(delta: float) -> void:
 		_update_status()
 
 
-## 数字输入也经 Input.get_vector 统一归一；双轴同时按下时由最后按键轴决定单格方向。
+## 双轴同时按下时走一个斜向网格步。
 func _input_dir() -> Vector2i:
 	if not _movement_input_allowed():
 		return Vector2i.ZERO
 	var value := Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN, INPUT_DEADZONE)
-	return resolve_grid_direction(value, _preferred_axis)
+	return resolve_grid_direction(value)
 
 
-static func resolve_grid_direction(value: Vector2, preferred_axis: int = 1) -> Vector2i:
+static func resolve_grid_direction(value: Vector2) -> Vector2i:
 	if value.length() < DIGITAL_MOVE_THRESHOLD:
 		return Vector2i.ZERO
-	var x := signi(int(signf(value.x)))
-	var y := signi(int(signf(value.y)))
-	if x != 0 and y != 0:
-		if preferred_axis == 0:
-			y = 0
-		else:
-			x = 0
-	return Vector2i(x, y)
+	return Vector2i(value.sign())
 
 
 func _movement_input_allowed() -> bool:
@@ -335,26 +345,13 @@ func _test_action_allowed() -> bool:
 	return viewport.gui_get_focus_owner() == null
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		for action_name: StringName in TEST_ACTIONS:
-			if event.is_action_pressed(action_name):
-				_preferred_axis = 0 if action_name == ACTION_LEFT or action_name == ACTION_RIGHT else 1
-				break
-	super._unhandled_input(event)
-
-
 func _key_route() -> Dictionary:
 	if _test_key_handlers.is_empty():
 		_test_key_handlers = super._key_route().duplicate()
 		for keycode: int in [KEY_LEFT, KEY_RIGHT, KEY_P, KEY_O, KEY_E]:
 			_test_key_handlers.erase(keycode)
-		_test_key_handlers[KEY_J] = Callable(self, "_key_play_preview")
-		_test_key_handlers[KEY_H] = Callable(self, "_key_reset_preview")
 		_test_key_handlers[KEY_K] = Callable(self, "_key_previous_character")
 		_test_key_handlers[KEY_L] = Callable(self, "_key_next_character")
-		_test_key_handlers[KEY_U] = Callable(self, "_key_previous_preview")
-		_test_key_handlers[KEY_I] = Callable(self, "_key_next_preview")
 	return _test_key_handlers
 
 
@@ -363,26 +360,10 @@ func _entry_key_route() -> Dictionary:
 		_test_entry_key_handlers = super._entry_key_route().duplicate()
 		for keycode: int in [KEY_P, KEY_O, KEY_E]:
 			_test_entry_key_handlers.erase(keycode)
-		_test_entry_key_handlers[KEY_J] = Callable(self, "_key_play_preview")
-		_test_entry_key_handlers[KEY_H] = Callable(self, "_key_reset_preview")
 		_test_entry_key_handlers[KEY_K] = Callable(self, "_key_previous_character")
 		_test_entry_key_handlers[KEY_L] = Callable(self, "_key_next_character")
-		_test_entry_key_handlers[KEY_U] = Callable(self, "_key_previous_preview")
-		_test_entry_key_handlers[KEY_I] = Callable(self, "_key_next_preview")
 	return _test_entry_key_handlers
 
-
-
-
-func _key_play_preview(_event: InputEvent) -> void:
-	trigger_selected_preview()
-
-
-func _key_reset_preview(_event: InputEvent) -> void:
-	if _test_action_allowed():
-		_animator.cancel_preview()
-		_refresh_player_visual()
-		_update_status()
 
 
 func _key_previous_character(_event: InputEvent) -> void:
@@ -391,20 +372,6 @@ func _key_previous_character(_event: InputEvent) -> void:
 
 func _key_next_character(_event: InputEvent) -> void:
 	cycle_character(1)
-
-
-func _key_previous_preview(_event: InputEvent) -> void:
-	cycle_preview(-1)
-
-
-func _key_next_preview(_event: InputEvent) -> void:
-	cycle_preview(1)
-
-
-func selected_preview() -> StringName:
-	if _preview_order.is_empty():
-		return &""
-	return _preview_order[_preview_index]
 
 
 func cycle_character(step: int) -> bool:
@@ -416,82 +383,122 @@ func cycle_character(step: int) -> bool:
 	_character_index = posmod(_character_index + step, ids.size())
 	if not _animator.set_character(ids[_character_index]):
 		return false
+	_finish_preview()
+	_update_action_list()
+	return true
+
+
+func play_preview(id: StringName, run_direction := Vector2.ZERO) -> bool:
+	if not _test_action_allowed() or _move_t < 1.0 or _input_dir() != Vector2i.ZERO:
+		return false
+	if run_direction == Vector2.ZERO:
+		if not _animator.start_preview(id):
+			return false
+		_preview_name = _numbered_preview_title(id)
+	else:
+		if not RUN_DIRECTIONS.has(run_direction) or not _animator.start_run_preview(run_direction):
+			return false
+		_preview_name = "跑步 · %s" % RUN_DIRECTIONS[run_direction]
 	_refresh_player_visual()
 	_update_status()
 	return true
 
 
-func cycle_preview(step: int) -> bool:
-	if not _test_action_allowed() or _preview_order.is_empty():
-		return false
-	_preview_index = posmod(_preview_index + step, _preview_order.size())
-	_update_status()
-	return true
+func _stop_preview() -> void:
+	if _test_action_allowed() and _animator.cancel_preview():
+		_finish_preview()
 
 
-func trigger_selected_preview() -> bool:
-	if not _test_action_allowed() or _move_t < 1.0:
-		return false
-	if _input_dir() != Vector2i.ZERO:
-		return false
-	if not _animator.start_preview(selected_preview()):
-		return false
+func _finish_preview() -> void:
+	_preview_name = ""
 	_refresh_player_visual()
 	_update_status()
-	return true
 
 
 func _update_status() -> void:
-	if _status_label == null or _selection_label == null:
+	if _status_label == null or _preview_label == null:
 		return
-	var mode_text := "待机"
-	if _animator.mode == &"run":
-		mode_text = "移动"
-	elif _animator.is_preview_active():
+	var mode_text := "移动" if _animator.mode == &"run" else "待机"
+	if _animator.is_preview_active():
 		mode_text = "播放中"
-	_status_label.text = "角色 %s · %s · %s" % [
-		_animator.character_id,
-		_animator.direction,
-		mode_text,
-	]
-	_selection_label.text = "动作选择 %s（仅图集预览，无战斗结算）" % selected_preview()
+	_status_label.text = "角色 %s · %s" % [_animator.character_id, mode_text]
+	_preview_label.text = "正在播放 %s" % _preview_name if _animator.is_preview_active() else "停稳后点击动作预览"
 
 
 func _setup_test_ui() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "CharacterTestUI"
-	layer.layer = 5
-	add_child(layer)
-	var root := Control.new()
-	root.name = "Overlay"
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(root)
+	# 复用已有 HUD 的右侧保留区，地图与设置仍走原世界的布局。
+	var hud_root := _hud.get_node("HUDRoot") as Control
+	var side_panel := hud_root.get_node("SidePanel") as Control
+	side_panel.hide()
+	(hud_root.get_node("BottomArea") as Control).hide()
+	(hud_root.get_node("LeftRail/LeftBar/BattlefieldBtn") as Control).hide()
 	var margin := PixelMarginScript.new()
-	margin.name = "SafeMargin"
+	margin.name = "CharacterActions"
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(margin)
-	var stack: VBoxContainer = PixelVBoxScript.new()
-	stack.name = "TestStack"
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(stack)
-	var panel := PixelPanelScene.instantiate()
-	panel.title = "人物移动测试"
-	panel.description = "独立场景 · 原有生态与阻挡规则"
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(panel)
+	margin.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	margin.offset_left = -GameHudScript.SIDE_PANEL_WIDTH
+	margin.offset_right = 0
+	margin.offset_top = 0
+	margin.offset_bottom = 0
+	hud_root.add_child(margin)
+	var panel := PixelPanelScene.instantiate() as PixelPanel
+	panel.title = "动作预览"
+	margin.add_child(panel)
 	var content := panel.get_content_slot() as VBoxContainer
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", ComponentTheme.SPACE_SM)
 	content.add_child(_make_label(
-		"WASD / 方向键：单格移动　Q / X：旋转视角　Space：抓取平移\n"
-		+ "K / L：切换角色　U / I：选择动作　J：播放　H：停止动作\n"
-		+ "M：世界地图　P / O / E：战斗与编辑器入口已隔离"
+		"WASD / 方向键：八向移动\nQ / X：旋转 · Space：抓取平移\nK / L：切换角色 · M：世界地图"
 	))
 	_status_label = _make_label("")
-	_selection_label = _make_label("")
+	_preview_label = _make_label("")
 	content.add_child(_status_label)
-	content.add_child(_selection_label)
+	content.add_child(_preview_label)
+	var stop := _make_action_button("停止预览", _stop_preview)
+	stop.name = "StopPreview"
+	content.add_child(stop)
+
+	var scroll := PixelScrollScript.new()
+	scroll.name = "ActionScroll"
+	scroll.mouse_force_pass_scroll_events = false
+	content.add_child(scroll)
+	var list := PixelVBoxScript.new()
+	list.name = "ActionList"
+	list.gap = ComponentTheme.SPACE_XS
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	list.add_child(_make_label("移动动画"))
+	for direction: Vector2 in RUN_DIRECTIONS:
+		var button := _make_action_button("跑步 · %s" % RUN_DIRECTIONS[direction], play_preview.bind(&"", direction))
+		button.name = "Run_%d_%d" % [direction.x, direction.y]
+		list.add_child(button)
+		if direction.x != 0.0 and direction.y != 0.0:
+			_diagonal_buttons.append(button)
+	list.add_child(_make_label("图集动作"))
+	for id: StringName in Sheet.preview_ids():
+		var button := _make_action_button(_numbered_preview_title(id), play_preview.bind(id))
+		button.name = String(id)
+		list.add_child(button)
+	_update_action_list()
+
+
+func _update_action_list() -> void:
+	var has_diagonals := CharacterSheet.has_diagonal_atlas(_animator.character_id)
+	for button in _diagonal_buttons:
+		button.visible = has_diagonals
+
+
+static func _numbered_preview_title(id: StringName) -> String:
+	return "动作 %02d" % int(Sheet.animation_spec(id).get("row", 0))
+
+
+func _make_action_button(title: String, callback: Callable) -> Button:
+	var button := PixelButtonScript.new()
+	button.text = title
+	# Space 和方向键属于世界操作，列表按钮仅接受指针点击。
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(callback)
+	return button
 
 
 func _make_label(text: String) -> Label:

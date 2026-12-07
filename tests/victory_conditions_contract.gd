@@ -5,6 +5,7 @@
 ## 端到端（defend_turns 到回合胜、seize 占领胜、seize 未占领不误胜、rout 兼容）。
 extends SceneTree
 
+const BattlefieldDocScript = preload("res://scripts/editor/battlefield_doc.gd")
 const Loader := preload("res://scripts/core/battlefield_loader.gd")
 const ScenarioLoader := preload("res://scripts/battle/automation/battle_scenario_loader.gd")
 const Runner := preload("res://scripts/battle/automation/battle_runner.gd")
@@ -22,6 +23,7 @@ func _run() -> void:
 	_test_defend_turns_logic()
 	_test_seize_logic()
 	_test_loader_parse()
+	_test_boss_and_defeat()
 	_test_loader_compat()
 	_test_runner_defend_turns()
 	_test_runner_seize_win()
@@ -145,6 +147,49 @@ func _test_loader_parse() -> void:
 
 	r = Loader.load_battlefield_inline(_bf(base, "nope"))
 	_expect(not bool(r["ok"]), "victory 非对象拒绝")
+
+
+func _test_boss_and_defeat() -> void:
+	var config := {
+		"rows": [".....", "....."],
+		"playerUnits": [{ "class": "swordsman", "x": 1, "y": 1 }],
+		"enemyUnits": [
+			{ "class": "berserker", "name": "首领", "x": 3, "y": 1, "is_boss": true },
+			{ "class": "berserker", "x": 4, "y": 1 },
+		],
+		"victory": { "type": "defeat_boss" },
+		"defeat": { "type": "all_players_dead", "turn_limit": 3 },
+	}
+	var round_trip := BattlefieldDocScript.to_json_dict(BattlefieldDocScript.from_json_dict(config))
+	_expect(round_trip.get("victory") == config["victory"] and round_trip.get("defeat") == config["defeat"],
+		"地图编辑器读写保留胜利和失败条件")
+	var result := Loader.load_battlefield_inline(round_trip)
+	_expect(bool(result["ok"]), "编辑器写回的首领和失败条件可加载")
+	if not bool(result["ok"]):
+		return
+	var chapter: Dictionary = result["chapter"]
+	var players: Array = chapter["playerUnits"]
+	var enemies: Array = chapter["enemyUnits"]
+	var tm := _mk_tm(players, enemies)
+	tm.victory = chapter["victory"]
+	tm.defeat = chapter["defeat"]
+	_expect(tm.check_victory(enemies) == &"", "首领存活时继续战斗")
+	enemies[0][&"isDead"] = true
+	_expect(tm.check_victory(enemies) == &"win", "首领阵亡且仍有敌军时立即判胜")
+	enemies[0][&"isDead"] = false
+	_expect(tm.check_victory(enemies, {"end_of_round": true, "turns_survived": 3}) == &"lose", "达到配置的回合上限时判负")
+	players[0][&"isDead"] = true
+	_expect(tm.check_victory(enemies) == &"lose", "我方全军阵亡时立即判负")
+	enemies[0][&"isDead"] = true
+	_expect(tm.check_victory(enemies) == &"lose", "首领和我方最后一名单位同时阵亡时判负")
+	config["enemyUnits"][0]["is_boss"] = false
+	_expect(not bool(Loader.load_battlefield_inline(config)["ok"]), "首领目标缺失时拒绝加载")
+	config["enemyUnits"][0]["is_boss"] = true
+	config["enemyUnits"][1]["is_boss"] = true
+	_expect(not bool(Loader.load_battlefield_inline(config)["ok"]), "首领目标不唯一时拒绝加载")
+	config["enemyUnits"][1]["is_boss"] = false
+	config["defeat"]["type"] = "unknown"
+	_expect(not bool(Loader.load_battlefield_inline(config)["ok"]), "拒绝未知的失败条件")
 
 
 func _bf(base: Dictionary, victory) -> Dictionary:

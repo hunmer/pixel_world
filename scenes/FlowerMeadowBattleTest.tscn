@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://1g3y2h2v7qcn"]
+
+[ext_resource type="Texture2D" uid="uid://dseopsn06p53" path="res://assets/bg/battle_flower_meadow.png" id="1_background"]
+[ext_resource type="Shader" uid="uid://c8uliwujebhqg" path="res://shaders/flower_meadow_wind.gdshader" id="2_wind"]
+[ext_resource type="Texture2D" uid="uid://3l8naq3be71j" path="res://tiles/plants/grass_tuft_lush.png" id="3_grass"]
+[ext_resource type="Script" uid="uid://cosb0i1p5j7hq" path="res://scripts/battle/battle_stage_scene.gd" id="4_stage_scene"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wind"]
+shader = ExtResource("2_wind")
+shader_parameter/cloud_drift = 0.006
+shader_parameter/flower_sway = 0.002
+shader_parameter/grass_wind = 0.0013
+shader_parameter/foreground_grass = ExtResource("3_grass")
+
+[node name="FlowerMeadowBattleTest" type="Control" unique_id=1362830425]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_stage_scene")
+ally_cells = Array[Vector2i]([Vector2i(-4, 0), Vector2i(-6, -4), Vector2i(-6, 4), Vector2i(-8, -5), Vector2i(-8, 5)])
+enemy_cells = Array[Vector2i]([Vector2i(4, 0), Vector2i(6, -4), Vector2i(6, 4), Vector2i(8, -5), Vector2i(8, 5)])
+align_side_facing = true
+camera_yaw_degrees = 0.0
+camera_elevation_degrees = 14.0
+camera_focus_height = 1.12
+
+[node name="Background" type="TextureRect" parent="." unique_id=1452136131]
+texture_filter = 2
+material = SubResource("ShaderMaterial_wind")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("1_background")
+expand_mode = 1
+stretch_mode = 6

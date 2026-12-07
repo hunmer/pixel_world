@@ -2,6 +2,8 @@
 	"id": "plains_skirmish",
 	"name": "平原前哨战",
 	"description": "12×9 标准遭遇战：平原为主，散布森林（回避+减速）与一座村庄。七名主力对阵四名敌军，验证移动/射程/治疗的基础流程。",
+	"victory": { "type": "defeat_boss" },
+	"defeat": { "type": "all_players_dead" },
 	"rows": [
 		"....f.......",
 		".f..f...f...",
@@ -27,7 +29,7 @@
 		  "drop_table": [ { "id": "hpPotion", "count": 1, "weight": 60 }, { "id": "shuriken", "count": 2, "weight": 40 } ] },
 		{ "class": "archer", "level": 2, "x": 11, "y": 3 },
 		{ "class": "lancer", "level": 2, "x": 10, "y": 5 },
-		{ "class": "assassin", "name": "影刃", "level": 3, "x": 11, "y": 2,
+		{ "class": "assassin", "name": "影刃", "is_boss": true, "level": 3, "x": 11, "y": 2,
 		  "drop_table": [ { "id": "bomb", "count": 1, "weight": 100 } ] }
 	]
 }

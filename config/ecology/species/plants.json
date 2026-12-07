@@ -5,199 +5,444 @@
     "plants": {
       "broadleaf_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/broadleaf_tree.png"
+        "texture": "res://tiles/trees/broadleaf_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "pine_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/pine_tree.png"
+        "texture": "res://tiles/trees/pine_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "birch_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/birch_tree.png"
+        "texture": "res://tiles/trees/birch_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "blue_spruce_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/blue_spruce_tree.png"
+        "texture": "res://tiles/trees/blue_spruce_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "cherry_blossom_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/cherry_blossom_tree.png"
+        "texture": "res://tiles/trees/cherry_blossom_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "dead_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/dead_tree.png"
+        "texture": "res://tiles/trees/dead_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "twisted_dead_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/twisted_dead_tree.png"
+        "texture": "res://tiles/trees/twisted_dead_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "willow_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/willow_tree.png"
+        "texture": "res://tiles/trees/willow_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_pine_dense": {
         "layer": "tree",
-        "texture": "res://tiles/trees/snowy_pine_dense.png"
+        "texture": "res://tiles/trees/snowy_pine_dense.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_pine_tall": {
         "layer": "tree",
-        "texture": "res://tiles/trees/snowy_pine_tall.png"
+        "texture": "res://tiles/trees/snowy_pine_tall.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "autumn_maple_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/autumn_maple_tree.png"
+        "texture": "res://tiles/trees/autumn_maple_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "pine_tree_dense": {
         "layer": "tree",
-        "texture": "res://tiles/trees/pine_tree_dense.png"
+        "texture": "res://tiles/trees/pine_tree_dense.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "blue_spruce_tree_small": {
         "layer": "tree",
-        "texture": "res://tiles/trees/blue_spruce_tree_small.png"
+        "texture": "res://tiles/trees/blue_spruce_tree_small.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "pine_tree_tall": {
         "layer": "tree",
-        "texture": "res://tiles/trees/pine_tree_tall.png"
+        "texture": "res://tiles/trees/pine_tree_tall.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "palm_tree_small": {
         "layer": "tree",
-        "texture": "res://tiles/trees/palm_tree_small.png"
+        "texture": "res://tiles/trees/palm_tree_small.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "palm_tree_tall": {
         "layer": "tree",
-        "texture": "res://tiles/trees/palm_tree_tall.png"
+        "texture": "res://tiles/trees/palm_tree_tall.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "banyan_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/banyan_tree.png"
+        "texture": "res://tiles/trees/banyan_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "cherry_blossom_tree_small": {
         "layer": "tree",
-        "texture": "res://tiles/trees/cherry_blossom_tree_small.png"
+        "texture": "res://tiles/trees/cherry_blossom_tree_small.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "birch_tree_slender": {
         "layer": "tree",
-        "texture": "res://tiles/trees/birch_tree_slender.png"
+        "texture": "res://tiles/trees/birch_tree_slender.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "apple_tree": {
         "layer": "tree",
-        "texture": "res://tiles/trees/apple_tree.png"
+        "texture": "res://tiles/trees/apple_tree.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "dead_tree_bent": {
         "layer": "tree",
-        "texture": "res://tiles/trees/dead_tree_bent.png"
+        "texture": "res://tiles/trees/dead_tree_bent.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "dead_tree_tall": {
         "layer": "tree",
-        "texture": "res://tiles/trees/dead_tree_tall.png"
+        "texture": "res://tiles/trees/dead_tree_tall.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_pine_small": {
         "layer": "tree",
-        "texture": "res://tiles/trees/snowy_pine_small.png"
+        "texture": "res://tiles/trees/snowy_pine_small.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_pine_round": {
         "layer": "tree",
-        "texture": "res://tiles/trees/snowy_pine_round.png"
+        "texture": "res://tiles/trees/snowy_pine_round.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_pine_large": {
         "layer": "tree",
-        "texture": "res://tiles/trees/snowy_pine_large.png"
+        "texture": "res://tiles/trees/snowy_pine_large.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "purple_shore_flower": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/purple_shore_flower.png"
+        "texture": "res://tiles/plants/purple_shore_flower.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "lily_pad_stemmed": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/lily_pad_stemmed.png"
+        "texture": "res://tiles/plants/lily_pad_stemmed.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "lily_pad_cluster": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/lily_pad_cluster.png"
+        "texture": "res://tiles/plants/lily_pad_cluster.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "pink_lotus": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/pink_lotus.png"
+        "texture": "res://tiles/plants/pink_lotus.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "underwater_weed_dark": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/underwater_weed_dark.png"
+        "texture": "res://tiles/plants/underwater_weed_dark.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "underwater_weed_bright": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/underwater_weed_bright.png"
+        "texture": "res://tiles/plants/underwater_weed_bright.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "dry_shrub": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/dry_shrub.png"
+        "texture": "res://tiles/plants/dry_shrub.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "dry_shrub_small": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/dry_shrub_small.png"
+        "texture": "res://tiles/plants/dry_shrub_small.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_grass_tuft": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/snowy_grass_tuft.png"
+        "texture": "res://tiles/plants/snowy_grass_tuft.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_grass_clump_green": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/snowy_grass_clump_green.png"
+        "texture": "res://tiles/plants/snowy_grass_clump_green.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_grass_clump_round": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/snowy_grass_clump_round.png"
+        "texture": "res://tiles/plants/snowy_grass_clump_round.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "grass_clump_round": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/grass_clump_round.png"
+        "texture": "res://tiles/plants/grass_clump_round.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "grass_tuft_sparse": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/grass_tuft_sparse.png"
+        "texture": "res://tiles/plants/grass_tuft_sparse.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "grass_tuft_dense": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/grass_tuft_dense.png"
+        "texture": "res://tiles/plants/grass_tuft_dense.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "wildflower_pink": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/wildflower_pink.png"
+        "texture": "res://tiles/plants/wildflower_pink.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "wildflower_orange": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/wildflower_orange.png"
+        "texture": "res://tiles/plants/wildflower_orange.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "dry_brush_patch": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/dry_brush_patch.png"
+        "texture": "res://tiles/plants/dry_brush_patch.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "grass_tuft_narrow": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/grass_tuft_narrow.png"
+        "texture": "res://tiles/plants/grass_tuft_narrow.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "grass_tuft_lush": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/grass_tuft_lush.png"
+        "texture": "res://tiles/plants/grass_tuft_lush.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_grass_tuft_silver": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/snowy_grass_tuft_silver.png"
+        "texture": "res://tiles/plants/snowy_grass_tuft_silver.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_grass_tuft_green": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/snowy_grass_tuft_green.png"
+        "texture": "res://tiles/plants/snowy_grass_tuft_green.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "wildflower_purple": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/wildflower_purple.png"
+        "texture": "res://tiles/plants/wildflower_purple.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "wildflower_blue": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/wildflower_blue.png"
+        "texture": "res://tiles/plants/wildflower_blue.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "wildflower_yellow": {
         "layer": "ground_cover",
-        "texture": "res://tiles/plants/wildflower_yellow.png"
+        "texture": "res://tiles/plants/wildflower_yellow.png",
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
+        }
       },
       "mushroom_cluster_red": {
         "layer": "ground_cover",
@@ -206,6 +451,11 @@
           "near_flora_layer": "tree",
           "radius": 4,
           "fallback_species": "grass_clump_round"
+        },
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
         }
       },
       "mushroom_cluster_brown": {
@@ -215,6 +465,11 @@
           "near_flora_layer": "tree",
           "radius": 4,
           "fallback_species": "grass_clump_round"
+        },
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
         }
       },
       "mushroom_cluster_red_large": {
@@ -224,6 +479,11 @@
           "near_flora_layer": "tree",
           "radius": 4,
           "fallback_species": "grass_clump_round"
+        },
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
         }
       },
       "matsutake_mushroom": {
@@ -233,67 +493,147 @@
           "near_flora_layer": "tree",
           "radius": 4,
           "fallback_species": "grass_clump_round"
+        },
+        "collision": {
+          "enabled": false,
+          "width": 1,
+          "height": 1
         }
       },
       "cactus": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/cactus.png"
+        "texture": "res://tiles/plants/cactus.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "barrel_cactus": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/barrel_cactus.png"
+        "texture": "res://tiles/plants/barrel_cactus.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "dwarf_cactus": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/dwarf_cactus.png"
+        "texture": "res://tiles/plants/dwarf_cactus.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "prickly_pear_cactus": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/prickly_pear_cactus.png"
+        "texture": "res://tiles/plants/prickly_pear_cactus.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "flowering_cactus": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/flowering_cactus.png"
+        "texture": "res://tiles/plants/flowering_cactus.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "withered_cactus": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/withered_cactus.png"
+        "texture": "res://tiles/plants/withered_cactus.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "agave": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/agave.png"
+        "texture": "res://tiles/plants/agave.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "agave_small": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/agave_small.png"
+        "texture": "res://tiles/plants/agave_small.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "flowering_prickly_pear_cactus": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/flowering_prickly_pear_cactus.png"
+        "texture": "res://tiles/plants/flowering_prickly_pear_cactus.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "saguaro_cactus": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/saguaro_cactus.png"
+        "texture": "res://tiles/plants/saguaro_cactus.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "flowering_barrel_cactus": {
         "layer": "decoration",
-        "texture": "res://tiles/plants/flowering_barrel_cactus.png"
+        "texture": "res://tiles/plants/flowering_barrel_cactus.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_tree_stump": {
         "layer": "decoration",
-        "texture": "res://tiles/decorations/snowy_tree_stump.png"
+        "texture": "res://tiles/decorations/snowy_tree_stump.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "snowy_tree_stump_tall": {
         "layer": "decoration",
-        "texture": "res://tiles/decorations/snowy_tree_stump_tall.png"
+        "texture": "res://tiles/decorations/snowy_tree_stump_tall.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "mossy_boulder_large": {
         "layer": "decoration",
-        "texture": "res://tiles/decorations/mossy_boulder_large.png"
+        "texture": "res://tiles/decorations/mossy_boulder_large.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       },
       "mossy_boulder_small": {
         "layer": "decoration",
-        "texture": "res://tiles/decorations/mossy_boulder_small.png"
+        "texture": "res://tiles/decorations/mossy_boulder_small.png",
+        "collision": {
+          "enabled": true,
+          "width": 1,
+          "height": 1
+        }
       }
     },
     "animals": {},

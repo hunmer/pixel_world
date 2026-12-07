@@ -6,7 +6,8 @@
 ## 纯静态、无状态、不落盘、不改任何权威状态：所有会话调用经
 ## CampaignFormatScript.call_*（桩会话/缺方法一律回退约定形状，绝不抛错）。
 ## 原型里的示例关卡 / 血量 / 预测结果一律不出现；缺真实系统的屏（技能树、
-## 剧情、部署选择）只输出「占位 + 禁用消费」模型，由 UI 层明示「未接入」。
+## 部署选择）只输出「占位 + 禁用消费」模型，由 UI 层明示「未接入」。
+## 战前简报（剧情屏）已移除：出征不再经过简报，整备出击直接进战斗。
 ## 会话动作（存档 / 购买 / 装卸 / 出征 / 结算）不在本类，由 campaign_main 转发。
 extends RefCounted
 
@@ -38,7 +39,6 @@ const TERRAIN_LABELS := {
 
 ## 占位系统统一提示（UI 原样显示；不触发任何消费）。
 const NOTICE_SKILLTREE := "技能树 / 转职系统尚未接入：此处仅展示该单位已学技能，不消耗任何资源。"
-const NOTICE_DIALOGUE := "剧情对白系统尚未接入：此处显示的是真实战场简报，不含虚构剧情。"
 const NOTICE_DEPLOY := "当前版本全员出征（无部署选择接口），不可调整出战名单。"
 const NOTICE_UIKIT := "素材与立绘来自 srpg-ui-prototype 原型目录；设置为游戏真实设置。"
 
@@ -215,8 +215,6 @@ static func _chapter_model(level: Dictionary, position_index: int, profile: Dict
 	var chapter: Dictionary = _load_chapter(level)
 	CampaignDifficultyScript.apply_chapter(chapter, str(profile.get("difficulty_preset", "")), profile.get("difficulty_overrides", {}))
 	var victory: Dictionary = chapter.get("victory", {})
-	var deadline := int(victory.get(&"turn_limit", 0))
-	var defeat := "我方全灭或第 %d 回合结束时仍未达成目标" % deadline if deadline > 0 else "我方全灭"
 	var completed := bool(level.get("completed", false))
 	var unlocked := bool(level.get("unlocked", false))
 	var enemy_units: Array = chapter.get("enemyUnits", []) if chapter.get("enemyUnits", []) is Array else []
@@ -239,8 +237,8 @@ static func _chapter_model(level: Dictionary, position_index: int, profile: Dict
 		"summary": String(chapter.get("description", "")),
 		"victory": victory_text(victory),
 		"victory_type": String((chapter.get("victory", {}) as Dictionary).get("type", &"rout")),
-		"defeat": defeat,
-		"boss": _boss_name(enemy_units),
+		"defeat": defeat_text(victory, chapter.get("defeat", {})),
+		"boss": String(victory["boss_name"]) if victory.has("boss_name") else _boss_name(enemy_units),
 		"region": _region_name(chapter.get("map", [])),
 		"terrain_note": _terrain_note(chapter.get("map", [])),
 		"position": _chapter_position(position_index, CampaignConfigScript.level_count()),
@@ -302,6 +300,8 @@ static func victory_text(victory: Variant) -> String:
 		return "歼灭全部敌军"
 	var v: Dictionary = victory
 	match String(v.get("type", "rout")):
+		"defeat_boss":
+			return "击败首领「%s」" % String(v["boss_name"]) if v.has("boss_name") else "击败敌方首领"
 		"defend_turns":
 			return "坚守 %d 回合" % CampaignFormatScript.as_int(v.get("turns", 0), 0)
 		"seize":
@@ -311,6 +311,11 @@ static func victory_text(victory: Variant) -> String:
 			return "占领目标点"
 		_:
 			return "歼灭全部敌军"
+
+
+static func defeat_text(victory: Dictionary, defeat: Dictionary = {}) -> String:
+	var deadline := int(defeat.get(&"turn_limit", victory.get(&"turn_limit", 0)))
+	return "我方全军阵亡或第 %d 回合结束时仍未达成目标" % deadline if deadline > 0 else "我方全军阵亡"
 
 
 ## 敌将：等级最高的敌军（同等级取先出现者）；无名敌军显示职业名。
@@ -428,7 +433,7 @@ static func prep_model(session: Node, chapter_id: String, selected_unit_id := ""
 		"deployment_limit": units.size(),
 		"deployed_count": units.size(),
 		"active_tab": active_tab if active_tab != "" else "units",
-		"tabs": ["units", "equipment", "skills", "inventory", "deploy"],
+		"tabs": ["units", "inventory", "deploy"],
 		"inventory": inventory,
 		"selected_entry_id": String(selected_entry.get("id", "")),
 		"selected_entry": selected_entry,
@@ -794,38 +799,6 @@ static func _unit_by_id(raw: Variant, unit_id: String) -> Dictionary:
 		if unit is Dictionary and String((unit as Dictionary).get("id", "")) == unit_id:
 			return unit
 	return {}
-
-
-# ============================================================
-# 剧情（占位：无剧情系统，仅真实战前简报）
-# ============================================================
-
-static func dialogue_model(session: Node, chapter_id: String) -> Dictionary:
-	var chapter := chapter_model(session, chapter_id)
-	var text := String(chapter.get("summary", ""))
-	if text == "":
-		text = "暂无战场简报。"
-	return {
-		"chapter_id": String(chapter.get("id", chapter_id)),
-		"chapter_title": String(chapter.get("name", chapter_id)),
-		"speaker": "战前简报",
-		"speaker_title": "战场情报",
-		"text": "%s\n胜利条件：%s　·　失败条件：%s\n敌军 %d 名（%s）%s" % [
-			text,
-			String(chapter.get("victory", "")),
-			String(chapter.get("defeat", "")),
-			int(chapter.get("enemy_count", 0)),
-			String(chapter.get("enemy_levels", "")),
-			"　·　有增援" if bool(chapter.get("has_reinforcements", false)) else "",
-		],
-		"left_portrait": "",
-		"right_portrait": "",
-		"active_side": "left",
-		"choices": [],
-		"can_skip": true,
-		"placeholder": true,
-		"placeholder_notice": NOTICE_DIALOGUE,
-	}
 
 
 # ============================================================

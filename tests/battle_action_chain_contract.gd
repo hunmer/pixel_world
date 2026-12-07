@@ -2,6 +2,7 @@
 extends SceneTree
 
 const WorldToChapter = preload("res://scripts/core/world_to_chapter.gd")
+const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
 var failures := 0
 var _immersive_saved := false
@@ -34,8 +35,7 @@ func _expect(condition: bool, message: String) -> void:
 ## 每个 impact 的飘字容器期望子节点数（与现行呈现链一致，作为断言口径）：
 ##   ActionAnim._present_float_text → BattleFx.spawn_float_text：未命中 "MISS" / 治疗 "+N" / 纯 buff 各 1 个
 ##     outline 标签；伤害 "-N" 文本标签被 spawn_float_text 跳过（伤害数字已由 pixelfx damage-number 接管）。
-##   battle.gd _on_impact_presented → BattleFx.spawn_damage_from_impact：实际伤害（hit 且 damage>0）再生成
-##     damage-number + health-bar-hit 两个 PixelFx2D 节点（均挂入同一飘字容器，见 battle_fx.gd spawn_damage_fx）。
+##   实际伤害只生成一个 damage-number PixelFx2D 节点。
 func _expected_float_node_count(event: Dictionary) -> int:
 	var count := 0
 	for impact_value in event.get(&"impacts", []):
@@ -45,12 +45,10 @@ func _expected_float_node_count(event: Dictionary) -> int:
 			continue
 		if int(impact.get(&"healing", 0)) > 0:
 			count += 1  # "+N" 治疗标签
-		elif int(impact.get(&"damage", 0)) > 0:
-			pass  # "-N" 标签跳过，伤害呈现走下方特效两节点
-		elif not (impact.get(&"statuses", []) as Array).is_empty():
+		elif int(impact.get(&"damage", 0)) <= 0 and not (impact.get(&"statuses", []) as Array).is_empty():
 			count += 1  # 纯 buff 标签
 		if int(impact.get(&"damage", 0)) > 0:
-			count += 2  # pixelfx damage-number + health-bar-hit
+			count += 1  # pixelfx damage-number
 	return count
 
 
@@ -92,15 +90,28 @@ func _exercise_actions(battle: Node, label: String) -> void:
 		events.append({"event": event, "skipped": skipped})
 	battle.action_anim.finished.connect(on_finished)
 	var float_count := [0]
-	var on_float := func(_node: Node) -> void:
+	var on_float := func(node: Node) -> void:
 		float_count[0] += 1
+		if node is Node2D:
+			_expect(node.get("effect") == "ui/damage-number", "%s 命中特效只应创建伤害数字" % label)
 	var container: Node = battle.battle_ui.get_float_text_container()
 	container.child_entered_tree.connect(on_float)
 
+	var sprite: UnitSprite3D = battle._unit_sprites[attacker.id]
+	var delta: Vector2i = defender.position - attacker.position
+	var aim := Vector2i(signi(delta.x), signi(delta.y))
+	var world_aim := IsoProjection.grid_to_world(aim, 0.0).normalized()
+	attacker[&"facing"] = -aim
+	sprite.set_facing_world(-world_aim)
+	var on_windup := func(phase: StringName, _event: Dictionary) -> void:
+		if phase == &"windup":
+			_expect(sprite._hp_bar.visible, "%s 攻击期间常驻血条应继续显示" % label)
+	battle.action_anim.phase_started.connect(on_windup)
 	var manual_done := [false]
 	await battle._resolve_combat(attacker, defender, func() -> void:
 		manual_done[0] = true
 	)
+	battle.action_anim.phase_started.disconnect(on_windup)
 	_expect(manual_done[0], "%s 手动普攻 callback 未在 ActionAnim 后返回" % label)
 	_expect(events.size() == 1, "%s 普攻未恰好发出一次 ActionAnim.finished" % label)
 	if events.size() == 1:
@@ -112,6 +123,8 @@ func _exercise_actions(battle: Node, label: String) -> void:
 				label, float_count[0], _expected_float_node_count(event)]
 		)
 	_expect(bool(attacker.get(&"hasActed", false)), "%s 普攻演出后未恢复 hasActed 结算" % label)
+	_expect(sprite.get_facing_world().is_equal_approx(world_aim) and sprite.get_pose() == CharacterSheet.POSE_IDLE,
+		"%s 普攻收尾后应保持面向目标并恢复站姿" % label)
 
 	# 技能也复用同一个事件播放器，不再由 battle.gd 手工补一份冲撞/飘字。
 	if not (attacker.get(&"skills", []) as Array).has(&"fireball"):
@@ -119,9 +132,11 @@ func _exercise_actions(battle: Node, label: String) -> void:
 	attacker[&"mp"] = 99
 	attacker[&"skillCooldowns"][&"fireball"] = 0
 	attacker[&"hasActed"] = false
+	sprite.set_facing_world(-world_aim)
 	float_count[0] = 0
 	var handled: bool = await battle._resolve_skill(attacker, [defender], &"fireball")
 	_expect(handled, "%s 技能未告知 TurnDirector 已自行 await" % label)
+	_expect(sprite.get_facing_world().is_equal_approx(world_aim), "%s 技能收尾后应保持面向目标" % label)
 	_expect(events.size() == 2, "%s 技能未恰好发出一次 ActionAnim.finished" % label)
 	if events.size() == 2:
 		var event: Dictionary = events[1]["event"]
@@ -141,8 +156,10 @@ func _exercise_actions(battle: Node, label: String) -> void:
 	# 托管跳过只压缩表现，不绕过 CombatSystem 或 finished 信号。
 	battle.turn_director.set_hosting(true)
 	battle.turn_director.set_hosting_animation(8.0, true)
+	sprite.set_facing_world(-world_aim)
 	await battle.turn_director.on_resolve_combat_async.call(attacker, defender)
 	_expect(events.size() == 4, "%s 托管普攻未发出 finished" % label)
+	_expect(sprite.get_facing_world().is_equal_approx(world_aim), "%s 跳过托管演出后应保持面向目标" % label)
 	if events.size() == 4:
 		_expect(bool(events[3]["skipped"]), "%s 托管 skip 选项未传入 ActionAnim" % label)
 	battle.turn_director.set_hosting(false)
