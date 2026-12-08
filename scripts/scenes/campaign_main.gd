@@ -113,7 +113,7 @@ func _ready() -> void:
 	if sess != null and sess.has_signal("changed"):
 		sess.connect("changed", Callable(self, "_on_session_changed"))
 	if srpg_ui:
-		# 新路径：有档 → （有待看结算 → 结算屏）否则战略地图；无档 → 标题。
+		# 有档恢复进度。工作室入口已点过「游玩」，无档时直接选难度。
 		if has_profile:
 			if not CampaignFormatScript.call_raw_dict(sess, "get_last_result").is_empty():
 				show_srpg("results")
@@ -124,6 +124,8 @@ func _ready() -> void:
 					_open_interrupted_battle_prompt(startup_notice)
 				else:
 					open_error("存档提示", startup_notice)
+		elif sess != null and sess.has_method("is_studio_campaign") and sess.call("is_studio_campaign"):
+			go_new_adventure()
 		else:
 			show_srpg("title")
 	elif has_profile:
@@ -315,8 +317,8 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 		"saves.copy", "saves.rename", "saves.delete":
 			_open_save_action(action, str(payload.get("profile_id", "")))
 		"studio.projects":
-			if get_tree().change_scene_to_file("res://scenes/StudioProjects.tscn") == OK:
-				CampaignSession.leave_studio_campaign()
+			if get_tree().change_scene_to_file("res://scenes/StudioProjects.tscn") == OK and sess != null and sess.has_method("leave_studio_campaign"):
+				sess.call("leave_studio_campaign")
 		"title.settings", "title.uikit":
 			_srpg_state.settings_return = "title"
 			show_srpg("settings" if action == "title.settings" else "uikit")

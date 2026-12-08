@@ -1,6 +1,6 @@
 // Map3DView.tsx — three.js 正交 dimetric 3D 画布：柱地形/植物/建筑/单位/覆盖层。
 // 对照 Godot 3D 等距渲染契约（scripts/iso/ 柱地形 + battlefield_renderer 高度语义）：
-//   柱高 = visualTopLevelAt（水面与邻格平齐），单位/植物/建筑落柱顶；
+//   柱高取站立层，单位/植物/建筑落柱顶；
 //   拾取 = 对柱体 InstancedMesh raycast（遮挡优先，点侧壁命中该格）；
 //   Godot 像素贴图覆盖真实顶面与侧壁，保留烘焙面明暗；图集不可用时回退地形色；
 //   象限旋转旋转世界组而非相机，烘焙面明暗不随象限漂移（对齐「视角旋转只动相机」语义）；
@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import * as THREE from "three"
 import { studioFetch } from "../../studioFetch.mjs"
-import { standLevelAt, visualTopLevelAt } from "./isoProjection.mjs"
+import { standLevelAt } from "./isoProjection.mjs"
 import { rectContains } from "./regionOps.mjs"
 import type { Rect } from "./regionOps.mjs"
 import {
@@ -71,7 +71,7 @@ interface Map3DViewProps {
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
-  onPointerEnterCell?: (x: number, y: number) => void
+  onPointerEnterCell?: (x: number, y: number, dragging: boolean) => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域；滚轮缩放、中/右键拖拽平移（对齐 Godot 相机）。
   onRegionSelect?: (rect: Rect) => void
   // 场景实体：植物与建筑（占地已含旋转展宽；assetId 命中素材贴图时用真实 billboard）。
@@ -266,6 +266,7 @@ export function Map3DView({
     dragging: false,
     suppressClick: false,
     downCell: null as { x: number; y: number } | null,
+    downPoint: null as { x: number; y: number } | null,
     lastCellKey: null as string | null,
     regionStart: null as { x: number; y: number } | null,
     regionRect: null as Rect | null,
@@ -278,10 +279,10 @@ export function Map3DView({
 
   const pathKey = useMemo(() => (movementPath ? [...movementPath].sort().join("|") : ""), [movementPath])
 
-  /** 柱顶世界高度（含最低薄板，保证 0 层格可见可拾取）。 */
+  /** 隐式与显式布局使用同一柱顶高度，首次编辑转换布局时柱顶不跳动。 */
   const columnHeight = useCallback(
     (x: number, y: number): number => {
-      const level = visualTopLevelAt(gridRef.current, blockRef.current, x, y)
+      const level = standLevelAt(gridRef.current, blockRef.current, x, y)
       return Math.max(MIN_COLUMN, level * LEVEL)
     },
     [],
@@ -488,8 +489,11 @@ export function Map3DView({
     }
     mount.addEventListener("wheel", onWheel, { passive: false })
 
-    function onRelease() {
+    function onRelease(event: PointerEvent) {
+      if (!event.isPrimary) return
       const state = interactionRef.current
+      state.pan = null
+      if (event.button !== 0) return
       if (state.regionStart) {
         state.regionStart = null
         const rect = state.regionRect
@@ -505,17 +509,19 @@ export function Map3DView({
         state.dragging = false
         state.suppressClick = false
         state.downCell = null
+        state.downPoint = null
         state.lastCellKey = null
       }
-      state.pan = null
     }
-    function onCancel() {
+    function onCancel(event: PointerEvent) {
+      if (!event.isPrimary) return
       const state = interactionRef.current
       state.regionStart = null
       state.regionRect = null
       state.dragging = false
       state.suppressClick = false
       state.downCell = null
+      state.downPoint = null
       state.lastCellKey = null
       state.pan = null
       setRegionDrag(null)
@@ -866,6 +872,7 @@ export function Map3DView({
   )
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary) return
     const bundle = bundleRef.current
     const state = interactionRef.current
     if (event.button === 1 || event.button === 2) {
@@ -877,6 +884,7 @@ export function Map3DView({
       return
     }
     if (event.button !== 0) return
+    state.suppressClick = false
     const cell = cellFromPointer(event.clientX, event.clientY)
     if (event.ctrlKey || event.metaKey) {
       state.regionStart = cell
@@ -888,12 +896,14 @@ export function Map3DView({
     }
     if (!cell) return
     state.downCell = cell
+    state.downPoint = { x: event.clientX, y: event.clientY }
     state.lastCellKey = cellKeyOf(cell.x, cell.y)
     state.dragging = true
     onPointerDownCell?.(cell.x, cell.y)
   }
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary) return
     const bundle = bundleRef.current
     const state = interactionRef.current
     if (state.pan && bundle) {
@@ -923,7 +933,8 @@ export function Map3DView({
         bundle.hoverBox.visible = false
       }
     }
-    if (state.regionStart && cell) {
+    const primaryPressed = (event.buttons & 1) !== 0
+    if (primaryPressed && state.regionStart && cell) {
       const start = state.regionStart
       state.regionRect = {
         x: Math.min(start.x, cell.x),
@@ -936,14 +947,16 @@ export function Map3DView({
     }
     if (!cell) return
     const key = cellKeyOf(cell.x, cell.y)
-    if (state.dragging) {
+    if (primaryPressed && state.dragging && state.downPoint) {
+      // 斜视角下，方块边缘的轻微抖动也可能命中邻格。
+      if (!state.suppressClick && Math.hypot(event.clientX - state.downPoint.x, event.clientY - state.downPoint.y) < 4) return
       if (key === state.lastCellKey) return
       state.lastCellKey = key
       state.suppressClick = true
-      onPointerEnterCell?.(cell.x, cell.y)
+      onPointerEnterCell?.(cell.x, cell.y, true)
       return
     }
-    onPointerEnterCell?.(cell.x, cell.y)
+    onPointerEnterCell?.(cell.x, cell.y, false)
   }
 
   function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {

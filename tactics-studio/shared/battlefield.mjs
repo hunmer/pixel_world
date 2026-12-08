@@ -109,7 +109,7 @@ const GLYPH_FALLBACK = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123
  * 抛 BattlefieldError（server 映射 400 { error, path }）。成功返回：
  *   grid            string[][]  地形 ID 网格，grid[y][x] 与 rows/map 行列一致
  *   warnings        string[]    原样保留字段的提示（可展示，不阻塞编辑）
- *   terrainReadOnly boolean     含显式 block_layout 时为 true（地形与高度只读）
+ *   terrainReadOnly boolean     含显式 block_layout 时为 true（setTerrain 默认拒绝）
  */
 export function inspectBattlefield(document) {
   assertDocument(document)
@@ -956,9 +956,7 @@ function inspectDefeat(document) {
 // 返回 { warnings, terrainReadOnly }。
 function inspectPreserved(document) {
   const warnings = []
-  if (requireBlockLayout(document)) {
-    warnings.push("含显式 block_layout：地形与高度只读（建筑布局与地形的联动将在后续阶段开放编辑）")
-  }
+  const terrainReadOnly = requireBlockLayout(document)
 
   if (document.buildings !== undefined) {
     const buildings = document.buildings
@@ -1014,7 +1012,7 @@ function inspectPreserved(document) {
     }
   }
 
-  return { warnings, terrainReadOnly: document.block_layout !== undefined }
+  return { warnings, terrainReadOnly }
 }
 
 // 编辑目标格校验：界内、可通行、无单位占用（skip 指明移动时豁免的自己）。

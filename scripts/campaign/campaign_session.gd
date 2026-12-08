@@ -63,6 +63,10 @@ func open_studio_campaign(installed: Dictionary, level_loader: Callable) -> Dict
 	return {"ok": true}
 
 
+func is_studio_campaign() -> bool:
+	return _studio_level_loader.is_valid()
+
+
 func leave_studio_campaign() -> void:
 	if not _studio_level_loader.is_valid():
 		return

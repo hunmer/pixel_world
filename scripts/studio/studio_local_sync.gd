@@ -74,7 +74,7 @@ static func is_local_path(text: String) -> bool:
 # 目录与档案
 # ============================================================
 
-## 读取服务器磁盘目录：{ok, root, server_id, projects:[{id,name,recommendedVersion,live}]}。
+## 读取服务器磁盘目录。playVersion 是本地项目页默认打开的版本。
 ## projects 按 fixed → 其余（按 id 排序）排列，供界面默认展示固定档案。
 func catalog() -> Dictionary:
 	var error := _require_root()
@@ -96,17 +96,43 @@ func catalog() -> Dictionary:
 		var project_catalog := _read_json(releases_dir.path_join(entry).path_join("catalog.json"))
 		if not bool(project_catalog.get("ok", false)):
 			continue
-		var version := String((project_catalog.get("json", {}) as Dictionary).get("recommendedVersion", ""))
+		var release_catalog: Dictionary = project_catalog["json"]
+		var version := String(release_catalog.get("recommendedVersion", ""))
 		if version.is_empty():
 			continue
+		var has_live := _has_live(entry)
 		projects.append({
 			"id": entry,
 			"name": String(names.get(entry, entry)),
 			"recommendedVersion": version,
-			"live": _has_live(entry),
+			"live": has_live,
+			"playVersion": _catalog_play_version(entry, release_catalog, version, has_live),
 		})
 	projects.sort_custom(_project_order)
 	return {"ok": true, "root": root, "server_id": server_id(), "projects": projects}
+
+
+## 固定档案的「游玩」是完整战役入口。推荐指针也可能指向单战场演示，
+## 此时选最新的战役发布版；实时视图本身是战役时仍优先用 live。
+func _catalog_play_version(project_id: String, release_catalog: Dictionary, recommended: String, has_live: bool) -> String:
+	var default_version := LIVE_VERSION if has_live else recommended
+	var releases: Variant = release_catalog.get("releases")
+	if project_id != FIXED_PROJECT_ID or not releases is Dictionary:
+		return default_version
+	var recommended_record: Variant = releases.get(recommended)
+	var recommended_is_campaign: bool = recommended_record is Dictionary and recommended_record.get("kind") == "campaign"
+	if has_live:
+		var live := _read_manifest(project_id, LIVE_VERSION)
+		if live.get("ok", false) and live["manifest"]["entry"]["kind"] == "campaign":
+			return LIVE_VERSION
+	if recommended_is_campaign:
+		return recommended
+	var latest_campaign := 0
+	for version: String in releases:
+		var record: Variant = releases[version]
+		if version.is_valid_int() and record is Dictionary and record.get("kind") == "campaign":
+			latest_campaign = maxi(latest_campaign, version.to_int())
+	return str(latest_campaign) if latest_campaign > 0 else default_version
 
 
 func _project_order(a: Dictionary, b: Dictionary) -> bool:

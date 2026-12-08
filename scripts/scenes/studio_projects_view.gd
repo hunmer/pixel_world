@@ -207,9 +207,7 @@ func show_local(projects: Array, root := "") -> void:
 		var version: Variant = project.get("recommendedVersion")
 		if project_id.is_empty() or not version is String or version.is_empty():
 			continue
-		# 有 live 实时视图时优先游玩 live：普通保存后无需手动发布即可读到更新。
-		if bool(project.get("live", false)):
-			version = "live"
+		version = String(project.get("playVersion", "live" if project.get("live", false) else version))
 		var action := _add_row(_local, str(project.get("name", project_id)), version, "游玩")
 		action.pressed.connect(func() -> void: play_local_requested.emit(project_id, version))
 	if _local.get_child_count() == 0:

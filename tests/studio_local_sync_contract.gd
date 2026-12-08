@@ -26,8 +26,13 @@ var _root := ""
 
 
 func _initialize() -> void:
+	call_deferred("_run_and_quit")
+
+
+func _run_and_quit() -> void:
 	_setup()
 	_run()
+	await _test_fixed_project_campaign_entry()
 	_teardown()
 	if _fails.is_empty():
 		print("STUDIO_LOCAL_SYNC_CONTRACT_OK checks=%d" % _checks)
@@ -54,6 +59,44 @@ func _expect(cond: bool, msg: String) -> void:
 	if not cond:
 		_fails.append(msg)
 		push_error("STUDIO_LOCAL_SYNC_CONTRACT_FAIL: " + msg)
+
+
+func _test_fixed_project_campaign_entry() -> void:
+	var absolute_root := ProjectSettings.globalize_path(_root)
+	var catalog_path := _root.path_join("releases").path_join(PID).path_join("catalog.json")
+	_write_json(catalog_path, {
+		"recommendedVersion": "1", "releases": {"1": {"kind": "battlefield"}, "2": {"kind": "campaign"}},
+	})
+	_serve_live_campaign()
+	var local := LocalSyncScript.new(absolute_root)
+	_expect(local.catalog()["projects"][0]["playVersion"] == "live", "战役实时视图保持优先")
+	_serve_live_battlefield()
+	_expect(local.catalog()["projects"][0]["playVersion"] == "2", "战场实时视图让位于固定档案的战役发布版")
+	var session := root.get_node("CampaignSession")
+	var previous_store: String = session.base_dir
+	session.configure_store_dir(TMP.path_join("campaign_saves"))
+	var prefs := ConfigFile.new()
+	prefs.set_value("catalog", "url", absolute_root)
+	var prefs_path := TMP.path_join("project_prefs.cfg")
+	prefs.save(prefs_path)
+	var projects := (load("res://scenes/StudioProjects.tscn") as PackedScene).instantiate()
+	projects.preferences_path = prefs_path
+	root.add_child(projects)
+	current_scene = projects
+	var local_list: PixelVBox = projects.get("_view").get("_local")
+	var play := local_list.get_child(0).get_child(1) as PixelButton
+	play.pressed.emit()
+	await process_frame
+	await process_frame
+	_expect(is_instance_valid(current_scene) and current_scene.scene_file_path == "res://scenes/Campaign.tscn"
+		and current_scene.has_method("srpg_screen_id") and current_scene.srpg_screen_id() == "new_adventure",
+		"点击固定档案进入现有难度选择页")
+	_expect(session.is_studio_campaign() and session.list_profiles().is_empty(), "选择前不创建战役存档")
+	if is_instance_valid(current_scene):
+		current_scene.queue_free()
+		await process_frame
+	session.leave_studio_campaign()
+	session.configure_store_dir(previous_store)
 
 
 # ============================================================

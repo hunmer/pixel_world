@@ -6,7 +6,6 @@ import type { RegionPreset } from "./presetStore.mjs"
 
 interface RegionPanelProps {
   rect: Rect | null
-  terrainDisabled: boolean
   terrainLabel: string
   clipboard: RegionSnapshot | null
   pasteArmed: boolean
@@ -28,12 +27,10 @@ interface RegionPanelProps {
 
 // RegionPanel — 区域工具面板：框选区域后填充地形、复制/粘贴区域快照、
 // 存取区域预设（localStorage，不进地图文档）与区域贴图覆盖（tile_overrides，
-// 与地形类型/通行独立）。block_layout 只读地图上地形填充禁用，但高度快照、
-// 单位与预设链路仍可用；粘贴以点击格为快照左上角，越界或碰撞由共享命令
+// 与地形类型/通行独立）。粘贴以点击格为快照左上角，越界或碰撞由共享命令
 // 整笔拒绝（applyEdit 捕获后提示）。
 export function RegionPanel({
   rect,
-  terrainDisabled,
   terrainLabel,
   clipboard,
   pasteArmed,
@@ -74,16 +71,11 @@ export function RegionPanel({
         ) : (
           <p className="text-xs text-muted-foreground">未选择区域：在「选择 / 移动」工具下按住拖动框选。</p>
         )}
-        {terrainDisabled && (
-          <p className="text-xs text-muted-foreground">
-            该地图地形由 block_layout 生成：地形填充不可用，但高度、单位与预设操作仍可用。
-          </p>
-        )}
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
             variant="outline"
-            disabled={!rect || terrainDisabled}
+            disabled={!rect}
             onClick={onFill}
           >
             填充（{terrainLabel}）
@@ -130,7 +122,7 @@ export function RegionPanel({
           <Button
             size="sm"
             variant="outline"
-            disabled={!rect || terrainDisabled || !zValid}
+            disabled={!rect || !zValid}
             onClick={() => onVolumeFill(zLow, zHigh)}
           >
             区域填充（{terrainLabel}）

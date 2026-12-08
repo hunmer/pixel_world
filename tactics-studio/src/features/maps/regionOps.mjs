@@ -8,6 +8,8 @@
 
 import {
   BattlefieldError,
+  BLOCK_LAYOUT_MAX_Z,
+  BLOCK_LAYOUT_MIN_Z,
   TERRAIN_STAND_LEVELS,
   ensureBlockLayout,
   isStandableTerrain,
@@ -16,7 +18,9 @@ import {
   setTerrain,
   setTileOverride,
   terrainGrid,
+  terrainStandLevel,
 } from "../../../shared/battlefield.mjs"
+import { standLevelAt } from "./isoProjection.mjs"
 import { clearRegion } from "./paintOps.mjs"
 
 const SIDES = ["playerUnits", "enemyUnits"]
@@ -93,6 +97,23 @@ function isPlainObject(value) {
 function stripField(document, field) {
   const next = { ...document }
   delete next[field]
+  return next
+}
+
+/** 以每个命中格的原高度为基准升降一层，有改动时才写入显式布局。 */
+export function applyHeightStroke(document, keys, delta) {
+  if (keys.length === 0) return document
+  const { grid } = terrainGrid(document)
+  let next = document
+  for (const key of dedupeCellKeys(keys)) {
+    const { x, y } = parseCellKey(key)
+    if (grid[y]?.[x] === undefined) {
+      throw new BattlefieldError(`坐标越界: (${x},${y})`, "block_layout")
+    }
+    const current = standLevelAt(grid, document.block_layout, x, y)
+    const target = Math.min(BLOCK_LAYOUT_MAX_Z, Math.max(BLOCK_LAYOUT_MIN_Z, current + delta))
+    if (target !== current) next = setBlockHeight(ensureBlockLayout(next), x, y, target)
+  }
   return next
 }
 
@@ -193,14 +214,23 @@ export function snapshotRegion({ grid, units, rect, standLevels, document }) {
 
 /**
  * 笔刷/填充共用：按 keys 顺序逐格 setTerrain（编辑器内核解锁显式
- * block_layout 的地形编辑）。不可变累积：任何一格越界/未知地形抛错时，
+ * block_layout 的地形编辑），保留原先的站立层。不可变累积：任何一格越界/未知地形抛错时，
  * 原 document 保持不变。全部格子地形未变化时返回原引用（no-op）。
  */
 export function applyTerrainStroke(document, keys, terrainId) {
+  const implicitGrid = document.block_layout === undefined && keys.length > 0
+    ? terrainGrid(document).grid
+    : null
   let next = document
   for (const key of keys) {
     const { x, y } = parseCellKey(key)
-    next = setTerrain(next, x, y, terrainId, { allowWithBlockLayout: true })
+    const painted = setTerrain(next, x, y, terrainId, { allowWithBlockLayout: true })
+    if (painted !== next && next.block_layout === undefined && implicitGrid &&
+        terrainStandLevel(implicitGrid[y][x]) !== terrainStandLevel(terrainId)) {
+      next = { ...painted, block_layout: ensureBlockLayout(document).block_layout }
+    } else {
+      next = painted
+    }
   }
   return next
 }

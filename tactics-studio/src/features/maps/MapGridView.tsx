@@ -12,7 +12,7 @@ interface MapGridViewProps {
   units: UnitView[]
   selection: { side: UnitSide; index: number } | null
   targetCell: [number, number] | null
-  onActivate: (x: number, y: number) => void
+  onActivate: (x: number, y: number, fromKeyboard?: boolean) => void
   // 笔刷/区域扩展（可选，缺省保持纯点击行为）：
   strokeKeys?: readonly string[] | null
   bandRect?: Rect | null
@@ -22,7 +22,7 @@ interface MapGridViewProps {
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
-  onPointerEnterCell?: (x: number, y: number) => void
+  onPointerEnterCell?: (x: number, y: number, dragging: boolean) => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域（对齐 Godot 编辑器），拖动中经 bandRect 高亮。
   onRegionSelect?: (rect: Rect) => void
 }
@@ -65,7 +65,8 @@ export function MapGridView({
   const cols = rows > 0 ? grid[0].length : 0
 
   useEffect(() => {
-    function endDrag() {
+    function endDrag(event: PointerEvent) {
+      if (!event.isPrimary || event.button !== 0) return
       if (regionDragStartRef.current) {
         regionDragStartRef.current = null
         const rect = regionDragRef.current
@@ -76,7 +77,8 @@ export function MapGridView({
       }
       draggingRef.current = false
     }
-    function cancelDrag() {
+    function cancelDrag(event: PointerEvent) {
+      if (!event.isPrimary) return
       regionDragStartRef.current = null
       regionDragRef.current = null
       setRegionDrag(null)
@@ -107,7 +109,8 @@ export function MapGridView({
   const strokeSet = useMemo(() => new Set(strokeKeys), [strokeKeys])
 
   function handlePointerDown(event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) {
-    if (event.button !== 0) return
+    if (!event.isPrimary || event.button !== 0) return
+    suppressClickRef.current = false
     if (event.ctrlKey || event.metaKey) {
       regionDragStartRef.current = { x, y }
       regionDragRef.current = { x, y, width: 1, height: 1 }
@@ -119,9 +122,11 @@ export function MapGridView({
     onPointerDownCell?.(x, y)
   }
 
-  function handlePointerEnter(x: number, y: number) {
+  function handlePointerEnter(event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) {
+    if (!event.isPrimary) return
     setHovered({ x, y })
-    if (regionDragStartRef.current) {
+    const primaryPressed = (event.buttons & 1) !== 0
+    if (primaryPressed && regionDragStartRef.current) {
       const start = regionDragStartRef.current
       regionDragRef.current = {
         x: Math.min(start.x, x),
@@ -132,15 +137,15 @@ export function MapGridView({
       setRegionDrag(regionDragRef.current)
       return
     }
-    if (!draggingRef.current) {
-      onPointerEnterCell?.(x, y)
+    if (!primaryPressed || !draggingRef.current) {
+      onPointerEnterCell?.(x, y, false)
       return
     }
     const key = `${x},${y}`
     if (key === lastCellRef.current) return
     lastCellRef.current = key
     suppressClickRef.current = true
-    onPointerEnterCell?.(x, y)
+    onPointerEnterCell?.(x, y, true)
   }
 
   function moveFocus(dx: number, dy: number) {
@@ -235,14 +240,15 @@ export function MapGridView({
                   aria-label={label}
                   title={movementCosts?.has(key) ? `${label}，移动消耗 ${movementCosts.get(key)}` : label}
                   onPointerDown={(event) => handlePointerDown(event, x, y)}
-                  onPointerEnter={() => handlePointerEnter(x, y)}
-                  onClick={() => {
-                    if (suppressClickRef.current) {
+                  onPointerEnter={(event) => handlePointerEnter(event, x, y)}
+                  onClick={(event) => {
+                    const fromKeyboard = event.detail === 0
+                    if (!fromKeyboard && suppressClickRef.current) {
                       suppressClickRef.current = false
                       return
                     }
                     setFocused({ x, y })
-                    onActivate(x, y)
+                    onActivate(x, y, fromKeyboard)
                   }}
                   className={cn(
                     "relative aspect-square w-full rounded-[2px] text-[11px] font-semibold leading-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",

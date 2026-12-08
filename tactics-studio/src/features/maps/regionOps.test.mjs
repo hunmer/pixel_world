@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { BattlefieldError, ensureBlockLayout, inspectBattlefield, terrainGrid } from "../../../shared/battlefield.mjs"
 import {
+  applyHeightStroke,
   applyRegionMove,
   applyRegionPaste,
   applyTerrainStroke,
@@ -168,6 +169,48 @@ test("applyTerrainStroke：全部格子地形相同 → 返回原引用（applyE
   const draft = JSON.parse(JSON.stringify(rowsDraft))
   const next = applyTerrainStroke(draft, ["0,0", "1,0"], "plain")
   assert.strictEqual(next, draft)
+})
+
+test("applyTerrainStroke：平地刷成山地，只改命中格的地形并保留整张地图原有高度", () => {
+  const original = deepFreeze(ensureBlockLayout(rowsDraft))
+  const painted = applyTerrainStroke(rowsDraft, ["0,0"], "mountain")
+  assert.deepEqual(terrainGrid(painted).grid, [
+    ["mountain", "plain", "plain"],
+    ["plain", "forest", "plain"],
+    ["plain", "plain", "plain"],
+  ])
+  assert.deepEqual(painted.block_layout, original.block_layout)
+
+  const raised = applyHeightStroke(original, ["0,0"], 1)
+  const repainted = applyTerrainStroke(raised, ["0,0"], "mountain")
+  assert.equal(terrainGrid(repainted).grid[0][0], "mountain")
+  assert.strictEqual(repainted.block_layout, raised.block_layout)
+  assert.deepEqual(inspectBattlefield(repainted).warnings, [])
+})
+
+test("applyHeightStroke：山地从 5 层升至 6 层，其他格的高度保持原样", () => {
+  const draft = deepFreeze({ ...rowsDraft, rows: ["m..", ".f.", "..."] })
+  const original = ensureBlockLayout(draft)
+  assert.equal(original.block_layout.cells[0].z, 5)
+  const raised = applyHeightStroke(draft, ["0,0", "0,0"], 1)
+  assert.deepEqual(raised.block_layout.cells, [
+    { x: 0, y: 0, z: 6 },
+    ...original.block_layout.cells.slice(1),
+  ])
+  const raisedAgain = applyHeightStroke(raised, ["0,0"], 1)
+  assert.equal(raisedAgain.block_layout.cells[0].z, 7)
+  assert.deepEqual(applyHeightStroke(raised, ["0,0"], -1), original)
+})
+
+test("applyHeightStroke：稀疏布局按 default_z 升降，达到边界时不修改", () => {
+  const draft = deepFreeze({
+    ...rowsDraft,
+    block_layout: { version: 1, default_z: 4, cells: [{ x: 0, y: 0, z: 16 }, { x: 1, y: 0, z: 0 }] },
+  })
+  assert.strictEqual(applyHeightStroke(draft, ["0,0"], 1), draft)
+  assert.strictEqual(applyHeightStroke(draft, ["1,0"], -1), draft)
+  const lowered = applyHeightStroke(draft, ["2,0"], -1)
+  assert.deepEqual(lowered.block_layout.cells, [...draft.block_layout.cells, { x: 2, y: 0, z: 3 }])
 })
 
 test("applyTerrainStroke：任一格越界 → 整笔抛错，输入完好（不部分落盘）", () => {

@@ -1,11 +1,9 @@
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 import { TERRAIN_META } from "./terrain"
 import type { Rect } from "./regionOps.mjs"
 
 interface ReplacePanelProps {
   rect: Rect | null
-  terrainDisabled: boolean
   sourceId: string
   targetId: string
   onSourceChange: (id: string) => void
@@ -25,7 +23,6 @@ const TERRAIN_IDS = [
  */
 export function ReplacePanel({
   rect,
-  terrainDisabled,
   sourceId,
   targetId,
   onSourceChange,
@@ -40,18 +37,16 @@ export function ReplacePanel({
         <TerrainSelect
           label="源地形"
           value={sourceId}
-          disabled={terrainDisabled}
           onChange={onSourceChange}
         />
         <span className="pb-1.5 text-xs text-muted-foreground">→</span>
         <TerrainSelect
           label="目标地形"
           value={targetId}
-          disabled={terrainDisabled}
           onChange={onTargetChange}
         />
       </div>
-      <Button size="sm" variant="outline" disabled={terrainDisabled || sourceId === targetId} onClick={onApply}>
+      <Button size="sm" variant="outline" disabled={sourceId === targetId} onClick={onApply}>
         替换（{scope}）
       </Button>
       <p className="text-xs text-muted-foreground">
@@ -64,20 +59,17 @@ export function ReplacePanel({
 function TerrainSelect({
   label,
   value,
-  disabled,
   onChange,
 }: {
   label: string
   value: string
-  disabled: boolean
   onChange: (id: string) => void
 }) {
   return (
-    <label className={cn("grid gap-1 text-xs text-muted-foreground", disabled && "opacity-60")}>
+    <label className="grid gap-1 text-xs text-muted-foreground">
       <span>{label}</span>
       <select
         value={value}
-        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         aria-label={label}
         className="h-8 rounded-md border border-input bg-background px-1.5 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
 	ArrowDownFromLine,
 	ArrowLeftRight,
@@ -43,11 +43,11 @@ import { AssetApiError, assetBlobUrl, listAssets } from "../assets/api"
 import { effectiveRender, type AssetDescriptor } from "../assets/descriptor.mjs"
 import type { SceneAssetSource } from "./sceneBillboard.mjs"
 import {
+  applyHeightStroke,
   applyRegionMove,
   applyRegionPaste,
   applyTerrainStroke,
   cellKey,
-  dedupeCellKeys,
   normalizeRect,
   parseCellKey,
   rectCells,
@@ -82,13 +82,10 @@ import {
 import { defaultProfessionId } from "./professions"
 import {
   attachUnitAsset,
-  ensureBlockLayout,
   placeBuilding,
   placeProp,
   removeBuilding,
   removeProp,
-  setBlockHeight,
-  setTerrain,
   setTileOverride,
   setUnitMeta,
   setVictory,
@@ -107,11 +104,11 @@ import { useMapEditor } from "./useMapEditor"
 
 const TOOLS: { value: EditorTool; label: string; hint: string; icon: LucideIcon; shortcut: string }[] = [
   { value: "select", label: "1 选择 / 移动", hint: "点选单位，再点空格移动位置；从任意格按住拖动可框选区域（区域跨工具保留，Esc 清除）。", icon: MousePointer2, shortcut: "1" },
-  { value: "terrain", label: "2 地形绘制", hint: "在调色板选地形，点击或按住拖动连续绘制；一次拖动只记一步撤销。", icon: Mountain, shortcut: "2" },
+  { value: "terrain", label: "2 地形绘制", hint: "点击或按住拖动绘制所选地形，保留格子高度。一次拖动只记一步撤销。", icon: Mountain, shortcut: "2" },
   { value: "fill", label: "3 洪水填充", hint: "点击格子把同地形四连通区域整片填充为调色板所选地形（填充格会清除贴图覆盖）；可撤销。", icon: PaintBucket, shortcut: "3" },
   { value: "place", label: "4 放置单位", hint: "选择阵营与职业，点击网格空位放置新单位。", icon: UserPlus, shortcut: "4" },
   { value: "replace", label: "5 地形替换", hint: "设置源/目标地形后一键替换（选区或全图）；点击网格可直接把该格地形设为源地形。", icon: ArrowLeftRight, shortcut: "5" },
-  { value: "pick", label: "6 取色", hint: "点击格子吸取内容：贴图覆盖/植物 → 选中对应素材；否则选中该地形为绘制笔刷。", icon: Pipette, shortcut: "6" },
+  { value: "pick", label: "6 取色", hint: "点击格子吸取贴图覆盖、植物素材或地形，成功后返回上一个工具。", icon: Pipette, shortcut: "6" },
   { value: "height-raise", label: "7 升高高度", hint: "点击或按住拖动把格子高度层 +1（隐式地图将升级为显式 block_layout）；一次拖动只记一步撤销。", icon: ArrowUpToLine, shortcut: "7" },
   { value: "height-lower", label: "8 降低高度", hint: "点击或按住拖动把格子高度层 -1（高度范围 0..16，到界自动截断）；一次拖动只记一步撤销。", icon: ArrowDownFromLine, shortcut: "8" },
   { value: "asset", label: "9 素材摆放", hint: "从项目素材库选择地皮/植物/建筑/角色，点击画布应用引用；建筑按所选朝向占旋转后占地（T 键旋转）。", icon: Package, shortcut: "9" },
@@ -171,7 +168,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // 地图打开/关闭用 replace 跳转：草稿深链可刷新恢复，但不打断浏览器后退。
   const editor = useMapEditor(project.id, initialMapId, (mapId) => router.navigate({ mapId }, { replace: true }))
 
-  const [tool, setTool] = useState<EditorTool>("select")
+  const [selectedTool, setSelectedTool] = useState<Exclude<EditorTool, "pick">>("select")
+  const [picking, setPicking] = useState(false)
+  const tool = picking ? "pick" : selectedTool
+  const setTool = useCallback((next: EditorTool) => {
+    setPicking(next === "pick")
+    if (next !== "pick") setSelectedTool(next)
+  }, [])
   const [selectedTerrain, setSelectedTerrain] = useState("plain")
   // 历史方块：最近实际涂抹的地形排最前（初始为全量地形顺序；仅选中不计入，
   // 由 markTerrainUsed 在各涂写提交点记账），驱动画布上方的历史方块栏。
@@ -196,6 +199,11 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // regionRect=已定区域；clipboard=区域快照；pasteArmed=下一次网格点击为粘贴落点，
   // pasteCell=粘贴模式下的悬停格（只做落点预览）。
   const [strokeKeys, setStrokeKeys] = useState<string[] | null>(null)
+  const activeStroke = useRef<string[] | null>(null)
+  const updateStroke = useCallback((keys: string[] | null) => {
+    activeStroke.current = keys
+    setStrokeKeys(keys)
+  }, [])
   const [band, setBand] = useState<{ anchor: { x: number; y: number }; current: { x: number; y: number } } | null>(null)
   const [regionRect, setRegionRect] = useState<Rect | null>(null)
   const [clipboard, setClipboard] = useState<RegionSnapshot | null>(null)
@@ -326,8 +334,14 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   }, [document])
   const docTileOverrides = useMemo(() => {
     const overrides = document ? (document as { tile_overrides?: unknown }).tile_overrides : undefined
-    if (overrides === null || typeof overrides !== "object" || Array.isArray(overrides)) return new Map<string, string>()
-    return new Map(Object.entries(overrides as Record<string, string>))
+    const assets = new Map<string, string>()
+    if (overrides !== null && typeof overrides === "object" && !Array.isArray(overrides)) {
+      for (const [key, entry] of Object.entries(overrides)) {
+        const assetId = (entry as { asset_id?: unknown } | null)?.asset_id
+        if (typeof assetId === "string" && assetId.length > 0) assets.set(key, assetId)
+      }
+    }
+    return assets
   }, [document])
   const blockLayoutMemo = useMemo(() => (document ? readBlockLayout(document) : undefined), [document])
   const docUnitAssetCount = useMemo(() => {
@@ -357,7 +371,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   useEffect(() => {
     setSelection(null)
     setSeizePicking(false)
-    setStrokeKeys(null)
+    setPicking(false)
+    updateStroke(null)
     setBand(null)
     setRegionRect(null)
     setPasteArmed(false)
@@ -370,7 +385,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         ? loadPresets(window.localStorage, editor.record.id)
         : [],
     )
-  }, [editor.record?.id])
+  }, [editor.record?.id, updateStroke])
 
   // 加载项目素材库（摆放面板数据源）：项目切换/手动重试时重新拉取，
   // cancelled 标志保证慢响应不污染新项目。
@@ -401,43 +416,32 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // 切换工具时清掉未完成的笔刷/橡皮筋；已定区域跨工具保留（Godot 语义：
   // 选区供替换/移动/填充等工具复用，Esc 或「清除选择」才丢弃）。
   useEffect(() => {
-    setStrokeKeys(null)
+    updateStroke(null)
     setBand(null)
-  }, [tool])
+  }, [tool, viewMode, updateStroke])
 
   // 笔刷/橡皮筋在松开指针时整笔提交：一次拖动 = 一条撤销记录。
-  // 地形笔刷与高度笔刷都逐格复用共享命令，任一格失败（越界/只读/未知地形）
+  // 地形笔刷与高度笔刷都逐格复用共享命令，任一格失败（越界/未知地形）
   // 即整笔回滚（applyEdit 捕获后提示，不落盘不入撤销栈）。高度笔刷会把
   // 隐式地图先升级为显式 block_layout（ensureBlockLayout），再逐格 ±1 并
   // 截断到 0..16。
   useEffect(() => {
-    if (!strokeKeys && !band) return
-    function onPointerUp() {
-      if (strokeKeys) {
-        const keys = dedupeCellKeys(strokeKeys)
+    function onPointerUp(event: PointerEvent) {
+      if (!event.isPrimary || event.button !== 0) return
+      const keys = activeStroke.current
+      if (keys) {
+        updateStroke(null)
         if (tool === "height-raise" || tool === "height-lower") {
           const delta = tool === "height-raise" ? 1 : -1
           editor.applyEdit(
             `笔刷${delta > 0 ? "升高" : "降低"}高度（${keys.length} 格）`,
-            (doc) => {
-              let next = ensureBlockLayout(doc)
-              for (const key of keys) {
-                const { x, y } = parseCellKey(key)
-                if (Number.isNaN(x) || Number.isNaN(y)) continue
-                // ensureBlockLayout 之后布局必为显式，grid 参数不再参与取值。
-                const layout = readBlockLayout(next)
-                const current = standLevelAt([], layout, x, y)
-                const target = Math.max(0, Math.min(16, current + delta))
-                if (target !== current) next = setBlockHeight(next, x, y, target)
-              }
-              return next
-            },
+            (doc) => applyHeightStroke(doc, keys, delta),
           )
         } else {
-          editor.applyEdit(`笔刷绘制地形（${keys.length} 格）`, (doc) => applyTerrainStroke(doc, keys, selectedTerrain))
-          markTerrainUsed(selectedTerrain)
+          if (editor.applyEdit(`笔刷绘制地形（${keys.length} 格）`, (doc) => applyTerrainStroke(doc, keys, selectedTerrain))) {
+            markTerrainUsed(selectedTerrain)
+          }
         }
-        setStrokeKeys(null)
       }
       if (band) {
         if (band.current.x !== band.anchor.x || band.current.y !== band.anchor.y) {
@@ -446,8 +450,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         setBand(null)
       }
     }
-    function onPointerCancel() {
-      setStrokeKeys(null)
+    function onPointerCancel(event: PointerEvent) {
+      if (!event.isPrimary) return
+      updateStroke(null)
       setBand(null)
     }
     window.addEventListener("pointerup", onPointerUp)
@@ -456,8 +461,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       window.removeEventListener("pointerup", onPointerUp)
       window.removeEventListener("pointercancel", onPointerCancel)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [strokeKeys, band, selectedTerrain, tool, editor, markTerrainUsed])
+  }, [band, selectedTerrain, tool, editor.applyEdit, markTerrainUsed, updateStroke])
 
   // Esc：取消粘贴/目标格拾取/区域选择/单位选择。
   useEffect(() => {
@@ -485,29 +489,17 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     return () => window.removeEventListener("beforeunload", onBeforeUnload)
   }, [editor.dirty])
 
-  const terrainDisabled = inspect !== null && inspect.ok && inspect.terrainReadOnly
-
   const applyEdit = editor.applyEdit
 
   const activateCell = useCallback(
-    (x: number, y: number) => {
+    (x: number, y: number, fromKeyboard = false) => {
       // 粘贴模式：本次点击为快照左上角落点；越界/碰撞由共享命令整笔拒绝。
-      // 目标地图已有显式 block_layout 时地形层只读（shared setTerrain 语义），
-      // 只粘贴高度与单位，避免整笔被拒绝。
       if (pasteArmed && clipboard) {
         let dropped = 0
         applyEdit(
           `粘贴区域（${clipboard.width}×${clipboard.height}）`,
           (doc) => {
-            const result = applyRegionPaste(
-              doc,
-              clipboard,
-              x,
-              y,
-              (doc as BattlefieldDocument & { block_layout?: unknown }).block_layout !== undefined
-                ? { includeTerrain: false }
-                : {},
-            )
+            const result = applyRegionPaste(doc, clipboard, x, y)
             dropped = result.droppedUnits
             return result.document
           },
@@ -548,12 +540,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         return
       }
       if (tool === "terrain") {
-        if (terrainDisabled) {
-          notify("info", "该地图地形由 block_layout 生成，不可在网页端修改。")
-          return
+        // 指针绘制已在 pointerup 提交，键盘激活则直接绘制一格。
+        if (fromKeyboard && applyEdit("绘制地形", (doc) => applyTerrainStroke(doc, [cellKey(x, y)], selectedTerrain))) {
+          markTerrainUsed(selectedTerrain)
         }
-        applyEdit("绘制地形", (doc) => setTerrain(doc, x, y, selectedTerrain))
-        markTerrainUsed(selectedTerrain)
         return
       }
       if (tool === "place") {
@@ -562,10 +552,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       }
       // 洪水填充：单击即整片连通域填充（一次一步撤销）。
       if (tool === "fill") {
-        if (terrainDisabled) {
-          notify("info", "该地图地形由 block_layout 生成，不可在网页端修改。")
-          return
-        }
         let fillCount = 0
         applyEdit("地形填充", (doc) => {
           const result = floodFillTerrain(doc, x, y, selectedTerrain)
@@ -591,6 +577,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           const entry = (assetLibrary ?? []).find((item) => item.id === assetId)
           if (entry) {
             setSelectedAssetId(assetId)
+            setPicking(false)
             notify("success", `已选中${what}素材：${assetId}。`)
           } else {
             notify("error", `该格${what}素材 ${assetId} 不在项目素材库中，无法选中。`)
@@ -608,7 +595,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         }
         const terrainId = inspectGrid[y]?.[x]
         if (typeof terrainId === "string" && isTerrainId(terrainId)) {
-          setSelectedTerrain(terrainId)
+          selectRecentTerrain(terrainId)
+          setPicking(false)
           notify("success", `已选中地形笔刷：${terrainMeta(terrainId)?.label ?? terrainId}。`)
         }
         return
@@ -636,7 +624,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         setSelection(null)
       }
     },
-    [seizePicking, pasteArmed, clipboard, victory, tool, terrainDisabled, notify, applyEdit, markTerrainUsed, selectedTerrain, placeSide, placeClassId, units, selection, selectedAsset, buildingRotation, buildingFootprints, inspectGrid, docTileOverrides, docProps, assetLibrary],
+    [seizePicking, pasteArmed, clipboard, victory, tool, notify, applyEdit, markTerrainUsed, selectedTerrain, placeSide, placeClassId, units, selection, selectedAsset, buildingRotation, buildingFootprints, inspectGrid, docTileOverrides, docProps, assetLibrary, selectRecentTerrain],
   )
 
   // 网格指针流程（配合两种画布的拖动抑制 click）：
@@ -644,31 +632,31 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // 高度笔刷对 block_layout 地图同样可用（高度编辑正是为它服务）。
   const handlePointerDownCell = useCallback(
     (x: number, y: number) => {
-      if (pasteArmed) return
+      if (pasteArmed || seizePicking) return
       if (tool === "terrain" || tool === "height-raise" || tool === "height-lower") {
-        if (tool === "terrain" && terrainDisabled) return
-        setStrokeKeys([cellKey(x, y)])
+        updateStroke([cellKey(x, y)])
         return
       }
-      if (tool === "select" && !seizePicking) {
+      if (tool === "select") {
         setBand({ anchor: { x, y }, current: { x, y } })
       }
     },
-    [pasteArmed, tool, terrainDisabled, seizePicking],
+    [pasteArmed, tool, seizePicking, updateStroke],
   )
 
   const handlePointerEnterCell = useCallback(
-    (x: number, y: number) => {
+    (x: number, y: number, dragging: boolean) => {
       if (pasteArmed) {
         setPasteCell({ x, y })
         return
       }
-      if (strokeKeys) {
+      const keys = activeStroke.current
+      if (dragging && keys) {
         const key = cellKey(x, y)
-        if (!strokeKeys.includes(key)) setStrokeKeys([...strokeKeys, key])
+        if (!keys.includes(key)) updateStroke([...keys, key])
         return
       }
-      if (band) {
+      if (dragging && band) {
         setBand({ ...band, current: { x, y } })
         return
       }
@@ -676,7 +664,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         setBuildingCell({ x, y })
       }
     },
-    [pasteArmed, strokeKeys, band, tool, selectedAsset],
+    [pasteArmed, band, tool, selectedAsset, updateStroke],
   )
 
   // 区域预设与贴图覆盖：预设只存 localStorage（不进地图文档，内置地图导出
@@ -998,7 +986,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [showNew, showImport, showSaveAs, showGenerate, confirm, editor.conflict, regionRect, clipboard, doUndo, doRedo, copyRegion, cutRegion])
+  }, [showNew, showImport, showSaveAs, showGenerate, confirm, editor.conflict, regionRect, clipboard, doUndo, doRedo, copyRegion, cutRegion, setTool])
 
   const requestSwitchFromBoss = () => {
     setConfirm({
@@ -1194,11 +1182,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       </div>
 
       <div className="grid gap-2 lg:shrink-0">
-      {terrainDisabled && (
-        <div className="rounded-md border bg-muted/40 p-3 text-sm" role="note">
-          该地图地形由 <code className="font-mono text-xs">block_layout</code> 生成，地形绘制已禁用，仍可移动或放置单位。
-        </div>
-      )}
       {inspect.warnings.length > 0 && (
         <div className="rounded-md border border-amber-500/50 bg-amber-500/5 p-3" role="note">
           <p className="text-sm font-medium text-amber-600">解析警告</p>
@@ -1221,7 +1204,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           {tool === "replace" && (
             <ReplacePanel
               rect={regionRect}
-              terrainDisabled={terrainDisabled}
               sourceId={replaceSource}
               targetId={replaceTarget}
               onSourceChange={setReplaceSource}
@@ -1234,7 +1216,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               order={recentTerrainOrder}
               selected={selectedTerrain}
               onSelect={selectRecentTerrain}
-              disabled={terrainDisabled}
             />
           )}
           <div className="flex min-h-0 w-full flex-row gap-2 lg:flex-1">
@@ -1387,7 +1368,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           <TabsContent value="region" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <RegionPanel
             rect={regionRect}
-            terrainDisabled={terrainDisabled}
             terrainLabel={terrainMeta(selectedTerrain)?.label ?? selectedTerrain}
             clipboard={clipboard}
             pasteArmed={pasteArmed}
