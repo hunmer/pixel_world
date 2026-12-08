@@ -9,8 +9,10 @@ import {
   assetsPath,
   getAsset,
   listAssets,
+  profileBlobUrl,
   putAsset,
   uploadAssetBlob,
+  uploadProfileBlob,
   validateReferences,
 } from "./api.mjs"
 
@@ -135,6 +137,42 @@ test("uploadAssetBlob 映射服务端 415/422 错误（类型不符 / 帧格不�
 test("assetBlobUrl 按字节哈希前缀失效缓存", () => {
   assert.equal(assetBlobUrl(UUID, "hut"), `/api/v1/projects/${UUID}/assets/hut/blob`)
   assert.equal(assetBlobUrl(UUID, "hut", "abcdef123400" + "0".repeat(50)), `/api/v1/projects/${UUID}/assets/hut/blob?v=abcdef123400`)
+})
+
+test("uploadProfileBlob 按槽位路由头像 / 表情 / 语音并携带校验和头", async () => {
+  const calls = mockFetch(() => jsonResponse(200, { asset: { id: "hero" }, format: "wav", thumbnail: "skipped" }))
+  const bytes = new ArrayBuffer(8)
+  const options = { contentType: "audio/wav", sha256: "b".repeat(64) }
+  const result = await uploadProfileBlob(UUID, "hero", "voice/hello", bytes, options)
+  assert.equal(calls[0].path, `/api/v1/projects/${UUID}/assets/hero/profile/voices/hello/blob`)
+  assert.equal(calls[0].init.method, "POST")
+  assert.equal(calls[0].init.headers["Content-Type"], "audio/wav")
+  assert.equal(calls[0].init.headers["X-Asset-SHA256"], "b".repeat(64))
+  assert.equal(calls[0].init.body, bytes)
+  assert.equal(result.format, "wav")
+
+  await uploadProfileBlob(UUID, "hero", "avatar", bytes, { contentType: "image/png" })
+  assert.equal(calls[1].path, `/api/v1/projects/${UUID}/assets/hero/profile/avatar/blob`)
+  await uploadProfileBlob(UUID, "hero", "expression/smile", bytes, { contentType: "image/png" })
+  assert.equal(calls[2].path, `/api/v1/projects/${UUID}/assets/hero/profile/expressions/smile/blob`)
+})
+
+test("uploadProfileBlob 拒绝非法槽位（本地抛错，不发请求）", async () => {
+  const calls = mockFetch(() => jsonResponse(200, { asset: {} }))
+  await assertApiError(uploadProfileBlob(UUID, "hero", "expressions/smile", new ArrayBuffer(2), { contentType: "image/png" }), 0, "非法档案槽位", "slot")
+  assert.equal(calls.length, 0)
+})
+
+test("profileBlobUrl 按槽位生成下载地址并按哈希前缀失效缓存", () => {
+  assert.equal(profileBlobUrl(UUID, "hero", "avatar"), `/api/v1/projects/${UUID}/assets/hero/profile/avatar/blob`)
+  assert.equal(
+    profileBlobUrl(UUID, "hero", "expression/smile", "abcdef123400" + "0".repeat(50)),
+    `/api/v1/projects/${UUID}/assets/hero/profile/expressions/smile/blob?v=abcdef123400`,
+  )
+  assert.equal(
+    profileBlobUrl(UUID, "hero", "voice/hello"),
+    `/api/v1/projects/${UUID}/assets/hero/profile/voices/hello/blob`,
+  )
 })
 
 test("assetThumbnailUrl 指向缩略图端点并按字节哈希前缀失效缓存", () => {

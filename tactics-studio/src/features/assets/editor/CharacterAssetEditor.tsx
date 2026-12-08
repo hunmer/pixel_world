@@ -1,11 +1,14 @@
-// editor/CharacterAssetEditor.tsx — 角色编辑器：左预览右 tabs（基本 / 渲染 / 动画 / 动作帧）。
+// editor/CharacterAssetEditor.tsx — 角色编辑器：左预览右 tabs
+// （基本 / 渲染 / 动画 / 动作帧 / 立绘 / 语音）。
 // 动作帧表单：本地文本中间态，素材切换时回读描述符（无 effect）。
+// 立绘/语音页：角色档案（profile）= 头像 + 表情集 + 语音集，与精灵图同描述符整合。
 import { useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Field, NumberInput } from "./formControls"
 import { ModeAndCropFields, PivotFields, ScaleField } from "./renderFields"
 import { AssetEditorShell, type EditorTabSpec } from "./AssetEditorShell"
 import { BasicFieldsForm } from "./BasicFieldsForm"
+import { ProfileTab, VoiceTab } from "./ProfilePanels"
 import {
   ACTION_FPS_DEFAULT,
   ACTION_FPS_MAX,
@@ -133,6 +136,8 @@ export function CharacterAssetEditor({ controller }: { controller: AssetsControl
         </div>
       ),
     },
+    { value: "profile", label: "立绘", content: <ProfileTab controller={controller} /> },
+    { value: "voice", label: "语音", content: <VoiceTab controller={controller} /> },
   ]
   return <AssetEditorShell controller={controller} tabs={tabs} />
 }

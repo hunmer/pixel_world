@@ -446,8 +446,8 @@ test("内置媒体缩略图：真 PNG 生成 512 缩略图、坏字节回退原�
 	}
 })
 
-test("内置媒体音频频谱缩略图：无 ffmpeg 404；有 ffmpeg 生成频谱 PNG 并内容寻址缓存", async (t) => {
-	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-media-spectrogram-"))
+test("内置媒体音频波形数据：无 ffmpeg 404；有 ffmpeg 提取峰值 JSON 并内容寻址缓存", async (t) => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-media-waveform-"))
 	const contentRoot = join(directory, "content")
 	const originalFfmpegPath = process.env.FFMPEG_PATH
 	let server
@@ -467,36 +467,53 @@ test("内置媒体音频频谱缩略图：无 ffmpeg 404；有 ffmpeg 生成频�
 		await server.started
 		const base = `http://127.0.0.1:${server.server.address().port}`
 		await createFixedProject(base)
-		const url = `${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/thumbnail/${encodeURIComponent("audio/sfx/beep.wav")}`
+		const waveformUrl = `${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/waveform/${encodeURIComponent("audio/sfx/beep.wav")}`
+		const thumbnailUrl = `${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/thumbnail/${encodeURIComponent("audio/sfx/beep.wav")}`
+
+		// 缩略图端点对音频固定 404（波形走独立端点）。
+		const audioThumb = await fetch(thumbnailUrl)
+		assert.equal(audioThumb.status, 404)
+		await audioThumb.arrayBuffer()
 
 		// 无 ffmpeg（FFMPEG_PATH 指向不存在路径）：404，前端回退音频图标。
 		process.env.FFMPEG_PATH = join(directory, "no-such-ffmpeg")
-		const missing = await fetch(url)
+		const missing = await fetch(waveformUrl)
 		assert.equal(missing.status, 404)
 		await missing.arrayBuffer()
 
-		// 有系统 ffmpeg：频谱 PNG 200 + 缓存落盘 + 二次请求命中缓存。
+		// 有系统 ffmpeg：峰值 JSON 200 + 缓存落盘 + 二次请求命中缓存。
 		if (originalFfmpegPath === undefined) {
 			delete process.env.FFMPEG_PATH
 		} else {
 			process.env.FFMPEG_PATH = originalFfmpegPath
 		}
 		if (!findFfmpeg()) {
-			t.skip("系统无 ffmpeg，跳过频谱生成断言")
+			t.skip("系统无 ffmpeg，跳过波形提取断言")
 			return
 		}
-		const first = await fetch(url)
+		const first = await fetch(waveformUrl)
 		assert.equal(first.status, 200)
-		assert.equal(first.headers.get("content-type"), "image/png")
+		assert.equal(first.headers.get("content-type"), "application/json; charset=utf-8")
 		assert.equal(first.headers.get("etag"), `"w:${digest}"`)
 		assert.equal(first.headers.get("cache-control"), "private, max-age=31536000, immutable")
-		const png = Buffer.from(await first.arrayBuffer())
-		assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "应为 PNG 字节")
-		const cachePath = join(directory, "assets", "thumbs", digest.slice(0, 2), `wave-${digest}.png`)
-		assert.ok((await readFile(cachePath)).length > 0, "频谱缓存文件应存在")
-		const second = await fetch(url)
+		const data = await first.json()
+		assert.equal(data.version, 1)
+		assert.equal(data.durationMs, 1000, "1 秒 8kHz WAV 应推算出 1000ms")
+		assert.ok(Array.isArray(data.peaks) && data.peaks.length === 256, "峰值应有 256 桶")
+		assert.ok(data.peaks.every((peak) => peak >= 0 && peak <= 1), "峰值应在 0..1")
+		assert.ok(data.peaks.some((peak) => peak > 0.1), "正弦音应有实际能量")
+		const cachePath = join(directory, "assets", "waveforms", digest.slice(0, 2), `wave-${digest}.json`)
+		assert.ok((await readFile(cachePath, "utf8")).length > 0, "波形缓存文件应存在")
+		const second = await fetch(waveformUrl)
 		assert.equal(second.status, 200)
 		await second.arrayBuffer()
+
+		// 非音频路径请求波形 → 404。
+		const imageWaveform = await fetch(
+			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/waveform/${encodeURIComponent("characters/story_cast/hero.png")}`,
+		)
+		assert.equal(imageWaveform.status, 404)
+		await imageWaveform.arrayBuffer()
 	} finally {
 		if (originalFfmpegPath === undefined) {
 			delete process.env.FFMPEG_PATH

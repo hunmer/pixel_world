@@ -581,3 +581,197 @@ test("缩略图端点：未上传字节 409、素材不存在 404", async () => 
     await studio.cleanup()
   }
 })
+
+function makeWav() {
+  // 最小 RIFF/WAVE 头：probeAudio 只读魔数（RIFF + 偏移 8 的 WAVE）。
+  const buffer = Buffer.alloc(44)
+  buffer.write("RIFF", 0, "ascii")
+  buffer.writeUInt32LE(36, 4)
+  buffer.write("WAVE", 8, "ascii")
+  return buffer
+}
+
+function makeMp3() {
+  // ID3v2 头：probeAudio 只认 "ID3" 魔数。
+  const buffer = Buffer.alloc(16)
+  buffer.write("ID3", 0, "ascii")
+  buffer.writeUInt32BE(0x04000000, 3)
+  return buffer
+}
+
+function profilePath(projectId, assetId, suffix) {
+  return `/api/v1/projects/${projectId}/assets/${assetId}/profile/${suffix}`
+}
+
+test("角色档案：头像 / 表情 / 语音上传、读回与状态码", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "角色档案项目")
+    await request(studio.base, "PUT", assetPath(project.id, "hero.knight"), characterDescriptor)
+    await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+
+    // 头像：图片条目带 width/height，入库生成缩略图
+    const avatar = makePng(96, 96)
+    const avatarUpload = await fetch(studio.base + profilePath(project.id, "hero.knight", "avatar/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-SHA256": sha256(avatar) },
+      body: avatar,
+    })
+    assert.equal(avatarUpload.status, 200)
+    const avatarBody = await avatarUpload.json()
+    assert.equal(avatarBody.format, "png")
+    assert.equal(avatarBody.asset.profile.avatar.sha256, sha256(avatar))
+    assert.equal(avatarBody.asset.profile.avatar.bytes, avatar.length)
+    assert.equal(avatarBody.asset.profile.avatar.width, 96)
+    assert.equal(avatarBody.asset.profile.avatar.height, 96)
+
+    // 表情：键走素材 ID 规则，PUT 回填 label 后持久化
+    const smile = makePng(64, 64)
+    const smileUpload = await fetch(studio.base + profilePath(project.id, "hero.knight", "expressions/smile/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-SHA256": sha256(smile) },
+      body: smile,
+    })
+    assert.equal(smileUpload.status, 200)
+    const withLabel = await request(studio.base, "GET", assetPath(project.id, "hero.knight"))
+    const { asset: labelled } = await withLabel.json()
+    const nextDescriptor = {
+      ...labelled,
+      profile: {
+        ...labelled.profile,
+        expressions: { ...labelled.profile.expressions, smile: { ...labelled.profile.expressions.smile, label: "微笑" } },
+      },
+    }
+    const relabelled = await request(studio.base, "PUT", assetPath(project.id, "hero.knight"), nextDescriptor)
+    assert.equal(relabelled.status, 200)
+    assert.equal((await relabelled.json()).asset.profile.expressions.smile.label, "微笑")
+
+    // 语音：音频条目带 mime，缩略图跳过
+    const hello = makeWav()
+    const helloUpload = await fetch(studio.base + profilePath(project.id, "hero.knight", "voices/hello/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "audio/wav", "X-Asset-SHA256": sha256(hello) },
+      body: hello,
+    })
+    assert.equal(helloUpload.status, 200)
+    const helloBody = await helloUpload.json()
+    assert.equal(helloBody.format, "wav")
+    assert.equal(helloBody.thumbnail, "skipped")
+    assert.equal(helloBody.asset.profile.voices.hello.mime, "audio/wav")
+
+    // 读回：三类槽位字节与 ETag 均按 sha256 定位
+    for (const [suffix, bytes] of [
+      ["avatar/blob", avatar],
+      ["expressions/smile/blob", smile],
+      ["voices/hello/blob", hello],
+    ]) {
+      const downloaded = await fetch(studio.base + profilePath(project.id, "hero.knight", suffix))
+      assert.equal(downloaded.status, 200, suffix)
+      assert.equal(downloaded.headers.get("etag"), `"${sha256(bytes)}"`, suffix)
+      assert.ok(Buffer.from(await downloaded.arrayBuffer()).equals(bytes), suffix)
+    }
+
+    // 非 character 素材拒绝档案；键非法可定位
+    const plantUpload = await fetch(studio.base + profilePath(project.id, "oak.tree", "avatar/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: avatar,
+    })
+    assert.equal(plantUpload.status, 400)
+    assert.equal((await plantUpload.json()).path, "kind")
+
+    const badKey = await fetch(studio.base + profilePath(project.id, "hero.knight", "expressions/Smile!/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: smile,
+    })
+    assert.equal(badKey.status, 400)
+    assert.equal((await badKey.json()).path, "key")
+
+    // 坏魔数 / 校验和不符 / 待上传条目
+    const badAudio = await fetch(studio.base + profilePath(project.id, "hero.knight", "voices/broken/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "audio/mpeg" },
+      body: Buffer.from("not audio at all"),
+    })
+    assert.equal(badAudio.status, 415)
+    assert.equal((await badAudio.json()).path, "body")
+
+    const checksum = await fetch(studio.base + profilePath(project.id, "hero.knight", "voices/broken/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "audio/mpeg", "X-Asset-SHA256": sha256(makeMp3()) },
+      body: makeWav(),
+    })
+    assert.equal(checksum.status, 422)
+    assert.equal((await checksum.json()).path, "header[X-Asset-SHA256]")
+
+    const pendingDescriptor = {
+      ...characterDescriptor,
+      id: "hero2.mage",
+      profile: { voices: { pending: { sha256: "", bytes: 0 } } },
+    }
+    await request(studio.base, "PUT", assetPath(project.id, "hero2.mage"), pendingDescriptor)
+    const pending = await fetch(studio.base + profilePath(project.id, "hero2.mage", "voices/pending/blob"))
+    assert.equal(pending.status, 409)
+    assert.equal((await pending.json()).path, "profile")
+    const missingSlot = await fetch(studio.base + profilePath(project.id, "hero2.mage", "voices/absent/blob"))
+    assert.equal(missingSlot.status, 409)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("角色档案描述符校验可定位字段", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "档案校验项目")
+    const cases = [
+      [{ ...characterDescriptor, profile: [] }, 400, "profile", /必须是对象/],
+      [
+        {
+          ...characterDescriptor,
+          profile: { avatar: { sha256: "ABC" } },
+        },
+        400,
+        "profile.avatar.sha256",
+        /64 位小写/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: { expressions: { "Bad-Key": { sha256: "a".repeat(64) } } },
+        },
+        400,
+        "profile.expressions.Bad-Key",
+        /键/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: { voices: { hello: { sha256: "a".repeat(64), mime: "audio/flac" } } },
+        },
+        400,
+        "profile.voices.hello.mime",
+        /mime/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: { avatar: { sha256: "a".repeat(64), label: "标".repeat(65) } },
+        },
+        400,
+        "profile.avatar.label",
+        /64/,
+      ],
+    ]
+    for (const [body, status, path, pattern] of cases) {
+      const response = await request(studio.base, "PUT", assetPath(project.id, "hero.knight"), body)
+      assert.equal(response.status, status, JSON.stringify(body))
+      const failure = await response.json()
+      assert.equal(failure.path, path, JSON.stringify(body))
+      assert.match(failure.error, pattern)
+    }
+  } finally {
+    await studio.cleanup()
+  }
+})

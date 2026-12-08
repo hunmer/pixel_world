@@ -32,6 +32,34 @@ export interface AssetAnimation {
   [key: string]: unknown
 }
 
+// ---- 角色档案（profile）：头像 / 表情集 / 语音集 ----
+
+export interface AssetProfileImageEntry {
+  image?: string
+  label?: string
+  sha256?: string
+  bytes?: number
+  width?: number
+  height?: number
+  [key: string]: unknown
+}
+
+export interface AssetProfileAudioEntry {
+  image?: string
+  label?: string
+  mime?: string
+  sha256?: string
+  bytes?: number
+  [key: string]: unknown
+}
+
+export interface AssetProfile {
+  avatar?: AssetProfileImageEntry | null
+  expressions?: Record<string, AssetProfileImageEntry> | null
+  voices?: Record<string, AssetProfileAudioEntry> | null
+  [key: string]: unknown
+}
+
 export interface AssetDescriptor {
   id: string
   kind: AssetKind
@@ -44,6 +72,7 @@ export interface AssetDescriptor {
   height?: number
   render?: AssetRender
   animation?: AssetAnimation
+  profile?: AssetProfile
   [key: string]: unknown
 }
 
@@ -70,11 +99,36 @@ export const KIND_LABELS: Record<AssetKind, string>
 export const IMAGE_TYPES: string[]
 export const MAX_IMAGE_BYTES: number
 export const MAX_SIDE_PIXELS: number
+export const AUDIO_TYPES: string[]
+export const MAX_AUDIO_BYTES: number
+export const MAX_PROFILE_ENTRIES: number
+export const MAX_PROFILE_LABEL_CHARS: number
 
 export function validateAssetId(id: unknown): string | null
 export function validateAssetDescriptor(descriptor: unknown): DescriptorError | null
+export function validateProfile(descriptor: unknown): DescriptorError | null
 export function slugifyAssetId(name: string): string
 export function defaultDescriptor(input: { id: string; kind: AssetKind; name: string; image: string }): AssetDescriptor
+export function precheckProfileUpload(input: { file: PrecheckFile; width: number; height: number; audio?: boolean }): DescriptorError | null
+
+export type ProfileSlotKind = "avatar" | "expression" | "voice"
+
+export const PROFILE_SLOT_KINDS: ProfileSlotKind[]
+
+export function profileSlotId(slotKind: ProfileSlotKind, key?: string | null): string | null
+
+export interface ParsedProfileSlot {
+  slotKind: ProfileSlotKind
+  key: string | null
+}
+
+export function parseProfileSlotId(slotId: string): ParsedProfileSlot | null
+
+export function profileEntryOf(
+  descriptor: AssetDescriptor | null | undefined,
+  slotKind: ProfileSlotKind,
+  key: string | null,
+): AssetProfileImageEntry | AssetProfileAudioEntry | undefined
 
 export interface EffectiveRender {
   mode: "full" | "crop"
@@ -110,6 +164,12 @@ export function frameGrid(descriptor: AssetDescriptor): FrameGrid | null
 export function characterFrameStyle(descriptor: AssetDescriptor, col: number, row: number): FrameStyle
 export function footprintAfterRotation(footprint: { w?: number; h?: number } | null | undefined, rotation: number): { w: number; h: number }
 export function mergeAfterUpload(form: AssetDescriptor, serverAsset: AssetDescriptor): AssetDescriptor
+export function mergeProfileAfterUpload(
+  form: AssetDescriptor,
+  serverAsset: AssetDescriptor,
+  slotKind: ProfileSlotKind,
+  key: string | null,
+): AssetDescriptor
 export function describeImage(descriptor: AssetDescriptor): string
 export function formatBytes(bytes: number): string
 export function precheckUpload(input: { file: PrecheckFile; width: number; height: number; descriptor: AssetDescriptor }): DescriptorError | null

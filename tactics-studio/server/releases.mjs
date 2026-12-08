@@ -226,6 +226,58 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
       })
       totalBytes += source.length
       if (exceedsBudget()) return { error: budgetError }
+
+      // 角色档案子资源（profile）：头像 / 表情 / 语音一并打包（共享预算与校验；
+      // sha256 为空的待上传条目跳过）。图片子资源同主图拒 GIF；音频无此约束。
+      if (isPlainObject(descriptor.profile)) {
+        const profileEntries = []
+        if (isPlainObject(descriptor.profile.avatar) && descriptor.profile.avatar.sha256) {
+          profileEntries.push({ entry: descriptor.profile.avatar, label: "avatar" })
+        }
+        for (const [collection, prefix] of [
+          ["expressions", "expression"],
+          ["voices", "voice"],
+        ]) {
+          if (isPlainObject(descriptor.profile[collection])) {
+            for (const key of Object.keys(descriptor.profile[collection]).sort()) {
+              const entry = descriptor.profile[collection][key]
+              if (isPlainObject(entry) && entry.sha256) profileEntries.push({ entry, label: `${prefix}/${key}` })
+            }
+          }
+        }
+        for (const { entry, label } of profileEntries) {
+          if (includedAssets.has(entry.sha256)) continue
+          includedAssets.add(entry.sha256)
+          let entrySource
+          try {
+            entrySource = readFileSync(assetBlobPath(assetsRoot, entry.sha256))
+          } catch (error) {
+            if (error.code === "ENOENT") {
+              return {
+                error: `发布失败：素材 "${descriptor.id}" 的档案 ${label} 字节文件缺失，请重新上传后再发布。`,
+                path: `assets[${descriptor.id}].profile`,
+              }
+            }
+            throw error
+          }
+          if (!entry.mime && entrySource.subarray(0, 3).toString("ascii") === "GIF") {
+            return { error: `素材 ${descriptor.id} 的档案 ${label} 需使用 PNG、JPEG 或 WebP。`, path: `assets[${descriptor.id}].profile` }
+          }
+          if (entrySource.length > maxFileBytes) return { error: budgetError }
+          if (createHash("sha256").update(entrySource).digest("hex") !== entry.sha256) {
+            return { error: `素材 ${descriptor.id} 的档案 ${label} 内容校验失败，请重新上传。`, path: `assets[${descriptor.id}].profile` }
+          }
+          assetBlobs.push({ sha256: entry.sha256, bytes: entrySource })
+          extraFiles.push({
+            path: `blobs/${entry.sha256.slice(0, 2)}/${entry.sha256}`,
+            sha256: entry.sha256,
+            size: entrySource.length,
+            mediaType: "application/octet-stream",
+          })
+          totalBytes += entrySource.length
+          if (exceedsBudget()) return { error: budgetError }
+        }
+      }
     }
   }
   return { files: extraFiles, blobs: assetBlobs }

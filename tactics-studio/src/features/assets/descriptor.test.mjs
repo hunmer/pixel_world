@@ -7,6 +7,7 @@ import assert from "node:assert/strict"
 import {
 	ASSET_KINDS,
 	KIND_LABELS,
+	AUDIO_TYPES,
 	buildingFrameStyle,
 	characterFrameStyle,
 	defaultDescriptor,
@@ -15,11 +16,17 @@ import {
 	formatBytes,
 	frameGrid,
 	mergeAfterUpload,
+	mergeProfileAfterUpload,
+	parseProfileSlotId,
+	precheckProfileUpload,
 	precheckUpload,
+	profileEntryOf,
+	profileSlotId,
 	spritePosition,
 	slugifyAssetId,
 	validateAssetDescriptor,
 	validateAssetId,
+	validateProfile,
 } from "./descriptor.mjs"
 
 const A = "a".repeat(64)
@@ -431,4 +438,148 @@ test("validateAnimationActions 与 normalizeAnimationActions 对同一声明达�
 		attack: { frames: [8, 9, 10, 11], fps: ACTION_FPS_DEFAULT },
 	})
 	assert.equal(ACTION_POSE_LABELS.idle, "待机")
+})
+
+// ---- 角色档案（profile：头像 / 表情集 / 语音集） ------------------------------
+
+function baseCharacter(overrides = {}) {
+	return baseAsset({
+		id: "hero-01",
+		kind: "character",
+		animation: { frame_width: 32, frame_height: 32 },
+		...overrides,
+	})
+}
+
+test("validateProfile 接受完整档案并拒绝可定位的错误", () => {
+	const ok = baseCharacter({
+		profile: {
+			avatar: { sha256: A, bytes: 12, width: 96, height: 96, label: "头像" },
+			expressions: { smile: { sha256: A, bytes: 8, width: 64, height: 64, label: "微笑" } },
+			voices: { hello: { sha256: A, bytes: 20, mime: "audio/mpeg", label: "问候" } },
+		},
+	})
+	assert.equal(validateProfile(ok), null)
+	assert.equal(validateAssetDescriptor(ok), null)
+
+	const cases = [
+		[baseCharacter({ profile: { avatar: [] } }), "profile.avatar"],
+		[baseCharacter({ profile: { avatar: { sha256: "ABC" } } }), "profile.avatar.sha256"],
+		[baseCharacter({ profile: { avatar: { sha256: A, bytes: 20, width: 64 } } }), "profile.avatar.width"],
+		[baseCharacter({ profile: { avatar: { sha256: A, width: 64, height: 64, label: "标".repeat(65) } } }), "profile.avatar.label"],
+		[baseCharacter({ profile: { expressions: { "Bad-Key": { sha256: A } } } }), "profile.expressions.Bad-Key"],
+		[baseCharacter({ profile: { voices: { hi: { sha256: A, mime: "audio/flac" } } } }), "profile.voices.hi.mime"],
+		[baseCharacter({ profile: { voices: { hi: { sha256: A, mime: "text/html" } } } }), "profile.voices.hi.mime"],
+		[baseCharacter({ profile: { avatar: { sha256: A, mime: "audio/mpeg" } } }), "profile.avatar.mime"],
+		[baseCharacter({ profile: { voices: { hi: { sha256: A, width: 32, height: 32 } } } }), "profile.voices.hi.width"],
+	]
+	for (const [descriptor, path] of cases) {
+		const error = validateAssetDescriptor(descriptor)
+		assert.ok(error, path)
+		assert.equal(error.path, path)
+	}
+
+	// 空 sha256 = 待上传占位，合法
+	assert.equal(
+		validateProfile(baseCharacter({ profile: { expressions: { pending: { sha256: "", bytes: 0 } } } })),
+		null,
+	)
+	// 非 character 不校验 profile（kind 门在 validateAssetDescriptor）
+	assert.equal(validateAssetDescriptor(baseAsset({ profile: { avatar: [] } })), null)
+})
+
+test("档案条目数上限：expressions / voices 各 64 条", () => {
+	const expressions = {}
+	for (let index = 0; index < 64; index += 1) expressions[`pose${index}`] = { sha256: A, bytes: 1 }
+	assert.equal(validateProfile(baseCharacter({ profile: { expressions } })), null)
+	expressions.extra = { sha256: A, bytes: 1 }
+	assert.equal(validateProfile(baseCharacter({ profile: { expressions } }))?.path, "profile.expressions")
+})
+
+test("precheckProfileUpload：图片分支与音频分支", () => {
+	const image = { type: "image/png", size: 1024 }
+	assert.equal(precheckProfileUpload({ file: image, width: 96, height: 96 }), null)
+	// 无建筑四向与帧格整除约束：任意尺寸通过
+	assert.equal(precheckProfileUpload({ file: image, width: 100, height: 37 }), null)
+	assert.equal(precheckProfileUpload({ file: { type: "image/png", size: 1024 } }).path, "file")
+	assert.equal(precheckProfileUpload({ file: { type: "image/bmp", size: 1024 }, width: 4, height: 4 }).path, "file.type")
+	assert.equal(precheckProfileUpload({ file: image, width: 8193, height: 64 }).path, "width")
+
+	const audio = { type: "audio/mpeg", size: 2048 }
+	assert.equal(precheckProfileUpload({ file: audio, audio: true }), null)
+	assert.equal(precheckProfileUpload({ file: { type: "audio/flac", size: 2048 }, audio: true }).path, "file.type")
+	assert.equal(precheckProfileUpload({ file: { type: "audio/ogg", size: AUDIO_TYPES.length }, audio: true }), null)
+	assert.equal(precheckProfileUpload({ file: { type: "audio/mpeg", size: 0 }, audio: true }).path, "file.size")
+})
+
+test("档案槽位序列化：profileSlotId 与 parseProfileSlotId 互逆", () => {
+	assert.equal(profileSlotId("avatar"), "avatar")
+	assert.equal(profileSlotId("expression", "smile"), "expression/smile")
+	assert.equal(profileSlotId("voice", "hello"), "voice/hello")
+	assert.equal(profileSlotId("other"), null)
+	assert.deepEqual(parseProfileSlotId("avatar"), { slotKind: "avatar", key: null })
+	assert.deepEqual(parseProfileSlotId("expression/smile"), { slotKind: "expression", key: "smile" })
+	assert.deepEqual(parseProfileSlotId("voice/hello"), { slotKind: "voice", key: "hello" })
+	assert.equal(parseProfileSlotId("avatar/blob"), null)
+	assert.equal(parseProfileSlotId("expressions/smile"), null)
+	assert.equal(parseProfileSlotId("expression/"), null)
+	assert.equal(parseProfileSlotId("smile"), null)
+	assert.equal(parseProfileSlotId(""), null)
+
+	for (const slotId of ["avatar", "expression/smile", "voice/hello"]) {
+		const parsed = parseProfileSlotId(slotId)
+		assert.equal(profileSlotId(parsed.slotKind, parsed.key), slotId)
+	}
+})
+
+test("mergeProfileAfterUpload 保留表单编辑，采纳服务端字节元数据", () => {
+	const form = baseCharacter({
+		profile: {
+			avatar: { label: "本地改过", image: "a.png" },
+			expressions: { smile: { label: "微笑" }, think: { label: "思考" } },
+		},
+	})
+	const serverAsset = baseCharacter({
+		profile: {
+			avatar: { sha256: "b".repeat(64), bytes: 99, width: 128, height: 128 },
+			expressions: { smile: { sha256: "c".repeat(64), bytes: 7, width: 64, height: 64, label: "服务端旧值" } },
+		},
+	})
+	const merged = mergeProfileAfterUpload(form, serverAsset, "avatar", null)
+	assert.equal(merged.profile.avatar.label, "本地改过")
+	assert.equal(merged.profile.avatar.image, "a.png")
+	assert.equal(merged.profile.avatar.sha256, "b".repeat(64))
+	assert.equal(merged.profile.avatar.width, 128)
+
+	const mergedExpression = mergeProfileAfterUpload(merged, serverAsset, "expression", "smile")
+	assert.equal(mergedExpression.profile.expressions.smile.label, "微笑")
+	assert.equal(mergedExpression.profile.expressions.smile.sha256, "c".repeat(64))
+	assert.equal(mergedExpression.profile.expressions.think.label, "思考")
+	assert.ok(!("think" in serverAsset.profile.expressions))
+	assert.equal(mergedExpression.profile.expressions.smile.label, "微笑")
+
+	const voiceForm = baseCharacter({ profile: { voices: { hello: { label: "问候" } } } })
+	const voiceServer = baseCharacter({ profile: { voices: { hello: { sha256: "d".repeat(64), bytes: 5, mime: "audio/wav" } } } })
+	const mergedVoice = mergeProfileAfterUpload(voiceForm, voiceServer, "voice", "hello")
+	assert.equal(mergedVoice.profile.voices.hello.mime, "audio/wav")
+	assert.equal(mergedVoice.profile.voices.hello.label, "问候")
+	assert.ok(!("width" in mergedVoice.profile.voices.hello))
+
+	// 服务端无该条目 → 原样返回
+	assert.equal(mergeProfileAfterUpload(form, baseCharacter(), "voice", "absent"), form)
+})
+
+test("profileEntryOf 按槽位读取条目", () => {
+	const descriptor = baseCharacter({
+		profile: {
+			avatar: { sha256: A },
+			expressions: { smile: { sha256: A } },
+			voices: { hello: { sha256: A } },
+		},
+	})
+	assert.equal(profileEntryOf(descriptor, "avatar", null).sha256, A)
+	assert.equal(profileEntryOf(descriptor, "expression", "smile").sha256, A)
+	assert.equal(profileEntryOf(descriptor, "voice", "hello").sha256, A)
+	assert.equal(profileEntryOf(descriptor, "expression", "absent"), undefined)
+	assert.equal(profileEntryOf(baseCharacter(), "avatar", null), undefined)
 })

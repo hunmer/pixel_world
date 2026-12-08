@@ -2,10 +2,13 @@
 // 竞态契约：所有异步响应带序号（seqRef），projectId 切换或后发请求使早先响应作废，
 // 旧项目的响应绝不污染当前界面（验收要求「隔离项目状态」）。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { AssetApiError, assetBlobUrl, listAssets, putAsset, uploadAssetBlob } from "./api"
+import { AssetApiError, assetBlobUrl, listAssets, profileBlobUrl, putAsset, uploadAssetBlob, uploadProfileBlob as uploadProfileBlobRequest } from "./api"
 import {
   defaultDescriptor,
   mergeAfterUpload,
+  mergeProfileAfterUpload,
+  parseProfileSlotId,
+  precheckProfileUpload,
   precheckUpload,
   validateAssetDescriptor,
   validateAssetId,
@@ -256,13 +259,66 @@ export function useAssets(projectId: string) {
     }
   }
 
+  /** 上传/替换角色档案子资源字节（头像 / 表情 / 语音）；slot 见 profileSlotId()。 */
+  async function uploadProfileAssetBlob(slot: string, file: File): Promise<boolean> {
+    if (!form) return false
+    const parsed = parseProfileSlotId(slot)
+    if (!parsed) {
+      feedback.notify("error", `非法档案槽位 ${slot}`, "slot")
+      return false
+    }
+    const audio = parsed.slotKind === "voice"
+    const size = audio ? null : await decodeImageSize(file)
+    const precheck = precheckProfileUpload({
+      file,
+      width: size?.width ?? -1,
+      height: size?.height ?? -1,
+      audio,
+    })
+    if (precheck) {
+      feedback.notify("error", `档案上传失败：${precheck.error}`, precheck.path)
+      return false
+    }
+    const mySeq = seqRef.current
+    setUploading(true)
+    try {
+      const bytes = await file.arrayBuffer()
+      const sha256 = await sha256Hex(bytes)
+      const result = await uploadProfileBlobRequest(projectId, form.id, slot, bytes, {
+        contentType: file.type,
+        sha256,
+      })
+      if (mySeq !== seqRef.current) return false
+      // 服务端已把字节字段写进描述符对应条目；表单其余未保存编辑（label、其他键）保留。
+      const merged = mergeProfileAfterUpload(form, result.asset, parsed.slotKind, parsed.key)
+      setForm(merged)
+      setSaved(structuredClone(result.asset))
+      upsertInList(result.asset)
+      feedback.notify("success", `档案已上传（${result.format.toUpperCase()}）。`)
+      return true
+    } catch (error) {
+      if (mySeq !== seqRef.current) return false
+      notifyApiError("档案上传失败：", error)
+      return false
+    } finally {
+      if (mySeq === seqRef.current) setUploading(false)
+    }
+  }
+
   const blobUrl = useMemo(
     () => (form ? assetBlobUrl(projectId, form.id, typeof form.sha256 === "string" ? form.sha256 : undefined) : ""),
     [projectId, form],
   )
 
+  /** 档案子资源预览地址（配合 useAssetImage 做鉴权取图/取音频）。 */
+  const profileUrl = useMemo(
+    () => (slot: string, sha256?: string) => (form ? profileBlobUrl(projectId, form.id, slot, sha256) : ""),
+    [projectId, form],
+  )
+
   return {
     // 库状态
+    projectId,
     assets,
     listError,
     reload,
@@ -279,9 +335,11 @@ export function useAssets(projectId: string) {
     createAsset,
     save,
     uploadImage,
+    uploadProfileBlob: uploadProfileAssetBlob,
     saving,
     uploading,
     blobUrl,
+    profileUrl,
   }
 }
 

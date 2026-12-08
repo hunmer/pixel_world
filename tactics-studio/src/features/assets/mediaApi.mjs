@@ -24,3 +24,16 @@ export function builtinMediaThumbnailUrl(projectId, path, sha256) {
   const base = `/api/v1/projects/${encodeURIComponent(projectId)}/media/thumbnail/${encodeURIComponent(path)}`
   return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
 }
+
+/**
+ * 拉取音频波形峰值数据（{version, peaks:number[], durationMs}）；
+ * 无 ffmpeg/解码失败/非音频 → 404 抛 AssetApiError，调用方回退图标。
+ */
+export async function fetchAudioWaveform(projectId, path, sha256) {
+  const url = `/api/v1/projects/${encodeURIComponent(projectId)}/media/waveform/${encodeURIComponent(path)}${sha256 ? `?v=${encodeURIComponent(sha256.slice(0, 12))}` : ""}`
+  const result = await requestJson(url)
+  if (!result || !Array.isArray(result.peaks) || !result.peaks.length || !Number.isFinite(result.durationMs)) {
+    throw new AssetApiError("音频波形数据响应格式无效。", 0)
+  }
+  return result
+}

@@ -20,6 +20,16 @@ export interface BuiltinMediaDirectory {
   files: BuiltinMediaEntry[]
 }
 
+/** 音频波形峰值数据（服务端 ffmpeg 提取，内容寻址缓存）。 */
+export interface AudioWaveformData {
+  version: number
+  /** 每桶 |sample| 峰值（0..1，3 位小数）；桶数随时长 1..256。 */
+  peaks: number[]
+  /** 音频总时长（毫秒，8kHz 采样率推算）。 */
+  durationMs: number
+}
+
 export function listBuiltinMedia(projectId: string): Promise<BuiltinMediaDirectory>
 export function builtinMediaFileUrl(projectId: string, path: string, sha256?: string): string
 export function builtinMediaThumbnailUrl(projectId: string, path: string, sha256?: string): string
+export function fetchAudioWaveform(projectId: string, path: string, sha256?: string): Promise<AudioWaveformData>

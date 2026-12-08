@@ -636,3 +636,119 @@ test("双项目同 ID 资源不串：各自发布各自字节", async () => {
     await studio.cleanup()
   }
 })
+
+// ---- P3 扩展：角色档案（profile）子资源纳入发布 ---------------------------------
+
+function makeWav() {
+  const buffer = Buffer.alloc(44)
+  buffer.write("RIFF", 0, "ascii")
+  buffer.writeUInt32LE(36, 4)
+  buffer.write("WAVE", 8, "ascii")
+  return buffer
+}
+
+test("角色档案发布：头像 / 表情 / 语音随主图打包且字节同源", async () => {
+  const studio = await startStudio()
+  try {
+    const projectId = await createProject(studio.base)
+    await putAsset(studio.base, projectId, {
+      id: "hero.knight",
+      kind: "character",
+      name: "骑士",
+      image: "https://example.com/knight.png",
+      animation: { frame_width: 32, frame_height: 32 },
+    })
+    const sheet = makePng(64, 32)
+    await uploadAssetBlob(studio.base, projectId, "hero.knight", sheet)
+
+    const uploadProfile = async (suffix, bytes, contentType) => {
+      const response = await fetch(`${studio.base}/api/v1/projects/${projectId}/assets/hero.knight/profile/${suffix}`, {
+        method: "POST",
+        headers: { "Content-Type": contentType },
+        body: bytes,
+      })
+      assert.equal(response.status, 200, suffix)
+    }
+    const avatar = makePng(96, 96)
+    const smile = makePng(32, 32)
+    const hello = makeWav()
+    await uploadProfile("avatar/blob", avatar, "image/png")
+    await uploadProfile("expressions/smile/blob", smile, "image/png")
+    await uploadProfile("voices/hello/blob", hello, "audio/wav")
+
+    const document = {
+      id: "release_profile",
+      name: "角色档案发布",
+      rows: ["...", ".f.", "..."],
+      playerUnits: [{ class: "swordsman", name: "罗兰", level: 3, x: 0, y: 1 }],
+      enemyUnits: [{ class: "berserker", name: "血斧", level: 3, x: 2, y: 1 }],
+      user_assets: { "hero.knight": { id: "hero.knight", kind: "character", name: "过期快照" } },
+    }
+    const created = await createMap(studio.base, projectId, document)
+    const response = await publish(studio.base, projectId, created.id, 1)
+    assert.equal(response.status, 201)
+    const { manifest } = await response.json()
+
+    // entry + library + 主图 + 头像 + 表情 + 语音 = 6 个文件。
+    assert.equal(manifest.files.length, 6, JSON.stringify(manifest.files.map((file) => file.path)))
+    const paths = manifest.files.map((file) => file.path)
+    for (const bytes of [sheet, avatar, smile, hello]) {
+      const sha = createHash("sha256").update(bytes).digest("hex")
+      assert.ok(paths.includes(`blobs/${sha.slice(0, 2)}/${sha}`))
+      const blob = Buffer.from(await (await request(studio.base, "GET", blobPath(sha))).arrayBuffer())
+      assert.ok(blob.equals(bytes))
+      await readFile(join(studio.directory, "releases", "blobs", sha))
+    }
+
+    // library.json 固化的角色描述符携带完整档案（label 一并保留）。
+    const libraryFile = manifest.files[1]
+    const libraryBytes = Buffer.from(await (await request(studio.base, "GET", blobPath(libraryFile.sha256))).arrayBuffer())
+    const library = JSON.parse(libraryBytes.toString("utf8"))
+    const hero = library.assets.find((asset) => asset.id === "hero.knight")
+    assert.equal(hero.profile.avatar.sha256, createHash("sha256").update(avatar).digest("hex"))
+    assert.equal(hero.profile.expressions.smile.sha256, createHash("sha256").update(smile).digest("hex"))
+    assert.equal(hero.profile.voices.hello.mime, "audio/wav")
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("角色档案字节缺失：发布前置 422 定位到 profile 且不落文件", async () => {
+  const studio = await startStudio()
+  try {
+    const projectId = await createProject(studio.base)
+    await putAsset(studio.base, projectId, {
+      id: "hero.knight",
+      kind: "character",
+      name: "骑士",
+      image: "https://example.com/knight.png",
+      animation: { frame_width: 32, frame_height: 32 },
+    })
+    await uploadAssetBlob(studio.base, projectId, "hero.knight", makePng(64, 32))
+
+    // 直接改库文件伪造「描述符登记了 sha 但字节缺失」的档案条目。
+    const libraryPath = join(studio.directory, "assets", projectId, "library.json")
+    const library = JSON.parse((await readFile(libraryPath, "utf8")).toString("utf8"))
+    library.assets[0].profile = { voices: { orphan: { sha256: "b".repeat(64), bytes: 3, mime: "audio/wav" } } }
+    const { writeFile } = await import("node:fs/promises")
+    await writeFile(libraryPath, JSON.stringify(library))
+
+    const document = {
+      id: "release_orphan",
+      name: "档案缺失发布",
+      rows: ["...", ".f.", "..."],
+      playerUnits: [{ class: "swordsman", name: "罗兰", level: 3, x: 0, y: 1 }],
+      enemyUnits: [{ class: "berserker", name: "血斧", level: 3, x: 2, y: 1 }],
+      user_assets: { "hero.knight": { id: "hero.knight", kind: "character", name: "过期快照" } },
+    }
+    const created = await createMap(studio.base, projectId, document)
+    const response = await publish(studio.base, projectId, created.id, 1)
+    assert.equal(response.status, 422)
+    const body = await response.json()
+    assert.equal(body.path, "assets[hero.knight].profile")
+    assert.match(body.error, /voice\/orphan/)
+    await assert.rejects(readdir(join(studio.directory, "releases", projectId)), /ENOENT/)
+  } finally {
+    await studio.cleanup()
+  }
+})

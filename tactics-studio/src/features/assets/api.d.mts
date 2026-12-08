@@ -28,6 +28,17 @@ export function uploadAssetBlob(
 export function assetBlobUrl(projectId: string, assetId: string, sha256?: string): string
 export function assetThumbnailUrl(projectId: string, assetId: string, sha256?: string): string
 
+// ---- 角色档案子资源（profile）：slot = "avatar" | "expression/<key>" | "voice/<key>" ----
+
+export function uploadProfileBlob(
+  projectId: string,
+  assetId: string,
+  slot: string,
+  bytes: ArrayBuffer,
+  options: { contentType: string; sha256?: string },
+): Promise<{ asset: AssetDescriptor; format: string }>
+export function profileBlobUrl(projectId: string, assetId: string, slot: string, sha256?: string): string
+
 export interface ReferenceIssue {
   path: string
   message: string

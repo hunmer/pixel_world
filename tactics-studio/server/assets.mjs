@@ -19,10 +19,16 @@ const PIVOT_SPACES = ["content", "frame"]
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"]
 
 const MAX_IMAGE_BYTES = 32 * 1024 * 1024
+const MAX_AUDIO_BYTES = 32 * 1024 * 1024
 const MAX_SIDE_PIXELS = 8192
 const DESCRIPTOR_BODY_LIMIT = "512kb"
 const REFERENCE_BODY_LIMIT = "2mb"
 const BLOB_BODY_LIMIT = "32mb"
+
+// 角色档案（profile）：表情/语音集合条数上限与 label 长度上限。
+export const AUDIO_TYPES = ["audio/mpeg", "audio/wav", "audio/x-wav", "audio/ogg"]
+const MAX_PROFILE_ENTRIES = 64
+const MAX_PROFILE_LABEL_CHARS = 64
 
 const PROJECT_NOT_FOUND = "找不到游戏档案。"
 const ASSET_NOT_FOUND = "找不到素材。"
@@ -147,6 +153,188 @@ function validateAnimation(descriptor) {
   return null
 }
 
+// ---- 角色档案（profile）：头像 / 表情集 / 语音集 --------------------------------
+// 条目语义：sha256 空串 = 已登记键但尚未上传字节（对齐主图）；
+// label / image 可选；图片条目带 width/height（0 = 未知，同知同未知）；
+// 音频条目带 mime（上传时由魔数探测写入），不存时长。
+
+// 档案条目公共字段：label / image 可选（空串视为未填）。
+function validateProfileEntryMeta(entry, basePath) {
+  if (entry.label !== undefined && entry.label !== null && entry.label !== "") {
+    const trimmed = entry.label.trim()
+    if (typeof entry.label !== "string" || trimmed === "" || trimmed.length > MAX_PROFILE_LABEL_CHARS) {
+      return fail(`${basePath}.label 必须是 1 到 ${MAX_PROFILE_LABEL_CHARS} 个字符（首尾空白不计）`, `${basePath}.label`)
+    }
+  }
+  if (entry.image !== undefined && entry.image !== null && entry.image !== "") {
+    if (typeof entry.image !== "string" || entry.image.trim() === "") {
+      return fail(`${basePath}.image 必须是非空字符串（来源 URL 或文件名）`, `${basePath}.image`)
+    }
+  }
+  return null
+}
+
+// 条目公共字段：sha256（空 = 待上传）与 bytes 上限。
+function validateProfileEntryBytes(entry, basePath, maxBytes) {
+  if (entry.sha256 !== undefined && entry.sha256 !== null && entry.sha256 !== "") {
+    if (typeof entry.sha256 !== "string" || !SHA256_PATTERN.test(entry.sha256)) {
+      return fail(`${basePath}.sha256 必须是 64 位小写十六进制，或留空表示尚未上传字节`, `${basePath}.sha256`)
+    }
+  }
+  if (entry.bytes !== undefined && entry.bytes !== null) {
+    if (!isInteger(entry.bytes) || entry.bytes < 0 || entry.bytes > maxBytes) {
+      return fail(`${basePath}.bytes 必须是 0 到 ${maxBytes} 的整数`, `${basePath}.bytes`)
+    }
+  }
+  return null
+}
+
+function validateProfileImageEntry(entry, basePath, maxBytes) {
+  const metaError = validateProfileEntryMeta(entry, basePath)
+  if (metaError) return metaError
+  if (entry.mime !== undefined && entry.mime !== null && entry.mime !== "") {
+    return fail(`${basePath} 是图片条目，不能带 mime 字段（音频专用）`, `${basePath}.mime`)
+  }
+  const bytesError = validateProfileEntryBytes(entry, basePath, maxBytes)
+  if (bytesError) return bytesError
+  const width = entry.width ?? 0
+  const height = entry.height ?? 0
+  for (const [key, value] of [
+    ["width", width],
+    ["height", height],
+  ]) {
+    if (!isInteger(value) || value < 0 || value > MAX_SIDE_PIXELS) {
+      return fail(`${basePath}.${key} 必须是 0（未知）到 ${MAX_SIDE_PIXELS} 的整数`, `${basePath}.${key}`)
+    }
+  }
+  if ((width > 0) !== (height > 0)) {
+    return fail(`${basePath}.width 与 ${basePath}.height 必须同时已知或同时未知`, `${basePath}.width`)
+  }
+  return null
+}
+
+function validateProfileAudioEntry(entry, basePath, maxAudioBytes) {
+  const metaError = validateProfileEntryMeta(entry, basePath)
+  if (metaError) return metaError
+  if (
+    (entry.width !== undefined && entry.width !== null && entry.width !== 0) ||
+    (entry.height !== undefined && entry.height !== null && entry.height !== 0)
+  ) {
+    return fail(`${basePath} 是音频条目，不能带 width/height 字段（图片专用）`, `${basePath}.width`)
+  }
+  if (entry.mime !== undefined && entry.mime !== null && entry.mime !== "") {
+    if (typeof entry.mime !== "string" || !AUDIO_TYPES.includes(entry.mime)) {
+      return fail(`${basePath}.mime 必须是 ${AUDIO_TYPES.join(" / ")}`, `${basePath}.mime`)
+    }
+  }
+  return validateProfileEntryBytes(entry, basePath, maxAudioBytes)
+}
+
+// 集合（表情 / 语音）：键名走素材 ID 规则、条数上限、逐条目委托校验。
+function validateProfileCollection(collection, basePath, validateEntry) {
+  if (collection === undefined || collection === null) return null
+  if (!isPlainObject(collection)) {
+    return fail(`${basePath} 必须是对象（键 → 档案条目）`, basePath)
+  }
+  const keys = Object.keys(collection)
+  if (keys.length > MAX_PROFILE_ENTRIES) {
+    return fail(`${basePath} 最多 ${MAX_PROFILE_ENTRIES} 条`, basePath)
+  }
+  for (const key of keys) {
+    if (!ASSET_ID_PATTERN.test(key)) {
+      return fail(
+        `${basePath} 的键 ${key} 必须是小写字母开头、仅含 a-z0-9_.- 且不超过 64 个字符`,
+        `${basePath}.${key}`,
+      )
+    }
+    if (!isPlainObject(collection[key])) {
+      return fail(`${basePath}.${key} 必须是对象`, `${basePath}.${key}`)
+    }
+    const error = validateEntry(collection[key], `${basePath}.${key}`)
+    if (error) return error
+  }
+  return null
+}
+
+export function validateProfile(descriptor, context = {}) {
+  const maxBytes = context.maxBytes ?? MAX_IMAGE_BYTES
+  const maxAudioBytes = context.maxAudioBytes ?? MAX_AUDIO_BYTES
+  if (descriptor.profile === undefined || descriptor.profile === null) return null
+  if (!isPlainObject(descriptor.profile)) {
+    return fail("profile 必须是对象（角色档案：头像 / 表情集 / 语音集）", "profile")
+  }
+  const { avatar, expressions, voices } = descriptor.profile
+  if (avatar !== undefined && avatar !== null) {
+    if (!isPlainObject(avatar)) return fail("profile.avatar 必须是对象", "profile.avatar")
+    const error = validateProfileImageEntry(avatar, "profile.avatar", maxBytes)
+    if (error) return error
+  }
+  const expressionsError = validateProfileCollection(expressions, "profile.expressions", (entry, basePath) =>
+    validateProfileImageEntry(entry, basePath, maxBytes),
+  )
+  if (expressionsError) return expressionsError
+  return validateProfileCollection(voices, "profile.voices", (entry, basePath) =>
+    validateProfileAudioEntry(entry, basePath, maxAudioBytes),
+  )
+}
+
+// 读描述符档案条目（avatar 直取；expression/voice 按 key；不存在返回 undefined）。
+export function profileEntry(descriptor, slotKind, key) {
+  const profile = descriptor.profile ?? {}
+  if (slotKind === "avatar") return profile.avatar
+  if (slotKind === "expression") return profile.expressions?.[key]
+  if (slotKind === "voice") return profile.voices?.[key]
+  return undefined
+}
+
+// 返回写好条目的新描述符（浅拷贝 profile，保留其余档案字段）。
+export function withProfileEntry(descriptor, slotKind, key, entry) {
+  const profile = { ...(descriptor.profile ?? {}) }
+  if (slotKind === "avatar") {
+    profile.avatar = entry
+  } else if (slotKind === "expression") {
+    profile.expressions = { ...(profile.expressions ?? {}), [key]: entry }
+  } else if (slotKind === "voice") {
+    profile.voices = { ...(profile.voices ?? {}), [key]: entry }
+  } else {
+    return descriptor
+  }
+  return { ...descriptor, profile }
+}
+
+// 音频魔数探测：只识别容器/帧同步，不解码（时长不入库）。
+// mp3 = ID3v2 标签或 MPEG 帧同步；wav = RIFF####WAVE；ogg = OggS。
+export function probeAudio(bytes) {
+  if (bytes.length >= 3 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+    return { format: "mp3", mime: "audio/mpeg" }
+  }
+  if (bytes.length >= 4 && bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) {
+    return { format: "ogg", mime: "audio/ogg" }
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x41 &&
+    bytes[10] === 0x56 &&
+    bytes[11] === 0x45
+  ) {
+    return { format: "wav", mime: "audio/wav" }
+  }
+  // MPEG 帧同步：11 位同步 + 版本/层不是保留值（01 版本与 00 层保留）。
+  if (bytes.length >= 4 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) {
+    const version = (bytes[1] & 0x18) >> 3
+    const layer = (bytes[1] & 0x06) >> 1
+    if (version !== 0b01 && layer !== 0b00) {
+      return { format: "mp3", mime: "audio/mpeg" }
+    }
+  }
+  return { error: "无法识别的音频格式（支持 MP3 / WAV / OGG）" }
+}
+
 export function validateAssetDescriptor(descriptor, context = {}) {
   const maxBytes = context.maxBytes ?? MAX_IMAGE_BYTES
   if (!isPlainObject(descriptor)) return fail("描述符必须是对象", "")
@@ -211,6 +399,8 @@ export function validateAssetDescriptor(descriptor, context = {}) {
   if (descriptor.kind === "character") {
     const animationError = validateAnimation(descriptor)
     if (animationError) return animationError
+    const profileError = validateProfile(descriptor)
+    if (profileError) return profileError
   }
 
   return null
@@ -672,6 +862,134 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
         .send(bytes)
     },
   )
+
+  // ---- 角色档案子资源：头像 / 表情 / 语音的字节上传与读取 ----------------------
+  // 上传成功即把 sha256/bytes/尺寸（或 mime）写进描述符对应条目并整体重校验入库；
+  // 读取端点与主图 blob 同语义（ETag = 条目 sha256，内容寻址共用 blobs/ 存储）。
+
+  const profileRaw = express.raw({ type: [...IMAGE_TYPES, ...AUDIO_TYPES], limit: BLOB_BODY_LIMIT })
+
+  const profileSlotKey = (slotKind, request) => {
+    if (slotKind === "avatar") return { key: null }
+    const key = request.params.key
+    if (typeof key !== "string" || !ASSET_ID_PATTERN.test(key)) {
+      return {
+        error: {
+          error: `档案键 ${key} 必须是小写字母开头、仅含 a-z0-9_.- 且不超过 64 个字符`,
+          path: "key",
+        },
+      }
+    }
+    return { key }
+  }
+
+  const handleProfileUpload = (slotKind, media) => (request, response) => {
+    const allowedTypes = media === "audio" ? AUDIO_TYPES : IMAGE_TYPES
+    if (!Buffer.isBuffer(request.body)) {
+      return response.status(415).json({
+        error: `Content-Type 必须是 ${allowedTypes.join(" / ")}`,
+        path: "header[Content-Type]",
+      })
+    }
+    const slot = profileSlotKey(slotKind, request)
+    if (slot.error) return response.status(400).json(slot.error)
+    const key = slot.key ?? null
+
+    const { projectId, assetId } = request.params
+    const library = readLibrary(assetsRoot, projectId)
+    const index = library.assets.findIndex((candidate) => candidate.id === assetId)
+    if (index < 0) return response.status(404).json({ error: ASSET_NOT_FOUND })
+    if (library.assets[index].kind !== "character") {
+      return response.status(400).json({ error: "只有角色素材支持角色档案（profile）。", path: "kind" })
+    }
+
+    let probed
+    if (media === "audio") {
+      probed = probeAudio(request.body)
+      if (probed.error) return response.status(415).json({ error: probed.error, path: "body" })
+    } else {
+      probed = probeImage(request.body)
+      if (probed.error) return response.status(415).json({ error: probed.error, path: "body" })
+      if (probed.width > MAX_SIDE_PIXELS || probed.height > MAX_SIDE_PIXELS) {
+        return response.status(422).json({
+          error: `图片尺寸 ${probed.width} × ${probed.height} 超出 ${MAX_SIDE_PIXELS} 上限`,
+          path: "width",
+        })
+      }
+    }
+
+    const sha256 = createHash("sha256").update(request.body).digest("hex")
+    const expected = request.get("x-asset-sha256")
+    if (expected !== undefined && expected !== sha256) {
+      return response.status(422).json({
+        error: "字节校验和与 X-Asset-SHA256 不符",
+        path: "header[X-Asset-SHA256]",
+      })
+    }
+
+    // 保留既有 label / image（或旧 mime），只覆盖字节相关字段。
+    const previous = profileEntry(library.assets[index], slotKind, key) ?? {}
+    const entry = { ...previous, sha256, bytes: request.body.length }
+    if (media === "audio") {
+      entry.mime = probed.mime
+    } else {
+      entry.width = probed.width
+      entry.height = probed.height
+    }
+    const descriptor = withProfileEntry(library.assets[index], slotKind, key, entry)
+    const error = validateAssetDescriptor(descriptor)
+    if (error) {
+      return response
+        .status(422)
+        .json({ ...error, error: `${error.error}（描述符保持上传前状态）` })
+    }
+
+    storeBlob(assetsRoot, sha256, request.body)
+    // 图片入库即生成缩略图（PNG 超阈值才生成；音频跳过）。
+    const thumbnail = media === "audio" ? { status: "skipped" } : ensureThumbnail(assetsRoot, sha256, request.body)
+    library.assets[index] = descriptor
+    library.updated_ms = Date.now()
+    saveLibrary(assetsRoot, projectId, library)
+    rebuildLive(projectId)
+    response.json({ asset: descriptor, format: probed.format, thumbnail: thumbnail.status })
+  }
+
+  const handleProfileDownload = (slotKind) => (request, response) => {
+    const slot = profileSlotKey(slotKind, request)
+    if (slot.error) return response.status(400).json(slot.error)
+    const key = slot.key ?? null
+
+    const asset = readLibrary(assetsRoot, request.params.projectId).assets.find(
+      (candidate) => candidate.id === request.params.assetId,
+    )
+    if (!asset) return response.status(404).json({ error: ASSET_NOT_FOUND })
+    if (asset.kind !== "character") {
+      return response.status(400).json({ error: "只有角色素材支持角色档案（profile）。", path: "kind" })
+    }
+    const entry = profileEntry(asset, slotKind, key)
+    if (!entry || !entry.sha256) {
+      return response.status(409).json({ error: "该档案条目尚未上传字节。", path: "profile" })
+    }
+    const path = blobPath(assetsRoot, entry.sha256)
+    if (!SHA256_PATTERN.test(entry.sha256) || !existsSync(path)) {
+      return response.status(404).json({ error: "档案字节文件缺失。", path: "profile" })
+    }
+    response
+      .set("ETag", `"${entry.sha256}"`)
+      .set("Cache-Control", "private, max-age=0, must-revalidate")
+      .set("Content-Type", "application/octet-stream")
+      .send(readFileSync(path))
+  }
+
+  for (const [route, slotKind, media] of [
+    ["avatar/blob", "avatar", "image"],
+    ["expressions/:key/blob", "expression", "image"],
+    ["voices/:key/blob", "voice", "audio"],
+  ]) {
+    const base = `/api/v1/projects/:projectId/assets/:assetId/profile/${route}`
+    app.post(base, requireProject, permit(authorize.write), profileRaw, handleProfileUpload(slotKind, media))
+    app.get(base, requireProject, permit(authorize.preview), handleProfileDownload(slotKind))
+  }
 
   app.post(
     "/api/v1/projects/:projectId/assets/validate-references",

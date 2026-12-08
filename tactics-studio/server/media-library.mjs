@@ -6,7 +6,7 @@
 // 出的路径一律 404；自定义测试根没有 manifest 时返回空目录（无附加媒体）。
 // 仅 FIXED_PROJECT_ID 档案挂载本目录；权限沿用项目读（preview）。
 import { spawn, spawnSync } from "node:child_process"
-import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs"
+import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path"
 import express from "express"
@@ -16,7 +16,6 @@ import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
 const MANIFEST_NAME = "media_manifest.json"
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const MEDIA_MIME_TYPES = {
 	".png": "image/png",
 	".webp": "image/webp",
@@ -140,88 +139,100 @@ function ffmpegExecutable() {
 	return found
 }
 
-function spectrogramPath(assetsRoot, sha256) {
-	return join(assetsRoot, "thumbs", sha256.slice(0, 2), `wave-${sha256}.png`)
+function waveformPath(assetsRoot, sha256) {
+	return join(assetsRoot, "waveforms", sha256.slice(0, 2), `wave-${sha256}.json`)
 }
 
-function readSpectrogramBytes(assetsRoot, sha256) {
+function readWaveformCache(assetsRoot, sha256) {
 	try {
-		const path = spectrogramPath(assetsRoot, sha256)
-		return existsSync(path) ? readFileSync(path) : null
+		const path = waveformPath(assetsRoot, sha256)
+		if (!existsSync(path)) return null
+		const parsed = JSON.parse(readFileSync(path, "utf8"))
+		if (!Array.isArray(parsed.peaks) || !parsed.peaks.length || !Number.isFinite(parsed.durationMs)) {
+			return null
+		}
+		return parsed
 	} catch {
 		return null
 	}
 }
 
-// 异步跑 ffmpeg（不阻塞事件循环）；频谱需要解码整个音频，限 30s 超时。
-function runFfmpegSpectrogram(ffmpeg, sourcePath, targetPath) {
+// 异步跑 ffmpeg 解码为单声道 8kHz f32 PCM（stdout）；波形提取只需能量包络，
+// 8kHz 足够且输出体量小（5 分钟 ≈ 9.6MB）。失败/超时/空输出 → null。
+function runFfmpegPcm(ffmpeg, sourcePath) {
 	return new Promise((resolve) => {
 		let child
 		try {
 			child = spawn(
 				ffmpeg,
-				[
-					"-hide_banner",
-					"-loglevel",
-					"error",
-					"-i",
-					sourcePath,
-					"-filter_complex",
-					"showspectrumpic=s=640x320:legend=0:scale=log",
-					"-frames:v",
-					"1",
-					"-y",
-					targetPath,
-				],
-				{ stdio: "ignore", timeout: 30000 },
+				["-hide_banner", "-loglevel", "error", "-i", sourcePath, "-ac", "1", "-ar", "8000", "-f", "f32le", "pipe:1"],
+				{ stdio: ["ignore", "pipe", "ignore"], timeout: 30000 },
 			)
 		} catch {
-			resolve(false)
+			resolve(null)
 			return
 		}
-		child.on("error", () => resolve(false))
-		child.on("close", (code) => resolve(code === 0))
+		const chunks = []
+		child.stdout.on("data", (chunk) => chunks.push(chunk))
+		child.on("error", () => resolve(null))
+		child.on("close", (code) => {
+			if (code !== 0 || chunks.length === 0) {
+				resolve(null)
+				return
+			}
+			resolve(Buffer.concat(chunks))
+		})
 	})
 }
 
-/** 幂等生成音频频谱图；命中缓存/生成成功返回 PNG 字节，否则返回 null（不抛错）。 */
-async function ensureAudioSpectrogram(assetsRoot, sha256, sourcePath) {
-	const cached = readSpectrogramBytes(assetsRoot, sha256)
+// PCM 峰值分桶：每桶取 |sample| 最大值，量化 3 位小数（响应/缓存都是小 JSON）。
+// 样本数不足 256 时桶数随样本减少；durationMs 由 8kHz 采样率推算。
+function peaksFromPcm(pcm, targetBuckets = 256) {
+	const samples = new Float32Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.byteLength / 4))
+	if (!samples.length) return null
+	const bucketCount = Math.min(targetBuckets, samples.length)
+	const bucketSize = samples.length / bucketCount
+	const peaks = new Array(bucketCount)
+	for (let bucket = 0; bucket < bucketCount; bucket += 1) {
+		const start = Math.floor(bucket * bucketSize)
+		const end = Math.floor((bucket + 1) * bucketSize)
+		let peak = 0
+		for (let index = start; index < end; index += 1) {
+			const magnitude = Math.abs(samples[index])
+			if (magnitude > peak) peak = magnitude
+		}
+		peaks[bucket] = Math.round(Math.min(peak, 1) * 1000) / 1000
+	}
+	return { version: 1, peaks, durationMs: Math.round((samples.length / 8000) * 1000) }
+}
+
+/** 幂等提取音频波形峰值数据；命中缓存/提取成功返回 {peaks, durationMs}，否则返回 null（不抛错）。 */
+async function ensureAudioWaveform(assetsRoot, sha256, sourcePath) {
+	const cached = readWaveformCache(assetsRoot, sha256)
 	if (cached) return cached
 	const ffmpeg = ffmpegExecutable()
 	if (!ffmpeg) return null
-	const target = spectrogramPath(assetsRoot, sha256)
-	// 临时文件必须以 .png 结尾：ffmpeg 按输出扩展名推断封装格式，
-	// 无后缀/未知后缀会 "Unable to choose an output format" 直接失败。
-	const temporary = `${target}.${process.pid}.${Date.now()}.tmp.png`
+	const target = waveformPath(assetsRoot, sha256)
+	const temporary = `${target}.${process.pid}.${Date.now()}.tmp`
 	try {
 		mkdirSync(dirname(target), { recursive: true })
 	} catch {
 		return null
 	}
-	if (!(await runFfmpegSpectrogram(ffmpeg, sourcePath, temporary))) {
-		try {
-			rmSync(temporary, { force: true })
-		} catch {}
-		return null
-	}
+	const pcm = await runFfmpegPcm(ffmpeg, sourcePath)
+	if (!pcm) return null
+	const waveform = peaksFromPcm(pcm)
+	if (!waveform) return null
 	try {
-		const bytes = readFileSync(temporary)
-		// PNG 签名校验：ffmpeg 异常退出码 0 但输出非 PNG 时也不能当缩略图。
-		if (!bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
-			try {
-				rmSync(temporary, { force: true })
-			} catch {}
-			return null
-		}
+		writeFileSync(temporary, JSON.stringify(waveform))
 		renameSync(temporary, target)
-		return bytes
 	} catch {
 		try {
 			rmSync(temporary, { force: true })
 		} catch {}
 		return null
 	}
+	return waveform
 }
 
 // 读 manifest：不存在 → {version:1, files:[]}（无附加媒体）；存在但解析/结构
@@ -399,7 +410,8 @@ export function registerMediaRoutes(
 
 	// 缩略图端点：页面网格/列表统一走这里拿小图（512 PNG，与素材库共用
 	// assetsRoot/thumbs 内容寻址缓存，按 manifest 的 sha256 寻址）。
-	// 非图片 404；不可处理（webp/jpeg/gif、小尺寸、解码失败）回退原字节。
+	// 非图片 404（音频波形走 /media/waveform 端点）；
+	// 不可处理（webp/jpeg/gif、小尺寸、解码失败）回退原字节。
 	app.get(
 		"/api/v1/projects/:projectId/media/thumbnail/:mediaPath",
 		requireProject,
@@ -419,42 +431,13 @@ export function registerMediaRoutes(
 				return response.status(404).json({ error: "未知的内置媒体路径（未列入清单）。" })
 			}
 			const mime = MEDIA_MIME_TYPES[extname(entry.path).toLowerCase()] ?? "application/octet-stream"
+			if (!mime.startsWith("image/")) {
+				return response.status(404).json({ error: "该媒体不是图片，没有缩略图。" })
+			}
 			const filePath = resolve(root, entry.path)
 			const withinRoot = relative(root, filePath)
 			if (withinRoot === "" || withinRoot.startsWith("..") || isAbsolute(withinRoot)) {
 				return response.status(404).json({ error: "未知的内置媒体路径。" })
-			}
-			// 音频：ffmpeg 频谱图作为缩略图（内容寻址缓存）；
-			// 无 ffmpeg/解码失败/无 assetsRoot → 404，前端卡片回退音频图标。
-			if (mime.startsWith("audio/")) {
-				if (!assetsRoot || !SHA256_PATTERN.test(entry.sha256 ?? "")) {
-					return response.status(404).json({ error: "音频频谱缩略图不可用。" })
-				}
-				const sendSpectrogram = (bytes) =>
-					response
-						.status(200)
-						.set("Content-Type", "image/png")
-						.set("ETag", `"w:${entry.sha256}"`)
-						.set("Cache-Control", "private, max-age=31536000, immutable")
-						.send(bytes)
-				const cached = readSpectrogramBytes(assetsRoot, entry.sha256)
-				if (cached) {
-					return sendSpectrogram(cached)
-				}
-				ensureAudioSpectrogram(assetsRoot, entry.sha256, filePath)
-					.then((bytes) => {
-						if (!bytes) {
-							return response.status(404).json({ error: "音频频谱缩略图不可用（需要 ffmpeg）。" })
-						}
-						sendSpectrogram(bytes)
-					})
-					.catch(() => {
-						response.status(404).json({ error: "音频频谱缩略图不可用。" })
-					})
-				return
-			}
-			if (!mime.startsWith("image/")) {
-				return response.status(404).json({ error: "该媒体不是图片，没有缩略图。" })
 			}
 			const sendOriginal = () => {
 				try {
@@ -499,6 +482,64 @@ export function registerMediaRoutes(
 				// 缩略图生成失败：走原字节回退。
 			}
 			sendOriginal()
+		},
+	)
+
+	// 音频波形数据端点：ffmpeg 解码为 PCM 后分桶取峰值，返回小 JSON
+	// {version, peaks:number[], durationMs}，前端用组件渲染波形（不生成图片）。
+	// 缓存按 manifest 的 sha256 内容寻址（assetsRoot/waveforms）；
+	// 无 ffmpeg/解码失败/非音频 → 404，前端回退音频图标。
+	app.get(
+		"/api/v1/projects/:projectId/media/waveform/:mediaPath",
+		requireProject,
+		requireFixedProject,
+		permit(authorize.preview),
+		(request, response) => {
+			const manifest = readMediaManifest(root)
+			if (manifest.error) {
+				return response.status(503).json({ error: `内置媒体清单不可用：${manifest.error}` })
+			}
+			const requested = request.params.mediaPath
+			if (!isSafeRelativePath(requested)) {
+				return response.status(404).json({ error: "未知的内置媒体路径。" })
+			}
+			const entry = manifest.files.find((file) => file.path === requested)
+			if (!entry) {
+				return response.status(404).json({ error: "未知的内置媒体路径（未列入清单）。" })
+			}
+			const mime = MEDIA_MIME_TYPES[extname(entry.path).toLowerCase()] ?? "application/octet-stream"
+			if (!mime.startsWith("audio/")) {
+				return response.status(404).json({ error: "该媒体不是音频，没有波形数据。" })
+			}
+			if (!assetsRoot || !SHA256_PATTERN.test(entry.sha256 ?? "")) {
+				return response.status(404).json({ error: "音频波形数据不可用。" })
+			}
+			const filePath = resolve(root, entry.path)
+			const withinRoot = relative(root, filePath)
+			if (withinRoot === "" || withinRoot.startsWith("..") || isAbsolute(withinRoot)) {
+				return response.status(404).json({ error: "未知的内置媒体路径。" })
+			}
+			const sendWaveform = (waveform) =>
+				response
+					.status(200)
+					.set("Content-Type", "application/json; charset=utf-8")
+					.set("ETag", `"w:${entry.sha256}"`)
+					.set("Cache-Control", "private, max-age=31536000, immutable")
+					.json(waveform)
+			const cached = readWaveformCache(assetsRoot, entry.sha256)
+			if (cached) {
+				return sendWaveform(cached)
+			}
+			ensureAudioWaveform(assetsRoot, entry.sha256, filePath)
+				.then((waveform) => {
+					if (!waveform) {
+						return response.status(404).json({ error: "音频波形数据不可用（需要 ffmpeg）。" })
+					}
+					sendWaveform(waveform)
+				})
+				.catch(() => {
+					response.status(404).json({ error: "音频波形数据不可用。" })
+				})
 		},
 	)
 }

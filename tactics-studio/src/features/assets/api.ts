@@ -7,9 +7,11 @@ export {
   assetsPath,
   getAsset,
   listAssets,
+  profileBlobUrl,
   putAsset,
   requestJson,
   uploadAssetBlob,
+  uploadProfileBlob,
   validateReferences,
 } from "./api.mjs"
 export type { ReferenceIssue } from "./api.mjs"

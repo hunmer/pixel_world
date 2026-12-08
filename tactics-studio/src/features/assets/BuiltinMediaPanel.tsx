@@ -18,7 +18,15 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { builtinMediaFileUrl, builtinMediaThumbnailUrl, listBuiltinMedia, type BuiltinMediaEntry } from "./mediaApi.mjs"
+import { AudioWaveform } from "./AudioWaveform"
+import {
+  builtinMediaFileUrl,
+  builtinMediaThumbnailUrl,
+  fetchAudioWaveform,
+  listBuiltinMedia,
+  type AudioWaveformData,
+  type BuiltinMediaEntry,
+} from "./mediaApi.mjs"
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -140,8 +148,10 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
     return 6
   })
   const [selected, setSelected] = useState<BuiltinMediaEntry | null>(null)
-  // 缩略图加载失败（如 ffmpeg 缺失导致音频频谱 404）的路径集合：命中则回退音频图标。
-  const [failedThumbs, setFailedThumbs] = useState<ReadonlySet<string>>(new Set())
+  // 音频波形数据缓存（path → 数据；null = 加载失败，回退音频图标）。
+  const [waveforms, setWaveforms] = useState<ReadonlyMap<string, AudioWaveformData | null>>(new Map())
+  // 已请求过波形的路径（防止 effect 重入时重复拉取）。
+  const requestedWaveformsRef = useRef<Set<string>>(new Set())
 
   // —— 卡片内联音频播放（单例：同一时间只有一个条目出声）——
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -218,7 +228,8 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
     setKind("all")
     setCategory("all")
     setQuery("")
-    setFailedThumbs(new Set())
+    setWaveforms(new Map())
+    requestedWaveformsRef.current = new Set()
     listBuiltinMedia(projectId)
       .then((result) => {
         if (!cancelled) setDirectory(result)
@@ -232,6 +243,37 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
       stopCardAudio()
     }
   }, [projectId, stopCardAudio])
+
+  // 目录就绪后拉取音频波形数据（服务端 ffmpeg 提取，小 JSON + immutable 缓存，
+  // 失败标 null 回退图标；不做滚动懒加载——一次性并发请求量可控）。
+  useEffect(() => {
+    if (!directory) return
+    const pending = directory.files.filter(
+      (file) => isAudio(file) && !requestedWaveformsRef.current.has(file.path),
+    )
+    if (!pending.length) return
+    for (const file of pending) requestedWaveformsRef.current.add(file.path)
+    let cancelled = false
+    void Promise.all(
+      pending.map(async (file) => {
+        try {
+          return { path: file.path, waveform: await fetchAudioWaveform(projectId, file.path, file.sha256) }
+        } catch {
+          return { path: file.path, waveform: null }
+        }
+      }),
+    ).then((results) => {
+      if (cancelled) return
+      setWaveforms((previous) => {
+        const next = new Map(previous)
+        for (const { path, waveform } of results) next.set(path, waveform)
+        return next
+      })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [directory, projectId])
 
   // 媒体类型计数（第一级筛选按钮）：全部 + 图片/音频/视频各计数一次。
   const kindCounts = useMemo(() => {
@@ -396,8 +438,9 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
             const filePlaying = playingPath === file.path
             const audio = isAudio(file)
             return (
-              // 音频横条卡片：横跨整行，与图片的网格卡片形成视觉分组。
-              <li key={file.path} style={audio ? { gridColumn: "1 / -1" } : undefined}>
+              // 音频横条卡片与图片同网格多列并排：宽网格（≥4 列）跨 2 格
+              // 保持横条可读，窄网格（2-3 列）单格已够宽。不再独占整行。
+              <li key={file.path} style={audio ? { gridColumn: gridCols >= 4 ? "span 2" : "span 1" } : undefined}>
                 {/* 外层用 role="button" 而非 <button>：音频卡片封面区要内嵌真正的播放按钮，
                     避免按钮嵌套按钮的无效 HTML；键盘 Enter/Space 在此自行处理。 */}
                 <div
@@ -426,29 +469,22 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
                   >
                     {audio ? (
                       <>
-                        {/* 频谱缩略图（服务端 ffmpeg 生成）；无 ffmpeg/失败时回退音频图标。 */}
-                        {failedThumbs.has(file.path) ? (
+                        {/* 波形数据由服务端 ffmpeg 提取、组件渲染（无图片）；
+                            无 ffmpeg/失败时回退音频图标。 */}
+                        {waveforms.get(file.path) ? (
+                          <AudioWaveform
+                            peaks={waveforms.get(file.path)!.peaks}
+                            progress={playbackProgress}
+                            playing={filePlaying}
+                            className="px-1.5"
+                          />
+                        ) : (
                           <AudioLines
                             className={cn(
                               "size-7",
                               filePlaying ? "animate-pulse text-primary" : "text-muted-foreground",
                             )}
                             aria-hidden
-                          />
-                        ) : (
-                          <img
-                            src={builtinMediaThumbnailUrl(projectId, file.path, file.sha256)}
-                            alt=""
-                            loading="lazy"
-                            onError={() =>
-                              setFailedThumbs((previous) => {
-                                if (previous.has(file.path)) return previous
-                                const next = new Set(previous)
-                                next.add(file.path)
-                                return next
-                              })
-                            }
-                            className="h-full w-full object-cover"
                           />
                         )}
                         <button
@@ -473,14 +509,7 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
                             )}
                           </span>
                         </button>
-                        {filePlaying && (
-                          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1" aria-hidden>
-                            <span
-                              className="block h-full bg-primary/80"
-                              style={{ width: `${Math.round(playbackProgress * 100)}%` }}
-                            />
-                          </span>
-                        )}
+                        {/* 播放进度直接体现在波形双色上（已播放柱高亮），不再叠底条。 */}
                       </>
                     ) : isVideo(file) ? (
                       // 视频没有缩略图端点（非图片 404），用图标占位；点击卡片在对话框里播放。

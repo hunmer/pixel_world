@@ -104,6 +104,39 @@ export function assetThumbnailUrl(projectId, assetId, sha256) {
   return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
 }
 
+// ---- 角色档案子资源：头像 / 表情 / 语音 ----------------------------------------
+// slot 形如 "avatar" | "expression/<key>" | "voice/<key>"（见 descriptor.mjs
+// 的 profileSlotId/parseProfileSlotId），与服务端 /profile/.../blob 路由对应。
+
+export async function uploadProfileBlob(projectId, assetId, slot, bytes, options) {
+  const headers = { "Content-Type": options.contentType }
+  if (options.sha256) headers["X-Asset-SHA256"] = options.sha256
+  return requestJson(`${profileBlobPath(projectId, assetId, slot)}`, {
+    method: "POST",
+    headers,
+    body: bytes,
+  })
+}
+
+/** 档案子资源字节地址（img/audio src 用；sha256 变化时查询参数自动失效缓存）。 */
+export function profileBlobUrl(projectId, assetId, slot, sha256) {
+  const base = profileBlobPath(projectId, assetId, slot)
+  return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
+}
+
+function profileBlobPath(projectId, assetId, slot) {
+  if (slot === "avatar") {
+    return `${assetsPath(projectId, assetId)}/profile/avatar/blob`
+  }
+  const slash = slot.indexOf("/")
+  const kind = slash > 0 ? slot.slice(0, slash) : ""
+  const key = slash > 0 ? slot.slice(slash + 1) : ""
+  if ((kind === "expression" || kind === "voice") && key !== "") {
+    return `${assetsPath(projectId, assetId)}/profile/${kind === "expression" ? "expressions" : "voices"}/${encodeURIComponent(key)}/blob`
+  }
+  throw new AssetApiError(`非法档案槽位 ${slot}`, 0, "slot")
+}
+
 /** 校验战场/地图文档引用的素材是否存在于当前项目素材库。 */
 export async function validateReferences(projectId, document) {
   return requestJson(`${assetsPath(projectId)}/validate-references`, {
