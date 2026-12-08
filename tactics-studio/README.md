@@ -42,7 +42,7 @@ Godot 客户端可以不经下载安装，直接原位读取服务器磁盘上�
 
 工作室项目入口（`StudioProjects.tscn`）启动时即静默接通本机目录：默认数据存在时无需先点「本地同步」，固定档案直接列为首项可游玩；根目录优先级是「上次显式本地同步写入的 `local/root`（目录仍存在）> 默认根」。已保存自定义远程地址时不自动拉远程、不覆盖地址，本地区仍照常接通；无本机数据是常态——保留占位，点「本地同步」手动重试。
 
-固定档案（内置战棋内容）的素材字节源是**服务端种子内容目录** `server/seed/content/`（角色 64px 图集 + 内置建筑 sheet；布局与消费契约见 `docs/asset_entity_migration.md`）：播种、发布与 live 视图全部从这里读字节，Godot 侧运行时同样原位读取该目录（开发模式无客户端副本；正式导出包经 `tools/build_player_pack.py` 产出的 `seed_content.pck` 边车包供给，游戏侧自动挂载）。隔离测试可用 `STUDIO_SEED_CONTENT` 注入另一份种子内容根；`STUDIO_SEED_BUILTIN=0` 可整体关闭启动播种。
+固定档案「内置战棋内容」的媒体字节源是[服务端种子目录](server/seed/content/)（角色图集、立绘、建筑、图标、背景、音频等）。在该档案打开「素材」可浏览只读「内置媒体」；它不改变四类可摆放素材的编辑和发布规则。其他档案没有此目录。Godot 开发模式原位读取同一字节源；正式导出由[构建脚本](../tools/build_player_pack.py)生成 `seed_content.pck` 供游戏自动挂载。详见[迁移契约](../docs/asset_entity_migration.md)。隔离测试可用 `STUDIO_SEED_CONTENT` 注入种子内容根；`STUDIO_SEED_BUILTIN=0` 可关闭启动播种。
 
 磁盘布局与边界：
 

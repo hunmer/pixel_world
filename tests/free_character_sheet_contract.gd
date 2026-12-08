@@ -3,6 +3,7 @@ extends SceneTree
 
 const Sheet = preload("res://scripts/characters/free_character_sheet.gd")
 const Animator = preload("res://scripts/characters/free_character_animator.gd")
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 
 var failures: Array[String] = []
 var checks: int = 0
@@ -43,8 +44,8 @@ func _run() -> void:
 	for character_id: StringName in Sheet.character_ids():
 		var entry := Sheet.character_entry(character_id)
 		if character_id != &"mystery_merchant":
-			_expect(ResourceLoader.exists(entry.get("bust", ""), "Texture2D"), "%s bust exists" % character_id)
-			_expect(ResourceLoader.exists(entry.get("expressions", ""), "Texture2D"), "%s expression sheet exists" % character_id)
+			_expect(Resolver.exists(entry.get("bust", "")), "%s bust exists" % character_id)
+			_expect(Resolver.exists(entry.get("expressions", "")), "%s expression sheet exists" % character_id)
 		var path := Sheet.sheet_path(character_id)
 		_expect(FileAccess.get_sha256(path) == String(entry.get("sha256", "")),
 			"%s matches the registered atlas hash" % character_id)

@@ -20,6 +20,7 @@
 extends SceneTree
 
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 
 ## 四个真实状态技能的结算数值基线（data/skills.json 现值，防映射契约依赖漂移）。
 const SKILL_BASELINE := {
@@ -255,7 +256,7 @@ func _run_head_badges() -> void:
 		"两位数 offset.x 应右缘补偿 -半个字宽，实际 %s" % str((badges._labels[1].offset as Vector2).x))
 	# 素材装载与显示归一：native 64px 素材也恒定显示 20px（换算按纹理实际宽度）。
 	var tex := StatusIcons.get_texture(&"power_up")
-	if FileAccess.file_exists(StatusIcons.icon_path(&"power_up")):
+	if Resolver.exists(StatusIcons.icon_path(&"power_up")):
 		_expect(tex != null and badges._sprites[0].texture == tex, "素材存在时槽位应装载真实纹理")
 		var tex_w := float(tex.get_width())
 		_expect(is_equal_approx(badges._sprites[0].pixel_size, UnitStatusBadges.STATUS_ICON_SIZE_PX / (tex_w * 32.0)),
@@ -401,7 +402,7 @@ func _run_textures() -> void:
 	var missing: Array = []
 	for iid in StatusIcons.ICON_LIST:
 		var path: String = StatusIcons.icon_path(iid)
-		if not FileAccess.file_exists(path):
+		if not Resolver.exists(path):
 			missing.append(path)
 	if missing.size() == StatusIcons.ICON_LIST.size():
 		print("STATUS_ICONS_TEXTURES_SKIPPED: 素材未就绪（等生成后 Lead 整合复跑）")
@@ -414,7 +415,7 @@ func _run_textures() -> void:
 		_expect(tex != null, "%s 纹理为 null（素材存在但不可加载）" % path)
 		if tex == null:
 			continue
-		_expect(tex == (load(path) as Texture2D), "%s 应加载自真实路径而非伪装" % path)
+		_expect(tex.resource_path == path, "%s 应加载自真实路径而非伪装" % path)
 		var size := tex.get_size()
 		_expect(size.x == size.y, "%s 应为正方形，实际 %s" % [path, str(size)])
 		_expect(size.x == 64.0, "%s 应为 64×64（当前素材规格；显示由 STATUS_ICON_SIZE_PX 归一 20px，规格变更须随断言更新），实际 %s" % [path, str(size)])

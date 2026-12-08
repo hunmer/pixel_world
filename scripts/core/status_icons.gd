@@ -14,6 +14,7 @@ class_name StatusIcons
 extends RefCounted
 
 ## 稳定 ID → 纹理路径（显式列出，不拼接；新增图标只允许续在尾部）。
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 const ICON_PATHS := {
 	&"power_up": "res://assets/ui/status/power_up.png",
 	&"defense_up": "res://assets/ui/status/defense_up.png",
@@ -79,9 +80,7 @@ static func get_texture(icon_id: StringName) -> Texture2D:
 	if _cache.has(icon_id):
 		return _cache[icon_id]
 	var path := icon_path(icon_id)
-	var tex: Texture2D = null
-	if ResourceLoader.exists(path):
-		tex = load(path) as Texture2D
+	var tex := Resolver.load_texture(path)
 	if tex == null:
 		_warn_once(icon_id, "状态图标素材缺失: %s" % path)
 	_cache[icon_id] = tex

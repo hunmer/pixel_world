@@ -8,7 +8,8 @@ import { readFile } from 'node:fs/promises';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const workDir = await mkdtemp(path.join(tmpdir(), 'pw-seed-e2e-'));
-const port = 40000 + Math.floor(Math.random() * 20000);
+const contentRoot = path.join(REPO_ROOT, 'tactics-studio', 'server', 'seed', 'content');
+const mediaManifest = JSON.parse(await readFile(path.join(contentRoot, 'media_manifest.json'), 'utf8'));
 let failures = 0;
 const check = (ok, label) => { if (!ok) { failures += 1; console.error('E2E_FAIL:', label); } };
 
@@ -21,23 +22,36 @@ function startServer() {
 			STUDIO_RELEASES_ROOT: path.join(workDir, 'releases'),
 			STUDIO_ASSETS_ROOT: path.join(workDir, 'assets'),
 			STUDIO_MAPS_ROOT: path.join(workDir, 'maps'),
-			STUDIO_PORT: String(port),
+			STUDIO_PORT: '0',
+			STUDIO_ACCESS: 'local',
+			STUDIO_SEED_BUILTIN: '1',
+			STUDIO_SEED_CONTENT: contentRoot,
+			STUDIO_GAME_ROOT: REPO_ROOT,
 		},
 		stdio: ['ignore', 'pipe', 'pipe'],
 	});
 	return new Promise((resolveStart, rejectStart) => {
-		let started = false;
-		child.stdout.on('data', (chunk) => {
-			if (!started && chunk.toString().includes(`http://127.0.0.1:${port}`)) {
-				started = true;
-				resolveStart(child);
-			}
-		});
-		child.stderr.on('data', (c) => process.stderr.write('[srv] ' + c));
-		child.on('error', rejectStart);
-		setTimeout(() => {
-			if (!started) { rejectStart(new Error('server start timeout')); }
+		let output = '';
+		const deadline = setTimeout(() => {
+			child.kill();
+			rejectStart(new Error('server start timeout'));
 		}, 15000);
+		function onStdout(chunk) {
+			output += chunk.toString();
+			const url = output.match(/http:\/\/127\.0\.0\.1:\d+(?=\r?\n)/)?.[0];
+			if (!url) return;
+			child.stdout.off('data', onStdout);
+			child.stdout.resume();
+			clearTimeout(deadline);
+			resolveStart({ child, base: url });
+		}
+		child.stdout.on('data', onStdout);
+		child.stderr.on('data', (c) => process.stderr.write('[srv] ' + c));
+		child.on('error', (error) => { clearTimeout(deadline); rejectStart(error); });
+		child.on('exit', (code) => {
+			clearTimeout(deadline);
+			rejectStart(new Error(`server exited: ${code}`));
+		});
 	});
 }
 
@@ -59,19 +73,39 @@ async function waitForFixedProject(base) {
 }
 
 const stopServer = (child) => new Promise((res) => {
-	child.on('exit', () => res());
+	if (child.exitCode !== null || child.signalCode !== null) return res();
+	child.once('exit', () => res());
 	child.kill('SIGTERM');
 });
+
+async function checkMedia(base, id) {
+	const url = `${base}/api/v1/projects/${id}/media`;
+	const list = await fetch(url);
+	check(list.ok, 'fixed project exposes media');
+	const { files = [] } = await list.json();
+	check(files.length === mediaManifest.files.length, 'served media count matches the manifest');
+	const indexed = new Map(files.map((entry) => [entry.path, entry]));
+	for (const entry of mediaManifest.files) {
+		const actual = indexed.get(entry.path);
+		check(actual?.sha256 === entry.sha256 && actual?.bytes === entry.bytes, `media entry: ${entry.path}`);
+	}
+	for (const sample of ['ui/equipment/11.png', 'audio/bgm/bgm_menu_title.mp3', 'bg/battle_pine_clearing.webp']) {
+		const seedBytes = await readFile(path.join(contentRoot, sample));
+		const download = await fetch(`${url}/file/${encodeURIComponent(sample)}`);
+		check(download.ok && Buffer.from(await download.arrayBuffer()).equals(seedBytes), `served media bytes: ${sample}`);
+	}
+}
 
 let child = null;
 try {
 	// ---- 第一次启动：播种固定档案 ----
-	child = await startServer();
-	const base = `http://127.0.0.1:${port}`;
+	let base;
+	({ child, base } = await startServer());
 	await waitForFixedProject(base);
 	const projects = await (await fetch(`${base}/api/v1/projects`)).json();
 	const fixed = (projects.projects || []).find((p) => p.name === '内置战棋内容');
-	check(fixed, 'fixed builtin project present on first start');
+	check(fixed?.id === '2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a', 'fixed builtin project ID is unchanged');
+	await checkMedia(base, fixed?.id);
 	const releases = await (await fetch(`${base}/api/v1/projects/${fixed?.id}/releases`)).json();
 	check(Array.isArray(releases.releases) && releases.releases.length >= 2,
 		'fixed project exposes releases (battlefield + campaign)');
@@ -96,12 +130,16 @@ try {
 	child = null;
 
 	// ---- 第二次启动：种子幂等，无重复登记 ----
-	child = await startServer();
+	({ child, base } = await startServer());
 	await waitForFixedProject(base);
 	const projects2 = await (await fetch(`${base}/api/v1/projects`)).json();
 	const fixed2 = (projects2.projects || []).filter((p) => p.name === '内置战棋内容');
 	check(fixed2.length === 1, 'fixed project exactly once after restart');
 	check(projects2.projects.length === firstCount, 'no duplicate projects after restart');
+	await checkMedia(base, fixed2[0]?.id);
+	const releases2 = await (await fetch(`${base}/api/v1/projects/${fixed2[0]?.id}/releases`)).json();
+	check(releases2.releases?.length === releases.releases?.length && releases2.recommendedVersion === releases.recommendedVersion,
+		'no release changes after restart');
 	const heroDisk2 = await readFile(path.join(workDir, 'assets', 'blobs', heroSha.slice(0, 2), heroSha));
 	check(heroDisk2.equals(heroSeed), 'blob parity preserved after restart');
 } finally {

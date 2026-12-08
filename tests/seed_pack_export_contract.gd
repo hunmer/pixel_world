@@ -11,6 +11,7 @@ extends SceneTree
 
 const Sheet := preload("res://scripts/characters/free_character_sheet.gd")
 const Adapter := preload("res://scripts/assets/user_asset_visual_adapter.gd")
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 
 const HERO_SEED := "res://tactics-studio/server/seed/content/characters/story_cast/hero.png"
@@ -71,7 +72,8 @@ func _run() -> void:
 	SeedPack._reset_for_tests()
 	var tower_path := Adapter.seed_content_building_path(TOWER_SEED)
 	_expect(not tower_path.is_empty(), "seed_content_building_path maps seed image")
-	_expect(tower_path.begins_with("/") or tower_path.begins_with("res://"), "tower path is absolute or res://")
+	_expect(tower_path.is_absolute_path() or tower_path.begins_with("res://"),
+		"tower path is absolute (POSIX or Windows drive) or res://")
 	_expect(not FileAccess.get_file_as_bytes(tower_path).is_empty(), "tower bytes via mapped path")
 	_expect(SeedPack.status()["attempted"], "adapter triggered ensure_mounted")
 	SeedPack._reset_for_tests()

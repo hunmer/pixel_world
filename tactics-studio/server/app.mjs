@@ -6,6 +6,7 @@ import { registerLevelRoutes } from "./levels.mjs"
 import { defaultReleasesRoot, registerReleaseRoutes } from "./releases.mjs"
 import { defaultAssetsRoot, registerAssetRoutes } from "./assets.mjs"
 import { registerStageRoutes } from "./stages.mjs"
+import { defaultMediaContentRoot, registerMediaRoutes } from "./media-library.mjs"
 import { createLocalGenerator, registerGenerationRoutes } from "./generations.mjs"
 import { createLiveSync } from "./live-sync.mjs"
 import { createStateStore, createUser, findUserById } from "./state.mjs"
@@ -29,7 +30,16 @@ function projectDetails(body) {
   return { name, description }
 }
 
-export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoot, access, generator }) {
+export function createApp({
+	database,
+	webRoot,
+	mapsRoot,
+	releasesRoot,
+	assetsRoot,
+	seedContentRoot,
+	access,
+	generator,
+}) {
   const app = express()
   app.disable("x-powered-by")
 
@@ -89,8 +99,15 @@ export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoo
   })
 
   // 内置演出背景目录/预览图：只读公开端点（白名单单源 shared/stages.mjs）。
-  registerStageRoutes(app, {
-    gameRoot: process.env.STUDIO_GAME_ROOT ? resolve(process.env.STUDIO_GAME_ROOT) : undefined,
+  const builtinContentRoot = seedContentRoot ?? defaultMediaContentRoot()
+  registerStageRoutes(app, { contentRoot: builtinContentRoot })
+
+  // 内置媒体目录（只读浏览/预览）：仅固定档案，数据源 seed content 的
+  // media_manifest.json（与播种根 STUDIO_SEED_CONTENT 同根；无清单即空目录）。
+  registerMediaRoutes(app, {
+    contentRoot: builtinContentRoot,
+    projectExists,
+    authorize,
   })
 
   app.use("/api/v1", express.json({ limit: "16kb" }))

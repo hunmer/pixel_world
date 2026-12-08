@@ -1,10 +1,12 @@
 ## game_sfx.gd — 全局音效管理（autoload: Sfx）
-## 统一播放 assets/audio/sfx 素材：UI 点击/Hover、战棋战斗、回合切换、
-## 胜负、升级、地形脚步声。按钮声通过 SceneTree.node_added 自动挂接，
+## 统一播放 assets/audio/sfx 身份的素材：UI 点击/Hover、战棋战斗、回合切换、
+## 胜负、升级、地形脚步声（实体经 seed_content_resolver 解析：种子域优先、
+## 保留域回退导入管线）。按钮声通过 SceneTree.node_added 自动挂接，
 ## 各场景无需逐个 connect。所有播放走固定播放器池，无每帧分配。
 
 extends Node
 
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 const SFX_ROOT := "res://assets/audio/sfx"
 const POOL_SIZE := 10
 const UI_ATTACH_META := &"_sfx_ui_attached"
@@ -163,11 +165,9 @@ func _get_stream(relative_path: String) -> AudioStream:
 	if _streams.has(relative_path):
 		return _streams[relative_path]
 	var full_path := SFX_ROOT + "/" + relative_path
-	if not ResourceLoader.exists(full_path):
+	var stream := Resolver.load_audio(full_path)
+	if stream == null:
 		push_warning("[Sfx] 素材缺失: " + full_path)
-		_streams[relative_path] = null
-		return null
-	var stream: AudioStream = load(full_path)
 	_streams[relative_path] = stream
 	return stream
 

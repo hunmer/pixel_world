@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { AssetEditor } from "./AssetEditor"
+import { BuiltinMediaPanel } from "./BuiltinMediaPanel"
 import { GenerationPanel } from "./GenerationPanel"
 import { ASSET_KINDS, KIND_LABELS, slugifyAssetId, validateAssetId, type AssetKind } from "./descriptor.mjs"
 import { FeedbackProvider } from "./feedback"
@@ -256,6 +257,9 @@ function AssetWorkspaceInner({ projectId }: AssetWorkspaceProps) {
           )}
         </section>
       </div>
+
+      {/* 固定档案专属的内置媒体只读目录；普通档案内部自行隐藏。 */}
+      <BuiltinMediaPanel projectId={projectId} />
 
       {creating && (
         <NewAssetDialog

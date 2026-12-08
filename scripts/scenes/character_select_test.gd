@@ -5,6 +5,7 @@ const Ui = preload("res://ui/srpg/srpg_ui.gd")
 const Palette = preload("res://scripts/ui/ui_theme.gd")
 const Sheet = preload("res://scripts/characters/free_character_sheet.gd")
 const BattleSheet = preload("res://scripts/iso/character_sheet.gd")
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 const ACTIONS := {
 	BattleSheet.POSE_IDLE: "站立", BattleSheet.POSE_RUN: "跑步",
 	BattleSheet.POSE_HURT: "受击", BattleSheet.POSE_DOWNED: "倒地",
@@ -542,7 +543,7 @@ func _set_voice_options(voice: Dictionary) -> void:
 
 func _add_voice(title: String, clip: Dictionary) -> void:
 	var path := str(clip.get("path", ""))
-	if not path.is_empty() and ResourceLoader.exists(path, "AudioStream"):
+	if not path.is_empty() and Resolver.exists(path):
 		_voice_options.add_item(title)
 		_voice_options.set_item_metadata(_voice_options.item_count - 1, clip)
 
@@ -556,7 +557,7 @@ func _play_selected_voice() -> void:
 	if _voice_options.selected < 0:
 		return
 	var clip: Dictionary = _voice_options.get_selected_metadata()
-	_audio.stream = load(str(clip["path"])) as AudioStream
+	_audio.stream = Resolver.load_audio(str(clip["path"]))
 	if _audio.stream != null:
 		_audio.play()
 
@@ -582,6 +583,6 @@ static func _as_dict(value: Variant) -> Dictionary:
 
 
 static func _load_artwork(path: String) -> Texture2D:
-	if not path.is_empty() and ResourceLoader.exists(path, "Texture2D"):
-		return load(path) as Texture2D
-	return null
+	if path.is_empty():
+		return null
+	return Resolver.load_texture(path)

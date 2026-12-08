@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* 主题来源：M-Play 仪表盘模板（蓝灰色板 + 大圆角 + 柔和投影）。
+   shadcn 语义色在 :root 中映射到同一色板，既有工作区组件随之统一。 */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -24,22 +26,108 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.625rem;
   --radius-xl: 0.875rem;
-  --font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "PingFang SC",
+    "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-logo: "Pacifico", "Brush Script MT", "Segoe Script", cursive;
+}
+
+/* 模板专有 token：颜色、投影、动效。 */
+@theme {
+  --color-canvas: #ebeef7;
+  --color-navy: #394678;
+  --color-teal-accent: #3d828f;
+  --color-ink: #262b40;
+
+  --shadow-shell: 0 28px 70px -18px rgba(48, 62, 110, 0.14);
+  --shadow-card: 0 12px 28px -8px rgba(48, 62, 110, 0.08);
+  --shadow-card-hover: 0 20px 38px -10px rgba(48, 62, 110, 0.16);
+  --shadow-float-panel: 0 30px 65px -12px rgba(40, 54, 102, 0.22);
+  --shadow-pink-glow: 0 8px 20px -4px rgba(244, 143, 177, 0.28);
+
+  --animate-float: gentle-float 4.2s ease-in-out infinite;
+  --animate-float-alt: gentle-float-alt 3.6s ease-in-out 0.5s infinite;
+  --animate-card-pop: card-pop-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.22s ease-out both;
+
+  @keyframes gentle-float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-6deg);
+    }
+    50% {
+      transform: translateY(-8px) rotate(-4.5deg);
+    }
+  }
+  @keyframes gentle-float-alt {
+    0%,
+    100% {
+      transform: translateY(0) rotate(6deg);
+    }
+    50% {
+      transform: translateY(-6px) rotate(4deg);
+    }
+  }
+  @keyframes card-pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* 主视觉渐变（Hero、主按钮、头像）。 */
+@utility hero-gradient {
+  background-image: linear-gradient(112deg, #3b4679 0%, #3d6289 54%, #3c8491 100%);
+}
+
+/* Hero 内的装饰圆环。 */
+@utility hero-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+}
+
+/* 隐藏横向滚动条（素材卡片轨道）。 */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 按压反馈：按下时轻微缩小。 */
+@utility pressable {
+  transition-duration: 160ms;
+  &:active {
+    transform: scale(0.96);
+  }
 }
 
 :root {
-  --background: #f7f8f5;
-  --foreground: #232a25;
-  --card: #fff;
-  --primary: #284e3b;
-  --primary-foreground: #fff;
-  --muted: #f0f2ee;
-  --muted-foreground: #5b6760;
-  --accent: #e8f1eb;
-  --accent-foreground: #284e3b;
-  --destructive: #a32b37;
-  --border: #e0e5df;
-  --ring: #587c67;
+  --background: #f6f8fc;
+  --foreground: #262b40;
+  --card: #ffffff;
+  --primary: #394678;
+  --primary-foreground: #ffffff;
+  --muted: #f3f5fb;
+  --muted-foreground: #6b7390;
+  --accent: #eef1f8;
+  --accent-foreground: #394678;
+  --destructive: #e11d48;
+  --border: #e9edf5;
+  --ring: #394678;
 }
 
 @layer base {
@@ -48,6 +136,9 @@
   }
 
   body {
-    @apply min-w-72 bg-background font-sans text-foreground antialiased;
+    @apply min-w-72 font-sans text-ink antialiased;
+    background-color: #ebeef7;
+    background-image: radial-gradient(circle at 15% 15%, #f3f5fc 0%, #e7ebf5 100%);
+    background-attachment: fixed;
   }
 }

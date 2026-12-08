@@ -4,8 +4,9 @@
 // 播种幂等且可恢复：不整体跳过，而是逐项核对（素材/地图/关卡/发布）——
 // 已存在的项不覆盖（用户编辑优先），缺失的项补齐（进程中断后重跑即恢复）。
 // 素材字节全部读自服务端自己的种子内容目录（seed/content，服务端管理、
-// 服务端权限）：战场引用的 user_assets 建筑素材 + 11 张 story_cast 角色图集
-// （描述符 + 真实字节入库，含动画帧格与姿势声明）。战场的 image 字段与
+// 服务端权限）：战场引用的 user_assets 建筑素材 + story_cast 角色图集目录的
+// 全部条目（描述符 + 真实字节入库，含动画帧格与姿势声明；可摆放库不限于
+// 地图当前引用的角色）。战场的 image 字段与
 // registry 的 file 名只是来源标识，Godot 原始素材路径不再是字节源。
 // 不迁移：地皮/植物视觉（引擎按 terrain ID 渲染，非素材库内容）。
 // 稳定关卡 ID：战役发布带 campaignLevelIds（= data/campaign.json 的源关卡 ID，
@@ -28,7 +29,7 @@ export const FIXED_PROJECT_DESCRIPTION =
 const BATTLEFIELDS_DIR = "data/battlefields"
 /** 战役关卡定义（相对游戏仓库根）。 */
 const CAMPAIGN_FILE = "data/campaign.json"
-/** 角色图集目录（相对种子内容根）：全战场引用的 characterId 各一张 64px 帧格。 */
+/** 角色图集目录（相对种子内容根）：目录内全部 PNG 入库（64px 帧格）。 */
 const CHARACTER_SHEETS_DIR = "characters/story_cast"
 /** 建筑素材目录（相对种子内容根）：user_assets 描述符 image 的去处。 */
 const BUILDING_SHEETS_DIR = "buildings"
@@ -140,19 +141,31 @@ async function seed({ baseUrl, gameRoot, contentRoot, fetchImpl, log }) {
 		rawDocuments.set(document.id, document)
 	}
 
-	// 角色图集：全战场 playerUnits/enemyUnits 引用的 characterId（campaign 六关 ⊂ 此集合）。
-	const characterIds = new Set()
+	// 角色图集：目录列举全部 PNG 入库（可摆放库不限于地图当前引用）；
+	// 战场引用的 characterId（campaign 六关 ⊂ 此集合）仍做必需校验——
+	// 目录里缺对应文件即报错（按路径存在性判定，不吞缺失）。
+	const referencedIds = new Set()
 	for (const document of rawDocuments.values()) {
 		for (const key of ["playerUnits", "enemyUnits"]) {
 			for (const unit of document[key] ?? []) {
-				if (isPlainObject(unit) && typeof unit.characterId === "string") characterIds.add(unit.characterId)
+				if (isPlainObject(unit) && typeof unit.characterId === "string") referencedIds.add(unit.characterId)
 			}
 		}
 	}
+	const sheetDir = join(contentRoot, CHARACTER_SHEETS_DIR)
+	const sheetNames = readdirSync(sheetDir)
+		.filter((name) => name.endsWith(".png"))
+		.sort()
+	const sheetedIds = new Set(sheetNames.map((name) => name.slice(0, -".png".length)))
+	for (const characterId of [...referencedIds].sort()) {
+		if (!sheetedIds.has(characterId)) {
+			throw new Error(`种子内容缺失必需角色图集: ${CHARACTER_SHEETS_DIR}/${characterId}.png`)
+		}
+	}
 	const characterAssets = []
-	for (const characterId of [...characterIds].sort()) {
-		const sheetPath = join(contentRoot, CHARACTER_SHEETS_DIR, `${characterId}.png`)
-		const bytes = readFileSync(sheetPath)
+	for (const name of sheetNames) {
+		const characterId = name.slice(0, -".png".length)
+		const bytes = readFileSync(join(sheetDir, name))
 		characterAssets.push({ id: `char_${characterId}`, characterId, bytes, descriptor: characterDescriptor(characterId, bytes) })
 	}
 	// 附件：地图草稿文档里的单位引用 → 素材 ID（深拷贝后注入，绝不改游戏仓库文件）。

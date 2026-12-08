@@ -15,8 +15,10 @@ const BuiltinHouse := preload("res://scripts/assets/builtin_house_assets.gd")
 const Adapter := preload("res://scripts/assets/user_asset_visual_adapter.gd")
 const ServiceScript := preload("res://scripts/assets/user_asset_service.gd")
 const CacheScript := preload("res://scripts/studio/studio_blob_cache.gd")
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 
-const SEED_SHEET_DIR := "res://tactics-studio/server/seed/content/characters/story_cast"
+const SEED_ROOT := "res://tactics-studio/server/seed/content/"
+const SEED_SHEET_DIR := SEED_ROOT + "characters/story_cast"
 const LEGACY_SHEET_DIR := "res://assets/characters/story_cast/"
 const LEGACY_TOWER_PNG := "res://assets/buildings/medieval_watchtower/sheet.png"
 const TOWER_PROVENANCE := LEGACY_TOWER_PNG
@@ -31,7 +33,50 @@ func _expect(ok: bool, label: String) -> void:
 		_failures.append(label)
 
 
+func _check_media_catalog() -> void:
+	var decoded: Variant = JSON.parse_string(FileAccess.get_file_as_string(SEED_ROOT + "media_manifest.json"))
+	_expect(decoded is Dictionary and decoded.get("version") == 1 and decoded.get("files") is Array,
+		"built-in media catalog has version 1 and a file list")
+	if not decoded is Dictionary or not decoded.get("files") is Array:
+		return
+	var paths := {}
+	for raw: Variant in decoded["files"]:
+		_expect(raw is Dictionary, "every media entry is an object")
+		if not raw is Dictionary:
+			continue
+		var relative := String(raw.get("path", ""))
+		var safe := not relative.is_empty() and not relative.is_absolute_path() and relative == relative.simplify_path()
+		safe = safe and not relative.begins_with("../") and relative != ".." and not relative.contains("\\")
+		_expect(safe and not paths.has(relative), "unique relative media path: " + relative)
+		if not safe:
+			continue
+		paths[relative] = true
+		var source := SEED_ROOT + relative
+		var input := FileAccess.open(source, FileAccess.READ)
+		_expect(input != null and input.get_length() == int(raw.get("bytes", -1)), "media size: " + relative)
+		_expect(FileAccess.get_sha256(source) == String(raw.get("sha256", "!")), "media SHA-256: " + relative)
+		_expect(not FileAccess.file_exists("res://assets/" + relative), "no duplicate in assets: " + relative)
+	for sample: String in ["audio/ambience/amb_ashen_pillars.mp3", "audio/bgm/bgm_menu_title.mp3",
+			"audio/sfx/combat/sfx_crit.wav", "audio/voice/cut/voice_hero_attack.wav",
+			"bg/home-background.png", "bg/battle_pine_clearing.webp", "characters/busts/hero.png",
+			"characters/expressions/hero.webp", "characters/story_cast/hero.png",
+			"buildings/spacious_house/variants/sheet_brick.png", "ui/items/01.png", "ui/equipment/11.png",
+			"ui/skills/01.png", "ui/status/buff.png"]:
+		_expect(paths.has(sample), "catalog includes: " + sample)
+
+
 func _run() -> void:
+	_check_media_catalog()
+	var png := "res://assets/ui/equipment/11.png"
+	var webp := "bg/battle_pine_clearing.webp"
+	_expect(Resolver.resolve(png) == SEED_ROOT + "ui/equipment/11.png", "legacy icon resolves to the archive")
+	_expect(Resolver.load_texture(png) != null, "migrated equipment PNG decodes")
+	_expect(Resolver.load_texture(webp) != null, "migrated background WebP decodes")
+	_expect(Resolver.load_audio("res://assets/audio/bgm/bgm_menu_title.mp3") is AudioStreamMP3,
+		"migrated music MP3 decodes")
+	_expect(Resolver.load_audio(SEED_ROOT + "audio/sfx/combat/sfx_crit.wav") is AudioStreamWAV,
+		"migrated sound effect WAV decodes")
+	_expect(Resolver.resolve("res://assets/does_not_exist.png") == "", "unknown media resolves to empty")
 	# ---- 1. 实体迁移：种子目录持有全部角色图集，旧 Godot 目录只留 manifest ----
 	var seed_dir := ProjectSettings.globalize_path(SEED_SHEET_DIR)
 	_expect(DirAccess.dir_exists_absolute(seed_dir), "seed content sheet dir exists")

@@ -6,13 +6,13 @@ import { join } from "node:path"
 import { mkdtemp } from "node:fs/promises"
 import express from "express"
 import { createApp } from "./app.mjs"
-import { defaultGameRoot, registerStageRoutes } from "./stages.mjs"
+import { registerStageRoutes } from "./stages.mjs"
 import { STAGE_BACKDROP_IDS } from "../shared/stages.mjs"
 
 // 直接装配路由（不依赖项目库），用真实 HTTP 监听。
-async function buildServer(gameRoot) {
+async function buildServer(contentRoot) {
 	const app = express()
-	registerStageRoutes(app, { gameRoot })
+	registerStageRoutes(app, { contentRoot })
 	const server = app.listen(0, "127.0.0.1")
 	await once(server, "listening")
 	return { base: `http://127.0.0.1:${server.address().port}`, stop: () => new Promise(done => server.close(done)) }
@@ -39,7 +39,7 @@ test("目录端点返回五舞台与站位语义", async () => {
 })
 
 test("预览图端点：白名单文件 200、original/未知/注入 404", async () => {
-	const { base, stop } = await buildServer(defaultGameRoot())
+	const { base, stop } = await buildServer()
 	try {
 		const flower = await fetch(`${base}/api/v1/stages/flower_meadow/image`)
 		assert.equal(flower.status, 200)

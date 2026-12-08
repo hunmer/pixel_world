@@ -16,6 +16,7 @@ extends Control
 
 const UIFactoryScript = preload("res://scripts/ui/ui_factory.gd")
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 
 const BG_PATH := "res://assets/bg/home-background.png"
 ## 按钮列整体下移比例（占视口高）：背景顶部 ~19% 是标题，中央山谷留白在 0.55 高度附近，
@@ -52,8 +53,7 @@ func _build_background() -> void:
 
 	var bg := TextureRect.new()
 	bg.name = "Background"
-	if ResourceLoader.exists(BG_PATH):
-		bg.texture = load(BG_PATH)
+	bg.texture = Resolver.load_texture(BG_PATH)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	# 等比居中：完整显示整张图（含顶部标题），不裁剪不拉伸；比例不同时两侧留边由暗色兜底
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

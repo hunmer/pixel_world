@@ -3,6 +3,7 @@
 extends Control
 
 const UIFactoryScript = preload("res://scripts/ui/ui_factory.gd")
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 
 var start_btn: Button
 
@@ -10,7 +11,7 @@ var start_btn: Button
 func _ready() -> void:
 	# 背景（contain 缩放）
 	var bg := TextureRect.new()
-	bg.texture = load("res://assets/bg/home-background.png") if ResourceLoader.exists("res://assets/bg/home-background.png") else null
+	bg.texture = Resolver.load_texture("res://assets/bg/home-background.png")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bg.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL

@@ -27,6 +27,7 @@ var failures := 0
 
 ## headless 直跑不刷新全局类缓存，统一 preload 引用（与 item_icons 契约一致）。
 const EquipmentIcons := preload("res://scripts/core/equipment_icons.gd")
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 
 
 func _initialize() -> void:
@@ -111,7 +112,7 @@ func _run_texture_behavior() -> void:
 		if tex == null:
 			continue
 		var path := EquipmentIcons.icon_path(iid)
-		if ResourceLoader.exists(path):
+		if Resolver.exists(path):
 			_expect(tex.resource_path == path,
 				"ID %s 应加载本 ID 真实路径 %s，实际 %s（禁兜底通过）" % [String(iid), path, tex.resource_path])
 			_expect(tex == EquipmentIcons.get_texture(iid), "ID %s 缓存应返回同实例" % String(iid))

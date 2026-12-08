@@ -15,6 +15,7 @@ class_name SkillIcons
 extends RefCounted
 
 ## 兜底图标。未知 iconId / 加载失败统一回退到这里。
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 const DEFAULT_ICON_ID: StringName = &"01"
 
 ## 稳定 ID → 纹理路径（53 项，显式列出；新增图标只允许续在尾部）。
@@ -102,9 +103,7 @@ static func get_texture(icon_id: StringName) -> Texture2D:
 	if _cache.has(key):
 		return _cache[key]
 	var path := icon_path(key)
-	var tex: Texture2D = null
-	if ResourceLoader.exists(path):
-		tex = load(path) as Texture2D
+	var tex := Resolver.load_texture(path)
 	if tex == null:
 		_warn_fallback(icon_id, "图标纹理加载失败: %s" % path)
 		if key != DEFAULT_ICON_ID:

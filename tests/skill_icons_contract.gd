@@ -8,6 +8,8 @@
 ## 运行：godot --headless --path . --script res://tests/skill_icons_contract.gd
 extends SceneTree
 
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
+
 ## 技能 id → iconId 的稳定绑定表，防止既有绑定漂移。
 const EXPECTED_BINDINGS := {
 	&"fireball": &"11",
@@ -95,15 +97,13 @@ func _run_binding_integrity() -> void:
 func _run_textures() -> void:
 	for iid in SkillIcons.ICON_LIST:
 		var path: String = SkillIcons.ICON_PATHS[iid]
-		_expect(FileAccess.file_exists(path), "图标文件缺失: %s" % path)
-		_expect(ResourceLoader.exists(path), "图标未导入不可加载: %s" % path)
+		_expect(Resolver.exists(path), "图标素材缺失（种子域/旧域均无）: %s" % path)
 		var tex: Texture2D = SkillIcons.get_texture(iid)
 		_expect(tex != null, "%s 纹理为 null（不得以兜底通过）" % String(iid))
 		if tex == null:
 			continue
-		# 必须来自本 ID 的真实路径（同路径 load 同实例），而非兜底纹理
-		var direct: Texture2D = load(path) as Texture2D
-		_expect(tex == direct, "%s 应加载自真实路径 %s，而非兜底纹理" % [String(iid), path])
+		# 必须来自本 ID 的真实路径（身份路径进 resource_path），而非兜底纹理
+		_expect(tex.resource_path == path, "%s 应加载自真实路径 %s，而非兜底纹理" % [String(iid), path])
 		_expect(tex.get_size() == Vector2(64, 64),
 			"%s 纹理应为 64x64，实际 %s" % [String(iid), tex.get_size()])
 	# 缓存：同一 ID 返回同一实例（battle_ui_components 用 == 比较图标）

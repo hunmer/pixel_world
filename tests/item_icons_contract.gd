@@ -17,6 +17,7 @@ extends SceneTree
 
 const UnitScript = preload("res://scripts/core/unit.gd")
 const ComponentThemeScript = preload("res://ui/theme/component_theme.gd")
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 
 ## 物品 id → iconId 的稳定绑定表，防止既有绑定漂移。
 const EXPECTED_BINDINGS := {
@@ -178,15 +179,13 @@ func _run_binding_integrity() -> void:
 func _run_textures() -> void:
 	for iid in ItemIcons.ICON_LIST:
 		var path: String = ItemIcons.ICON_PATHS[iid]
-		_expect(FileAccess.file_exists(path), "图标文件缺失: %s" % path)
-		_expect(ResourceLoader.exists(path), "图标未导入不可加载: %s" % path)
+		_expect(Resolver.exists(path), "图标素材缺失（种子域/旧域均无）: %s" % path)
 		var tex: Texture2D = ItemIcons.get_texture(iid)
 		_expect(tex != null, "%s 纹理为 null（不得以兜底通过）" % String(iid))
 		if tex == null:
 			continue
-		# 必须来自本 ID 的真实路径（同路径 load 同实例），而非兜底纹理
-		var direct: Texture2D = load(path) as Texture2D
-		_expect(tex == direct, "%s 应加载自真实路径 %s，而非兜底纹理" % [String(iid), path])
+		# 必须来自本 ID 的真实路径（身份路径进 resource_path），而非兜底纹理
+		_expect(tex.resource_path == path, "%s 应加载自真实路径 %s，而非兜底纹理" % [String(iid), path])
 		_expect(tex.get_size() == Vector2(64, 64),
 			"%s 纹理应为 64x64，实际 %s" % [String(iid), tex.get_size()])
 	# 缓存：同一 ID 返回同一实例（战斗菜单用 == 比较图标）
@@ -281,6 +280,10 @@ func _run_menu_wiring() -> void:
 	var battle_ui_script: GDScript = load("res://scripts/battle/battle_ui.gd")
 	var player: Dictionary = UnitScript.create_random_unit(&"item_icon_player", "物品图标我方", &"player", 3, Vector2i(1, 1))
 	var enemy: Dictionary = UnitScript.create_random_unit(&"item_icon_enemy", "物品图标敌方", &"enemy", 3, Vector2i(2, 1))
+	# 满血/满 MP 单位不是恢复品合法目标（item_system 满值剔除，含 self），
+	# 需保留「可用条目不禁用」语义：先留出恢复空间再断言。
+	player.hp = maxi(1, int(player.hp) - 3)
+	player.mp = maxi(0, int(player.mp) - 3)
 	# 全 8 物品 + 耗尽 + 未知条目（旧 {id,uses} 库存储格式）
 	player.items = [
 		{id = &"hpPotion", uses = 2}, {id = &"mpPotion", uses = 1}, {id = &"antidote", uses = 2},

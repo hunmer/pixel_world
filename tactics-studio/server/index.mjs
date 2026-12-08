@@ -20,6 +20,8 @@ const app = createApp({
   mapsRoot: process.env.STUDIO_MAPS_ROOT ? resolve(process.env.STUDIO_MAPS_ROOT) : undefined,
   releasesRoot: process.env.STUDIO_RELEASES_ROOT ? resolve(process.env.STUDIO_RELEASES_ROOT) : undefined,
   assetsRoot: process.env.STUDIO_ASSETS_ROOT ? resolve(process.env.STUDIO_ASSETS_ROOT) : undefined,
+  // 内置媒体目录与播种同根：STUDIO_SEED_CONTENT 覆盖时媒体清单随之切换。
+  ...(seedContentRoot ? { seedContentRoot } : {}),
   // local（默认）零鉴权；accounts 启用 Bearer 账号与作者/协作者权限（见 access.mjs）。
   access: process.env.STUDIO_ACCESS ?? "local",
 })

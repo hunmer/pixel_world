@@ -4,17 +4,15 @@
 产物（默认输出到 .tmp/dist_player_pack/，用 --dist 改）：
   pixel_world_player.pck — 主包（复用 export_presets.cfg 的「Windows Player」
       预设整包导出；素材位图实体按设计不进主包，见 docs/asset_entity_migration.md）。
-  seed_content.pck — 种子内容边车包（角色 64px 图集 + 内置建筑 sheet，
+  seed_content.pck — 固定档案媒体边车包（图集、图标、背景、音频等），
       条目路径与游戏运行时读取的 res://tactics-studio/server/seed/content/**
-      完全一致，游戏侧由 scripts/studio/seed_content_pack.gd 自动挂载）。
+      完全一致，由 scripts/studio/seed_content_pack.gd 自动挂载。
 
-构建边车包：staging 一个最小工程（project.godot + SeedPack 导出预设 +
-复制 seed/content 目录树 + 为每个 png 写 importer="keep" 旁车），再由
-Godot --export-pack 产出；keep 旁车让位图以原始字节进包（不经导入管线）。
+构建边车包：只暂存固定档案媒体清单中的实体（素材格式使用 importer="keep"
+保留原字节），再由 Godot --export-pack 产出；不打包服务端代码或本机数据。
 
---seed-only 只产出边车包（快速路径/验收用）。构建后自动自检：空工程嵌套
-Godot 挂载边车包，断言 FileAccess 字节、SHA-256、PNG 解码与 ImageTexture
-构造（复现导出形态的消费链），并做私数据负向断言。
+--seed-only 只产出边车包。构建后自动自检：空工程挂载边车包，逐项验证
+SHA-256，并验证代表性 PNG 解码/纹理及不包含服务端私数据。
 
 用法：
   python3 tools/build_player_pack.py [--dist DIR] [--godot PATH] [--seed-only]
@@ -23,7 +21,10 @@ Godot 挂载边车包，断言 FileAccess 字节、SHA-256、PNG 解码与 Image
 
 import argparse
 import hashlib
+import json
 import os
+import re
+from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
@@ -31,7 +32,8 @@ import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEED_CONTENT_DIR = os.path.join(REPO, "tactics-studio", "server", "seed", "content")
-PACK_RES_PREFIX = "res://tactics-studio/server/seed/content"
+MEDIA_MANIFEST = "media_manifest.json"
+MEDIA_EXTENSIONS = {".png", ".webp", ".jpg", ".jpeg", ".mp3", ".wav", ".ogg"}
 
 PROJECT_GODOT = """config_version=5
 
@@ -58,6 +60,10 @@ encryption_include_filters=""
 encryption_exclude_filters=""
 encrypt_pck=false
 script_export_mode=2
+
+[preset.0.options]
+
+binary_format/architecture="x86_64"
 """
 
 PROBE_SCENE = """[gd_scene load_steps=2 format=3]
@@ -98,6 +104,17 @@ func _ready() -> void:
 	var tex := ImageTexture.create_from_image(img)
 	out.append("HERO_TEX %s" % str(tex != null and tex.get_width() == 384))
 	out.append("EXPECT_MATCH %s" % str(_sha256(b) == expect))
+	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://tactics-studio/server/seed/content/media_manifest.json")) if FileAccess.file_exists(
+		"res://tactics-studio/server/seed/content/media_manifest.json") else {}
+	var verified := 0
+	for row: Dictionary in catalog.get("files", []):
+		var path := "res://tactics-studio/server/seed/content/" + String(row["path"])
+		if FileAccess.file_exists(path) and FileAccess.get_sha256(path) == String(row["sha256"]):
+			verified += 1
+		else:
+			out.append("BAD_MEDIA %s" % path)
+	out.append("VERIFIED_MEDIA %d" % verified)
 	# 私数据负向断言：种子内容包内不该出现服务端数据/源码树。
 	for p in ["res://tactics-studio/server/projects.json",
 			"res://tactics-studio/server/index.mjs",
@@ -125,21 +142,40 @@ def run(cmd, **kw):
     return subprocess.run(cmd, **kw)
 
 
+def read_media_manifest():
+    content = Path(SEED_CONTENT_DIR).resolve()
+    manifest = json.loads((content / MEDIA_MANIFEST).read_text(encoding="utf-8"))
+    if manifest.get("version") != 1 or not manifest.get("files"):
+        raise ValueError("invalid seed media manifest")
+    files = {}
+    for row in manifest["files"]:
+        name = row["path"]
+        parts = PurePosixPath(name)
+        if (not re.fullmatch(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)+", name)
+                or any(part in {".", ".."} for part in name.split("/"))
+                or parts.suffix.lower() not in MEDIA_EXTENSIONS or name.lower() in files):
+            raise ValueError("invalid or duplicate media path: " + name)
+        source = content.joinpath(*parts.parts)
+        if (source.resolve() != source or source.stat().st_size != row["bytes"]
+                or shasum(source) != row["sha256"]):
+            raise ValueError("seed media does not match manifest: " + name)
+        files[name.lower()] = (parts, source)
+    return files.values()
+
+
 def build_seed_pack(godot: str, dist_dir: str, keep_stage: bool) -> str:
-    if not os.path.isdir(SEED_CONTENT_DIR):
-        sys.exit("seed content dir missing: %s" % SEED_CONTENT_DIR)
+    files = read_media_manifest()
     stage = tempfile.mkdtemp(prefix="seed_pack_stage_")
     try:
-        content_root = os.path.join(stage, "tactics-studio", "server", "seed", "content")
-        shutil.copytree(SEED_CONTENT_DIR, content_root)
-        # 为每个位图写 importer="keep" 旁车：原始字节直通进包，不经导入管线。
-        keep = 0
-        for base, _dirs, files in os.walk(content_root):
-            for name in files:
-                if name.lower().endswith(".png"):
-                    with open(os.path.join(base, name + ".import"), "w") as fh:
-                        fh.write('[remap]\n\nimporter="keep"\n')
-                    keep += 1
+        content_root = Path(stage, "tactics-studio", "server", "seed", "content")
+        content_root.mkdir(parents=True)
+        shutil.copy2(Path(SEED_CONTENT_DIR, MEDIA_MANIFEST), content_root)
+        # 用明确的清单暂存；不发包整个服务端目录，也不复制源码树的 import 旁车。
+        for relative, source in files:
+            target = content_root.joinpath(*relative.parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+            Path(str(target) + ".import").write_text('[remap]\n\nimporter="keep"\n', encoding="utf-8")
         with open(os.path.join(stage, "project.godot"), "w") as fh:
             fh.write(PROJECT_GODOT)
         preset_dir = os.path.join(stage, ".tmp", "dist_player_pack")
@@ -154,8 +190,8 @@ def build_seed_pack(godot: str, dist_dir: str, keep_stage: bool) -> str:
             sys.exit("seed_content.pck not produced")
         final = os.path.join(dist_dir, "seed_content.pck")
         shutil.copy2(out_pck, final)
-        print("seed pack: %s (%d keep sidcars, %.1f KB)" % (
-            final, keep, os.path.getsize(final) / 1024.0))
+        print("seed pack: %s (%d media files, %.1f MB)" % (
+            final, len(files), os.path.getsize(final) / 1048576.0))
         return final
     finally:
         if not keep_stage:
@@ -206,6 +242,9 @@ def verify_seed_pack(godot: str, pck: str) -> None:
                 key, val = ln.split(" ", 1)
                 data[key] = val
         problems = []
+        expected_count = len(json.loads(Path(SEED_CONTENT_DIR, MEDIA_MANIFEST).read_text(encoding="utf-8"))["files"])
+        if data.get("VERIFIED_MEDIA") != str(expected_count):
+            problems.append("media SHA-256 coverage")
         if data.get("MOUNT") != "true":
             problems.append("mount")
         if int(data.get("HERO_BYTES", "0")) != os.path.getsize(hero):
@@ -238,6 +277,7 @@ def main() -> None:
     ap.add_argument("--seed-only", action="store_true", help="只构建并验证边车包")
     ap.add_argument("--keep-stage", action="store_true", help="保留 staging 目录（调试）")
     args = ap.parse_args()
+    args.dist = os.path.abspath(args.dist)
     os.makedirs(args.dist, exist_ok=True)
     pck = build_seed_pack(args.godot, args.dist, args.keep_stage)
     verify_seed_pack(args.godot, pck)

@@ -3,6 +3,8 @@
 ##   godot --headless --path . --script res://tests/game_sfx_contract.gd
 extends SceneTree
 
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
+
 var failures := 0
 
 
@@ -32,8 +34,8 @@ func _run() -> void:
 	for cue in cues:
 		var entry: Array = cues[cue]
 		var path := "res://assets/audio/sfx/" + String(entry[0])
-		_expect(ResourceLoader.exists(path), "素材存在: %s -> %s" % [String(cue), path])
-		var stream: AudioStream = load(path)
+		_expect(Resolver.exists(path), "素材存在: %s -> %s" % [String(cue), path])
+		var stream: AudioStream = Resolver.load_audio(path)
 		_expect(stream != null, "可加载: %s" % String(cue))
 
 	# 2) play()：所有 cue 均能成功播放（headless dummy 音频驱动下仍返回 true）。

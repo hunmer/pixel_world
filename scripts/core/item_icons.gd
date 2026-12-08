@@ -17,6 +17,7 @@ class_name ItemIcons
 extends RefCounted
 
 ## 兜底图标。未知 iconId / 加载失败统一回退到这里。
+const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 const DEFAULT_ICON_ID: StringName = &"01"
 
 ## 稳定 ID → 纹理路径（8 项，显式列出；新增图标只允许续在尾部）。
@@ -78,13 +79,11 @@ static func get_texture(icon_id: StringName) -> Texture2D:
 	return tex
 
 
-## 单点加载（测试缝入口）：默认走 ResourceLoader 探测 + load。
+## 单点加载（测试缝入口）：默认经种子内容解析器（种子字节优先，旧路径回退导入管线）。
 static func _load_texture(path: String) -> Texture2D:
 	if _load_hook.is_valid():
 		return _load_hook.call(path) as Texture2D
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return null
+	return Resolver.load_texture(path)
 
 
 ## 默认图标也坏时的应急纹理：8x8 品红 ImageTexture，非 null 且同实例。

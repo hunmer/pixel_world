@@ -4,7 +4,8 @@
 import os, json, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VOICE = os.path.join(HERE, "..", "..", "assets", "audio", "voice")
+ROOT = os.path.join(HERE, "..", "..")
+VOICE = os.path.join(ROOT, "tactics-studio", "server", "seed", "content", "audio", "voice")
 EMOTIONS = ["attack", "hurt", "confused", "laugh", "shy", "cry", "panic"]
 EMOTION_JA = {
     "attack": "攻撃のかけ声「えいっ！」",
@@ -44,7 +45,7 @@ for c, cn in CHARS.items():
                                   "line_ja": EMOTION_JA[e], "duration_s": dur(p)}
     registry["characters"][c] = entry
 
-out = os.path.join(VOICE, "voice_registry.json")
+out = os.path.join(ROOT, "assets", "audio", "voice", "voice_registry.json")
 with open(out, "w", encoding="utf-8") as f:
     json.dump(registry, f, ensure_ascii=False, indent=2)
 total = sum(len(v["voices"]) for v in registry["characters"].values())
