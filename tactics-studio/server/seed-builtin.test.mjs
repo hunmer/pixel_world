@@ -48,7 +48,7 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		assert.equal(seeded.seeded, true)
 		assert.equal(seeded.projectId, FIXED_PROJECT_ID)
 		// 2 建筑 + story_cast 目录全部 16 张角色图集（不限地图引用），ID 稳定（重跑不漂移）。
-		assert.equal(seeded.assets.length, 18)
+		assert.equal(seeded.assets.length, 97)
 		assert.ok(seeded.assets.includes("char_hero"))
 		assert.equal(seeded.assets.filter((id) => id.startsWith("char_")).length, 16)
 		assert.equal(Object.keys(seeded.maps).length, 8)
@@ -101,7 +101,7 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 			globalThis.fetch,
 			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets`,
 		)
-		assert.equal(library.library.assets.length, 18)
+		assert.equal(library.library.assets.length, 97)
 		const hero = library.library.assets.find((asset) => asset.id === "char_hero")
 		assert.ok(hero, "角色 hero 图集应入库")
 		assert.equal(hero.kind, "character")
@@ -246,7 +246,7 @@ test("种子内容根独立注入：素材字节读 contentRoot 而非 gameRoot�
 		await server.started
 		const base = `http://127.0.0.1:${server.server.address().port}`
 
-		const seeded = await seedBuiltinContent({ baseUrl: base, gameRoot: gameRootDir, contentRoot })
+		const seeded = await seedBuiltinContent({ baseUrl: base, gameRoot: gameRootDir, contentRoot, includePlaceables: false })
 		assert.equal(seeded.error, undefined, `播种不应失败: ${seeded.error}`)
 		assert.equal(seeded.seeded, true)
 		// 素材 = 注入内容根的 1 建筑 + 1 角色（建筑在前），绝不混入真实仓库的 11 角色默认集。
@@ -270,7 +270,7 @@ test("种子内容根独立注入：素材字节读 contentRoot 而非 gameRoot�
 		assert.equal(tower.height, 8)
 
 		// 幂等：同参重跑整体跳过。
-		const again = await seedBuiltinContent({ baseUrl: base, gameRoot: gameRootDir, contentRoot })
+		const again = await seedBuiltinContent({ baseUrl: base, gameRoot: gameRootDir, contentRoot, includePlaceables: false })
 		assert.equal(again.seeded, false)
 		assert.equal(again.reason, "exists")
 	} finally {
@@ -302,7 +302,7 @@ test("目录列举收集保留必需校验：战场引用的角色缺图集时�
 		await server.started
 		const base = `http://127.0.0.1:${server.server.address().port}`
 
-		const seeded = await seedBuiltinContent({ baseUrl: base, gameRoot: gameRootDir, contentRoot })
+		const seeded = await seedBuiltinContent({ baseUrl: base, gameRoot: gameRootDir, contentRoot, includePlaceables: false })
 		assert.equal(seeded.seeded, false)
 		assert.ok(
 			typeof seeded.error === "string" && seeded.error.includes("种子内容缺失必需角色图集: characters/story_cast/hero.png"),
@@ -344,7 +344,7 @@ test("中断恢复：素材字节上传半途失败后重跑补齐，不产生�
 			globalThis.fetch,
 			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets`,
 		)
-		assert.equal(library.library.assets.length, 18)
+		assert.equal(library.library.assets.length, 97)
 		for (const asset of library.library.assets) {
 			const blob = await globalThis.fetch(
 				`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets/${asset.id}/blob`,

@@ -96,6 +96,21 @@ async function checkMedia(base, id) {
 	}
 }
 
+async function checkPlaceables(base, id) {
+	const url = `${base}/api/v1/projects/${id}/assets`;
+	const { library } = await (await fetch(url)).json();
+	check(library.assets.filter((entry) => entry.kind === 'terrain').length === 11, '11 built-in terrain assets');
+	check(library.assets.filter((entry) => entry.kind === 'plant').length === 68, '68 built-in plant assets');
+	for (const [assetId, source] of [
+		['terrain_plain', 'tactics-studio/server/seed/terrain/plain.png'],
+		['plant_trees_pine_tree', 'tiles/trees/pine_tree.png'],
+	]) {
+		const bytes = await readFile(path.join(REPO_ROOT, source));
+		const response = await fetch(`${url}/${assetId}/blob`);
+		check(response.ok && Buffer.from(await response.arrayBuffer()).equals(bytes), `asset blob bytes: ${assetId}`);
+	}
+}
+
 let child = null;
 try {
 	// ---- 第一次启动：播种固定档案 ----
@@ -106,6 +121,7 @@ try {
 	const fixed = (projects.projects || []).find((p) => p.name === '内置战棋内容');
 	check(fixed?.id === '2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a', 'fixed builtin project ID is unchanged');
 	await checkMedia(base, fixed?.id);
+	await checkPlaceables(base, fixed?.id);
 	const releases = await (await fetch(`${base}/api/v1/projects/${fixed?.id}/releases`)).json();
 	check(Array.isArray(releases.releases) && releases.releases.length >= 2,
 		'fixed project exposes releases (battlefield + campaign)');
@@ -137,6 +153,7 @@ try {
 	check(fixed2.length === 1, 'fixed project exactly once after restart');
 	check(projects2.projects.length === firstCount, 'no duplicate projects after restart');
 	await checkMedia(base, fixed2[0]?.id);
+	await checkPlaceables(base, fixed2[0]?.id);
 	const releases2 = await (await fetch(`${base}/api/v1/projects/${fixed2[0]?.id}/releases`)).json();
 	check(releases2.releases?.length === releases.releases?.length && releases2.recommendedVersion === releases.recommendedVersion,
 		'no release changes after restart');

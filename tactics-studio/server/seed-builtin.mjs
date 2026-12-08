@@ -3,12 +3,9 @@
 // HTTP 路由迁入一个固定 UUID 档案，服务器保持内容单一权威。
 // 播种幂等且可恢复：不整体跳过，而是逐项核对（素材/地图/关卡/发布）——
 // 已存在的项不覆盖（用户编辑优先），缺失的项补齐（进程中断后重跑即恢复）。
-// 素材字节全部读自服务端自己的种子内容目录（seed/content，服务端管理、
-// 服务端权限）：战场引用的 user_assets 建筑素材 + story_cast 角色图集目录的
-// 全部条目（描述符 + 真实字节入库，含动画帧格与姿势声明；可摆放库不限于
-// 地图当前引用的角色）。战场的 image 字段与
-// registry 的 file 名只是来源标识，Godot 原始素材路径不再是字节源。
-// 不迁移：地皮/植物视觉（引擎按 terrain ID 渲染，非素材库内容）。
+// 建筑、角色图集读自服务端 seed/content；地皮读 Godot 导出的方块预览，
+// 植物沿用游戏编辑器共享的 tiles 贴图。描述符与真实字节均入库，image 为来源标识。
+// 地皮/植物补成可摆放素材；不会回写旧地图原生地形或装饰引用。
 // 稳定关卡 ID：战役发布带 campaignLevelIds（= data/campaign.json 的源关卡 ID，
 // 如 plains_skirmish），新档案的存档/进度引用不随发布版本漂移；已存在的发布
 // 不重发（旧档案的 UUID 关卡 ID 已被存档引用，改 ID 会孤儿化玩家进度）。
@@ -16,6 +13,7 @@ import { createHash } from "node:crypto"
 import { readFileSync, readdirSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { readSeedPlaceables } from "./seed-placeables.mjs"
 
 /** 固定档案 ID：本机与 Godot 客户端（默认选档）共用同一字面量。 */
 export const FIXED_PROJECT_ID = "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
@@ -23,7 +21,7 @@ export const FIXED_PROJECT_ID = "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
 export const FIXED_PROJECT_NAME = "内置战棋内容"
 
 export const FIXED_PROJECT_DESCRIPTION =
-	"从游戏内置战棋内容迁移的固定档案：8 张战场地图与 6 关战役，含建筑素材与角色图集。Godot 工作室入口默认选择本档案做本地同步。"
+	"从游戏内置战棋内容迁移的固定档案：8 张战场地图与 6 关战役，含地皮、植物、建筑与角色素材。Godot 工作室入口默认选择本档案做本地同步。"
 
 /** 战场 JSON 目录（相对游戏仓库根）。 */
 const BATTLEFIELDS_DIR = "data/battlefields"
@@ -85,7 +83,8 @@ function sha256Of(bytes) {
  * 经 HTTP 走生产路由播种（逐项核对，可恢复）。参数：
  *   baseUrl      服务基址（如 http://127.0.0.1:4318）
  *   gameRoot     游戏仓库根（读取 data/ 战场与战役 JSON 文档）
- *   contentRoot  种子内容根（素材字节源；默认服务端 seed/content，测试可注入）
+ *   contentRoot  建筑、角色素材字节根；默认服务端 seed/content
+ *   includePlaceables  是否播种地皮和植物；仅无真实游戏贴图的隔离 fixture 设 false
  *   fetchImpl    可选 fetch 注入（默认全局）
  *   log          可选日志回调
  * 返回 { seeded, projectId, maps, assets, campaignVersion, battlefieldVersion, reason?, created? }
@@ -98,17 +97,18 @@ export async function seedBuiltinContent({
 	baseUrl,
 	gameRoot,
 	contentRoot = DEFAULT_CONTENT_ROOT,
+	includePlaceables = true,
 	fetch: fetchImpl = globalThis.fetch,
 	log = () => {},
 }) {
 	try {
-		return await seed({ baseUrl, gameRoot, contentRoot, fetchImpl, log })
+		return await seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchImpl, log })
 	} catch (error) {
 		return { seeded: false, error: error instanceof Error ? error.message : String(error) }
 	}
 }
 
-async function seed({ baseUrl, gameRoot, contentRoot, fetchImpl, log }) {
+async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchImpl, log }) {
 	const api = baseUrl.replace(/\/+$/, "") + "/api/v1"
 	const created = { assets: 0, maps: 0, levels: 0, releases: 0 }
 
@@ -168,6 +168,7 @@ async function seed({ baseUrl, gameRoot, contentRoot, fetchImpl, log }) {
 		const bytes = readFileSync(join(sheetDir, name))
 		characterAssets.push({ id: `char_${characterId}`, characterId, bytes, descriptor: characterDescriptor(characterId, bytes) })
 	}
+	const placeableAssets = includePlaceables ? readSeedPlaceables(gameRoot) : []
 	// 附件：地图草稿文档里的单位引用 → 素材 ID（深拷贝后注入，绝不改游戏仓库文件）。
 	for (const [battlefieldId, document] of rawDocuments) {
 		rawDocuments.set(battlefieldId, attachUnitAssets(document, characterAssets))
@@ -261,6 +262,10 @@ async function seed({ baseUrl, gameRoot, contentRoot, fetchImpl, log }) {
 
 	for (const { id, bytes, descriptor } of characterAssets) {
 		await reconcileAsset({ id, descriptor, bytes, label: "角色图集" })
+	}
+
+	for (const asset of placeableAssets) {
+		await reconcileAsset(asset)
 	}
 
 	// ------------------------------------------------------------------
@@ -389,7 +394,7 @@ async function seed({ baseUrl, gameRoot, contentRoot, fetchImpl, log }) {
 		projectId: FIXED_PROJECT_ID,
 		project,
 		maps: Object.fromEntries(mapIds),
-		assets: [...buildingAssets, ...characterAssets].map((asset) => asset.id),
+		assets: [...buildingAssets, ...characterAssets, ...placeableAssets].map((asset) => asset.id),
 		campaignLevelIds,
 		campaignVersion,
 		battlefieldVersion,

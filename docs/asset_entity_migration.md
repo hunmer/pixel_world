@@ -18,7 +18,9 @@
 
 ## 工作室与游戏如何读取
 
-- 工作室在固定档案的素材页展示只读「内置媒体」目录。这不是地图素材的新增类型，不改变地皮、植物、建筑、角色的摆放、编辑和发布流程。已固定在发布版本里的素材继续从该版本的内容寻址库读取。
+- 「内置战棋内容 → 素材」同时提供四类可摆放素材与只读「内置媒体」。两者是独立目录；已发布版本继续从对应版本的内容寻址库读取。
+- 启动播种向同一个固定档案补齐 11 项地皮和战棋编辑器 `tiles/{trees,plants,decorations}` 的 68 项植物或装饰。地皮 PNG 是 Godot 内置地块的派生图；植物直接读取原生贴图，共用的源文件不移动。条目通过 `terrain_*`、`plant_*` 稳定 ID 入库，不覆盖用户版本，不修改现有地图或发布。
+- 在地图工作区选「素材摆放」后，地皮写入 `tile_overrides`（仅覆盖外观；通行和地形加成仍由原生地形决定），植物写入 `props`。新发布会按地图引用收录素材快照和字节，玩家无需连回工作室浏览贴图。
 - 开发模式下，[`.gdignore`](../tactics-studio/.gdignore) 阻止 Godot 自动导入工作室目录；客户端通过 `FileAccess` 读取种子字节，按格式解码图像或音频。旧 `res://assets/…` 可作为兼容标识，不代表旧位置还保留实体。旧建筑来源标识仍经过 SHA-256 校验，字节不匹配时使用占位。
 - `STUDIO_SEED_CONTENT` 可为工作室服务（播种和内置媒体目录）指定其他种子根；它不改变 Godot 源码模式使用的仓库路径。
 
@@ -27,6 +29,7 @@
 [构建脚本](../tools/build_player_pack.py)生成 `pixel_world_player.pck` 和 `seed_content.pck`（`--seed-only` 只生成边车）。边车只收录清单列出的媒体及清单本身，保留原始字节，不携带工作室代码或本机数据；构建会用独立 Godot 工程挂载并检查每项的长度和哈希。把边车放到 Windows 玩家可执行文件旁，由[挂载器](../scripts/studio/seed_content_pack.gd)自动加载；不会覆盖主包资源。已有玩家包升级时应同时更新客户端和边车。
 
 ```bash
+godot --headless --path . --script res://tools/export_studio_terrain.gd -- --check
 python3 tools/run_contracts.py --test asset_entity_migration seed_pack_export
 python3 tools/build_player_pack.py --godot /path/to/godot
 npm --prefix tactics-studio test
