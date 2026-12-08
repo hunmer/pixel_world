@@ -12,20 +12,22 @@ import {
 } from "./routes.mjs"
 
 test("默认路由：空查询串 → 总览无档案", () => {
-  assert.deepEqual(parseRoute(""), { view: "overview", projectId: null, mapId: null })
-  assert.deepEqual(parseRoute("?"), { view: "overview", projectId: null, mapId: null })
+  assert.deepEqual(parseRoute(""), { view: "overview", projectId: null, mapId: null, assetId: null })
+  assert.deepEqual(parseRoute("?"), { view: "overview", projectId: null, mapId: null, assetId: null })
 })
 
 test("向后兼容：无 view 时 map 参数推导 maps 视图（历史 ?project=&map= 深链）", () => {
-  assert.deepEqual(parseRoute("?project=p1&map=m1"), { view: "maps", projectId: "p1", mapId: "m1" })
+  assert.deepEqual(parseRoute("?project=p1&map=m1"), { view: "maps", projectId: "p1", mapId: "m1", assetId: null })
   assert.equal(parseRoute("?map=m1").view, "maps")
 })
 
-test("view 参数：合法视图直读，非法视图回退（有 map 归 maps，否则总览）", () => {
+test("view 参数：合法视图直读，非法视图回退（有 map 归 maps，有 asset 归 asset-editor，否则总览）", () => {
   assert.equal(parseRoute("?view=assets").view, "assets")
   assert.equal(parseRoute("?view=campaigns").view, "campaigns")
+  assert.equal(parseRoute("?view=asset-editor").view, "asset-editor")
   assert.equal(parseRoute("?view=bogus").view, "overview")
   assert.equal(parseRoute("?view=bogus&map=m1").view, "maps")
+  assert.equal(parseRoute("?view=bogus&asset=a1").view, "asset-editor")
   assert.equal(parseRoute("?view=").view, "overview")
 })
 
@@ -35,23 +37,34 @@ test("map 仅在 maps 视图保留", () => {
   assert.equal(canonicalRoute({ view: "campaigns", mapId: "m1" }).mapId, null)
 })
 
-test("参数修剪：空白字符串视为缺省", () => {
-  assert.deepEqual(parseRoute("?project=%20&map=%20"), { view: "overview", projectId: null, mapId: null })
-  assert.equal(canonicalRoute({ view: "maps", projectId: "  ", mapId: "  " }).projectId, null)
-  assert.equal(canonicalRoute({ view: "maps", projectId: "  ", mapId: "  " }).mapId, null)
+test("asset 仅在 asset-editor 视图保留", () => {
+  assert.equal(parseRoute("?project=p1&view=asset-editor&asset=a1").assetId, "a1")
+  assert.equal(parseRoute("?view=assets&asset=a1").assetId, null)
+  assert.equal(parseRoute("?view=overview&asset=a1").assetId, null)
+  assert.equal(canonicalRoute({ view: "maps", assetId: "a1" }).assetId, null)
 })
 
-test("序列化：overview 省略 view，参数顺序 project → view → map", () => {
+test("参数修剪：空白字符串视为缺省", () => {
+  assert.deepEqual(parseRoute("?project=%20&map=%20"), { view: "overview", projectId: null, mapId: null, assetId: null })
+  assert.equal(canonicalRoute({ view: "maps", projectId: "  ", mapId: "  " }).projectId, null)
+  assert.equal(canonicalRoute({ view: "maps", projectId: "  ", mapId: "  " }).mapId, null)
+  assert.equal(canonicalRoute({ view: "asset-editor", assetId: "  " }).assetId, null)
+})
+
+test("序列化：overview 省略 view，参数顺序 project → view → map → asset", () => {
   assert.equal(serializeRoute({ view: "overview", projectId: null, mapId: null }), "")
   assert.equal(serializeRoute({ view: "overview", projectId: "p1" }), "?project=p1")
   assert.equal(serializeRoute({ view: "maps", projectId: "p1" }), "?project=p1&view=maps")
   assert.equal(serializeRoute({ view: "maps", projectId: "p1", mapId: "m1" }), "?project=p1&view=maps&map=m1")
   assert.equal(serializeRoute({ view: "campaigns", projectId: "p1" }), "?project=p1&view=campaigns")
+  assert.equal(serializeRoute({ view: "asset-editor", projectId: "p1" }), "?project=p1&view=asset-editor")
+  assert.equal(serializeRoute({ view: "asset-editor", projectId: "p1", assetId: "a1" }), "?project=p1&view=asset-editor&asset=a1")
   assert.equal(serializeRoute({ view: "assets" }), "?view=assets")
 })
 
-test("序列化对输入先归一化：非法 view 回退、map 出视图即丢", () => {
+test("序列化对输入先归一化：非法 view 回退、map/asset 出视图即丢", () => {
   assert.equal(serializeRoute({ view: "assets", mapId: "m1" }), "?view=assets")
+  assert.equal(serializeRoute({ view: "assets", assetId: "a1" }), "?view=assets")
   assert.equal(serializeRoute({ view: "bogus" }), "")
   assert.equal(serializeRoute({}), "")
 })
@@ -64,7 +77,10 @@ test("解析 ↔ 序列化往返稳定（含历史与非法输入）", () => {
     "?project=p1&view=maps&map=m1",
     "?project=p1&view=assets",
     "?map=m1",
+    "?asset=a1",
+    "?project=p1&view=asset-editor&asset=a1",
     "?project=p1&view=bogus&map=m1",
+    "?project=p1&view=bogus&asset=a1",
     "?view=overview&project=p1",
   ]
   for (const search of samples) {
@@ -76,22 +92,26 @@ test("解析 ↔ 序列化往返稳定（含历史与非法输入）", () => {
 
 test("routeEquals：按归一化结果比较", () => {
   assert.ok(routeEquals(parseRoute("?project=p1&view=maps&map=m1"), { view: "maps", projectId: "p1", mapId: "m1" }))
+  assert.ok(routeEquals(parseRoute("?project=p1&view=asset-editor&asset=a1"), { view: "asset-editor", projectId: "p1", assetId: "a1" }))
   assert.ok(routeEquals({ view: "overview" }, {}))
   assert.ok(routeEquals({ view: "maps", mapId: null }, { view: "maps" }))
   assert.ok(!routeEquals({ view: "maps" }, { view: "assets" }))
   assert.ok(!routeEquals({ projectId: "p1" }, { projectId: "p2" }))
   assert.ok(!routeEquals({ view: "maps", mapId: "m1" }, { view: "maps", mapId: "m2" }))
+  assert.ok(!routeEquals({ view: "asset-editor", assetId: "a1" }, { view: "asset-editor", assetId: "a2" }))
 })
 
-test("switchesWorkspace：视图或档案变化才需守卫；仅地图变化不打断编辑", () => {
+test("switchesWorkspace：视图或档案变化才需守卫；仅地图/素材变化不打断编辑", () => {
   assert.ok(switchesWorkspace({ view: "maps" }, { view: "overview" }))
   assert.ok(switchesWorkspace({ view: "overview" }, { view: "maps" }))
   assert.ok(switchesWorkspace({ view: "maps", projectId: "p1" }, { view: "maps", projectId: "p2" }))
   assert.ok(!switchesWorkspace({ view: "maps", mapId: "m1" }, { view: "maps", mapId: "m2" }))
   assert.ok(!switchesWorkspace({ view: "overview", projectId: "p1" }, { view: "overview", projectId: "p1" }))
+  assert.ok(switchesWorkspace({ view: "assets" }, { view: "asset-editor" }))
+  assert.ok(!switchesWorkspace({ view: "asset-editor", assetId: "a1" }, { view: "asset-editor", assetId: "a2" }))
 })
 
 test("ROUTE_VIEWS 与 DEFAULT_VIEW 契约", () => {
-  assert.deepEqual(ROUTE_VIEWS, ["overview", "maps", "assets", "campaigns"])
+  assert.deepEqual(ROUTE_VIEWS, ["overview", "maps", "assets", "campaigns", "asset-editor"])
   assert.equal(DEFAULT_VIEW, "overview")
 })

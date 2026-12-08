@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* 暗色主题走 class 切换（<html class="dark">），而非系统偏好：
+   由左下角的主题按钮切换并持久化到 localStorage。 */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* 主题来源：M-Play 仪表盘模板（蓝灰色板 + 大圆角 + 柔和投影）。
    shadcn 语义色在 :root 中映射到同一色板，既有工作区组件随之统一。 */
 @theme inline {
@@ -107,6 +111,16 @@
   }
 }
 
+/* 内部滚动区：外壳高度锁定为视口后由它承接滚动；细滚动条，滚动不链到外层。
+   scrollbar-gutter 常驻预留滚动条位置，内容在「出现 / 消失滚动条」之间切换时不横向跳动。 */
+@utility scroll-area {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-gutter: stable;
+}
+
 /* 按压反馈：按下时轻微缩小。 */
 @utility pressable {
   transition-duration: 160ms;
@@ -130,6 +144,29 @@
   --ring: #394678;
 }
 
+/* 暗色主题：同一色板的深色版本。语义 token 在此重定义，组件类（bg-card、text-ink、
+   text-navy 等）经 var() 引用自动换肤；模板专有 token（canvas/navy/teal-accent/ink）
+   同理在 .dark 下覆盖 @theme 输出到 :root 的原始值。 */
+.dark {
+  --background: #12162a;
+  --foreground: #e8eaf6;
+  --card: #1b2038;
+  --primary: #7c8fd9;
+  --primary-foreground: #0f1322;
+  --muted: #232a4a;
+  --muted-foreground: #9aa4cc;
+  --accent: #273055;
+  --accent-foreground: #c6d0f5;
+  --destructive: #f43f5e;
+  --border: #2b3358;
+  --ring: #7c8fd9;
+
+  --color-canvas: #0f1322;
+  --color-navy: #a9b6ea;
+  --color-teal-accent: #6fb3c0;
+  --color-ink: #e8eaf6;
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -140,5 +177,15 @@
     background-color: #ebeef7;
     background-image: radial-gradient(circle at 15% 15%, #f3f5fc 0%, #e7ebf5 100%);
     background-attachment: fixed;
+  }
+
+  .dark body {
+    background-color: #0f1322;
+    background-image: radial-gradient(circle at 15% 15%, #1c2340 0%, #0c1020 100%);
+  }
+
+  /* 暗色下滚动条同步压暗，避免滚动区里刺眼的浅色轨道。 */
+  .dark .scroll-area {
+    scrollbar-color: #3a4370 transparent;
   }
 }

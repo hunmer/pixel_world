@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { once } from "node:events"
-import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { request as httpRequest } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -118,7 +118,7 @@ test("草稿全流程：创建、列表、读取、更新、冲突与导出", as
     assert.equal(listResponse.status, 200)
     const { maps } = await listResponse.json()
     assert.equal(maps.length, 1)
-    assert.deepEqual(Object.keys(maps[0]).sort(), ["id", "name", "revision", "updatedAt"])
+    assert.deepEqual(Object.keys(maps[0]).sort(), ["id", "name", "revision", "thumbnail", "updatedAt"])
     assert.equal(maps[0].id, created.id)
     assert.equal(maps[0].name, "字符画草稿")
     assert.equal(maps[0].revision, 1)
@@ -170,6 +170,69 @@ test("原格式导出：字符画与矩阵形状往返保留", async () => {
         assert.equal(exported.map[0].length, 3)
       }
     }
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("列表缩略图：data URI SVG 含地形与单位标记，更新后随之刷新", async () => {
+  const studio = await startStudio()
+  try {
+    const projectId = await createProject(studio.base)
+    const { id, revision } = await createMap(studio.base, projectId, rowsDocument)
+
+    const { maps } = await (await request(studio.base, "GET", mapsPath(projectId))).json()
+    assert.equal(maps.length, 1)
+    assert.match(maps[0].thumbnail, /^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/)
+    const svg = Buffer.from(maps[0].thumbnail.split(",")[1], "base64").toString("utf8")
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
+    assert.ok(svg.includes("#9dbd8a"), "森林顶面配色应出现在缩略图中")
+    assert.ok(svg.includes(`fill="#3b5b8c"`), "我方单位标记应出现在缩略图中")
+    assert.ok(svg.includes(`fill="#a32b37"`), "敌方单位标记应出现在缩略图中")
+
+    // 地形改成水域后缩略图必须重渲染（森林色消失、水色出现）。
+    const flooded = { ...rowsDocument, rows: ["...", ".w.", "..."] }
+    const updated = await (await request(studio.base, "PUT", mapsPath(projectId, `/${id}`), { revision, document: flooded })).json()
+    assert.equal(updated.revision, 2)
+    const relisted = await (await request(studio.base, "GET", mapsPath(projectId))).json()
+    assert.notEqual(relisted.maps[0].thumbnail, maps[0].thumbnail)
+    const nextSvg = Buffer.from(relisted.maps[0].thumbnail.split(",")[1], "base64").toString("utf8")
+    assert.ok(!nextSvg.includes("#9dbd8a"), "森林已改为水域，旧配色不应残留")
+    assert.ok(nextSvg.includes("#a7c8e4"), "水域配色应出现在缩略图中")
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("旧信封无缩略图：列表懒补全并回写盘上信封", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "tactics-studio-maps-"))
+  const mapsRoot = join(directory, "maps-root")
+  const studio = await startStudio({ directory, mapsRoot })
+  try {
+    const projectId = await createProject(studio.base)
+    const legacyId = randomUUID()
+    const envelopePath = join(mapsRoot, projectId, "maps", `${legacyId}.json`)
+    await mkdir(join(mapsRoot, projectId, "maps"), { recursive: true })
+    await writeFile(envelopePath, JSON.stringify({
+      id: legacyId,
+      name: "旧草稿",
+      revision: 3,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      document: rowsDocument,
+    }))
+
+    const { maps } = await (await request(studio.base, "GET", mapsPath(projectId))).json()
+    assert.equal(maps.length, 1)
+    assert.match(maps[0].thumbnail, /^data:image\/svg\+xml;base64,/)
+
+    const stored = JSON.parse(await readFile(envelopePath, "utf8"))
+    assert.match(stored.thumbnail, /^data:image\/svg\+xml;base64,/, "补全的缩略图应回写信封")
+    assert.equal(stored.revision, 3, "回写不得改动修订与文档")
+    assert.deepEqual(stored.document, rowsDocument)
+
+    // 第二次列表直接读信封缓存，不再重算（缩略图稳定）。
+    const again = await (await request(studio.base, "GET", mapsPath(projectId))).json()
+    assert.equal(again.maps[0].thumbnail, maps[0].thumbnail)
   } finally {
     await studio.cleanup()
   }

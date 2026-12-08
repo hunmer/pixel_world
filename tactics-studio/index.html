@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#eef1f8" />
     <title>战棋工作室</title>
+    <!-- 首帧前恢复持久化主题，避免刷新时亮/暗闪变；默认亮色。 -->
+    <script>
+      try {
+        if (window.localStorage.getItem("tactics-studio-theme") === "dark") {
+          document.documentElement.classList.add("dark")
+        }
+      } catch (_error) {
+        /* 隐私模式等场景下静默回退亮色。 */
+      }
+    </script>
     <!-- 模板同款字体 Plus Jakarta Sans / Inter：非阻塞加载，离线或不可达时回退系统字体。 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

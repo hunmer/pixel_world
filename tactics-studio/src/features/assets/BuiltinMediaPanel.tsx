@@ -78,7 +78,7 @@ function MediaPreviewDialog({
   )
 }
 
-export function BuiltinMediaPanel({ projectId }: { projectId: string }) {
+export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId: string; standalone?: boolean }) {
   const [directory, setDirectory] = useState<Awaited<ReturnType<typeof listBuiltinMedia>> | null>(null)
   const [available, setAvailable] = useState(true)
   const [category, setCategory] = useState<string>("all")
@@ -123,8 +123,21 @@ export function BuiltinMediaPanel({ projectId }: { projectId: string }) {
     })
   }, [directory, category, query])
 
-  // 加载失败 / 非固定档案：不渲染任何内容（不显示错误占位）。
-  if (!available) return null
+  // 加载失败 / 非固定档案：嵌入模式不渲染任何内容（不显示错误占位）；
+  // 独立页模式（standalone）下本组件就是整页内容，给出空态说明而非空白。
+  if (!available) {
+    if (!standalone) return null
+    return (
+      <section id="builtin-media" className="mt-8 grid min-h-72 place-items-center rounded-xl border border-dashed bg-card px-6 py-10 text-center">
+        <div className="max-w-sm space-y-2">
+          <h2 className="text-base font-semibold">没有内置媒体目录</h2>
+          <p className="text-sm text-muted-foreground">
+            内置媒体仅固定档案随服务端提供；当前档案没有该目录或暂不可用。
+          </p>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section id="builtin-media" className="mt-10 rounded-xl border bg-card p-4 sm:p-5">

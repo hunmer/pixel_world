@@ -1,14 +1,13 @@
-// HomeDashboard.tsx — 总览仪表盘。
+// HomeDashboard.tsx — 总览仪表盘（仅总览视图，设置页独立于本组件）。
 // Hero 横幅、Games Assets（素材分类 + 卡片轨道 + 点击预览）、当前档案卡、
-// 右侧工作区入口与破框素材预览；协作 / 发布面板由 App 注入。
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+// 右侧工作区入口与破框素材预览。
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowRight,
   Castle,
   ChevronLeft,
   ChevronRight,
   Grid2X2,
-  History,
   Image as ImageIcon,
   Images,
   Layers3,
@@ -17,9 +16,11 @@ import {
   Maximize2,
   Mountain,
   Music,
+  Paintbrush,
   Pencil,
   Play,
   Plus,
+  Settings,
   Swords,
   Users,
   type LucideIcon,
@@ -55,8 +56,6 @@ import {
   StudioShell,
   type NavKey,
 } from "./StudioShell"
-
-export type HomePanel = Extract<NavKey, "home" | "collab" | "release">
 
 const LINK_CLASS =
   "text-xs font-medium text-slate-400 outline-none transition-colors hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
@@ -214,9 +213,6 @@ interface HomeDashboardProps {
   project: Project | undefined
   loading: boolean
   loadError: string
-  panel: HomePanel
-  /** 协作 / 发布面板内容，由 App 注入（复用既有组件）。 */
-  panels: Record<Exclude<HomePanel, "home">, ReactNode>
   onRetry: () => void
   onCreateProject: () => void
   onEditProject: (project: Project) => void
@@ -229,8 +225,6 @@ export function HomeDashboard({
   project,
   loading,
   loadError,
-  panel,
-  panels,
   onRetry,
   onCreateProject,
   onEditProject,
@@ -294,10 +288,10 @@ export function HomeDashboard({
 
   return (
     <StudioShell
-      nav={<StudioNav active={panel} disabled={loading} onSelect={onNavigate} onCreateProject={onCreateProject} />}
+      nav={<StudioNav active="home" onSelect={onNavigate} />}
       header={
         <>
-          {panel === "home" ? <SearchBox value={query} onChange={setQuery} /> : <span className="flex-1" />}
+          <SearchBox value={query} onChange={setQuery} />
           <ProjectSwitcher
             projects={projects}
             selected={project}
@@ -310,9 +304,9 @@ export function HomeDashboard({
       }
       aside={
         <>
-          <WorkspacesCard active={panel} hasProject={project !== undefined} onNavigate={onNavigate} />
+          <WorkspacesCard hasProject={project !== undefined} onNavigate={onNavigate} />
           <PreviewPanel
-            item={panel === "home" ? selected : undefined}
+            item={selected}
             categoryLabel={selectedCategory?.label}
             loading={showcase.loading}
             empty={showcase.empty}
@@ -358,38 +352,26 @@ export function HomeDashboard({
         badge="Pixel World"
       />
 
-      {panel === "home" ? (
-        <>
-          <GamesAssets
-            showcase={showcase}
-            busy={loading || showcase.loading}
-            categoryId={categoryId}
-            items={items}
-            query={query}
-            selectedId={selected?.id}
-            onCategoryChange={setActiveCategory}
-            onItemClick={handleItemClick}
-            onClearSearch={() => setQuery("")}
-            onOpenLibrary={() => onNavigate("assets")}
-            canOpenLibrary={project !== undefined}
-          />
-          <ProjectCard
-            project={project}
-            loading={loading}
-            onCreate={onCreateProject}
-            onEdit={onEditProject}
-            onOpenMaps={() => onNavigate("maps")}
-          />
-        </>
-      ) : project ? (
-        panels[panel]
-      ) : (
-        <EmptyPanel
-          title={panel === "collab" ? "协作" : "发布"}
-          icon={panel === "collab" ? Users : History}
-          onCreate={onCreateProject}
-        />
-      )}
+      <GamesAssets
+        showcase={showcase}
+        busy={loading || showcase.loading}
+        categoryId={categoryId}
+        items={items}
+        query={query}
+        selectedId={selected?.id}
+        onCategoryChange={setActiveCategory}
+        onItemClick={handleItemClick}
+        onClearSearch={() => setQuery("")}
+        onOpenLibrary={() => onNavigate("assets")}
+        canOpenLibrary={project !== undefined}
+      />
+      <ProjectCard
+        project={project}
+        loading={loading}
+        onCreate={onCreateProject}
+        onEdit={onEditProject}
+        onOpenMaps={() => onNavigate("maps")}
+      />
 
       <PreviewDialog
         item={preview}
@@ -813,17 +795,15 @@ const WORKSPACES: Array<{
 }> = [
   { key: "maps", label: "地图", description: "地形、高度与单位落点", icon: MapIcon, iconClass: "bg-indigo-50 text-indigo-500" },
   { key: "campaigns", label: "关卡", description: "胜负条件、增援与章节", icon: Swords, iconClass: "bg-rose-50 text-rose-500" },
-  { key: "assets", label: "素材", description: "地皮、建筑、植物与角色", icon: Layers3, iconClass: "bg-amber-50 text-amber-500" },
-  { key: "collab", label: "协作", description: "作者、协作者与账号", icon: Users, iconClass: "bg-teal-50 text-teal-600" },
-  { key: "release", label: "发布", description: "版本、推荐与清单", icon: History, iconClass: "bg-purple-50 text-purple-500" },
+  { key: "assets", label: "素材", description: "本地内置媒体只读浏览", icon: Layers3, iconClass: "bg-amber-50 text-amber-500" },
+  { key: "asset-editor", label: "素材编辑", description: "素材建档、生成与描述符编辑", icon: Paintbrush, iconClass: "bg-orange-50 text-orange-500" },
+  { key: "settings", label: "设置", description: "协作者、账号与版本历史", icon: Settings, iconClass: "bg-teal-50 text-teal-600" },
 ]
 
 function WorkspacesCard({
-  active,
   hasProject,
   onNavigate,
 }: {
-  active: HomePanel
   hasProject: boolean
   onNavigate: (key: NavKey) => void
 }) {
@@ -838,9 +818,8 @@ function WorkspacesCard({
         </h2>
         <span className="text-xs font-medium text-slate-400">{WORKSPACES.length} 个入口</span>
       </div>
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-3">
         {WORKSPACES.map(({ key, label, description, icon: Icon, iconClass }) => {
-          const current = active === key
           return (
             <li key={key} className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
@@ -856,15 +835,12 @@ function WorkspacesCard({
                 type="button"
                 onClick={() => onNavigate(key)}
                 disabled={!hasProject}
-                aria-current={current ? "page" : undefined}
                 className={cn(
                   "shrink-0 rounded-xl border px-3.5 py-1.5 text-[11.5px] font-semibold outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
-                  current
-                    ? "border-navy bg-navy text-white"
-                    : "border-slate-300 text-navy hover:bg-navy hover:text-white",
+                  "border-slate-300 text-navy hover:bg-navy hover:text-white",
                 )}
               >
-                {current ? "已打开" : "打开"}
+                打开
               </button>
             </li>
           )
@@ -917,7 +893,7 @@ function PreviewPanel({
   return (
     <section
       aria-labelledby="asset-preview-heading"
-      className="animate-fade-in relative z-30 flex flex-col gap-4 rounded-[28px] border border-slate-100/90 bg-white p-5 shadow-float-panel lg:mt-1 xl:-mr-12 xl:-mb-14"
+      className="animate-fade-in flex flex-col gap-4 rounded-[28px] border border-slate-100/90 bg-white p-5 shadow-float-panel lg:mt-1"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id="asset-preview-heading" className="text-[16px] font-bold tracking-tight text-ink">
@@ -929,7 +905,7 @@ function PreviewPanel({
       </div>
 
       {item ? (
-        <div key={item.id} className="animate-card-pop flex flex-col gap-4">
+        <div key={item.id} className="animate-card-pop flex flex-col gap-3">
           <div
             className={cn(
               "group relative aspect-[16/10] overflow-hidden rounded-[20px]",
@@ -1092,30 +1068,3 @@ function PreviewDialog({ item, categoryLabel, onClose, onOpenLibrary }: PreviewD
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* 协作 / 发布的未建档空态                                               */
-/* ------------------------------------------------------------------ */
-
-function EmptyPanel({
-  title,
-  icon: Icon,
-  onCreate,
-}: {
-  title: string
-  icon: LucideIcon
-  onCreate: () => void
-}) {
-  return (
-    <section className="flex flex-col items-center gap-3 rounded-[26px] border border-dashed border-slate-200 bg-white/70 px-4 py-12 text-center">
-      <span className="grid size-12 place-items-center rounded-2xl bg-slate-50 text-slate-300">
-        <Icon aria-hidden className="size-6" />
-      </span>
-      <h2 className="text-[15px] font-bold text-ink">{title}</h2>
-      <p className="max-w-sm text-[12.5px] leading-relaxed text-slate-400">创建档案后即可管理{title}。</p>
-      <Button type="button" onClick={onCreate} className="rounded-xl">
-        <Plus aria-hidden />
-        新建档案
-      </Button>
-    </section>
-  )
-}

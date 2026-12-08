@@ -4,14 +4,16 @@ import type { ReactNode } from "react"
 import {
   Check,
   ChevronDown,
-  History,
   Home,
   Images,
   Map as MapIcon,
+  Moon,
+  Paintbrush,
   Plus,
   Search,
+  Settings,
+  Sun,
   Swords,
-  Users,
   X,
   type LucideIcon,
 } from "lucide-react"
@@ -26,9 +28,10 @@ import {
 import { Input } from "@/components/ui/input"
 import { useAssetImage } from "@/features/assets/useAssetImage"
 import type { Project } from "@/App"
+import { useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
-export type NavKey = "home" | "maps" | "assets" | "campaigns" | "collab" | "release"
+export type NavKey = "home" | "maps" | "assets" | "asset-editor" | "campaigns" | "settings"
 
 /* ------------------------------------------------------------------ */
 /* 外壳                                                                */
@@ -37,7 +40,7 @@ export type NavKey = "home" | "maps" | "assets" | "campaigns" | "collab" | "rele
 type ShellVariant = "dashboard" | "workspace"
 
 interface StudioShellProps {
-  /** dashboard = 总览（画布留白 + 右侧栏）；workspace = 工作区（贴近全宽，内容自撑高度）。 */
+  /** dashboard = 总览（带右侧栏）；workspace = 工作区。两种变体共用同一个外框：高度锁定为视口、宽度上限一致，切换时不跳变。 */
   variant?: ShellVariant
   nav: ReactNode
   header: ReactNode
@@ -45,40 +48,43 @@ interface StudioShellProps {
   children: ReactNode
 }
 
+/** 外框宽度上限：总览与各工作区共用，保证切换入口时外框不跳变。 */
+const SHELL_MAX_WIDTH = "max-w-[1680px]"
+
 export function StudioShell({ variant = "dashboard", nav, header, aside, children }: StudioShellProps) {
   const dashboard = variant === "dashboard"
   return (
-    <div
-      className={
-        dashboard
-          ? "flex min-h-svh items-center justify-center p-3 sm:p-6 lg:p-10 xl:px-14 xl:py-14"
-          : "min-h-svh p-2 sm:p-4"
-      }
-    >
-      <div className={cn("relative mx-auto w-full", dashboard ? "max-w-[1220px]" : "max-w-[1680px]")}>
-        <div className="flex flex-col rounded-[28px] bg-white shadow-shell ring-1 ring-slate-900/[0.03] sm:rounded-[34px] lg:flex-row">
+    // 外框宽高固定：高度锁定为视口，宽度统一上限；页面自身不滚动，滚动条只出现在内部滚动区。
+    <div className="flex h-dvh items-center justify-center overflow-hidden p-2 sm:p-4">
+      <div className={cn("relative mx-auto h-full w-full", SHELL_MAX_WIDTH)}>
+        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[28px] bg-card shadow-shell ring-1 ring-slate-900/[0.03] sm:rounded-[34px] lg:flex-row dark:ring-white/[0.07]">
           {nav}
-          <main
-            className={
-              dashboard
-                ? "flex min-w-0 flex-1 flex-col gap-7 p-5 sm:p-7 lg:p-8"
-                : "flex min-w-0 flex-1 flex-col"
-            }
-          >
-            {dashboard ? (
-              <header className="flex flex-col items-center justify-between gap-4 sm:flex-row">{header}</header>
-            ) : (
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100/90 px-4 py-3">
+          {dashboard ? (
+            // 窄屏：主体与右侧栏同处一个滚动区；lg 起两栏各自滚动，顶栏吸附在主体滚动区顶部，
+            // 此时本层不再滚动，关掉它的滚动条预留位，宽度全部让给两栏。
+            <div className="flex min-h-0 flex-1 flex-col scroll-area lg:flex-row lg:overflow-hidden lg:scrollbar-gutter-auto">
+              <main className="flex min-w-0 shrink-0 flex-col p-5 sm:p-7 lg:min-h-0 lg:flex-1 lg:p-0 lg:pt-8">
+                <div className="flex flex-1 flex-col gap-7 lg:min-h-0 lg:scroll-area">
+                  <header className="flex flex-col items-center justify-between gap-4 sm:flex-row lg:sticky lg:top-0 lg:z-20 lg:bg-card lg:pr-4 lg:pl-8">
+                    {header}
+                  </header>
+                  <div className="flex flex-col gap-7 lg:pb-8 lg:pr-4 lg:pl-8">{children}</div>
+                </div>
+              </main>
+              {aside ? (
+                <aside className="flex w-full shrink-0 flex-col gap-6 p-5 sm:p-7 lg:w-[325px] lg:min-h-0 lg:scroll-area lg:pt-8 lg:pb-6 lg:pr-7 lg:pl-6 xl:w-[345px]">
+                  {aside}
+                </aside>
+              ) : null}
+            </div>
+          ) : (
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100/90 px-4 py-3 dark:border-white/[0.07]">
                 {header}
               </header>
-            )}
-            {children}
-          </main>
-          {aside ? (
-            <aside className="relative flex w-full flex-col gap-6 p-5 sm:p-7 lg:w-[325px] lg:shrink-0 lg:py-8 lg:pr-7 lg:pl-2 xl:w-[345px]">
-              {aside}
-            </aside>
-          ) : null}
+              <div className="scroll-area flex min-h-0 flex-1 flex-col">{children}</div>
+            </main>
+          )}
         </div>
       </div>
     </div>
@@ -99,23 +105,21 @@ const PRIMARY_NAV: NavItem[] = [
   { key: "home", label: "总览", icon: Home },
   { key: "maps", label: "地图", icon: MapIcon },
   { key: "assets", label: "素材", icon: Images },
+  { key: "asset-editor", label: "素材编辑", icon: Paintbrush },
   { key: "campaigns", label: "关卡", icon: Swords },
 ]
 
 const SECONDARY_NAV: NavItem[] = [
-  { key: "collab", label: "协作", icon: Users },
-  { key: "release", label: "发布", icon: History },
+  { key: "settings", label: "设置", icon: Settings },
 ]
 
 interface StudioNavProps {
   active: NavKey
-  /** 档案加载中：禁用「新建档案」。 */
-  disabled?: boolean
   onSelect: (key: NavKey) => void
-  onCreateProject: () => void
 }
 
-export function StudioNav({ active, disabled, onSelect, onCreateProject }: StudioNavProps) {
+export function StudioNav({ active, onSelect }: StudioNavProps) {
+  const { theme, toggleTheme } = useTheme()
   const renderItem = ({ key, label, icon: Icon }: NavItem) => {
     const current = active === key
     return (
@@ -128,7 +132,7 @@ export function StudioNav({ active, disabled, onSelect, onCreateProject }: Studi
           aria-current={current ? "page" : undefined}
           className={cn(
             "pressable group grid size-11 place-items-center rounded-2xl outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50",
-            current ? "text-navy" : "text-slate-300 hover:text-navy",
+            current ? "text-navy" : "text-slate-300 hover:text-navy dark:text-slate-500",
           )}
         >
           <Icon aria-hidden className="size-[18px] transition-transform group-hover:scale-110" strokeWidth={1.8} />
@@ -147,7 +151,7 @@ export function StudioNav({ active, disabled, onSelect, onCreateProject }: Studi
   return (
     <nav
       aria-label="工作室导航"
-      className="flex w-full shrink-0 items-center justify-between gap-2 border-b border-slate-100/90 px-3 py-3 lg:w-[88px] lg:flex-col lg:border-r lg:border-b-0 lg:py-8"
+      className="flex w-full shrink-0 items-center justify-between gap-2 border-b border-slate-100/90 px-3 py-3 lg:w-[88px] lg:flex-col lg:border-r lg:border-b-0 lg:py-8 dark:border-white/[0.07]"
     >
       <button
         type="button"
@@ -162,20 +166,24 @@ export function StudioNav({ active, disabled, onSelect, onCreateProject }: Studi
         {PRIMARY_NAV.map(renderItem)}
         <span
           aria-hidden
-          className="mx-2 h-6 w-px shrink-0 bg-slate-100 lg:mx-0 lg:my-1 lg:h-[1.5px] lg:w-7"
+          className="mx-2 h-6 w-px shrink-0 bg-slate-100 lg:mx-0 lg:my-1 lg:h-[1.5px] lg:w-7 dark:bg-white/10"
         />
         {SECONDARY_NAV.map(renderItem)}
       </div>
+      {/* 主题切换：亮色显示月亮（切到暗色），暗色显示太阳（切回亮色）。 */}
       <button
         type="button"
-        onClick={onCreateProject}
-        disabled={disabled}
-        aria-label="新建档案"
-        title="新建档案"
-        className="pressable group flex shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-2 text-[11px] font-medium text-slate-300 outline-none transition-colors hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 lg:py-0"
+        onClick={toggleTheme}
+        aria-label={theme === "dark" ? "切换为亮色主题" : "切换为暗色主题"}
+        title={theme === "dark" ? "切换为亮色主题" : "切换为暗色主题"}
+        aria-pressed={theme === "dark"}
+        className="pressable group grid size-11 shrink-0 place-items-center rounded-2xl text-slate-300 outline-none transition-colors hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-slate-500 dark:hover:text-navy"
       >
-        <Plus aria-hidden className="size-[18px] transition-transform group-hover:scale-110" strokeWidth={1.8} />
-        <span className="hidden lg:block">新建</span>
+        {theme === "dark" ? (
+          <Sun aria-hidden className="size-[18px] transition-transform group-hover:scale-110" strokeWidth={1.8} />
+        ) : (
+          <Moon aria-hidden className="size-[18px] transition-transform group-hover:scale-110" strokeWidth={1.8} />
+        )}
       </button>
     </nav>
   )
@@ -232,7 +240,7 @@ interface ProjectSwitcherProps {
 }
 
 const SWITCHER_ITEM_CLASS =
-  "cursor-pointer gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-navy focus:bg-slate-50 focus:text-navy"
+  "cursor-pointer gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-navy focus:bg-slate-50 focus:text-navy dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-navy dark:focus:bg-white/5 dark:focus:text-navy"
 
 /** 档案选择器：头部右侧的「当前档案」触发器 + 下拉（切换 / 新建 / 编辑）。 */
 export function ProjectSwitcher({
@@ -252,10 +260,10 @@ export function ProjectSwitcher({
           type="button"
           disabled={loading}
           aria-label="切换或管理游戏档案"
-          className="pressable group flex items-center gap-3 rounded-2xl p-1.5 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-slate-50 disabled:opacity-60"
+          className="pressable group flex items-center gap-3 rounded-2xl p-1.5 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-slate-50 disabled:opacity-60 dark:hover:bg-white/5 dark:data-[state=open]:bg-white/5"
         >
           <span className="text-right">
-            <span className="block text-[11px] font-medium leading-tight text-slate-400">当前档案,</span>
+            <span className="block text-[11px] font-medium leading-tight text-slate-400 dark:text-slate-500">当前档案,</span>
             <span className="mt-0.5 block max-w-[180px] truncate text-[13px] font-bold text-ink">{label}</span>
           </span>
           <span className="relative shrink-0">
@@ -273,13 +281,13 @@ export function ProjectSwitcher({
           />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="w-60 rounded-2xl border-slate-100 p-2 shadow-float-panel">
-        <DropdownMenuLabel className="mb-1 border-b border-slate-100 px-3 py-2">
+      <DropdownMenuContent align="end" sideOffset={8} className="w-60 rounded-2xl border-slate-100 p-2 shadow-float-panel dark:border-white/[0.08]">
+        <DropdownMenuLabel className="mb-1 border-b border-slate-100 px-3 py-2 dark:border-white/[0.08]">
           <span className="block text-xs font-bold text-ink">我的档案</span>
-          <span className="block text-[11px] font-normal text-slate-400">{projects.length} 个档案</span>
+          <span className="block text-[11px] font-normal text-slate-400 dark:text-slate-500">{projects.length} 个档案</span>
         </DropdownMenuLabel>
         {projects.length === 0 ? (
-          <p className="px-3 py-2 text-xs text-slate-400">暂无档案</p>
+          <p className="px-3 py-2 text-xs text-slate-400 dark:text-slate-500">暂无档案</p>
         ) : (
           projects.map((project) => {
             const current = project.id === selected?.id
@@ -292,7 +300,9 @@ export function ProjectSwitcher({
                 <span
                   className={cn(
                     "grid size-7 shrink-0 place-items-center rounded-lg text-[11px] font-bold",
-                    current ? "bg-navy text-white" : "bg-navy/10 text-navy",
+                    current
+                      ? "bg-navy text-white dark:bg-navy dark:text-[#10142a]"
+                      : "bg-navy/10 text-navy",
                   )}
                 >
                   {projectInitial(project.name)}
@@ -344,7 +354,7 @@ export function SearchBox({ value, onChange, placeholder = "搜索素材或分�
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-auto rounded-2xl border-transparent bg-[#f8f9fc] py-3.5 pr-10 pl-11 text-sm shadow-none transition-[background-color,border-color,box-shadow] placeholder:text-slate-400 hover:bg-[#f3f5fb] focus-visible:border-slate-200 focus:bg-white focus:shadow-card focus-visible:ring-0 dark:bg-[#f8f9fc]"
+        className="h-auto rounded-2xl border-transparent bg-[#f8f9fc] py-3.5 pr-10 pl-11 text-sm shadow-none transition-[background-color,border-color,box-shadow] placeholder:text-slate-400 hover:bg-[#f3f5fb] focus-visible:border-slate-200 focus:bg-white focus:shadow-card focus-visible:ring-0 dark:bg-white/[0.06] dark:placeholder:text-slate-500 dark:hover:bg-white/[0.09] dark:focus-visible:border-white/20 dark:focus:bg-white/[0.08]"
       />
       {value !== "" ? (
         <button
@@ -458,7 +468,7 @@ interface ProtectedImageProps {
 export function ProtectedImage({ src, alt, className }: ProtectedImageProps) {
   const resolved = useAssetImage(src)
   if (!resolved) {
-    return <span aria-hidden className={cn("block bg-slate-100", className)} />
+    return <span aria-hidden className={cn("block bg-slate-100 dark:bg-white/10", className)} />
   }
   return <img src={resolved} alt={alt} loading="lazy" decoding="async" className={className} />
 }

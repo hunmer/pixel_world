@@ -4,21 +4,25 @@
 import { studioFetch, TOKEN_CHANGED_EVENT, TOKEN_STORAGE_KEY } from "./studioFetch.mjs"
 import { Collaborators } from "./features/releases/Collaborators"
 import { ReleaseHistory } from "./features/releases/ReleaseHistory"
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
-import { Home, Plus } from "lucide-react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
+import { Home, Plus, Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { CampaignWorkspace } from "./features/campaigns/CampaignWorkspace"
+import { AssetEditorWorkspace } from "./features/assets/AssetEditorWorkspace"
 import { AssetWorkspace } from "./features/assets/AssetWorkspace"
 import { MapWorkspace } from "./features/maps/MapWorkspace"
-import { HomeDashboard, type HomePanel } from "./features/home/HomeDashboard"
+import { HomeDashboard } from "./features/home/HomeDashboard"
 import { ProjectSwitcher, StudioNav, StudioShell, type NavKey } from "./features/home/StudioShell"
 import { useStudioRouter, type RouteView, type StudioRoute } from "./router/studioRouter"
 
 type WorkspaceView = RouteView
+
+/** 总览内的本地面板状态：home = 总览仪表盘；settings = 独立设置页（协作 + 版本历史）。 */
+type StudioPanel = "home" | "settings"
 
 export type Project = {
   id: string
@@ -45,8 +49,8 @@ export function App() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
   const [editor, setEditor] = useState<"create" | Project | null>(null)
-  // 总览内的次级面板（协作 / 发布）：不是路由视图，只存在本地状态。
-  const [panel, setPanel] = useState<HomePanel>("home")
+  // 总览内的次级面板（设置 = 协作 + 版本历史合并页）：不是路由视图，只存在本地状态。
+  const [panel, setPanel] = useState<StudioPanel>("home")
   // MapWorkspace 注册的退出守卫：脏地图时由它弹确认，确认后才真正切换视图。
   const mapExitGuard = useRef<((next: string) => void) | null>(null)
   // 守卫确认后要跳转的目标路由；取消时随对话框关闭被下次导航覆盖。
@@ -145,9 +149,9 @@ export function App() {
     else switchView(next)
   }
 
-  // 左侧导航统一入口：总览 / 协作 / 发布只切本地面板，工作区走路由（离开地图先过退出守卫）。
+  // 左侧导航统一入口：总览 / 设置只切本地面板，工作区走路由（离开地图先过退出守卫）。
   function handleNavigate(key: NavKey) {
-    if (key === "home" || key === "collab" || key === "release") {
+    if (key === "home" || key === "settings") {
       setPanel(key)
       switchView("overview")
       return
@@ -182,39 +186,95 @@ export function App() {
     <ProjectDialog project={editor === "create" ? null : editor} onClose={() => setEditor(null)} onSave={saveProject} />
   )
 
+  // 各工作区 / 设置页共用的顶栏：返回总览 + 档案切换 + 新建（页面标题由各页自带）。
+  const workspaceHeader = (
+    <>
+      <button
+        type="button"
+        aria-label="返回总览"
+        onClick={() => handleNavigate("home")}
+        className="pressable -ml-2 inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-[13px] font-semibold text-slate-500 outline-none transition-colors hover:bg-slate-50 hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <Home aria-hidden className="size-4" />
+        总览
+      </button>
+      <div className="flex items-center gap-2">
+        {projectSwitcher}
+        <Button
+          id="new-project"
+          className="hidden rounded-xl sm:inline-flex"
+          disabled={loading}
+          onClick={openCreate}
+        >
+          <Plus aria-hidden />
+          新建档案
+        </Button>
+      </div>
+    </>
+  )
+
+  // 设置页（= 原「协作设置」+「版本历史」合并）：独立于总览仪表盘渲染，不复用总览布局。
+  if (panel === "settings") {
+    return (
+      <>
+        <StudioShell
+          variant="workspace"
+          nav={<StudioNav active="settings" onSelect={handleNavigate} />}
+          header={workspaceHeader}
+        >
+          {selected ? (
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-6 sm:px-8">
+              <header className="flex flex-col gap-1.5">
+                <h1 className="text-xl font-bold tracking-tight text-ink">设置</h1>
+                <p className="text-[12.5px] text-slate-400">管理「{selected.name}」的协作成员与版本历史。</p>
+              </header>
+              <Collaborators
+                projectId={selected.id}
+                ownerId={selected.ownerId}
+                collaborators={selected.collaborators}
+                onCollaboratorsChanged={() => void refresh()}
+                className="rounded-[26px] border-slate-100/80 shadow-card"
+              />
+              <ReleaseHistory
+                key={selected.id}
+                projectId={selected.id}
+                onOpenMapDraft={(mapId) => {
+                  navigate({ projectId: selected.id, view: "maps", mapId })
+                }}
+                className="rounded-[26px] border-slate-100/80 shadow-card"
+              />
+            </div>
+          ) : (
+            <div className="mx-auto w-full max-w-3xl px-5 py-6 sm:px-8">
+              <section className="flex flex-col items-center gap-3 rounded-[26px] border border-dashed border-slate-200 bg-white/70 px-4 py-12 text-center">
+                <span className="grid size-12 place-items-center rounded-2xl bg-slate-50 text-slate-300">
+                  <Settings aria-hidden className="size-6" />
+                </span>
+                <h2 className="text-[15px] font-bold text-ink">设置</h2>
+                <p className="max-w-sm text-[12.5px] leading-relaxed text-slate-400">
+                  创建档案后即可在此管理协作成员与版本历史。
+                </p>
+                <Button type="button" onClick={openCreate} className="rounded-xl">
+                  <Plus aria-hidden />
+                  新建档案
+                </Button>
+              </section>
+            </div>
+          )}
+        </StudioShell>
+        {dialog}
+      </>
+    )
+  }
+
   if (selected && route.view !== "overview") {
     const view = route.view
     return (
       <>
         <StudioShell
           variant="workspace"
-          nav={<StudioNav active={view} disabled={loading} onSelect={handleNavigate} onCreateProject={openCreate} />}
-          header={
-            <>
-              {/* 各工作区自带页面标题，顶栏只留返回入口 + 档案切换 + 新建 */}
-              <button
-                type="button"
-                aria-label="返回总览"
-                onClick={() => handleNavigate("home")}
-                className="pressable -ml-2 inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-[13px] font-semibold text-slate-500 outline-none transition-colors hover:bg-slate-50 hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                <Home aria-hidden className="size-4" />
-                总览
-              </button>
-              <div className="flex items-center gap-2">
-                {projectSwitcher}
-                <Button
-                  id="new-project"
-                  className="hidden rounded-xl sm:inline-flex"
-                  disabled={loading}
-                  onClick={openCreate}
-                >
-                  <Plus aria-hidden />
-                  新建档案
-                </Button>
-              </div>
-            </>
-          }
+          nav={<StudioNav active={view} onSelect={handleNavigate} />}
+          header={workspaceHeader}
         >
           {view === "maps" ? (
             <MapWorkspace
@@ -227,6 +287,8 @@ export function App() {
             />
           ) : view === "campaigns" ? (
             <CampaignWorkspace key={selected.id} project={selected} onExit={exitToOverview} />
+          ) : view === "asset-editor" ? (
+            <AssetEditorWorkspace key={selected.id} projectId={selected.id} assetId={route.assetId} />
           ) : (
             <AssetWorkspace key={selected.id} projectId={selected.id} />
           )}
@@ -236,29 +298,7 @@ export function App() {
     )
   }
 
-  // 没有档案时始终停在总览（含空态），不进入需要档案的工作区视图。
-  const panels: Record<Exclude<HomePanel, "home">, ReactNode> = {
-    collab: (
-      <Collaborators
-        projectId={selected?.id}
-        ownerId={selected?.ownerId}
-        collaborators={selected?.collaborators}
-        onCollaboratorsChanged={() => void refresh()}
-        className="rounded-[26px] border-slate-100/80 shadow-card"
-      />
-    ),
-    release: selected ? (
-      <ReleaseHistory
-        key={selected.id}
-        projectId={selected.id}
-        onOpenMapDraft={(mapId) => {
-          navigate({ projectId: selected.id, view: "maps", mapId })
-        }}
-        className="rounded-[26px] border-slate-100/80 shadow-card"
-      />
-    ) : null,
-  }
-
+  // 总览仪表盘：Hero / 游戏与素材 / 右侧栏只在总览展示；设置页已在上方独立返回。
   return (
     <>
       <HomeDashboard
@@ -266,8 +306,6 @@ export function App() {
         project={selected}
         loading={loading}
         loadError={loadError}
-        panel={panel}
-        panels={panels}
         onRetry={() => void refresh()}
         onCreateProject={openCreate}
         onEditProject={setEditor}

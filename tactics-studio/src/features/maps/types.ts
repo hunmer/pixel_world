@@ -5,6 +5,8 @@ export interface MapMeta {
   name: string
   revision: number
   updatedAt: string
+  /** 等距缩略图 data URI；服务端无法渲染时为 null（显示占位）。 */
+  thumbnail: string | null
 }
 
 export interface MapRecord {

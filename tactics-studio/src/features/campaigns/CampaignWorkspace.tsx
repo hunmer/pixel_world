@@ -316,7 +316,7 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
   const selectedSummary = levels?.find((level) => level.id === selectedLevelId) ?? null
 
   return (
-    <div className="mx-auto max-w-[1280px] px-5 pb-16 pt-8 sm:px-9">
+    <div className="px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
       <header>
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
           <Swords className="size-5 text-muted-foreground" aria-hidden />

@@ -995,7 +995,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   if (editor.record === null) {
     return (
-      <div className="grid gap-6">
+      <div className="grid gap-6 px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">地图工作区</h1>
@@ -1022,7 +1022,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   if (inspect.ok === false) {
     return (
-      <div className="grid gap-6">
+      <div className="grid gap-6 px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">地图工作区</h1>
@@ -1077,7 +1077,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-6 px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">

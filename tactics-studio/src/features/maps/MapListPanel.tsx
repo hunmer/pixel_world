@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { Map as MapIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { MapMeta } from "./types"
 
@@ -10,6 +12,30 @@ interface MapListPanelProps {
   onOpen: (mapId: string) => void
   onNew: () => void
   onImport: () => void
+}
+
+// 缩略图卡片：data URI 直渲；缺失或解码失败回退占位图标。
+function MapThumbnail({ map }: { map: MapMeta }) {
+  const [failed, setFailed] = useState(false)
+  if (!map.thumbnail || failed) {
+    return (
+      <div className="grid aspect-[4/3] w-full place-items-center bg-muted/40" aria-hidden>
+        <MapIcon className="size-8 text-muted-foreground/40" />
+      </div>
+    )
+  }
+  return (
+    <div className="grid aspect-[4/3] w-full place-items-center overflow-hidden bg-muted/30 p-2">
+      <img
+        src={map.thumbnail}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+        className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+      />
+    </div>
+  )
 }
 
 export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImport }: MapListPanelProps) {
@@ -52,22 +78,20 @@ export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImpo
           </div>
         )}
         {maps !== null && maps.length > 0 && (
-          <ul className="grid gap-1.5">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
             {maps.map((map) => (
               <li key={map.id}>
                 <button
                   type="button"
                   onClick={() => onOpen(map.id)}
-                  className="flex w-full items-center justify-between gap-3 rounded-md border border-transparent px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                  className="group flex w-full flex-col overflow-hidden rounded-lg border bg-card text-left transition-colors hover:border-ring hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{map.name}</span>
-                    <span className="block text-xs text-muted-foreground">
+                  <MapThumbnail map={map} />
+                  <span className="flex min-w-0 flex-col gap-0.5 border-t p-2.5">
+                    <span className="truncate text-sm font-medium" title={map.name}>{map.name}</span>
+                    <span className="text-xs text-muted-foreground">
                       修订 {map.revision} · {dateFormat.format(new Date(map.updatedAt))}
                     </span>
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground" aria-hidden>
-                    打开 →
                   </span>
                 </button>
               </li>

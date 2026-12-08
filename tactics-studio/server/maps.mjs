@@ -3,14 +3,16 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 
 import { dirname, join } from "node:path"
 import express from "express"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
+import { renderMapThumbnail } from "./mapThumbnail.mjs"
 
 // maps.mjs — P1.2 地图草稿 API：按档案分目录的草稿存储与路由。
 // 传输接口（与 Lead 约定，勿改）：
-//   GET  /api/v1/projects/:projectId/maps               → { maps: [{ id, name, revision, updatedAt }] }
+//   GET  /api/v1/projects/:projectId/maps               → { maps: [{ id, name, revision, updatedAt, thumbnail }] }
 //   POST /api/v1/projects/:projectId/maps               → 201 { id, revision, updatedAt, document }
 //   GET  /api/v1/projects/:projectId/maps/:mapId        → { id, revision, updatedAt, document }
 //   PUT  /api/v1/projects/:projectId/maps/:mapId        → 200 同上 / 409 { error, revision } / 400 { error, path }
 //   GET  /api/v1/projects/:projectId/maps/:mapId/export → attachment，最近保存修订的原文档 JSON
+// thumbnail 为等距缩略图 data URI（列表专用，保存时生成；旧信封列表时懒补全回写）。
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const MAP_BODY_LIMIT = "2mb"
@@ -85,6 +87,20 @@ function draftName(document) {
   return name || FALLBACK_NAME
 }
 
+// 缩略图：信封已带则直接用；缺失（旧草稿/生成失败重试）时现算并回写（best-effort，
+// 回写失败不影响列表响应）。document 无法渲染时为 null，前端显示占位。
+function ensureThumbnail(mapsRoot, projectId, envelope) {
+  if (typeof envelope.thumbnail === "string" && envelope.thumbnail) return envelope.thumbnail
+  const thumbnail = renderMapThumbnail(envelope.document)
+  if (!thumbnail) return null
+  try {
+    saveEnvelope(mapPath(mapsRoot, projectId, envelope.id), { ...envelope, thumbnail })
+  } catch {
+    // 回写失败仅意味着下次列表重算一次，无需告警。
+  }
+  return thumbnail
+}
+
 // 结构校验委托 shared/battlefield.mjs：BattlefieldError 映射为 400 { error, path }。
 function inspectDocument(document) {
   try {
@@ -148,8 +164,15 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
   app.get("/api/v1/projects/:projectId/maps", (request, response) => {
     if (!requireProject(request, response)) return
     if (!authorize.preview(request, response, request.params.projectId)) return
-    const maps = readEnvelopes(mapsRoot, request.params.projectId)
-      .map(({ id, name, revision, updatedAt }) => ({ id, name, revision, updatedAt }))
+    const projectId = request.params.projectId
+    const maps = readEnvelopes(mapsRoot, projectId)
+      .map((envelope) => ({
+        id: envelope.id,
+        name: envelope.name,
+        revision: envelope.revision,
+        updatedAt: envelope.updatedAt,
+        thumbnail: ensureThumbnail(mapsRoot, projectId, envelope),
+      }))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || (a.id < b.id ? -1 : 1))
     response.json({ maps })
   })
@@ -169,6 +192,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
       name: draftName(document),
       revision: 1,
       updatedAt: now,
+      thumbnail: renderMapThumbnail(document),
       document,
     })
     rebuildLive(projectId)
@@ -202,7 +226,14 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     }
 
     const updatedAt = new Date().toISOString()
-    const next = { ...envelope, name: draftName(body.document), revision: envelope.revision + 1, updatedAt, document: body.document }
+    const next = {
+      ...envelope,
+      name: draftName(body.document),
+      revision: envelope.revision + 1,
+      updatedAt,
+      thumbnail: renderMapThumbnail(body.document),
+      document: body.document,
+    }
     saveEnvelope(path, next)
     rebuildLive(request.params.projectId)
     response.json({ id: next.id, revision: next.revision, updatedAt, document: body.document })

@@ -1,17 +1,18 @@
 // routes.d.mts — 工作室路由纯函数类型声明（对照 routes.mjs）。
 
-export type RouteView = "overview" | "maps" | "assets" | "campaigns"
+export type RouteView = "overview" | "maps" | "assets" | "campaigns" | "asset-editor"
 
 export interface StudioRoute {
   view: RouteView
   projectId: string | null
   mapId: string | null
+  assetId: string | null
 }
 
 export const ROUTE_VIEWS: readonly RouteView[]
 export const DEFAULT_VIEW: RouteView
 
-/** 归一化路由：非法/缺省 view 按 map 推导；map 出了 maps 视图即丢弃。 */
+/** 归一化路由：非法/缺省 view 按 map/asset 推导；map 出了 maps 视图、asset 出了 asset-editor 视图即丢弃。 */
 export function canonicalRoute(route: Partial<StudioRoute>): StudioRoute
 /** 解析查询串（含或不含前导 ? 均可）。 */
 export function parseRoute(search: string): StudioRoute
