@@ -287,7 +287,7 @@ test('正式包 online：下载安装、真实战斗落盘、A→B→A（PCK + �
 				'res://scenes/Campaign.tscn',
 				'res://scenes/Battle.tscn',
 				'res://scenes/StudioProjects.tscn',
-				'res://scenes/CharacterSelectTest.tscn',
+				'res://scenes/CharacterCompendium.tscn',
 				'res://scripts/studio/studio_client.gd',
 				'res://data/professions.json',
 			],

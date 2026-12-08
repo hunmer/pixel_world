@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils"
 import { sideLabel, unitLabel } from "./documentView"
 import { listProfessions } from "./professions"
 import type { EditorTool, UnitSide, UnitView } from "./types"
+import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
 
 /** setUnitMeta 的增量载荷（字段级合并，同 Godot unit_meta）。 */
 export interface UnitMetaInput {
@@ -14,6 +15,7 @@ export interface UnitMetaInput {
 
 interface UnitsPanelProps {
   units: UnitView[]
+  portraits: UnitPortraits
   selection: { side: UnitSide; index: number } | null
   tool: EditorTool
   placeSide: UnitSide
@@ -29,6 +31,7 @@ const SIDES: UnitSide[] = ["playerUnits", "enemyUnits"]
 
 export function UnitsPanel({
   units,
+  portraits,
   selection,
   tool,
   placeSide,
@@ -107,6 +110,7 @@ export function UnitsPanel({
           key={side}
           side={side}
           units={units.filter((unit) => unit.side === side)}
+          portraits={portraits}
           selection={selection}
           onSelectUnit={onSelectUnit}
         />
@@ -191,11 +195,13 @@ function UnitMetaEditor({
 function FactionList({
   side,
   units,
+  portraits,
   selection,
   onSelectUnit,
 }: {
   side: UnitSide
   units: UnitView[]
+  portraits: UnitPortraits
   selection: { side: UnitSide; index: number } | null
   onSelectUnit: (unit: UnitView) => void
 }) {
@@ -221,7 +227,8 @@ function FactionList({
                     selected && "border-border bg-accent font-medium",
                   )}
                 >
-                  <span className="truncate">
+                  <UnitPortrait unit={unit} portraits={portraits} className="size-8" />
+                  <span className="min-w-0 flex-1 truncate">
                     {unitLabel(unit)}
                     {unit.level !== undefined ? ` Lv${unit.level}` : ""}
                   </span>

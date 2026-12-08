@@ -39,6 +39,7 @@ import { ReplacePanel, type ReplaceSlot } from "./ReplacePanel"
 import { sameBlock, type BlockOption, type MapBlock } from "./BlockSelector"
 import { AssetBrushPanel, type AssetLibraryEntry } from "./AssetBrushPanel"
 import { AssetApiError, assetBlobUrl, listAssets } from "../assets/api"
+import { useUnitPortraits } from "./unitPortraits"
 import { effectiveRender, type AssetDescriptor } from "../assets/descriptor.mjs"
 import type { SceneAssetSource } from "./sceneBillboard.mjs"
 import {
@@ -141,12 +142,15 @@ function readBlockLayout(source: unknown): BlockLayoutLike | undefined {
 // render 元数据经 effectiveRender 归一化（pivot/pivotSpace/footprint/groundWidthPx/scale），
 // 供 3D 视图按真实素材贴图摆放植物 / 建筑。
 function toAssetEntry(raw: Record<string, unknown>): AssetLibraryEntry {
-  const render = effectiveRender(raw as unknown as AssetDescriptor)
+  const descriptor = raw as unknown as AssetDescriptor
+  const render = effectiveRender(descriptor)
+  const avatarSha = descriptor.profile?.avatar?.sha256
   return {
     id: String(raw.id ?? ""),
     kind: String(raw.kind ?? ""),
     name: String(raw.name ?? raw.id ?? ""),
     sha256: typeof raw.sha256 === "string" && raw.sha256.length > 0 ? raw.sha256 : undefined,
+    avatarSha256: typeof avatarSha === "string" && avatarSha.length > 0 ? avatarSha : undefined,
     bytes: typeof raw.bytes === "number" && Number.isFinite(raw.bytes) ? raw.bytes : undefined,
     footprint: render.footprint,
     render: {
@@ -226,14 +230,33 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [assetsLoading, setAssetsLoading] = useState(false)
   const [assetsError, setAssetsError] = useState<string | null>(null)
   const [assetReloadToken, setAssetReloadToken] = useState(0)
+  const [assetKind, setAssetKind] = useState("terrain")
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
   const [buildingRotation, setBuildingRotation] = useState<0 | 1 | 2 | 3>(0)
   const [buildingCell, setBuildingCell] = useState<{ x: number; y: number } | null>(null)
+
+  function changeAssetKind(kind: string) {
+    if (kind === assetKind) return
+    setAssetKind(kind)
+    setSelectedAssetId(null)
+    setBuildingCell(null)
+  }
+
+  function selectPlacementAsset(id: string | null) {
+    setSelectedAssetId(id)
+    setBuildingCell(null)
+    if (id === null) return
+    setTool("asset")
+    setSeizePicking(false)
+    setPasteArmed(false)
+    setPasteCell(null)
+  }
 
   const document = editor.document
   const inspect = editor.inspect
 
   const units = useMemo(() => (document ? documentUnits(document) : []), [document])
+  const portraits = useUnitPortraits(project.id, assetLibrary, units)
   const bosses = useMemo(() => (document ? bossUnits(document) : []), [document])
   const victory = useMemo(() => (document ? victoryView(document) : null), [document])
   const shape = useMemo(() => (document ? documentShape(document) : null), [document])
@@ -255,6 +278,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       setSelectedTerrain(terrainId)
       const syncedAssetId = `terrain_${terrainId}`
       if ((assetLibrary ?? []).some((item) => item.kind === "terrain" && item.id === syncedAssetId)) {
+        setAssetKind("terrain")
         setSelectedAssetId(syncedAssetId)
       }
     },
@@ -397,6 +421,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setRegionRect(null)
     setPasteArmed(false)
     setPasteCell(null)
+    setAssetKind("terrain")
     setSelectedAssetId(null)
     setBuildingRotation(0)
     setBuildingCell(null)
@@ -598,6 +623,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         const pickAsset = (assetId: string, what: string) => {
           const entry = (assetLibrary ?? []).find((item) => item.id === assetId)
           if (entry) {
+            setAssetKind(entry.kind)
             setSelectedAssetId(assetId)
             setPicking(null)
             notify("success", `已选中${what}素材：${assetId}。`)
@@ -1278,6 +1304,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               blockLayout={blockLayout}
               quadrant={quadrant}
               units={units}
+              portraits={portraits}
+              pickPortraits={tool === "select" && !seizePicking && !pasteArmed}
               selection={selection}
               targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
               onActivate={movementActive ? chooseMovementCell : activateCell}
@@ -1299,6 +1327,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
             <MapGridView
               grid={inspect.grid}
               units={units}
+              portraits={portraits}
               selection={selection}
               targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
               onActivate={movementActive ? chooseMovementCell : activateCell}
@@ -1367,6 +1396,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           <UnitsPanel
             tool={tool}
             units={units}
+            portraits={portraits}
             selection={selection}
             placeSide={placeSide}
             onPlaceSideChange={setPlaceSide}
@@ -1435,8 +1465,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
             loading={assetsLoading || assetLibrary === null}
             error={assetsError}
             onRetry={() => setAssetReloadToken((token) => token + 1)}
+            activeKind={assetKind}
+            onKindChange={changeAssetKind}
             selectedId={selectedAssetId}
-            onSelect={setSelectedAssetId}
+            onSelect={selectPlacementAsset}
             rotation={buildingRotation}
             onRotationChange={setBuildingRotation}
             placeSide={placeSide}

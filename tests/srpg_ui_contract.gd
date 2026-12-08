@@ -5,8 +5,7 @@ const Screen = preload("res://ui/srpg/srpg_screen.gd")
 const Assets = preload("res://ui/srpg/srpg_assets.gd")
 const Ui = preload("res://ui/srpg/srpg_ui.gd")
 const Difficulty = preload("res://scripts/campaign/campaign_difficulty.gd")
-const CharacterSelectScene = preload("res://scenes/CharacterSelectTest.tscn")
-const CharacterSheetMatrixScene = preload("res://scenes/CharacterSheetMatrixTest.tscn")
+const CharacterCompendiumScene = preload("res://scenes/CharacterCompendium.tscn")
 
 var _failures: Array[String] = []
 var _characters: Array[String] = ["elwin", "kyle", "liya", "hilde", "seran", "morgan", "enemy_axe", "enemy_lancer", "boss_general"]
@@ -71,8 +70,7 @@ func _run() -> void:
 		_stop_audio(screen)
 		screen.queue_free()
 		await process_frame
-		await _assert_character_select(Rect2(Vector2.ZERO, Vector2(viewport)))
-		await _assert_sheet_matrix(Rect2(Vector2.ZERO, Vector2(viewport)))
+		await _assert_character_compendium(Rect2(Vector2.ZERO, Vector2(viewport)))
 	_actions.clear()
 	var routing_screen := Screen.new()
 	root.add_child(routing_screen)
@@ -95,14 +93,14 @@ func _run() -> void:
 	call_deferred("_finish")
 
 
-func _assert_character_select(bounds: Rect2) -> void:
-	var scene := CharacterSelectScene.instantiate() as Control
+func _assert_character_compendium(bounds: Rect2) -> void:
+	var scene := CharacterCompendiumScene.instantiate() as Control
 	scene.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	scene.size = bounds.size
 	root.add_child(scene)
 	await process_frame
 	await process_frame
-	var label := "CharacterSelectTest @ %s" % str(bounds.size)
+	var label := "CharacterCompendium @ %s" % str(bounds.size)
 	var grid := _assert_inside(scene, "RegisteredCharacterGrid", bounds, label)
 	var portrait := _assert_inside(scene, "CharacterArtwork", bounds, label) as TextureRect
 	var voices := _assert_inside(scene, "CharacterVoiceOptions", bounds, label) as OptionButton
@@ -694,63 +692,3 @@ func _gallery_cell_texture(cell: Node) -> Texture2D:
 	if box == null or box.get_child_count() == 0:
 		return null
 	return (box.get_child(0) as TextureRect).texture
-
-
-## 精灵图一览矩阵：三档分辨率各实例化一次，核对矩阵结构、逐格贴图、
-## 汇总结论、同一时钟动画推进、播完停驻两秒重播与暂停冻结。
-func _assert_sheet_matrix(bounds: Rect2) -> void:
-	var scene := CharacterSheetMatrixScene.instantiate() as Control
-	scene.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	scene.size = bounds.size
-	root.add_child(scene)
-	await process_frame
-	await process_frame
-	var label := "CharacterSheetMatrixTest @ %s" % str(bounds.size)
-	var scroll := _assert_inside(scene, "SheetMatrixScroll", bounds, label) as ScrollContainer
-	_assert_vertical_scroll_only(scene, "sheet_matrix")
-	var rows: Array = FreeCharacterSheet.manifest().get("rows", [])
-	var action_rows := 0
-	for value: Variant in rows:
-		var row := int((value as Dictionary).get("row", -1))
-		if row >= 0 and not FreeCharacterSheet.valid_frames(row).is_empty():
-			action_rows += 1
-	var characters: Array[String] = []
-	for id: StringName in FreeCharacterSheet.character_ids():
-		if FreeCharacterSheet.sheet_exists(id):
-			characters.append(String(id))
-	var grid := scene.find_child("SheetMatrixGrid", true, false) as GridContainer
-	_check(grid != null and grid.get_child_count() == (1 + action_rows) * (2 + characters.size()),
-		"Matrix grid must cover every character × action cell: " + label)
-	if grid != null and scroll != null:
-		_check(grid.get_global_rect().end.x <= scroll.get_global_rect().end.x + 1.0,
-			"Matrix grid must not overflow horizontally: %s grid=%s scroll=%s" % [label, grid.get_global_rect(), scroll.get_global_rect()])
-	var summary := scene.find_child("MatrixSummary", true, false) as Label
-	_check(summary != null and summary.text.contains("全部一致"), "Matrix summary must report consistency: " + label)
-	for id: String in characters:
-		for value: Variant in rows:
-			var spec: Dictionary = value
-			var row := int(spec.get("row", -1))
-			if row < 0 or FreeCharacterSheet.valid_frames(row).is_empty():
-				continue
-			var sprite := scene.find_child("MatrixCell_%s_%02d" % [id, row], true, false) as TextureRect
-			_check(sprite != null and sprite.texture != null, "Matrix cell missing artwork: %s row %d" % [id, row])
-	var first := scene.find_child("MatrixCell_hero_00", true, false) as TextureRect
-	var frame: Texture2D = first.texture if first != null else null
-	scene._process(0.13)
-	_check(first != null and first.texture != frame, "Matrix cells must animate in lockstep: " + label)
-	var held: Texture2D = FreeCharacterSheet.atlas_cell(&"hero", 0, 5)
-	scene._process(1.0)
-	_check(first != null and first.texture == held,
-		"Matrix cells must hold the last frame for two seconds: " + label)
-	scene._process(1.9)
-	_check(first != null and first.texture != held,
-		"Matrix cells must restart after the two-second hold: " + label)
-	var pause := scene.find_child("MatrixPause", true, false) as Button
-	if pause != null:
-		pause.button_pressed = true
-	var frozen: Texture2D = first.texture if first != null else null
-	scene._process(0.13)
-	_check(first != null and first.texture == frozen, "Paused matrix must freeze cells: " + label)
-	scene.queue_free()
-	await process_frame
-	await process_frame

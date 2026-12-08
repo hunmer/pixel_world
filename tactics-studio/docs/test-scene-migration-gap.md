@@ -23,7 +23,7 @@
 | 角色素材建档 / 上传 / 帧格 | ✅ `src/features/assets/AssetWorkspace.tsx` + `AssetEditor.tsx` + `useAssets.ts` |
 | 动作矩阵（idle/run/attack/hurt/downed 帧序+fps） | ✅ `AssetEditor.tsx`「动作帧」块 + `descriptor.mjs`（validateAnimationActions 严格 / normalizeAnimationActions=Godot `_normalize_actions` 镜像，双端一致性测试）；`descriptor.test.mjs` 30 项 |
 | 动作播放预览 | ✅ `AssetPreview.tsx` CharacterPreview（fps 循环 + 总览高亮跟随） |
-| 尚未替代 | 无（「角色选择」是运行时行为，且 CharacterSelectTest 是标题页运行依赖，本就不在排除范围） |
+| Godot 保留的功能 | 标题页仍可打开正式角色图鉴 `CharacterCompendium.tscn`，动作矩阵测试场景已移除。 |
 
 ## 3. CharacterMovementTest.tscn — ❌ 最大缺口：移动范围 / 路径预览
 
@@ -67,7 +67,7 @@
 
 ## 发行排除注意事项（§8 尾部复述，供发行验证工单引用）
 
-1. 标题页角色选择仍引用 `CharacterSelectTest.tscn` —— 排除开发场景时必须保留。
+1. 标题页的角色图鉴使用 `CharacterCompendium.tscn`，正式包须保留该场景。
 2. 正式存档页存在通往 `Game.tscn` 的开发入口 —— 导出预设需验证其发行守卫与旧地图编辑器的传递依赖。
 3. 本机未装 Windows 导出模板 —— 干净客户端验收待可运行发行包。
 

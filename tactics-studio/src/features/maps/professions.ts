@@ -4,6 +4,7 @@ export interface Profession {
   id: string
   name: string
   title: string
+  portraitCharacterId?: string
 }
 
 interface ProfessionSource {
@@ -33,6 +34,9 @@ function load(): ProfessionSource {
             id: entry.id,
             name: entry.name,
             title: typeof entry.title === "string" ? entry.title : "",
+            portraitCharacterId: typeof entry.image === "string"
+              ? /^characters\/busts\/([\w-]+)\.png$/.exec(entry.image)?.[1]
+              : undefined,
           })
         }
       }

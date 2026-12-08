@@ -6,10 +6,12 @@ import type { Rect } from "./regionOps.mjs"
 import { terrainMeta } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
 import type { UnitSide, UnitView } from "./types"
+import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
 
 interface MapGridViewProps {
   grid: string[][]
   units: UnitView[]
+  portraits: UnitPortraits
   selection: { side: UnitSide; index: number } | null
   targetCell: [number, number] | null
   onActivate: (x: number, y: number, fromKeyboard?: boolean) => void
@@ -35,6 +37,7 @@ interface CellPosition {
 export function MapGridView({
   grid,
   units,
+  portraits,
   selection,
   targetCell,
   onActivate,
@@ -271,16 +274,14 @@ export function MapGridView({
                     />
                   )}
                   {unit && (
-                    <span
+                    <UnitPortrait
+                      unit={unit}
+                      portraits={portraits}
                       className={cn(
-                        "absolute inset-0.5 flex items-center justify-center rounded-[2px] text-white",
+                        "absolute inset-0.5",
                         isSelected && "outline-2 outline-offset-1 outline-ring",
                       )}
-                      style={{ backgroundColor: unit.side === "playerUnits" ? "#3b5b8c" : "#a32b37" }}
-                      aria-hidden
-                    >
-                      {unit.isBoss ? "★" : unit.index}
-                    </span>
+                    />
                   )}
                 </button>
               )

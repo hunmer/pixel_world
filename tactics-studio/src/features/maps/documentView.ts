@@ -35,6 +35,7 @@ export function documentUnits(document: BattlefieldDocument): UnitView[] {
         name: typeof unit.name === "string" ? unit.name : undefined,
         level: typeof unit.level === "number" ? unit.level : undefined,
         characterId: typeof unit.characterId === "string" ? unit.characterId : undefined,
+        assetId: typeof unit.asset_id === "string" ? unit.asset_id : undefined,
         isBoss: unit.is_boss === true,
       })
     })

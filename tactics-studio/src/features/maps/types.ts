@@ -30,6 +30,7 @@ export interface UnitView {
   name?: string
   level?: number
   characterId?: string
+  assetId?: string
   isBoss: boolean
 }
 

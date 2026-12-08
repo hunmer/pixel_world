@@ -3,7 +3,6 @@
 // buildings 四朝向摆放、角色→放单位并附 asset_id 引用）。同时列出当前地图
 // 已有引用并提供删除入口。所有写操作由 MapWorkspace 走 applyEdit（整笔撤销）。
 // 面板不自带外层卡片容器，直接填满「素材」页签高度（素材列表内部滚动）。
-import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { assetThumbnailUrl } from "../assets/api"
@@ -29,6 +28,7 @@ export interface AssetLibraryEntry {
   kind: string
   name: string
   sha256?: string
+  avatarSha256?: string
   bytes?: number
   footprint?: { w: number; h: number }
   /** 服务端 descriptor 的 render 元数据（3D 视图真实贴图摆放用）。 */
@@ -41,6 +41,8 @@ export interface AssetBrushPanelProps {
   loading: boolean
   error: string | null
   onRetry: () => void
+  activeKind: string
+  onKindChange: (kind: string) => void
   selectedId: string | null
   onSelect: (id: string | null) => void
   rotation: 0 | 1 | 2 | 3
@@ -79,6 +81,8 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
     loading,
     error,
     onRetry,
+    activeKind,
+    onKindChange,
     selectedId,
     onSelect,
     rotation,
@@ -95,13 +99,8 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
     onRemoveBuilding,
   } = props
 
-  const selected = useMemo(() => assets.find((item) => item.id === selectedId) ?? null, [assets, selectedId])
-  const initialTab = selected?.kind ?? "terrain"
-  const [kindTab, setKindTab] = useState<string>(initialTab)
-  const activeTab = assets.some((item) => item.id === selectedId && item.kind === kindTab)
-    ? kindTab
-    : (selected?.kind ?? kindTab)
-  const kindAssets = useMemo(() => assets.filter((item) => item.kind === activeTab), [assets, activeTab])
+  const kindAssets = assets.filter((item) => item.kind === activeKind)
+  const selected = kindAssets.find((item) => item.id === selectedId) ?? null
   const professions = listProfessions()
 
   return (
@@ -127,7 +126,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
           <div className="flex flex-wrap gap-1" role="tablist" aria-label="素材类型">
             {KIND_TABS.map((tab) => {
               const count = assets.filter((item) => item.kind === tab.kind).length
-              const active = activeTab === tab.kind
+              const active = activeKind === tab.kind
               return (
                 <button
                   key={tab.kind}
@@ -137,7 +136,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
                   className={`rounded-md border px-2 py-1 text-xs ${
                     active ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"
                   }`}
-                  onClick={() => setKindTab(tab.kind)}
+                  onClick={() => onKindChange(tab.kind)}
                 >
                   {tab.label}（{count}）
                 </button>
@@ -244,7 +243,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
           )}
 
           {selected === null && (
-            <p className="text-xs text-muted-foreground">选择素材后，用「素材摆放」工具点击画布应用。</p>
+            <p className="text-xs text-muted-foreground">选择素材后，点击画布摆放。</p>
           )}
 
           <div className="space-y-1 border-t pt-2">

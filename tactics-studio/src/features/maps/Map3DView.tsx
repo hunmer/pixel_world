@@ -30,6 +30,7 @@ import atlasLayout from "./terrain-atlas.json"
 import atlasUrl from "./terrain-atlas.png"
 import { addTerrainAtlasFaces, configureTerrainAtlasTexture, createTerrainMaterial, TERRAIN_DATA_ATTRIBUTE } from "./terrainMaterial"
 import type { UnitSide, UnitView } from "./types"
+import { unitKey, unitSideColor, type UnitPortraits } from "./unitPortraits"
 
 // Godot 契约换算：LEVEL_H=10 / TILE_W=32 → 一层高度 = 10/32 个格宽。
 const LEVEL = 10 / 32
@@ -39,7 +40,6 @@ const YAW = Math.PI / 4
 const CAMERA_DISTANCE = 60
 const ZOOM_MIN = 0.5
 const ZOOM_MAX = 2.5
-const UNIT_COLOR = { player: "#4a7bd0", enemy: "#c05050" } as const
 const TERRAIN_ATLAS_ROWS = new Map(atlasLayout.terrainIds.flatMap(
   (id, row) => typeof id === "string" ? [[id, row] as const] : [],
 ))
@@ -60,6 +60,8 @@ interface Map3DViewProps {
   blockLayout: { default_z?: number; cells?: Array<{ x: number; y: number; z: number }> } | undefined
   quadrant: 0 | 1 | 2 | 3
   units: UnitView[]
+  portraits: UnitPortraits
+  pickPortraits: boolean
   selection: { side: UnitSide; index: number } | null
   targetCell: [number, number] | null
   onActivate: (x: number, y: number) => void
@@ -93,14 +95,13 @@ interface SceneBundle {
   trees: THREE.Group
   buildingsGroup: THREE.Group
   unitsGroup: THREE.Group
+  portraitMaterials: Map<string, THREE.SpriteMaterial>
   ring: THREE.Mesh
   marker: THREE.Mesh
   hoverBox: THREE.LineSegments
   raycaster: THREE.Raycaster
   bakedBox: THREE.BoxGeometry
   treeGeo: THREE.BufferGeometry
-  unitGeo: THREE.BufferGeometry
-  bossGeo: THREE.BufferGeometry
   roofGeo: THREE.BufferGeometry
   materials: THREE.Material[]
   basePosition: THREE.Vector3
@@ -132,6 +133,7 @@ const WORLD_VIEW = new THREE.Vector3(
 )
 const WORLD_RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW))
 const PITCH_COS = Math.cos(PITCH)
+const portraitUvCenter = new THREE.Vector2(0.5, 0.5)
 
 /** 加载完成的 sprite 图 → 场景资源（纹理 Nearest/无 mipmap，alphaTest 对齐 Godot 0.1 裁剪）。 */
 function createSpriteVisual(
@@ -199,6 +201,51 @@ function cellKeyOf(x: number, y: number): string {
   return `${x},${y}`
 }
 
+function createPortraitMaterial(unit: UnitView, image?: HTMLImageElement): THREE.SpriteMaterial {
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = 128
+  const ctx = canvas.getContext("2d")!
+  ctx.beginPath()
+  ctx.arc(64, 64, 59, 0, Math.PI * 2)
+  ctx.save()
+  ctx.clip()
+  ctx.fillStyle = "#172033"
+  ctx.fillRect(0, 0, 128, 128)
+  if (image) {
+    const size = Math.min(image.naturalWidth, image.naturalHeight)
+    ctx.drawImage(image, (image.naturalWidth - size) / 2, 0, size, size, 5, 5, 118, 118)
+  } else {
+    ctx.fillStyle = "#fff"
+    ctx.font = "bold 52px sans-serif"
+    ctx.textAlign = "center"
+    ctx.textBaseline = "middle"
+    ctx.fillText(unit.side === "playerUnits" ? "我" : "敌", 64, 64)
+  }
+  ctx.restore()
+  ctx.lineWidth = 8
+  ctx.strokeStyle = unitSideColor[unit.side]
+  ctx.stroke()
+  if (unit.isBoss) {
+    ctx.beginPath()
+    ctx.arc(105, 23, 21, 0, Math.PI * 2)
+    ctx.fillStyle = "#45270a"
+    ctx.fill()
+    ctx.fillStyle = "#ffe089"
+    ctx.font = "bold 30px sans-serif"
+    ctx.textAlign = "center"
+    ctx.textBaseline = "middle"
+    ctx.fillText("★", 105, 24)
+  }
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return new THREE.SpriteMaterial({ map: texture, alphaTest: 0.5 })
+}
+
+function disposePortraitMaterial(material: THREE.SpriteMaterial) {
+  material.map?.dispose()
+  material.dispose()
+}
+
 /** 烘焙面色的单位盒（几何底部在 y=0）：顶面 1.0、+X 0.72、+Z 0.58，其余 0.5。 */
 function createBakedBoxGeometry(): THREE.BoxGeometry {
   const geometry = new THREE.BoxGeometry(1, 1, 1)
@@ -223,6 +270,8 @@ export function Map3DView({
   blockLayout,
   quadrant,
   units,
+  portraits,
+  pickPortraits,
   selection,
   targetCell,
   onActivate,
@@ -344,10 +393,6 @@ export function Map3DView({
     const bakedBox = createBakedBoxGeometry()
     const treeGeo = new THREE.ConeGeometry(0.26, 0.6, 6)
     treeGeo.translate(0, 0.3, 0)
-    const unitGeo = new THREE.CapsuleGeometry(0.17, 0.32, 4, 10)
-    unitGeo.translate(0, 0.33, 0)
-    const bossGeo = new THREE.ConeGeometry(0.24, 0.55, 6)
-    bossGeo.translate(0, 0.275, 0)
     const roofGeo = new THREE.ConeGeometry(1, 1, 4)
     roofGeo.rotateY(Math.PI / 4)
     roofGeo.translate(0, 0.5, 0)
@@ -363,8 +408,6 @@ export function Map3DView({
     const treeMaterial = new THREE.MeshBasicMaterial({ color: "#3f7a44" })
     const wallMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, color: "#b09070" })
     const roofMaterial = new THREE.MeshBasicMaterial({ color: "#7c563f" })
-    const playerMaterial = new THREE.MeshBasicMaterial({ color: UNIT_COLOR.player })
-    const enemyMaterial = new THREE.MeshBasicMaterial({ color: UNIT_COLOR.enemy })
     const ringMaterial = new THREE.MeshBasicMaterial({ color: "#f5f2e8" })
     const markerMaterial = new THREE.MeshBasicMaterial({ color: "#e0b13c" })
     const hoverMaterial = new THREE.LineBasicMaterial({ color: "#f5f2e8" })
@@ -401,14 +444,13 @@ export function Map3DView({
       trees,
       buildingsGroup,
       unitsGroup,
+      portraitMaterials: new Map(),
       ring,
       marker,
       hoverBox,
       raycaster: new THREE.Raycaster(),
       bakedBox,
       treeGeo,
-      unitGeo,
-      bossGeo,
       roofGeo,
       materials: [
         terrainMaterial,
@@ -416,8 +458,6 @@ export function Map3DView({
         treeMaterial,
         wallMaterial,
         roofMaterial,
-        playerMaterial,
-        enemyMaterial,
         ringMaterial,
         markerMaterial,
         hoverMaterial,
@@ -555,9 +595,10 @@ export function Map3DView({
         bundle.overlay.dispose()
       }
       for (const material of bundle.materials) material.dispose()
+      for (const material of bundle.portraitMaterials.values()) disposePortraitMaterial(material)
       for (const visual of bundle.sprites.values()) disposeSpriteVisual(visual)
       bundle.sprites.clear()
-      for (const geometry of [bakedBox, treeGeo, unitGeo, bossGeo, roofGeo, ringGeo, hoverGeo, marker.geometry]) {
+      for (const geometry of [bakedBox, treeGeo, roofGeo, ringGeo, hoverGeo, marker.geometry]) {
         geometry.dispose()
       }
       renderer.dispose()
@@ -804,28 +845,41 @@ export function Map3DView({
     }
   }, [propsList, buildings, grid, blockLayout, hasGrid, rows, cols, columnHeight, quadrant, spriteTick, assetSources])
 
-  // —— 单位棋子 / 选中环 / 目标点标记 ——
+  // —— 单位头像 / 选中环 / 目标点标记 ——
   useEffect(() => {
     const bundle = bundleRef.current
     if (!bundle || !hasGrid) return
-    for (const child of [...bundle.unitsGroup.children]) {
-      bundle.unitsGroup.remove(child)
-    }
+    bundle.unitsGroup.clear()
+    const activeMaterials = new Set<string>()
     let ringPlaced = false
     for (const unit of units) {
       if (unit.x < 0 || unit.x >= cols || unit.y < 0 || unit.y >= rows) continue
-      const material = unit.side === "playerUnits" ? bundle.materials[5] : bundle.materials[6]
-      const pawn = new THREE.Mesh(unit.isBoss ? bundle.bossGeo : bundle.unitGeo, material)
-      if (unit.isBoss) pawn.scale.setScalar(1.15)
+      const image = portraits.get(unitKey(unit))
+      const key = `${unit.side}:${unit.isBoss}:${image?.src ?? ""}`
+      activeMaterials.add(key)
+      let material = bundle.portraitMaterials.get(key)
+      if (!material) {
+        material = createPortraitMaterial(unit, image)
+        bundle.portraitMaterials.set(key, material)
+      }
+      const portrait = new THREE.Sprite(material)
+      portrait.center.set(0.5, 0)
+      portrait.scale.setScalar(unit.isBoss ? 0.9 : 0.78)
+      portrait.userData.cell = { x: unit.x, y: unit.y }
       const top = columnHeight(unit.x, unit.y)
-      pawn.position.set(unit.x + 0.5 - cols / 2, top + 0.02, unit.y + 0.5 - rows / 2)
-      bundle.unitsGroup.add(pawn)
+      portrait.position.set(unit.x + 0.5 - cols / 2, top + 0.06, unit.y + 0.5 - rows / 2)
+      bundle.unitsGroup.add(portrait)
       if (selection && selection.side === unit.side && selection.index === unit.index) {
-        bundle.ring.position.set(pawn.position.x, top + 0.04, pawn.position.z)
+        bundle.ring.position.set(portrait.position.x, top + 0.04, portrait.position.z)
         bundle.ring.scale.setScalar(unit.isBoss ? 1.25 : 1)
         bundle.ring.visible = true
         ringPlaced = true
       }
+    }
+    for (const [key, material] of bundle.portraitMaterials) {
+      if (activeMaterials.has(key)) continue
+      disposePortraitMaterial(material)
+      bundle.portraitMaterials.delete(key)
     }
     if (!ringPlaced) bundle.ring.visible = false
     if (targetCell && targetCell[0] >= 0 && targetCell[0] < cols && targetCell[1] >= 0 && targetCell[1] < rows) {
@@ -838,7 +892,7 @@ export function Map3DView({
     } else {
       bundle.marker.visible = false
     }
-  }, [units, selection, targetCell, grid, blockLayout, hasGrid, rows, cols, columnHeight])
+  }, [units, portraits, selection, targetCell, grid, blockLayout, hasGrid, rows, cols, columnHeight])
 
   // —— 象限旋转：旋转世界组（相机固定，烘焙明暗不漂移）——
   useEffect(() => {
@@ -847,9 +901,9 @@ export function Map3DView({
     bundle.world.rotation.y = (quadrant * Math.PI) / 2
   }, [quadrant, hasGrid])
 
-  /** 指针 → 文档格（柱体 raycast；遮挡与侧壁命中语义同 SVG 画布）。 */
+  /** 指针 → 文档格。选择单位时允许点头像，其余工具仍命中地形柱体。 */
   const cellFromPointer = useCallback(
-    (clientX: number, clientY: number): { x: number; y: number } | null => {
+    (clientX: number, clientY: number, includePortraits = false): { x: number; y: number } | null => {
       const bundle = bundleRef.current
       if (!bundle || !bundle.terrain) return null
       const canvas = bundle.renderer.domElement
@@ -861,6 +915,14 @@ export function Map3DView({
       )
       bundle.raycaster.setFromCamera(ndc, bundle.camera)
       const hits = bundle.raycaster.intersectObject(bundle.terrain, false)
+      if (includePortraits) {
+        for (const hit of bundle.raycaster.intersectObjects(bundle.unitsGroup.children, false)) {
+          if (hits[0] && hits[0].distance < hit.distance) break
+          // Sprite raycast 返回矩形命中，过滤透明边角。
+          if (hit.uv && hit.uv.distanceToSquared(portraitUvCenter) > 0.25) continue
+          return hit.object.userData.cell as { x: number; y: number }
+        }
+      }
       for (const hit of hits) {
         const id = hit.instanceId
         if (id === undefined || id < 0 || id >= cellListRef.current.length) continue
@@ -885,7 +947,7 @@ export function Map3DView({
     }
     if (event.button !== 0) return
     state.suppressClick = false
-    const cell = cellFromPointer(event.clientX, event.clientY)
+    const cell = cellFromPointer(event.clientX, event.clientY, pickPortraits && !event.ctrlKey && !event.metaKey)
     if (event.ctrlKey || event.metaKey) {
       state.regionStart = cell
       if (cell) {
@@ -919,7 +981,8 @@ export function Map3DView({
       bundle.camera.lookAt(bundle.panOffset)
       return
     }
-    const cell = cellFromPointer(event.clientX, event.clientY)
+    const hoverPortraits = pickPortraits && !state.regionStart && !event.ctrlKey && !event.metaKey
+    const cell = cellFromPointer(event.clientX, event.clientY, hoverPortraits)
     setHovered(cell)
     if (bundle) {
       if (cell) {
