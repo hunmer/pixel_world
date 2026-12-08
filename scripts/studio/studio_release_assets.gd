@@ -64,7 +64,7 @@ static func _validate_descriptor(d: Dictionary, files: Dictionary, read: Callabl
 		visual_descriptor["render"] = render
 	if d.get("kind") == "character":
 		visual_descriptor["kind"] = Catalog.KIND_PLANT
-	var errors := Catalog.validate_descriptor(visual_descriptor, "assets", Manifest.MAX_FILE_BYTES)
+	var errors := Catalog.validate_descriptor(visual_descriptor, "assets")
 	if not errors.is_empty():
 		return errors[0]
 	var image := Image.new()

@@ -233,38 +233,20 @@ func _test_size_and_media_rules() -> void:
 	var m := _base_manifest()
 	(m["files"] as Array)[0]["size"] = -1
 	_expect(not bool(ManifestScript.validate_manifest(m).get("ok", false)), "负 size 应拒")
+	# 上限已移除：大文件（如 64 MiB 语音样本）放行，不再有单文件/总量预算。
 	m = _base_manifest()
-	(m["files"] as Array)[0]["size"] = ManifestScript.MAX_FILE_BYTES + 1
-	_expect(not bool(ManifestScript.validate_manifest(m).get("ok", false)), "超单文件上限应拒")
-	m = _base_manifest()
-	(m["files"] as Array)[0]["size"] = ManifestScript.MAX_FILE_BYTES
-	_expect(bool(ManifestScript.validate_manifest(m).get("ok", false)), "等于单文件上限应放行")
-	# 总量边界：4×2MiB=8MiB 恰等于上限应放行；第 5 个文件（+1 字节）超总量拒
-	var m4 := _base_manifest()
-	(m4["files"] as Array)[0]["size"] = ManifestScript.MAX_FILE_BYTES
-	for i in 3:
-		var d: Dictionary = (m4["files"] as Array)[0].duplicate()
-		d["path"] = "maps/f%d.json" % i
-		d["size"] = ManifestScript.MAX_FILE_BYTES
-		(m4["files"] as Array).append(d)
-	_expect(bool(ManifestScript.validate_manifest(m4).get("ok", false)), "总量恰等于上限应放行")
-	var files5: Array = (m4["files"] as Array).duplicate()
-	var d5: Dictionary = (m4["files"] as Array)[0].duplicate()
-	d5["path"] = "maps/extra.json"
-	d5["size"] = 1
-	files5.append(d5)
-	m4["files"] = files5
-	_expect(not bool(ManifestScript.validate_manifest(m4).get("ok", false)), "超总量上限应拒")
+	(m["files"] as Array)[0]["size"] = 64 * 1024 * 1024
+	_expect(bool(ManifestScript.validate_manifest(m).get("ok", false)), "大文件无预算放行")
+	# 文件数无预算：大量条目（哈希/媒体类型合法，含入口文件）放行。
+	var many := _base_manifest()
+	var many_files: Array = [(many["files"] as Array)[0].duplicate()]
+	for i in 400:
+		many_files.append({"path": "maps/f%d.json" % i, "sha256": "a".repeat(64), "size": 1, "mediaType": "application/json"})
+	many["files"] = many_files
+	_expect(bool(ManifestScript.validate_manifest(many).get("ok", false)), "大量文件条目无预算放行")
 	m = _base_manifest()
 	(m["files"] as Array)[0]["mediaType"] = ""
 	_expect(not bool(ManifestScript.validate_manifest(m).get("ok", false)), "空 mediaType 应拒")
-	# 文件数上限
-	var many := _base_manifest()
-	var many_files: Array = []
-	for i in ManifestScript.MAX_FILES + 1:
-		many_files.append({"path": "maps/f%d.json" % i, "sha256": "a".repeat(64), "size": 1, "mediaType": "application/json"})
-	many["files"] = many_files
-	_expect(not bool(ManifestScript.validate_manifest(many).get("ok", false)), "超文件数上限应拒")
 
 
 # ============================================================

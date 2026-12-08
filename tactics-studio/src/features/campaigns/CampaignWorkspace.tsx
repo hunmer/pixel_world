@@ -112,13 +112,29 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
     void loadLists()
   }, [loadLists])
 
-  // 对话立绘候选：拉一次角色素材列表（失败静默为 null，表单仍可手写 JSON）。
+  // 对话立绘/语音候选：拉一次角色素材列表（失败静默为 null，表单仍可手写 JSON）。
+  // 自动展开角色档案（profile）：头像 + 表情集进立绘选项，语音集进语音选项。
   useEffect(() => {
     let cancelled = false
     listAssets(project.id, "character")
       .then((library) => {
         if (cancelled) return
-        setPortraitAssets(library.assets.map((asset) => ({ id: asset.id, name: asset.name || asset.id, sha256: asset.sha256 })))
+        setPortraitAssets(library.assets.map((asset) => ({
+          id: asset.id,
+          name: asset.name || asset.id,
+          sha256: asset.sha256,
+          avatar: asset.profile?.avatar?.sha256
+            ? { sha256: asset.profile.avatar.sha256, label: asset.profile.avatar.label }
+            : undefined,
+          expressions: Object.entries(asset.profile?.expressions ?? {}).flatMap(([key, entry]) => {
+            const sha256 = typeof entry?.sha256 === "string" && entry.sha256 !== "" ? entry.sha256 : null
+            return sha256 ? [{ key, sha256, label: entry.label }] : []
+          }),
+          voices: Object.entries(asset.profile?.voices ?? {}).flatMap(([key, entry]) => {
+            const sha256 = typeof entry?.sha256 === "string" && entry.sha256 !== "" ? entry.sha256 : null
+            return sha256 ? [{ key, sha256, label: entry.label }] : []
+          }),
+        })))
       })
       .catch(() => {
         if (!cancelled) setPortraitAssets(null)

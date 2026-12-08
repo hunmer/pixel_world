@@ -221,9 +221,12 @@ func _get_json(url: String) -> Dictionary:
 	return {ok = true, data = parsed.data}
 
 
-## GET + 字节：响应大小受 manifest 单文件上限约束。返回 {ok:true, bytes} / {ok:false, error}。
+## GET + 字节：响应缓冲不设内容预算（语音样本等大文件直下），仅防内存炸裂。
+const DOWNLOAD_BODY_LIMIT := 256 * 1024 * 1024
+
+
 func _get_bytes(url: String) -> Dictionary:
-	var got := await _get_raw(url, StudioManifest.MAX_FILE_BYTES + 4096)
+	var got := await _get_raw(url, DOWNLOAD_BODY_LIMIT)
 	if not got.ok:
 		return got
 	if int(got.code) != 200:

@@ -53,6 +53,30 @@ const MAX_FRAME_SIDE := 4096
 ## p_blob_root 非空（本地同步模式）时按哈希从服务器扁平 blob 库（…/releases，
 ## blob 位于 blobs/<sha>）原位读取字节；空则走 <asset_root>/blobs/<sha前2>/<sha>
 ## 物化布局（远程安装行为不变）。
+## 按内容寻址哈希加载整图为贴图（角色档案槽位：头像 / 表情 / 语音封面等）。
+## 布局与 resolve_frame 相同：blob_root 非空走服务器扁平库 blobs/<sha>，
+## 否则 <asset_root>/blobs/<sha 前 2 位>/<sha>。返回 { ok, texture } 或 { ok:false, error }。
+static func load_blob_texture(asset_root: String, sha: String, p_blob_root := "") -> Dictionary:
+	if asset_root.is_empty() and p_blob_root.is_empty():
+		return { "ok": false, "error": "asset_root 为空" }
+	if Manifest.validate_sha256(sha) != "":
+		return { "ok": false, "error": "sha256 无效（未上传或损坏）" }
+	var blob_path := ""
+	if not p_blob_root.is_empty():
+		blob_path = "%s/%s/%s" % [p_blob_root, BLOB_DIRNAME, sha]
+	else:
+		blob_path = "%s/%s/%s/%s" % [asset_root, BLOB_DIRNAME, sha.substr(0, 2), sha]
+	if not FileAccess.file_exists(blob_path):
+		return { "ok": false, "error": "blob 不存在: %s" % blob_path }
+	var bytes := FileAccess.get_file_as_bytes(blob_path)
+	if bytes.is_empty():
+		return { "ok": false, "error": "blob 为空: %s" % blob_path }
+	var image := _decode_image(bytes)
+	if image == null or image.is_empty():
+		return { "ok": false, "error": "blob 解码失败: %s" % blob_path }
+	return { "ok": true, "texture": ImageTexture.create_from_image(image) }
+
+
 static func resolve_frame(asset_root: String, descriptor: Dictionary, p_blob_root := "") -> Dictionary:
 	if asset_root.is_empty() and p_blob_root.is_empty():
 		return { "ok": false, "error": "asset_root 为空" }

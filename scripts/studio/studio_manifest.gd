@@ -11,11 +11,8 @@ const SCHEMA_VERSION := 1
 ## 客户端支持的发布能力。
 const KNOWN_CAPABILITIES: Array[String] = ["battlefield.b2.v1", "builtin.content.v1", "user_assets.v1", "campaign.v1", "project_content.v1"]
 
-const MAX_FILES := 64
-
-## 单文件上限 2 MiB（对齐工作室地图负载上限）；发布清单总量上限 8 MiB。
-const MAX_FILE_BYTES := 2 * 1024 * 1024
-const MAX_TOTAL_BYTES := 8 * 1024 * 1024
+## 发布清单不设文件数 / 单文件 / 总量预算（内置档案带角色语音样本，预算挡内容）。
+## 正确性防线保留：路径 / 哈希格式 / size ≥0 / 实际字节与声明一致（见 studio_package）。
 
 
 # ============================================================
@@ -117,11 +114,8 @@ static func validate_manifest(d: Dictionary) -> Dictionary:
 	var raw_files = d.get("files", null)
 	if not (raw_files is Array) or (raw_files as Array).is_empty():
 		return {"ok": false, "error": "files 必须是非空数组"}
-	if (raw_files as Array).size() > MAX_FILES:
-		return {"ok": false, "error": "files 数量 %d 超上限 %d" % [(raw_files as Array).size(), MAX_FILES]}
 	var seen_paths := {}
 	var files: Array[Dictionary] = []
-	var total := 0
 	for i in (raw_files as Array).size():
 		var raw = (raw_files as Array)[i]
 		if not (raw is Dictionary):
@@ -141,15 +135,10 @@ static func validate_manifest(d: Dictionary) -> Dictionary:
 		var sz = rd.get("size", null)
 		if not is_json_int(sz) or int(sz) < 0:
 			return {"ok": false, "error": "files[%d].size 必须是 ≥0 整数" % i}
-		if int(sz) > MAX_FILE_BYTES:
-			return {"ok": false, "error": "files[%d].size %d 超单文件上限 %d" % [i, int(sz), MAX_FILE_BYTES]}
 		var mt := String(rd.get("mediaType", ""))
 		if mt.is_empty():
 			return {"ok": false, "error": "files[%d].mediaType 不能为空" % i}
-		total += int(sz)
 		files.append({"path": path, "sha256": sha, "size": int(sz), "media_type": mt})
-	if total > MAX_TOTAL_BYTES:
-		return {"ok": false, "error": "files 总大小 %d 超上限 %d" % [total, MAX_TOTAL_BYTES]}
 	# --- 入口 ---
 	var raw_entry = d.get("entry", null)
 	if not (raw_entry is Dictionary):

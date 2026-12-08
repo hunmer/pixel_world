@@ -4,7 +4,7 @@ import { dirname, join } from "node:path"
 import express from "express"
 import { zipSync } from "fflate"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
-import { validateDialogue } from "../shared/dialogue.mjs"
+import { validateDialogue, splitAssetRef } from "../shared/dialogue.mjs"
 import { mapPath } from "./maps.mjs"
 import { compileLevel, levelPath, readLevelEnvelope, validateRewardsStructure } from "./levels.mjs"
 import { blobPath as assetBlobPath, collectReferencedAssetIds, readLibrary } from "./assets.mjs"
@@ -152,6 +152,35 @@ export function collectReleaseDependencies(assetsRoot, projectId, documents) {
     assets.set(assetId, descriptor)
   }
 
+  // 档案槽位字节校验：对话复合引用（#avatar / #expression: / #voice:）指向的
+  // 档案条目必须已上传字节（sha256 非空），与主图同门槛；悬空槽位发布即拒。
+  for (let index = 0; index < documents.length; index += 1) {
+    const dialogues = documents[index].dialogues
+    if (!Array.isArray(dialogues)) continue
+    for (let nodeIndex = 0; nodeIndex < dialogues.length; nodeIndex += 1) {
+      const node = dialogues[nodeIndex]
+      if (!isPlainObject(node)) continue
+      for (const field of ["left_portrait", "right_portrait", "voice"]) {
+        const ref = splitAssetRef(node[field])
+        if (!ref || !ref.slot) continue
+        const descriptor = assets.get(ref.assetId)
+        if (!descriptor) continue
+        const entry =
+          ref.slot === "avatar"
+            ? descriptor.profile?.avatar
+            : ref.slot === "expression"
+              ? descriptor.profile?.expressions?.[ref.key]
+              : descriptor.profile?.voices?.[ref.key]
+        if (!isPlainObject(entry) || typeof entry.sha256 !== "string" || entry.sha256 === "") {
+          return {
+            error: `发布失败：角色 "${ref.assetId}" 未上传档案槽位 ${ref.slot}:${ref.key} 的字节，请先在角色档案页完成上传。`,
+            path: `dialogues[${nodeIndex}].${field}`,
+          }
+        }
+      }
+    }
+  }
+
   // 指纹 = 被引素材 id + 规范化描述符 + 原图哈希 的排序摘要：同修订但依赖变化 → 新版本。
   const parts = [...assets.entries()]
     .map(([assetId, descriptor]) => `${assetId}\t${descriptor.sha256}\t${canonicalJson(descriptor)}`)
@@ -169,23 +198,13 @@ export function publishedDocument(document, assets) {
 }
 // 发布素材固化计划：把被引素材的字节与 assets/library.json 登记为发布文件
 // （内容寻址，命中即跳过）。baseFiles 为已登记的主产物文件（P2 单战场 entry；
-// P4 战役 campaign.json + campaign/levels/*.json）。预算：全部文件共用
-// 64 文件 / 单文件 2 MiB / 总量 8 MiB。返回 {files, blobs} 或 {error, path?}。
+// P4 战役 campaign.json + campaign/levels/*.json）。不设文件数/单文件/总量预算
+// （内置档案带角色语音样本，预算挡内容）；正确性校验保留（字节缺失报错）。
+// 返回 {files, blobs} 或 {error, path?}。
 export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
   const extraFiles = []
   const assetBlobs = []
   const includedAssets = new Set()
-  const maxFileBytes = 2 * 1024 * 1024
-  const maxTotalBytes = 8 * 1024 * 1024
-  const maxFiles = 64
-  const budgetError = "发布包最多包含 64 个文件，单文件上限为 2 MiB，总量上限为 8 MiB。"
-  let totalBytes = 0
-  for (const file of baseFiles) {
-    if (file.size > maxFileBytes) return { error: budgetError }
-    totalBytes += file.size
-  }
-  const exceedsBudget = () => totalBytes > maxTotalBytes || baseFiles.length + extraFiles.length > maxFiles
-  if (exceedsBudget()) return { error: budgetError }
   if (assets.size > 0) {
     const sortedAssets = [...assets.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     const libraryBytes = Buffer.from(
@@ -195,8 +214,6 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
     const librarySha = createHash("sha256").update(libraryBytes).digest("hex")
     assetBlobs.push({ sha256: librarySha, bytes: libraryBytes })
     extraFiles.push({ path: ASSET_LIBRARY_PATH, sha256: librarySha, size: libraryBytes.length, mediaType: "application/json" })
-    totalBytes += libraryBytes.length
-    if (libraryBytes.length > maxFileBytes || exceedsBudget()) return { error: budgetError }
 
     for (const descriptor of sortedAssets) {
       if (includedAssets.has(descriptor.sha256)) continue
@@ -213,7 +230,6 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
       if (source.subarray(0, 3).toString("ascii") === "GIF") {
         return { error: `素材 ${descriptor.id} 需使用 PNG、JPEG 或 WebP。`, path: `assets[${descriptor.id}]` }
       }
-      if (source.length > maxFileBytes) return { error: budgetError }
       if (createHash("sha256").update(source).digest("hex") !== descriptor.sha256) {
         return { error: `素材 ${descriptor.id} 的内容校验失败，请重新上传。`, path: `assets[${descriptor.id}].sha256` }
       }
@@ -224,10 +240,8 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
         size: source.length,
         mediaType: "application/octet-stream",
       })
-      totalBytes += source.length
-      if (exceedsBudget()) return { error: budgetError }
 
-      // 角色档案子资源（profile）：头像 / 表情 / 语音一并打包（共享预算与校验；
+      // 角色档案子资源（profile）：头像 / 表情 / 语音一并打包（同校验、无预算；
       // sha256 为空的待上传条目跳过）。图片子资源同主图拒 GIF；音频无此约束。
       if (isPlainObject(descriptor.profile)) {
         const profileEntries = []
@@ -263,7 +277,6 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
           if (!entry.mime && entrySource.subarray(0, 3).toString("ascii") === "GIF") {
             return { error: `素材 ${descriptor.id} 的档案 ${label} 需使用 PNG、JPEG 或 WebP。`, path: `assets[${descriptor.id}].profile` }
           }
-          if (entrySource.length > maxFileBytes) return { error: budgetError }
           if (createHash("sha256").update(entrySource).digest("hex") !== entry.sha256) {
             return { error: `素材 ${descriptor.id} 的档案 ${label} 内容校验失败，请重新上传。`, path: `assets[${descriptor.id}].profile` }
           }
@@ -274,8 +287,6 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
             size: entrySource.length,
             mediaType: "application/octet-stream",
           })
-          totalBytes += entrySource.length
-          if (exceedsBudget()) return { error: budgetError }
         }
       }
     }

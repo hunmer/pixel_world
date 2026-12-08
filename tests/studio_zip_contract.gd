@@ -45,19 +45,25 @@ func _run() -> void:
 
 	print("phase B")
 	# ---- B 组：读取前防线（声明元数据校验，均在内容读取前拒绝）----
+	# 谎报单条目解压大小：预算上限已移除，防线落在实际数据读取（越界拒绝）。
 	var lie := _package_for(good, "9", PROJECT_A, SERVER_A, {"maps/entry.json": {"declare": 3 * 1024 * 1024}})
-	_expect(_reject_stage(lie, installer) == "archive" and _last_error.find("超上限") >= 0,
-		"谎报单条目解压大小在读前拒绝（%s）" % _last_error)
-	# 总量超限：5 个不同路径条目各声明 1.8MB（总和 > 上限，单条目不超）
-	var five: Dictionary = _manifest_for(good, "9", PROJECT_A, SERVER_A)
-	var items: Array = [{"name": "manifest.json", "bytes": JSON.stringify(five).to_utf8_buffer(), "declare": 1024}]
-	for i in 5:
-		items.append({"name": "maps/f%d.json" % i, "bytes": " tiny ".to_utf8_buffer(), "declare": int(1.8 * 1024 * 1024)})
-	var total_zip := _make_zip(items)
-	var tz := _write_zip("total.zip", total_zip)
+	_expect(_reject_stage(lie, installer) == "archive" and _last_error.find("条目数据越界") >= 0,
+		"谎报单条目解压大小在读条目时越界拒绝（%s）" % _last_error)
+	# 总量无预算：3×3 MiB 真实字节（总 9 MiB > 旧 8 MiB 上限）应当安装成功。
+	var bulky: Dictionary = _manifest_for(good, "10", PROJECT_A, SERVER_A)
+	var bulky_items: Array = [{"name": "manifest.json", "bytes": JSON.stringify(bulky).to_utf8_buffer()},
+		{"name": "maps/entry.json", "bytes": good.to_utf8_buffer()}]
+	var three_mb := PackedByteArray()
+	three_mb.resize(3 * 1024 * 1024)
+	for i in 3:
+		var p := "blobs/b%d.bin" % i
+		bulky_items.append({"name": p, "bytes": three_mb})
+		(bulky["files"] as Array).append({"path": p, "sha256": StudioManifest.sha256_hex(three_mb),
+			"size": three_mb.size(), "mediaType": "application/octet-stream"})
+	bulky_items[0]["bytes"] = JSON.stringify(bulky).to_utf8_buffer()
+	var tz := _write_zip("total.zip", _make_zip(bulky_items))
 	var tr: Dictionary = StudioPackage.install_zip(tz, installer)
-	_expect(not bool(tr.get("ok", true)) and str(tr.get("stage", "")) == "archive"
-		and str(tr.get("error", "")).find("总大小") >= 0, "声明总解压大小读前拒绝（%s）" % tr.get("error", ""))
+	_expect(bool(tr.get("ok", false)), "总量无预算：9 MiB 包安装成功（%s）" % str(tr.get("error", "")))
 	var deflated := _make_zip([
 		{"name": "manifest.json", "bytes": JSON.stringify(_manifest_for(good, "9", PROJECT_A, SERVER_A)).to_utf8_buffer()},
 		{"name": "maps/entry.json", "bytes": good.to_utf8_buffer(), "method": 8},
@@ -65,17 +71,19 @@ func _run() -> void:
 	var dz := _write_zip("deflated.zip", deflated)
 	var dr: Dictionary = StudioPackage.install_zip(dz, installer)
 	_expect(not bool(dr.get("ok", true)) and str(dr.get("error", "")).find("STORE") >= 0, "非 STORE 归档拒绝（%s）" % dr.get("error", ""))
-	var many: Array = [{"name": "manifest.json", "bytes": JSON.stringify(_manifest_for(good, "9", PROJECT_A, SERVER_A)).to_utf8_buffer()}]
+	# 条目数无预算：超出旧 64 文件上限的清单+归档应当安装成功。
+	var many: Array = [{"name": "manifest.json", "bytes": JSON.stringify(_manifest_for(good, "11", PROJECT_A, SERVER_A)).to_utf8_buffer()},
+		{"name": "maps/entry.json", "bytes": good.to_utf8_buffer()}]
+	var many_manifest: Dictionary = _manifest_for(good, "11", PROJECT_A, SERVER_A)
 	for i in 80:
-		many.append({"name": "maps/x%d.json" % i, "bytes": "x".to_utf8_buffer()})
+		var p := "maps/x%d.json" % i
+		many.append({"name": p, "bytes": "x".to_utf8_buffer()})
+		(many_manifest["files"] as Array).append({"path": p, "sha256": StudioManifest.sha256_hex("x".to_utf8_buffer()),
+			"size": 1, "mediaType": "application/json"})
+	many[0]["bytes"] = JSON.stringify(many_manifest).to_utf8_buffer()
 	var mz := _write_zip("many.zip", _make_zip(many))
 	var mr: Dictionary = StudioPackage.install_zip(mz, installer)
-	_expect(not bool(mr.get("ok", true)) and str(mr.get("error", "")).find("条目数") >= 0, "条目数超限拒绝（%s）" % mr.get("error", ""))
-	var big := PackedByteArray()
-	big.resize(StudioPackage.MAX_PACKAGE_BYTES + 1024)
-	var bz := _write_zip("big.bin", big)
-	var br: Dictionary = StudioPackage.install_zip(bz, installer)
-	_expect(not bool(br.get("ok", true)) and str(br.get("error", "")).find("包文件大小") >= 0, "包文件大小读前拒绝（%s）" % br.get("error", ""))
+	_expect(bool(mr.get("ok", false)), "条目数无预算：81 条目安装成功（%s）" % str(mr.get("error", "")))
 	var junk := _write_zip("junk.bin", PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]))
 	var jr: Dictionary = StudioPackage.install_zip(junk, installer)
 	_expect(not bool(jr.get("ok", true)), "非 ZIP 文件拒绝（%s）" % jr.get("error", ""))

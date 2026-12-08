@@ -6,14 +6,18 @@
 // 建筑、角色图集读自服务端 seed/content；地皮读 Godot 导出的方块预览，
 // 植物沿用游戏编辑器共享的 tiles 贴图。描述符与真实字节均入库，image 为来源标识。
 // 地皮/植物补成可摆放素材；不会回写旧地图原生地形或装饰引用。
+// 角色档案（profile）同样播种：语音集读 gameRoot 的 voice_registry.json（样本
+// 语音），头像与表情集从 64px 精灵图切姿态帧（与 character_sheet.gd 的
+// POSE_CELLS 对齐）；槽位已有用户版本（哈希不同）不覆盖，与素材同幂等策略。
 // 稳定关卡 ID：战役发布带 campaignLevelIds（= data/campaign.json 的源关卡 ID，
 // 如 plains_skirmish），新档案的存档/进度引用不随发布版本漂移；已存在的发布
 // 不重发（旧档案的 UUID 关卡 ID 已被存档引用，改 ID 会孤儿化玩家进度）。
 import { createHash } from "node:crypto"
-import { readFileSync, readdirSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { readSeedPlaceables } from "./seed-placeables.mjs"
+import { decodePngToRgba, encodeRgbaPng } from "./thumbnails.mjs"
 
 /** 固定档案 ID：本机与 Godot 客户端（默认选档）共用同一字面量。 */
 export const FIXED_PROJECT_ID = "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
@@ -46,6 +50,48 @@ const CHARACTER_ACTIONS = (frontRow, runRow) => ({
 	downed: { frames: [4] },
 	attack: { frames: [9] },
 })
+
+/** 语音注册表（相对游戏仓库根）：characters.<id>.sample = 样本语音 wav 路径。 */
+const VOICE_REGISTRY_PATH = "assets/audio/voice/voice_registry.json"
+/** 语音字节目录（相对种子内容根）：registry 的 res:// 路径按文件名映射到此目录。 */
+const VOICE_DIR = join("audio", "voice")
+
+/**
+ * 角色档案播种的精灵图姿态帧（列, 行，与 scripts/iso/character_sheet.gd 的
+ * POSE_CELLS 对齐）：头像 = 正面立绘；表情集 = 战斗/受伤/倒地姿态立绘变体。
+ */
+const PROFILE_POSE_FRAMES = {
+	avatar: { col: 0, row: 10, label: "正面立绘" },
+	expressions: {
+		attack: { col: 3, row: 1, label: "战斗" },
+		hurt: { col: 0, row: 0, label: "受伤" },
+		downed: { col: 0, row: 4, label: "倒地" },
+	},
+}
+
+/** 从 64px 精灵图切 (col, row) 帧为独立 PNG；图幅不足该帧返回 null。 */
+function cropFramePng(sheetBytes, col, row) {
+	const decoded = decodePngToRgbaSafe(sheetBytes)
+	if (!decoded) return null
+	const { width, height, rgba } = decoded
+	const frame = CHARACTER_FRAME
+	if (width < (col + 1) * frame || height < (row + 1) * frame) return null
+	const cropped = Buffer.alloc(frame * frame * 4)
+	for (let y = 0; y < frame; y += 1) {
+		const source = ((row * frame + y) * width + col * frame) * 4
+		rgba.copy(cropped, y * frame * 4, source, source + frame * 4)
+	}
+	return encodeRgbaPng(frame, frame, cropped)
+}
+
+/** decodePngToRgba 的安全包装：非 PNG / 解码失败返回 null（不抛出到播种路径）。 */
+function decodePngToRgbaSafe(bytes) {
+	try {
+		return decodePngToRgba(bytes)
+	} catch {
+		return null
+	}
+}
 
 function isPlainObject(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -226,6 +272,87 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 		}
 	}
 
+	/** 上传角色档案槽位字节（头像 / 表情 / 语音），端点同时登记描述符条目。 */
+	async function uploadProfileBlob(assetId, slotPath, bytes, contentType) {
+		const response = await fetchImpl(
+			`${api}/projects/${FIXED_PROJECT_ID}/assets/${assetId}/profile/${slotPath}/blob`,
+			{
+				method: "POST",
+				headers: { "Content-Type": contentType, "x-asset-sha256": sha256Of(bytes) },
+				body: bytes,
+			},
+		)
+		if (response.status !== 200) {
+			const json = await response.json().catch(() => ({}))
+			throw new Error(`上传档案槽位 ${assetId}/${slotPath} 失败：HTTP ${response.status}（${json.error ?? ""}）`)
+		}
+	}
+
+	/**
+	 * 播种角色档案：头像 + 表情集（精灵图姿态帧切图）+ 语音集（registry 样本）。
+	 * currentEntry 为该槽位现有条目（无则 undefined）：哈希一致跳过（幂等）、
+	 * 非空且不同跳过（用户编辑优先）、空/缺失才上传。
+	 */
+	async function reconcileProfileSlot({ assetId, slotPath, currentEntry, bytes, contentType, label }) {
+		const sha = sha256Of(bytes)
+		const currentSha = typeof currentEntry?.sha256 === "string" ? currentEntry.sha256 : ""
+		if (currentSha === sha) return false
+		if (currentSha) return false
+		await uploadProfileBlob(assetId, slotPath, bytes, contentType)
+		created.assets += 1
+		log(`角色档案入库: ${assetId}/${slotPath}（${label}）`)
+		return true
+	}
+
+	async function seedCharacterProfiles({ characterAssets, libraryById, gameRoot, contentRoot }) {
+		const registryPath = join(gameRoot, VOICE_REGISTRY_PATH)
+		const voiceRegistry = existsSync(registryPath) ? readJson(registryPath) : null
+		const voiceByCharacter = voiceRegistry?.characters ?? {}
+		for (const { id, characterId, bytes } of characterAssets) {
+			const profile = libraryById.get(id)?.profile ?? {}
+			// 头像 + 表情集：精灵图姿态帧。
+			const avatarFrame = PROFILE_POSE_FRAMES.avatar
+			const avatarPng = cropFramePng(bytes, avatarFrame.col, avatarFrame.row)
+			if (avatarPng) {
+				await reconcileProfileSlot({
+					assetId: id,
+					slotPath: "avatar",
+					currentEntry: profile.avatar,
+					bytes: avatarPng,
+					contentType: "image/png",
+					label: avatarFrame.label,
+				})
+			}
+			for (const [key, pose] of Object.entries(PROFILE_POSE_FRAMES.expressions)) {
+				const framePng = cropFramePng(bytes, pose.col, pose.row)
+				if (!framePng) continue
+				await reconcileProfileSlot({
+					assetId: id,
+					slotPath: `expressions/${key}`,
+					currentEntry: profile.expressions?.[key],
+					bytes: framePng,
+					contentType: "image/png",
+					label: pose.label,
+				})
+			}
+			// 语音集：registry 样本（cut/ 情绪切分未入种子内容，暂只播 sample）。
+			const voiceEntry = voiceByCharacter[characterId]
+			if (isPlainObject(voiceEntry) && typeof voiceEntry.sample === "string") {
+				const wavPath = join(contentRoot, VOICE_DIR, basename(voiceEntry.sample.replace("res://", "")))
+				if (existsSync(wavPath)) {
+					await reconcileProfileSlot({
+						assetId: id,
+						slotPath: "voices/sample",
+						currentEntry: profile.voices?.sample,
+						bytes: readFileSync(wavPath),
+						contentType: "audio/wav",
+						label: "样本语音",
+					})
+				}
+			}
+		}
+	}
+
 	// 逐项核对：用户自有版本（哈希不同的非空值）不覆盖；哈希一致但字节缺失
 	// （上传中断）只补字节；缺失（或哈希为空的半成品）补描述符 + 字节。
 	async function reconcileAsset({ id, descriptor, bytes, label }) {
@@ -263,6 +390,10 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 	for (const { id, bytes, descriptor } of characterAssets) {
 		await reconcileAsset({ id, descriptor, bytes, label: "角色图集" })
 	}
+
+	// 角色档案（profile）：语音集（registry 样本）+ 头像/表情集（精灵图切帧）。
+	// 幂等与素材一致：槽位哈希一致跳过、缺失补齐、用户版本（哈希不同）不覆盖。
+	await seedCharacterProfiles({ characterAssets, libraryById, gameRoot, contentRoot })
 
 	for (const asset of placeableAssets) {
 		await reconcileAsset(asset)

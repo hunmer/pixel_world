@@ -4,6 +4,7 @@ extends CanvasLayer
 signal finished
 
 const DialogueView = preload("res://ui/srpg/views/srpg_dialogue_view.gd")
+const StudioDialogue = preload("res://scripts/studio/studio_dialogue.gd")
 
 var _view: SrpgView
 var _nodes: Dictionary
@@ -34,24 +35,58 @@ func start(graph: Dictionary, title: String, assets: Dictionary = {}) -> void:
 	_show_node(graph["first"])
 
 
-## asset_id → 帧 0 Texture2D。root/snapshot 缺素材或素材非 character 时返回 null。
+## 立绘引用 → Texture2D。支持复合引用（StudioDialogue.parse_asset_ref 口径）：
+## 纯 asset_id = 主图帧 0（旧语义）；#avatar / #expression:键 = 角色档案槽位原图。
+## root/snapshot 缺素材、素材非 character 或槽位缺字节时返回 null（不阻断对话）。
 ## cache 跨节点复用查询结果（含失败 null——运行中 snapshot 不变，失败不会自愈，
-## 缓存可避免同一缺失素材在每个节点重复探测磁盘）；空 asset_id 不入缓存。
-static func resolve_portrait(asset_root: String, snapshot: Dictionary, asset_id: String, cache: Dictionary = {}, blob_root := "") -> Texture2D:
-	if asset_id.is_empty() or asset_root.is_empty():
+## 缓存可避免同一缺失素材在每个节点重复探测磁盘）；空引用不入缓存。
+static func resolve_portrait(asset_root: String, snapshot: Dictionary, portrait_ref: String, cache: Dictionary = {}, blob_root := "") -> Texture2D:
+	if portrait_ref.is_empty() or asset_root.is_empty():
 		return null
-	if cache.has(asset_id):
-		return cache[asset_id]
+	if cache.has(portrait_ref):
+		return cache[portrait_ref]
 	var result: Texture2D = null
+	var parsed := StudioDialogue.parse_asset_ref(portrait_ref)
+	if parsed.is_empty():
+		cache[portrait_ref] = null
+		return null
+	var asset_id := String(parsed["asset_id"])
+	var slot := String(parsed["slot"])
+	var key := String(parsed["key"])
 	var descriptor: Variant = snapshot.get(asset_id)
 	if descriptor is Dictionary and not descriptor.is_empty():
-		var frame := StudioUnitVisual.resolve_frame(asset_root, descriptor, blob_root)
-		if bool(frame.get("ok", false)):
-			var texture: Variant = frame.get("texture")
-			if texture is Texture2D:
-				result = texture
-	cache[asset_id] = result
+		if slot.is_empty():
+			var frame := StudioUnitVisual.resolve_frame(asset_root, descriptor, blob_root)
+			if bool(frame.get("ok", false)):
+				var texture: Variant = frame.get("texture")
+				if texture is Texture2D:
+					result = texture
+		else:
+			var sha := _profile_sha(descriptor, slot, key)
+			if not sha.is_empty():
+				var load_result := StudioUnitVisual.load_blob_texture(asset_root, sha, blob_root)
+				if bool(load_result.get("ok", false)):
+					var slot_texture: Variant = load_result.get("texture")
+					if slot_texture is Texture2D:
+						result = slot_texture
+	cache[portrait_ref] = result
 	return result
+
+
+## 从角色描述符取档案槽位字节哈希；无档案/无槽位/无字节返回空串。
+static func _profile_sha(descriptor: Dictionary, slot: String, key: String) -> String:
+	var profile: Variant = descriptor.get("profile")
+	if not profile is Dictionary:
+		return ""
+	if slot == "avatar":
+		var avatar: Variant = profile.get("avatar")
+		return String(avatar.get("sha256", "")) if avatar is Dictionary else ""
+	var collection_key := "expressions" if slot == "expression" else "voices"
+	var collection: Variant = profile.get(collection_key)
+	if not collection is Dictionary or not collection.has(key):
+		return ""
+	var entry: Variant = collection[key]
+	return String(entry.get("sha256", "")) if entry is Dictionary else ""
 
 
 func _show_node(id: String) -> void:

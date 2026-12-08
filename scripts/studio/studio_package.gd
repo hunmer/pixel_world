@@ -5,10 +5,9 @@
 ##   <files[].path>  = 清单声明的文件本体（相对路径，禁 ../、绝对、盘符、反斜杠）
 ## 服务端输出（releases.mjs fflate zipSync level:0）为 STORE 无压缩 ZIP，
 ## 本模块按"严格有限格式"解析：仅接受 STORE（method 0），不接受 ZIP64
-## （fflate 在我们的大小/条目上限内永不输出 ZIP64；0xFFFF/0xFFFFFFFF 视为非法）。
+## （无预算上限：fflate 在 4 GiB / 65535 条目以上才输出 ZIP64，仍视为非法）。
 ## 读取前防线（解析 central directory 声明，任何 read/切片之前）：
-##   包文件大小上限；条目数上限；每条目声明 uncompressed size 上限；
-##   声明解压总大小上限；STORE 下 compressed == uncompressed；CD 范围不越界；
+##   STORE 下 compressed == uncompressed；CD 范围不越界；
 ##   路径合法（复用 StudioManifest.validate_path）、无重复、无 NUL 文件名。
 ## 读取后防线：实际字节数 == 清单 size；SHA-256 == 清单哈希；未声明文件拒绝。
 ## 最终经 StudioInstaller.install（与远程完全相同的清单校验/入口验证/原子登记），
@@ -19,14 +18,6 @@ extends RefCounted
 const ManifestScript := preload("res://scripts/studio/studio_manifest.gd")
 
 const PACKAGE_MANIFEST := "manifest.json"
-## 归档条目数上限（含 manifest.json 与目录条目）。
-const MAX_ARCHIVE_ENTRIES := StudioManifest.MAX_FILES + 8
-## 单条目声明解压大小上限（manifest.json 本体也受限）。
-const MAX_ENTRY_UNCOMPRESSED := StudioManifest.MAX_FILE_BYTES + 4096
-## 归档声明解压总大小上限。
-const MAX_TOTAL_UNCOMPRESSED := StudioManifest.MAX_TOTAL_BYTES + 65536
-## 包文件本身大小上限：STORE 时 ≈ 总解压大小 + 头部开销（每条目 ~166B）+ 注释。
-const MAX_PACKAGE_BYTES := MAX_TOTAL_UNCOMPRESSED + MAX_ARCHIVE_ENTRIES * 512 + 65536
 
 const EOCD_SIG := 0x06054b50
 const CDH_SIG := 0x02014b50
@@ -48,10 +39,6 @@ static func install_zip(path: String, installer) -> Dictionary:
 	if package_size < 22:
 		fr.close()
 		return {"ok": false, "stage": "archive", "error": "文件不是有效的离线包"}
-	if package_size > MAX_PACKAGE_BYTES:
-		fr.close()
-		return {"ok": false, "stage": "archive",
-			"error": "包文件大小 %d 超上限 %d" % [package_size, MAX_PACKAGE_BYTES]}
 	var data := fr.get_buffer(package_size)
 	fr.close()
 	# ---- 1) 解析 EOCD（读取前，只读尾部元数据）----
@@ -61,9 +48,6 @@ static func install_zip(path: String, installer) -> Dictionary:
 	var entry_count := int(eocd["entry_count"])
 	var cd_offset := int(eocd["cd_offset"])
 	var cd_size := int(eocd["cd_size"])
-	if entry_count > MAX_ARCHIVE_ENTRIES:
-		return {"ok": false, "stage": "archive",
-			"error": "归档条目数 %d 超上限 %d" % [entry_count, MAX_ARCHIVE_ENTRIES]}
 	if cd_offset < 0 or cd_size < 0 or cd_offset + cd_size > data.size():
 		return {"ok": false, "stage": "archive", "error": "central directory 范围越界"}
 	# ---- 2) 解析 central directory：全部读前校验在此完成 ----
@@ -71,7 +55,6 @@ static func install_zip(path: String, installer) -> Dictionary:
 	if not bool(entries.get("ok", false)):
 		return {"ok": false, "stage": "archive", "error": String(entries.get("error", ""))}
 	var metas: Array = entries["entries"]  # [{name, size, offset}]
-	var declared_total := 0
 	var seen := {}
 	for meta in metas:
 		var n: String = meta["name"]
@@ -86,10 +69,6 @@ static func install_zip(path: String, installer) -> Dictionary:
 		if seen.has(n):
 			return {"ok": false, "stage": "archive", "error": "归档重复路径：%s" % n}
 		seen[n] = true
-		declared_total += int(meta["size"])
-	if declared_total > MAX_TOTAL_UNCOMPRESSED:
-		return {"ok": false, "stage": "archive",
-			"error": "归档声明解压总大小 %d 超上限 %d" % [declared_total, MAX_TOTAL_UNCOMPRESSED]}
 	# ---- 3) 读 manifest.json（此时大小已受控）----
 	if not seen.has(PACKAGE_MANIFEST):
 		return {"ok": false, "stage": "manifest", "error": "离线包缺少 %s" % PACKAGE_MANIFEST}
@@ -206,8 +185,6 @@ static func _parse_central_directory(data: PackedByteArray, cd_offset: int, entr
 			return {"ok": false, "error": "ZIP64 条目不支持"}
 		if csize != usize:
 			return {"ok": false, "error": "STORE 条目压缩/解压大小不一致（%d/%d）" % [csize, usize]}
-		if int(usize) > MAX_ENTRY_UNCOMPRESSED:
-			return {"ok": false, "error": "条目声明解压大小 %d 超上限 %d" % [int(usize), MAX_ENTRY_UNCOMPRESSED]}
 		var name_len := data.decode_u16(pos + 28)
 		var extra_len := data.decode_u16(pos + 30)
 		var comment_len := data.decode_u16(pos + 32)

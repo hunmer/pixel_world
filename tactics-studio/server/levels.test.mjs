@@ -717,3 +717,96 @@ test("对话立绘：仅对话引用的角色素材进依赖快照与 ZIP，双�
   assert.ok(Buffer.from(zipB[`blobs/${heroShaB.slice(0, 2)}/${heroShaB}`]).equals(heroB))
   assert.ok(zipA[`blobs/${heroShaB.slice(0, 2)}/${heroShaB}`] === undefined, "甲包不应混入乙字节")
 })
+
+test("对话档案复合引用：格式把关、发布校验、levels.json 原样保留与档案 blob 入包", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+
+  const project = await createProject(studio.base, "档案引用")
+  const hero = makePng(64, 64)
+  await putAsset(studio.base, project, heroDescriptor)
+  await uploadAssetBlob(studio.base, project, "hero.knight", hero)
+
+  // 上传角色档案：头像 / 表情 / 语音。
+  const avatar = makePng(96, 96)
+  const smile = makePng(64, 64)
+  const hello = Buffer.alloc(44)
+  hello.write("RIFF", 0, "ascii")
+  hello.writeUInt32LE(36, 4)
+  hello.write("WAVE", 8, "ascii")
+  const digest = (bytes) => createHash("sha256").update(bytes).digest("hex")
+  for (const [suffix, bytes, type] of [
+    ["avatar/blob", avatar, "image/png"],
+    ["expressions/smile/blob", smile, "image/png"],
+    ["voices/hello/blob", hello, "audio/wav"],
+  ]) {
+    const response = await fetch(`${studio.base}/api/v1/projects/${project}/assets/hero.knight/profile/${suffix}`, {
+      method: "POST",
+      headers: { "Content-Type": type, "X-Asset-SHA256": digest(bytes) },
+      body: bytes,
+    })
+    assert.equal(response.status, 200, suffix)
+  }
+
+  const map = await createMap(studio.base, project, rowsDocument)
+
+  // 非法槽位前缀：关卡校验（validateDialogue 格式）即拒。
+  const bad = await createLevel(studio.base, project, {
+    mapId: map.id,
+    name: "坏引用",
+    victory: { type: "rout" },
+    dialogues: [{ id: "start", speaker: "骑士", text: "站住！", left_portrait: "hero.knight#bogus" }],
+  })
+  assert.equal(bad.response.status, 400)
+  assert.equal(bad.body.path, "level.dialogues[0].left_portrait")
+
+  // 悬空槽位：描述符登记 angry 键但未上传字节 → 关卡创建通过（格式合法），发布时依赖校验拒绝。
+  const current = await request(studio.base, "GET", `/api/v1/projects/${project}/assets/hero.knight`)
+  const { asset } = await current.json()
+  const withPending = {
+    ...asset,
+    profile: { ...asset.profile, expressions: { ...asset.profile.expressions, angry: { sha256: "", bytes: 0 } } },
+  }
+  const pending = await request(studio.base, "PUT", `/api/v1/projects/${project}/assets/hero.knight`, withPending)
+  assert.equal(pending.status, 200)
+  const dangling = await createLevel(studio.base, project, {
+    mapId: map.id,
+    name: "悬空槽位",
+    victory: { type: "rout" },
+    dialogues: [{ id: "start", speaker: "骑士", text: "站住！", left_portrait: "hero.knight#expression:angry" }],
+  })
+  assert.equal(dangling.response.status, 201)
+  const refused = await publishCampaign(studio.base, project, [dangling.body.id])
+  assert.equal(refused.response.status, 422)
+  assert.match(refused.body.error ?? "", /未上传档案槽位 expression:angry/)
+
+  // 合法复合引用：发布通过，dialogues 字段原样保留，三个档案 blob 均按内容寻址入包。
+  const level = await createLevel(studio.base, project, {
+    mapId: map.id,
+    name: "档案喊话",
+    victory: { type: "rout" },
+    dialogues: [{
+      id: "start",
+      speaker: "骑士",
+      text: "站住！",
+      left_portrait: "hero.knight#avatar",
+      right_portrait: "hero.knight#expression:smile",
+      voice: "hero.knight#voice:hello",
+    }],
+  })
+  assert.equal(level.response.status, 201)
+  const published = await publishCampaign(studio.base, project, [level.body.id])
+  assert.equal(published.response.status, 201, JSON.stringify(published.body))
+  const levelEntry = JSON.parse(
+    Buffer.from(await readManifestFile(studio.base, published.body.manifest, "campaign/levels/1.json")).toString("utf8"),
+  )
+  assert.equal(levelEntry.dialogues[0].left_portrait, "hero.knight#avatar")
+  assert.equal(levelEntry.dialogues[0].right_portrait, "hero.knight#expression:smile")
+  assert.equal(levelEntry.dialogues[0].voice, "hero.knight#voice:hello")
+  const zip = await downloadZip(studio.base, project, published.body.version)
+  for (const bytes of [avatar, smile, hello]) {
+    const sha = digest(bytes)
+    assert.ok(zip[`blobs/${sha.slice(0, 2)}/${sha}`], `ZIP 缺少档案 blob ${sha.slice(0, 8)}…`)
+    assert.ok(Buffer.from(zip[`blobs/${sha.slice(0, 2)}/${sha}`]).equals(bytes))
+  }
+})

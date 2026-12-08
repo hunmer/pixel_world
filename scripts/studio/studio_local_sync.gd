@@ -313,16 +313,12 @@ func _read_manifest(project_id: String, version: String) -> Dictionary:
 
 ## 逐文件核对扁平 blob：存在 + 大小 + 哈希。防篡改/防半写。
 func _verify_all_files(m: Dictionary) -> Dictionary:
-	var total := 0
 	for raw in m.get("files", []):
 		if not raw is Dictionary:
 			continue
 		var result := _verify_file(raw)
 		if not bool(result.get("ok", false)):
 			return result
-		total += int(raw.get("size", 0))
-	if total > Manifest.MAX_TOTAL_BYTES:
-		return {"ok": false, "error": "发布产物超出大小上限。"}
 	return {"ok": true}
 
 

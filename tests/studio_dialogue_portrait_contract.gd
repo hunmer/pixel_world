@@ -84,10 +84,30 @@ func _write_blob(bytes: PackedByteArray) -> String:
 	return sha
 
 
+## 带角色档案（profile）的快照：头像 + smile 表情各一个 16x16 档案 blob。
+func _profile_snapshot() -> Dictionary:
+	var base := _portrait_snapshot()
+	var avatar_sha := _write_blob(_solid_png(16, 16))
+	var smile_sha := _write_blob(_solid_png(16, 16))
+	var hero: Dictionary = base["hero.knight"]
+	hero["profile"] = {
+		"avatar": {"sha256": avatar_sha, "bytes": avatar_sha.length()},
+		"expressions": {"smile": {"sha256": smile_sha, "bytes": smile_sha.length()}},
+	}
+	return base
+
+
+## 纯色 PNG（档案槽位 blob 用，不切帧）。
+func _solid_png(w: int, h: int) -> PackedByteArray:
+	var image := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0.2, 0.4, 0.9, 1.0))
+	var bytes := image.save_png_to_buffer()
+	return bytes
+
+
 func _portrait_snapshot() -> Dictionary:
 	var sha := _write_blob(_portrait_sheet_png(24, 24))
-	return {
-		"hero.knight": {
+	return {		"hero.knight": {
 			"id": "hero.knight", "kind": "character", "name": "骑士",
 			"image": "knight.png", "sha256": sha, "width": 48, "height": 24,
 			"animation": {"frame_width": 24, "frame_height": 24},
@@ -147,6 +167,48 @@ func _group_a_schema() -> void:
 	])
 	_expect(not bool(not_string.get("ok", false)), "A7 非字符串立绘应拒绝")
 
+	# 复合引用：<assetId>#avatar | #expression:<键> | #voice:<键>。
+	var compound := StudioDialogue.parse([
+		{
+			"id": "start", "speaker": "骑士", "text": "台词",
+			"left_portrait": "hero.knight#avatar",
+			"right_portrait": "hero.knight#expression:smile",
+			"voice": "hero.knight#voice:hello",
+		},
+	])
+	_expect(bool(compound.get("ok", false)), "A8 档案复合引用（头像/表情/语音）应通过校验: %s" % str(compound.get("error", "")))
+	if bool(compound.get("ok", false)):
+		var node: Dictionary = compound["nodes"]["start"]
+		_expect(String(node.get("voice", "")) == "hero.knight#voice:hello", "A8 节点保留 voice 字段")
+
+	var voice_no_slot := StudioDialogue.parse([
+		{"id": "start", "speaker": "骑士", "text": "台词", "voice": "hero.knight"},
+	])
+	_expect(not bool(voice_no_slot.get("ok", false)), "A9 语音必须带 #voice: 槽位")
+
+	var portrait_voice_slot := StudioDialogue.parse([
+		{"id": "start", "speaker": "骑士", "text": "台词", "left_portrait": "hero.knight#voice:hello"},
+	])
+	_expect(not bool(portrait_voice_slot.get("ok", false)), "A10 立绘不允许引用语音槽")
+
+	var bad_slot := StudioDialogue.parse([
+		{"id": "start", "speaker": "骑士", "text": "台词", "left_portrait": "hero.knight#bogus"},
+	])
+	_expect(not bool(bad_slot.get("ok", false)), "A11 未知槽位前缀应拒绝")
+
+	var upper_id := StudioDialogue.parse([
+		{"id": "start", "speaker": "骑士", "text": "台词", "left_portrait": "Hero.Knight#avatar"},
+	])
+	_expect(not bool(upper_id.get("ok", false)), "A12 大写 assetId 应拒绝")
+
+	var parsed := StudioDialogue.parse_asset_ref("hero.knight#expression:smile")
+	_expect(parsed.get("asset_id", "") == "hero.knight" and parsed.get("slot", "") == "expression" and parsed.get("key", "") == "smile",
+		"A13 parse_asset_ref 解析 expression 槽")
+	var plain := StudioDialogue.parse_asset_ref("hero.knight")
+	_expect(plain.get("slot", "x") == "" and plain.get("key", "x") == "", "A13b parse_asset_ref 纯 assetId 槽位为空串")
+	_expect(StudioDialogue.parse_asset_ref("hero.knight#").is_empty(), "A13c 空 # 段非法")
+	_expect(StudioDialogue.parse_asset_ref("").is_empty(), "A13d 空串非法")
+
 
 # ---------------------------------------------------------------------------
 # B. resolve_portrait 静态解析
@@ -174,6 +236,22 @@ func _group_b_resolve() -> void:
 	var again := OverlayScript.resolve_portrait(TMP, snapshot, "hero.knight", cache)
 	_expect(again == texture, "B6 缓存命中返回同一贴图实例")
 	_expect(cache.size() == 4, "B6 缓存恰好包含 4 个已查询 ID（空串不入缓存，null 结果入缓存）")
+
+	# 档案槽位复合引用：#avatar / #expression:键 从 profile blob 加载整图。
+	var profile_snapshot := _profile_snapshot()
+	var profile_cache := {}
+	var avatar := OverlayScript.resolve_portrait(TMP, profile_snapshot, "hero.knight#avatar", profile_cache)
+	_expect(avatar != null and avatar is Texture2D, "B7 #avatar 解析出档案头像贴图")
+	if avatar is Texture2D:
+		_expect(avatar.get_size() == Vector2(16, 16), "B7 头像为整图 16x16（不切帧）")
+	var smile := OverlayScript.resolve_portrait(TMP, profile_snapshot, "hero.knight#expression:smile", profile_cache)
+	_expect(smile != null and smile is Texture2D, "B8 #expression:smile 解析出表情贴图")
+	_expect(OverlayScript.resolve_portrait(TMP, profile_snapshot, "hero.knight#expression:missing", profile_cache) == null,
+		"B9 档案缺表情键返回 null")
+	_expect(OverlayScript.resolve_portrait(TMP, snapshot, "hero.knight#avatar", {}) == null,
+		"B10 描述符无 profile 时槽位返回 null（主图引用不受影响）")
+	var cached_avatar := OverlayScript.resolve_portrait(TMP, profile_snapshot, "hero.knight#avatar", profile_cache)
+	_expect(cached_avatar == avatar, "B11 槽位引用也走缓存")
 
 
 # ---------------------------------------------------------------------------

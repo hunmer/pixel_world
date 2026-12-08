@@ -1,10 +1,13 @@
-// editor/BuildingAssetEditor.tsx — 建筑编辑器：左预览右 tabs（基本 / 渲染 / 占地）。
+// editor/BuildingAssetEditor.tsx — 建筑编辑器：自带左侧四方向帧预览
+// （锚点 + 占地网格）+ 右侧 tabs（基本 / 渲染 / 占地）。
 // 建筑契约：四方向帧 4:1 横排、整帧模式锁定 full、占地 1–8 格。
 import type { ReactNode } from "react"
 import { Field, NumberInput } from "./formControls"
 import { ModeAndCropFields, PivotFields, ScaleField } from "./renderFields"
 import { AssetEditorShell, type EditorTabSpec } from "./AssetEditorShell"
 import { BasicFieldsForm } from "./BasicFieldsForm"
+import { BuildingPreview } from "../previews/BuildingPreview"
+import { usePreviewProps } from "../previews/usePreviewProps"
 import type { AssetsController } from "../useAssets"
 
 /** 「占地」页：占地宽高 + 底座宽 + 室内配置（只读）。 */
@@ -38,6 +41,7 @@ function FootprintTab({ controller }: { controller: AssetsController }) {
 }
 
 export function BuildingAssetEditor({ controller }: { controller: AssetsController }) {
+  const preview = usePreviewProps(controller)
   const tabs: { value: string; label: string; content: ReactNode }[] = [
     { value: "basic", label: "基本", content: <BasicFieldsForm controller={controller} /> },
     {
@@ -58,5 +62,11 @@ export function BuildingAssetEditor({ controller }: { controller: AssetsControll
     },
     { value: "footprint", label: "占地", content: <FootprintTab controller={controller} /> },
   ]
-  return <AssetEditorShell controller={controller} tabs={tabs satisfies EditorTabSpec[]} />
+  return (
+    <AssetEditorShell
+      controller={controller}
+      tabs={tabs satisfies EditorTabSpec[]}
+      preview={preview && <BuildingPreview {...preview} />}
+    />
+  )
 }

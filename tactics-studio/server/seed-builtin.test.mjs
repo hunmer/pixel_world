@@ -11,6 +11,9 @@ import { FIXED_PROJECT_ID, FIXED_PROJECT_NAME, seedBuiltinContent } from "./seed
 
 const gameRoot = fileURLToPath(new URL("../..", import.meta.url))
 
+/** SHA-256 校验和格式：64 位小写十六进制。 */
+const SHA256_PATTERN = /^[0-9a-f]{64}$/
+
 /** 构造最小合法 PNG：签名 + IHDR 宽高 + 尾部标记字节（服务端按头部探尺寸）。 */
 function fakePng(width, height, marker) {
 	const bytes = Buffer.alloc(48, 0)
@@ -113,6 +116,28 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		const bytes = Buffer.from(await blob.arrayBuffer())
 		assert.equal(createHash("sha256").update(bytes).digest("hex"), hero.sha256)
 
+		// 角色档案（profile）播种：头像 + 三姿态表情（精灵图切帧）+ 样本语音。
+		assert.ok(hero.profile, "角色应带 profile 档案")
+		assert.match(hero.profile.avatar?.sha256 ?? "", SHA256_PATTERN)
+		assert.equal(hero.profile.avatar.width, 64)
+		assert.equal(hero.profile.avatar.height, 64)
+		for (const key of ["attack", "hurt", "downed"]) {
+			assert.match(hero.profile.expressions?.[key]?.sha256 ?? "", SHA256_PATTERN, `表情 ${key} 应入库`)
+		}
+		assert.match(hero.profile.voices?.sample?.sha256 ?? "", SHA256_PATTERN)
+		assert.equal(hero.profile.voices.sample.mime, "audio/wav")
+		const avatarResponse = await globalThis.fetch(
+			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets/${hero.id}/profile/avatar/blob`,
+		)
+		assert.equal(avatarResponse.status, 200)
+		// 图像条目不落 mime（音频专用字段），下载回退通用类型；前端走 blob URL 消费。
+		assert.equal(avatarResponse.headers.get("content-type"), "application/octet-stream")
+		const voiceResponse = await globalThis.fetch(
+			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets/${hero.id}/profile/voices/sample/blob`,
+		)
+		assert.equal(voiceResponse.status, 200)
+		assert.equal(voiceResponse.headers.get("content-type"), "audio/wav")
+
 		// 8 张地图作为可编辑草稿存在（name 取自文档，unknown 键 preserved 进草稿）。
 		const { json: maps } = await json(
 			globalThis.fetch,
@@ -138,6 +163,14 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		assert.equal(again.reason, "exists")
 		const { json: afterRename } = await json(globalThis.fetch, `${base}/api/v1/projects`)
 		assert.equal(afterRename.projects.find((project) => project.id === FIXED_PROJECT_ID).name, "我的战役改")
+		// 幂等重跑不重复播种 profile：资产总数不变，hero 档案条目仍可读。
+		const { json: libraryAgain } = await json(
+			globalThis.fetch,
+			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets`,
+		)
+		assert.equal(libraryAgain.library.assets.length, 97)
+		const heroAgain = libraryAgain.library.assets.find((asset) => asset.id === "char_hero")
+		assert.match(heroAgain.profile.voices.sample.sha256, SHA256_PATTERN)
 
 		// 地图改名后重播种：按草稿文档保留的战场源 ID 认出同一草稿，不产生重复。
 		const showcaseId = seeded.maps.plains_skirmish

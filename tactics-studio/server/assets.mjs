@@ -7,6 +7,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import express from "express"
+import { splitAssetRef } from "../shared/dialogue.mjs"
 import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -544,11 +545,12 @@ function visitCharacterReferences(document, visit) {
 }
 
 // 收集 document 实际引用的 asset_id → 首个引用位置（发布依赖收集用，与校验同源语义）。
+// dialogues 的立绘/语音是复合引用（assetId#slot），回调拿到原始值自行 splitAssetRef。
 function visitDialogueReferences(document, visit) {
   if (!Array.isArray(document?.dialogues)) return
   document.dialogues.forEach((node, index) => {
     if (!isPlainObject(node)) return
-    for (const key of ["left_portrait", "right_portrait"]) {
+    for (const key of ["left_portrait", "right_portrait", "voice"]) {
       if (Object.hasOwn(node, key)) visit(node[key], `dialogues[${index}].${key}`)
     }
   })
@@ -584,8 +586,11 @@ export function collectReferencedAssetIds(document) {
   visitCharacterReferences(document, (assetId, path) => {
     if (typeof assetId === "string") record(assetId, path)
   })
-  visitDialogueReferences(document, (assetId, path) => {
-    if (typeof assetId === "string") record(assetId, path)
+  visitDialogueReferences(document, (value, path) => {
+    const ref = typeof value === "string" ? splitAssetRef(value) : null
+    // 非法格式按原串记录：后续「素材库中不存在」暴露问题（格式错误在 validateDialogue 层把关）。
+    if (ref) record(ref.assetId, path)
+    else if (typeof value === "string") record(value, path)
   })
   if (isPlainObject(document?.user_assets)) {
     for (const key of Object.keys(document.user_assets)) record(key, `user_assets[${key}]`)
@@ -644,7 +649,29 @@ function collectReferenceErrors(document, assetsById) {
   }
 
   visitCharacterReferences(document, (assetId, path) => lookup(assetId, path, "character"))
-  visitDialogueReferences(document, (assetId, path) => lookup(assetId, path, "character"))
+  // 对话复合引用：asset 部分必须存在且为 character；#slot 还要求角色档案里已配置该槽位。
+  visitDialogueReferences(document, (value, path) => {
+    if (typeof value !== "string" || value === "") {
+      errors.push({ path, message: "asset_id 必须是非空字符串" })
+      return
+    }
+    const ref = splitAssetRef(value)
+    if (!ref) {
+      errors.push({ path, message: `对话引用 "${value}" 不是合法的角色素材或档案槽位格式` })
+      return
+    }
+    lookup(ref.assetId, path, "character")
+    if (!ref.slot) return
+    const asset = assetsById.get(ref.assetId)
+    if (!asset) return
+    const profile = asset.profile ?? {}
+    const entry = ref.slot === "avatar" ? profile.avatar
+      : ref.slot === "expression" ? profile.expressions?.[ref.key]
+      : profile.voices?.[ref.key]
+    if (!isPlainObject(entry) || typeof entry.sha256 !== "string" || entry.sha256 === "") {
+      errors.push({ path, message: `角色 "${ref.assetId}" 未上传档案槽位 ${ref.slot}${ref.key ? `:${ref.key}` : ""} 的字节` })
+    }
+  })
 
   if (document.user_assets !== undefined) {
     if (!isPlainObject(document.user_assets)) {
@@ -977,7 +1004,9 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
     response
       .set("ETag", `"${entry.sha256}"`)
       .set("Cache-Control", "private, max-age=0, must-revalidate")
-      .set("Content-Type", "application/octet-stream")
+      // 音频条目带 mime（上传时魔数探测写入）；图像条目同主图回退通用类型
+      //（前端经 blob URL 消费，渲染不依赖 content-type）。
+      .set("Content-Type", entry.mime ?? "application/octet-stream")
       .send(readFileSync(path))
   }
 

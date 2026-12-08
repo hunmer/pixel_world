@@ -450,6 +450,71 @@ test("对话立绘引用参与校验与依赖收集", async () => {
     })
     assert.equal(references.size, 1)
     assert.equal(references.get("hero.knight"), "dialogues[0].left_portrait")
+
+    // 角色档案复合引用：先上传头像 / 表情 / 语音字节，合法引用（含 voice 字段）通过校验。
+    const avatar = makePng(96, 96)
+    await fetch(studio.base + profilePath(project.id, "hero.knight", "avatar/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-SHA256": sha256(avatar) },
+      body: avatar,
+    })
+    const smile = makePng(64, 64)
+    await fetch(studio.base + profilePath(project.id, "hero.knight", "expressions/smile/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-SHA256": sha256(smile) },
+      body: smile,
+    })
+    const hello = makeWav()
+    await fetch(studio.base + profilePath(project.id, "hero.knight", "voices/hello/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "audio/wav", "X-Asset-SHA256": sha256(hello) },
+      body: hello,
+    })
+    const profiled = await request(studio.base, "POST", `/api/v1/projects/${project.id}/assets/validate-references`, {
+      document: {
+        dialogues: [{
+          id: "start",
+          speaker: "骑士",
+          text: "站住。",
+          left_portrait: "hero.knight#avatar",
+          right_portrait: "hero.knight#expression:smile",
+          voice: "hero.knight#voice:hello",
+        }],
+      },
+    })
+    const profiledBody = await profiled.json()
+    assert.equal(profiledBody.ok, true, JSON.stringify(profiledBody.errors))
+
+    // 槽位未上传 / 格式非法：均可定位到 dialogues[i].字段。
+    const badSlot = await request(studio.base, "POST", `/api/v1/projects/${project.id}/assets/validate-references`, {
+      document: {
+        dialogues: [
+          { id: "start", speaker: "骑士", text: "站住。", left_portrait: "hero.knight#expression:angry" },
+          { id: "line", speaker: "骑士", text: "嗯。", voice: "hero.knight#bogus" },
+        ],
+      },
+    })
+    const badSlotBody = await badSlot.json()
+    assert.equal(badSlotBody.ok, false)
+    assert.deepEqual(
+      badSlotBody.errors.map((error) => error.path),
+      ["dialogues[0].left_portrait", "dialogues[1].voice"],
+    )
+    assert.match(badSlotBody.errors[0].message, /未上传档案槽位 expression:angry/)
+    assert.match(badSlotBody.errors[1].message, /不是合法的角色素材或档案槽位格式/)
+
+    // 依赖收集：复合引用剥掉槽位后仍只记 asset_id（发布按角色整体打包）。
+    const profileReferences = collectReferencedAssetIds({
+      dialogues: [{
+        id: "start",
+        speaker: "骑士",
+        text: "站住。",
+        left_portrait: "hero.knight#avatar",
+        voice: "hero.knight#voice:hello",
+      }],
+    })
+    assert.equal(profileReferences.size, 1)
+    assert.equal(profileReferences.get("hero.knight"), "dialogues[0].left_portrait")
   } finally {
     await studio.cleanup()
   }
