@@ -2,15 +2,33 @@
 // 对照 Godot 3D 等距渲染契约（scripts/iso/ 柱地形 + battlefield_renderer 高度语义）：
 //   柱高 = visualTopLevelAt（水面与邻格平齐），单位/植物/建筑落柱顶；
 //   拾取 = 对柱体 InstancedMesh raycast（遮挡优先，点侧壁命中该格）；
-//   面色烘焙（顶面 1.0 / 相机侧 ±X 0.72 / ±Z 0.58 × 地形色）复现 Godot 平面色柱观感；
-//   象限旋转旋转世界组而非相机，烘焙面明暗不随象限漂移（对齐「视角旋转只动相机」语义）。
+//   Godot 像素贴图覆盖真实顶面与侧壁，保留烘焙面明暗；图集不可用时回退地形色；
+//   象限旋转旋转世界组而非相机，烘焙面明暗不随象限漂移（对齐「视角旋转只动相机」语义）；
+//   植物 / 建筑优先用素材库真实贴图 billboard（sceneBillboard.mjs，对齐 Godot QuadMesh
+//   尺寸 / pivot 锚定 / 四朝向帧 / 深度抬升契约），贴图缺失时回退树锥与色块体块。
 // 交互与 MapIsoGridView 完全同构：左键绘制/点击、Ctrl/⌘ 框选区域、滚轮缩放、中/右键平移。
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import * as THREE from "three"
+import { studioFetch } from "../../studioFetch.mjs"
 import { standLevelAt, visualTopLevelAt } from "./isoProjection.mjs"
 import { rectContains } from "./regionOps.mjs"
 import type { Rect } from "./regionOps.mjs"
+import {
+	billboardPlacement,
+	depthLift,
+	disposeSpriteSheet,
+	frameForDirection,
+	loadSpriteSheet,
+	type LoadedSpriteSheet,
+	type PixelBounds,
+	type SceneAssetRenderMeta,
+	type SceneAssetSource,
+	type SpriteSheetLayoutInput,
+} from "./sceneBillboard.mjs"
 import { TERRAIN_COLOR_UNKNOWN, terrainMeta } from "./terrain"
+import atlasLayout from "./terrain-atlas.json"
+import atlasUrl from "./terrain-atlas.png"
+import { addTerrainAtlasFaces, configureTerrainAtlasTexture, createTerrainMaterial, TERRAIN_DATA_ATTRIBUTE } from "./terrainMaterial"
 import type { UnitSide, UnitView } from "./types"
 
 // Godot 契约换算：LEVEL_H=10 / TILE_W=32 → 一层高度 = 10/32 个格宽。
@@ -22,12 +40,19 @@ const CAMERA_DISTANCE = 60
 const ZOOM_MIN = 0.5
 const ZOOM_MAX = 2.5
 const UNIT_COLOR = { player: "#4a7bd0", enemy: "#c05050" } as const
+const TERRAIN_ATLAS_ROWS = new Map(atlasLayout.terrainIds.flatMap(
+  (id, row) => typeof id === "string" ? [[id, row] as const] : [],
+))
 
 interface BuildingView {
   x: number
   y: number
   w: number
   h: number
+  /** 素材库建筑 ID（缺省/无贴图时回退色块体块）。 */
+  assetId?: string
+  /** 摆放朝向 0-3（帧选择：posmod(quadrant - rotation, 4)）。 */
+  rotation?: number
 }
 
 interface Map3DViewProps {
@@ -49,9 +74,11 @@ interface Map3DViewProps {
   onPointerEnterCell?: (x: number, y: number) => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域；滚轮缩放、中/右键拖拽平移（对齐 Godot 相机）。
   onRegionSelect?: (rect: Rect) => void
-  // 场景实体：植物（树锥）与建筑（体块 + 四坡顶，占地已含旋转展宽）。
-  propsList: Array<{ x: number; y: number }>
+  // 场景实体：植物与建筑（占地已含旋转展宽；assetId 命中素材贴图时用真实 billboard）。
+  propsList: Array<{ x: number; y: number; assetId?: string }>
   buildings: BuildingView[]
+  // 素材贴图来源（assetId → blob URL + render 元数据）；缺省时全部回退几何色块。
+  assetSources?: ReadonlyMap<string, SceneAssetSource>
 }
 
 interface SceneBundle {
@@ -59,7 +86,8 @@ interface SceneBundle {
   scene: THREE.Scene
   camera: THREE.OrthographicCamera
   world: THREE.Group
-  terrain: THREE.InstancedMesh | null
+  terrain: THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshBasicMaterial> | null
+  terrainMaterial: THREE.MeshBasicMaterial
   overlay: THREE.InstancedMesh | null
   overlayCapacity: number
   trees: THREE.Group
@@ -69,7 +97,7 @@ interface SceneBundle {
   marker: THREE.Mesh
   hoverBox: THREE.LineSegments
   raycaster: THREE.Raycaster
-  bakedBox: THREE.BufferGeometry
+  bakedBox: THREE.BoxGeometry
   treeGeo: THREE.BufferGeometry
   unitGeo: THREE.BufferGeometry
   bossGeo: THREE.BufferGeometry
@@ -77,6 +105,94 @@ interface SceneBundle {
   materials: THREE.Material[]
   basePosition: THREE.Vector3
   panOffset: THREE.Vector3
+  /** 已装配的素材贴图（assetId → 纹理/材质/逐帧几何/元数据）。 */
+  sprites: Map<string, SpriteVisual>
+}
+
+/** 已装配的素材 sprite：纹理 + 材质 + 逐帧 UV 几何 + 摆放元数据。 */
+interface SpriteVisual {
+  assetId: string
+  frames: number
+  widthPx: number
+  heightPx: number
+  frameBounds: PixelBounds[]
+  render: SceneAssetRenderMeta | null
+  texture: THREE.Texture
+  material: THREE.MeshBasicMaterial
+  geometries: THREE.PlaneGeometry[]
+  objectUrl: string
+}
+
+// billboard 世界向量（相机固定正交：视线 / 屏幕右方向为常量；象限只旋转 world 组）。
+const UP_AXIS = new THREE.Vector3(0, 1, 0)
+const WORLD_VIEW = new THREE.Vector3(
+  Math.sin(YAW) * Math.cos(PITCH),
+  Math.sin(PITCH),
+  Math.cos(YAW) * Math.cos(PITCH),
+)
+const WORLD_RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW))
+const PITCH_COS = Math.cos(PITCH)
+
+/** 加载完成的 sprite 图 → 场景资源（纹理 Nearest/无 mipmap，alphaTest 对齐 Godot 0.1 裁剪）。 */
+function createSpriteVisual(
+  assetId: string,
+  sheet: LoadedSpriteSheet,
+  render: SceneAssetRenderMeta | null,
+): SpriteVisual {
+  const texture = new THREE.Texture(sheet.image)
+  configureTerrainAtlasTexture(texture)
+  texture.needsUpdate = true
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    alphaTest: 0.1,
+    side: THREE.DoubleSide,
+  })
+  const geometries: THREE.PlaneGeometry[] = []
+  for (let frame = 0; frame < sheet.frames; frame += 1) {
+    const geometry = new THREE.PlaneGeometry(1, 1)
+    const uv = geometry.attributes.uv as THREE.BufferAttribute
+    for (let vertex = 0; vertex < uv.count; vertex += 1) {
+      uv.setX(vertex, (frame + uv.getX(vertex)) / sheet.frames)
+    }
+    geometries.push(geometry)
+  }
+  return {
+    assetId,
+    frames: sheet.frames,
+    widthPx: sheet.widthPx,
+    heightPx: sheet.heightPx,
+    frameBounds: sheet.frameBounds,
+    render,
+    texture,
+    material,
+    geometries,
+    objectUrl: sheet.objectUrl,
+  }
+}
+
+function disposeSpriteVisual(visual: SpriteVisual): void {
+  visual.material.dispose()
+  visual.texture.dispose()
+  for (const geometry of visual.geometries) geometry.dispose()
+  URL.revokeObjectURL(visual.objectUrl)
+}
+
+function toLayoutInput(visual: SpriteVisual, frameIndex: number): SpriteSheetLayoutInput {
+  return {
+    widthPx: visual.widthPx,
+    heightPx: visual.heightPx,
+    frames: visual.frames,
+    frameIndex,
+    frameBounds: visual.frameBounds,
+    render: visual.render,
+  }
+}
+
+/** 建筑 displayScale 的源宽回退：帧 0 不透明内容宽（ground_width_px 缺失时）。 */
+function contentWidthPxOf(visual: SpriteVisual): number {
+  const bounds = visual.frameBounds[0]
+  if (bounds && bounds.maxX > bounds.minX) return bounds.maxX - bounds.minX
+  return visual.widthPx / Math.max(1, visual.frames)
 }
 
 function cellKeyOf(x: number, y: number): string {
@@ -122,6 +238,7 @@ export function Map3DView({
   onRegionSelect,
   propsList,
   buildings,
+  assetSources,
 }: Map3DViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const bundleRef = useRef<SceneBundle | null>(null)
@@ -129,6 +246,8 @@ export function Map3DView({
   const [hovered, setHovered] = useState<{ x: number; y: number } | null>(null)
   const [zoomPct, setZoomPct] = useState(100)
   const [regionDrag, setRegionDrag] = useState<Rect | null>(null)
+  // 素材贴图装配完成时自增，驱动实体 effect 用真图重建 billboard。
+  const [spriteTick, setSpriteTick] = useState(0)
 
   const rows = grid.length
   const cols = rows > 0 ? grid[0].length : 0
@@ -173,15 +292,23 @@ export function Map3DView({
     if (!bundle || !bundle.terrain) return
     const { costs, path } = movementRef.current
     const localGrid = gridRef.current
+    const terrain = bundle.terrain
+    const data = terrain.geometry.getAttribute(TERRAIN_DATA_ATTRIBUTE)
+    const tint = new THREE.Color()
     for (let index = 0; index < cellListRef.current.length; index += 1) {
       const cell = cellListRef.current[index]
       const key = cellKeyOf(cell.x, cell.y)
-      let color = terrainMeta(localGrid[cell.y]?.[cell.x])?.color ?? TERRAIN_COLOR_UNKNOWN
-      if (path?.has(key)) color = "#1e40af"
-      else if (costs?.has(key)) color = "#7dd3fc"
-      bundle.terrain.setColorAt(index, new THREE.Color(color))
+      const onPath = path?.has(key)
+      const reachable = costs?.has(key)
+      const textured = bundle.terrainMaterial.map !== null && data.getX(index) > 0
+      const color = onPath ? "#1e40af" : reachable ? "#7dd3fc" : textured ? "#fff" :
+        terrainMeta(localGrid[cell.y]?.[cell.x])?.color ?? TERRAIN_COLOR_UNKNOWN
+      terrain.setColorAt(index, tint.set(color))
+      // 保留可辨认的路径/可达颜色，仍可看见底下的贴图纹理。
+      data.setY(index, onPath ? 0.86 : reachable ? 0.64 : 0)
     }
-    if (bundle.terrain.instanceColor) bundle.terrain.instanceColor.needsUpdate = true
+    data.needsUpdate = true
+    if (terrain.instanceColor) terrain.instanceColor.needsUpdate = true
   }, [])
 
   // —— 场景装配（一次性；hasGrid 翻转时重建）——
@@ -224,7 +351,7 @@ export function Map3DView({
     roofGeo.rotateY(Math.PI / 4)
     roofGeo.translate(0, 0.5, 0)
 
-    const terrainMaterial = new THREE.MeshBasicMaterial({ vertexColors: true })
+    const terrainMaterial = createTerrainMaterial(atlasLayout)
     const overlayMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
@@ -267,6 +394,7 @@ export function Map3DView({
       camera,
       world,
       terrain: null,
+      terrainMaterial,
       overlay: null,
       overlayCapacity: 0,
       trees,
@@ -295,8 +423,20 @@ export function Map3DView({
       ],
       basePosition,
       panOffset,
+      sprites: new Map(),
     }
     bundleRef.current = bundle
+    let disposed = false
+    const atlasTexture = new THREE.TextureLoader().load(atlasUrl, (texture) => {
+      if (disposed) return
+      const image = texture.image as HTMLImageElement
+      if (image.width !== atlasLayout.tileSize * atlasLayout.columns ||
+          image.height !== atlasLayout.tileSize * atlasLayout.terrainIds.length) return
+      configureTerrainAtlasTexture(texture)
+      terrainMaterial.map = texture
+      terrainMaterial.needsUpdate = true
+      applyMovementColors()
+    })
 
     function applyCameraTransform() {
       camera.position.copy(basePosition).add(panOffset)
@@ -397,8 +537,11 @@ export function Map3DView({
       mount.removeEventListener("wheel", onWheel)
       window.removeEventListener("pointerup", onRelease)
       window.removeEventListener("pointercancel", onCancel)
+      disposed = true
+      atlasTexture?.dispose()
       if (bundle.terrain) {
         world.remove(bundle.terrain)
+        bundle.terrain.geometry.dispose()
         bundle.terrain.dispose()
       }
       if (bundle.overlay) {
@@ -406,6 +549,8 @@ export function Map3DView({
         bundle.overlay.dispose()
       }
       for (const material of bundle.materials) material.dispose()
+      for (const visual of bundle.sprites.values()) disposeSpriteVisual(visual)
+      bundle.sprites.clear()
       for (const geometry of [bakedBox, treeGeo, unitGeo, bossGeo, roofGeo, ringGeo, hoverGeo, marker.geometry]) {
         geometry.dispose()
       }
@@ -423,11 +568,17 @@ export function Map3DView({
     if (!bundle || !hasGrid) return
     if (bundle.terrain) {
       bundle.world.remove(bundle.terrain)
+      bundle.terrain.geometry.dispose()
       bundle.terrain.dispose()
       bundle.terrain = null
     }
     const count = rows * cols
-    const terrain = new THREE.InstancedMesh(bundle.bakedBox, bundle.materials[0], count)
+    const terrainGeometry = createBakedBoxGeometry()
+    addTerrainAtlasFaces(terrainGeometry)
+    const terrain = new THREE.InstancedMesh(terrainGeometry, bundle.terrainMaterial, count)
+    const materialData = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3)
+    materialData.setUsage(THREE.DynamicDrawUsage)
+    terrain.geometry.setAttribute(TERRAIN_DATA_ATTRIBUTE, materialData)
     const dummy = new THREE.Object3D()
     const cellList: Array<{ x: number; y: number }> = []
     const topList: number[] = []
@@ -435,6 +586,8 @@ export function Map3DView({
       for (let x = 0; x < cols; x += 1) {
         const index = cellList.length
         const height = columnHeight(x, y)
+        const row = TERRAIN_ATLAS_ROWS.get(grid[y][x]) ?? 0
+        materialData.setXYZ(index, row, 0, Math.max(1, height / LEVEL))
         dummy.position.set(x + 0.5 - cols / 2, 0, y + 0.5 - rows / 2)
         dummy.scale.set(1, height, 1)
         dummy.rotation.set(0, 0, 0)
@@ -472,6 +625,50 @@ export function Map3DView({
   useEffect(() => {
     applyMovementColors()
   }, [applyMovementColors, movementCosts, pathKey])
+
+  // —— 素材贴图装配（assetId → 纹理/材质/逐帧几何；失败静默回退几何色块）——
+  const neededSpriteIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const prop of propsList) if (prop.assetId) ids.add(prop.assetId)
+    for (const building of buildings) if (building.assetId) ids.add(building.assetId)
+    return [...ids].sort().join("|")
+  }, [propsList, buildings])
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle) return
+    const wanted = new Set(neededSpriteIds === "" ? [] : neededSpriteIds.split("|"))
+    let changed = false
+    for (const [assetId, visual] of [...bundle.sprites]) {
+      if (wanted.has(assetId)) continue
+      bundle.sprites.delete(assetId)
+      disposeSpriteVisual(visual)
+      changed = true
+    }
+    let cancelled = false
+    for (const assetId of wanted) {
+      if (bundle.sprites.has(assetId)) continue
+      const source = assetSources?.get(assetId)
+      if (!source) continue
+      // 四朝向素材按 1×4 横排切片；单帧素材整图一帧。
+      const frames = source.render?.directionMode === "four_directions" ? 4 : 1
+      loadSpriteSheet(source.url, studioFetch, frames)
+        .then((sheet) => {
+          if (cancelled || bundleRef.current !== bundle || bundle.sprites.has(assetId)) {
+            disposeSpriteSheet(sheet)
+            return
+          }
+          bundle.sprites.set(assetId, createSpriteVisual(assetId, sheet, source.render ?? null))
+          setSpriteTick((tick) => tick + 1)
+        })
+        .catch((error) => {
+          console.warn(`[Map3DView] 素材贴图加载失败（回退几何色块）：${assetId}`, error)
+        })
+    }
+    if (changed) setSpriteTick((tick) => tick + 1)
+    return () => {
+      cancelled = true
+    }
+  }, [hasGrid, assetSources, neededSpriteIds])
 
   // —— 覆盖层（笔刷/框选/区域/粘贴/预览，优先级同 SVG 等距画布）——
   useEffect(() => {
@@ -524,7 +721,7 @@ export function Map3DView({
     if (overlay.instanceColor) overlay.instanceColor.needsUpdate = true
   }, [strokeKeys, bandRect, regionRect, pasteRect, previewRect, grid, blockLayout, hasGrid, rows, cols])
 
-  // —— 场景实体：植物（树锥）/ 建筑（体块 + 四坡顶）——
+  // —— 场景实体：植物/建筑（素材贴图 billboard，缺贴图回退树锥/色块体块）——
   useEffect(() => {
     const bundle = bundleRef.current
     if (!bundle || !hasGrid) return
@@ -533,10 +730,29 @@ export function Map3DView({
         group.remove(child)
       }
     }
+    // billboard 世界向量随象限补偿（world 组旋转 quadrant*π/2，面片在组内反向对齐相机）。
+    const worldYaw = (quadrant * Math.PI) / 2
+    const rightLocal = WORLD_RIGHT.clone().applyAxisAngle(UP_AXIS, -worldYaw)
+    const viewLocal = WORLD_VIEW.clone().applyAxisAngle(UP_AXIS, -worldYaw)
+    const spriteYaw = Math.PI / 4 - worldYaw
     for (const prop of propsList) {
       if (prop.x < 0 || prop.x >= cols || prop.y < 0 || prop.y >= rows) continue
+      const top = columnHeight(prop.x, prop.y)
+      const visual = prop.assetId ? bundle.sprites.get(prop.assetId) : undefined
+      if (visual) {
+        const placement = billboardPlacement(toLayoutInput(visual, 0), PITCH_COS, contentWidthPxOf(visual))
+        const sprite = new THREE.Mesh(visual.geometries[0], visual.material)
+        sprite.scale.set(placement.worldW, placement.worldH, 1)
+        sprite.rotation.y = spriteYaw
+        sprite.position
+          .set(prop.x + 0.5 - cols / 2, top + 0.01, prop.y + 0.5 - rows / 2)
+          .addScaledVector(rightLocal, placement.rightDx)
+          .addScaledVector(UP_AXIS, placement.upDy)
+        bundle.trees.add(sprite)
+        continue
+      }
       const tree = new THREE.Mesh(bundle.treeGeo, bundle.materials[2])
-      tree.position.set(prop.x + 0.5 - cols / 2, columnHeight(prop.x, prop.y) + 0.02, prop.y + 0.5 - rows / 2)
+      tree.position.set(prop.x + 0.5 - cols / 2, top + 0.02, prop.y + 0.5 - rows / 2)
       bundle.trees.add(tree)
     }
     for (const building of buildings) {
@@ -549,6 +765,28 @@ export function Map3DView({
         }
       }
       if (!Number.isFinite(base)) base = MIN_COLUMN
+      const visual = building.assetId ? bundle.sprites.get(building.assetId) : undefined
+      if (visual && visual.frames === 4) {
+        // 四朝向帧：quadrant 补偿旋转（对齐 Godot frame_for_direction）。
+        const frame = frameForDirection(quadrant, building.rotation ?? 0)
+        const placement = billboardPlacement(toLayoutInput(visual, frame), PITCH_COS, contentWidthPxOf(visual))
+        const anchor = new THREE.Vector3(
+          building.x + width / 2 - cols / 2,
+          base,
+          building.y + depth / 2 - rows / 2,
+        )
+        const center = anchor
+          .clone()
+          .addScaledVector(rightLocal, placement.rightDx)
+          .addScaledVector(UP_AXIS, placement.upDy)
+        center.addScaledVector(viewLocal, depthLift(placement.bottomPx, placement.displayScale, anchor.y, center.y))
+        const sprite = new THREE.Mesh(visual.geometries[frame], visual.material)
+        sprite.scale.set(placement.worldW, placement.worldH, 1)
+        sprite.rotation.y = spriteYaw
+        sprite.position.copy(center)
+        bundle.buildingsGroup.add(sprite)
+        continue
+      }
       const walls = new THREE.Mesh(bundle.bakedBox, bundle.materials[3])
       walls.scale.set(width - 0.08, 0.55, depth - 0.08)
       walls.position.set(building.x + width / 2 - cols / 2, base, building.y + depth / 2 - rows / 2)
@@ -558,7 +796,7 @@ export function Map3DView({
       roof.position.set(walls.position.x, base + 0.55, walls.position.z)
       bundle.buildingsGroup.add(roof)
     }
-  }, [propsList, buildings, grid, blockLayout, hasGrid, rows, cols, columnHeight])
+  }, [propsList, buildings, grid, blockLayout, hasGrid, rows, cols, columnHeight, quadrant, spriteTick, assetSources])
 
   // —— 单位棋子 / 选中环 / 目标点标记 ——
   useEffect(() => {
@@ -748,7 +986,7 @@ export function Map3DView({
         ref={containerRef}
         role="img"
         aria-label="战场 3D 等距视图"
-        className="relative h-[420px] w-full select-none overflow-hidden rounded-lg md:h-[480px]"
+        className="relative h-[420px] w-full select-none overflow-hidden rounded-lg md:h-[480px] lg:h-full"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

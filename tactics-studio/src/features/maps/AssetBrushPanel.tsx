@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { assetBlobUrl } from "../assets/api"
 import { useAssetImage } from "../assets/useAssetImage"
 import { listProfessions } from "./professions"
+import type { SceneAssetRenderMeta } from "./sceneBillboard.mjs"
 import type { UnitSide } from "./types"
 
 function AssetThumbnail({ path }: { path: string | null }) {
@@ -29,6 +30,8 @@ export interface AssetLibraryEntry {
   sha256?: string
   bytes?: number
   footprint?: { w: number; h: number }
+  /** 服务端 descriptor 的 render 元数据（3D 视图真实贴图摆放用）。 */
+  render?: SceneAssetRenderMeta | null
 }
 
 export interface AssetBrushPanelProps {

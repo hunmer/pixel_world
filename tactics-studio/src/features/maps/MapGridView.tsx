@@ -190,7 +190,7 @@ export function MapGridView({
   }
 
   return (
-    <div className="overflow-auto rounded-lg border bg-card p-2">
+    <div className="overflow-auto rounded-lg border bg-card p-2 lg:h-full">
       {regionDrag && <p className="mb-1 px-1 text-xs text-muted-foreground">框选中：{regionDrag.width}×{regionDrag.height}</p>}
       <div
         role="grid"

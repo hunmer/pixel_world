@@ -300,7 +300,7 @@ export function MapIsoGridView({
 
   return (
     <div
-      className="overflow-auto rounded-lg border bg-card p-2"
+      className="overflow-auto rounded-lg border bg-card p-2 lg:h-full"
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handleContainerPointerMove}
       onContextMenu={(event) => event.preventDefault()}

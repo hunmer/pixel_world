@@ -1,10 +1,10 @@
 // BuiltinMediaPanel.tsx — 固定档案专属的「内置媒体」只读浏览区。
 // 数据源是 server/media-library.mjs（media_manifest.json 白名单目录）：
-// 支持类目筛选、关键词搜寻与点击预览（图片大图 / 音频内联播放）。
+// 支持类目筛选、关键词搜寻与点击预览（图片大图 / 音频卡片上直接播放）。
 // 这些条目不属于四种可摆放素材（terrain/plant/building/character），
 // 仅供查看与预览，不能被地图/战场引用；普通档案没有该目录（404 → 整块隐藏）。
-import { useEffect, useMemo, useState } from "react"
-import { AudioLines, Image as ImageIcon, Search } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { AudioLines, Image as ImageIcon, LayoutGrid, Pause, Play, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -83,7 +83,83 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
   const [available, setAvailable] = useState(true)
   const [category, setCategory] = useState<string>("all")
   const [query, setQuery] = useState("")
+  // 网格列数：默认值沿用原响应式断点（2/3/5/6），之后以滑块为准。
+  const [gridCols, setGridCols] = useState(() => {
+    const width = typeof window === "undefined" ? 1280 : window.innerWidth
+    if (width < 640) return 2
+    if (width < 1024) return 3
+    if (width < 1280) return 5
+    return 6
+  })
   const [selected, setSelected] = useState<BuiltinMediaEntry | null>(null)
+
+  // —— 卡片内联音频播放（单例：同一时间只有一个条目出声）——
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const audioPathRef = useRef<string | null>(null)
+  const [playingPath, setPlayingPath] = useState<string | null>(null)
+  const [playbackProgress, setPlaybackProgress] = useState(0)
+
+  const stopCardAudio = useCallback(() => {
+    const audio = audioRef.current
+    if (audio) {
+      audio.pause()
+      audio.removeAttribute("src")
+      audio.load()
+    }
+    audioRef.current = null
+    audioPathRef.current = null
+    setPlayingPath(null)
+    setPlaybackProgress(0)
+  }, [])
+
+  const toggleCardAudio = useCallback(
+    (entry: BuiltinMediaEntry) => {
+      const audio = audioRef.current
+      if (audio && audioPathRef.current === entry.path) {
+        if (!audio.paused) {
+          // 播放中 → 暂停（保留实例，下次从暂停处继续）
+          audio.pause()
+          setPlayingPath(null)
+          return
+        }
+        // 暂停中 → 继续
+        setPlayingPath(entry.path)
+        void audio.play().catch(() => stopCardAudio())
+        return
+      }
+      // 切换条目：销毁旧实例，从头播放新条目
+      stopCardAudio()
+      const next = new Audio(builtinMediaFileUrl(projectId, entry.path, entry.sha256))
+      next.preload = "auto"
+      next.addEventListener("ended", () => {
+        if (audioRef.current === next) stopCardAudio()
+      })
+      next.addEventListener("timeupdate", () => {
+        if (audioRef.current !== next) return
+        const duration = next.duration
+        setPlaybackProgress(
+          Number.isFinite(duration) && duration > 0 ? Math.min(1, next.currentTime / duration) : 0,
+        )
+      })
+      audioRef.current = next
+      audioPathRef.current = entry.path
+      setPlayingPath(entry.path)
+      setPlaybackProgress(0)
+      void next.play().catch(() => {
+        if (audioRef.current === next) stopCardAudio()
+      })
+    },
+    [projectId, stopCardAudio],
+  )
+
+  // 打开详情对话框前先停掉卡片内联播放，避免与对话框播放器双声道。
+  const openPreview = useCallback(
+    (entry: BuiltinMediaEntry) => {
+      stopCardAudio()
+      setSelected(entry)
+    },
+    [stopCardAudio],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -101,8 +177,9 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
       })
     return () => {
       cancelled = true
+      stopCardAudio()
     }
-  }, [projectId])
+  }, [projectId, stopCardAudio])
 
   const categoriesInUse = useMemo(() => {
     if (!directory) return []
@@ -140,17 +217,7 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
   }
 
   return (
-    <section id="builtin-media" className="mt-10 rounded-xl border bg-card p-4 sm:p-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">内置媒体</h2>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            随服务端内置内容只读提供（{directory ? `${directory.files.length} 个文件` : "…"}），可按类目筛选、搜索与预览；
-            这些媒体不属于可摆放素材，仅供浏览。
-          </p>
-        </div>
-      </div>
-
+    <section id="builtin-media" className="mt-10">
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -173,15 +240,33 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
             {candidate.label} · {candidate.count}
           </Button>
         ))}
-        <div className="relative ml-auto w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索路径或名称…"
-            className="pl-8"
-            aria-label="搜索内置媒体"
-          />
+        <div className="ml-auto flex w-full items-center gap-3 sm:w-auto">
+          <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="搜索路径或名称…"
+              className="pl-8"
+              aria-label="搜索内置媒体"
+            />
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <LayoutGrid className="size-3.5 text-muted-foreground" aria-hidden />
+            <input
+              type="range"
+              min={2}
+              max={8}
+              step={1}
+              value={gridCols}
+              onChange={(event) => setGridCols(Number(event.target.value))}
+              aria-label="网格列数"
+              className="h-4 w-20 cursor-pointer accent-primary sm:w-24"
+            />
+            <span className="font-mono text-[10px] text-muted-foreground" aria-hidden>
+              {gridCols} 列
+            </span>
+          </div>
         </div>
       </div>
 
@@ -196,50 +281,105 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
       )}
 
       {directory !== null && visibleFiles.length > 0 && (
-        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-          {visibleFiles.map((file) => (
-            <li key={file.path}>
-              <button
-                type="button"
-                onClick={() => setSelected(file)}
-                className={cn(
-                  "group flex w-full flex-col rounded-lg border bg-background p-2 text-left transition-colors",
-                  "hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring",
-                )}
-              >
-                <span className="grid aspect-square place-items-center overflow-hidden rounded-md bg-muted/40">
-                  {isAudio(file) ? (
-                    <AudioLines className="size-8 text-muted-foreground" aria-hidden />
-                  ) : (
-                    <img
-                      src={builtinMediaFileUrl(projectId, file.path, file.sha256)}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-contain"
-                    />
+        <ul
+          className="mt-5 grid gap-3"
+          style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
+        >
+          {visibleFiles.map((file) => {
+            const filePlaying = playingPath === file.path
+            return (
+              <li key={file.path}>
+                {/* 外层用 role="button" 而非 <button>：音频卡片封面区要内嵌真正的播放按钮，
+                    避免按钮嵌套按钮的无效 HTML；键盘 Enter/Space 在此自行处理。 */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openPreview(file)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault()
+                      openPreview(file)
+                    }
+                  }}
+                  className={cn(
+                    "group flex w-full cursor-pointer flex-col rounded-lg border bg-background p-2 text-left transition-colors",
+                    "hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring",
+                    filePlaying && "border-primary/70",
                   )}
-                </span>
-                <span className="mt-1.5 flex items-center gap-1">
-                  <span className="truncate text-xs font-medium" title={file.name}>{file.name}</span>
-                </span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-1">
-                  <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                    {directory.categories[file.category] ?? file.category}
-                  </Badge>
-                  {file.group && (
-                    <Badge variant="outline" className="px-1.5 py-0 text-[10px]">{file.group}</Badge>
-                  )}
-                  <span className="ml-auto font-mono text-[10px] text-muted-foreground">{formatBytes(file.bytes)}</span>
-                </span>
-              </button>
-            </li>
-          ))}
+                >
+                  <span className="relative grid aspect-square place-items-center overflow-hidden rounded-md bg-muted/40">
+                    {isAudio(file) ? (
+                      <>
+                        <AudioLines
+                          className={cn(
+                            "size-8",
+                            filePlaying ? "animate-pulse text-primary" : "text-muted-foreground",
+                          )}
+                          aria-hidden
+                        />
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            toggleCardAudio(file)
+                          }}
+                          className="absolute inset-0 grid place-items-center rounded-md focus-visible:outline-2 focus-visible:outline-ring -outline-offset-2"
+                          aria-label={filePlaying ? `暂停播放 ${file.name}` : `播放 ${file.name}`}
+                        >
+                          <span
+                            className={cn(
+                              "grid size-9 place-items-center rounded-full border bg-background/85 shadow-sm transition-transform group-hover:scale-105",
+                              filePlaying && "border-primary/40",
+                            )}
+                          >
+                            {filePlaying ? (
+                              <Pause className="size-4" aria-hidden />
+                            ) : (
+                              <Play className="size-4 translate-x-px" aria-hidden />
+                            )}
+                          </span>
+                        </button>
+                        {filePlaying && (
+                          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1" aria-hidden>
+                            <span
+                              className="block h-full bg-primary/80"
+                              style={{ width: `${Math.round(playbackProgress * 100)}%` }}
+                            />
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <img
+                        src={builtinMediaFileUrl(projectId, file.path, file.sha256)}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-contain"
+                      />
+                    )}
+                  </span>
+                  <span className="mt-1.5 flex items-center gap-1">
+                    <span className="truncate text-xs font-medium" title={file.name}>{file.name}</span>
+                  </span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-1">
+                    <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                      {directory.categories[file.category] ?? file.category}
+                    </Badge>
+                    {file.group && (
+                      <Badge variant="outline" className="px-1.5 py-0 text-[10px]">{file.group}</Badge>
+                    )}
+                    <span className="ml-auto font-mono text-[10px] text-muted-foreground">{formatBytes(file.bytes)}</span>
+                  </span>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
 
       <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
         <ImageIcon className="size-3.5" aria-hidden />
-        图片点击放大预览；音频在预览中内联播放。清单以 media_manifest.json 为准。
+        图片点击放大预览；音频点击封面区直接播放/暂停，点击名称区查看详情。清单以 media_manifest.json 为准。
       </p>
 
       <MediaPreviewDialog entry={selected} projectId={projectId} onClose={() => setSelected(null)} />

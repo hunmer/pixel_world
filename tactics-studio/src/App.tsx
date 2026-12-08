@@ -5,7 +5,7 @@ import { studioFetch, TOKEN_CHANGED_EVENT, TOKEN_STORAGE_KEY } from "./studioFet
 import { Collaborators } from "./features/releases/Collaborators"
 import { ReleaseHistory } from "./features/releases/ReleaseHistory"
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { Home, Plus, Settings } from "lucide-react"
+import { Plus, Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -186,18 +186,10 @@ export function App() {
     <ProjectDialog project={editor === "create" ? null : editor} onClose={() => setEditor(null)} onSave={saveProject} />
   )
 
-  // 各工作区 / 设置页共用的顶栏：返回总览 + 档案切换 + 新建（页面标题由各页自带）。
+  // 各工作区 / 设置页共用的顶栏：档案切换 + 新建（页面标题由各页自带）；
+  // 返回总览入口移至顶栏面包屑（见 workspaceBreadcrumbs）。
   const workspaceHeader = (
     <>
-      <button
-        type="button"
-        aria-label="返回总览"
-        onClick={() => handleNavigate("home")}
-        className="pressable -ml-2 inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-[13px] font-semibold text-slate-500 outline-none transition-colors hover:bg-slate-50 hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      >
-        <Home aria-hidden className="size-4" />
-        总览
-      </button>
       <div className="flex items-center gap-2">
         {projectSwitcher}
         <Button
@@ -213,6 +205,37 @@ export function App() {
     </>
   )
 
+  // 工作区顶栏面包屑：总览为根、末项为当前位置（不可点）；其余可点跳转。
+  // 「总览」与左侧导航同一条守卫链（脏地图先确认再离开）；
+  // 地图编辑态的「地图」直接调 MapWorkspace 注册的退出守卫回列表。
+  const workspaceBreadcrumbs = (() => {
+    const home = { label: "总览", onClick: () => handleNavigate("home") }
+    if (panel === "settings") return [home, { label: "设置" }]
+    switch (route.view) {
+      case "maps":
+        return route.mapId
+          ? [
+              home,
+              {
+                label: "地图",
+                onClick: () =>
+                  mapExitGuard.current
+                    ? mapExitGuard.current("maps")
+                    : navigate({ view: "maps" }, { force: true }),
+              },
+            ]
+          : [home, { label: "地图" }]
+      case "asset-editor":
+        return [home, { label: "素材", onClick: () => switchView("assets") }, { label: "素材编辑" }]
+      case "assets":
+        return [home, { label: "素材" }]
+      case "campaigns":
+        return [home, { label: "关卡" }]
+      default:
+        return [home]
+    }
+  })()
+
   // 设置页（= 原「协作设置」+「版本历史」合并）：独立于总览仪表盘渲染，不复用总览布局。
   if (panel === "settings") {
     return (
@@ -221,6 +244,7 @@ export function App() {
           variant="workspace"
           nav={<StudioNav active="settings" onSelect={handleNavigate} />}
           header={workspaceHeader}
+          breadcrumbs={workspaceBreadcrumbs}
         >
           {selected ? (
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-6 sm:px-8">
@@ -275,6 +299,7 @@ export function App() {
           variant="workspace"
           nav={<StudioNav active={view} onSelect={handleNavigate} />}
           header={workspaceHeader}
+          breadcrumbs={workspaceBreadcrumbs}
         >
           {view === "maps" ? (
             <MapWorkspace

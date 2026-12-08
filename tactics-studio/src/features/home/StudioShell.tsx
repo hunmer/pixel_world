@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import {
   Check,
   ChevronDown,
+  ChevronRight,
   Home,
   Images,
   Map as MapIcon,
@@ -39,9 +40,17 @@ export type NavKey = "home" | "maps" | "assets" | "asset-editor" | "campaigns" |
 
 type ShellVariant = "dashboard" | "workspace"
 
+/** 工作区顶栏面包屑项：onClick 缺省（或为列表末项）时渲染为当前位置，其余可点跳转。 */
+export interface StudioBreadcrumb {
+  label: string
+  onClick?: () => void
+}
+
 interface StudioShellProps {
   /** dashboard = 总览（带右侧栏）；workspace = 工作区。两种变体共用同一个外框：高度锁定为视口、宽度上限一致，切换时不跳变。 */
   variant?: ShellVariant
+  /** 工作区顶栏面包屑（总览 → … → 当前位置），workspace 变体渲染在 header 左侧；dashboard 忽略。 */
+  breadcrumbs?: StudioBreadcrumb[]
   nav: ReactNode
   header: ReactNode
   aside?: ReactNode
@@ -51,7 +60,7 @@ interface StudioShellProps {
 /** 外框宽度上限：总览与各工作区共用，保证切换入口时外框不跳变。 */
 const SHELL_MAX_WIDTH = "max-w-[1680px]"
 
-export function StudioShell({ variant = "dashboard", nav, header, aside, children }: StudioShellProps) {
+export function StudioShell({ variant = "dashboard", breadcrumbs, nav, header, aside, children }: StudioShellProps) {
   const dashboard = variant === "dashboard"
   return (
     // 外框宽高固定：高度锁定为视口，宽度统一上限；页面自身不滚动，滚动条只出现在内部滚动区。
@@ -80,6 +89,36 @@ export function StudioShell({ variant = "dashboard", nav, header, aside, childre
           ) : (
             <main className="flex min-h-0 min-w-0 flex-1 flex-col">
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100/90 px-4 py-3 dark:border-white/[0.07]">
+                {breadcrumbs && breadcrumbs.length > 0 ? (
+                  <nav aria-label="面包屑" className="flex min-w-0 items-center">
+                    {breadcrumbs.map((crumb, index) => {
+                      const isCurrent = index === breadcrumbs.length - 1
+                      return (
+                        <div key={`${crumb.label}-${index}`} className="flex min-w-0 items-center">
+                          {index > 0 && (
+                            <ChevronRight aria-hidden className="size-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
+                          )}
+                          {isCurrent || !crumb.onClick ? (
+                            <span
+                              aria-current="page"
+                              className="truncate px-2 text-[13px] font-bold text-ink"
+                            >
+                              {crumb.label}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={crumb.onClick}
+                              className="pressable inline-flex min-w-0 items-center truncate rounded-xl px-2 py-1.5 text-[13px] font-semibold text-slate-500 outline-none transition-colors hover:bg-slate-50 hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            >
+                              {crumb.label}
+                            </button>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </nav>
+                ) : null}
                 {header}
               </header>
               <div className="scroll-area flex min-h-0 flex-1 flex-col">{children}</div>

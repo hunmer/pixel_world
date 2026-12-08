@@ -1,5 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import {
+	ArrowDownFromLine,
+	ArrowLeftRight,
+	ArrowUpToLine,
+	Mountain,
+	MousePointer2,
+	Move,
+	PaintBucket,
+	Package,
+	Pipette,
+	UserPlus,
+	type LucideIcon,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ReleasePanel } from "../releases/ReleasePanel"
 import { FeedbackProvider, useFeedback } from "./feedback"
 import {
@@ -22,7 +36,9 @@ import { RegionPanel } from "./RegionPanel"
 import { BatchPanel } from "./BatchPanel"
 import { ReplacePanel } from "./ReplacePanel"
 import { AssetBrushPanel, type AssetLibraryEntry } from "./AssetBrushPanel"
-import { AssetApiError, listAssets } from "../assets/api"
+import { AssetApiError, assetBlobUrl, listAssets } from "../assets/api"
+import { effectiveRender, type AssetDescriptor } from "../assets/descriptor.mjs"
+import type { SceneAssetSource } from "./sceneBillboard.mjs"
 import {
   applyRegionMove,
   applyRegionPaste,
@@ -85,17 +101,17 @@ import type { EditorTool, UnitSide } from "./types"
 import type { Project } from "@/App"
 import { useMapEditor } from "./useMapEditor"
 
-const TOOLS: { value: EditorTool; label: string; hint: string }[] = [
-  { value: "select", label: "1 选择 / 移动", hint: "点选单位，再点空格移动位置；从任意格按住拖动可框选区域（区域跨工具保留，Esc 清除）。" },
-  { value: "terrain", label: "2 地形绘制", hint: "在调色板选地形，点击或按住拖动连续绘制；一次拖动只记一步撤销。" },
-  { value: "fill", label: "3 洪水填充", hint: "点击格子把同地形四连通区域整片填充为调色板所选地形（填充格会清除贴图覆盖）；可撤销。" },
-  { value: "place", label: "4 放置单位", hint: "选择阵营与职业，点击网格空位放置新单位。" },
-  { value: "replace", label: "5 地形替换", hint: "设置源/目标地形后一键替换（选区或全图）；点击网格可直接把该格地形设为源地形。" },
-  { value: "pick", label: "6 取色", hint: "点击格子吸取内容：贴图覆盖/植物 → 选中对应素材；否则选中该地形为绘制笔刷。" },
-  { value: "height-raise", label: "7 升高高度", hint: "点击或按住拖动把格子高度层 +1（隐式地图将升级为显式 block_layout）；一次拖动只记一步撤销。" },
-  { value: "height-lower", label: "8 降低高度", hint: "点击或按住拖动把格子高度层 -1（高度范围 0..16，到界自动截断）；一次拖动只记一步撤销。" },
-  { value: "asset", label: "9 素材摆放", hint: "从项目素材库选择地皮/植物/建筑/角色，点击画布应用引用；建筑按所选朝向占旋转后占地（T 键旋转）。" },
-  { value: "move", label: "0 区域移动", hint: "先用选择工具框选区域，切到本工具后用方向键把区域内容整块平移；碰撞/越界整笔拒绝，落点不可驻留的单位会被丢弃并提示。" },
+const TOOLS: { value: EditorTool; label: string; hint: string; icon: LucideIcon; shortcut: string }[] = [
+  { value: "select", label: "1 选择 / 移动", hint: "点选单位，再点空格移动位置；从任意格按住拖动可框选区域（区域跨工具保留，Esc 清除）。", icon: MousePointer2, shortcut: "1" },
+  { value: "terrain", label: "2 地形绘制", hint: "在调色板选地形，点击或按住拖动连续绘制；一次拖动只记一步撤销。", icon: Mountain, shortcut: "2" },
+  { value: "fill", label: "3 洪水填充", hint: "点击格子把同地形四连通区域整片填充为调色板所选地形（填充格会清除贴图覆盖）；可撤销。", icon: PaintBucket, shortcut: "3" },
+  { value: "place", label: "4 放置单位", hint: "选择阵营与职业，点击网格空位放置新单位。", icon: UserPlus, shortcut: "4" },
+  { value: "replace", label: "5 地形替换", hint: "设置源/目标地形后一键替换（选区或全图）；点击网格可直接把该格地形设为源地形。", icon: ArrowLeftRight, shortcut: "5" },
+  { value: "pick", label: "6 取色", hint: "点击格子吸取内容：贴图覆盖/植物 → 选中对应素材；否则选中该地形为绘制笔刷。", icon: Pipette, shortcut: "6" },
+  { value: "height-raise", label: "7 升高高度", hint: "点击或按住拖动把格子高度层 +1（隐式地图将升级为显式 block_layout）；一次拖动只记一步撤销。", icon: ArrowUpToLine, shortcut: "7" },
+  { value: "height-lower", label: "8 降低高度", hint: "点击或按住拖动把格子高度层 -1（高度范围 0..16，到界自动截断）；一次拖动只记一步撤销。", icon: ArrowDownFromLine, shortcut: "8" },
+  { value: "asset", label: "9 素材摆放", hint: "从项目素材库选择地皮/植物/建筑/角色，点击画布应用引用；建筑按所选朝向占旋转后占地（T 键旋转）。", icon: Package, shortcut: "9" },
+  { value: "move", label: "0 区域移动", hint: "先用选择工具框选区域，切到本工具后用方向键把区域内容整块平移；碰撞/越界整笔拒绝，落点不可驻留的单位会被丢弃并提示。", icon: Move, shortcut: "0" },
 ]
 
 // 快捷键监听里忽略文本输入控件，避免打字触发工具切换。
@@ -123,18 +139,25 @@ function readBlockLayout(source: unknown): BlockLayoutLike | undefined {
 }
 
 // 项目素材库条目（server library.json 的描述符）→ 面板需要的最小形状。
+// render 元数据经 effectiveRender 归一化（pivot/pivotSpace/footprint/groundWidthPx/scale），
+// 供 3D 视图按真实素材贴图摆放植物 / 建筑。
 function toAssetEntry(raw: Record<string, unknown>): AssetLibraryEntry {
-  const render = (raw.render ?? undefined) as { footprint?: { w?: unknown; h?: unknown } } | undefined
-  const fw = Number(render?.footprint?.w)
-  const fh = Number(render?.footprint?.h)
+  const render = effectiveRender(raw as unknown as AssetDescriptor)
   return {
     id: String(raw.id ?? ""),
     kind: String(raw.kind ?? ""),
     name: String(raw.name ?? raw.id ?? ""),
     sha256: typeof raw.sha256 === "string" && raw.sha256.length > 0 ? raw.sha256 : undefined,
     bytes: typeof raw.bytes === "number" && Number.isFinite(raw.bytes) ? raw.bytes : undefined,
-    footprint:
-      Number.isInteger(fw) && Number.isInteger(fh) && fw >= 1 && fh >= 1 ? { w: fw, h: fh } : undefined,
+    footprint: render.footprint,
+    render: {
+      pivot: render.pivot,
+      pivotSpace: render.pivotSpace,
+      footprint: render.footprint,
+      groundWidthPx: render.groundWidthPx ?? undefined,
+      scale: render.scale,
+      directionMode: render.directionMode ?? null,
+    },
   }
 }
 
@@ -240,14 +263,32 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     return movementRange(inspect.grid, origin, units, blocked, rule.moveType, rule.mov)
   }, [movementActive, selection, inspect, units, docBuildings, buildingFootprints])
   const movementPath = new Set(movementTarget ? movement?.pathTo(movementTarget.x, movementTarget.y) : [])
-  // 3D 画布的建筑占地（含旋转展宽，与移动预览/等距画布同一换算）。
+  // 3D 画布的建筑占地（含旋转展宽，与移动预览/等距画布同一换算）；assetId/rotation 供真实贴图摆放。
   const sceneBuildings = useMemo(() => {
     return docBuildings.map(({ x, y, asset_id, rotation }) => {
       const { w, h } = buildingFootprints[asset_id] ?? { w: 1, h: 1 }
       const [width, height] = rotation % 2 ? [h, w] : [w, h]
-      return { x, y, w: width, h: height }
+      return { x, y, w: width, h: height, assetId: asset_id, rotation }
     })
   }, [docBuildings, buildingFootprints])
+  // 3D 画布的植物引用（docProps → assetId）。
+  const sceneProps = useMemo(
+    () => docProps.map(({ x, y, asset_id }) => ({ x, y, assetId: asset_id })),
+    [docProps],
+  )
+  // 3D 视图的真实贴图来源：plant / building 素材（有内容哈希）的 blob URL + render 元数据。
+  const sceneAssetSources = useMemo(() => {
+    const map = new Map<string, SceneAssetSource>()
+    for (const entry of assetLibrary ?? []) {
+      if (entry.kind !== "plant" && entry.kind !== "building") continue
+      if (!entry.sha256) continue
+      map.set(entry.id, {
+        url: assetBlobUrl(project.id, entry.id, entry.sha256),
+        render: entry.render ?? null,
+      })
+    }
+    return map
+  }, [assetLibrary, project.id])
   function chooseMovementCell(x: number, y: number) {
     const hit = units.find((unit) => unit.x === x && unit.y === y)
     if (hit) setSelection({ side: hit.side, index: hit.index })
@@ -1077,19 +1118,19 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   }
 
   return (
-    <div className="grid gap-6 px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    // 编辑态锁定为视口高度（外层 StudioShell workspace 已是 h-dvh + overflow-hidden）：
+    // 页面不滚动，画布 flex-1 自适应、右栏 Tabs 内容区各自内部滚动；窄屏回退为整页滚动。
+    <div className="grid gap-6 px-5 pb-16 pt-9 sm:px-9 sm:pt-12 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:gap-4 lg:overflow-hidden lg:pb-5 lg:pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 lg:shrink-0">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Button id="map-back" variant="ghost" size="sm" onClick={goToList} className="px-2">← 地图列表</Button>
-            <Button variant="ghost" size="sm" onClick={exitToOverview} className="px-2">← 总览</Button>
+            <h1 className="truncate text-2xl font-semibold tracking-tight">{documentName(document)}</h1>
             {editor.dirty && (
               <span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-600">
                 未保存
               </span>
             )}
           </div>
-          <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">{documentName(document)}</h1>
           <p className="mt-1 text-sm text-muted-foreground">修订 {editor.record.revision}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -1114,6 +1155,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         </div>
       </div>
 
+      <div className="grid gap-2 lg:shrink-0">
       {terrainDisabled && (
         <div className="rounded-md border bg-muted/40 p-3 text-sm" role="note">
           该地图地形由 <code className="font-mono text-xs">block_layout</code> 生成，地形绘制已禁用，仍可移动或放置单位。
@@ -1141,33 +1183,49 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           文档同时包含 rows 与 map 字段：以 rows 为准编辑，map 字段保持原样输出。
         </div>
       )}
+      </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="grid min-w-0 content-start gap-4">
-          <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="编辑工具">
-            {TOOLS.map((item) => {
-              const selected = item.value === tool
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setTool(item.value)}
-                  className={`rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                    selected ? "border-primary bg-accent font-medium" : "border-border hover:bg-muted"
-                  }`}
+      <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(320px,360px)] lg:gap-4 lg:overflow-hidden">
+        <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {activeTool && (
+              <p className="min-w-0 flex-1 basis-64 truncate text-xs text-muted-foreground">
+                {seizePicking ? "点击网格选择目标格（Esc 取消）。" : activeTool.hint}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="视图模式">
+              {([
+                { value: "3d", label: "3D 视图" },
+                { value: "top", label: "俯视图" },
+                { value: "iso", label: "等距视图" },
+              ] as const).map((item) => {
+                const selected = viewMode === item.value
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setViewMode(item.value)}
+                    className={`rounded-md border px-2.5 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                      selected ? "border-primary bg-accent font-medium" : "border-border hover:bg-muted"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+              {viewMode !== "top" && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setQuadrant(((quadrant + 1) % 4) as 0 | 1 | 2 | 3)}
                 >
-                  {item.label}
-                </button>
-              )
-            })}
+                  旋转 90°（当前 {quadrant * 90}°）
+                </Button>
+              )}
+            </div>
           </div>
-          {activeTool && (
-            <p className="text-xs text-muted-foreground">
-              {seizePicking ? "点击网格选择目标格（Esc 取消）。" : activeTool.hint}
-            </p>
-          )}
           {tool === "replace" && (
             <ReplacePanel
               rect={regionRect}
@@ -1186,38 +1244,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               disabled={terrainDisabled}
             />
           )}
-          <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="视图模式">
-            {([
-              { value: "3d", label: "3D 视图" },
-              { value: "top", label: "俯视图" },
-              { value: "iso", label: "等距视图" },
-            ] as const).map((item) => {
-              const selected = viewMode === item.value
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setViewMode(item.value)}
-                  className={`rounded-md border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                    selected ? "border-primary bg-accent font-medium" : "border-border hover:bg-muted"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              )
-            })}
-            {viewMode !== "top" && (
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={() => setQuadrant(((quadrant + 1) % 4) as 0 | 1 | 2 | 3)}
-              >
-                旋转 90°（当前 {quadrant * 90}°）
-              </Button>
-            )}
-          </div>
           {tool === "select" && (
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="xs" aria-pressed={showMovement} onClick={() => {
@@ -1227,12 +1253,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                 移动预览
               </Button>
               {movementActive && (
-                <p className="text-xs text-muted-foreground">
+                <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                   点选单位，指向或点击目标格。蓝色为可达范围，深蓝为路径。使用内置职业和草稿占位，建筑按整块占地计算。
                 </p>
               )}
             </div>
           )}
+          <div className="min-h-0 lg:flex-1">
           {viewMode === "3d" ? (
             <Map3DView
               grid={inspect.grid}
@@ -1252,8 +1279,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
               onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
               onRegionSelect={setRegionRect}
-              propsList={docProps}
+              propsList={sceneProps}
               buildings={sceneBuildings}
+              assetSources={sceneAssetSources}
             />
           ) : viewMode === "iso" ? (
             <MapIsoGridView
@@ -1294,9 +1322,54 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               onRegionSelect={setRegionRect}
             />
           )}
+          </div>
         </div>
 
-        <div className="grid content-start gap-4">
+        <div
+          className="flex flex-row flex-wrap items-start gap-1.5 lg:w-12 lg:flex-col lg:flex-nowrap lg:content-start lg:overflow-y-auto"
+          role="radiogroup"
+          aria-label="编辑工具"
+        >
+          {TOOLS.map((item) => {
+            const selected = item.value === tool
+            const Icon = item.icon
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                title={item.label}
+                onClick={() => setTool(item.value)}
+                className={`relative grid size-9 shrink-0 place-items-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                  selected
+                    ? "border-primary bg-accent text-primary"
+                    : "border-border text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <Icon className="size-4" aria-hidden />
+                <span
+                  className="absolute -right-1 -top-1 grid size-3.5 place-items-center rounded-full border bg-card text-[9px] font-medium leading-none text-muted-foreground"
+                  aria-hidden
+                >
+                  {item.shortcut}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        <Tabs defaultValue="units" className="min-h-0 lg:flex-1">
+          <TabsList className="grid w-full grid-cols-7" aria-label="编辑面板">
+            <TabsTrigger value="units">单位</TabsTrigger>
+            <TabsTrigger value="region">区域</TabsTrigger>
+            <TabsTrigger value="batch">批量</TabsTrigger>
+            <TabsTrigger value="asset">素材</TabsTrigger>
+            <TabsTrigger value="victory">胜利</TabsTrigger>
+            <TabsTrigger value="release">发布</TabsTrigger>
+            <TabsTrigger value="legend">图例</TabsTrigger>
+          </TabsList>
+          <TabsContent value="units" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <UnitsPanel
             tool={tool}
             units={units}
@@ -1311,6 +1384,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
             }
             onRemoveUnit={(side, index) => applyEdit("删除单位", (doc) => removeUnit(doc, side, index))}
           />
+          </TabsContent>
+          <TabsContent value="region" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <RegionPanel
             rect={regionRect}
             terrainDisabled={terrainDisabled}
@@ -1339,6 +1414,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
             onApplyOverride={applyRegionOverride}
             onClearOverride={clearRegionOverride}
           />
+          </TabsContent>
+          <TabsContent value="batch" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <BatchPanel
             document={document as never}
             revision={editor.record.revision}
@@ -1346,6 +1423,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
             assetIds={assetIdOptions}
             onApply={applyBatchCommands}
           />
+          </TabsContent>
+          <TabsContent value="asset" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <AssetBrushPanel
             projectId={project.id}
             assets={assetLibrary ?? []}
@@ -1369,16 +1448,33 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               applyEdit(`删除建筑 ${instanceId}`, (doc) => removeBuilding(doc, instanceId))
             }
           />
-          {victory && (
-            <VictoryPanel
-              victory={victory}
-              bosses={bosses}
-              seizing={seizePicking}
-              onToggleSeize={() => setSeizePicking((value) => !value)}
-              onChange={(next) => applyEdit("更新胜利条件", (doc) => setVictory(doc, next))}
-              onRequestSwitchFromBoss={requestSwitchFromBoss}
-            />
-          )}
+          </TabsContent>
+          <TabsContent value="victory" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+            {victory ? (
+              <VictoryPanel
+                victory={victory}
+                bosses={bosses}
+                seizing={seizePicking}
+                onToggleSeize={() => setSeizePicking((value) => !value)}
+                onChange={(next) => applyEdit("更新胜利条件", (doc) => setVictory(doc, next))}
+                onRequestSwitchFromBoss={requestSwitchFromBoss}
+              />
+            ) : (
+              <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground" role="note">
+                当前关卡未设置胜利条件；切到其他工具在「胜利条件」区添加。
+              </p>
+            )}
+          </TabsContent>
+          <TabsContent value="release" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          <ReleasePanel
+            key={`${project.id}/${editor.record.id}`}
+            projectId={project.id}
+            mapId={editor.record.id}
+            revision={editor.record.revision}
+            dirty={editor.dirty}
+          />
+          </TabsContent>
+          <TabsContent value="legend" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <section aria-labelledby="terrain-legend-heading" className="rounded-xl border bg-card">
             <h2 id="terrain-legend-heading" className="border-b p-3 text-sm font-semibold">地形图例</h2>
             <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 p-3 text-xs text-muted-foreground">
@@ -1400,16 +1496,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
             </ul>
             <p className="border-t p-3 text-xs text-muted-foreground">✕ = 单位不可驻留。</p>
           </section>
-        </div>
+          </TabsContent>
+        </Tabs>
       </div>
-
-      <ReleasePanel
-        key={`${project.id}/${editor.record.id}`}
-        projectId={project.id}
-        mapId={editor.record.id}
-        revision={editor.record.revision}
-        dirty={editor.dirty}
-      />
 
       {confirm && <ConfirmDialog config={confirm} onClose={() => setConfirm(null)} />}
       {showGenerate && <GenerateDialog onClose={() => setShowGenerate(false)} onGenerate={applyGenerate} />}
