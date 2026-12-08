@@ -670,9 +670,11 @@ test("角色档案发布：头像 / 表情 / 语音随主图打包且字节同�
       assert.equal(response.status, 200, suffix)
     }
     const avatar = makePng(96, 96)
+    const turnaround = makePng(320, 180)
     const smile = makePng(32, 32)
     const hello = makeWav()
     await uploadProfile("avatar/blob", avatar, "image/png")
+    await uploadProfile("turnaround/blob", turnaround, "image/png")
     await uploadProfile("expressions/smile/blob", smile, "image/png")
     await uploadProfile("voices/hello/blob", hello, "audio/wav")
 
@@ -689,10 +691,10 @@ test("角色档案发布：头像 / 表情 / 语音随主图打包且字节同�
     assert.equal(response.status, 201)
     const { manifest } = await response.json()
 
-    // entry + library + 主图 + 头像 + 表情 + 语音 = 6 个文件。
-    assert.equal(manifest.files.length, 6, JSON.stringify(manifest.files.map((file) => file.path)))
+    // entry + library + 主图 + 头像 + 三视图 + 表情 + 语音 = 7 个文件。
+    assert.equal(manifest.files.length, 7, JSON.stringify(manifest.files.map((file) => file.path)))
     const paths = manifest.files.map((file) => file.path)
-    for (const bytes of [sheet, avatar, smile, hello]) {
+    for (const bytes of [sheet, avatar, turnaround, smile, hello]) {
       const sha = createHash("sha256").update(bytes).digest("hex")
       assert.ok(paths.includes(`blobs/${sha.slice(0, 2)}/${sha}`))
       const blob = Buffer.from(await (await request(studio.base, "GET", blobPath(sha))).arrayBuffer())

@@ -33,6 +33,12 @@ const BATTLEFIELDS_DIR = "data/battlefields"
 const CAMPAIGN_FILE = "data/campaign.json"
 /** 角色图集目录（相对种子内容根）：目录内全部 PNG 入库（64px 帧格）。 */
 const CHARACTER_SHEETS_DIR = "characters/story_cast"
+/** 角色半身立绘目录（相对种子内容根）：<id>.png = 角色头像。 */
+const CHARACTER_BUSTS_DIR = "characters/busts"
+/** 角色表情集目录（相对种子内容根）：<id>.webp = 整张表情集图（profile.expressions.sheet）。 */
+const CHARACTER_EXPRESSIONS_DIR = "characters/expressions"
+/** 角色三视图目录（相对种子内容根）：<id>.webp = 全身三视图设定图（profile.turnaround）。 */
+const CHARACTER_TURNAROUNDS_DIR = "characters/turnarounds"
 /** 建筑素材目录（相对种子内容根）：user_assets 描述符 image 的去处。 */
 const BUILDING_SHEETS_DIR = "buildings"
 /** 种子内容根默认值：服务端自己的内容目录（服务端管理、随仓库走）。 */
@@ -57,8 +63,8 @@ const VOICE_REGISTRY_PATH = "assets/audio/voice/voice_registry.json"
 const VOICE_DIR = join("audio", "voice")
 
 /**
- * 角色档案播种的精灵图姿态帧（列, 行，与 scripts/iso/character_sheet.gd 的
- * POSE_CELLS 对齐）：头像 = 正面立绘；表情集 = 战斗/受伤/倒地姿态立绘变体。
+ * 精灵图姿态帧（列, 行，与 scripts/iso/character_sheet.gd 的 POSE_CELLS
+ * 对齐）：头像 / 表情集缺源文件（busts / expressions 目录）时的回退来源。
  */
 const PROFILE_POSE_FRAMES = {
 	avatar: { col: 0, row: 10, label: "正面立绘" },
@@ -289,9 +295,9 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 	}
 
 	/**
-	 * 播种角色档案：头像 + 表情集（精灵图姿态帧切图）+ 语音集（registry 样本）。
-	 * currentEntry 为该槽位现有条目（无则 undefined）：哈希一致跳过（幂等）、
-	 * 非空且不同跳过（用户编辑优先）、空/缺失才上传。
+	 * 播种角色档案槽位：头像 + 表情集 + 语音集。currentEntry 为该槽位现有
+	 * 条目（无则 undefined）：哈希一致跳过（幂等）、非空且不同跳过（用户
+	 * 编辑优先）、空/缺失才上传。
 	 */
 	async function reconcileProfileSlot({ assetId, slotPath, currentEntry, bytes, contentType, label }) {
 		const sha = sha256Of(bytes)
@@ -310,30 +316,68 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 		const voiceByCharacter = voiceRegistry?.characters ?? {}
 		for (const { id, characterId, bytes } of characterAssets) {
 			const profile = libraryById.get(id)?.profile ?? {}
-			// 头像 + 表情集：精灵图姿态帧。
-			const avatarFrame = PROFILE_POSE_FRAMES.avatar
-			const avatarPng = cropFramePng(bytes, avatarFrame.col, avatarFrame.row)
-			if (avatarPng) {
+			// 头像：半身立绘 busts/<id>.png；缺立绘回退精灵图正面帧。
+			const bustPath = join(contentRoot, CHARACTER_BUSTS_DIR, `${characterId}.png`)
+			if (existsSync(bustPath)) {
 				await reconcileProfileSlot({
 					assetId: id,
 					slotPath: "avatar",
 					currentEntry: profile.avatar,
-					bytes: avatarPng,
+					bytes: readFileSync(bustPath),
 					contentType: "image/png",
-					label: avatarFrame.label,
+					label: "半身立绘",
 				})
+			} else {
+				const avatarFrame = PROFILE_POSE_FRAMES.avatar
+				const avatarPng = cropFramePng(bytes, avatarFrame.col, avatarFrame.row)
+				if (avatarPng) {
+					await reconcileProfileSlot({
+						assetId: id,
+						slotPath: "avatar",
+						currentEntry: profile.avatar,
+						bytes: avatarPng,
+						contentType: "image/png",
+						label: avatarFrame.label,
+					})
+				}
 			}
-			for (const [key, pose] of Object.entries(PROFILE_POSE_FRAMES.expressions)) {
-				const framePng = cropFramePng(bytes, pose.col, pose.row)
-				if (!framePng) continue
+			// 三视图：turnarounds/<id>.webp 全身设定图（单值槽位）；缺文件跳过。
+			const turnaroundPath = join(contentRoot, CHARACTER_TURNAROUNDS_DIR, `${characterId}.webp`)
+			if (existsSync(turnaroundPath)) {
 				await reconcileProfileSlot({
 					assetId: id,
-					slotPath: `expressions/${key}`,
-					currentEntry: profile.expressions?.[key],
-					bytes: framePng,
-					contentType: "image/png",
-					label: pose.label,
+					slotPath: "turnaround",
+					currentEntry: profile.turnaround,
+					bytes: readFileSync(turnaroundPath),
+					contentType: "image/webp",
+					label: "三视图",
 				})
+			}
+			// 表情集：expressions/<id>.webp 整图（sheet 槽位）；缺文件回退
+			// 精灵图姿态帧（attack/hurt/downed）。
+			const expressionPath = join(contentRoot, CHARACTER_EXPRESSIONS_DIR, `${characterId}.webp`)
+			if (existsSync(expressionPath)) {
+				await reconcileProfileSlot({
+					assetId: id,
+					slotPath: "expressions/sheet",
+					currentEntry: profile.expressions?.sheet,
+					bytes: readFileSync(expressionPath),
+					contentType: "image/webp",
+					label: "表情集",
+				})
+			} else {
+				for (const [key, pose] of Object.entries(PROFILE_POSE_FRAMES.expressions)) {
+					const framePng = cropFramePng(bytes, pose.col, pose.row)
+					if (!framePng) continue
+					await reconcileProfileSlot({
+						assetId: id,
+						slotPath: `expressions/${key}`,
+						currentEntry: profile.expressions?.[key],
+						bytes: framePng,
+						contentType: "image/png",
+						label: pose.label,
+					})
+				}
 			}
 			// 语音集：registry 样本（cut/ 情绪切分未入种子内容，暂只播 sample）。
 			const voiceEntry = voiceByCharacter[characterId]
@@ -391,7 +435,8 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 		await reconcileAsset({ id, descriptor, bytes, label: "角色图集" })
 	}
 
-	// 角色档案（profile）：语音集（registry 样本）+ 头像/表情集（精灵图切帧）。
+	// 角色档案（profile）：语音集（registry 样本）+ 头像（半身立绘）+
+	// 表情集（expressions/<id>.webp 整图）。
 	// 幂等与素材一致：槽位哈希一致跳过、缺失补齐、用户版本（哈希不同）不覆盖。
 	await seedCharacterProfiles({ characterAssets, libraryById, gameRoot, contentRoot })
 

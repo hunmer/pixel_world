@@ -1,4 +1,4 @@
-// editor/ProfilePanels.tsx — 角色档案面板：立绘页（头像 + 表情集）与语音页（语音集）。
+// editor/ProfilePanels.tsx — 角色档案面板：立绘页（头像 + 三视图 + 表情集）与语音页（语音集）。
 // 字节经 /profile/.../blob 子资源端点上传（上传/替换不换键），label 等元数据编辑
 // 走统一保存行；图片/音频预览经 useAssetImage 鉴权取流（objectURL 复用同一机制）。
 import { useState } from "react"
@@ -31,6 +31,8 @@ function patchProfileEntry(controller: AssetsController, slotKind: ProfileSlotKi
   const profile = { ...(form.profile ?? {}) }
   if (slotKind === "avatar") {
     profile.avatar = { ...(profile.avatar ?? {}), ...patch }
+  } else if (slotKind === "turnaround") {
+    profile.turnaround = { ...(profile.turnaround ?? {}), ...patch }
   } else if (slotKind === "expression" && key !== null) {
     profile.expressions = { ...(profile.expressions ?? {}), [key]: { ...(profile.expressions?.[key] ?? {}), ...patch } }
   } else if (slotKind === "voice" && key !== null) {
@@ -47,6 +49,8 @@ function removeProfileEntry(controller: AssetsController, slotKind: ProfileSlotK
   const profile = { ...(form.profile ?? {}) }
   if (slotKind === "avatar") {
     delete profile.avatar
+  } else if (slotKind === "turnaround") {
+    delete profile.turnaround
   } else if (slotKind === "expression") {
     const expressions = { ...(profile.expressions ?? {}) }
     delete expressions[key ?? ""]
@@ -220,6 +224,58 @@ function AvatarCard({ controller }: { controller: AssetsController }) {
   )
 }
 
+// ---- 三视图 -----------------------------------------------------------------------
+
+/** 三视图卡：宽幅 16:9 整图（正/侧/背全身），单值槽位（同头像）。 */
+function TurnaroundCard({ controller }: { controller: AssetsController }) {
+  const { form, uploading, uploadProfileBlob, profileUrl } = controller
+  if (!form) return null
+  const entry = form.profile?.turnaround
+  const sha = typeof entry?.sha256 === "string" ? entry.sha256 : ""
+  const has = sha !== ""
+  const url = useAssetImage(has ? profileUrl("turnaround", sha) : null)
+  return (
+    <div className="rounded-lg border bg-background p-4">
+      <h4 className="text-sm font-semibold">三视图</h4>
+      <div className="mt-2 space-y-2">
+        <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md border bg-muted/40 text-center text-[10px] text-muted-foreground">
+          {url ? (
+            <img src={url} alt="三视图预览" className="max-h-56 w-full object-contain" style={PIXELATED} />
+          ) : has ? (
+            "解码中…"
+          ) : (
+            "未上传"
+          )}
+        </div>
+        <Input
+          value={typeof entry?.label === "string" ? entry.label : ""}
+          placeholder="显示名（可选，如「设定图·正面侧背面」）"
+          className="h-8 text-xs"
+          onChange={(event) => patchProfileEntry(controller, "turnaround", null, { label: event.target.value })}
+        />
+        <p className="text-xs text-muted-foreground">
+          {has
+            ? `${entry?.width ?? "?"} × ${entry?.height ?? "?"} · ${formatBytes(Number(entry?.bytes ?? 0))} · sha256 ${sha.slice(0, 12)}…`
+            : "尚未上传三视图（全身正/侧/背设定图，建议横幅布局）。"}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <UploadSlotButton
+            accept={IMAGE_ACCEPT}
+            uploading={uploading}
+            text={has ? "替换三视图…" : "上传三视图…"}
+            onFile={(file) => void uploadProfileBlob("turnaround", file)}
+          />
+          {has && (
+            <Button type="button" size="sm" variant="ghost" className="h-8 px-2 text-xs" onClick={() => removeProfileEntry(controller, "turnaround", null)}>
+              移除
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ---- 表情集 ---------------------------------------------------------------------
 
 function ExpressionCard({ controller, entryKey }: { controller: AssetsController; entryKey: string }) {
@@ -316,7 +372,7 @@ function VoiceCard({ controller, entryKey }: { controller: AssetsController; ent
 
 // ---- 页组件 ---------------------------------------------------------------------
 
-/** 「立绘」页：头像 + 表情集。 */
+/** 「立绘」页：头像 + 三视图 + 表情集。 */
 export function ProfileTab({ controller }: { controller: AssetsController }) {
   const { form } = controller
   if (!form) return null
@@ -324,6 +380,7 @@ export function ProfileTab({ controller }: { controller: AssetsController }) {
   return (
     <div className="space-y-4">
       <AvatarCard controller={controller} />
+      <TurnaroundCard controller={controller} />
       <div className="rounded-lg border bg-background p-4">
         <h4 className="text-sm font-semibold">表情集</h4>
         <p className="mt-1 text-xs text-muted-foreground">

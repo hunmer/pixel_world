@@ -455,6 +455,7 @@ test("validateProfile 接受完整档案并拒绝可定位的错误", () => {
 	const ok = baseCharacter({
 		profile: {
 			avatar: { sha256: A, bytes: 12, width: 96, height: 96, label: "头像" },
+			turnaround: { sha256: A, bytes: 40, width: 1024, height: 576, label: "三视图" },
 			expressions: { smile: { sha256: A, bytes: 8, width: 64, height: 64, label: "微笑" } },
 			voices: { hello: { sha256: A, bytes: 20, mime: "audio/mpeg", label: "问候" } },
 		},
@@ -471,6 +472,10 @@ test("validateProfile 接受完整档案并拒绝可定位的错误", () => {
 		[baseCharacter({ profile: { voices: { hi: { sha256: A, mime: "audio/flac" } } } }), "profile.voices.hi.mime"],
 		[baseCharacter({ profile: { voices: { hi: { sha256: A, mime: "text/html" } } } }), "profile.voices.hi.mime"],
 		[baseCharacter({ profile: { avatar: { sha256: A, mime: "audio/mpeg" } } }), "profile.avatar.mime"],
+		[baseCharacter({ profile: { turnaround: [] } }), "profile.turnaround"],
+		[baseCharacter({ profile: { turnaround: { sha256: "ABC" } } }), "profile.turnaround.sha256"],
+		[baseCharacter({ profile: { turnaround: { sha256: A, bytes: 40, width: 1024 } } }), "profile.turnaround.width"],
+		[baseCharacter({ profile: { turnaround: { sha256: A, mime: "audio/mpeg" } } }), "profile.turnaround.mime"],
 		[baseCharacter({ profile: { voices: { hi: { sha256: A, width: 32, height: 32 } } } }), "profile.voices.hi.width"],
 	]
 	for (const [descriptor, path] of cases) {
@@ -514,10 +519,12 @@ test("precheckProfileUpload：图片分支与音频分支", () => {
 
 test("档案槽位序列化：profileSlotId 与 parseProfileSlotId 互逆", () => {
 	assert.equal(profileSlotId("avatar"), "avatar")
+	assert.equal(profileSlotId("turnaround"), "turnaround")
 	assert.equal(profileSlotId("expression", "smile"), "expression/smile")
 	assert.equal(profileSlotId("voice", "hello"), "voice/hello")
 	assert.equal(profileSlotId("other"), null)
 	assert.deepEqual(parseProfileSlotId("avatar"), { slotKind: "avatar", key: null })
+	assert.deepEqual(parseProfileSlotId("turnaround"), { slotKind: "turnaround", key: null })
 	assert.deepEqual(parseProfileSlotId("expression/smile"), { slotKind: "expression", key: "smile" })
 	assert.deepEqual(parseProfileSlotId("voice/hello"), { slotKind: "voice", key: "hello" })
 	assert.equal(parseProfileSlotId("avatar/blob"), null)
@@ -526,7 +533,7 @@ test("档案槽位序列化：profileSlotId 与 parseProfileSlotId 互逆", () =
 	assert.equal(parseProfileSlotId("smile"), null)
 	assert.equal(parseProfileSlotId(""), null)
 
-	for (const slotId of ["avatar", "expression/smile", "voice/hello"]) {
+	for (const slotId of ["avatar", "turnaround", "expression/smile", "voice/hello"]) {
 		const parsed = parseProfileSlotId(slotId)
 		assert.equal(profileSlotId(parsed.slotKind, parsed.key), slotId)
 	}

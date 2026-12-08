@@ -1,9 +1,10 @@
 import assert from "node:assert/strict"
 import { once } from "node:events"
 import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
@@ -116,13 +117,20 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		const bytes = Buffer.from(await blob.arrayBuffer())
 		assert.equal(createHash("sha256").update(bytes).digest("hex"), hero.sha256)
 
-		// 角色档案（profile）播种：头像 + 三姿态表情（精灵图切帧）+ 样本语音。
+		// 角色档案（profile）播种：头像（半身立绘）+ 表情集（整张 webp）+ 样本语音。
 		assert.ok(hero.profile, "角色应带 profile 档案")
-		assert.match(hero.profile.avatar?.sha256 ?? "", SHA256_PATTERN)
-		assert.equal(hero.profile.avatar.width, 64)
-		assert.equal(hero.profile.avatar.height, 64)
+		const seedContentRoot = join(dirname(fileURLToPath(import.meta.url)), "seed/content")
+		const bustBytes = readFileSync(join(seedContentRoot, "characters/busts/hero.png"))
+		assert.equal(hero.profile.avatar?.sha256, createHash("sha256").update(bustBytes).digest("hex"))
+		assert.ok(hero.profile.avatar.width > 64 && hero.profile.avatar.height > 64, "头像应是半身立绘而非精灵图裁帧")
+		const expressionBytes = readFileSync(join(seedContentRoot, "characters/expressions/hero.webp"))
+		assert.equal(hero.profile.expressions?.sheet?.sha256, createHash("sha256").update(expressionBytes).digest("hex"))
+		const turnaroundBytes = readFileSync(join(seedContentRoot, "characters/turnarounds/hero.webp"))
+		assert.equal(hero.profile.turnaround?.sha256, createHash("sha256").update(turnaroundBytes).digest("hex"))
+		assert.ok(hero.profile.turnaround.width > 0 && hero.profile.turnaround.height > 0, "三视图应带已知尺寸")
+		// 旧「精灵图姿态帧」表情已被整张表情集取代，不应残留。
 		for (const key of ["attack", "hurt", "downed"]) {
-			assert.match(hero.profile.expressions?.[key]?.sha256 ?? "", SHA256_PATTERN, `表情 ${key} 应入库`)
+			assert.equal(hero.profile.expressions?.[key], undefined, `旧姿态帧表情 ${key} 应被清理`)
 		}
 		assert.match(hero.profile.voices?.sample?.sha256 ?? "", SHA256_PATTERN)
 		assert.equal(hero.profile.voices.sample.mime, "audio/wav")
@@ -171,6 +179,7 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		assert.equal(libraryAgain.library.assets.length, 97)
 		const heroAgain = libraryAgain.library.assets.find((asset) => asset.id === "char_hero")
 		assert.match(heroAgain.profile.voices.sample.sha256, SHA256_PATTERN)
+		assert.equal(heroAgain.profile.expressions?.sheet?.sha256, createHash("sha256").update(expressionBytes).digest("hex"))
 
 		// 地图改名后重播种：按草稿文档保留的战场源 ID 认出同一草稿，不产生重复。
 		const showcaseId = seeded.maps.plains_skirmish

@@ -104,9 +104,9 @@ export function assetThumbnailUrl(projectId, assetId, sha256) {
   return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
 }
 
-// ---- 角色档案子资源：头像 / 表情 / 语音 ----------------------------------------
-// slot 形如 "avatar" | "expression/<key>" | "voice/<key>"（见 descriptor.mjs
-// 的 profileSlotId/parseProfileSlotId），与服务端 /profile/.../blob 路由对应。
+// ---- 角色档案子资源：头像 / 三视图 / 表情 / 语音 --------------------------------
+// slot 形如 "avatar" | "turnaround" | "expression/<key>" | "voice/<key>"（见
+// descriptor.mjs 的 profileSlotId/parseProfileSlotId），与服务端 /profile/.../blob 路由对应。
 
 export async function uploadProfileBlob(projectId, assetId, slot, bytes, options) {
   const headers = { "Content-Type": options.contentType }
@@ -127,6 +127,9 @@ export function profileBlobUrl(projectId, assetId, slot, sha256) {
 function profileBlobPath(projectId, assetId, slot) {
   if (slot === "avatar") {
     return `${assetsPath(projectId, assetId)}/profile/avatar/blob`
+  }
+  if (slot === "turnaround") {
+    return `${assetsPath(projectId, assetId)}/profile/turnaround/blob`
   }
   const slash = slot.indexOf("/")
   const kind = slash > 0 ? slot.slice(0, slash) : ""

@@ -690,6 +690,20 @@ test("角色档案：头像 / 表情 / 语音上传、读回与状态码", async
     assert.equal(avatarBody.asset.profile.avatar.width, 96)
     assert.equal(avatarBody.asset.profile.avatar.height, 96)
 
+    // 三视图：单值图片槽（同头像），宽幅整图带 width/height
+    const turnaround = makePng(320, 180)
+    const turnaroundUpload = await fetch(studio.base + profilePath(project.id, "hero.knight", "turnaround/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-SHA256": sha256(turnaround) },
+      body: turnaround,
+    })
+    assert.equal(turnaroundUpload.status, 200)
+    const turnaroundBody = await turnaroundUpload.json()
+    assert.equal(turnaroundBody.format, "png")
+    assert.equal(turnaroundBody.asset.profile.turnaround.sha256, sha256(turnaround))
+    assert.equal(turnaroundBody.asset.profile.turnaround.width, 320)
+    assert.equal(turnaroundBody.asset.profile.turnaround.height, 180)
+
     // 表情：键走素材 ID 规则，PUT 回填 label 后持久化
     const smile = makePng(64, 64)
     const smileUpload = await fetch(studio.base + profilePath(project.id, "hero.knight", "expressions/smile/blob"), {
@@ -727,6 +741,7 @@ test("角色档案：头像 / 表情 / 语音上传、读回与状态码", async
     // 读回：三类槽位字节与 ETag 均按 sha256 定位
     for (const [suffix, bytes] of [
       ["avatar/blob", avatar],
+      ["turnaround/blob", turnaround],
       ["expressions/smile/blob", smile],
       ["voices/hello/blob", hello],
     ]) {
@@ -827,6 +842,24 @@ test("角色档案描述符校验可定位字段", async () => {
         400,
         "profile.avatar.label",
         /64/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: { turnaround: { sha256: "ABC" } },
+        },
+        400,
+        "profile.turnaround.sha256",
+        /64 位小写/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: { turnaround: { sha256: "a".repeat(64), width: 64 } },
+        },
+        400,
+        "profile.turnaround.width",
+        /同时已知或同时未知/,
       ],
     ]
     for (const [body, status, path, pattern] of cases) {

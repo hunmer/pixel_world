@@ -248,6 +248,9 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
         if (isPlainObject(descriptor.profile.avatar) && descriptor.profile.avatar.sha256) {
           profileEntries.push({ entry: descriptor.profile.avatar, label: "avatar" })
         }
+        if (isPlainObject(descriptor.profile.turnaround) && descriptor.profile.turnaround.sha256) {
+          profileEntries.push({ entry: descriptor.profile.turnaround, label: "turnaround" })
+        }
         for (const [collection, prefix] of [
           ["expressions", "expression"],
           ["voices", "voice"],

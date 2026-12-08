@@ -1077,9 +1077,84 @@
       "bytes": 190481
     },
     {
+      "path": "characters/turnarounds/ash_berserker.webp",
+      "sha256": "0dae22ee95ee7666400090a56954be200ac6f3942d941d5c20a56524b85322a7",
+      "bytes": 544646
+    },
+    {
+      "path": "characters/turnarounds/best_friend.webp",
+      "sha256": "6324503f051551abd0212572ac234d5474afd4a5e225992e91699d51f474a4ce",
+      "bytes": 596748
+    },
+    {
+      "path": "characters/turnarounds/elf_companion.webp",
+      "sha256": "1cb00f70856351a06e7eba09ac15e20c22b21777dab3a5661f1ea9613ce87c6d",
+      "bytes": 632992
+    },
+    {
+      "path": "characters/turnarounds/emperor.webp",
+      "sha256": "78854222d6c34d3b6fa83aff51ff9c533aa947421716a2dd2af7b69bcd79dafe",
+      "bytes": 602106
+    },
+    {
+      "path": "characters/turnarounds/hero.webp",
+      "sha256": "3eb9b8b00080fd58d879a61ef66bdba048773f60845399d3c12e1bfa9dea2795",
+      "bytes": 633760
+    },
+    {
+      "path": "characters/turnarounds/hero_brother.webp",
+      "sha256": "03f3ada341a0eb0650dd2ff1d131dbde095abe19b347d2cb688557811b5741a0",
+      "bytes": 678392
+    },
+    {
+      "path": "characters/turnarounds/hierarch.webp",
+      "sha256": "e68035dfd728a5862da0066aa201b8b5d9b224c09751d24c28433e52fd32d6be",
+      "bytes": 537342
+    },
+    {
+      "path": "characters/turnarounds/imperial_friend.webp",
+      "sha256": "462f852e8b9d8104093c4bbf177292b5fe0f7c53a1acaa278361fcc4890f1924",
+      "bytes": 494144
+    },
+    {
+      "path": "characters/turnarounds/knight_officer.webp",
+      "sha256": "eab90d8405fb32d1a879918ca38c637568041e9a7fcd64aceaab36b2cacd5ccb",
+      "bytes": 682348
+    },
+    {
+      "path": "characters/turnarounds/mercenary.webp",
+      "sha256": "2bd5ee3130c4932e402fd3d9cb41f2b0e5748239fa4cb826d585806260cc3dca",
+      "bytes": 643558
+    },
+    {
       "path": "characters/turnarounds/mystery_merchant.webp",
       "sha256": "153a35eb790827662e46251a4e314108901d46cfa692037d0ead012b0690fd40",
       "bytes": 376300
+    },
+    {
+      "path": "characters/turnarounds/pegasus.webp",
+      "sha256": "6d3f21ea8c62c731a7916968c4e994fab9b20e00190610e06119152e6b83b9d6",
+      "bytes": 652924
+    },
+    {
+      "path": "characters/turnarounds/priest.webp",
+      "sha256": "342f1738f4376dac2c9a5fe621db5be176d98fe9e7b8569d671b9ee5c0065eb4",
+      "bytes": 508894
+    },
+    {
+      "path": "characters/turnarounds/thief.webp",
+      "sha256": "6b1a8906e0de87dc9dce1198a3d6dc57209a8d9e829aca485d402c0206aba92d",
+      "bytes": 627542
+    },
+    {
+      "path": "characters/turnarounds/veteran_shieldbearer.webp",
+      "sha256": "7806d40596bbbb56d0f83e8aa071da256eb89da7d74d074c73c346a015232c36",
+      "bytes": 753972
+    },
+    {
+      "path": "characters/turnarounds/young_crusader.webp",
+      "sha256": "adbe6c7d75e67376d0552ed6a0be777a188373f0dae3d1d95d6d76d6a6eab672",
+      "bytes": 627850
     },
     {
       "path": "ui/equipment/01.png",

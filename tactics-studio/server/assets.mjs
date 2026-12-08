@@ -262,12 +262,17 @@ export function validateProfile(descriptor, context = {}) {
   const maxAudioBytes = context.maxAudioBytes ?? MAX_AUDIO_BYTES
   if (descriptor.profile === undefined || descriptor.profile === null) return null
   if (!isPlainObject(descriptor.profile)) {
-    return fail("profile 必须是对象（角色档案：头像 / 表情集 / 语音集）", "profile")
+    return fail("profile 必须是对象（角色档案：头像 / 三视图 / 表情集 / 语音集）", "profile")
   }
-  const { avatar, expressions, voices } = descriptor.profile
+  const { avatar, turnaround, expressions, voices } = descriptor.profile
   if (avatar !== undefined && avatar !== null) {
     if (!isPlainObject(avatar)) return fail("profile.avatar 必须是对象", "profile.avatar")
     const error = validateProfileImageEntry(avatar, "profile.avatar", maxBytes)
+    if (error) return error
+  }
+  if (turnaround !== undefined && turnaround !== null) {
+    if (!isPlainObject(turnaround)) return fail("profile.turnaround 必须是对象", "profile.turnaround")
+    const error = validateProfileImageEntry(turnaround, "profile.turnaround", maxBytes)
     if (error) return error
   }
   const expressionsError = validateProfileCollection(expressions, "profile.expressions", (entry, basePath) =>
@@ -283,6 +288,7 @@ export function validateProfile(descriptor, context = {}) {
 export function profileEntry(descriptor, slotKind, key) {
   const profile = descriptor.profile ?? {}
   if (slotKind === "avatar") return profile.avatar
+  if (slotKind === "turnaround") return profile.turnaround
   if (slotKind === "expression") return profile.expressions?.[key]
   if (slotKind === "voice") return profile.voices?.[key]
   return undefined
@@ -293,6 +299,8 @@ export function withProfileEntry(descriptor, slotKind, key, entry) {
   const profile = { ...(descriptor.profile ?? {}) }
   if (slotKind === "avatar") {
     profile.avatar = entry
+  } else if (slotKind === "turnaround") {
+    profile.turnaround = entry
   } else if (slotKind === "expression") {
     profile.expressions = { ...(profile.expressions ?? {}), [key]: entry }
   } else if (slotKind === "voice") {
@@ -897,7 +905,7 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
   const profileRaw = express.raw({ type: [...IMAGE_TYPES, ...AUDIO_TYPES], limit: BLOB_BODY_LIMIT })
 
   const profileSlotKey = (slotKind, request) => {
-    if (slotKind === "avatar") return { key: null }
+    if (slotKind === "avatar" || slotKind === "turnaround") return { key: null }
     const key = request.params.key
     if (typeof key !== "string" || !ASSET_ID_PATTERN.test(key)) {
       return {
@@ -1012,6 +1020,7 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
 
   for (const [route, slotKind, media] of [
     ["avatar/blob", "avatar", "image"],
+    ["turnaround/blob", "turnaround", "image"],
     ["expressions/:key/blob", "expression", "image"],
     ["voices/:key/blob", "voice", "audio"],
   ]) {

@@ -55,6 +55,7 @@ export interface AssetProfileAudioEntry {
 
 export interface AssetProfile {
   avatar?: AssetProfileImageEntry | null
+  turnaround?: AssetProfileImageEntry | null
   expressions?: Record<string, AssetProfileImageEntry> | null
   voices?: Record<string, AssetProfileAudioEntry> | null
   [key: string]: unknown
@@ -111,7 +112,7 @@ export function slugifyAssetId(name: string): string
 export function defaultDescriptor(input: { id: string; kind: AssetKind; name: string; image: string }): AssetDescriptor
 export function precheckProfileUpload(input: { file: PrecheckFile; width: number; height: number; audio?: boolean }): DescriptorError | null
 
-export type ProfileSlotKind = "avatar" | "expression" | "voice"
+export type ProfileSlotKind = "avatar" | "turnaround" | "expression" | "voice"
 
 export const PROFILE_SLOT_KINDS: ProfileSlotKind[]
 

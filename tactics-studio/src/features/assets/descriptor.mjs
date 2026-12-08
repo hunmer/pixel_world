@@ -312,12 +312,17 @@ function validateProfileCollection(collection, basePath, validateEntry) {
 export function validateProfile(descriptor) {
   if (descriptor.profile === undefined || descriptor.profile === null) return null
   if (!isPlainObject(descriptor.profile)) {
-    return fail("profile 必须是对象（角色档案：头像 / 表情集 / 语音集）", "profile")
+    return fail("profile 必须是对象（角色档案：头像 / 三视图 / 表情集 / 语音集）", "profile")
   }
-  const { avatar, expressions, voices } = descriptor.profile
+  const { avatar, turnaround, expressions, voices } = descriptor.profile
   if (avatar !== undefined && avatar !== null) {
     if (!isPlainObject(avatar)) return fail("profile.avatar 必须是对象", "profile.avatar")
     const error = validateProfileImageEntry(avatar, "profile.avatar")
+    if (error) return error
+  }
+  if (turnaround !== undefined && turnaround !== null) {
+    if (!isPlainObject(turnaround)) return fail("profile.turnaround 必须是对象", "profile.turnaround")
+    const error = validateProfileImageEntry(turnaround, "profile.turnaround")
     if (error) return error
   }
   const expressionsError = validateProfileCollection(expressions, "profile.expressions", validateProfileImageEntry)
@@ -487,6 +492,8 @@ export function mergeProfileAfterUpload(form, serverAsset, slotKind, key) {
   const profile = { ...(form.profile ?? {}) }
   if (slotKind === "avatar") {
     profile.avatar = merged
+  } else if (slotKind === "turnaround") {
+    profile.turnaround = merged
   } else if (slotKind === "expression") {
     profile.expressions = { ...(profile.expressions ?? {}), [key]: merged }
   } else if (slotKind === "voice") {
@@ -589,13 +596,14 @@ export function precheckProfileUpload({ file, width, height, audio = false }) {
 }
 
 // ---- 档案槽位标识 --------------------------------------------------------------
-// slotId 是 UI ↔ API 的稳定序列化："avatar" | "expression/<key>" | "voice/<key>"，
-// 与服务端路由 /profile/{avatar|expressions/:key|voices/:key}/blob 一一对应。
+// slotId 是 UI ↔ API 的稳定序列化："avatar" | "turnaround" | "expression/<key>" | "voice/<key>"，
+// 与服务端路由 /profile/{avatar|turnaround|expressions/:key|voices/:key}/blob 一一对应。
 
-export const PROFILE_SLOT_KINDS = ["avatar", "expression", "voice"]
+export const PROFILE_SLOT_KINDS = ["avatar", "turnaround", "expression", "voice"]
 
 export function profileSlotId(slotKind, key = null) {
   if (slotKind === "avatar") return "avatar"
+  if (slotKind === "turnaround") return "turnaround"
   if (slotKind === "expression") return `expression/${key}`
   if (slotKind === "voice") return `voice/${key}`
   return null
@@ -603,6 +611,7 @@ export function profileSlotId(slotKind, key = null) {
 
 export function parseProfileSlotId(slotId) {
   if (slotId === "avatar") return { slotKind: "avatar", key: null }
+  if (slotId === "turnaround") return { slotKind: "turnaround", key: null }
   const slash = slotId.indexOf("/")
   if (slash <= 0) return null
   const head = slotId.slice(0, slash)
@@ -615,6 +624,7 @@ export function parseProfileSlotId(slotId) {
 export function profileEntryOf(descriptor, slotKind, key) {
   const profile = descriptor?.profile ?? {}
   if (slotKind === "avatar") return profile.avatar
+  if (slotKind === "turnaround") return profile.turnaround
   if (slotKind === "expression") return profile.expressions?.[key]
   if (slotKind === "voice") return profile.voices?.[key]
   return undefined
