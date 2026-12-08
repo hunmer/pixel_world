@@ -1,6 +1,6 @@
 // 素材编辑工作区：独立路由页（?view=asset-editor&asset=<素材ID>），素材库与编辑器的完整工作台。
-// 布局：左栏 = 分类筛选 + 素材列表（点击切换编辑目标，仅 asset 参数变化不卸载）+ 生成面板；
-// 右栏 = AssetEditor 描述符表单。URL asset 参数是选中状态的唯一来源（支持深链）。
+// 布局：左栏 = 分类筛选 + 素材列表（固定高度内部滚动，点击切换编辑目标，仅 asset 参数变化不卸载）；
+// 右栏 = AssetEditor 描述符表单。生成面板在「新建素材」对话框内。URL asset 参数是选中状态的唯一来源（支持深链）。
 // 保存/上传引起的列表更新不触发重选（selectedId 未变即早退），未保存编辑不被服务端基线覆盖；
 // 编辑（dirty 状态）切换素材不做确认——与拆分前素材库内切换素材的行为一致。
 import { useEffect, useMemo, useState } from "react"
@@ -47,10 +47,14 @@ function NewAssetDialog({
   open,
   onClose,
   onCreate,
+  projectId,
+  onLibraryChanged,
 }: {
   open: boolean
   onClose: () => void
   onCreate: (input: NewAssetInput) => Promise<boolean>
+  projectId: string
+  onLibraryChanged: () => void
 }) {
   const [kind, setKind] = useState<AssetKind>("terrain")
   const [name, setName] = useState("")
@@ -68,7 +72,7 @@ function NewAssetDialog({
         if (!next) onClose()
       }}
     >
-      <DialogContent showCloseButton>
+      <DialogContent showCloseButton className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>新建素材</DialogTitle>
           <DialogDescription>
@@ -125,6 +129,7 @@ function NewAssetDialog({
             </p>
           )}
         </div>
+        <GenerationPanel projectId={projectId} onLibraryChanged={onLibraryChanged} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             取消
@@ -173,21 +178,21 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
   }
 
   return (
-    <div id="asset-editor-workspace" className="px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">素材编辑</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            地皮、建筑、植物与角色素材按稳定 ID 建档，供地图与战场 JSON 引用；替换图像不会改变 ID。
-          </p>
+    <div id="asset-editor-workspace" className="flex min-h-0 flex-1 flex-col">
+      <div className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">素材编辑</h1>
+          </div>
+          <Button id="new-asset" onClick={() => setCreating(true)}>
+            <Plus />新建素材
+          </Button>
         </div>
-        <Button id="new-asset" onClick={() => setCreating(true)}>
-          <Plus />新建素材
-        </Button>
       </div>
 
-      <div className="mt-8 grid gap-5 md:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="h-fit rounded-xl border bg-card p-3">
+      <div className="scroll-area min-h-0 flex-1 px-5 pb-16 sm:px-9 md:overflow-hidden md:pb-5">
+        <div className="grid gap-5 md:h-full md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
+          <aside className="flex flex-col rounded-xl border bg-card p-3">
           <h2 className="px-2 pb-2 pt-1 text-xs font-medium text-muted-foreground">
             素材 · {assets?.length ?? "…"}
           </h2>
@@ -228,7 +233,7 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
             </p>
           )}
 
-          <ul className="space-y-1">
+          <ul className="scroll-area min-h-0 flex-1 space-y-1">
             {visibleAssets.map((asset) => {
               const Icon = KIND_ICONS[asset.kind as AssetKind] ?? Grid2X2
               const active = selectedId === asset.id
@@ -257,11 +262,9 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
               )
             })}
           </ul>
-
-          <GenerationPanel projectId={projectId} onLibraryChanged={reload} />
         </aside>
 
-        <section className="min-w-0">
+        <section className="min-w-0 md:min-h-0 md:scroll-area md:pr-1">
           {controller.form ? (
             <AssetEditor controller={controller} />
           ) : (
@@ -276,6 +279,7 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
             </div>
           )}
         </section>
+        </div>
       </div>
 
       {creating && (
@@ -283,6 +287,8 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
           open={creating}
           onClose={() => setCreating(false)}
           onCreate={createAsset}
+          projectId={projectId}
+          onLibraryChanged={reload}
         />
       )}
     </div>

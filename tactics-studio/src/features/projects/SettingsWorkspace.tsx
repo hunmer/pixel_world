@@ -42,11 +42,13 @@ export function SettingsWorkspace({ selected, header, breadcrumbs, onNavigate, o
       breadcrumbs={breadcrumbs}
     >
       {selected ? (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-6 sm:px-8">
-          <header className="flex flex-col gap-1.5">
+        <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+          <header className="shrink-0 px-5 pb-4 pt-6 sm:px-8 lg:pt-7">
             <h1 className="text-xl font-bold tracking-tight text-ink">设置</h1>
             <p className="text-[12.5px] text-slate-400">管理「{selected.name}」的协作成员与版本历史。</p>
           </header>
+          <div className="scroll-area min-h-0 flex-1 px-5 pb-10 sm:px-8">
+            <div className="flex flex-col gap-7">
           <section
             aria-labelledby="display-mode-heading"
             className="rounded-[26px] border border-slate-100/80 bg-card p-5 shadow-card sm:p-6"
@@ -100,6 +102,8 @@ export function SettingsWorkspace({ selected, header, breadcrumbs, onNavigate, o
             onOpenMapDraft={(mapId) => onOpenMapDraft(selected.id, mapId)}
             className="rounded-[26px] border-slate-100/80 shadow-card"
           />
+            </div>
+          </div>
         </div>
       ) : (
         <div className="mx-auto w-full max-w-3xl px-5 py-6 sm:px-8">

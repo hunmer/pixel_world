@@ -316,8 +316,8 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
   const selectedSummary = levels?.find((level) => level.id === selectedLevelId) ?? null
 
   return (
-    <div className="px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
-      <header>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
           <Swords className="size-5 text-muted-foreground" aria-hidden />
           关卡编排
@@ -327,7 +327,8 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
         </p>
       </header>
 
-      <div className="mt-6 grid gap-5 md:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="scroll-area min-h-0 flex-1 px-5 pb-16 sm:px-9">
+      <div className="grid gap-5 md:grid-cols-[280px_minmax(0,1fr)]">
         <div className="space-y-5">
           <aside className="h-fit rounded-xl border bg-card p-3">
             <div className="flex items-center justify-between px-2 pb-2 pt-1">
@@ -504,6 +505,7 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
             </div>
           )}
         </section>
+      </div>
       </div>
 
       <Dialog open={creating} onOpenChange={setCreating}>

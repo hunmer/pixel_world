@@ -1,6 +1,6 @@
-// editor/AssetEditorShell.tsx — 编辑骨架：左侧资源预览 + 图像上传（宽屏粘性），
-// 右侧 tabs 表单（各 kind 编辑器按逻辑分组传入），底部保存行。
-// tabs 只是 UI 分组，全部字段都读 controller.form，跨页修改统一由底部保存提交。
+// editor/AssetEditorShell.tsx — 编辑骨架：左侧资源预览（宽屏粘性），
+// 右侧 tabs 表单（各 kind 编辑器按逻辑分组传入）+ 图像替换面板 + 保存行。
+// tabs 只是 UI 分组，全部字段都读 controller.form，跨页修改统一由保存行提交。
 import type { FormEvent, ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -38,7 +38,6 @@ export function AssetEditorShell({ controller, tabs }: AssetEditorShellProps) {
         <aside className="h-fit space-y-4 rounded-xl border bg-card p-5 xl:sticky xl:top-6">
           <h3 className="text-sm font-semibold">预览 · {KIND_LABELS[kind]}</h3>
           <AssetPreview form={form} blobUrl={blobUrl} hasImage={hasImage} />
-          <UploadPanel controller={controller} />
         </aside>
 
         <section className="min-w-0 rounded-xl border bg-card p-5" aria-label={`${KIND_LABELS[kind]}参数`}>
@@ -60,16 +59,19 @@ export function AssetEditorShell({ controller, tabs }: AssetEditorShellProps) {
               </TabsContent>
             ))}
           </Tabs>
-        </section>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={saving || !dirty}>
-          {saving ? "保存中…" : "保存素材"}
-        </Button>
-        <span className={cn("text-xs", dirty ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
-          {dirty ? "有未保存的修改" : "与已保存版本一致"}
-        </span>
+          <div className="mt-5 border-t pt-4">
+            <UploadPanel controller={controller} />
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button type="submit" disabled={saving || !dirty}>
+                {saving ? "保存中…" : "保存素材"}
+              </Button>
+              <span className={cn("text-xs", dirty ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+                {dirty ? "有未保存的修改" : "与已保存版本一致"}
+              </span>
+            </div>
+          </div>
+        </section>
       </div>
     </form>
   )

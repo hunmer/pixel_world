@@ -11,8 +11,8 @@ export function SimplePreview({ form, blobUrl, hasImage }: AssetPreviewProps) {
   }
   return (
     <div className="space-y-2">
-      <div className="relative w-fit">
-        <img src={blobUrl} alt={`${form.name} 预览`} className="max-w-full max-h-72 rounded-lg border" style={PIXELATED} />
+      <div className="relative w-full">
+        <img src={blobUrl} alt={`${form.name} 预览`} className="w-full rounded-lg border" style={PIXELATED} />
         {render.mode === "crop" && render.crop && form.width && form.height ? (
           <div
             className="pointer-events-none absolute border-2 border-red-500/90"

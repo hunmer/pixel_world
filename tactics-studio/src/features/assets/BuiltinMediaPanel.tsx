@@ -1,10 +1,12 @@
 // BuiltinMediaPanel.tsx — 固定档案专属的「内置媒体」只读浏览区。
 // 数据源是 server/media-library.mjs（media_manifest.json 白名单目录）：
-// 支持类目筛选、关键词搜寻与点击预览（图片大图 / 音频卡片上直接播放）。
+// 支持两级筛选（媒体类型：图片/音频/视频 + 内容分类：BGM/特效音/角色语音等，
+// 分类由服务端按路径拆分）、关键词搜寻与点击预览（图片大图 / 音频卡片上直接
+// 播放 / 视频在详情对话框内播放）。
 // 这些条目不属于四种可摆放素材（terrain/plant/building/character），
 // 仅供查看与预览，不能被地图/战场引用；普通档案没有该目录（404 → 整块隐藏）。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { AudioLines, Image as ImageIcon, LayoutGrid, Pause, Play, Search } from "lucide-react"
+import { AudioLines, Film, Image as ImageIcon, LayoutGrid, Pause, Play, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -28,6 +30,42 @@ function isAudio(entry: BuiltinMediaEntry): boolean {
   return entry.mime.startsWith("audio/")
 }
 
+function isVideo(entry: BuiltinMediaEntry): boolean {
+  return entry.mime.startsWith("video/")
+}
+
+/** 媒体类型大类（按 mime 推导；其余归 other，只在「全部」里出现）。 */
+type MediaKind = "image" | "audio" | "video"
+
+function mediaKindOf(entry: BuiltinMediaEntry): MediaKind | null {
+  if (entry.mime.startsWith("image/")) return "image"
+  if (entry.mime.startsWith("audio/")) return "audio"
+  if (entry.mime.startsWith("video/")) return "video"
+  return null
+}
+
+const KIND_LABELS: Record<MediaKind, string> = {
+  image: "图片",
+  audio: "音频",
+  video: "视频",
+}
+
+// 分类 chips 的固定展示顺序：音频子分类（服务端拆分）在前，内容类随后；
+// 未列出的分类排在末尾按标签字母序。
+const CATEGORY_ORDER: Readonly<Record<string, number>> = {
+  "audio-bgm": 0,
+  "audio-sfx": 1,
+  "audio-voice": 2,
+  "audio-ambience": 3,
+  audio: 4,
+  characters: 5,
+  buildings: 6,
+  bg: 7,
+  ui: 8,
+  video: 9,
+  misc: 10,
+}
+
 function MediaPreviewDialog({
   entry,
   projectId,
@@ -49,6 +87,15 @@ function MediaPreviewDialog({
           <div className="space-y-2">
             <AudioLines className="mx-auto size-10 text-muted-foreground" aria-hidden />
             <audio controls preload="none" src={builtinMediaFileUrl(projectId, entry.path, entry.sha256)} className="w-full" />
+          </div>
+        ) : isVideo(entry) ? (
+          <div className="grid place-items-center rounded-lg border bg-muted/30 p-3">
+            <video
+              controls
+              preload="metadata"
+              src={builtinMediaFileUrl(projectId, entry.path, entry.sha256)}
+              className="max-h-[62vh] w-full bg-black"
+            />
           </div>
         ) : (
           <div className="grid place-items-center rounded-lg border bg-muted/30 p-3">
@@ -81,6 +128,7 @@ function MediaPreviewDialog({
 export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId: string; standalone?: boolean }) {
   const [directory, setDirectory] = useState<Awaited<ReturnType<typeof listBuiltinMedia>> | null>(null)
   const [available, setAvailable] = useState(true)
+  const [kind, setKind] = useState<"all" | MediaKind>("all")
   const [category, setCategory] = useState<string>("all")
   const [query, setQuery] = useState("")
   // 网格列数：默认值沿用原响应式断点（2/3/5/6），之后以滑块为准。
@@ -92,6 +140,8 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
     return 6
   })
   const [selected, setSelected] = useState<BuiltinMediaEntry | null>(null)
+  // 缩略图加载失败（如 ffmpeg 缺失导致音频频谱 404）的路径集合：命中则回退音频图标。
+  const [failedThumbs, setFailedThumbs] = useState<ReadonlySet<string>>(new Set())
 
   // —— 卡片内联音频播放（单例：同一时间只有一个条目出声）——
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -165,8 +215,10 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
     let cancelled = false
     setDirectory(null)
     setAvailable(true)
+    setKind("all")
     setCategory("all")
     setQuery("")
+    setFailedThumbs(new Set())
     listBuiltinMedia(projectId)
       .then((result) => {
         if (!cancelled) setDirectory(result)
@@ -181,24 +233,52 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
     }
   }, [projectId, stopCardAudio])
 
+  // 媒体类型计数（第一级筛选按钮）：全部 + 图片/音频/视频各计数一次。
+  const kindCounts = useMemo(() => {
+    if (!directory) return null
+    const counts: Record<"all" | MediaKind, number> = { all: directory.files.length, image: 0, audio: 0, video: 0 }
+    for (const file of directory.files) {
+      const fileKind = mediaKindOf(file)
+      if (fileKind) counts[fileKind] += 1
+    }
+    return counts
+  }, [directory])
+
+  // 当前媒体类型下的文件集合：分类 chips 与网格都从这里出发。
+  const filesOfKind = useMemo(() => {
+    if (!directory) return []
+    if (kind === "all") return directory.files
+    return directory.files.filter((file) => mediaKindOf(file) === kind)
+  }, [directory, kind])
+
   const categoriesInUse = useMemo(() => {
     if (!directory) return []
     const counts = new Map<string, number>()
-    for (const file of directory.files) counts.set(file.category, (counts.get(file.category) ?? 0) + 1)
+    for (const file of filesOfKind) counts.set(file.category, (counts.get(file.category) ?? 0) + 1)
+    const order = (id: string) => CATEGORY_ORDER[id] ?? Number.MAX_SAFE_INTEGER
     return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .sort(
+        (a, b) =>
+          order(a[0]) - order(b[0]) ||
+          (directory.categories[a[0]] ?? a[0]).localeCompare(directory.categories[b[0]] ?? b[0]),
+      )
       .map(([id, count]) => ({ id, count, label: directory.categories[id] ?? id }))
-  }, [directory])
+  }, [directory, filesOfKind])
 
   const visibleFiles = useMemo(() => {
-    if (!directory) return []
     const needle = query.trim().toLowerCase()
-    return directory.files.filter((file) => {
+    return filesOfKind.filter((file) => {
       if (category !== "all" && file.category !== category) return false
       if (needle && !file.path.toLowerCase().includes(needle)) return false
       return true
     })
-  }, [directory, category, query])
+  }, [filesOfKind, category, query])
+
+  // 切换媒体类型后，当前分类可能不属于该类型（如 audio-bgm 切到图片），重置分类。
+  const chooseKind = useCallback((next: "all" | MediaKind) => {
+    setKind(next)
+    setCategory("all")
+  }, [])
 
   // 加载失败 / 非固定档案：嵌入模式不渲染任何内容（不显示错误占位）；
   // 独立页模式（standalone）下本组件就是整页内容，给出空态说明而非空白。
@@ -222,22 +302,22 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
         <Button
           type="button"
           size="sm"
-          variant={category === "all" ? "default" : "outline"}
-          onClick={() => setCategory("all")}
-          aria-pressed={category === "all"}
+          variant={kind === "all" ? "default" : "outline"}
+          onClick={() => chooseKind("all")}
+          aria-pressed={kind === "all"}
         >
-          全部{directory ? ` · ${directory.files.length}` : ""}
+          全部{kindCounts ? ` · ${kindCounts.all}` : ""}
         </Button>
-        {categoriesInUse.map((candidate) => (
+        {(Object.keys(KIND_LABELS) as MediaKind[]).map((candidate) => (
           <Button
-            key={candidate.id}
+            key={candidate}
             type="button"
             size="sm"
-            variant={category === candidate.id ? "default" : "outline"}
-            onClick={() => setCategory(candidate.id)}
-            aria-pressed={category === candidate.id}
+            variant={kind === candidate ? "default" : "outline"}
+            onClick={() => chooseKind(candidate)}
+            aria-pressed={kind === candidate}
           >
-            {candidate.label} · {candidate.count}
+            {KIND_LABELS[candidate]}{kindCounts ? ` · ${kindCounts[candidate]}` : ""}
           </Button>
         ))}
         <div className="ml-auto flex w-full items-center gap-3 sm:w-auto">
@@ -270,6 +350,33 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
         </div>
       </div>
 
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground" aria-hidden>
+          分类
+        </span>
+        <Button
+          type="button"
+          size="sm"
+          variant={category === "all" ? "default" : "outline"}
+          onClick={() => setCategory("all")}
+          aria-pressed={category === "all"}
+        >
+          全部{directory ? ` · ${filesOfKind.length}` : ""}
+        </Button>
+        {categoriesInUse.map((candidate) => (
+          <Button
+            key={candidate.id}
+            type="button"
+            size="sm"
+            variant={category === candidate.id ? "default" : "outline"}
+            onClick={() => setCategory(candidate.id)}
+            aria-pressed={category === candidate.id}
+          >
+            {candidate.label} · {candidate.count}
+          </Button>
+        ))}
+      </div>
+
       {directory === null && (
         <p className="mt-6 text-sm text-muted-foreground" role="status">
           正在加载内置媒体目录…
@@ -287,8 +394,10 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
         >
           {visibleFiles.map((file) => {
             const filePlaying = playingPath === file.path
+            const audio = isAudio(file)
             return (
-              <li key={file.path}>
+              // 音频横条卡片：横跨整行，与图片的网格卡片形成视觉分组。
+              <li key={file.path} style={audio ? { gridColumn: "1 / -1" } : undefined}>
                 {/* 外层用 role="button" 而非 <button>：音频卡片封面区要内嵌真正的播放按钮，
                     避免按钮嵌套按钮的无效 HTML；键盘 Enter/Space 在此自行处理。 */}
                 <div
@@ -306,18 +415,42 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
                     "group flex w-full cursor-pointer flex-col rounded-lg border bg-background p-2 text-left transition-colors",
                     "hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring",
                     filePlaying && "border-primary/70",
+                    audio && "flex-row items-center gap-3 pr-3",
                   )}
                 >
-                  <span className="relative grid aspect-square place-items-center overflow-hidden rounded-md bg-muted/40">
-                    {isAudio(file) ? (
+                  <span
+                    className={cn(
+                      "relative grid place-items-center overflow-hidden rounded-md bg-muted/40",
+                      audio ? "h-16 w-28 shrink-0" : "aspect-square",
+                    )}
+                  >
+                    {audio ? (
                       <>
-                        <AudioLines
-                          className={cn(
-                            "size-8",
-                            filePlaying ? "animate-pulse text-primary" : "text-muted-foreground",
-                          )}
-                          aria-hidden
-                        />
+                        {/* 频谱缩略图（服务端 ffmpeg 生成）；无 ffmpeg/失败时回退音频图标。 */}
+                        {failedThumbs.has(file.path) ? (
+                          <AudioLines
+                            className={cn(
+                              "size-7",
+                              filePlaying ? "animate-pulse text-primary" : "text-muted-foreground",
+                            )}
+                            aria-hidden
+                          />
+                        ) : (
+                          <img
+                            src={builtinMediaThumbnailUrl(projectId, file.path, file.sha256)}
+                            alt=""
+                            loading="lazy"
+                            onError={() =>
+                              setFailedThumbs((previous) => {
+                                if (previous.has(file.path)) return previous
+                                const next = new Set(previous)
+                                next.add(file.path)
+                                return next
+                              })
+                            }
+                            className="h-full w-full object-cover"
+                          />
+                        )}
                         <button
                           type="button"
                           onClick={(event) => {
@@ -349,6 +482,9 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
                           </span>
                         )}
                       </>
+                    ) : isVideo(file) ? (
+                      // 视频没有缩略图端点（非图片 404），用图标占位；点击卡片在对话框里播放。
+                      <Film className="size-8 text-muted-foreground" aria-hidden />
                     ) : (
                       <img
                         src={builtinMediaThumbnailUrl(projectId, file.path, file.sha256)}
@@ -358,18 +494,43 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
                       />
                     )}
                   </span>
-                  <span className="mt-1.5 flex items-center gap-1">
-                    <span className="truncate text-xs font-medium" title={file.name}>{file.name}</span>
-                  </span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-1">
-                    <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                      {directory.categories[file.category] ?? file.category}
-                    </Badge>
-                    {file.group && (
-                      <Badge variant="outline" className="px-1.5 py-0 text-[10px]">{file.group}</Badge>
-                    )}
-                    <span className="ml-auto font-mono text-[10px] text-muted-foreground">{formatBytes(file.bytes)}</span>
-                  </span>
+                  {audio ? (
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-medium" title={file.path}>
+                          {file.name}
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-1">
+                          <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                            {directory.categories[file.category] ?? file.category}
+                          </Badge>
+                          {file.group && (
+                            <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                              {file.group}
+                            </Badge>
+                          )}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                        {formatBytes(file.bytes)}
+                      </span>
+                    </span>
+                  ) : (
+                    <>
+                      <span className="mt-1.5 flex items-center gap-1">
+                        <span className="truncate text-xs font-medium" title={file.name}>{file.name}</span>
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1">
+                        <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                          {directory.categories[file.category] ?? file.category}
+                        </Badge>
+                        {file.group && (
+                          <Badge variant="outline" className="px-1.5 py-0 text-[10px]">{file.group}</Badge>
+                        )}
+                        <span className="ml-auto font-mono text-[10px] text-muted-foreground">{formatBytes(file.bytes)}</span>
+                      </span>
+                    </>
+                  )}
                 </div>
               </li>
             )
@@ -379,7 +540,8 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
 
       <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
         <ImageIcon className="size-3.5" aria-hidden />
-        图片点击放大预览；音频点击封面区直接播放/暂停，点击名称区查看详情。清单以 media_manifest.json 为准。
+        图片点击放大预览；音频点击封面区直接播放/暂停，点击名称区查看详情；视频点击卡片在详情中播放。
+        顶部按媒体类型（图片/音频/视频）筛选，第二行按内容分类（BGM/特效音/角色语音等）细分。清单以 media_manifest.json 为准。
       </p>
 
       <MediaPreviewDialog entry={selected} projectId={projectId} onClose={() => setSelected(null)} />

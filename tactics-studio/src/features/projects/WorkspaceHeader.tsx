@@ -1,7 +1,5 @@
 // WorkspaceHeader.tsx — 各工作区 / 设置页共用的顶栏：档案切换器 + 新建档案按钮。
 // 页面标题由各页自带；返回总览入口在顶栏面包屑（见 breadcrumbs.ts）。
-import { Plus } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { ProjectSwitcher } from "@/features/home/StudioShell"
 import type { Project } from "./types"
 
@@ -25,15 +23,6 @@ export function WorkspaceHeader({ projects, selected, loading, onSelect, onCreat
         onCreate={onCreate}
         onEdit={onEdit}
       />
-      <Button
-        id="new-project"
-        className="hidden rounded-xl sm:inline-flex"
-        disabled={loading}
-        onClick={onCreate}
-      >
-        <Plus aria-hidden />
-        新建档案
-      </Button>
     </div>
   )
 }

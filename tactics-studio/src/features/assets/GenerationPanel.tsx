@@ -184,7 +184,7 @@ export function GenerationPanel({ projectId, onLibraryChanged }: GenerationPanel
         {tasks !== null && tasks.length === 0 && (
           <p className="text-xs text-muted-foreground">暂无生成任务。提交后可在此查看进度与产物。</p>
         )}
-        <ul className="space-y-2">
+        <ul className="max-h-48 space-y-2 overflow-y-auto">
           {(tasks ?? []).map((task) => (
             <li key={task.id} className="rounded-md border p-2 text-xs">
               <div className="flex items-center justify-between gap-2">
@@ -208,7 +208,7 @@ export function GenerationPanel({ projectId, onLibraryChanged }: GenerationPanel
               {task.error && <p className="pt-1 text-destructive">{task.error}</p>}
               {task.status === "completed" && Array.isArray(task.assets) && task.assets.length > 0 && (
                 <p className="pt-1 text-muted-foreground">
-                  已入库：{task.assets.map((asset) => asset.id).join("、")}（在上方列表选择编辑；替换图像请到编辑器显式操作）
+                  已入库：{task.assets.map((asset) => asset.id).join("、")}（关闭后在素材列表选择编辑；替换图像请到编辑器显式操作）
                 </p>
               )}
               {task.status === "failed" && (

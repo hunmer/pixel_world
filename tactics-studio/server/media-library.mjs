@@ -5,7 +5,8 @@
 // manifest 是唯一白名单——目录里列出的条目才能取字节，磁盘上存在但未列
 // 出的路径一律 404；自定义测试根没有 manifest 时返回空目录（无附加媒体）。
 // 仅 FIXED_PROJECT_ID 档案挂载本目录；权限沿用项目读（preview）。
-import { createReadStream, readFileSync, statSync } from "node:fs"
+import { spawn, spawnSync } from "node:child_process"
+import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path"
 import express from "express"
@@ -15,6 +16,7 @@ import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
 const MANIFEST_NAME = "media_manifest.json"
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const MEDIA_MIME_TYPES = {
 	".png": "image/png",
 	".webp": "image/webp",
@@ -28,18 +30,35 @@ const MEDIA_MIME_TYPES = {
 	".opus": "audio/ogg",
 	".flac": "audio/flac",
 	".m4a": "audio/mp4",
+	".mp4": "video/mp4",
+	".m4v": "video/mp4",
+	".webm": "video/webm",
 }
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
 // 分类按 path 首段；characters/ui/buildings/audio 的次级目录作为分组。
+// audio 再细拆：bgm/sfx/voice/ambience 次级目录提升为独立音频子分类。
 const CATEGORY_LABELS = {
 	characters: "角色",
 	buildings: "建筑",
 	bg: "背景",
 	ui: "图标",
 	audio: "音频",
+	"audio-bgm": "BGM",
+	"audio-sfx": "特效音",
+	"audio-voice": "角色语音",
+	"audio-ambience": "环境音",
+	video: "视频",
 	misc: "其他",
+}
+
+// audio/<sub>/… → 独立音频子分类；未知子目录与 audio 根直接文件回退 audio。
+const AUDIO_SUBCATEGORY = {
+	bgm: "audio-bgm",
+	sfx: "audio-sfx",
+	voice: "audio-voice",
+	ambience: "audio-ambience",
 }
 
 export function defaultMediaContentRoot() {
@@ -69,6 +88,13 @@ function classifyEntry(path) {
 	const segments = path.split("/")
 	const top = segments[0]
 	if (top === "bg") return { category: "bg", group: "" }
+	if (top === "audio" && segments.length > 2) {
+		const subcategory = AUDIO_SUBCATEGORY[segments[1]]
+		if (subcategory !== undefined) {
+			// 子目录名已进分类，group 让位给更深层目录（如 sfx/combat、voice/cut）。
+			return { category: subcategory, group: segments.length > 3 ? (segments[2] ?? "") : "" }
+		}
+	}
 	if (CATEGORY_LABELS[top] !== undefined) {
 		return { category: top, group: segments.length > 2 ? (segments[1] ?? "") : "" }
 	}
@@ -87,6 +113,114 @@ function mediaEntry(file) {
 		mime,
 		category,
 		group,
+	}
+}
+
+// —— 音频频谱缩略图（系统 ffmpeg）----------------------------------------------
+// 缩略图端点对音频用 ffmpeg showspectrumpic 生成频谱图（黑底彩色热力图），
+// 内容寻址缓存 assets/thumbs/<xx>/wave-<sha256>.png（与图片缩略图同目录、
+// 不同前缀）。ffmpeg 缺失/解码失败时端点回退 404，前端卡片回退音频图标。
+
+// ffmpeg 探测：FFMPEG_PATH 显式指定优先，否则用 PATH 里的 ffmpeg。
+// 探测结果按探测键（FFMPEG_PATH 值）缓存，env 变化（如测试）会重新探测。
+let probedFfmpeg = { key: null, value: null }
+
+function ffmpegExecutable() {
+	const key = process.env.FFMPEG_PATH ?? ""
+	if (probedFfmpeg.key === key) return probedFfmpeg.value
+	let found = null
+	for (const candidate of key ? [key] : ["ffmpeg"]) {
+		const probe = spawnSync(candidate, ["-version"], { timeout: 5000 })
+		if (probe.status === 0) {
+			found = candidate
+			break
+		}
+	}
+	probedFfmpeg = { key, value: found }
+	return found
+}
+
+function spectrogramPath(assetsRoot, sha256) {
+	return join(assetsRoot, "thumbs", sha256.slice(0, 2), `wave-${sha256}.png`)
+}
+
+function readSpectrogramBytes(assetsRoot, sha256) {
+	try {
+		const path = spectrogramPath(assetsRoot, sha256)
+		return existsSync(path) ? readFileSync(path) : null
+	} catch {
+		return null
+	}
+}
+
+// 异步跑 ffmpeg（不阻塞事件循环）；频谱需要解码整个音频，限 30s 超时。
+function runFfmpegSpectrogram(ffmpeg, sourcePath, targetPath) {
+	return new Promise((resolve) => {
+		let child
+		try {
+			child = spawn(
+				ffmpeg,
+				[
+					"-hide_banner",
+					"-loglevel",
+					"error",
+					"-i",
+					sourcePath,
+					"-filter_complex",
+					"showspectrumpic=s=640x320:legend=0:scale=log",
+					"-frames:v",
+					"1",
+					"-y",
+					targetPath,
+				],
+				{ stdio: "ignore", timeout: 30000 },
+			)
+		} catch {
+			resolve(false)
+			return
+		}
+		child.on("error", () => resolve(false))
+		child.on("close", (code) => resolve(code === 0))
+	})
+}
+
+/** 幂等生成音频频谱图；命中缓存/生成成功返回 PNG 字节，否则返回 null（不抛错）。 */
+async function ensureAudioSpectrogram(assetsRoot, sha256, sourcePath) {
+	const cached = readSpectrogramBytes(assetsRoot, sha256)
+	if (cached) return cached
+	const ffmpeg = ffmpegExecutable()
+	if (!ffmpeg) return null
+	const target = spectrogramPath(assetsRoot, sha256)
+	// 临时文件必须以 .png 结尾：ffmpeg 按输出扩展名推断封装格式，
+	// 无后缀/未知后缀会 "Unable to choose an output format" 直接失败。
+	const temporary = `${target}.${process.pid}.${Date.now()}.tmp.png`
+	try {
+		mkdirSync(dirname(target), { recursive: true })
+	} catch {
+		return null
+	}
+	if (!(await runFfmpegSpectrogram(ffmpeg, sourcePath, temporary))) {
+		try {
+			rmSync(temporary, { force: true })
+		} catch {}
+		return null
+	}
+	try {
+		const bytes = readFileSync(temporary)
+		// PNG 签名校验：ffmpeg 异常退出码 0 但输出非 PNG 时也不能当缩略图。
+		if (!bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
+			try {
+				rmSync(temporary, { force: true })
+			} catch {}
+			return null
+		}
+		renameSync(temporary, target)
+		return bytes
+	} catch {
+		try {
+			rmSync(temporary, { force: true })
+		} catch {}
+		return null
 	}
 }
 
@@ -285,13 +419,42 @@ export function registerMediaRoutes(
 				return response.status(404).json({ error: "未知的内置媒体路径（未列入清单）。" })
 			}
 			const mime = MEDIA_MIME_TYPES[extname(entry.path).toLowerCase()] ?? "application/octet-stream"
-			if (!mime.startsWith("image/")) {
-				return response.status(404).json({ error: "该媒体不是图片，没有缩略图。" })
-			}
 			const filePath = resolve(root, entry.path)
 			const withinRoot = relative(root, filePath)
 			if (withinRoot === "" || withinRoot.startsWith("..") || isAbsolute(withinRoot)) {
 				return response.status(404).json({ error: "未知的内置媒体路径。" })
+			}
+			// 音频：ffmpeg 频谱图作为缩略图（内容寻址缓存）；
+			// 无 ffmpeg/解码失败/无 assetsRoot → 404，前端卡片回退音频图标。
+			if (mime.startsWith("audio/")) {
+				if (!assetsRoot || !SHA256_PATTERN.test(entry.sha256 ?? "")) {
+					return response.status(404).json({ error: "音频频谱缩略图不可用。" })
+				}
+				const sendSpectrogram = (bytes) =>
+					response
+						.status(200)
+						.set("Content-Type", "image/png")
+						.set("ETag", `"w:${entry.sha256}"`)
+						.set("Cache-Control", "private, max-age=31536000, immutable")
+						.send(bytes)
+				const cached = readSpectrogramBytes(assetsRoot, entry.sha256)
+				if (cached) {
+					return sendSpectrogram(cached)
+				}
+				ensureAudioSpectrogram(assetsRoot, entry.sha256, filePath)
+					.then((bytes) => {
+						if (!bytes) {
+							return response.status(404).json({ error: "音频频谱缩略图不可用（需要 ffmpeg）。" })
+						}
+						sendSpectrogram(bytes)
+					})
+					.catch(() => {
+						response.status(404).json({ error: "音频频谱缩略图不可用。" })
+					})
+				return
+			}
+			if (!mime.startsWith("image/")) {
+				return response.status(404).json({ error: "该媒体不是图片，没有缩略图。" })
 			}
 			const sendOriginal = () => {
 				try {

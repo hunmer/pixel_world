@@ -311,7 +311,6 @@ export function ProjectSwitcher({
           className="pressable group flex items-center gap-3 rounded-2xl p-1.5 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-slate-50 disabled:opacity-60 dark:hover:bg-white/5 dark:data-[state=open]:bg-white/5"
         >
           <span className="text-right">
-            <span className="block text-[11px] font-medium leading-tight text-slate-400 dark:text-slate-500">当前档案,</span>
             <span className="mt-0.5 block max-w-[180px] truncate text-[13px] font-bold text-ink">{label}</span>
           </span>
           <span className="relative shrink-0">

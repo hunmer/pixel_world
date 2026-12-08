@@ -1039,31 +1039,35 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   if (editor.record === null) {
     return (
-      <div className="grid gap-6 px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">地图工作区</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {project.name} · 网页战场地图编辑{mapsCountLabel}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button id="map-back" variant="outline" onClick={exitToOverview}>返回总览</Button>
-            <Button variant="outline" onClick={() => void editor.refreshMaps()}>刷新</Button>
-            <Button variant="outline" onClick={() => setShowImport(true)}>导入 JSON</Button>
-            <Button onClick={() => setShowNew(true)}>新建地图</Button>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">地图工作区</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {project.name} · 网页战场地图编辑{mapsCountLabel}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button id="map-back" variant="outline" onClick={exitToOverview}>返回总览</Button>
+              <Button variant="outline" onClick={() => void editor.refreshMaps()}>刷新</Button>
+              <Button variant="outline" onClick={() => setShowImport(true)}>导入 JSON</Button>
+              <Button onClick={() => setShowNew(true)}>新建地图</Button>
+            </div>
           </div>
         </div>
-        <MapListPanel
-          maps={editor.maps}
-          mapsError={editor.mapsError}
-          onRefresh={() => void editor.refreshMaps()}
-          onOpen={(mapId) => void editor.openMap(mapId)}
-          onNew={() => setShowNew(true)}
-          onImport={() => setShowImport(true)}
-        />
-        {showNew && <NewMapDialog onClose={() => setShowNew(false)} onCreate={editor.createNewMap} />}
-        {showImport && <ImportDialog onClose={() => setShowImport(false)} onImport={editor.importJson} />}
+        <div className="scroll-area min-h-0 flex-1 px-5 pb-16 sm:px-9">
+          <MapListPanel
+            maps={editor.maps}
+            mapsError={editor.mapsError}
+            onRefresh={() => void editor.refreshMaps()}
+            onOpen={(mapId) => void editor.openMap(mapId)}
+            onNew={() => setShowNew(true)}
+            onImport={() => setShowImport(true)}
+          />
+          {showNew && <NewMapDialog onClose={() => setShowNew(false)} onCreate={editor.createNewMap} />}
+          {showImport && <ImportDialog onClose={() => setShowImport(false)} onImport={editor.importJson} />}
+        </div>
       </div>
     )
   }
@@ -1073,25 +1077,29 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   if (inspect.ok === false) {
     return (
-      <div className="grid gap-6 px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">地图工作区</h1>
-            <p className="mt-1 text-sm text-muted-foreground">无法解析地图文档</p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={goToList}>返回列表</Button>
-            <Button variant="outline" onClick={exitToOverview}>返回总览</Button>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">地图工作区</h1>
+              <p className="mt-1 text-sm text-muted-foreground">无法解析地图文档</p>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={goToList}>返回列表</Button>
+              <Button variant="outline" onClick={exitToOverview}>返回总览</Button>
+            </div>
           </div>
         </div>
-        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-4" role="alert">
-          <p className="text-sm text-destructive">{inspect.failure.message}</p>
-          {inspect.failure.path && (
-            <p className="mt-1 font-mono text-xs text-muted-foreground">{inspect.failure.path}</p>
-          )}
-          <p className="mt-2 text-xs text-muted-foreground">
-            可以返回列表重新打开，或导入修正后的 JSON。
-          </p>
+        <div className="scroll-area min-h-0 flex-1 px-5 pb-16 sm:px-9">
+          <div className="rounded-md border border-destructive/40 bg-destructive/5 p-4" role="alert">
+            <p className="text-sm text-destructive">{inspect.failure.message}</p>
+            {inspect.failure.path && (
+              <p className="mt-1 font-mono text-xs text-muted-foreground">{inspect.failure.path}</p>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              可以返回列表重新打开，或导入修正后的 JSON。
+            </p>
+          </div>
         </div>
       </div>
     )
@@ -1117,8 +1125,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   return (
     // 编辑态锁定为视口高度（外层 StudioShell workspace 已是 h-dvh + overflow-hidden）：
-    // 页面不滚动，画布 flex-1 自适应、右栏 Tabs 内容区各自内部滚动；窄屏回退为整页滚动。
-    <div className="grid gap-6 px-5 pb-16 pt-9 sm:px-9 sm:pt-12 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:gap-4 lg:overflow-hidden lg:pb-5 lg:pt-5">
+    // 页面不滚动，h1/工具行固定，画布 flex-1 自适应、右栏 Tabs 内容区各自内部滚动。
+    <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-5 pt-6 sm:px-9 lg:pt-7">
       <div className="flex flex-wrap items-center justify-between gap-3 lg:shrink-0">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">

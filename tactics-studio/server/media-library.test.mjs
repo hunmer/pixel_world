@@ -1,15 +1,49 @@
 // media-library.test.mjs — 固定档案内置媒体目录（只读）的隔离测试：
 // 目录/字节/过滤/未列路径、无清单与损坏清单、非固定档案、账号模式权限。
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
 import { once } from "node:events"
 import { createHash } from "node:crypto"
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
 import { FIXED_PROJECT_ID } from "./seed-builtin.mjs"
 import { decodePngToRgba, encodeRgbaPng } from "./thumbnails.mjs"
+
+/** 手写最小 WAV（1 秒 440Hz 正弦，16bit 单声道 8kHz）：给 ffmpeg 频谱生成当可解码输入。 */
+function sineWavBytes() {
+	const sampleRate = 8000
+	const frames = sampleRate
+	const dataSize = frames * 2
+	const buffer = Buffer.alloc(44 + dataSize)
+	buffer.write("RIFF", 0)
+	buffer.writeUInt32LE(36 + dataSize, 4)
+	buffer.write("WAVE", 8)
+	buffer.write("fmt ", 12)
+	buffer.writeUInt32LE(16, 16)
+	buffer.writeUInt16LE(1, 20) // PCM
+	buffer.writeUInt16LE(1, 22) // 单声道
+	buffer.writeUInt32LE(sampleRate, 24)
+	buffer.writeUInt32LE(sampleRate * 2, 28)
+	buffer.writeUInt16LE(2, 32)
+	buffer.writeUInt16LE(16, 34)
+	buffer.write("data", 36)
+	buffer.writeUInt32LE(dataSize, 40)
+	for (let index = 0; index < frames; index += 1) {
+		const sample = Math.round(Math.sin((2 * Math.PI * 440 * index) / sampleRate) * 12000)
+		buffer.writeInt16LE(sample, 44 + index * 2)
+	}
+	return buffer
+}
+
+/** 探测系统 ffmpeg（与服务端 ffmpegExecutable 同口径，仅测试判定用）。 */
+function findFfmpeg() {
+	const candidate = process.env.FFMPEG_PATH || "ffmpeg"
+	const probe = spawnSync(candidate, ["-version"], { timeout: 5000, encoding: "utf8" })
+	return probe.status === 0 ? candidate : null
+}
 
 /** 纯色 RGBA 像素缓冲（配合 encodeRgbaPng 生成真 PNG）。 */
 function solidRgba(width, height, [r, g, b, a]) {
@@ -104,8 +138,8 @@ test("内置媒体目录：列出清单条目、按类目/关键词过滤、字�
 		assert.equal(hero.mime, "image/png")
 		assert.equal(hero.bytes, heroPng.length)
 		const theme = directory_.json.files.find((file) => file.path === "audio/bgm/theme.mp3")
-		assert.equal(theme.category, "audio")
-		assert.equal(theme.group, "bgm")
+		assert.equal(theme.category, "audio-bgm")
+		assert.equal(theme.group, "")
 		assert.equal(theme.mime, "audio/mpeg")
 		const icon = directory_.json.files.find((file) => file.path === "ui/items/01.png")
 		assert.equal(icon.category, "ui")
@@ -114,8 +148,8 @@ test("内置媒体目录：列出清单条目、按类目/关键词过滤、字�
 		assert.equal(backdrop.category, "bg")
 		assert.equal(backdrop.group, "")
 
-		// 过滤：category 精确匹配；q 按 path 子串（大小写不敏感）。
-		const audioOnly = await json(fetch, `${media}?category=audio`)
+		// 过滤：category 精确匹配（bgm 已拆分为 audio-bgm）；q 按 path 子串（大小写不敏感）。
+		const audioOnly = await json(fetch, `${media}?category=audio-bgm`)
 		assert.equal(audioOnly.json.files.length, 1)
 		assert.equal(audioOnly.json.files[0].path, "audio/bgm/theme.mp3")
 		const search = await json(fetch, `${media}?q=HERO`)
@@ -257,6 +291,91 @@ test("账号模式下内置媒体目录沿用项目读权限：匿名 401、非�
 
 // ---- 缩略图端点 ---------------------------------------------------------------
 
+test("内置媒体分类：音频拆分 BGM/特效音/角色语音/环境音；视频 mime 与缩略图 404", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-media-categories-"))
+	const contentRoot = join(directory, "content")
+	let server
+	try {
+		// 覆盖拆分映射的全部形态：已知子目录（含更深层分组）、未知子目录、audio 根直接文件、视频。
+		const files = [
+			["audio/bgm/theme.mp3", "BGM-3"],
+			["audio/sfx/combat/hit.wav", "SFX-HIT"],
+			["audio/sfx/boom.wav", "SFX-BOOM"],
+			["audio/voice/cut/narrator_01.ogg", "VOICE-CUT"],
+			["audio/voice/narrator_02.ogg", "VOICE-2"],
+			["audio/ambience/forest.mp3", "AMBIENCE-1"],
+			["audio/legacy/click.mp3", "LEGACY-CLICK"],
+			["audio/ding.wav", "AUDIO-ROOT"],
+			["video/intro.mp4", "VIDEO-INTRO"],
+			["video/loop.webm", "VIDEO-LOOP"],
+		]
+		const manifest = { version: 1, files: [] }
+		for (const [path, content] of files) {
+			const bytes = Buffer.from(content)
+			await mkdir(join(contentRoot, dirname(path)), { recursive: true })
+			await writeFile(join(contentRoot, path), bytes)
+			manifest.files.push({ path, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length })
+		}
+		await writeFile(join(contentRoot, "media_manifest.json"), JSON.stringify(manifest))
+		server = startServer(join(directory, "projects.json"), { seedContentRoot: contentRoot })
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		await createFixedProject(base)
+		const media = `${base}/api/v1/projects/${FIXED_PROJECT_ID}/media`
+		const listing = await json(fetch, media)
+		assert.equal(listing.status, 200)
+		assert.equal(listing.json.files.length, files.length)
+		const byPath = new Map(listing.json.files.map((file) => [file.path, file]))
+
+		// 音频拆分：bgm/sfx/voice/ambience 各自成类，更深层目录作为分组。
+		assert.equal(byPath.get("audio/bgm/theme.mp3").category, "audio-bgm")
+		assert.equal(byPath.get("audio/bgm/theme.mp3").group, "")
+		assert.equal(byPath.get("audio/sfx/combat/hit.wav").category, "audio-sfx")
+		assert.equal(byPath.get("audio/sfx/combat/hit.wav").group, "combat")
+		assert.equal(byPath.get("audio/sfx/boom.wav").category, "audio-sfx")
+		assert.equal(byPath.get("audio/sfx/boom.wav").group, "")
+		assert.equal(byPath.get("audio/voice/cut/narrator_01.ogg").category, "audio-voice")
+		assert.equal(byPath.get("audio/voice/cut/narrator_01.ogg").group, "cut")
+		assert.equal(byPath.get("audio/voice/narrator_02.ogg").category, "audio-voice")
+		assert.equal(byPath.get("audio/voice/narrator_02.ogg").group, "")
+		assert.equal(byPath.get("audio/ambience/forest.mp3").category, "audio-ambience")
+		assert.equal(byPath.get("audio/ambience/forest.mp3").group, "")
+
+		// 未知子目录与 audio 根直接文件兜底回 audio 分类（次级目录仍作分组）。
+		assert.equal(byPath.get("audio/legacy/click.mp3").category, "audio")
+		assert.equal(byPath.get("audio/legacy/click.mp3").group, "legacy")
+		assert.equal(byPath.get("audio/ding.wav").category, "audio")
+		assert.equal(byPath.get("audio/ding.wav").group, "")
+
+		// 视频：video 顶级目录自成分类，mime 走 video/*。
+		assert.equal(byPath.get("video/intro.mp4").category, "video")
+		assert.equal(byPath.get("video/intro.mp4").mime, "video/mp4")
+		assert.equal(byPath.get("video/loop.webm").mime, "video/webm")
+
+		// 分类标签表包含全部音频子分类与视频。
+		assert.equal(listing.json.categories["audio-bgm"], "BGM")
+		assert.equal(listing.json.categories["audio-sfx"], "特效音")
+		assert.equal(listing.json.categories["audio-voice"], "角色语音")
+		assert.equal(listing.json.categories["audio-ambience"], "环境音")
+		assert.equal(listing.json.categories.video, "视频")
+
+		// 过滤：按拆分后的分类精确匹配。
+		const sfxOnly = await json(fetch, `${media}?category=audio-sfx`)
+		assert.equal(sfxOnly.json.files.length, 2)
+		assert.ok(sfxOnly.json.files.every((file) => file.category === "audio-sfx"))
+
+		// 视频字节端点 content-type 与缩略图 404（非图片没有缩略图）。
+		const videoResponse = await fetch(`${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/file/${encodeURIComponent("video/intro.mp4")}`)
+		assert.equal(videoResponse.headers.get("content-type"), "video/mp4")
+		const videoThumb = await fetch(`${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/thumbnail/${encodeURIComponent("video/intro.mp4")}`)
+		assert.equal(videoThumb.status, 404)
+		await videoThumb.arrayBuffer()
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { force: true, recursive: true })
+	}
+})
+
 test("内置媒体缩略图：真 PNG 生成 512 缩略图、坏字节回退原样、音频与未列路径 404", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-media-thumb-"))
 	const contentRoot = join(directory, "content")
@@ -303,7 +422,7 @@ test("内置媒体缩略图：真 PNG 生成 512 缩略图、坏字节回退原�
 		assert.equal(fallback.headers.get("cache-control"), "private, no-cache")
 		assert.deepEqual(Buffer.from(await fallback.arrayBuffer()), heroPng)
 
-		// 音频没有缩略图；未列清单路径 404。
+		// 音频走频谱缩略图分支：theme.mp3 是占位字节，ffmpeg 解码失败 → 404（前端回退图标）。
 		const audio = await thumb("audio/bgm/theme.mp3")
 		assert.equal(audio.status, 404)
 		await audio.arrayBuffer()
@@ -322,6 +441,68 @@ test("内置媒体缩略图：真 PNG 生成 512 缩略图、坏字节回退原�
 		assert.equal(notFixed.status, 404)
 		await notFixed.arrayBuffer()
 	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { force: true, recursive: true })
+	}
+})
+
+test("内置媒体音频频谱缩略图：无 ffmpeg 404；有 ffmpeg 生成频谱 PNG 并内容寻址缓存", async (t) => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-media-spectrogram-"))
+	const contentRoot = join(directory, "content")
+	const originalFfmpegPath = process.env.FFMPEG_PATH
+	let server
+	try {
+		await writeContentRoot(contentRoot)
+		// 追加一个可解码的真 WAV（手写正弦，不依赖外部素材）。
+		const wav = sineWavBytes()
+		await mkdir(join(contentRoot, "audio", "sfx"), { recursive: true })
+		await writeFile(join(contentRoot, "audio", "sfx", "beep.wav"), wav)
+		const manifestPath = join(contentRoot, "media_manifest.json")
+		const manifest = JSON.parse(await readFile(manifestPath, "utf8"))
+		const digest = createHash("sha256").update(wav).digest("hex")
+		manifest.files.push({ path: "audio/sfx/beep.wav", sha256: digest, bytes: wav.length })
+		await writeFile(manifestPath, JSON.stringify(manifest))
+
+		server = startServer(join(directory, "projects.json"), { seedContentRoot: contentRoot })
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		await createFixedProject(base)
+		const url = `${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/thumbnail/${encodeURIComponent("audio/sfx/beep.wav")}`
+
+		// 无 ffmpeg（FFMPEG_PATH 指向不存在路径）：404，前端回退音频图标。
+		process.env.FFMPEG_PATH = join(directory, "no-such-ffmpeg")
+		const missing = await fetch(url)
+		assert.equal(missing.status, 404)
+		await missing.arrayBuffer()
+
+		// 有系统 ffmpeg：频谱 PNG 200 + 缓存落盘 + 二次请求命中缓存。
+		if (originalFfmpegPath === undefined) {
+			delete process.env.FFMPEG_PATH
+		} else {
+			process.env.FFMPEG_PATH = originalFfmpegPath
+		}
+		if (!findFfmpeg()) {
+			t.skip("系统无 ffmpeg，跳过频谱生成断言")
+			return
+		}
+		const first = await fetch(url)
+		assert.equal(first.status, 200)
+		assert.equal(first.headers.get("content-type"), "image/png")
+		assert.equal(first.headers.get("etag"), `"w:${digest}"`)
+		assert.equal(first.headers.get("cache-control"), "private, max-age=31536000, immutable")
+		const png = Buffer.from(await first.arrayBuffer())
+		assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "应为 PNG 字节")
+		const cachePath = join(directory, "assets", "thumbs", digest.slice(0, 2), `wave-${digest}.png`)
+		assert.ok((await readFile(cachePath)).length > 0, "频谱缓存文件应存在")
+		const second = await fetch(url)
+		assert.equal(second.status, 200)
+		await second.arrayBuffer()
+	} finally {
+		if (originalFfmpegPath === undefined) {
+			delete process.env.FFMPEG_PATH
+		} else {
+			process.env.FFMPEG_PATH = originalFfmpegPath
+		}
 		if (server) await stop(server.server)
 		await rm(directory, { force: true, recursive: true })
 	}
