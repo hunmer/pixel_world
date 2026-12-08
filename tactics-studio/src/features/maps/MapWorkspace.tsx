@@ -3,6 +3,7 @@ import {
 	ArrowDownFromLine,
 	ArrowUpToLine,
 	Box,
+	Eraser,
 	Footprints,
 	Map as MapIcon,
 	Mountain,
@@ -82,6 +83,7 @@ import {
 import { defaultProfessionId } from "./professions"
 import {
   attachUnitAsset,
+  eraseScenery,
   placeBuilding,
   placeProp,
   removeBuilding,
@@ -110,6 +112,7 @@ const TOOLS: { value: EditorTool; label: string; hint: string; icon: LucideIcon;
   { value: "pick", label: "6 取色", hint: "点击格子吸取贴图覆盖、植物素材或地形，成功后返回上一个工具。", icon: Pipette, shortcut: "6" },
   { value: "height-raise", label: "7 升高高度", hint: "点击或按住拖动把格子高度层 +1（隐式地图将升级为显式 block_layout）；一次拖动只记一步撤销。", icon: ArrowUpToLine, shortcut: "7" },
   { value: "height-lower", label: "8 降低高度", hint: "点击或按住拖动把格子高度层 -1（高度范围 0..16，到界自动截断）；一次拖动只记一步撤销。", icon: ArrowDownFromLine, shortcut: "8" },
+  { value: "erase", label: "E 橡皮擦", hint: "点击或拖过植物、建筑及其占地即可擦除。每笔可撤销。", icon: Eraser, shortcut: "e" },
   { value: "asset", label: "9 素材摆放", hint: "从项目素材库选择地皮/植物/建筑/角色，点击画布应用引用；建筑按所选朝向占旋转后占地（T 键旋转）。", icon: Package, shortcut: "9" },
   { value: "move", label: "0 区域移动", hint: "先用选择工具框选区域，切到本工具后用方向键把区域内容整块平移；碰撞/越界整笔拒绝，落点不可驻留的单位会被丢弃并提示。", icon: Move, shortcut: "0" },
 ]
@@ -225,7 +228,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [presets, setPresets] = useState<RegionPreset[]>([])
 
   // 素材摆放：项目素材库（来自 server /assets）、选中素材与建筑朝向。
-  // buildingCell=建筑模式下的悬停格（旋转后占地预览）。
   const [assetLibrary, setAssetLibrary] = useState<AssetLibraryEntry[] | null>(null)
   const [assetsLoading, setAssetsLoading] = useState(false)
   const [assetsError, setAssetsError] = useState<string | null>(null)
@@ -233,18 +235,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [assetKind, setAssetKind] = useState("terrain")
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
   const [buildingRotation, setBuildingRotation] = useState<0 | 1 | 2 | 3>(0)
-  const [buildingCell, setBuildingCell] = useState<{ x: number; y: number } | null>(null)
 
   function changeAssetKind(kind: string) {
     if (kind === assetKind) return
     setAssetKind(kind)
     setSelectedAssetId(null)
-    setBuildingCell(null)
   }
 
   function selectPlacementAsset(id: string | null) {
     setSelectedAssetId(id)
-    setBuildingCell(null)
     if (id === null) return
     setTool("asset")
     setSeizePicking(false)
@@ -408,9 +407,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     const [width, height] = buildingRotation % 2 ? [h, w] : [w, h]
     return { assetId: selectedAsset.id, rotation: buildingRotation, w: width, h: height }
   }, [tool, movementActive, pasteArmed, seizePicking, selectedAsset, buildingFootprints, buildingRotation])
-  const assetPreviewRect = buildingCell && buildingBrush
-    ? { ...buildingCell, width: buildingBrush.w, height: buildingBrush.h }
-    : null
+  const plantBrush = tool === "asset" && !pasteArmed && !seizePicking && selectedAsset?.kind === "plant"
+  const placementFootprint = buildingBrush ?? (plantBrush ? { w: 1, h: 1 } : null)
 
   // 打开的地图变化时重置选择/放置等瞬态状态，并载入该地图的区域预设。
   useEffect(() => {
@@ -425,7 +423,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setAssetKind("terrain")
     setSelectedAssetId(null)
     setBuildingRotation(0)
-    setBuildingCell(null)
     setPresets(
       typeof window !== "undefined" && editor.record?.id
         ? loadPresets(window.localStorage, editor.record.id)
@@ -477,7 +474,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       const keys = activeStroke.current
       if (keys) {
         updateStroke(null)
-        if (tool === "height-raise" || tool === "height-lower") {
+        if (tool === "erase") {
+          editor.applyEdit("擦除建筑和植物", (doc) => eraseScenery(doc, keys, buildingFootprints))
+        } else if (tool === "height-raise" || tool === "height-lower") {
           const delta = tool === "height-raise" ? 1 : -1
           editor.applyEdit(
             `笔刷${delta > 0 ? "升高" : "降低"}高度（${keys.length} 格）`,
@@ -507,7 +506,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       window.removeEventListener("pointerup", onPointerUp)
       window.removeEventListener("pointercancel", onPointerCancel)
     }
-  }, [band, selectedTerrain, tool, editor.applyEdit, markTerrainUsed, updateStroke])
+  }, [band, selectedTerrain, tool, editor.applyEdit, markTerrainUsed, updateStroke, buildingFootprints])
 
   // Esc 优先退出吸管，保留当前选区以便继续替换。
   useEffect(() => {
@@ -603,6 +602,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         }
         return
       }
+      if (tool === "erase") {
+        if (fromKeyboard) applyEdit("擦除建筑和植物", (doc) => eraseScenery(doc, [cellKey(x, y)], buildingFootprints))
+        return
+      }
       if (tool === "place") {
         applyEdit("放置单位", (doc) => placeUnit(doc, placeSide, placeClassId, x, y))
         return
@@ -682,7 +685,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const handlePointerDownCell = useCallback(
     (x: number, y: number) => {
       if (pasteArmed || seizePicking) return
-      if (tool === "terrain" || tool === "height-raise" || tool === "height-lower") {
+      if (tool === "terrain" || tool === "height-raise" || tool === "height-lower" || tool === "erase") {
         updateStroke([cellKey(x, y)])
         return
       }
@@ -709,11 +712,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         setBand({ ...band, current: { x, y } })
         return
       }
-      if (tool === "asset" && selectedAsset !== null && selectedAsset.kind === "building") {
-        setBuildingCell({ x, y })
-      }
     },
-    [pasteArmed, band, tool, selectedAsset, updateStroke],
+    [pasteArmed, band, updateStroke],
   )
 
   // 区域预设与贴图覆盖：预设只存 localStorage（不进地图文档，内置地图导出
@@ -1317,6 +1317,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               regionRect={regionRect}
               pasteRect={pasteRect}
               buildingBrush={buildingBrush}
+              plantBrush={plantBrush}
+              pickScenery={tool === "erase" && !seizePicking && !pasteArmed}
               onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
               onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
               onRegionSelect={setRegionRect}
@@ -1338,7 +1340,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               bandRect={bandRect}
               regionRect={regionRect}
               pasteRect={pasteRect}
-              previewRect={assetPreviewRect}
+              placementFootprint={placementFootprint}
+              plants={sceneProps}
+              buildings={sceneBuildings}
               onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
               onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
               onRegionSelect={setRegionRect}
@@ -1375,7 +1379,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   className="absolute -right-1 -top-1 grid size-3.5 place-items-center rounded-full border bg-card text-[9px] font-medium leading-none text-muted-foreground"
                   aria-hidden
                 >
-                  {item.shortcut}
+                  {item.shortcut.toUpperCase()}
                 </span>
               </button>
             )
@@ -1536,6 +1540,7 @@ function HelpOverlay({ onClose }: { onClose: () => void }) {
     ["T", "素材工具：建筑顺时针旋转 90°"],
     ["G", "打开种子生成对话框"],
     ["B / F", "地形笔刷 / 洪水填充工具"],
+    ["E", "橡皮擦：擦除建筑和植物"],
     ["Esc", "退出吸管 / 取消粘贴、目标格拾取与选择"],
     ["?", "开关本快捷键说明"],
   ]

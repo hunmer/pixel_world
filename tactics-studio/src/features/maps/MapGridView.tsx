@@ -20,7 +20,9 @@ interface MapGridViewProps {
   bandRect?: Rect | null
   regionRect?: Rect | null
   pasteRect?: { rect: Rect; valid: boolean } | null
-  previewRect?: Rect | null
+  placementFootprint?: { w: number; h: number } | null
+  plants?: ReadonlyArray<CellPosition>
+  buildings?: ReadonlyArray<CellPosition & { w: number; h: number }>
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
@@ -45,7 +47,9 @@ export function MapGridView({
   bandRect = null,
   regionRect = null,
   pasteRect = null,
-  previewRect = null,
+  placementFootprint = null,
+  plants,
+  buildings,
   movementCosts,
   movementPath,
   onPointerDownCell,
@@ -66,6 +70,23 @@ export function MapGridView({
 
   const rows = grid.length
   const cols = rows > 0 ? grid[0].length : 0
+  const previewRect = hovered && placementFootprint &&
+    hovered.x + placementFootprint.w <= cols && hovered.y + placementFootprint.h <= rows
+    ? { ...hovered, width: placementFootprint.w, height: placementFootprint.h }
+    : null
+  const sceneryByCell = useMemo(() => {
+    const cells = new Map<string, string>()
+    for (const plant of plants ?? []) cells.set(`${plant.x},${plant.y}`, "植物")
+    for (const building of buildings ?? []) {
+      for (let y = building.y; y < building.y + building.h; y += 1) {
+        for (let x = building.x; x < building.x + building.w; x += 1) {
+          const key = `${x},${y}`
+          cells.set(key, cells.has(key) ? "建筑、植物" : "建筑")
+        }
+      }
+    }
+    return cells
+  }, [plants, buildings])
 
   useEffect(() => {
     function endDrag(event: PointerEvent) {
@@ -226,9 +247,10 @@ export function MapGridView({
               const inRegion = regionRect !== null && rectContains(regionRect, x, y)
               const inPaste = pasteRect !== null && rectContains(pasteRect.rect, x, y)
               const inPreview = previewRect !== null && rectContains(previewRect, x, y)
+              const scenery = sceneryByCell.get(key)
               const label = `第${y + 1}行第${x + 1}列 ${meta?.label ?? `未知地形 ${cell}`}${
                 unit ? `，${sideLabel(unit.side)} ${unitLabel(unit)}` : ""
-              }`
+              }${scenery ? `，${scenery}` : ""}`
               return (
                 <button
                   key={key}
@@ -272,6 +294,11 @@ export function MapGridView({
                       className="pointer-events-none absolute inset-0 rounded-[2px] bg-primary/30"
                       aria-hidden
                     />
+                  )}
+                  {scenery && (
+                    <span className="pointer-events-none absolute inset-0.5 rounded-[2px] border border-white/80 bg-black/25" aria-hidden>
+                      <span className="absolute bottom-0.5 right-0.5 text-white">{scenery.startsWith("建筑") ? "建" : "植"}</span>
+                    </span>
                   )}
                   {unit && (
                     <UnitPortrait

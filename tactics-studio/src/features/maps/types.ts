@@ -51,6 +51,7 @@ export type EditorTool =
   | "height-raise"
   | "height-lower"
   | "asset"
+  | "erase"
   | "move"
 
 export type GridShape = "rows" | "map-array" | "map-string" | "unknown"

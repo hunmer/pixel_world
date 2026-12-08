@@ -335,6 +335,34 @@ function buildingOccupiedCells(entry, footprints) {
   return cells
 }
 
+/** 擦除笔划经过的植物和建筑。旧版 texture 植物也按格处理。 */
+export function eraseScenery(document, keys, footprints) {
+  assertDocument(document)
+  const cells = new Set(keys)
+  const props = document.props
+  const buildings = document.buildings
+  const remainingProps = Array.isArray(props)
+    ? props.filter((item) => !isPlainObject(item) || !cells.has(`${item.x},${item.y}`))
+    : null
+  const remainingBuildings = Array.isArray(buildings)
+    ? buildings.filter((item) => !isPlainObject(item) || !buildingOccupiedCells(item, footprints)
+      .some(([x, y]) => cells.has(`${x},${y}`)))
+    : null
+  const removedProps = remainingProps && remainingProps.length !== props.length
+  const removedBuildings = remainingBuildings && remainingBuildings.length !== buildings.length
+  if (!removedProps && !removedBuildings) return document
+  const next = { ...document }
+  if (removedProps) {
+    if (remainingProps.length > 0) next.props = remainingProps
+    else delete next.props
+  }
+  if (removedBuildings) {
+    if (remainingBuildings.length > 0) next.buildings = remainingBuildings
+    else delete next.buildings
+  }
+  return next
+}
+
 /**
  * 摆放建筑：buildings 追加 {instance_id, asset_id, x, y, rotation}。
  * 占地校验是 Godot BuildingLayout.validate_entries 的网页前置版：

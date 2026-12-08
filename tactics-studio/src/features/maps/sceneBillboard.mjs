@@ -1,8 +1,8 @@
 // sceneBillboard.mjs — 3D 场景里植物 / 建筑用真实素材贴图的 billboard 摆放契约。
 //
-// 换算规则对照 Godot 仓库的等距 3D 渲染契约：
+// 复用 Godot 素材的锚点与方向约定，建筑尺寸按 Three.js 正交投影换算：
 // - 帧选择：posmod(camera_quadrant - rotation, 4)（scripts/iso/battlefield_renderer.gd）
-// - 面片尺寸：贴图像素 × display_scale / TILE_PIXELS(32)（isometric_terrain_3d.gd QuadMesh）
+// - 建筑面片抵消俯角造成的垂直压缩，保留底座原始投影比例。
 // - 锚定：render_offset = right × (dx / 32) + UP × (-dy / (32 × cos(pitch)))（_screen_offset_world）
 // - 深度抬升：不透明底缘低于地面锚点时沿视线方向平移（_building_depth_offset，屏幕投影不变）
 //
@@ -11,8 +11,8 @@
 
 /** TILE_PIXELS：1 格 = 32 贴图像素（Godot iso_projection_3d.gd 同值）。 */
 export const TILE_PIXELS = 32
-/** 建筑目标宽度像素：16 × (footprint.w + footprint.h)（user_asset_visual_adapter.gd 同公式）。 */
-export const BUILDING_TARGET_WIDTH_STEP_PX = 16
+/** Three.js 单位格在 45° 正交视角下每条边的水平投影，以名义像素计。 */
+export const BUILDING_TARGET_WIDTH_STEP_PX = TILE_PIXELS * Math.SQRT1_2
 /** 默认 alpha 阈值：像素 alpha 高于它才计入不透明包围盒（过滤 PNG 边缘噪声）。 */
 export const DEFAULT_ALPHA_THRESHOLD = 8
 
@@ -21,7 +21,7 @@ export function frameForDirection(quadrant, rotation) {
 	return (((quadrant - rotation) % 4) + 4) % 4
 }
 
-/** 建筑 display_scale：target_width(16×(w+h)px) / ground_width_px × scale。 */
+/** 建筑 display_scale：占地菱形的投影宽 / 素材底座宽 × 自定义缩放。 */
 export function buildingDisplayScale(render, contentWidthPx) {
 	const footprintW = render?.footprint?.w ?? 1
 	const footprintH = render?.footprint?.h ?? 1
@@ -75,7 +75,7 @@ export function billboardPlacement(input, pitchCos, contentWidthPx) {
 	const safePitchCos = pitchCos > 0 ? pitchCos : 1
 	return {
 		worldW: frameW * pxPerTile,
-		worldH: input.heightPx * pxPerTile,
+		worldH: input.heightPx * pxPerTile / (isBuilding ? safePitchCos : 1),
 		rightDx: (0.5 * frameW - ax) * pxPerTile,
 		upDy: (ay - 0.5 * input.heightPx) * pxPerTile / safePitchCos,
 		bottomPx: frameBottomPixels(input),
@@ -83,10 +83,10 @@ export function billboardPlacement(input, pitchCos, contentWidthPx) {
 	}
 }
 
-/** 深度抬升量：不透明底缘穿到地面锚点之下时，沿视线上移（屏幕投影不变）。 */
-export function depthLift(bottomPx, displayScale, anchorY, centerY) {
-	const lowestY = centerY - (bottomPx * displayScale) / TILE_PIXELS
-	return Math.max(0, anchorY - lowestY) + 0.001
+/** 将建筑底缘沿视线移到地面上方，保留屏幕位置和遮挡测试。 */
+export function depthLift(placement, frameHeightPx, anchorY, centerY, pitchSin) {
+	const lowestY = centerY - placement.bottomPx * placement.worldH / frameHeightPx
+	return (Math.max(0, anchorY - lowestY) + 0.001) / pitchSin
 }
 
 // ---------------------------------------------------------------------------
@@ -94,7 +94,7 @@ export function depthLift(bottomPx, displayScale, anchorY, centerY) {
 // ---------------------------------------------------------------------------
 
 /** 逐帧扫描不透明像素包围盒（alpha > threshold；全透明帧回退整帧）。 */
-export function computeFrameBounds(source, widthPx, heightPx, frames, alphaThreshold = DEFAULT_ALPHA_THRESHOLD) {
+export function computeFrameBounds(source, widthPx, heightPx, frames, alphaThreshold = DEFAULT_ALPHA_THRESHOLD, alpha) {
 	const canvas = document.createElement("canvas")
 	canvas.width = widthPx
 	canvas.height = heightPx
@@ -115,7 +115,9 @@ export function computeFrameBounds(source, widthPx, heightPx, frames, alphaThres
 		let maxY = -Infinity
 		for (let y = 0; y < heightPx; y += 1) {
 			for (let x = 0; x < spanX; x += 1) {
-				if (data[(y * spanX + x) * 4 + 3] > alphaThreshold) {
+				const opacity = data[(y * spanX + x) * 4 + 3]
+				if (alpha) alpha[y * widthPx + startX + x] = opacity
+				if (opacity > alphaThreshold) {
 					if (x < minX) minX = x
 					if (x > maxX) maxX = x
 					if (y < minY) minY = y
@@ -147,13 +149,15 @@ export async function loadSpriteSheet(url, fetchImpl, frames, alphaThreshold = D
 		}
 		element.src = objectUrl
 	})
+	const alpha = new Uint8Array(image.naturalWidth * image.naturalHeight)
 	return {
 		image,
 		objectUrl,
 		widthPx: image.naturalWidth,
 		heightPx: image.naturalHeight,
 		frames,
-		frameBounds: computeFrameBounds(image, image.naturalWidth, image.naturalHeight, frames, alphaThreshold),
+		alpha,
+		frameBounds: computeFrameBounds(image, image.naturalWidth, image.naturalHeight, frames, alphaThreshold, alpha),
 	}
 }
 

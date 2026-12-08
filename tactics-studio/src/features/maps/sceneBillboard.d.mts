@@ -2,7 +2,7 @@
 
 /** TILE_PIXELS：1 格 = 32 贴图像素。 */
 export const TILE_PIXELS: number
-/** 建筑目标宽度像素：16 × (footprint.w + footprint.h)。 */
+/** 建筑每条占地边的水平投影，以名义像素计。 */
 export const BUILDING_TARGET_WIDTH_STEP_PX: number
 /** 默认 alpha 阈值（不透明包围盒判定）。 */
 export const DEFAULT_ALPHA_THRESHOLD: number
@@ -70,6 +70,7 @@ export interface LoadedSpriteSheet {
 	widthPx: number
 	heightPx: number
 	frames: number
+	alpha: Uint8Array
 	frameBounds: PixelBounds[]
 }
 
@@ -83,13 +84,14 @@ export function billboardPlacement(
 	pitchCos: number,
 	contentWidthPx: number,
 ): BillboardPlacement
-export function depthLift(bottomPx: number, displayScale: number, anchorY: number, centerY: number): number
+export function depthLift(placement: BillboardPlacement, frameHeightPx: number, anchorY: number, centerY: number, pitchSin: number): number
 export function computeFrameBounds(
 	source: CanvasImageSource,
 	widthPx: number,
 	heightPx: number,
 	frames: number,
 	alphaThreshold?: number,
+	alpha?: Uint8Array,
 ): PixelBounds[]
 export function loadSpriteSheet(
 	url: string,

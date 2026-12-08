@@ -4,8 +4,8 @@
 //   拾取 = 对柱体 InstancedMesh raycast（遮挡优先，点侧壁命中该格）；
 //   Godot 像素贴图覆盖真实顶面与侧壁，保留烘焙面明暗；图集不可用时回退地形色；
 //   象限旋转旋转世界组而非相机，烘焙面明暗不随象限漂移（对齐「视角旋转只动相机」语义）；
-//   植物 / 建筑优先用素材库真实贴图 billboard（sceneBillboard.mjs，对齐 Godot QuadMesh
-//   尺寸 / pivot 锚定 / 四朝向帧 / 深度抬升契约），贴图缺失时回退树锥与色块体块。
+//   植物 / 建筑优先用素材库贴图。建筑尺寸按 Three.js 占地投影换算，使用素材的 pivot
+//   和四朝向帧，贴图缺失时回退树锥与色块体块。
 // 交互与 MapGridView 完全同构：左键绘制/点击、Ctrl/⌘ 框选区域、滚轮缩放、中/右键平移。
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import * as THREE from "three"
@@ -35,7 +35,7 @@ import { unitKey, unitSideColor, type UnitPortraits } from "./unitPortraits"
 // Godot 契约换算：LEVEL_H=10 / TILE_W=32 → 一层高度 = 10/32 个格宽。
 const LEVEL = 10 / 32
 const MIN_COLUMN = 0.14
-const PITCH = Math.atan(0.5) // 2:1 dimetric 俯角
+const PITCH = Math.PI / 6 // 建筑四向素材的地基按 yaw 45° / pitch 30° 标定。
 const YAW = Math.PI / 4
 const CAMERA_DISTANCE = 60
 const ZOOM_MIN = 0.5
@@ -70,6 +70,8 @@ interface Map3DViewProps {
   regionRect?: Rect | null
   pasteRect?: { rect: Rect; valid: boolean } | null
   buildingBrush?: Omit<BuildingView, "x" | "y"> | null
+  plantBrush?: boolean
+  pickScenery?: boolean
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
@@ -117,6 +119,7 @@ interface SpriteVisual {
   widthPx: number
   heightPx: number
   frameBounds: PixelBounds[]
+  alpha: Uint8Array
   render: SceneAssetRenderMeta | null
   texture: THREE.Texture
   material: THREE.MeshBasicMaterial
@@ -133,6 +136,8 @@ const WORLD_VIEW = new THREE.Vector3(
 )
 const WORLD_RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW))
 const PITCH_COS = Math.cos(PITCH)
+const PITCH_SIN = Math.sin(PITCH)
+const SPRITE_ALPHA_TEST = 0.1
 const portraitUvCenter = new THREE.Vector2(0.5, 0.5)
 
 /** 加载完成的 sprite 图 → 场景资源（纹理 Nearest/无 mipmap，alphaTest 对齐 Godot 0.1 裁剪）。 */
@@ -146,7 +151,7 @@ function createSpriteVisual(
   texture.needsUpdate = true
   const material = new THREE.MeshBasicMaterial({
     map: texture,
-    alphaTest: 0.1,
+    alphaTest: SPRITE_ALPHA_TEST,
     side: THREE.DoubleSide,
   })
   const geometries: THREE.PlaneGeometry[] = []
@@ -164,6 +169,7 @@ function createSpriteVisual(
     widthPx: sheet.widthPx,
     heightPx: sheet.heightPx,
     frameBounds: sheet.frameBounds,
+    alpha: sheet.alpha,
     render,
     texture,
     material,
@@ -199,6 +205,14 @@ function contentWidthPxOf(visual: SpriteVisual): number {
 
 function cellKeyOf(x: number, y: number): string {
   return `${x},${y}`
+}
+
+function visibleSceneryHit(hit: THREE.Intersection): boolean {
+  const visual = hit.object.userData.visual as SpriteVisual | undefined
+  if (!visual || !hit.uv) return true
+  const x = Math.min(visual.widthPx - 1, Math.floor(hit.uv.x * visual.widthPx))
+  const y = Math.min(visual.heightPx - 1, Math.floor((1 - hit.uv.y) * visual.heightPx))
+  return visual.alpha[y * visual.widthPx + x] / 255 >= SPRITE_ALPHA_TEST
 }
 
 function createPortraitMaterial(unit: UnitView, image?: HTMLImageElement): THREE.SpriteMaterial {
@@ -280,6 +294,8 @@ export function Map3DView({
   regionRect = null,
   pasteRect = null,
   buildingBrush = null,
+  plantBrush = false,
+  pickScenery = false,
   movementCosts,
   movementPath,
   onPointerDownCell,
@@ -718,11 +734,13 @@ export function Map3DView({
     }
   }, [hasGrid, assetSources, neededSpriteIds])
 
-  const previewRect = useMemo(() => hovered && buildingBrush ? {
-    ...hovered,
-    width: buildingBrush.w,
-    height: buildingBrush.h,
-  } : null, [hovered, buildingBrush])
+  const previewRect = useMemo(() => {
+    if (!hovered || (!buildingBrush && !plantBrush)) return null
+    const width = buildingBrush?.w ?? 1
+    const height = buildingBrush?.h ?? 1
+    if (hovered.x + width > cols || hovered.y + height > rows) return null
+    return { ...hovered, width, height }
+  }, [hovered, buildingBrush, plantBrush, cols, rows])
 
   // —— 覆盖层（笔刷/框选/区域/粘贴/预览，优先级同 SVG 等距画布）——
   useEffect(() => {
@@ -791,6 +809,7 @@ export function Map3DView({
       if (visual) {
         const placement = billboardPlacement(toLayoutInput(visual, 0), PITCH_COS, contentWidthPxOf(visual))
         const sprite = new THREE.Mesh(visual.geometries[0], visual.material)
+        sprite.userData = { cell: prop, visual }
         sprite.scale.set(placement.worldW, placement.worldH, 1)
         sprite.rotation.y = spriteYaw
         sprite.position
@@ -801,6 +820,7 @@ export function Map3DView({
         continue
       }
       const tree = new THREE.Mesh(bundle.treeGeo, bundle.materials[2])
+      tree.userData.cell = prop
       tree.position.set(prop.x + 0.5 - cols / 2, top + 0.02, prop.y + 0.5 - rows / 2)
       bundle.trees.add(tree)
     }
@@ -838,8 +858,9 @@ export function Map3DView({
         .clone()
         .addScaledVector(rightLocal, placement.rightDx)
         .addScaledVector(UP_AXIS, placement.upDy)
-      center.addScaledVector(viewLocal, depthLift(placement.bottomPx, placement.displayScale, anchor.y, center.y))
+      center.addScaledVector(viewLocal, depthLift(placement, visual.heightPx, anchor.y, center.y, PITCH_SIN))
       const sprite = new THREE.Mesh(visual.geometries[frame], materialFor(visual.material))
+      sprite.userData = { cell: building, visual }
       sprite.scale.set(placement.worldW, placement.worldH, 1)
       sprite.rotation.y = Math.PI / 4 - worldYaw
       sprite.position.copy(center)
@@ -847,10 +868,12 @@ export function Map3DView({
       return
     }
     const walls = new THREE.Mesh(bundle.bakedBox, materialFor(bundle.materials[3]))
+    walls.userData.cell = building
     walls.scale.set(width - 0.08, 0.55, depth - 0.08)
     walls.position.set(building.x + width / 2 - cols / 2, base, building.y + depth / 2 - rows / 2)
     group.add(walls)
     const roof = new THREE.Mesh(bundle.roofGeo, materialFor(bundle.materials[4]))
+    roof.userData.cell = building
     roof.scale.set((width / 2) * 1.12, 0.4, (depth / 2) * 1.12)
     roof.position.set(walls.position.x, base + 0.55, walls.position.z)
     group.add(roof)
@@ -941,9 +964,9 @@ export function Map3DView({
     bundle.world.rotation.y = (quadrant * Math.PI) / 2
   }, [quadrant, hasGrid])
 
-  /** 指针 → 文档格。选择单位时允许点头像，其余工具仍命中地形柱体。 */
+  /** 指针 → 文档格。选取头像和擦除素材可直接命中可见贴图。 */
   const cellFromPointer = useCallback(
-    (clientX: number, clientY: number, includePortraits = false): { x: number; y: number } | null => {
+    (clientX: number, clientY: number, includeEntities: boolean): { x: number; y: number } | null => {
       const bundle = bundleRef.current
       if (!bundle || !bundle.terrain) return null
       const canvas = bundle.renderer.domElement
@@ -955,12 +978,19 @@ export function Map3DView({
       )
       bundle.raycaster.setFromCamera(ndc, bundle.camera)
       const hits = bundle.raycaster.intersectObject(bundle.terrain, false)
-      if (includePortraits) {
+      if (includeEntities && pickPortraits) {
         for (const hit of bundle.raycaster.intersectObjects(bundle.unitsGroup.children, false)) {
           if (hits[0] && hits[0].distance < hit.distance) break
           // Sprite raycast 返回矩形命中，过滤透明边角。
           if (hit.uv && hit.uv.distanceToSquared(portraitUvCenter) > 0.25) continue
           return hit.object.userData.cell as { x: number; y: number }
+        }
+      }
+      if (includeEntities && pickScenery) {
+        const scenery = [...bundle.trees.children, ...bundle.buildingsGroup.children]
+        for (const hit of bundle.raycaster.intersectObjects(scenery, false)) {
+          if (hits[0] && hits[0].distance < hit.distance) break
+          if (visibleSceneryHit(hit)) return hit.object.userData.cell as { x: number; y: number }
         }
       }
       for (const hit of hits) {
@@ -970,7 +1000,7 @@ export function Map3DView({
       }
       return null
     },
-    [],
+    [pickPortraits, pickScenery],
   )
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -987,7 +1017,7 @@ export function Map3DView({
     }
     if (event.button !== 0) return
     state.suppressClick = false
-    const cell = cellFromPointer(event.clientX, event.clientY, pickPortraits && !event.ctrlKey && !event.metaKey)
+    const cell = cellFromPointer(event.clientX, event.clientY, !event.ctrlKey && !event.metaKey)
     if (event.ctrlKey || event.metaKey) {
       state.regionStart = cell
       if (cell) {
@@ -1021,8 +1051,8 @@ export function Map3DView({
       bundle.camera.lookAt(bundle.panOffset)
       return
     }
-    const hoverPortraits = pickPortraits && !state.regionStart && !event.ctrlKey && !event.metaKey
-    const cell = cellFromPointer(event.clientX, event.clientY, hoverPortraits)
+    const includeEntities = !state.regionStart && !event.ctrlKey && !event.metaKey
+    const cell = cellFromPointer(event.clientX, event.clientY, includeEntities)
     setHovered((previous) => previous?.x === cell?.x && previous?.y === cell?.y ? previous : cell)
     if (bundle) {
       if (cell) {

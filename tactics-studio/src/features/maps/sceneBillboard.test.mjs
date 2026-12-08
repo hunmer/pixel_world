@@ -13,7 +13,8 @@ import {
 	depthLift,
 } from "./sceneBillboard.mjs"
 
-const PITCH_COS = Math.cos(Math.atan(0.5)) // ≈ 0.8944271909999159（Map3DView PITCH=atan(0.5)）
+const PITCH_COS = Math.cos(Math.PI / 6)
+const PITCH_SIN = Math.sin(Math.PI / 6)
 
 function closeTo(actual, expected, epsilon = 1e-3) {
 	assert.ok(
@@ -22,9 +23,9 @@ function closeTo(actual, expected, epsilon = 1e-3) {
 	)
 }
 
-test("常量对照 Godot（iso_projection_3d.gd / user_asset_visual_adapter.gd）", () => {
+test("建筑宽度以 Three.js 单位格的投影为准", () => {
 	assert.equal(TILE_PIXELS, 32)
-	assert.equal(BUILDING_TARGET_WIDTH_STEP_PX, 16)
+	closeTo(BUILDING_TARGET_WIDTH_STEP_PX, 32 / Math.sqrt(2))
 })
 
 test("frameForDirection：posmod(quadrant - rotation, 4)", () => {
@@ -36,18 +37,19 @@ test("frameForDirection：posmod(quadrant - rotation, 4)", () => {
 	assert.equal(frameForDirection(0, 0), 0)
 })
 
-test("buildingDisplayScale：target(16×(w+h)) / ground_width_px × scale", () => {
-	closeTo(buildingDisplayScale({ footprint: { w: 2, h: 2 }, groundWidthPx: 232.44 }, 0), 64 / 232.44)
+test("buildingDisplayScale：占地投影宽 / ground_width_px × scale", () => {
+	const squareWidthPx = 4 * 32 / Math.sqrt(2)
+	closeTo(buildingDisplayScale({ footprint: { w: 2, h: 2 }, groundWidthPx: 232.44 }, 0), squareWidthPx / 232.44)
 	// ground 无效时回退内容宽
-	closeTo(buildingDisplayScale({ footprint: { w: 2, h: 2 }, groundWidthPx: 0 }, 300), 64 / 300)
-	closeTo(buildingDisplayScale({ footprint: { w: 2, h: 2 }, groundWidthPx: -1 }, 300), 64 / 300)
+	closeTo(buildingDisplayScale({ footprint: { w: 2, h: 2 }, groundWidthPx: 0 }, 300), squareWidthPx / 300)
+	closeTo(buildingDisplayScale({ footprint: { w: 2, h: 2 }, groundWidthPx: -1 }, 300), squareWidthPx / 300)
 	// 完全无源宽：退回 scale 本身
 	assert.equal(buildingDisplayScale({ footprint: { w: 2, h: 2 } }, 0), 1)
 	assert.equal(buildingDisplayScale({ footprint: { w: 2, h: 2 }, scale: 2.5 }, 0), 2.5)
 	// footprint 缺省 1×1
-	closeTo(buildingDisplayScale({ groundWidthPx: 128 }, 0), 32 / 128)
+	closeTo(buildingDisplayScale({ groundWidthPx: 128 }, 0), Math.SQRT2 * 32 / 128)
 	// scale 乘法
-	closeTo(buildingDisplayScale({ footprint: { w: 1, h: 2 }, groundWidthPx: 200, scale: 1.5 }, 0), 48 / 200 * 1.5)
+	closeTo(buildingDisplayScale({ footprint: { w: 1, h: 2 }, groundWidthPx: 200, scale: 1.5 }, 0), 3 * 32 / Math.sqrt(2) / 200 * 1.5)
 })
 
 test("plantDisplayScale：render.scale 缺省 1", () => {
@@ -170,22 +172,22 @@ test("billboardPlacement：建筑（ground_width_px + frame pivot，种子 spaci
 		PITCH_COS,
 		0,
 	)
-	const ds = 64 / 232.44
+	const ds = 4 * 32 / Math.sqrt(2) / 232.44
 	closeTo(placement.displayScale, ds)
 	closeTo(placement.worldW, 512 * ds / 32)
-	closeTo(placement.worldH, 512 * ds / 32)
+	closeTo(placement.worldH * PITCH_COS, placement.worldW)
+	closeTo(placement.worldW * 232.44 / 512, 4 / Math.sqrt(2))
 	closeTo(placement.rightDx, (256 - 0.5068 * 512) * ds / 32)
 	closeTo(placement.upDy, (0.8143 * 512 - 256) * ds / 32 / PITCH_COS)
 	assert.equal(placement.bottomPx, 204)
 })
 
-test("depthLift：不穿地为 0.001；穿地按视线方向补差", () => {
-	// 植物：锚点=内容底缘，中心抬升恰把底缘带到锚点之上 → 不穿地
-	const plantLift = depthLift(188, 1, 0, (700 - 512) / 32 / PITCH_COS)
-	assert.ok(plantLift <= 0.002, `plant should not sink: ${plantLift}`)
-	// 建筑：底缘 204px、ds=0.2754，中心仅抬 1.5 → 底缘穿到锚点下
-	const buildingLift = depthLift(204, 64 / 232.44, 1.0, 1.5)
-	closeTo(buildingLift, 1.0 - (1.5 - (204 * (64 / 232.44)) / 32) + 0.001)
-	// 恰好贴地（lowest == anchor）
-	assert.ok(Math.abs(depthLift(32, 1, 0, 1) - 0.001) < 1e-6)
+test("depthLift：沿视线移动后最低不透明像素刚好高于地面", () => {
+	const placement = { bottomPx: 200, worldH: 4 }
+	const anchorY = 1.0
+	const centerY = 1.5
+	const frameHeight = 512
+	const lift = depthLift(placement, frameHeight, anchorY, centerY, PITCH_SIN)
+	closeTo(centerY - 200 * 4 / 512 + lift * PITCH_SIN, anchorY + 0.001, 1e-6)
+	closeTo(depthLift(placement, frameHeight, anchorY, 4, PITCH_SIN), 0.001 / PITCH_SIN, 1e-6)
 })

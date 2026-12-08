@@ -2,6 +2,7 @@ import {
   TERRAIN_IDS,
   attachUnitAsset,
   ensureBlockLayout,
+  eraseScenery,
   inspectBattlefield,
   moveUnit,
   placeBuilding,
@@ -25,6 +26,7 @@ export type VictoryPlan = Parameters<typeof setVictory>[1]
 export {
   attachUnitAsset,
   ensureBlockLayout,
+  eraseScenery,
   moveUnit,
   placeBuilding,
   placeProp,

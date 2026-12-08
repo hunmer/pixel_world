@@ -5,6 +5,7 @@ import {
   BattlefieldError,
   DEFAULT_LEGEND,
   TERRAIN_IDS,
+  eraseScenery,
   inspectBattlefield,
   isStandableTerrain,
   moveUnit,
@@ -36,6 +37,26 @@ function deepFreeze(value) {
   else if (isPlainObject(value)) Object.values(value).forEach(deepFreeze)
   return Object.freeze(value)
 }
+
+test("擦除植物与旋转建筑的任意占地格，保留地形、单位和未命中的素材", () => {
+  const document = deepFreeze({
+    rows: ["....", "....", "...."],
+    block_layout: { default_z: 2 },
+    tile_overrides: { "1,1": { asset_id: "grass" } },
+    playerUnits: [{ x: 1, y: 1, class: "fighter" }],
+    props: [{ x: 1, y: 1, texture: "legacy" }, { x: 3, y: 2, asset_id: "tree" }],
+    buildings: [{ instance_id: "b1", asset_id: "shed", x: 0, y: 1, rotation: 1 }],
+  })
+  const footprints = { shed: { w: 1, h: 2 } }
+  assert.equal(eraseScenery(document, ["0,0"], footprints), document)
+  const next = eraseScenery(document, ["1,1", "1,1"], footprints)
+  assert.equal(next.buildings, undefined)
+  assert.deepEqual(next.props, [document.props[1]])
+  for (const key of ["rows", "block_layout", "tile_overrides", "playerUnits"]) {
+    assert.equal(next[key], document[key])
+  }
+  assert.equal(eraseScenery(next, ["3,2"], footprints).props, undefined)
+})
 
 // 抛错断言：类型、path 精确相等、消息包含全部片段。
 function assertBattlefieldError(action, path, ...fragments) {
