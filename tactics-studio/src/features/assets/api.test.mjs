@@ -9,6 +9,7 @@ import {
   assetsPath,
   getAsset,
   listAssets,
+  listAssetsPage,
   profileBlobUrl,
   putAsset,
   uploadAssetBlob,
@@ -224,6 +225,66 @@ test("空响应体按 null 处理（GET blob 等字节端点）", async () => {
   mockFetch(() => jsonResponse(200))
   const result = await putAsset(UUID, "hut", { id: "hut", kind: "plant", name: "x", image: "x.png" })
   assert.equal(result, null)
+})
+
+test("listAssetsPage 默认 limit=60、offset=0 并解析服务端分页字段", async () => {
+  const calls = mockFetch(() =>
+    jsonResponse(200, {
+      library: { version: 1, assets: [{ id: "oak.tree", kind: "plant" }] },
+      total: 61,
+      offset: 0,
+      limit: 60,
+      hasMore: true,
+    }),
+  )
+  const result = await listAssetsPage(UUID, { kind: "building" })
+  assert.equal(calls[0].path, `/api/v1/projects/${UUID}/assets?kind=building&limit=60&offset=0`)
+  assert.deepEqual(result.assets, [{ id: "oak.tree", kind: "plant" }])
+  assert.equal(result.total, 61)
+  assert.equal(result.offset, 0)
+  assert.equal(result.limit, 60)
+  assert.equal(result.hasMore, true)
+})
+
+test("listAssetsPage 自定义 limit/offset 并解析分页字段", async () => {
+  const calls = mockFetch(() =>
+    jsonResponse(200, {
+      library: { version: 1, assets: [{ id: "oak.tree", kind: "plant" }] },
+      total: 61,
+      offset: 60,
+      limit: 60,
+      hasMore: true,
+    }),
+  )
+  const result = await listAssetsPage(UUID, { kind: "plant", limit: 60, offset: 60 })
+  assert.equal(calls[0].path, `/api/v1/projects/${UUID}/assets?kind=plant&limit=60&offset=60`)
+  assert.equal(calls[0].init, undefined)
+  assert.deepEqual(result.assets, [{ id: "oak.tree", kind: "plant" }])
+  assert.equal(result.total, 61)
+  assert.equal(result.offset, 60)
+  assert.equal(result.limit, 60)
+  assert.equal(result.hasMore, true)
+})
+
+test("listAssetsPage 不传 kind 时仅带分页参数", async () => {
+  const calls = mockFetch(() =>
+    jsonResponse(200, { library: { version: 1, assets: [] }, total: 0, offset: 0, limit: 60, hasMore: false }),
+  )
+  const result = await listAssetsPage(UUID)
+  assert.equal(calls[0].path, `/api/v1/projects/${UUID}/assets?limit=60&offset=0`)
+  assert.deepEqual(result.assets, [])
+  assert.equal(result.total, 0)
+  assert.equal(result.hasMore, false)
+})
+
+test("listAssetsPage 旧形状响应（无分页字段）回退：total=条数、hasMore=false、limit=null（全量）", async () => {
+  mockFetch(() => jsonResponse(200, { library: { version: 1, assets: [{ id: "a" }, { id: "b" }] } }))
+  const result = await listAssetsPage(UUID)
+  assert.equal(result.total, 2)
+  assert.equal(result.offset, 0)
+  assert.equal(result.limit, null)
+  assert.equal(result.hasMore, false)
+  assert.deepEqual(result.assets, [{ id: "a" }, { id: "b" }])
 })
 
 // 测试结束后清理全局 fetch 打桩，避免影响同进程其他测试文件。

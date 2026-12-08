@@ -357,14 +357,18 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 			// 精灵图姿态帧（attack/hurt/downed）。
 			const expressionPath = join(contentRoot, CHARACTER_EXPRESSIONS_DIR, `${characterId}.webp`)
 			if (existsSync(expressionPath)) {
-				await reconcileProfileSlot({
-					assetId: id,
-					slotPath: "expressions/sheet",
-					currentEntry: profile.expressions?.sheet,
-					bytes: readFileSync(expressionPath),
-					contentType: "image/webp",
-					label: "表情集",
-				})
+				const sheet = profile.expressions?.sheet
+				// 空哈希表示用户主动清空网格图。
+				if (sheet?.sha256 !== "") {
+					await reconcileProfileSlot({
+						assetId: id,
+						slotPath: "expressions/sheet",
+						currentEntry: sheet,
+						bytes: readFileSync(expressionPath),
+						contentType: "image/webp",
+						label: "表情集",
+					})
+				}
 			} else {
 				for (const [key, pose] of Object.entries(PROFILE_POSE_FRAMES.expressions)) {
 					const framePng = cropFramePng(bytes, pose.col, pose.row)

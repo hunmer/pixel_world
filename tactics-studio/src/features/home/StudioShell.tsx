@@ -1,6 +1,6 @@
 // StudioShell.tsx — 工作室外壳与总览公共件。
 // 布局与视觉对齐 M-Play 仪表盘模板：渐变画布上的白色圆角外壳（左导航 / 主栏 / 右侧栏）。
-import type { ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import {
   Check,
   ChevronDown,
@@ -166,8 +166,42 @@ interface StudioNavProps {
   onSelect: (key: NavKey) => void
 }
 
+// 激活滑块接力：总览 / 工作区 / 设置三条分支各自渲染自己的 StudioNav，跨分支切换时
+// 整个导航会卸载重挂载。模块级记住上一次滑块位置，新实例首帧先停在旧位置、
+// 绘制后再滑向新位置——三条分支的导航几何完全一致，视觉上仍是同一次滑动。
+let lastIndicatorPos: { x: number; y: number } | null = null
+
 export function StudioNav({ active, onSelect }: StudioNavProps) {
   const { theme, toggleTheme } = useTheme()
+  const listRef = useRef<HTMLDivElement>(null)
+  const [indicator, setIndicator] = useState<{ x: number; y: number } | null>(lastIndicatorPos)
+
+  // 量取激活按钮在列表容器内的偏移（容器即 offsetParent，横向滚动的坐标系下同样成立）。
+  const measure = useCallback(() => {
+    const el = listRef.current?.querySelector<HTMLElement>("[data-nav-active='true']")
+    if (el) setIndicator({ x: el.offsetLeft, y: el.offsetTop })
+  }, [])
+
+  // 挂载与激活项变化后重测：挂载首帧先停在接力位置，绘制后再滑动；
+  // 同实例切换在下一帧重测滑动，两条路径的动画一致。
+  useEffect(() => {
+    measure()
+  }, [active, measure])
+
+  // 布局翻转（移动端横排 ↔ 桌面竖排断点）时重测，避免滑块停留在旧布局坐标。
+  useEffect(() => {
+    const list = listRef.current
+    if (!list || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => measure())
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [measure])
+
+  // 记录最新滑块位置，供下一次跨分支挂载接力。
+  useEffect(() => {
+    if (indicator) lastIndicatorPos = indicator
+  }, [indicator])
+
   const renderItem = ({ key, label, icon: Icon }: NavItem) => {
     const current = active === key
     return (
@@ -178,9 +212,10 @@ export function StudioNav({ active, onSelect }: StudioNavProps) {
           aria-label={label}
           title={label}
           aria-current={current ? "page" : undefined}
+          data-nav-active={current ? "true" : undefined}
           className={cn(
-            "pressable group grid size-11 place-items-center rounded-2xl outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50",
-            current ? "text-navy" : "text-slate-300 hover:text-navy dark:text-slate-500",
+            "pressable group relative grid size-11 place-items-center rounded-2xl outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            current ? "text-primary" : "text-slate-500 hover:text-navy dark:text-slate-400",
           )}
         >
           <Icon aria-hidden className="size-[18px] transition-transform group-hover:scale-110" strokeWidth={1.8} />
@@ -188,7 +223,7 @@ export function StudioNav({ active, onSelect }: StudioNavProps) {
         <span
           aria-hidden
           className={cn(
-            "mt-1.5 hidden size-1.5 rounded-full bg-navy transition-[transform,opacity] duration-200 lg:block",
+            "mt-1.5 hidden size-1.5 rounded-full bg-primary transition-[transform,opacity] duration-200 lg:block",
             current ? "scale-100 opacity-100" : "scale-0 opacity-0",
           )}
         />
@@ -210,7 +245,18 @@ export function StudioNav({ active, onSelect }: StudioNavProps) {
       >
         <Swords aria-hidden className="size-5" />
       </button>
-      <div className="no-scrollbar flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto lg:flex-none lg:flex-col lg:gap-6 lg:overflow-visible">
+      <div
+        ref={listRef}
+        className="no-scrollbar relative flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto lg:flex-none lg:flex-col lg:gap-6 lg:overflow-visible"
+      >
+        {/* 激活滑块：从上一个激活项滑动到当前激活项（跨分支卸载重挂载时接力）。 */}
+        {indicator ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-0 left-0 size-11 rounded-2xl bg-primary/10 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none"
+            style={{ transform: `translate(${indicator.x}px, ${indicator.y}px)` }}
+          />
+        ) : null}
         {PRIMARY_NAV.map(renderItem)}
         <span
           aria-hidden
@@ -225,7 +271,7 @@ export function StudioNav({ active, onSelect }: StudioNavProps) {
         aria-label={theme === "dark" ? "切换为亮色主题" : "切换为暗色主题"}
         title={theme === "dark" ? "切换为亮色主题" : "切换为暗色主题"}
         aria-pressed={theme === "dark"}
-        className="pressable group grid size-11 shrink-0 place-items-center rounded-2xl text-slate-300 outline-none transition-colors hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-slate-500 dark:hover:text-navy"
+        className="pressable group grid size-11 shrink-0 place-items-center rounded-2xl text-slate-500 outline-none transition-colors hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-slate-400 dark:hover:text-navy"
       >
         {theme === "dark" ? (
           <Sun aria-hidden className="size-[18px] transition-transform group-hover:scale-110" strokeWidth={1.8} />

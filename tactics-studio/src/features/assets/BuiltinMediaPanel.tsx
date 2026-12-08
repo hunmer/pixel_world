@@ -3,6 +3,10 @@
 // 支持两级筛选（媒体类型：图片/音频/视频 + 内容分类：BGM/特效音/角色语音等，
 // 分类由服务端按路径拆分）、关键词搜寻与点击预览（图片大图 / 音频卡片上直接
 // 播放 / 视频在详情对话框内播放）。
+// 渐进式加载：全部筛选条件下推到服务端查询参数（kind/category/q），按页拉取
+// （默认 48 条）；滚动到网格尾部自动续拉下一页，也可点「加载更多」；类型与分类
+// 的计数由服务端随目录返回（不受当前过滤影响）。波形数据按已加载页内的音频
+// 条目逐批拉取（服务端 ffmpeg 提取，immutable 缓存）。
 // 这些条目不属于四种可摆放素材（terrain/plant/building/character），
 // 仅供查看与预览，不能被地图/战场引用；普通档案没有该目录（404 → 整块隐藏）。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -25,8 +29,15 @@ import {
   fetchAudioWaveform,
   listBuiltinMedia,
   type AudioWaveformData,
+  type BuiltinMediaDirectory,
   type BuiltinMediaEntry,
 } from "./mediaApi.mjs"
+
+/** 渐进式网格的页大小：缩略图懒加载 + 波形按页批量，48 条一页保持滚动续拉平滑。 */
+const MEDIA_PAGE_SIZE = 48
+
+/** 搜索输入防抖（毫秒）：停止输入后再把关键词下推到服务端。 */
+const QUERY_DEBOUNCE_MS = 300
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -42,15 +53,8 @@ function isVideo(entry: BuiltinMediaEntry): boolean {
   return entry.mime.startsWith("video/")
 }
 
-/** 媒体类型大类（按 mime 推导；其余归 other，只在「全部」里出现）。 */
+/** 媒体类型大类（服务端 kind 过滤参数的取值）。 */
 type MediaKind = "image" | "audio" | "video"
-
-function mediaKindOf(entry: BuiltinMediaEntry): MediaKind | null {
-  if (entry.mime.startsWith("image/")) return "image"
-  if (entry.mime.startsWith("audio/")) return "audio"
-  if (entry.mime.startsWith("video/")) return "video"
-  return null
-}
 
 const KIND_LABELS: Record<MediaKind, string> = {
   image: "图片",
@@ -72,6 +76,21 @@ const CATEGORY_ORDER: Readonly<Record<string, number>> = {
   ui: 8,
   video: 9,
   misc: 10,
+}
+
+/** 服务端过滤参数（kind/category 归一化，query 为防抖后的关键词）。 */
+interface MediaFilter {
+  kind: MediaKind | null
+  category: string | null
+  query: string
+}
+
+function filterParams(filter: MediaFilter): { kind?: MediaKind; category?: string; q?: string } {
+  const params: { kind?: MediaKind; category?: string; q?: string } = {}
+  if (filter.kind) params.kind = filter.kind
+  if (filter.category) params.category = filter.category
+  if (filter.query) params.q = filter.query
+  return params
 }
 
 function MediaPreviewDialog({
@@ -134,11 +153,28 @@ function MediaPreviewDialog({
 }
 
 export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId: string; standalone?: boolean }) {
-  const [directory, setDirectory] = useState<Awaited<ReturnType<typeof listBuiltinMedia>> | null>(null)
-  const [available, setAvailable] = useState(true)
+  // —— 过滤（服务端查询参数的本地镜像）——
   const [kind, setKind] = useState<"all" | MediaKind>("all")
   const [category, setCategory] = useState<string>("all")
+  const [queryInput, setQueryInput] = useState("")
   const [query, setQuery] = useState("")
+
+  // —— 渐进式目录状态 ——
+  // entries = 已加载页拼起来的文件；loading = 首页（含过滤切换）加载中。
+  const [entries, setEntries] = useState<BuiltinMediaEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [total, setTotal] = useState<number | null>(null)
+  const [hasMore, setHasMore] = useState(false)
+  const [moreError, setMoreError] = useState("")
+  // 计数元数据：kindCounts/categoryCounts 由服务端随首页返回；categories 是
+  // 分类 id → 标签的映射（清单级常量，只在 projectId 维度变化）。
+  const [kindCounts, setKindCounts] = useState<BuiltinMediaDirectory["kindCounts"] | null>(null)
+  const [categoryCounts, setCategoryCounts] = useState<BuiltinMediaDirectory["categoryCounts"]>([])
+  const [categories, setCategories] = useState<Record<string, string>>({})
+  // 目录可用性：普通档案 404 / 权限不足 / 网络失败 → 整块隐藏。
+  const [available, setAvailable] = useState(true)
+
   // 网格列数：默认值沿用原响应式断点（2/3/5/6），之后以滑块为准。
   const [gridCols, setGridCols] = useState(() => {
     const width = typeof window === "undefined" ? 1280 : window.innerWidth
@@ -152,6 +188,11 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
   const [waveforms, setWaveforms] = useState<ReadonlyMap<string, AudioWaveformData | null>>(new Map())
   // 已请求过波形的路径（防止 effect 重入时重复拉取）。
   const requestedWaveformsRef = useRef<Set<string>>(new Set())
+
+  // 过滤请求序号：过滤条件或 projectId 变化即递增，使在途响应（含续页）作废。
+  const seqRef = useRef(0)
+  // 续页去重（滚动触发可能与按钮并发）。
+  const loadingMoreRef = useRef(false)
 
   // —— 卡片内联音频播放（单例：同一时间只有一个条目出声）——
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -221,34 +262,124 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
     [stopCardAudio],
   )
 
+  // 搜索输入防抖：停止输入 QUERY_DEBOUNCE_MS 后才把关键词下推到服务端。
   useEffect(() => {
-    let cancelled = false
-    setDirectory(null)
-    setAvailable(true)
+    const timer = window.setTimeout(() => setQuery(queryInput.trim()), QUERY_DEBOUNCE_MS)
+    return () => window.clearTimeout(timer)
+  }, [queryInput])
+
+  // projectId 变化：复位过滤与会话状态（计数、波形缓存、选中项、播放器）。
+  useEffect(() => {
     setKind("all")
     setCategory("all")
+    setQueryInput("")
     setQuery("")
+    setAvailable(true)
+    setKindCounts(null)
+    setCategoryCounts([])
+    setCategories({})
+    setSelected(null)
     setWaveforms(new Map())
     requestedWaveformsRef.current = new Set()
-    listBuiltinMedia(projectId)
+  }, [projectId])
+
+  // 首页（含过滤切换）：全部条件下推服务端，从第 0 页拉起。
+  const filter = useMemo<MediaFilter>(
+    () => ({
+      kind: kind === "all" ? null : kind,
+      category: category === "all" ? null : category,
+      query,
+    }),
+    [kind, category, query],
+  )
+
+  useEffect(() => {
+    const mySeq = ++seqRef.current
+    let cancelled = false
+    setLoading(true)
+    setEntries([])
+    setTotal(null)
+    setHasMore(false)
+    setMoreError("")
+    setCategoryCounts([])
+    setWaveforms(new Map())
+    stopCardAudio()
+    listBuiltinMedia(projectId, { ...filterParams(filter), limit: MEDIA_PAGE_SIZE })
       .then((result) => {
-        if (!cancelled) setDirectory(result)
+        if (cancelled || mySeq !== seqRef.current) return
+        setEntries(result.files)
+        setTotal(result.total)
+        setHasMore(result.hasMore)
+        setKindCounts(result.kindCounts ?? null)
+        setCategoryCounts(result.categoryCounts ?? [])
+        setCategories(result.categories ?? {})
       })
       .catch(() => {
         // 普通档案没有内置媒体目录（404），或权限不足/网络失败：整块隐藏。
         if (!cancelled) setAvailable(false)
       })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
     return () => {
       cancelled = true
-      stopCardAudio()
     }
-  }, [projectId, stopCardAudio])
+  }, [projectId, filter, stopCardAudio])
 
-  // 目录就绪后拉取音频波形数据（服务端 ffmpeg 提取，小 JSON + immutable 缓存，
-  // 失败标 null 回退图标；不做滚动懒加载——一次性并发请求量可控）。
+  /** 续拉下一页（渐进式加载）：把下一页并入已加载网格并更新 hasMore/total。 */
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMore) return
+    loadingMoreRef.current = true
+    const mySeq = seqRef.current
+    const baseCount = entries.length
+    setLoadingMore(true)
+    setMoreError("")
+    try {
+      const result = await listBuiltinMedia(projectId, {
+        ...filterParams(filter),
+        limit: MEDIA_PAGE_SIZE,
+        offset: baseCount,
+      })
+      if (mySeq !== seqRef.current) return
+      // 过滤未变但首页可能被并发刷新：以最新 entries 为准去重并入。
+      setEntries((current) => {
+        if (current.length !== baseCount) {
+          // 过滤或首页被并发刷新（列表已替换/清空）：丢弃本页，以最新状态为准。
+          return current
+        }
+        const seen = new Set(current.map((file) => file.path))
+        return [...current, ...result.files.filter((file) => !seen.has(file.path))]
+      })
+      setTotal(result.total)
+      setHasMore(result.hasMore)
+    } catch {
+      if (mySeq !== seqRef.current) return
+      setMoreError("加载更多失败，请重试。")
+    } finally {
+      loadingMoreRef.current = false
+      if (mySeq === seqRef.current) setLoadingMore(false)
+    }
+  }, [projectId, filter, hasMore, entries])
+
+  // 网格尾部哨兵：进入视口（滚动接近底部）即续拉下一页。
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    if (!directory) return
-    const pending = directory.files.filter(
+    const node = sentinelRef.current
+    if (!node || !hasMore) return
+    const observer = new IntersectionObserver(
+      (observed) => {
+        if (observed.some((entry) => entry.isIntersecting)) void loadMore()
+      },
+      { rootMargin: "400px" },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [hasMore, loadMore])
+
+  // 已加载页内的音频条目逐批拉取波形数据（服务端 ffmpeg 提取，小 JSON +
+  // immutable 缓存，失败标 null 回退图标；按页批量，请求量可控）。
+  useEffect(() => {
+    const pending = entries.filter(
       (file) => isAudio(file) && !requestedWaveformsRef.current.has(file.path),
     )
     if (!pending.length) return
@@ -273,48 +404,31 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
     return () => {
       cancelled = true
     }
-  }, [directory, projectId])
+  }, [entries, projectId])
 
-  // 媒体类型计数（第一级筛选按钮）：全部 + 图片/音频/视频各计数一次。
-  const kindCounts = useMemo(() => {
-    if (!directory) return null
-    const counts: Record<"all" | MediaKind, number> = { all: directory.files.length, image: 0, audio: 0, video: 0 }
-    for (const file of directory.files) {
-      const fileKind = mediaKindOf(file)
-      if (fileKind) counts[fileKind] += 1
-    }
-    return counts
-  }, [directory])
+  // 媒体类型计数（第一级筛选按钮）：服务端对整个清单计数，不受当前过滤影响。
+  const kindButtonCount = useCallback(
+    (candidate: "all" | MediaKind): number | null => {
+      if (!kindCounts) return null
+      return candidate === "all" ? kindCounts.all : kindCounts[candidate]
+    },
+    [kindCounts],
+  )
 
-  // 当前媒体类型下的文件集合：分类 chips 与网格都从这里出发。
-  const filesOfKind = useMemo(() => {
-    if (!directory) return []
-    if (kind === "all") return directory.files
-    return directory.files.filter((file) => mediaKindOf(file) === kind)
-  }, [directory, kind])
-
+  // 分类 chips：服务端返回的当前媒体类型下的分类计数（不受 category/q 过滤影响）。
   const categoriesInUse = useMemo(() => {
-    if (!directory) return []
-    const counts = new Map<string, number>()
-    for (const file of filesOfKind) counts.set(file.category, (counts.get(file.category) ?? 0) + 1)
     const order = (id: string) => CATEGORY_ORDER[id] ?? Number.MAX_SAFE_INTEGER
-    return [...counts.entries()]
+    return [...categoryCounts]
       .sort(
         (a, b) =>
-          order(a[0]) - order(b[0]) ||
-          (directory.categories[a[0]] ?? a[0]).localeCompare(directory.categories[b[0]] ?? b[0]),
+          order(a.category) - order(b.category) ||
+          (categories[a.category] ?? a.category).localeCompare(categories[b.category] ?? b.category),
       )
-      .map(([id, count]) => ({ id, count, label: directory.categories[id] ?? id }))
-  }, [directory, filesOfKind])
+      .map(({ category: id, count }) => ({ id, count, label: categories[id] ?? id }))
+  }, [categoryCounts, categories])
 
-  const visibleFiles = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    return filesOfKind.filter((file) => {
-      if (category !== "all" && file.category !== category) return false
-      if (needle && !file.path.toLowerCase().includes(needle)) return false
-      return true
-    })
-  }, [filesOfKind, category, query])
+  // 当前媒体类型下的总条数（「全部」分类 chip 的计数）。
+  const kindTotal = kindCounts ? (kind === "all" ? kindCounts.all : kindCounts[kind]) : null
 
   // 切换媒体类型后，当前分类可能不属于该类型（如 audio-bgm 切到图片），重置分类。
   const chooseKind = useCallback((next: "all" | MediaKind) => {
@@ -348,7 +462,7 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
           onClick={() => chooseKind("all")}
           aria-pressed={kind === "all"}
         >
-          全部{kindCounts ? ` · ${kindCounts.all}` : ""}
+          全部{kindButtonCount("all") !== null ? ` · ${kindButtonCount("all")}` : ""}
         </Button>
         {(Object.keys(KIND_LABELS) as MediaKind[]).map((candidate) => (
           <Button
@@ -359,15 +473,15 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
             onClick={() => chooseKind(candidate)}
             aria-pressed={kind === candidate}
           >
-            {KIND_LABELS[candidate]}{kindCounts ? ` · ${kindCounts[candidate]}` : ""}
+            {KIND_LABELS[candidate]}{kindButtonCount(candidate) !== null ? ` · ${kindButtonCount(candidate)}` : ""}
           </Button>
         ))}
         <div className="ml-auto flex w-full items-center gap-3 sm:w-auto">
           <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              value={queryInput}
+              onChange={(event) => setQueryInput(event.target.value)}
               placeholder="搜索路径或名称…"
               className="pl-8"
               aria-label="搜索内置媒体"
@@ -403,7 +517,7 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
           onClick={() => setCategory("all")}
           aria-pressed={category === "all"}
         >
-          全部{directory ? ` · ${filesOfKind.length}` : ""}
+          全部{kindTotal !== null ? ` · ${kindTotal}` : ""}
         </Button>
         {categoriesInUse.map((candidate) => (
           <Button
@@ -419,22 +533,22 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
         ))}
       </div>
 
-      {directory === null && (
+      {loading && (
         <p className="mt-6 text-sm text-muted-foreground" role="status">
           正在加载内置媒体目录…
         </p>
       )}
 
-      {directory !== null && visibleFiles.length === 0 && (
+      {!loading && total === 0 && (
         <p className="mt-6 text-sm text-muted-foreground">没有匹配的媒体文件。</p>
       )}
 
-      {directory !== null && visibleFiles.length > 0 && (
+      {!loading && entries.length > 0 && (
         <ul
           className="mt-5 grid gap-3"
           style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
         >
-          {visibleFiles.map((file) => {
+          {entries.map((file) => {
             const filePlaying = playingPath === file.path
             const audio = isAudio(file)
             return (
@@ -531,7 +645,7 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
                         </span>
                         <span className="mt-1 flex flex-wrap items-center gap-1">
                           <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                            {directory.categories[file.category] ?? file.category}
+                            {categories[file.category] ?? file.category}
                           </Badge>
                           {file.group && (
                             <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
@@ -551,7 +665,7 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1">
                         <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                          {directory.categories[file.category] ?? file.category}
+                          {categories[file.category] ?? file.category}
                         </Badge>
                         {file.group && (
                           <Badge variant="outline" className="px-1.5 py-0 text-[10px]">{file.group}</Badge>
@@ -564,13 +678,37 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
               </li>
             )
           })}
+          {(hasMore || loadingMore) && (
+            <li className="list-none" style={{ gridColumn: "1 / -1" }}>
+              <div ref={sentinelRef} aria-hidden />
+              <div className="mx-auto max-w-xs">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  disabled={loadingMore || !hasMore}
+                  onClick={() => void loadMore()}
+                >
+                  {loadingMore
+                    ? "正在加载更多…"
+                    : `加载更多${total !== null ? `（还有 ${Math.max(0, total - entries.length)} 项）` : ""}`}
+                </Button>
+                {moreError && (
+                  <p className="mt-1.5 text-center text-xs text-destructive" role="alert">{moreError}</p>
+                )}
+              </div>
+            </li>
+          )}
         </ul>
       )}
 
       <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
         <ImageIcon className="size-3.5" aria-hidden />
         图片点击放大预览；音频点击封面区直接播放/暂停，点击名称区查看详情；视频点击卡片在详情中播放。
-        顶部按媒体类型（图片/音频/视频）筛选，第二行按内容分类（BGM/特效音/角色语音等）细分。清单以 media_manifest.json 为准。
+        顶部按媒体类型（图片/音频/视频）筛选，第二行按内容分类（BGM/特效音/角色语音等）细分。清单以 media_manifest.json 为准
+        {total !== null && `；已加载 ${entries.length} / ${total} 项`}
+        。
       </p>
 
       <MediaPreviewDialog entry={selected} projectId={projectId} onClose={() => setSelected(null)} />

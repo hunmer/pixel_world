@@ -206,6 +206,18 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		)
 		assert.equal(mapsAfterRename.maps.length, 8, "改名地图重播种不应复制")
 
+		const heroPath = `/api/v1/projects/${FIXED_PROJECT_ID}/assets/${hero.id}`
+		const clearedSheet = { sha256: "", bytes: 0 }
+		const clear = await json(globalThis.fetch, `${base}${heroPath}`, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				...heroAgain,
+				profile: { ...heroAgain.profile, expressions: { sheet: clearedSheet } },
+			}),
+		})
+		assert.equal(clear.status, 200)
+
 		// 重启（同库）后播种依旧跳过：不产生第二份档案或重复发布。
 		await stop(server.server)
 		server = startServer(database)
@@ -214,6 +226,10 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		const third = await seedBuiltinContent({ baseUrl: base2, gameRoot })
 		assert.equal(third.seeded, false)
 		assert.equal(third.reason, "exists")
+		const { json: clearedHero } = await json(globalThis.fetch, `${base2}${heroPath}`)
+		assert.deepEqual(clearedHero.asset.profile.expressions.sheet, clearedSheet)
+		const clearedBlob = await globalThis.fetch(`${base2}${heroPath}/profile/expressions/sheet/blob`)
+		assert.equal(clearedBlob.status, 409)
 		const { json: finalList } = await json(globalThis.fetch, `${base2}/api/v1/projects`)
 		assert.equal(finalList.projects.filter((project) => project.id === FIXED_PROJECT_ID).length, 1)
 		const { json: releases } = await json(

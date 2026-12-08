@@ -873,3 +873,106 @@ test("角色档案描述符校验可定位字段", async () => {
     await studio.cleanup()
   }
 })
+
+test("素材列表渐进式分页：limit/offset 切片、hasMore、kind 过滤与非法分页 400", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "分页项目")
+    // 6 个素材：3 plant + terrain + building + character，PUT 顺序即列表顺序。
+    const ordered = [
+      plantDescriptor,
+      { ...plantDescriptor, id: "pine.tree", name: "松树" },
+      { ...plantDescriptor, id: "fern.bush", name: "蕨丛" },
+      terrainDescriptor,
+      buildingDescriptor,
+      characterDescriptor,
+    ]
+    for (const descriptor of ordered) {
+      const response = await request(studio.base, "PUT", assetPath(project.id, descriptor.id), descriptor)
+      assert.equal(response.status, 201, descriptor.id)
+    }
+
+    const listPath = `/api/v1/projects/${project.id}/assets`
+
+    // 不传 limit/offset = 全量（旧调用方兼容），limit 为 null。
+    const full = await (await request(studio.base, "GET", listPath)).json()
+    assert.equal(full.total, 6)
+    assert.equal(full.limit, null)
+    assert.equal(full.hasMore, false)
+    assert.deepEqual(
+      full.library.assets.map((asset) => asset.id),
+      ordered.map((descriptor) => descriptor.id),
+    )
+
+    // 首页 2 条：切片 + total + hasMore = 0+2 < 6。
+    const page1 = await (await request(studio.base, "GET", `${listPath}?limit=2&offset=0`)).json()
+    assert.deepEqual(
+      page1.library.assets.map((asset) => asset.id),
+      ["oak.tree", "pine.tree"],
+    )
+    assert.equal(page1.total, 6)
+    assert.equal(page1.offset, 0)
+    assert.equal(page1.limit, 2)
+    assert.equal(page1.hasMore, true)
+
+    // 尾页：offset 5 只剩 1 条，5+2=7 ≥ 6 → hasMore=false。
+    const tail = await (await request(studio.base, "GET", `${listPath}?limit=2&offset=5`)).json()
+    assert.deepEqual(
+      tail.library.assets.map((asset) => asset.id),
+      ["hero.knight"],
+    )
+    assert.equal(tail.hasMore, false)
+
+    // 边界：offset=4&limit=2 取到末两条且 hasMore=false。
+    const edge = await (await request(studio.base, "GET", `${listPath}?limit=2&offset=4`)).json()
+    assert.deepEqual(
+      edge.library.assets.map((asset) => asset.id),
+      ["watch.tower", "hero.knight"],
+    )
+    assert.equal(edge.hasMore, false)
+
+    // kind 过滤与分页叠加：plant 共 3 条，翻到第 2 条。
+    const plants = await (await request(studio.base, "GET", `${listPath}?kind=plant&limit=1&offset=1`)).json()
+    assert.deepEqual(
+      plants.library.assets.map((asset) => asset.id),
+      ["pine.tree"],
+    )
+    assert.equal(plants.total, 3)
+    assert.equal(plants.hasMore, true)
+
+    // 只传 offset（无 limit）= 从 offset 起全量，limit=null、hasMore=false。
+    const suffix = await (await request(studio.base, "GET", `${listPath}?offset=2`)).json()
+    assert.deepEqual(
+      suffix.library.assets.map((asset) => asset.id),
+      ["fern.bush", "grass.tile", "watch.tower", "hero.knight"],
+    )
+    assert.equal(suffix.limit, null)
+    assert.equal(suffix.hasMore, false)
+
+    // 超出末尾：空页但 total 不变。
+    const beyond = await (await request(studio.base, "GET", `${listPath}?limit=5&offset=40`)).json()
+    assert.deepEqual(beyond.library.assets, [])
+    assert.equal(beyond.total, 6)
+    assert.equal(beyond.hasMore, false)
+
+    // 非法分页参数 → 400 {error, path}，可定位字段。
+    const invalid = [
+      ["limit=0", "limit", /1\.\.1000/],
+      ["limit=1001", "limit", /1\.\.1000/],
+      ["limit=abc", "limit", /整数/],
+      ["limit=2.5", "limit", /整数/],
+      ["offset=-1", "offset", /整数/],
+      ["offset=abc", "offset", /整数/],
+      ["limit=1&limit=2", "limit", /只能出现一次/],
+    ]
+    for (const [query, path, pattern] of invalid) {
+      const response = await request(studio.base, "GET", `${listPath}?${query}`)
+      assert.equal(response.status, 400, query)
+      const failure = await response.json()
+      assert.equal(failure.path, path, query)
+      assert.match(failure.error, pattern, query)
+    }
+  } finally {
+    await studio.cleanup()
+  }
+})

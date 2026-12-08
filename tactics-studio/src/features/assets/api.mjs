@@ -2,7 +2,7 @@ import { studioFetch } from "../../studioFetch.mjs"
 // api.mjs — 素材档案 API 客户端纯逻辑（node --test 直接执行；tsc 走 api.d.mts 认类型，
 // features 内部经 api.ts 类型化门面消费，模式同 features/releases）。
 // 形状对齐 server/assets.mjs registerAssetRoutes：
-//   GET  /api/v1/projects/:projectId/assets[?kind=]      → {library}
+//   GET  /api/v1/projects/:projectId/assets[?kind=][&limit=&offset=] → {library, total, offset, limit, hasMore}
 //   GET  /api/v1/projects/:projectId/assets/:assetId      → {asset}
 //   PUT  /api/v1/projects/:projectId/assets/:assetId      → 201/200 {asset, library}
 //   POST /api/v1/projects/:projectId/assets/:assetId/blob → {asset, format}（原始字节 + 图片 MIME）
@@ -64,6 +64,26 @@ export async function listAssets(projectId, kind) {
   const query = kind ? `?kind=${encodeURIComponent(kind)}` : ""
   const result = await requestJson(`${assetsPath(projectId)}${query}`)
   return (result && result.library) || { assets: [] }
+}
+
+/**
+ * 渐进式分页列表：服务端 ?limit=&offset= 切片，响应带 {total, offset, limit, hasMore}。
+ * kind 可选过滤；limit 缺省 60。返回 {assets, total, offset, limit, hasMore}。
+ */
+export async function listAssetsPage(projectId, options = {}) {
+  const params = new URLSearchParams()
+  if (options.kind) params.set("kind", options.kind)
+  params.set("limit", String(options.limit ?? 60))
+  params.set("offset", String(options.offset ?? 0))
+  const result = await requestJson(`${assetsPath(projectId)}?${params}`)
+  const library = (result && result.library) || { assets: [] }
+  return {
+    assets: library.assets ?? [],
+    total: (result && result.total) ?? library.assets.length ?? 0,
+    offset: (result && result.offset) ?? 0,
+    limit: (result && result.limit) ?? null,
+    hasMore: (result && result.hasMore) ?? false,
+  }
 }
 
 export async function getAsset(projectId, assetId) {

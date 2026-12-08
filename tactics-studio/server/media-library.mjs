@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path"
 import express from "express"
 import { FIXED_PROJECT_ID } from "./seed-builtin.mjs"
+import { applyListPaging, parseListPaging } from "../shared/paging.mjs"
 import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
 
 const MANIFEST_NAME = "media_manifest.json"
@@ -304,6 +305,15 @@ export function registerMediaRoutes(
 		next()
 	}
 
+	// 媒体类型大类（按 mime 前缀推导）：目录列表的 kind 过滤参数与计数共用。
+	const mediaKindOfMime = (mime) => {
+		if (typeof mime !== "string") return null
+		if (mime.startsWith("image/")) return "image"
+		if (mime.startsWith("audio/")) return "audio"
+		if (mime.startsWith("video/")) return "video"
+		return null
+	}
+
 	app.get(
 		"/api/v1/projects/:projectId/media",
 		requireProject,
@@ -314,7 +324,26 @@ export function registerMediaRoutes(
 			if (manifest.error) {
 				return response.status(503).json({ error: `内置媒体清单不可用：${manifest.error}` })
 			}
-			let files = manifest.files.map(mediaEntry)
+			const allFiles = manifest.files.map(mediaEntry)
+			// 媒体类型计数（第一级筛选按钮）：对整个清单计数，不受任何过滤影响。
+			const kindCounts = { all: allFiles.length, image: 0, audio: 0, video: 0 }
+			for (const file of allFiles) {
+				const fileKind = mediaKindOfMime(file.mime)
+				if (fileKind) kindCounts[fileKind] += 1
+			}
+			// kind 过滤（image/audio/video，按 mime 前缀）在其余过滤之前。
+			const kindParam = Array.isArray(request.query.kind) ? undefined : request.query.kind
+			let kindFiles = allFiles
+			if (kindParam === "image" || kindParam === "audio" || kindParam === "video") {
+				kindFiles = allFiles.filter((file) => mediaKindOfMime(file.mime) === kindParam)
+			}
+			// 分类计数（第二级 chips）：当前媒体类型下的全量分类计数，
+			// 不受 category/group/q 过滤影响（chips 要显示完整计数）。
+			const categoryCounts = new Map()
+			for (const file of kindFiles) {
+				categoryCounts.set(file.category, (categoryCounts.get(file.category) ?? 0) + 1)
+			}
+			let files = kindFiles
 			const category = request.query.category
 			if (typeof category === "string" && category) {
 				files = files.filter((file) => file.category === category)
@@ -328,10 +357,20 @@ export function registerMediaRoutes(
 				const needle = query.trim().toLowerCase()
 				files = files.filter((file) => file.path.toLowerCase().includes(needle))
 			}
+			// 渐进式加载：?limit=&offset= 分页（不传 = 全量，旧调用方兼容）。
+			const paging = parseListPaging(request.query)
+			if (paging.error) return response.status(400).json({ error: paging.error, path: paging.path })
+			const { items, total, offset, limit, hasMore } = applyListPaging(files, paging)
 			response.json({
 				version: manifest.version,
 				categories: CATEGORY_LABELS,
-				files,
+				files: items,
+				total,
+				offset,
+				limit,
+				hasMore,
+				kindCounts,
+				categoryCounts: [...categoryCounts.entries()].map(([category, count]) => ({ category, count })),
 			})
 		},
 	)

@@ -43,6 +43,7 @@ func _run() -> void:
 	await _test_saved_local_address()
 	await _test_no_local_data()
 	await _test_saved_local_root_priority()
+	await _test_projects_view_layout()
 	_teardown()
 	if _fails.is_empty():
 		print("STUDIO_PROJECTS_STARTUP_CONTRACT_OK checks=%d" % _checks)
@@ -193,8 +194,9 @@ func _test_first_launch_with_default_root() -> void:
 	if rows.size() >= 2:
 		_expect(String(rows[0].get_child(0).text).contains("内置战棋内容"),
 			"固定档案是本地区首项：%s" % rows[0].get_child(0).text)
-		_expect(String(rows[0].get_child(0).text).contains("（本地"),
-			"首项标注本地来源：%s" % rows[0].get_child(0).text)
+		var local_panel := scene.get("_view").get("_local_panel") as PixelPanel
+		_expect(local_panel.title == "本地项目" and local_panel.description == _root_default,
+			"本地分区统一标注同步路径")
 		_expect(String(rows[1].get_child(0).text).contains("另一个档案"),
 			"非固定档案排在固定档案之后")
 	# 远程目录拉取不阻塞本地区：等待 busy 落回（连接失败/成功/超时都算结算；
@@ -301,6 +303,43 @@ func _test_saved_local_root_priority() -> void:
 	if not rows.is_empty():
 		_expect(String(rows[0].get_child(0).text).contains("内置战棋内容"),
 			"取 local/root 根（含固定档案），不是环境默认根（只有环境默认档案）")
-		_expect(String(rows[0].get_child(0).text).contains("studio_projects_startup_tmp/root_default"),
-			"行来源标注 local/root 目录：%s" % (String(rows[0].get_child(0).text) if not rows.is_empty() else "<no rows>"))
+		var local_panel := scene.get("_view").get("_local_panel") as PixelPanel
+		_expect(local_panel.description == _root_default, "分区来源标注 local/root 目录")
 	await _free_scene(scene)
+
+
+func _test_projects_view_layout() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1024, 640)
+	root.add_child(viewport)
+	var view := (load("res://scripts/scenes/studio_projects_view.gd") as Script).new() as Control
+	view.package_requested.connect(func(_path: String) -> void: pass)
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	viewport.add_child(view)
+	var refresh := view.get("_refresh") as PixelButton
+	var cancel := view.get("_cancel") as PixelButton
+	var address := view.get("_address") as PixelLineEdit
+	var scroll := view.find_children("*", "ScrollContainer", true, false)[0] as PixelScroll
+	var projects: Array[Dictionary] = []
+	for i in 30:
+		projects.append({"id": str(i), "name": "VeryLongProjectName".repeat(16), "recommendedVersion": "1"})
+	view.show_catalog(projects)
+	view.set_address("/studio/" + "long-segment/".repeat(64))
+	view.set_status("正在读取目录…")
+	_expect(viewport.gui_get_focus_owner() == view.get("_back"), "打开项目页时返回按钮获得焦点")
+	refresh.grab_focus()
+	view.set_busy(true)
+	_expect(viewport.gui_get_focus_owner() == cancel, "忙碌时焦点转到取消按钮")
+	for display_size: Vector2i in [Vector2i(1024, 640), Vector2i(1280, 800), Vector2i(1920, 1080)]:
+		viewport.size = display_size
+		await process_frame
+		await process_frame
+		var bounds := Rect2(Vector2.ZERO, Vector2(display_size))
+		_expect(bounds.encloses(address.get_global_rect()) and bounds.encloses(cancel.get_global_rect()),
+			"%s: 长地址和忙碌操作仍在可视区域内" % display_size)
+		_expect(scroll.size.y > 0.0 and bounds.encloses(scroll.get_global_rect())
+			and scroll.get_v_scroll_bar().visible and not scroll.get_h_scroll_bar().visible,
+			"%s: 大量项目只在独立列表内纵向滚动" % display_size)
+	view.set_busy(false)
+	_expect(viewport.gui_get_focus_owner() == refresh, "忙碌结束后焦点返回读取目录按钮")
+	await _free_scene(viewport)

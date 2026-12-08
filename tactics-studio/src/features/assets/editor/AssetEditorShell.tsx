@@ -5,7 +5,7 @@
 // uploadPanel 同理：缺省渲染在保存行上方；编辑器可传节点接管（角色把
 // 精灵图上传放进「动画」tab，传 null 表示完全由编辑器自置）。
 // tabs 只是 UI 分组，全部字段都读 controller.form，
-// 跨页修改统一由保存行提交。
+// 跨页修改统一由保存行提交（保存行左：重置 + 状态，右：保存）。
 import type { FormEvent, ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -38,12 +38,13 @@ export function AssetEditorShell({
 	previewLayout = "side",
 	uploadPanel,
 }: AssetEditorShellProps) {
-	const { form, dirty, saving, save } = controller
+	const { form, dirty, saving, uploading, save, resetForm } = controller
 	if (!form) return null
 	const kind = form.kind as AssetKind
 
 	function onSubmit(event: FormEvent) {
 		event.preventDefault()
+		if (saving || uploading || !dirty) return
 		void save()
 	}
 
@@ -91,12 +92,15 @@ export function AssetEditorShell({
 					<div className="mt-5 border-t pt-4">
 						{uploadPanel === undefined ? <UploadPanel controller={controller} /> : uploadPanel}
 						<div className="mt-4 flex flex-wrap items-center gap-3">
-							<Button type="submit" disabled={saving || !dirty}>
-								{saving ? "保存中…" : "保存素材"}
+							<Button type="button" variant="outline" onClick={resetForm} disabled={!dirty || saving}>
+								重置表单
 							</Button>
 							<span className={cn("text-xs", dirty ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
 								{dirty ? "有未保存的修改" : "与已保存版本一致"}
 							</span>
+							<Button type="submit" className="ml-auto" disabled={saving || uploading || !dirty}>
+								{saving ? "保存中…" : "保存素材"}
+							</Button>
 						</div>
 					</div>
 				</section>

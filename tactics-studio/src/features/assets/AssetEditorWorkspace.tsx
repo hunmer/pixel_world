@@ -1,9 +1,11 @@
 // 素材编辑工作区：独立路由页（?view=asset-editor&asset=<素材ID>），素材库与编辑器的完整工作台。
 // 布局：左栏 = 分类筛选 + 素材列表（固定高度内部滚动，点击切换编辑目标，仅 asset 参数变化不卸载）；
 // 右栏 = AssetEditor 描述符表单。生成面板在「新建素材」对话框内。URL asset 参数是选中状态的唯一来源（支持深链）。
+// 列表渐进式加载：kind 过滤下推到服务端查询参数，按 60 条/页分页；滚动到列表尾部或点
+// 「加载更多」续拉；深链指向未加载页的素材时按 ID 单独拉取描述符。
 // 保存/上传引起的列表更新不触发重选（selectedId 未变即早退），未保存编辑不被服务端基线覆盖；
 // 编辑（dirty 状态）切换素材不做确认——与拆分前素材库内切换素材的行为一致。
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Castle, Grid2X2, Leaf, Plus, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -153,22 +155,42 @@ function NewAssetDialog({
 function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceProps) {
   const { navigate } = useStudioRouter()
   const controller = useAssets(projectId)
-  const { assets, selectedId, select, reload } = controller
-  const [kindFilter, setKindFilter] = useState<KindFilter>("all")
+  const {
+    assets,
+    selectedId,
+    select,
+    reload,
+    kindFilter,
+    setKindFilter,
+    total,
+    hasMore,
+    loadingMore,
+    loadMore,
+  } = controller
   const [creating, setCreating] = useState(false)
 
-  const visibleAssets = useMemo(
-    () => (assets ?? []).filter((asset) => kindFilter === "all" || asset.kind === kindFilter),
-    [assets, kindFilter],
-  )
+  // 列表尾部哨兵：进入视口（滚动接近底部）即续拉下一页。
+  const listEndRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const node = listEndRef.current
+    if (!node || !hasMore) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMore()
+      },
+      { root: node.closest("ul.scroll-area"), rootMargin: "160px" },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [hasMore, loadMore, assets])
 
   // URL → 选中状态同步：selectedId 落后 assetId 时才 select（初次进入 / 深链 / 库内切换）。
   // 保存或上传引起的 assets 更新不触发重选（selectedId 未变），未保存编辑不会被服务端基线覆盖；
-  // assets 未就绪前不 select（select 从已加载列表查找，落空只会得到空表单）。
+  // select 在渐进式列表找不到时按 ID 单独拉取描述符，深链到未加载页也能打开。
   useEffect(() => {
     if (selectedId === assetId) return
-    if (assetId === null || assets?.some((asset) => asset.id === assetId)) select(assetId)
-  }, [assetId, assets, selectedId, select])
+    void select(assetId)
+  }, [assetId, selectedId, select])
 
   // 新建成功：createAsset 已更新本地选中状态，这里只补 URL（同视图切换，不卸载）。
   async function createAsset(input: NewAssetInput): Promise<boolean> {
@@ -195,6 +217,7 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
           <aside className="flex flex-col rounded-xl border bg-card p-3">
           <h2 className="px-2 pb-2 pt-1 text-xs font-medium text-muted-foreground">
             素材 · {assets?.length ?? "…"}
+            {total !== null && total > (assets?.length ?? 0) ? ` / ${total}` : ""}
           </h2>
 
           <div className="flex flex-wrap gap-1.5 px-1 pb-3">
@@ -227,14 +250,14 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
             </p>
           )}
 
-          {assets !== null && visibleAssets.length === 0 && (
+          {assets !== null && assets.length === 0 && (
             <p className="px-2 py-2 text-sm text-muted-foreground">
-              {assets.length === 0 ? "暂无素材。点击右上角「新建素材」开始建档。" : "该分类下暂无素材。"}
+              {kindFilter === "all" ? "暂无素材。点击右上角「新建素材」开始建档。" : "该分类下暂无素材。"}
             </p>
           )}
 
           <ul className="scroll-area min-h-0 flex-1 space-y-1">
-            {visibleAssets.map((asset) => {
+            {(assets ?? []).map((asset) => {
               const Icon = KIND_ICONS[asset.kind as AssetKind] ?? Grid2X2
               const active = selectedId === asset.id
               return (
@@ -261,6 +284,23 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
                 </li>
               )
             })}
+            {assets !== null && (hasMore || loadingMore) && (
+              <li className="px-1 pt-1 pb-2">
+                <div ref={listEndRef} aria-hidden />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  disabled={loadingMore || !hasMore}
+                  onClick={() => void loadMore()}
+                >
+                  {loadingMore
+                    ? "正在加载更多…"
+                    : `加载更多${total !== null ? `（还有 ${Math.max(0, total - (assets?.length ?? 0))} 条）` : ""}`}
+                </Button>
+              </li>
+            )}
           </ul>
         </aside>
 

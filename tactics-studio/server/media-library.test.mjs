@@ -524,3 +524,96 @@ test("内置媒体音频波形数据：无 ffmpeg 404；有 ffmpeg 提取峰值 
 		await rm(directory, { force: true, recursive: true })
 	}
 })
+
+test("内置媒体目录渐进式加载：kind 过滤、全清单计数、分页与非法参数 400", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-media-"))
+	const contentRoot = join(directory, "content")
+	let server
+	try {
+		await writeContentRoot(contentRoot)
+		server = startServer(join(directory, "projects.json"), { seedContentRoot: contentRoot })
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		await createFixedProject(base)
+		const media = `${base}/api/v1/projects/${FIXED_PROJECT_ID}/media`
+
+		// 全量（旧调用方兼容）：files 5 条 + limit=null + hasMore=false。
+		const full = await json(fetch, media)
+		assert.equal(full.status, 200)
+		assert.equal(full.json.files.length, 5)
+		assert.equal(full.json.total, 5)
+		assert.equal(full.json.limit, null)
+		assert.equal(full.json.hasMore, false)
+		// kindCounts 对整个清单计数：4 个可分类文件 + 1 个八进制流目录条目（不计入任何 kind）。
+		assert.deepEqual(full.json.kindCounts, { all: 5, image: 3, audio: 1, video: 0 })
+
+		// kind=image：只列图片（3 条），kindCounts 不受过滤影响。
+		const images = await json(fetch, `${media}?kind=image`)
+		assert.equal(images.status, 200)
+		assert.deepEqual(
+			images.json.files.map((file) => file.path),
+			["characters/story_cast/hero.png", "ui/items/01.png", "bg/home.png"],
+		)
+		assert.equal(images.json.total, 3)
+		assert.deepEqual(images.json.kindCounts, { all: 5, image: 3, audio: 1, video: 0 })
+		// categoryCounts 是当前 kind 的全量分类计数（chips 完整计数），不受 category/q 影响。
+		assert.deepEqual(images.json.categoryCounts, [
+			{ category: "characters", count: 1 },
+			{ category: "ui", count: 1 },
+			{ category: "bg", count: 1 },
+		])
+
+		// kind + category + 分页叠加：ui 分类只有 1 条，翻到第 1 条。
+		const uiPage = await json(fetch, `${media}?kind=image&category=ui&limit=1&offset=0`)
+		assert.deepEqual(uiPage.json.files.map((file) => file.path), ["ui/items/01.png"])
+		assert.equal(uiPage.json.total, 1)
+		assert.equal(uiPage.json.limit, 1)
+		assert.equal(uiPage.json.hasMore, false)
+		// 计数不受 category 过滤影响（chips 仍显示 kind 下的全量分类计数）。
+		assert.equal(uiPage.json.categoryCounts.length, 3)
+
+		// kind=audio：categoryCounts 只剩 audio-bgm。
+		const audios = await json(fetch, `${media}?kind=audio`)
+		assert.deepEqual(audios.json.files.map((file) => file.path), ["audio/bgm/theme.mp3"])
+		assert.deepEqual(audios.json.categoryCounts, [{ category: "audio-bgm", count: 1 }])
+
+		// 分页：limit=2 首页 + 续页 + 尾页（hasMore 逐页收敛）。
+		const page1 = await json(fetch, `${media}?limit=2&offset=0`)
+		assert.deepEqual(
+			page1.json.files.map((file) => file.path),
+			["characters/story_cast/hero.png", "audio/bgm/theme.mp3"],
+		)
+		assert.equal(page1.json.total, 5)
+		assert.equal(page1.json.hasMore, true)
+		const page2 = await json(fetch, `${media}?limit=2&offset=2`)
+		assert.deepEqual(
+			page2.json.files.map((file) => file.path),
+			["ui/items/01.png", "bg/home.png"],
+		)
+		assert.equal(page2.json.hasMore, true)
+		const page3 = await json(fetch, `${media}?limit=2&offset=4`)
+		assert.equal(page3.json.files.length, 1)
+		assert.equal(page3.json.hasMore, false)
+
+		// q 与 kind 叠加：kind=image&q=hero → 1 条，计数仍全量。
+		const searched = await json(fetch, `${media}?kind=image&q=hero`)
+		assert.deepEqual(searched.json.files.map((file) => file.path), ["characters/story_cast/hero.png"])
+		assert.equal(searched.json.total, 1)
+		assert.deepEqual(searched.json.kindCounts, { all: 5, image: 3, audio: 1, video: 0 })
+
+		// 非法分页 → 400 {error, path}。
+		for (const [query, path, pattern] of [
+			["limit=0", "limit", /1\.\.1000/],
+			["offset=-1", "offset", /整数/],
+			["limit=1&limit=2", "limit", /只能出现一次/],
+		]) {
+			const bad = await json(fetch, `${media}?${query}`)
+			assert.equal(bad.status, 400, query)
+			assert.equal(bad.json.path, path, query)
+			assert.match(bad.json.error, pattern, query)
+		}
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { force: true, recursive: true })
+	}
+})

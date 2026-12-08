@@ -2,6 +2,7 @@
 // 工具在画布上点击应用（地皮→tile_overrides 覆盖、植物→props 引用、建筑→
 // buildings 四朝向摆放、角色→放单位并附 asset_id 引用）。同时列出当前地图
 // 已有引用并提供删除入口。所有写操作由 MapWorkspace 走 applyEdit（整笔撤销）。
+// 面板不自带外层卡片容器，直接填满「素材」页签高度（素材列表内部滚动）。
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -104,23 +105,25 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
   const professions = listProfessions()
 
   return (
-    <section className="rounded-xl border bg-card p-3 text-sm">
-      <h3 className="mb-2 font-medium">素材摆放</h3>
+    <>
+      <h3 className="font-medium">素材摆放</h3>
       {error !== null ? (
-        <div className="space-y-2">
+        <div className="flex flex-1 flex-col items-center justify-center gap-2">
           <p className="text-xs text-destructive">{error}</p>
           <Button variant="outline" size="xs" onClick={onRetry}>
             重试加载素材库
           </Button>
         </div>
       ) : loading ? (
-        <p className="text-xs text-muted-foreground">正在加载项目素材库…</p>
+        <p className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
+          正在加载项目素材库…
+        </p>
       ) : assets.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="flex flex-1 items-center justify-center px-6 text-center text-xs text-muted-foreground">
           项目还没有素材。先到素材档案里创建地皮、植物、建筑或角色，再回来摆放。
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex flex-wrap gap-1" role="tablist" aria-label="素材类型">
             {KIND_TABS.map((tab) => {
               const count = assets.filter((item) => item.kind === tab.kind).length
@@ -145,7 +148,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
           {kindAssets.length === 0 ? (
             <p className="text-xs text-muted-foreground">该类型暂无素材。</p>
           ) : (
-            <ul className="max-h-44 space-y-1 overflow-y-auto">
+            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {kindAssets.map((asset) => {
                 const active = asset.id === selectedId
                 const thumb = asset.sha256 ? assetThumbnailUrl(projectId, asset.id, asset.sha256) : null
@@ -280,6 +283,6 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
           </div>
         </div>
       )}
-    </section>
+    </>
   )
 }

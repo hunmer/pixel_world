@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname, join } from "node:path"
 import express from "express"
 import { splitAssetRef } from "../shared/dialogue.mjs"
+import { applyListPaging, parseListPaging } from "../shared/paging.mjs"
 import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -729,8 +730,19 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
   app.get("/api/v1/projects/:projectId/assets", requireProject, permit(authorize.preview), (request, response) => {
     const library = readLibrary(assetsRoot, request.params.projectId)
     const kind = request.query.kind
-    const assets = kind ? library.assets.filter((asset) => asset.kind === kind) : library.assets
-    response.json({ library: { ...library, assets } })
+    const filtered = kind ? library.assets.filter((asset) => asset.kind === kind) : library.assets
+    // 渐进式加载：?limit=&offset= 分页（不传 = 全量，旧调用方兼容）；
+    // 响应附 total/offset/limit/hasMore，客户端按 hasMore 续拉下一页。
+    const paging = parseListPaging(request.query)
+    if (paging.error) return response.status(400).json(fail(paging.error, paging.path))
+    const { items, total, offset, limit, hasMore } = applyListPaging(filtered, paging)
+    response.json({
+      library: { ...library, assets: items },
+      total,
+      offset,
+      limit,
+      hasMore,
+    })
   })
 
   app.get(

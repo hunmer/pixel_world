@@ -13,6 +13,17 @@ export declare class AssetApiError extends Error {
 export function requestJson<T>(path: string, init?: RequestInit): Promise<T>
 export function assetsPath(projectId: string, assetId?: string): string
 export function listAssets(projectId: string, kind?: AssetKind): Promise<AssetLibrary>
+export interface AssetListPage {
+  assets: AssetDescriptor[]
+  total: number
+  offset: number
+  limit: number | null
+  hasMore: boolean
+}
+export function listAssetsPage(
+  projectId: string,
+  options?: { kind?: AssetKind; limit?: number; offset?: number },
+): Promise<AssetListPage>
 export function getAsset(projectId: string, assetId: string): Promise<AssetDescriptor>
 export function putAsset(
   projectId: string,
