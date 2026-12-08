@@ -37,7 +37,7 @@ func _init() -> void:
 # ============================================================
 
 ## 安装（或幂等重装）一个发布版本。返回：
-##   {ok:true, server_id, project_id, version, version_dir, entry_path, chapter, reused}
+##   {ok:true, server_id, project_id, version, version_dir, entry_path, campaign_document, reused}
 ##   {ok:false, stage, error}   stage: manifest|fetch|blob|entry|materialize|registry
 func install(server_id: String, manifest_d: Dictionary, fetch: Callable) -> Dictionary:
 	if server_id.is_empty():
@@ -82,19 +82,14 @@ func _installed_entry(entry_data: Dictionary, manifest: Dictionary, server_id: S
 	var result := {"ok": true, "server_id": server_id, "project_id": manifest["project_id"],
 		"version": manifest["version"], "version_dir": version_dir,
 		"entry_path": manifest["entry"]["path"], "kind": manifest["entry"]["kind"], "reused": reused}
-	if result["kind"] == "campaign":
-		result["campaign"] = entry_data["campaign"]
-		var snapshot: Dictionary = entry_data["content_snapshot"].duplicate(true)
-		if snapshot.get("characters") is Dictionary:
-			var pack_dir := str(snapshot["characters"].get("pack_dir", ""))
-			if not pack_dir.is_empty():
-				snapshot["characters"]["pack_dir"] = version_dir.path_join(pack_dir)
-		result["content_snapshot"] = snapshot
-		return result
-	var chapter: Dictionary = entry_data["chapter"]
-	if ASSETS_CAPABILITY in manifest["requires"]:
-		chapter["studio_asset_root"] = version_dir
-	result["chapter"] = chapter
+	result["campaign"] = entry_data["campaign"]
+	result["campaign_document"] = entry_data["campaign_document"]
+	var snapshot: Dictionary = entry_data["content_snapshot"].duplicate(true)
+	if snapshot.get("characters") is Dictionary:
+		var pack_dir := str(snapshot["characters"].get("pack_dir", ""))
+		if not pack_dir.is_empty():
+			snapshot["characters"]["pack_dir"] = version_dir.path_join(pack_dir)
+	result["content_snapshot"] = snapshot
 	return result
 
 
@@ -121,17 +116,13 @@ func _validate_entry(m: Dictionary) -> Dictionary:
 
 
 ## 发布入口解析的公开包装（本地同步模式复用）：read 回调按 file 字典提供字节。
-## 与远程安装共用同一条 battlefield/campaign/素材校验管线，不触碰缓存与安装目录。
+## 与远程安装共用战役及素材校验管线，不触碰缓存与安装目录。
 func validate_release_entry(m: Dictionary, document: Dictionary, read: Callable) -> Dictionary:
 	return _parse_entry(m, document, read)
 
 
 func _parse_entry(m: Dictionary, document: Dictionary, read: Callable) -> Dictionary:
 	var has_content: bool = "project_content.v1" in m["requires"]
-	if m["entry"]["kind"] != "campaign":
-		if has_content:
-			return {"ok": false, "error": "项目规则快照仅适用于战役"}
-		return _parse_battlefield(m, document, "%s_%s" % [m["project_id"], m["version"]], read)
 	var snapshot: Dictionary = {}
 	if has_content:
 		var path: Variant = document.get("content")
@@ -151,6 +142,7 @@ func _parse_entry(m: Dictionary, document: Dictionary, read: Callable) -> Dictio
 		return {"ok": false, "error": "战役规则快照缺少能力声明"}
 	var parsed := GameContentContext.with_snapshot(snapshot, "studio-validation", _parse_campaign.bind(m, document, read))
 	if parsed.get("ok", false):
+		parsed["campaign_document"] = document
 		parsed["content_snapshot"] = snapshot
 	return parsed
 
@@ -370,20 +362,21 @@ func _read_registry(server_id: String, project_id: String) -> Dictionary:
 	return {"ok": true, "registry": json.data}
 
 
-## 已安装版本列表（登记表缺失 → 空数组）。
+## 已安装战役版本列表（登记表缺失 → 空数组）。
 func installed_versions(server_id: String, project_id: String) -> Array:
 	var reg := _read_registry(server_id, project_id)
 	if not bool(reg.get("ok", false)):
 		return []
-	return (reg["registry"] as Dictionary).get("versions", {}).keys()
+	return campaign_versions(reg["registry"].get("versions")).keys()
 
 
-## 当前激活版本（无登记/无 active → ""）。
+## 当前激活战役版本，历史指针无效时回退到最新的已安装战役。
 func active_version(server_id: String, project_id: String) -> String:
 	var reg := _read_registry(server_id, project_id)
 	if not bool(reg.get("ok", false)):
 		return ""
-	return String((reg["registry"] as Dictionary).get("active_version", ""))
+	var d: Dictionary = reg["registry"]
+	return active_campaign_version(campaign_versions(d.get("versions")), str(d.get("active_version", "")))
 
 
 ## 切换激活版本（版本必须已登记；原子写回）。
@@ -393,27 +386,25 @@ func set_active_version(server_id: String, project_id: String, version: String) 
 		return {"ok": false, "error": "项目未安装"}
 	var d: Dictionary = reg["registry"]
 	var versions: Dictionary = d.get("versions", {})
-	if not versions.has(version):
-		return {"ok": false, "error": "版本未登记: %s" % version}
+	if not campaign_versions(versions).has(version):
+		return {"ok": false, "error": "战役版本未登记: %s" % version}
 	d["active_version"] = version
 	d["updated_at"] = Time.get_unix_time_from_system()
 	return _write_registry(server_id, project_id, d)
 
 
-## 加载入口战场：登记表 → version（空取 active）→ 版本目录 → 重校验 manifest
-## → 读 entry JSON → BattlefieldLoader 真实校验
-## → {ok, chapter, version, entry_path, manifest, server_id, project_id, version_dir}。
+## 从登记表加载已安装战役，并重新验证清单和文件。
 func load_entry_chapter(server_id: String, project_id: String, version := "") -> Dictionary:
 	var reg := _read_registry(server_id, project_id)
 	if not bool(reg.get("ok", false)):
 		return {"ok": false, "error": "项目未安装"}
 	var d: Dictionary = reg["registry"]
-	var v := version if not version.is_empty() else String(d.get("active_version", ""))
+	var versions := campaign_versions(d.get("versions", {}))
+	var v := version if not version.is_empty() else active_campaign_version(versions, str(d.get("active_version", "")))
 	if v.is_empty():
-		return {"ok": false, "error": "没有激活版本"}
-	var versions: Dictionary = d.get("versions", {})
+		return {"ok": false, "error": "没有已安装的战役版本"}
 	if not versions.has(v):
-		return {"ok": false, "error": "版本未登记: %s" % v}
+		return {"ok": false, "error": "战役版本未登记: %s" % v}
 	var version_dir := _project_root(server_id, project_id).path_join("versions").path_join(_safe_dir(v))
 	var mf := version_dir.path_join(MANIFEST_FILE)
 	if not FileAccess.file_exists(mf):
@@ -442,9 +433,28 @@ func load_entry_chapter(server_id: String, project_id: String, version := "") ->
 		return parsed
 	var result := _installed_entry(parsed, m, server_id, version_dir, true)
 	result["manifest"] = m
-	if result.get("kind") == "campaign":
-		result["campaign_document"] = ej.data
 	return result
+
+
+static func campaign_versions(records: Variant) -> Dictionary:
+	var versions := {}
+	if records is Dictionary:
+		for version: String in records:
+			var record: Variant = records[version]
+			if record is Dictionary:
+				var entry: Variant = record.get("entry")
+				if entry is Dictionary and entry.get("kind") == "campaign":
+					versions[version] = record
+	return versions
+
+
+static func active_campaign_version(versions: Dictionary, active: String) -> String:
+	if versions.has(active):
+		return active
+	var latest := 0
+	for version: String in versions:
+		latest = maxi(latest, version.to_int())
+	return str(latest) if latest > 0 else ""
 
 
 ## 按已安装版本的清单解析一个战役关卡。出征时重新核对关卡文件哈希。

@@ -44,7 +44,7 @@ if (process.env.STUDIO_SEED_BUILTIN !== "0") {
   if (seeded.error) {
     console.error(`[seed] 内置档案播种失败: ${seeded.error}`)
   } else if (seeded.seeded) {
-    console.log(`[seed] 内置档案就绪: 战役 v${seeded.campaignVersion}${seeded.battlefieldVersion ? ` / 单战场 v${seeded.battlefieldVersion}` : ""}`)
+    console.log(`[seed] 内置档案就绪: 战役 v${seeded.campaignVersion}`)
   }
 }
 

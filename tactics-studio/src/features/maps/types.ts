@@ -46,7 +46,6 @@ export type EditorTool =
   | "terrain"
   | "fill"
   | "place"
-  | "replace"
   | "pick"
   | "height-raise"
   | "height-lower"

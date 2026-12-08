@@ -5,7 +5,7 @@
 ##     得到可在本地直接游玩的档案列表（固定档案在内）。
 ##   - load_project()：优先读 live 实时视图（服务器每次普通保存后原子重建，见
 ##     live-sync.mjs），无 live 时回退 recommendedVersion；显式版本则原位校验并解析，
-##     复用 StudioInstaller 的入口解析管线（battlefield/campaign/素材校验一条不缺），
+##     复用 StudioInstaller 的战役及素材校验管线，
 ##     不经 HTTP、不写入 user://studio_projects（无客户端内容缓存或第二份安装副本）。
 ##   - load_level()：战役关卡的惰性加载（source → 扁平 blob 按哈希读取）。
 ##
@@ -97,42 +97,38 @@ func catalog() -> Dictionary:
 		if not bool(project_catalog.get("ok", false)):
 			continue
 		var release_catalog: Dictionary = project_catalog["json"]
-		var version := String(release_catalog.get("recommendedVersion", ""))
+		var version := _campaign_version(release_catalog)
 		if version.is_empty():
 			continue
-		var has_live := _has_live(entry)
 		projects.append({
 			"id": entry,
 			"name": String(names.get(entry, entry)),
 			"recommendedVersion": version,
-			"live": has_live,
-			"playVersion": _catalog_play_version(entry, release_catalog, version, has_live),
+			"playVersion": LIVE_VERSION if _has_campaign_live(entry) else version,
 		})
 	projects.sort_custom(_project_order)
 	return {"ok": true, "root": root, "server_id": server_id(), "projects": projects}
 
 
-## 固定档案的「游玩」是完整战役入口。推荐指针也可能指向单战场演示，
-## 此时选最新的战役发布版；实时视图本身是战役时仍优先用 live。
-func _catalog_play_version(project_id: String, release_catalog: Dictionary, recommended: String, has_live: bool) -> String:
-	var default_version := LIVE_VERSION if has_live else recommended
+## 旧推荐指针可能指向废弃发布。此时只从现有战役发行里选版本。
+func _campaign_version(release_catalog: Dictionary) -> String:
 	var releases: Variant = release_catalog.get("releases")
-	if project_id != FIXED_PROJECT_ID or not releases is Dictionary:
-		return default_version
+	if not releases is Dictionary:
+		return ""
+	var recommended := str(release_catalog.get("recommendedVersion", ""))
 	var recommended_record: Variant = releases.get(recommended)
-	var recommended_is_campaign: bool = recommended_record is Dictionary and recommended_record.get("kind") == "campaign"
-	if has_live:
-		var live := _read_manifest(project_id, LIVE_VERSION)
-		if live.get("ok", false) and live["manifest"]["entry"]["kind"] == "campaign":
-			return LIVE_VERSION
-	if recommended_is_campaign:
+	if _is_release_version(recommended) and recommended_record is Dictionary and recommended_record.get("kind") == "campaign":
 		return recommended
 	var latest_campaign := 0
 	for version: String in releases:
 		var record: Variant = releases[version]
-		if version.is_valid_int() and record is Dictionary and record.get("kind") == "campaign":
+		if _is_release_version(version) and record is Dictionary and record.get("kind") == "campaign":
 			latest_campaign = maxi(latest_campaign, version.to_int())
-	return str(latest_campaign) if latest_campaign > 0 else default_version
+	return str(latest_campaign) if latest_campaign > 0 else ""
+
+
+func _is_release_version(version: String) -> bool:
+	return version.length() <= 10 and version.is_valid_int() and version.to_int() > 0 and str(version.to_int()) == version
 
 
 func _project_order(a: Dictionary, b: Dictionary) -> bool:
@@ -143,9 +139,8 @@ func _project_order(a: Dictionary, b: Dictionary) -> bool:
 	return String(a["id"]) < String(b["id"])
 
 
-## 档案是否存在 live 实时视图（releases/<pid>/live/manifest.json）。
-func _has_live(project_id: String) -> bool:
-	return FileAccess.file_exists(root.path_join("releases").path_join(project_id).path_join("live").path_join("manifest.json"))
+func _has_campaign_live(project_id: String) -> bool:
+	return bool(_read_manifest(project_id, LIVE_VERSION).get("ok", false))
 
 
 ## 服务器身份（releases/server.json 的 id；缺失时退化为 local）。
@@ -165,10 +160,7 @@ func server_id() -> String:
 # 加载发布产物
 # ============================================================
 
-## 原位加载档案版本：返回与远程安装 load_entry_chapter 同形的字典
-## （battlefield：chapter；campaign：campaign + content_snapshot + campaign_document）。
-## version 为空时优先取 live 实时视图（无则回退 recommendedVersion）；
-## 显式 "live" 要求实时视图存在。
+## 原位加载战役。未指定版本时优先读取战役实时视图，再读取发布版本。
 func load_project(project_id: String, version := "") -> Dictionary:
 	var error := _require_root()
 	if not error.is_empty():
@@ -176,19 +168,18 @@ func load_project(project_id: String, version := "") -> Dictionary:
 	if not _is_uuid(project_id):
 		return {"ok": false, "error": "档案 ID 无效。"}
 	var release_version := version
-	if release_version.is_empty() or release_version == LIVE_VERSION:
+	if release_version.is_empty():
 		var project_catalog := _read_json(root.path_join("releases").path_join(project_id).path_join("catalog.json"))
 		if not bool(project_catalog.get("ok", false)):
 			return {"ok": false, "error": "档案没有发布目录（%s）。" % project_id}
-		if _has_live(project_id):
+		if _has_campaign_live(project_id):
 			release_version = LIVE_VERSION
 		else:
-			var recommended := String((project_catalog.get("json", {}) as Dictionary).get("recommendedVersion", ""))
-			if recommended.is_empty():
-				return {"ok": false, "error": "档案没有推荐版本（尚未发布）。"}
-			if version == LIVE_VERSION:
-				return {"ok": false, "error": "档案没有实时视图（live）：%s" % project_id}
-			release_version = recommended
+			release_version = _campaign_version(project_catalog["json"])
+			if release_version.is_empty():
+				return {"ok": false, "error": "档案还没有发布战役。"}
+	elif release_version != LIVE_VERSION and not _is_release_version(release_version):
+		return {"ok": false, "error": "战役版本无效。"}
 	var manifest := _read_manifest(project_id, release_version)
 	if not bool(manifest.get("ok", false)):
 		return manifest
@@ -225,18 +216,13 @@ func load_project(project_id: String, version := "") -> Dictionary:
 		"kind": String((m["entry"] as Dictionary).get("kind", "")),
 		"manifest": m,
 	}
-	if result["kind"] == "campaign":
-		var snapshot: Dictionary = parsed.get("content_snapshot", {})
-		var characters: Variant = snapshot.get("characters", {})
-		if characters is Dictionary and not String((characters as Dictionary).get("pack_dir", "")).is_empty():
-			return {"ok": false, "error": "本地同步暂不支持带角色图集目录（pack_dir）的项目快照。"}
-		result["campaign"] = parsed.get("campaign", {})
-		result["campaign_document"] = document
-		result["content_snapshot"] = snapshot
-	else:
-		var chapter: Dictionary = parsed.get("chapter", {})
-		_attach_asset_roots(chapter, m)
-		result["chapter"] = chapter
+	var snapshot: Dictionary = parsed.get("content_snapshot", {})
+	var characters: Variant = snapshot.get("characters", {})
+	if characters is Dictionary and not String((characters as Dictionary).get("pack_dir", "")).is_empty():
+		return {"ok": false, "error": "本地同步暂不支持带角色图集目录（pack_dir）的项目快照。"}
+	result["campaign"] = parsed.get("campaign", {})
+	result["campaign_document"] = document
+	result["content_snapshot"] = snapshot
 	return result
 
 
@@ -324,6 +310,8 @@ func _read_manifest(project_id: String, version: String) -> Dictionary:
 	if version == LIVE_VERSION:
 		path = root.path_join("releases").path_join(project_id).path_join(LIVE_VERSION).path_join("manifest.json")
 	if not FileAccess.file_exists(path):
+		if version == LIVE_VERSION:
+			return {"ok": false, "error": "战役实时视图不存在：%s" % project_id}
 		return {"ok": false, "error": "版本不存在：%s v%s" % [project_id, version]}
 	var parsed := _read_json(path)
 	if not bool(parsed.get("ok", false)):

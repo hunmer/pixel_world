@@ -3,10 +3,8 @@
 // 组织方式对齐 features/maps/api.ts 的模块习惯。
 
 export {
-	canPublish,
 	createAccessClient,
 	createReleasesClient,
-	describeReleaseSummary,
 	isValidUuid,
 	normalizeBaseUrl,
 	releaseErrorDetail,
@@ -14,11 +12,7 @@ export {
 	sortReleasesNewestFirst,
 } from "./logic.mjs"
 export type {
-	CatalogProject,
-	CatalogSummary,
 	CollaboratorsResult,
-	PublishGate,
-	PublishResult,
 	RecommendedResult,
 	ReleaseErrorDetail,
 	ReleaseHistory,

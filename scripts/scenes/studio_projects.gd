@@ -7,8 +7,6 @@ const View = preload("res://scripts/scenes/studio_projects_view.gd")
 const Client = preload("res://scripts/studio/studio_client.gd")
 const LocalSyncScript = preload("res://scripts/studio/studio_local_sync.gd")
 const Package = preload("res://scripts/studio/studio_package.gd")
-const Transition = preload("res://scripts/scenes/battle_entry_transition.gd")
-const SCENE := "res://scenes/StudioProjects.tscn"
 const CAMPAIGN_SCENE := "res://scenes/Campaign.tscn"
 const PREFERENCES := "user://studio_projects.cfg"
 
@@ -134,24 +132,9 @@ func _play_local(project_id: String, version: String) -> void:
 	_view.set_busy(false)
 	if _show_error(installed):
 		return
-	if installed.get("kind") == "campaign":
-		var local := _local
-		var opened: Dictionary = CampaignSession.open_studio_campaign(installed, func(source: String) -> Dictionary:
-			return local.load_level(installed, source))
-		if _show_error(opened):
-			return
-		var change_error := get_tree().change_scene_to_file(CAMPAIGN_SCENE)
-		if change_error != OK:
-			CampaignSession.leave_studio_campaign()
-			_view.set_status("无法打开战役场景（%s）" % error_string(change_error))
-		return
-	var entry: Dictionary = GameSession.prepare_studio_entry(installed)
-	if entry.get("mode", "list") == "list":
-		_view.set_status(str(entry.get("notice", "无法打开工作室战场。")))
-		return
-	var error := Transition.enter(get_tree(), entry, SCENE)
-	if error != OK:
-		_view.set_status("无法打开战斗场景（%s）" % error_string(error))
+	var local := _local
+	_open_campaign(installed, func(source: String) -> Dictionary:
+		return local.load_level(installed, source))
 
 
 func _install(project_id: String, version: String) -> void:
@@ -192,24 +175,18 @@ func _play(server_id: String, project_id: String, version: String) -> void:
 	var installed: Dictionary = _client.load_installed_chapter(server_id, project_id, version)
 	if _show_error(installed):
 		return
-	if installed.get("kind") == "campaign":
-		var installer = _client.installer
-		var opened: Dictionary = CampaignSession.open_studio_campaign(installed, func(source: String) -> Dictionary:
-			return installer.load_campaign_level(installed, source))
-		if _show_error(opened):
-			return
-		var change_error := get_tree().change_scene_to_file(CAMPAIGN_SCENE)
-		if change_error != OK:
-			CampaignSession.leave_studio_campaign()
-			_view.set_status("无法打开战役场景（%s）" % error_string(change_error))
+	var installer := _client.installer
+	_open_campaign(installed, func(source: String) -> Dictionary:
+		return installer.load_campaign_level(installed, source))
+
+
+func _open_campaign(installed: Dictionary, load_level: Callable) -> void:
+	if _show_error(CampaignSession.open_studio_campaign(installed, load_level)):
 		return
-	var entry: Dictionary = GameSession.prepare_studio_entry(installed)
-	if entry.get("mode", "list") == "list":
-		_view.set_status(str(entry.get("notice", "无法打开工作室战场。")))
-		return
-	var error := Transition.enter(get_tree(), entry, SCENE)
+	var error := get_tree().change_scene_to_file(CAMPAIGN_SCENE)
 	if error != OK:
-		_view.set_status("无法打开战斗场景（%s）" % error_string(error))
+		CampaignSession.leave_studio_campaign()
+		_view.set_status("无法打开战役场景（%s）" % error_string(error))
 
 
 func _back() -> void:

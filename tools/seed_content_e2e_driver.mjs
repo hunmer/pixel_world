@@ -123,8 +123,8 @@ try {
 	await checkMedia(base, fixed?.id);
 	await checkPlaceables(base, fixed?.id);
 	const releases = await (await fetch(`${base}/api/v1/projects/${fixed?.id}/releases`)).json();
-	check(Array.isArray(releases.releases) && releases.releases.length >= 2,
-		'fixed project exposes releases (battlefield + campaign)');
+	check(Array.isArray(releases.releases) && releases.releases.length >= 1,
+		'fixed project exposes campaign releases');
 	check(String(releases.recommendedVersion || '') !== '', 'recommended version is set');
 
 	const heroSha = '28477fdb0644869800c76c1523f2519f60164dbb641b68f8e962a7592e97a63f'; // registry hero.png
@@ -138,9 +138,9 @@ try {
 	const towerSha = '3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377';
 	const towerSeed = await readFile(path.join(
 		REPO_ROOT, 'tactics-studio', 'server', 'seed', 'content', 'buildings', 'medieval_watchtower', 'sheet.png'));
-	// 建筑字节随战场发布进共享发布库（releases/blobs/<sha>）——本地同步的磁盘消费路径。
-	const towerDisk = await readFile(path.join(workDir, 'releases', 'blobs', towerSha));
-	check(towerDisk.equals(towerSeed), 'released tower blob bytes == seed content bytes');
+	// 建筑素材属于固定档案素材库；不依赖已移除的单战场展示发布。
+	const towerDisk = await readFile(path.join(workDir, 'assets', 'blobs', towerSha.slice(0, 2), towerSha));
+	check(towerDisk.equals(towerSeed), 'asset-library tower blob bytes == seed content bytes');
 	const firstCount = (projects.projects || []).length;
 	await stopServer(child);
 	child = null;

@@ -14,7 +14,6 @@ import { manifestPath, normalizeBaseUrl } from "./logic.mjs"
 import { TOKEN_CHANGED_EVENT, TOKEN_STORAGE_KEY } from "./Collaborators"
 import {
 	createReleasesClient,
-	describeReleaseSummary,
 	releaseErrorDetail,
 	sortReleasesNewestFirst,
 	type ReleaseErrorDetail,
@@ -314,7 +313,7 @@ export function ReleaseHistory({ projectId, onOpenMapDraft, className }: Release
 				<div>
 					<h2 id="release-history-heading" className="text-lg font-semibold tracking-tight">版本历史</h2>
 					<p className="mt-0.5 text-xs text-muted-foreground">
-						固定版本不可变；推荐指针决定公开目录默认下载的版本
+						公开目录默认提供推荐的战役版本。
 					</p>
 				</div>
 				<Button variant="outline" size="sm" onClick={loadHistory}>刷新</Button>
@@ -348,7 +347,7 @@ export function ReleaseHistory({ projectId, onOpenMapDraft, className }: Release
 
 				{history !== null && releases.length === 0 && (
 					<p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-						还没有发布过版本。发布地图修订或战役关卡后，这里会出现完整的版本历史。
+						还没有发布战役。请在「战役」工作区选择关卡并发布。
 					</p>
 				)}
 
@@ -482,7 +481,6 @@ function ReleaseRow({
 	onSetRecommended: () => void
 	onOpenManifest: () => void
 }) {
-	const summary = describeReleaseSummary(release)
 	return (
 		<li
 			className={cn(
@@ -493,17 +491,6 @@ function ReleaseRow({
 			<div className="grid gap-0.5">
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="font-mono text-sm font-semibold">v{release.version}</span>
-					<span
-						className={cn(
-							"rounded border px-1.5 py-0.5 text-[11px] font-medium",
-							release.kind === "campaign"
-								? "border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300"
-								: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-						)}
-						title={release.kind === "campaign" ? "战役发布（多关卡）" : "地图发布（单战场）"}
-					>
-						{summary.typeLabel}
-					</span>
 					{recommended && (
 						<span className="rounded border border-ring/50 bg-accent px-1.5 py-0.5 text-[11px] font-medium text-accent-foreground">
 							推荐
@@ -511,7 +498,7 @@ function ReleaseRow({
 					)}
 				</div>
 				<p className="text-xs text-muted-foreground">
-					{summary.detail || "—"} · 发布于 {formatDateTime(release.createdAt)}
+					{release.levelCount} 个关卡 · 发布于 {formatDateTime(release.createdAt)}
 				</p>
 			</div>
 			<div className="flex flex-wrap gap-2 sm:justify-end">

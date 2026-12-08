@@ -30,11 +30,11 @@ npm run dev
 
    macOS 上如果 `godot` 不在 `PATH`，可用 `/Applications/Godot.app/Contents/MacOS/Godot`。也可以直接运行世界场景，按 `O` 在战场列表中选择导出的地图。
 
-## 发布并安装战场
+## 发布并安装战役
 
-1. 在地图页保存草稿，然后在「发布」面板发布当前修订。面板会显示版本号及验证结果。再次发布同一保存修订会返回已有版本。
-2. 从 Godot 标题页或战略地图打开「工作室项目」，输入服务基础地址。本机默认可用 `http://127.0.0.1:4318`。选择「读取目录」，再下载对应项目的推荐版本。
-3. 从「已安装」选择版本游玩。成功安装后可离线进入。同一服务器中各项目分别保留自己的继续记录，同名关卡也能独立恢复。
+1. 在地图页保存草稿，并在战役页选择要发布的关卡。发布会固化战役关卡及项目内容快照；重复发布相同内容会返回已有版本。
+2. 从 Godot 标题页或战略地图打开「工作室项目」，输入服务基础地址。本机默认可用 `http://127.0.0.1:4318`。选择「读取目录」，再下载对应项目的推荐战役版本。
+3. 从「已安装」选择战役开始游戏。确认档案后进入正常难度选择与战役流程；成功安装后可离线进入。同一服务器中各项目分别保留自己的战役进度。
 
 ## 本地同步（免发布直读）
 
@@ -75,7 +75,7 @@ python3 tools/run_contracts.py --test battlefields --out "$(mktemp -d)"
 
 `npm --prefix tactics-studio run test:seam`（也包含在 `npm test` 中）启动使用临时数据的 HTTP 服务，创建草稿、保存编辑并下载 5 个战场。随后将下载原件交给 headless Godot 的 `tests/tactics_studio_battlefield_contract.gd`，由真实加载器断言编辑坐标、角色、胜负条件、增援与建筑。单独执行 `python3 tools/run_contracts.py --test tactics_studio_battlefield --out "$(mktemp -d)"` 也可以验证 Godot 加载器与内置样例。
 
-接缝测试还通过真实发布接口创建两个关卡 ID 相同的项目，由 Godot 下载并安装，再从本地按 A → B → A 加载。下载、清单和会话的单独契约可用 `python3 tools/run_contracts.py --test studio_install studio_http studio_session` 执行。
+接缝测试还通过真实战役发布接口创建两个关卡 ID 相同的项目，由 Godot 下载并安装，再从本地按 A → B → A 加载。下载、清单和项目隔离的单独契约可用 `python3 tools/run_contracts.py --test studio_install studio_http studio_local_sync` 执行。
 
 可用 `GODOT` 指定 Godot 可执行文件，macOS 默认使用 `/Applications/Godot.app/Contents/MacOS/Godot`，其他平台默认从 `PATH` 查找 `godot`。
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
 	ArrowDownFromLine,
-	ArrowLeftRight,
 	ArrowUpToLine,
 	Box,
 	Footprints,
@@ -18,7 +17,6 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ReleaseDialog } from "../releases/ReleaseDialog"
 import { FeedbackProvider, useFeedback } from "./feedback"
 import {
   ConfirmDialog,
@@ -37,7 +35,8 @@ import { MapGridView } from "./MapGridView"
 import { MapListPanel } from "./MapListPanel"
 import { RegionPanel } from "./RegionPanel"
 import { BatchPanel } from "./BatchPanel"
-import { ReplacePanel } from "./ReplacePanel"
+import { ReplacePanel, type ReplaceSlot } from "./ReplacePanel"
+import { sameBlock, type BlockOption, type MapBlock } from "./BlockSelector"
 import { AssetBrushPanel, type AssetLibraryEntry } from "./AssetBrushPanel"
 import { AssetApiError, assetBlobUrl, listAssets } from "../assets/api"
 import { effectiveRender, type AssetDescriptor } from "../assets/descriptor.mjs"
@@ -107,7 +106,6 @@ const TOOLS: { value: EditorTool; label: string; hint: string; icon: LucideIcon;
   { value: "terrain", label: "2 地形绘制", hint: "点击或按住拖动绘制所选地形，保留格子高度。一次拖动只记一步撤销。", icon: Mountain, shortcut: "2" },
   { value: "fill", label: "3 洪水填充", hint: "点击格子把同地形四连通区域整片填充为调色板所选地形（填充格会清除贴图覆盖）；可撤销。", icon: PaintBucket, shortcut: "3" },
   { value: "place", label: "4 放置单位", hint: "选择阵营与职业，点击网格空位放置新单位。", icon: UserPlus, shortcut: "4" },
-  { value: "replace", label: "5 地形替换", hint: "设置源/目标地形后一键替换（选区或全图）；点击网格可直接把该格地形设为源地形。", icon: ArrowLeftRight, shortcut: "5" },
   { value: "pick", label: "6 取色", hint: "点击格子吸取贴图覆盖、植物素材或地形，成功后返回上一个工具。", icon: Pipette, shortcut: "6" },
   { value: "height-raise", label: "7 升高高度", hint: "点击或按住拖动把格子高度层 +1（隐式地图将升级为显式 block_layout）；一次拖动只记一步撤销。", icon: ArrowUpToLine, shortcut: "7" },
   { value: "height-lower", label: "8 降低高度", hint: "点击或按住拖动把格子高度层 -1（高度范围 0..16，到界自动截断）；一次拖动只记一步撤销。", icon: ArrowDownFromLine, shortcut: "8" },
@@ -169,10 +167,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const editor = useMapEditor(project.id, initialMapId, (mapId) => router.navigate({ mapId }, { replace: true }))
 
   const [selectedTool, setSelectedTool] = useState<Exclude<EditorTool, "pick">>("select")
-  const [picking, setPicking] = useState(false)
+  const [picking, setPicking] = useState<"brush" | ReplaceSlot | null>(null)
   const tool = picking ? "pick" : selectedTool
   const setTool = useCallback((next: EditorTool) => {
-    setPicking(next === "pick")
+    setPicking(next === "pick" ? "brush" : null)
     if (next !== "pick") setSelectedTool(next)
   }, [])
   const [selectedTerrain, setSelectedTerrain] = useState("plain")
@@ -190,10 +188,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [showSaveAs, setShowSaveAs] = useState(false)
   const [showGenerate, setShowGenerate] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
-  const [showRelease, setShowRelease] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmConfig | null>(null)
-  const [replaceSource, setReplaceSource] = useState("water")
-  const [replaceTarget, setReplaceTarget] = useState("plain")
+  const [editorTab, setEditorTab] = useState("units")
+  const [replaceSource, setReplaceSource] = useState<MapBlock>({ kind: "terrain", id: "water" })
+  const [replaceTarget, setReplaceTarget] = useState<MapBlock>({ kind: "terrain", id: "plain" })
+  const changeReplaceBlock = useCallback((slot: ReplaceSlot, block: MapBlock) => {
+    if (slot === "source") setReplaceSource(block)
+    else setReplaceTarget(block)
+    setPicking(null)
+  }, [])
 
   // 笔刷/区域状态：strokeKeys=拖动中的笔刷格子键；band=橡皮筋（anchor→current）；
   // regionRect=已定区域；clipboard=区域快照；pasteArmed=下一次网格点击为粘贴落点，
@@ -343,6 +346,23 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }
     return assets
   }, [document])
+  const blockOptions = useMemo<BlockOption[]>(() => {
+    const assets = new Map<string, BlockOption>()
+    for (const id of docTileOverrides.values()) assets.set(id, { kind: "asset", id, label: id })
+    for (const asset of assetLibrary ?? []) {
+      if (asset.kind !== "terrain") continue
+      assets.set(asset.id, {
+        kind: "asset",
+        id: asset.id,
+        label: `${asset.name || asset.id}（地皮素材）`,
+        thumbnailUrl: asset.sha256 ? assetBlobUrl(project.id, asset.id, asset.sha256) : undefined,
+      })
+    }
+    return [
+      ...terrainIds.map((id): BlockOption => ({ kind: "terrain", id, label: terrainMeta(id)?.label ?? id })),
+      ...assets.values(),
+    ]
+  }, [assetLibrary, docTileOverrides, project.id])
   const blockLayoutMemo = useMemo(() => (document ? readBlockLayout(document) : undefined), [document])
   const docUnitAssetCount = useMemo(() => {
     if (!document) return 0
@@ -371,7 +391,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   useEffect(() => {
     setSelection(null)
     setSeizePicking(false)
-    setPicking(false)
+    setPicking(null)
     updateStroke(null)
     setBand(null)
     setRegionRect(null)
@@ -463,11 +483,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }
   }, [band, selectedTerrain, tool, editor.applyEdit, markTerrainUsed, updateStroke])
 
-  // Esc：取消粘贴/目标格拾取/区域选择/单位选择。
+  // Esc 优先退出吸管，保留当前选区以便继续替换。
   useEffect(() => {
-    if (!seizePicking && !selection && !pasteArmed && !regionRect) return
+    if (!picking && !seizePicking && !selection && !pasteArmed && !regionRect) return
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented && !isTypingTarget(event.target)) {
+        if (picking) {
+          setPicking(null)
+          return
+        }
         setSeizePicking(false)
         setSelection(null)
         setPasteArmed(false)
@@ -476,7 +500,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [seizePicking, selection, pasteArmed, regionRect])
+  }, [picking, seizePicking, selection, pasteArmed, regionRect])
 
   // 有未保存修改时拦截关闭页签。
   useEffect(() => {
@@ -493,6 +517,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   const activateCell = useCallback(
     (x: number, y: number, fromKeyboard = false) => {
+      if (picking === "source" || picking === "target") {
+        const overrideId = docTileOverrides.get(cellKey(x, y))
+        const terrainId = inspectGrid[y]?.[x]
+        if (overrideId) changeReplaceBlock(picking, { kind: "asset", id: overrideId })
+        else if (isTerrainId(terrainId)) changeReplaceBlock(picking, { kind: "terrain", id: terrainId })
+        return
+      }
       // 粘贴模式：本次点击为快照左上角落点；越界/碰撞由共享命令整笔拒绝。
       if (pasteArmed && clipboard) {
         let dropped = 0
@@ -562,22 +593,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         if (fillCount === 0) notify("info", "该连通域已是所选地形。")
         return
       }
-      // 替换工具：点击格直接设为源地形（快速取样）。
-      if (tool === "replace") {
-        const terrainId = inspectGrid[y]?.[x]
-        if (typeof terrainId === "string" && isTerrainId(terrainId)) {
-          setReplaceSource(terrainId)
-          notify("info", `源地形已设为 ${terrainMeta(terrainId)?.label ?? terrainId}。`)
-        }
-        return
-      }
       // 取色：覆盖 → 植物 → 地形（Godot 三元组取色顺序）。
       if (tool === "pick") {
         const pickAsset = (assetId: string, what: string) => {
           const entry = (assetLibrary ?? []).find((item) => item.id === assetId)
           if (entry) {
             setSelectedAssetId(assetId)
-            setPicking(false)
+            setPicking(null)
             notify("success", `已选中${what}素材：${assetId}。`)
           } else {
             notify("error", `该格${what}素材 ${assetId} 不在项目素材库中，无法选中。`)
@@ -596,7 +618,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         const terrainId = inspectGrid[y]?.[x]
         if (typeof terrainId === "string" && isTerrainId(terrainId)) {
           selectRecentTerrain(terrainId)
-          setPicking(false)
+          setPicking(null)
           notify("success", `已选中地形笔刷：${terrainMeta(terrainId)?.label ?? terrainId}。`)
         }
         return
@@ -624,7 +646,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         setSelection(null)
       }
     },
-    [seizePicking, pasteArmed, clipboard, victory, tool, notify, applyEdit, markTerrainUsed, selectedTerrain, placeSide, placeClassId, units, selection, selectedAsset, buildingRotation, buildingFootprints, inspectGrid, docTileOverrides, docProps, assetLibrary, selectRecentTerrain],
+    [picking, changeReplaceBlock, seizePicking, pasteArmed, clipboard, victory, tool, notify, applyEdit, markTerrainUsed, selectedTerrain, placeSide, placeClassId, units, selection, selectedAsset, buildingRotation, buildingFootprints, inspectGrid, docTileOverrides, docProps, assetLibrary, selectRecentTerrain],
   )
 
   // 网格指针流程（配合两种画布的拖动抑制 click）：
@@ -832,26 +854,26 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     [regionRect, selectedTerrain, applyEdit],
   )
 
-  const applyReplaceTerrain = useCallback(() => {
+  const applyReplaceBlocks = useCallback(() => {
     if (!document) return
-    if (replaceSource === replaceTarget) {
-      notify("info", "源地形与目标地形相同。")
-      return
-    }
+    if (sameBlock(replaceSource, replaceTarget)) return
     const cells = regionRect
       ? rectCells(regionRect)
       : inspectGrid.flatMap((row, y) => row.map((_, x) => ({ x, y })))
-    const matched = matchCells(document, cells, "terrain", replaceSource)
+    const matched = matchCells(document, cells, replaceSource.kind, replaceSource.id)
     if (matched.length === 0) {
-      notify("info", regionRect ? "选区内没有匹配源地形的格子。" : "全图没有匹配源地形的格子。")
+      notify("info", regionRect ? "选区内没有匹配的源方块。" : "全图没有匹配的源方块。")
       return
     }
-    applyEdit(
-      `替换地形 ${terrainMeta(replaceSource)?.label ?? replaceSource}→${terrainMeta(replaceTarget)?.label ?? replaceTarget}（${matched.length} 格）`,
-      (doc) => writeCells(doc as BattlefieldDocument, matched, "terrain", replaceTarget).document as BattlefieldDocument,
-    )
-    notify("success", `已替换 ${matched.length} 格。`)
-  }, [document, replaceSource, replaceTarget, regionRect, inspectGrid, applyEdit, notify])
+    const sourceLabel = blockOptions.find((option) => sameBlock(option, replaceSource))?.label ?? replaceSource.id
+    const targetLabel = blockOptions.find((option) => sameBlock(option, replaceTarget))?.label ?? replaceTarget.id
+    if (applyEdit(
+      `替换方块 ${sourceLabel} → ${targetLabel}（${matched.length} 格）`,
+      (doc) => writeCells(doc, matched, replaceTarget.kind, replaceTarget.id).document,
+    )) {
+      notify("success", `已替换 ${matched.length} 格。`)
+    }
+  }, [document, replaceSource, replaceTarget, regionRect, inspectGrid, blockOptions, applyEdit, notify])
 
   // 种子生成（battlefield_doc.gd 同构算法）：替换地形/高度/覆盖/植物/建筑，
   // 保留 id/name，单位清空（保存门槛要求补员，同 Godot）。
@@ -959,13 +981,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         return
       }
       if (meta || event.altKey) return
-      if (event.key >= "1" && event.key <= "9") {
-        const index = Number.parseInt(event.key, 10) - 1
-        if (index < TOOLS.length) setTool(TOOLS[index].value)
+      if (key === "5") {
+        setEditorTab("region")
         return
       }
-      if (event.key === "0" && TOOLS.length >= 10) {
-        setTool(TOOLS[9].value)
+      const shortcut = TOOLS.find((item) => item.shortcut === key)
+      if (shortcut) {
+        setTool(shortcut.value)
         return
       }
       switch (key) {
@@ -1172,9 +1194,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           <Button disabled={editor.saving || !editor.dirty} onClick={() => void editor.save()}>
             {editor.saving ? "保存中…" : "保存"}
           </Button>
-          <Button variant="outline" onClick={() => setShowRelease(true)}>
-            发布…
-          </Button>
           <Button variant="outline" disabled={editor.saving} onClick={() => void editor.downloadExport()}>
             导出文件
           </Button>
@@ -1198,18 +1217,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
           {activeTool && (
             <p className="min-w-0 truncate text-xs text-muted-foreground">
-              {seizePicking ? "点击网格选择目标格（Esc 取消）。" : activeTool.hint}
+              {picking === "source" || picking === "target"
+                ? `点击地图吸取${picking === "source" ? "源方块" : "目标方块"}（Esc 取消）。`
+                : seizePicking ? "点击网格选择目标格（Esc 取消）。" : activeTool.hint}
             </p>
-          )}
-          {tool === "replace" && (
-            <ReplacePanel
-              rect={regionRect}
-              sourceId={replaceSource}
-              targetId={replaceTarget}
-              onSourceChange={setReplaceSource}
-              onTargetChange={setReplaceTarget}
-              onApply={applyReplaceTerrain}
-            />
           )}
           {tool === "terrain" && (
             <RecentTerrainPalette
@@ -1341,7 +1352,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           })}
         </div>
 
-        <Tabs defaultValue="units" className="min-h-0 lg:flex-1">
+        <Tabs value={editorTab} onValueChange={(tab) => {
+          setEditorTab(tab)
+          if (tab !== "region") setPicking((mode) => mode === "brush" ? mode : null)
+        }} className="min-h-0 lg:flex-1">
           <TabsList className="grid w-full grid-cols-5" aria-label="编辑面板">
             <TabsTrigger value="units">单位</TabsTrigger>
             <TabsTrigger value="region">区域</TabsTrigger>
@@ -1366,7 +1380,17 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           />
           </TabsContent>
           <TabsContent value="region" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-          <RegionPanel
+           <ReplacePanel
+             rect={regionRect}
+             options={blockOptions}
+             source={replaceSource}
+             target={replaceTarget}
+             picking={picking === "brush" ? null : picking}
+             onChange={changeReplaceBlock}
+             onTogglePick={(slot) => setPicking((mode) => mode === slot ? null : slot)}
+             onApply={applyReplaceBlocks}
+           />
+           <RegionPanel
             rect={regionRect}
             terrainLabel={terrainMeta(selectedTerrain)?.label ?? selectedTerrain}
             clipboard={clipboard}
@@ -1449,16 +1473,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       </div>
 
       {confirm && <ConfirmDialog config={confirm} onClose={() => setConfirm(null)} />}
-      {showRelease && (
-        <ReleaseDialog
-          key={`${project.id}/${editor.record.id}`}
-          projectId={project.id}
-          mapId={editor.record.id}
-          revision={editor.record.revision}
-          dirty={editor.dirty}
-          onClose={() => setShowRelease(false)}
-        />
-      )}
       {showGenerate && <GenerateDialog onClose={() => setShowGenerate(false)} onGenerate={applyGenerate} />}
       {showHelp && <HelpOverlay onClose={() => setShowHelp(false)} />}
       {showSaveAs && (
@@ -1481,14 +1495,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
 function HelpOverlay({ onClose }: { onClose: () => void }) {
   const rows: [string, string][] = [
-    ["1 – 9 / 0", "切换编辑工具（顺序同工具栏）"],
+    ["1 – 4 / 6 – 9 / 0", "切换编辑工具"],
+    ["5", "打开区域页进行方块替换"],
     ["Ctrl/⌘ + Z / Y", "撤销 / 重做"],
     ["Ctrl/⌘ + C / X / V", "复制 / 剪切选区 / 装载粘贴（再点网格选落点）"],
     ["方向键", "区域移动工具：整块平移选区内容"],
     ["T", "素材工具：建筑顺时针旋转 90°"],
     ["G", "打开种子生成对话框"],
     ["B / F", "地形笔刷 / 洪水填充工具"],
-    ["Esc", "取消粘贴 / 目标格拾取 / 区域与单位选择"],
+    ["Esc", "退出吸管 / 取消粘贴、目标格拾取与选择"],
     ["?", "开关本快捷键说明"],
   ]
   return (

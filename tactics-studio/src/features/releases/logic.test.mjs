@@ -2,26 +2,13 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   ReleaseApiError,
-  canPublish,
-  catalogPath,
   createReleasesClient,
   errorFromPayload,
   manifestPath,
   normalizeBaseUrl,
-  parseCatalog,
   parseManifest,
-  parsePublishResult,
   releaseErrorDetail,
-  releasesPath,
 } from "./logic.mjs"
-
-// logic.test.mjs — releases/logic.mjs 的契约测试（纯 Node，不依赖 server 运行）。
-// 验收对应 P2 网页发布面板任务：
-//   * 端点形状对齐 server/releases.mjs：POST /projects/:id/releases、GET /catalog、
-//     GET /catalog/:id/releases/:version/manifest；
-//   * baseUrl 归一化（空 = 同源相对路径）；
-//   * 发布门禁（dirty 草稿禁止发布）；
-//   * 响应/错误归一化（201 新发布、200 幂等、409 带 revision、400 带 path、网络失败 status 0）。
 
 const PROJECT = "01234567-89ab-cdef-4abc-987654321000"
 const MAP = "ffffffff-ffff-4fff-8fff-ffffffffffff"
@@ -70,24 +57,13 @@ function textResponse(status, body) {
   return { ok: status >= 200 && status < 300, status, text: async () => body }
 }
 
-const publishEnvelope = {
+const campaignManifest = {
+  schemaVersion: 1,
+  projectId: PROJECT,
   version: "3",
-  release: {
-    mapId: MAP,
-    draftRevision: 7,
-    createdAt: "2026-12-07T02:00:00.000Z",
-    manifest: `/api/v1/catalog/${PROJECT}/releases/3/manifest`,
-  },
-  manifest: {
-    schemaVersion: 1,
-    projectId: PROJECT,
-    version: "3",
-    draftRevision: 7,
-    requires: ["battlefield.b2.v1", "builtin.content.v1"],
-    entry: { kind: "battlefield", path: "maps/entry.json" },
-    files: [{ path: "maps/entry.json", sha256: "a".repeat(64), size: 128, mediaType: "application/json" }],
-  },
-  validation: { ok: true, requires: ["battlefield.b2.v1", "builtin.content.v1"] },
+  requires: ["campaign.v1", "battlefield.b2.v1"],
+  entry: { kind: "campaign", path: "campaign/campaign.json" },
+  files: [{ path: "campaign/campaign.json", sha256: "a".repeat(64), size: 128, mediaType: "application/json" }],
 }
 
 test("normalizeBaseUrl：空白归同源，去尾斜杠，保留路径前缀", () => {
@@ -102,28 +78,12 @@ test("normalizeBaseUrl：空白归同源，去尾斜杠，保留路径前缀", (
 })
 
 test("端点路径：空 base 走同源相对路径，非空 base 前缀拼接", () => {
-  assert.equal(releasesPath("", PROJECT), `/api/v1/projects/${PROJECT}/releases`)
-  assert.equal(releasesPath("http://h", PROJECT), `http://h/api/v1/projects/${PROJECT}/releases`)
-  assert.equal(catalogPath(""), "/api/v1/catalog")
-  assert.equal(catalogPath("http://h/"), "http://h/api/v1/catalog")
   assert.equal(manifestPath("", PROJECT, 3), `/api/v1/catalog/${PROJECT}/releases/3/manifest`)
   assert.equal(manifestPath("http://h", PROJECT, "12"), `http://h/api/v1/catalog/${PROJECT}/releases/12/manifest`)
 })
 
 test("端点路径：projectId 与 version 做 URI 编码，防路径注入", () => {
-  assert.equal(releasesPath("", "a b"), "/api/v1/projects/a%20b/releases")
   assert.equal(manifestPath("", PROJECT, "1/../../x"), `/api/v1/catalog/${PROJECT}/releases/1%2F..%2F..%2Fx/manifest`)
-})
-
-test("canPublish：无地图 / 无有效修订 / dirty 分别拒绝并给出中文原因", () => {
-  assert.deepEqual(canPublish({ mapId: null, revision: 3, dirty: false }), { ok: false, reason: "尚未选择地图草稿。" })
-  assert.deepEqual(canPublish({ mapId: MAP, revision: null, dirty: false }), { ok: false, reason: "当前草稿没有有效的修订号。" })
-  assert.deepEqual(canPublish({ mapId: MAP, revision: 0, dirty: false }), { ok: false, reason: "当前草稿没有有效的修订号。" })
-  const dirtyGate = canPublish({ mapId: MAP, revision: 5, dirty: true })
-  assert.equal(dirtyGate.ok, false)
-  assert.ok(dirtyGate.reason.includes("未保存"))
-  assert.ok(dirtyGate.reason.includes("r5"))
-  assert.deepEqual(canPublish({ mapId: MAP, revision: 5, dirty: false }), { ok: true })
 })
 
 test("errorFromPayload：提取 error/revision/path，缺失时回退 HTTP 文案", () => {
@@ -173,151 +133,21 @@ test("releaseErrorDetail：非 ReleaseApiError 回退为单行 message", () => {
   assert.deepEqual(releaseErrorDetail(null), { message: "null" })
 })
 
-test("parsePublishResult：201 完整信封归一化，200 标记幂等", () => {
-  const created = parsePublishResult(publishEnvelope, 201)
-  assert.equal(created.version, "3")
-  assert.equal(created.idempotent, false)
-  assert.equal(created.release.mapId, MAP)
-  assert.equal(created.release.draftRevision, 7)
-  assert.equal(created.release.createdAt, "2026-12-07T02:00:00.000Z")
-  assert.equal(created.release.manifest, `/api/v1/catalog/${PROJECT}/releases/3/manifest`)
-  assert.equal(created.validation.ok, true)
-  assert.deepEqual(created.validation.requires, ["battlefield.b2.v1", "builtin.content.v1"])
-  assert.equal(created.manifest.entry.path, "maps/entry.json")
-  assert.equal(created.manifest.files[0].sha256, "a".repeat(64))
-  assert.equal(created.manifest.files[0].size, 128)
-
-  const idempotent = parsePublishResult(publishEnvelope, 200)
-  assert.equal(idempotent.idempotent, true)
-})
-
-test("parsePublishResult：version 缺失或非字符串视为协议错误", () => {
-  assertReleaseError(() => parsePublishResult({}, 201), "缺少 version")
-  assertReleaseError(() => parsePublishResult({ version: 3 }, 201), "缺少 version")
-  assertReleaseError(() => parsePublishResult("nope", 201), "不是有效对象")
-})
-
-test("parsePublishResult：release/validation 缺失时给安全默认值", () => {
-  const minimal = parsePublishResult({ version: "1" }, 201)
-  assert.equal(minimal.version, "1")
-  assert.deepEqual(minimal.release, { mapId: undefined, draftRevision: undefined, createdAt: undefined, manifest: undefined })
-  assert.equal(minimal.validation.ok, false)
-  assert.deepEqual(minimal.validation.requires, [])
-  assert.equal(minimal.manifest, null)
-})
-
-test("parseCatalog：projects 逐项映射，坏元素与坏字段降级", () => {
-  const catalog = parseCatalog({
-    schemaVersion: 1,
-    serverId: "server-uuid",
-    projects: [
-      { id: PROJECT, name: "像素世界", recommendedVersion: "3" },
-      { id: "other", name: "另一个", recommendedVersion: null },
-      "garbage",
-      { id: 42 },
-    ],
-  })
-  assert.equal(catalog.schemaVersion, 1)
-  assert.equal(catalog.serverId, "server-uuid")
-  assert.equal(catalog.projects.length, 3)
-  assert.deepEqual(catalog.projects[0], { id: PROJECT, name: "像素世界", recommendedVersion: "3" })
-  assert.deepEqual(catalog.projects[2], { id: "", name: "", recommendedVersion: null })
-
-  const empty = parseCatalog({ projects: [] })
-  assert.deepEqual(empty.projects, [])
-  assert.equal(empty.serverId, undefined)
-  assertReleaseError(() => parseCatalog([]), "不是有效对象")
-})
-
 test("parseManifest：完整清单归一化，非对象返回 null", () => {
-  const manifest = parseManifest(publishEnvelope.manifest)
+  const manifest = parseManifest(campaignManifest)
   assert.equal(manifest.schemaVersion, 1)
   assert.equal(manifest.projectId, PROJECT)
   assert.equal(manifest.version, "3")
-  assert.equal(manifest.draftRevision, 7)
-  assert.deepEqual(manifest.requires, ["battlefield.b2.v1", "builtin.content.v1"])
-  assert.deepEqual(manifest.entry, { kind: "battlefield", path: "maps/entry.json" })
+  assert.deepEqual(manifest.requires, ["campaign.v1", "battlefield.b2.v1"])
+  assert.deepEqual(manifest.entry, { kind: "campaign", path: "campaign/campaign.json" })
   assert.equal(manifest.files.length, 1)
   assert.equal(parseManifest(undefined), null)
   assert.equal(parseManifest("x"), null)
   assert.deepEqual(parseManifest({ files: [null, { path: "a" }] }).files, [{ path: "a", sha256: "", size: undefined, mediaType: undefined }])
 })
 
-test("createReleasesClient.publishRelease：POST 形状与请求体对齐服务端", async () => {
-  const { impl, calls } = mockFetch([jsonResponse(201, publishEnvelope)])
-  const client = createReleasesClient({ baseUrl: "http://127.0.0.1:9999", fetchImpl: impl })
-  const result = await client.publishRelease(PROJECT, { mapId: MAP, revision: 7 })
-
-  assert.equal(calls.length, 1)
-  assert.equal(calls[0].path, `http://127.0.0.1:9999/api/v1/projects/${PROJECT}/releases`)
-  assert.equal(calls[0].init.method, "POST")
-  assert.equal(calls[0].init.headers["Content-Type"], "application/json")
-  assert.deepEqual(JSON.parse(calls[0].init.body), { mapId: MAP, revision: 7 })
-  assert.equal(result.version, "3")
-  assert.equal(result.idempotent, false)
-})
-
-test("createReleasesClient.publishRelease：409 归一化为带 revision 的错误", async () => {
-  const { impl } = mockFetch([jsonResponse(409, { error: "草稿修订已更新，只能发布当前已保存的修订。", revision: 9 })])
-  const client = createReleasesClient({ fetchImpl: impl })
-  await assert.rejects(
-    () => client.publishRelease(PROJECT, { mapId: MAP, revision: 7 }),
-    (error) => isReleaseApiError(error) && error.status === 409 && error.revision === 9,
-  )
-})
-
-test("createReleasesClient.publishRelease：400 带 path、非 JSON 体、网络失败", async () => {
-  const badRequest = createReleasesClient({ fetchImpl: mockFetch([jsonResponse(400, { error: "revision 必须是不小于 1 的整数。", path: "revision" })]).impl })
-  await assert.rejects(
-    () => badRequest.publishRelease(PROJECT, { mapId: MAP, revision: 0 }),
-    (error) => isReleaseApiError(error) && error.path === "revision",
-  )
-
-  const broken = createReleasesClient({ fetchImpl: mockFetch([textResponse(201, "<html>")]).impl })
-  await assert.rejects(
-    () => broken.publishRelease(PROJECT, { mapId: MAP, revision: 7 }),
-    (error) => isReleaseApiError(error) && error.message.includes("不是有效 JSON"),
-  )
-
-  const offline = createReleasesClient({
-    fetchImpl: async () => {
-      throw new TypeError("fetch failed")
-    },
-  })
-  await assert.rejects(
-    () => offline.publishRelease(PROJECT, { mapId: MAP, revision: 7 }),
-    (error) => isReleaseApiError(error) && error.status === 0 && error.message.includes("网络请求失败"),
-  )
-})
-
-test("createReleasesClient.fetchCatalog：GET 同源路径并归一化", async () => {
-  const { impl, calls } = mockFetch([
-    jsonResponse(200, { schemaVersion: 1, serverId: "sid", projects: [{ id: PROJECT, name: "像素世界", recommendedVersion: "3" }] }),
-  ])
-  const client = createReleasesClient({ fetchImpl: impl })
-  const catalog = await client.fetchCatalog()
-  assert.equal(calls.length, 1)
-  assert.equal(calls[0].path, "/api/v1/catalog")
-  assert.equal(calls[0].init, undefined)
-  assert.equal(catalog.projects[0].recommendedVersion, "3")
-})
-
-test("createReleasesClient.fetchCatalog：错误体与非 JSON 体归一化", async () => {
-  const failing = createReleasesClient({ fetchImpl: mockFetch([jsonResponse(500, { error: "目录读取失败。" })]).impl })
-  await assert.rejects(
-    () => failing.fetchCatalog(),
-    (error) => isReleaseApiError(error) && error.status === 500 && error.message === "目录读取失败。",
-  )
-
-  const broken = createReleasesClient({ fetchImpl: mockFetch([textResponse(200, "not-json")]).impl })
-  await assert.rejects(
-    () => broken.fetchCatalog(),
-    (error) => isReleaseApiError(error) && error.message.includes("无法解析"),
-  )
-})
-
 test("createReleasesClient.fetchManifest：GET 指定版本、404 与空体", async () => {
-  const { impl, calls } = mockFetch([jsonResponse(200, publishEnvelope.manifest)])
+  const { impl, calls } = mockFetch([jsonResponse(200, campaignManifest)])
   const client = createReleasesClient({ baseUrl: "http://h", fetchImpl: impl })
   const manifest = await client.fetchManifest(PROJECT, "3")
   assert.equal(calls[0].path, `http://h/api/v1/catalog/${PROJECT}/releases/3/manifest`)
@@ -348,7 +178,6 @@ import {
 	claimPath,
 	collaboratorsPath,
 	createAccessClient,
-	describeReleaseSummary,
 	historyPath,
 	isValidUuid,
 	parseCollaboratorsResult,
@@ -411,60 +240,29 @@ test("isValidUuid：v4 口径（大小写不敏感、拒绝 v1/空/带空白）"
 	assert.equal(isValidUuid(42), false)
 })
 
-test("parseReleaseHistory：区分地图与战役版本，宽松映射 + 升序重排", () => {
+test("战役版本历史保留关卡，忽略旧地图版本及其推荐指针", () => {
 	const history = parseReleaseHistory(historyPayload)
 	assert.equal(history.projectId, PROJECT)
 	assert.equal(history.recommendedVersion, "2")
-	assert.equal(history.releases.length, 2)
-
-	const [mapRelease, campaignRelease] = history.releases
-	assert.equal(mapRelease.kind, "map")
-	assert.equal(mapRelease.mapId, MAP)
-	assert.equal(mapRelease.draftRevision, 3)
-	assert.equal(mapRelease.levelCount, undefined)
-
-	assert.equal(campaignRelease.kind, "campaign")
-	assert.equal(campaignRelease.levelCount, 2)
-	assert.equal(campaignRelease.levels[0].levelId, LEVEL)
-	assert.equal(campaignRelease.levels[1].levelRevision, 2)
-	assert.equal(campaignRelease.mapId, undefined)
+	assert.equal(history.releases.length, 1)
+	assert.equal(history.releases[0].levelCount, 2)
+	assert.equal(history.releases[0].levels[0].levelId, LEVEL)
+	assert.equal(history.releases[0].levels[1].levelRevision, 2)
+	assert.equal(parseReleaseHistory({ ...historyPayload, recommendedVersion: "1" }).recommendedVersion, null)
 })
 
-test("parseReleaseHistory：坏元素降级、无推荐指针为 null、非对象拒绝", () => {
+test("版本历史忽略坏记录并可按版本号排序", () => {
 	const history = parseReleaseHistory({
-		projectId: PROJECT,
 		releases: [
-			{ version: "3", mapId: MAP, createdAt: "x" },
-			{ mapId: MAP },
+			{ version: "12", kind: "campaign" },
+			{ version: "3", kind: "campaign" },
+			{ kind: "campaign" },
 			"junk",
 		],
 	})
-	assert.equal(history.recommendedVersion, null)
-	assert.equal(history.releases.length, 1)
-	assert.equal(history.releases[0].version, "3")
-
+	assert.deepEqual(history.releases.map((release) => release.version), ["3", "12"])
+	assert.deepEqual(sortReleasesNewestFirst(history.releases).map((release) => release.version), ["12", "3"])
 	assert.throws(() => parseReleaseHistory(null), /不是有效对象/)
-	assert.throws(() => parseReleaseHistory([]), /不是有效对象/)
-})
-
-test("sortReleasesNewestFirst + describeReleaseSummary：最新在前、类型标签区分两类版本", () => {
-	const { releases } = parseReleaseHistory(historyPayload)
-	const sorted = sortReleasesNewestFirst(releases)
-	assert.deepEqual(
-		sorted.map((release) => release.version),
-		["2", "1"],
-	)
-
-	const mapSummary = describeReleaseSummary(sorted[1])
-	assert.equal(mapSummary.typeLabel, "地图")
-	assert.equal(mapSummary.detail, "修订 r3")
-
-	const campaignSummary = describeReleaseSummary(sorted[0])
-	assert.equal(campaignSummary.typeLabel, "战役")
-	assert.equal(campaignSummary.detail, "2 个关卡")
-
-	// 缺修订号的地图版本：明细为空但不抛错。
-	assert.deepEqual(describeReleaseSummary({ version: "9", kind: "map" }), { typeLabel: "地图", detail: "" })
 })
 
 test("createReleasesClient.listReleases：GET 历史、401 与 404 错误归一", async () => {

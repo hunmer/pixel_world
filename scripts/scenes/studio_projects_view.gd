@@ -186,11 +186,13 @@ func show_catalog(projects: Array) -> void:
 			continue
 		var project: Dictionary = item
 		var project_id := str(project.get("id", ""))
-		var version: Variant = project.get("recommendedVersion")
-		if project_id.is_empty() or not version is String or version.is_empty():
+		if project_id.is_empty():
 			continue
-		var action := _add_row(_catalog, str(project.get("name", project_id)), version, "下载并安装")
-		action.pressed.connect(func() -> void: install_requested.emit(project_id, version))
+		var project_name := str(project.get("name", project_id))
+		var version: Variant = project.get("recommendedVersion")
+		if version is String and not version.is_empty():
+			var action := _add_row(_catalog, project_name, version, "下载战役")
+			action.pressed.connect(func() -> void: install_requested.emit(project_id, version))
 	if _catalog.get_child_count() == 0:
 		_catalog.add_child(_label("没有可下载的版本", UIThemeScript.TEXT_DIM))
 
@@ -204,12 +206,17 @@ func show_local(projects: Array, root := "") -> void:
 			continue
 		var project: Dictionary = item
 		var project_id := str(project.get("id", ""))
-		var version: Variant = project.get("recommendedVersion")
+		var version: Variant = project.get("playVersion")
 		if project_id.is_empty() or not version is String or version.is_empty():
 			continue
-		version = String(project.get("playVersion", "live" if project.get("live", false) else version))
-		var action := _add_row(_local, str(project.get("name", project_id)), version, "游玩")
+		var project_name := str(project.get("name", project_id))
+		var action := _add_row(_local, project_name, version, "游玩实时战役" if version == "live" else "游玩战役")
 		action.pressed.connect(func() -> void: play_local_requested.emit(project_id, version))
+		# Keep prior published campaign save scopes reachable when live appears.
+		var published_version: Variant = project.get("recommendedVersion")
+		if version == "live" and published_version is String and not published_version.is_empty():
+			var published_action := _add_row(_local, project_name, published_version, "游玩已发布战役")
+			published_action.pressed.connect(func() -> void: play_local_requested.emit(project_id, published_version))
 	if _local.get_child_count() == 0:
 		_local.add_child(_label("本地同步目录没有已发布的档案", UIThemeScript.TEXT_DIM))
 
@@ -224,7 +231,7 @@ func show_installed(projects: Array) -> void:
 			continue
 		for version_key: Variant in versions:
 			var version := str(version_key)
-			var action := _add_row(_installed, String(project.get("name", project_id)), version, "游玩")
+			var action := _add_row(_installed, String(project.get("name", project_id)), version, "游玩战役")
 			action.pressed.connect(func() -> void: play_requested.emit(server_id, project_id, version))
 	if _installed.get_child_count() == 0:
 		_installed.add_child(_label("还没有安装项目", UIThemeScript.TEXT_DIM))

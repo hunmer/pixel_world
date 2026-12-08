@@ -1536,18 +1536,6 @@
       "evidence": "本机临时 HTTP 服务验证目录、清单、缓存、断线、取消和重试"
     },
     {
-      "name": "studio_session",
-      "path": "tests/studio_session_contract.gd",
-      "group": "tactics-studio",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "工作室会话按服务器与项目隔离，验证同名关卡的 A→B→A 存档恢复"
-    },
-    {
       "name": "studio_zip",
       "path": "tests/studio_zip_contract.gd",
       "group": "tactics-studio",
@@ -1619,11 +1607,6 @@
       "name": "studio_campaign_probe",
       "path": "tests/studio_campaign_probe.gd",
       "note": "真实战役发布后的 HTTP 与 ZIP 安装及两关内容验证"
-    },
-    {
-      "name": "studio_release_probe",
-      "path": "tests/studio_release_probe.gd",
-      "note": "工作室 Node 接缝测试启动临时发布服务，验证下载、ZIP 导入与项目隔离"
     },
     {
       "name": "campaign_battle_integration",

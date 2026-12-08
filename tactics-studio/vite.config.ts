@@ -43,7 +43,10 @@ export default defineConfig({
     // configureServer 仅 dev server 生效，生产构建不受影响。
     inspectorServer(),
   ],
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    dedupe: ["react", "react-dom"],
+  },
   server: {
     fs: {
       allow: [

@@ -65,7 +65,7 @@ func fetch_catalog(base_url: String) -> Dictionary:
 	return {ok = true, catalog = d, server_id = sid}
 
 
-## 下载并安装指定版本：{ok:true, reused, version, entry_path, chapter, ...} /
+## 下载并安装指定战役版本：{ok:true, reused, version, entry_path, campaign_document, ...} /
 ## {ok:false, stage: "manifest"|"download"|<installer 阶段>, error}。网络失败不改变旧安装。
 func install_release(base_url: String, server_id: String, project_id: String, version: String) -> Dictionary:
 	_begin()
@@ -147,17 +147,19 @@ func list_installed(server_id := "") -> Dictionary:
 				var sid := str(reg.get("server_id", ""))
 				if not server_id.is_empty() and sid != server_id:
 					continue
+				var versions := StudioInstaller.campaign_versions(reg.get("versions"))
+				if versions.is_empty():
+					continue
 				projects.append({
 					server_id = sid,
 					project_id = str(reg.get("project_id", "")),
-					active_version = str(reg.get("active_version", "")),
-					versions = reg.get("versions", {}),
+					active_version = StudioInstaller.active_campaign_version(versions, str(reg.get("active_version", ""))),
+					versions = versions,
 				})
 	return {ok = true, projects = projects}
 
 
-## 离线读取指定已安装版本的入口 chapter：version 为空时取当前激活版本。
-## 返回 installer.load_entry_chapter 的结果：{ok, chapter, version, entry_path} / {ok:false, error}。
+## 离线读取已安装战役。version 为空时取当前激活战役版本。
 func load_installed_chapter(server_id: String, project_id: String, version := "") -> Dictionary:
 	return installer.load_entry_chapter(server_id, project_id, version)
 

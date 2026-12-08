@@ -1,8 +1,5 @@
-// releases/logic.mjs — P2 发布功能的纯逻辑核心（无 React、无 DOM 依赖，可在 Node 直接测试）。
+// releases/logic.mjs — 战役版本历史与协作接口（可在 Node 直接测试）。
 // 传输接口对齐 plans/tactics-studio-execution-plan.md §4 与 server/releases.mjs 实现：
-//   POST /api/v1/projects/:projectId/releases                  → 201 新发布 / 200 幂等命中
-//     请求体 { mapId, revision }，响应 { version, release, manifest, validation }
-//   GET  /api/v1/catalog                                       → { schemaVersion, serverId, projects }
 //   GET  /api/v1/catalog/:projectId/releases/:version/manifest → 不可变版本清单 v1
 // P5 扩展（对齐 server/releases.mjs + server/app.mjs + server/access.mjs）：
 //   GET  /api/v1/projects/:projectId/releases      → { projectId, recommendedVersion, releases[] }
@@ -33,14 +30,6 @@ export function normalizeBaseUrl(baseUrl) {
   const trimmed = baseUrl.trim()
   if (!trimmed) return ""
   return trimmed.replace(/\/+$/, "")
-}
-
-export function releasesPath(baseUrl, projectId) {
-  return `${normalizeBaseUrl(baseUrl)}/api/v1/projects/${encodeURIComponent(projectId)}/releases`
-}
-
-export function catalogPath(baseUrl) {
-  return `${normalizeBaseUrl(baseUrl)}/api/v1/catalog`
 }
 
 export function manifestPath(baseUrl, projectId, version) {
@@ -82,20 +71,6 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0
 
 export function isValidUuid(value) {
   return typeof value === "string" && UUID_PATTERN.test(value)
-}
-
-// 发布前置校验：返回 { ok, reason? }，reason 是面向用户的中文说明。
-// 规则：必须有地图与有效修订号，且草稿必须已保存（dirty 时禁止发布——
-// 服务端只接受当前已保存修订，dirty 内容无法被发布，必须先保存生成新修订）。
-export function canPublish({ mapId, revision, dirty }) {
-  if (!mapId) return { ok: false, reason: "尚未选择地图草稿。" }
-  if (!Number.isInteger(revision) || revision < 1) {
-    return { ok: false, reason: "当前草稿没有有效的修订号。" }
-  }
-  if (dirty) {
-    return { ok: false, reason: `草稿有未保存的修改，请先保存再发布；发布固定的是已保存的修订 r${revision}。` }
-  }
-  return { ok: true }
 }
 
 // 服务端错误体 { error, revision?, path? } → ReleaseApiError。
@@ -158,56 +133,6 @@ async function fetchOrThrow(fetchImpl, path, init) {
   }
 }
 
-// 发布结果归一化：version 必须是非空字符串（协议核心字段），其余字段宽松提取。
-export function parsePublishResult(payload, httpStatus) {
-  if (!isPlainObject(payload)) {
-    throw new ReleaseApiError("服务返回的发布结果不是有效对象。", httpStatus)
-  }
-  if (typeof payload.version !== "string" || !payload.version) {
-    throw new ReleaseApiError("服务返回的发布结果缺少 version。", httpStatus)
-  }
-  const release = isPlainObject(payload.release) ? payload.release : {}
-  const validation = isPlainObject(payload.validation) ? payload.validation : {}
-  return {
-    httpStatus,
-    version: payload.version,
-    idempotent: httpStatus === 200,
-    release: {
-      mapId: typeof release.mapId === "string" ? release.mapId : undefined,
-      draftRevision: typeof release.draftRevision === "number" ? release.draftRevision : undefined,
-      createdAt: typeof release.createdAt === "string" ? release.createdAt : undefined,
-      manifest: typeof release.manifest === "string" ? release.manifest : undefined,
-    },
-    manifest: parseManifest(payload.manifest),
-    validation: {
-      ok: validation.ok === true,
-      requires: Array.isArray(validation.requires)
-        ? validation.requires.filter((item) => typeof item === "string")
-        : [],
-    },
-  }
-}
-
-// 公共目录归一化：projects 数组逐项宽松映射，坏元素降级为占位而不是整体失败。
-export function parseCatalog(payload) {
-  if (!isPlainObject(payload)) {
-    throw new ReleaseApiError("服务返回的目录不是有效对象。", 200)
-  }
-  const projects = Array.isArray(payload.projects) ? payload.projects : []
-  return {
-    schemaVersion: typeof payload.schemaVersion === "number" ? payload.schemaVersion : undefined,
-    serverId: typeof payload.serverId === "string" ? payload.serverId : undefined,
-    projects: projects
-      .filter((project) => isPlainObject(project))
-      .map((project) => ({
-        id: typeof project.id === "string" ? project.id : "",
-        name: typeof project.name === "string" ? project.name : "",
-        recommendedVersion:
-          typeof project.recommendedVersion === "string" ? project.recommendedVersion : null,
-      })),
-  }
-}
-
 // 版本清单归一化：对未知形状宽松保留已知字段，files 元素逐项映射。
 export function parseManifest(payload) {
   if (!isPlainObject(payload)) return null
@@ -237,7 +162,7 @@ export function parseManifest(payload) {
 }
 
 // 客户端工厂：fetchImpl 可注入（测试用 mock，浏览器走全局 fetch）。
-// token 用于写权限端点（发布、推荐切换）：local 模式留空即可，accounts 模式带 Bearer。
+// token 用于切换推荐版本；账号模式携带 Bearer token。
 export function createReleasesClient({ baseUrl = "", token = "", fetchImpl = globalThis.fetch } = {}) {
   if (typeof fetchImpl !== "function") {
     throw new TypeError("createReleasesClient 需要 fetchImpl（默认 globalThis.fetch）。")
@@ -245,33 +170,6 @@ export function createReleasesClient({ baseUrl = "", token = "", fetchImpl = glo
   const headersWithAuth = () => authJsonHeaders(token)
 
   return {
-    // 发布指定草稿修订：POST { mapId, revision }。
-    async publishRelease(projectId, { mapId, revision }) {
-      const response = await fetchOrThrow(fetchImpl, releasesPath(baseUrl, projectId), {
-        method: "POST",
-        headers: headersWithAuth(),
-        body: JSON.stringify({ mapId, revision }),
-      })
-      if (!response.ok) {
-        throw errorFromPayload(response.status, await parseErrorPayload(response))
-      }
-      const text = await response.text()
-      if (!text) {
-        throw new ReleaseApiError("服务返回的发布结果为空。", response.status)
-      }
-      let payload
-      try {
-        payload = JSON.parse(text)
-      } catch {
-        throw new ReleaseApiError("服务返回的发布结果不是有效 JSON。", response.status)
-      }
-      return parsePublishResult(payload, response.status)
-    },
-
-    async fetchCatalog() {
-      return parseCatalog(await requestJson(fetchImpl, catalogPath(baseUrl)))
-    },
-
     async fetchManifest(projectId, version) {
       const manifest = await requestJson(
         fetchImpl,
@@ -287,7 +185,7 @@ export function createReleasesClient({ baseUrl = "", token = "", fetchImpl = glo
       return parsed
     },
 
-    // P5：版本历史（公开只读）。releases 逐项宽松映射，坏元素降级占位而不是整体失败。
+    // 版本历史（公开只读）。
     async listReleases(projectId) {
       return parseReleaseHistory(await requestJson(fetchImpl, historyPath(baseUrl, projectId)))
     },
@@ -314,35 +212,19 @@ export function createReleasesClient({ baseUrl = "", token = "", fetchImpl = glo
 // ---------------------------------------------------------------------------
 // P5 版本历史与协作：响应归一化（纯函数，Node 直接测试）。
 
-// 版本记录归一化：record.kind === "campaign" → 战役版本；其余 → 地图版本。
-// 服务端目录 record：地图 { mapId, draftRevision, createdAt, depsFingerprint }；
-// 战役 { kind: "campaign", levelsKey, levels: [{ levelId, levelRevision, mapId, mapRevision }], createdAt, depsFingerprint }。
-function normalizeHistoryEntry(entry) {
-  const record = isPlainObject(entry) ? entry : {}
-  const version = typeof record.version === "string" ? record.version : ""
-  const kind = record.kind === "campaign" ? "campaign" : "map"
-  const release = {
-    version,
-    kind,
+function normalizeHistoryEntry(record) {
+  const levels = Array.isArray(record.levels) ? record.levels.filter(isPlainObject) : []
+  return {
+    version: record.version,
     createdAt: typeof record.createdAt === "string" ? record.createdAt : undefined,
-  }
-  if (kind === "campaign") {
-    const levels = Array.isArray(record.levels)
-      ? record.levels.filter((level) => isPlainObject(level))
-      : []
-    release.levels = levels.map((level) => ({
+    levels: levels.map((level) => ({
       levelId: typeof level.levelId === "string" ? level.levelId : "",
       levelRevision: typeof level.levelRevision === "number" ? level.levelRevision : undefined,
       mapId: typeof level.mapId === "string" ? level.mapId : "",
       mapRevision: typeof level.mapRevision === "number" ? level.mapRevision : undefined,
-    }))
-    release.levelCount = levels.length
-  } else {
-    release.mapId = typeof record.mapId === "string" ? record.mapId : undefined
-    release.draftRevision =
-      typeof record.draftRevision === "number" ? record.draftRevision : undefined
+    })),
+    levelCount: levels.length,
   }
-  return release
 }
 
 // GET /projects/:id/releases 响应归一化：releases 按 version 数字升序（服务端已排序，这里防御性重排）。
@@ -351,13 +233,14 @@ export function parseReleaseHistory(payload) {
     throw new ReleaseApiError("服务返回的版本历史不是有效对象。", 200)
   }
   const releases = (Array.isArray(payload.releases) ? payload.releases : [])
+    .filter((record) => isPlainObject(record) && record.kind === "campaign" && typeof record.version === "string" && record.version !== "")
     .map(normalizeHistoryEntry)
-    .filter((release) => release.version !== "")
     .sort((a, b) => Number(a.version) - Number(b.version))
   return {
     projectId: typeof payload.projectId === "string" ? payload.projectId : "",
-    recommendedVersion:
-      typeof payload.recommendedVersion === "string" ? payload.recommendedVersion : null,
+    recommendedVersion: releases.some((release) => release.version === payload.recommendedVersion)
+      ? payload.recommendedVersion
+      : null,
     releases,
   }
 }
@@ -367,17 +250,6 @@ export function sortReleasesNewestFirst(releases) {
   return [...(Array.isArray(releases) ? releases : [])].sort(
     (a, b) => Number(b.version) - Number(a.version),
   )
-}
-
-// 版本行摘要：地图 / 战役类型标签 + 一句话明细（区分两类版本是 P5 验收点）。
-export function describeReleaseSummary(release) {
-  if (!isPlainObject(release)) return { typeLabel: "未知", detail: "" }
-  if (release.kind === "campaign") {
-    const count = typeof release.levelCount === "number" ? release.levelCount : 0
-    return { typeLabel: "战役", detail: `${count} 个关卡` }
-  }
-  const revision = typeof release.draftRevision === "number" ? `修订 r${release.draftRevision}` : ""
-  return { typeLabel: "地图", detail: revision }
 }
 
 // GET /api/v1/session 响应归一化。

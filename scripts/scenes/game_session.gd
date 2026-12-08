@@ -5,27 +5,17 @@
 ##   - 一次性 --reset-battle 重置（只清目标档案，其余保留；命令行参数天然一次进程一次）
 ##   - 战斗进度提交（battle.gd → commit → codec 组装 → store 原子落盘 + 最近索引）
 ##   - 进程内路由：in_session 标记让 Game 入口在从战斗返回时停在列表，而不是循环自动续玩
-##   - 工作室安装战场（kind="studio"）：prepare_studio_entry 决策入口，存档按
-##     server/project 作用域隔离（user://studio_saves/<作用域目录>，最近索引随
-##     作用域各自独立；version 保留在身份里），与内置战场存档、最近索引物理隔离；
-##     内置入口路径行为保持不变
 ## 依赖：BattleSaveCodec / BattleSaveStore / BattlefieldLoader / CmdArgs（全部零场景依赖）。
 
 extends Node
 
 const DEFAULT_BATTLEFIELD_ID := "plains_skirmish"
 const GAME_SCENE := "res://scenes/Game.tscn"
-const STUDIO_SAVE_DIR := "user://studio_saves"
 
 const BattleSaveStoreScript := preload("res://scripts/core/battle_save_store.gd")
 const BattleSaveCodecScript := preload("res://scripts/core/battle_save_codec.gd")
 
 var store := BattleSaveStoreScript.new()
-
-## 工作室安装战场的存档 store 缓存：键 "server_id/project_id"，每作用域一个
-## 独立 base_dir（user://studio_saves/<作用域目录>），与内置 user://battle_saves
-## 物理隔离，最近索引 index.json 各自独立、互不污染。
-var _studio_stores := {}
 
 ## 本进程内是否已开过战旗（Game 入口据此决定自动续玩还是显示列表）。
 var in_session := false
@@ -75,13 +65,13 @@ func _decide_entry(fields: Dictionary, reset_target: String) -> Dictionary:
 		return {"mode": "list", "notice": notice}
 	# 一次性重置：只清将要打开的目标档案
 	if not reset_target.is_empty() and _reset_matches(reset_target, identity, source):
-		var del: Dictionary = _store_for(kind, identity).delete_record(identity)
+		var del: Dictionary = store.delete_record(identity)
 		if del.get("ok", false):
 			notice += "已按 --reset-battle 重置《%s》。\n" % String(fields["name"])
 		else:
 			notice += "重置失败：%s\n" % String(del.get("error", ""))
 	# 有档案 → 尝试恢复
-	var loaded: Dictionary = _store_for(kind, identity).load_record(identity)
+	var loaded: Dictionary = store.load_record(identity)
 	if loaded.get("ok", false):
 		var rr: Dictionary = BattleSaveCodecScript.restore(loaded["record"])
 		if rr.get("ok", false):
@@ -241,96 +231,6 @@ func identity_for_world_chapter(seed: int, origin: Vector2i) -> String:
 	return "world:%d/%d/%d" % [seed, origin.x, origin.y]
 
 
-## 工作室安装战场身份：server/project/version 三段（同一安装源同一版本 = 同一战旗；
-## 不同服务器或不同项目即使内容相同也互不共享进度）。
-func identity_for_studio(server_id: String, project_id: String, version: String) -> String:
-	return "studio:%s/%s/%s" % [server_id, project_id, version]
-
-
-# ============================================================
-# 工作室安装战场入口
-# ============================================================
-
-## 工作室安装结果的必备字段（StudioInstaller.install / load_entry_chapter 的产出）。
-const STUDIO_INSTALLED_KEYS := ["server_id", "project_id", "version", "entry_path", "version_dir"]
-
-## 工作室已安装版本进入战斗的决策入口。installed 至少包含
-## server_id / project_id / version / entry_path / version_dir（String）与 chapter
-## （已过 BattlefieldLoader 校验的战场数据）。返回结构与 prepare_entry 一致：
-## mode=resume（有进度档案）| fresh（首次）| list（参数无效，notice 说明原因）。
-## 身份按 server/project/version 区分；档案按 server/project 作用域落
-## user://studio_saves/<作用域目录>，最近索引随作用域独立。
-func prepare_studio_entry(installed: Dictionary) -> Dictionary:
-	var missing := ""
-	for key in STUDIO_INSTALLED_KEYS:
-		if String(installed.get(key, "")).is_empty():
-			missing = key
-			break
-	var chapter: Variant = installed.get("chapter")
-	if missing == "" and (not chapter is Dictionary or (chapter as Dictionary).is_empty()):
-		missing = "chapter"
-	if missing != "":
-		return {"mode": "list",
-			"notice": "工作室战场参数无效（缺少 %s），已停在列表。\n" % missing}
-	var fields := {
-		"identity": identity_for_studio(String(installed["server_id"]),
-			String(installed["project_id"]), String(installed["version"])),
-		"kind": "studio",
-		"source": String(installed["version_dir"]).path_join(String(installed["entry_path"])),
-		"name": "工作室 %s v%s" % [String(installed["project_id"]), String(installed["version"])],
-		"hosting": false,
-		"chapter": chapter,
-	}
-	return _decide_entry(fields, "")
-
-
-## 工作室存档 store（懒建），按 server/project 作用域隔离：每个作用域一个独立
-## base_dir 子目录，因此存档文件与最近索引（index.json）互不串扰；version 保留在
-## 身份字符串里，同作用域内不同版本仍是不同档案。测试可用 set_studio_store 注入实例。
-func studio_store(server_id: String, project_id: String) -> BattleSaveStore:
-	var key := server_id + "/" + project_id
-	if not _studio_stores.has(key):
-		var scoped: BattleSaveStore = BattleSaveStoreScript.new()
-		scoped.base_dir = STUDIO_SAVE_DIR.path_join(_studio_scope_dir(server_id, project_id))
-		_studio_stores[key] = scoped
-	return _studio_stores[key]
-
-
-## 测试钩子：为指定作用域显式注入 store（覆盖缓存），可指向临时目录。
-func set_studio_store(server_id: String, project_id: String, scoped: BattleSaveStore) -> void:
-	_studio_stores[server_id + "/" + project_id] = scoped
-
-
-## 作用域目录名：可读清洗段 + sha1 前 8 位防清洗碰撞（与存档文件名同策略）。
-func _studio_scope_dir(server_id: String, project_id: String) -> String:
-	var safe := ""
-	for c in (server_id + "_" + project_id):
-		var ok_char := (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") \
-			or (c >= "0" and c <= "9") or c == "_" or c == "-"
-		safe += c if ok_char else "_"
-	return safe + "_" + (server_id + "/" + project_id).sha1_text().substr(0, 8)
-
-
-## 从 studio 身份解析 server/project 作用域。畸形身份落 _unknown 作用域
-## （仍隔离于内置目录），不与任何真实项目串档。
-func _studio_scope_from_identity(identity: String) -> Dictionary:
-	var rest := identity.substr("studio:".length()) if identity.begins_with("studio:") else identity
-	var parts := rest.split("/", false)
-	if parts.size() >= 2 and String(parts[0]) != "" and String(parts[1]) != "":
-		return {"server_id": String(parts[0]), "project_id": String(parts[1])}
-	push_warning("[game_session] studio 身份缺少 server/project 段，落入未知作用域: %s" % identity)
-	return {"server_id": "_unknown", "project_id": "_unknown"}
-
-
-## kind → 存档 store 路由：studio 会话按身份里的 server/project 作用域取独立
-## 目录，其余（battlefield/world）走内置目录。
-func _store_for(kind: String, identity: String) -> BattleSaveStore:
-	if kind != "studio":
-		return store
-	var scope := _studio_scope_from_identity(identity)
-	return studio_store(String(scope["server_id"]), String(scope["project_id"]))
-
-
 # ============================================================
 # 战斗打开 / 提交
 # ============================================================
@@ -349,7 +249,6 @@ func open_battle(identity: String, kind: String, source: String, initial_chapter
 
 
 ## battle.gd 在完整行动边界调用：组装记录 + 原子落盘 + 刷新最近索引。
-## studio 会话落 studio store，其余落内置 store（索引随 store 各自隔离）。
 func commit(chapter: Dictionary, state: Dictionary) -> Dictionary:
 	if _current.is_empty() or String(_current["identity"]).is_empty():
 		return {"ok": false, "error": "no_active_battle"}
@@ -358,10 +257,9 @@ func commit(chapter: Dictionary, state: Dictionary) -> Dictionary:
 		_current["initial"], chapter, state, _current["initial_signature"])
 	if not cap.get("ok", false):
 		return cap
-	var save_store := _store_for(String(_current["kind"]), String(_current["identity"]))
-	var sv: Dictionary = save_store.save_record(_current["identity"], cap["record"])
+	var sv: Dictionary = store.save_record(_current["identity"], cap["record"])
 	if sv.get("ok", false):
-		save_store.set_latest(_current["identity"])
+		store.set_latest(_current["identity"])
 	return sv
 
 

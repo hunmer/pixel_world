@@ -166,62 +166,6 @@ test('tactics-studio HTTP 导出战场 → Godot BattlefieldLoader', async (t) =
 	}
 });
 
-test('tactics-studio 发布 → Godot 下载、离线加载与项目隔离', async (t) => {
-	const godot = resolveGodot();
-	if (!process.env.GODOT && process.platform === 'darwin' && !existsSync(godot)) {
-		t.skip(`Godot 未找到（${godot}）；设置 GODOT 环境变量后重跑本测试`);
-		return;
-	}
-	const workDir = await mkdtemp(path.join(tmpdir(), 'pw-studio-release-'));
-	const server = createApp({ database: path.join(workDir, 'projects.json') }).listen(0, '127.0.0.1');
-	try {
-		await once(server, 'listening');
-		const base = `http://127.0.0.1:${server.address().port}`;
-		const projects = [];
-		for (const [name, middle] of [['A', '.f.'], ['B', '...']]) {
-			const { project } = await jsonRequest(`${base}/api/v1/projects`, 'POST', 201, { name });
-			const projectUrl = `${base}/api/v1/projects/${project.id}`;
-			const assetUrl = `${projectUrl}/assets/test.plant`;
-			await jsonRequest(assetUrl, 'PUT', 201, {
-				id: 'test.plant', kind: 'plant', name: `素材 ${name}`, image: 'test.png',
-			});
-			// 素材实体已迁移至服务端种子内容（docs/asset_entity_migration.md）。
-			const artwork = await readFile(path.join(
-				REPO_ROOT, 'tactics-studio', 'server', 'seed', 'content', 'buildings', 'medieval_watchtower', 'sheet.png'));
-			const upload = await fetch(`${assetUrl}/blob`, {
-				method: 'POST', headers: { 'Content-Type': 'image/png' }, body: artwork,
-			});
-			assert.equal(upload.status, 200, await upload.text());
-			const unitUrl = `${projectUrl}/assets/test.character`;
-			await jsonRequest(unitUrl, 'PUT', 201, {
-				id: 'test.character', kind: 'character', name: `角色 ${name}`, image: 'unit.png',
-				animation: { frame_width: artwork.readUInt32BE(16) / 4, frame_height: artwork.readUInt32BE(20) },
-			});
-			const unitUpload = await fetch(`${unitUrl}/blob`, {
-				method: 'POST', headers: { 'Content-Type': 'image/png' }, body: artwork,
-			});
-			assert.equal(unitUpload.status, 200, await unitUpload.text());
-			const draft = await jsonRequest(`${projectUrl}/maps`, 'POST', 201, { document: {
-				id: 'shared_battle', name, rows: ['...', middle, '...'],
-				props: [{ x: 0, y: 0, asset_id: 'test.plant' }],
-				playerUnits: [{ class: 'swordsman', level: 3, x: 0, y: 1, asset_id: 'test.character' }],
-				enemyUnits: [{ class: 'berserker', level: 3, x: 2, y: 1 }],
-			} });
-			await jsonRequest(`${projectUrl}/releases`, 'POST', 201, { mapId: draft.id, revision: draft.revision });
-			projects.push(project.id);
-		}
-		const zipResponse = await fetch(`${base}/api/v1/catalog/${projects[1]}/releases/1/package.zip`);
-		assert.equal(zipResponse.status, 200);
-		const zipPath = path.join(workDir, 'release.zip');
-		await writeFile(zipPath, Buffer.from(await zipResponse.arrayBuffer()));
-		const stdout = await runGodotSeam(godot, 'res://tests/studio_release_probe.gd', [base, workDir, ...projects, zipPath], workDir);
-		assert.match(stdout, /STUDIO_LIVE_SEAM_OK/);
-	} finally {
-		await new Promise((resolve) => server.close(resolve));
-		await rm(workDir, { recursive: true, force: true });
-	}
-});
-
 test('tactics-studio 战役发布 → Godot 安装同图不同目标的两关', async (t) => {
 	const godot = resolveGodot();
 	if (!process.env.GODOT && process.platform === 'darwin' && !existsSync(godot)) {

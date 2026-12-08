@@ -323,7 +323,7 @@ func _group_d_save_roundtrip() -> void:
 	var chapter: Dictionary = res["chapter"]
 	var state := {"turn_number": 1, "phase": "player"}
 	var captured := BattleSaveCodec.capture(
-		"studio:srv/proj/1", "studio", "studio:srv/proj/1",
+		"bf:user/visual_contract", "battlefield", "user://battlefields/visual_contract.json",
 		chapter, chapter, state, "sig")
 	_expect(bool(captured.get("ok", false)), "D1 capture 应成功: %s" % str(captured.get("error", "")))
 	if not bool(captured.get("ok", false)):

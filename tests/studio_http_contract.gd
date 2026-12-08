@@ -6,6 +6,8 @@
 ## 运行：godot --headless --path . --script res://tests/studio_http_contract.gd
 extends SceneTree
 
+const CampaignFixture := preload("res://tests/studio_campaign_fixture.gd")
+
 const SERVER_ID := "f47ac10b-58cc-4372-a567-0e02b2c3d479"
 const PROJECT_A := "11111111-1111-4111-8111-111111111111"
 
@@ -33,9 +35,10 @@ func _run() -> void:
 	var base := "http://127.0.0.1:%d" % port
 	process_frame.connect(stub.poll_step)
 
-	var t1 := _battle_text("studio_http_v1")
-	var t2 := _battle_text("studio_http_v2")
-	var t3 := _battle_text("studio_http_v3")
+	var level := CampaignFixture.level_text()
+	var t1 := _campaign_text("studio_http_v1")
+	var t2 := _campaign_text("studio_http_v2")
+	var t3 := _campaign_text("studio_http_v3")
 	var m1 := _manifest_for(t1, "1")
 	var m2 := _manifest_for(t2, "2")
 	var m3 := _manifest_for(t3, "3")
@@ -84,11 +87,12 @@ func _run() -> void:
 	stub.handlers = {
 		"/api/v1/catalog/%s/releases/1/manifest" % PROJECT_A: _json_handler(m1),
 		"/api/v1/blobs/%s" % StudioManifest.sha256_hex(t1.to_utf8_buffer()): _json_handler_bytes(t1),
+		"/api/v1/blobs/%s" % StudioManifest.sha256_hex(level.to_utf8_buffer()): _json_handler_bytes(level),
 	}
 	var install1: Dictionary = await client.install_release(base, SERVER_ID, PROJECT_A, "1")
 	_expect(install1.get("ok", false), "v1 安装成功：%s" % install1.get("error", ""))
-	_expect(install1.get("chapter", {}).get("id", "") == "studio_http_v1", "v1 入口 chapter 正确")
-	_expect(progress.count == 1 and progress.last == "maps/entry.json", "下载进度信号触发")
+	_expect(install1.get("campaign_document", {}).get("levels", [{}])[0].get("id") == "studio_http_v1", "v1 战役关卡 ID 正确")
+	_expect(progress.count == 2 and progress.last == CampaignFixture.LEVEL_PATH, "下载进度信号触发")
 	var listed: Dictionary = client.list_installed()
 	_expect(listed.get("ok", false) and listed.projects.size() == 1, "离线列表含已装项目")
 	_expect(not listed.projects.is_empty() and listed.projects[0].active_version == "1", "离线列表 active 版本")
@@ -103,8 +107,8 @@ func _run() -> void:
 	var wrong_id: Dictionary = await client.install_release(base, SERVER_ID, PROJECT_A, "9")
 	_expect(not wrong_id.get("ok", true) and wrong_id.get("stage", "") == "manifest", "清单身份不符拒绝")
 
-	var corrupt := _battle_text("corrupted_content")
-	var expected := _battle_text("uncached_content")
+	var corrupt := _campaign_text("corrupted_content")
+	var expected := _campaign_text("uncached_content")
 	var expected_sha := StudioManifest.sha256_hex(expected.to_utf8_buffer())
 	stub.handlers = {
 		"/api/v1/catalog/%s/releases/9/manifest" % PROJECT_A: _json_handler(_manifest_for(expected, "9")),
@@ -125,7 +129,7 @@ func _run() -> void:
 	var fail_up: Dictionary = await client.install_release(base, SERVER_ID, PROJECT_A, "2")
 	_expect(not fail_up.get("ok", true) and fail_up.get("stage", "") == "download", "blob 404 拒绝")
 	var after_fail: Dictionary = client.load_installed_chapter(SERVER_ID, PROJECT_A)
-	_expect(after_fail.get("ok", false) and after_fail.chapter.id == "studio_http_v1", "网络失败后旧安装可读")
+	_expect(after_fail.get("ok", false) and after_fail.campaign_document.levels[0].id == "studio_http_v1", "网络失败后旧安装可读")
 	_expect(client.installer.active_version(SERVER_ID, PROJECT_A) == "1", "网络失败后 active 不变")
 
 	print("phase F")
@@ -170,12 +174,12 @@ func _run() -> void:
 		"/api/v1/blobs/%s" % StudioManifest.sha256_hex(t2.to_utf8_buffer()): _json_handler_bytes(t2),
 	}
 	var install2: Dictionary = await client.install_release(base, SERVER_ID, PROJECT_A, "2")
-	_expect(install2.get("ok", false) and install2.chapter.id == "studio_http_v2", "v2 安装成功")
+	_expect(install2.get("ok", false) and install2.campaign_document.levels[0].id == "studio_http_v2", "v2 安装成功")
 	_expect(client.installer.active_version(SERVER_ID, PROJECT_A) == "2", "v2 安装后 active 切换")
 	var read1: Dictionary = client.load_installed_chapter(SERVER_ID, PROJECT_A, "1")
-	_expect(read1.get("ok", false) and read1.chapter.id == "studio_http_v1" and read1.version == "1", "指定 v1 读取")
+	_expect(read1.get("ok", false) and read1.campaign_document.levels[0].id == "studio_http_v1" and read1.version == "1", "指定 v1 读取")
 	var read2: Dictionary = client.load_installed_chapter(SERVER_ID, PROJECT_A, "2")
-	_expect(read2.get("ok", false) and read2.chapter.id == "studio_http_v2", "指定 v2 读取")
+	_expect(read2.get("ok", false) and read2.campaign_document.levels[0].id == "studio_http_v2", "指定 v2 读取")
 	var only_server: Dictionary = client.list_installed(SERVER_ID)
 	_expect(only_server.projects.size() == 1, "server 过滤命中")
 	var none: Dictionary = client.list_installed("00000000-0000-4000-8000-000000000000")
@@ -207,26 +211,20 @@ func _expect(condition: bool, message: String) -> void:
 		_fails.append(message)
 
 
-func _battle_text(battle_id: String) -> String:
-	return JSON.stringify({
-		id = battle_id,
-		name = "HTTP 契约战场",
-		rows = ["...", "..."],
-		playerUnits = [{"class" = "archer", name = "猎手", x = 0, y = 0}],
-		enemyUnits = [{"class" = "berserker", name = "掠夺者", x = 2, y = 1}],
-	})
+func _campaign_text(battle_id: String) -> String:
+	return CampaignFixture.entry_text(battle_id)
 
 
-func _manifest_for(battle_text: String, version: String) -> Dictionary:
-	var bytes := battle_text.to_utf8_buffer()
+func _manifest_for(campaign_text: String, version: String) -> Dictionary:
 	return {
 		schemaVersion = 1,
 		projectId = PROJECT_A,
 		version = version,
 		draftRevision = 5,
 		requires = ["battlefield.b2.v1", "builtin.content.v1"],
-		entry = {kind = "battlefield", path = "maps/entry.json"},
-		files = [{path = "maps/entry.json", sha256 = StudioManifest.sha256_hex(bytes), size = bytes.size(), mediaType = "application/json"}],
+		entry = {kind = "campaign", path = "campaign/campaign.json"},
+		files = [CampaignFixture.file_record(CampaignFixture.ENTRY_PATH, campaign_text),
+			CampaignFixture.file_record(CampaignFixture.LEVEL_PATH, CampaignFixture.level_text())],
 	}
 
 

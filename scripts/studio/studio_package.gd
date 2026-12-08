@@ -26,7 +26,7 @@ const METHOD_STORE := 0
 
 
 ## 安装离线包。installer 由调用方持有（StudioInstaller 实例，目录可注入）。
-## 返回：{ok:true, server_id, project_id, version, version_dir, entry_path, chapter, reused}
+## 返回：{ok:true, server_id, project_id, version, version_dir, entry_path, campaign_document, reused}
 ##       {ok:false, stage, error}  stage: archive|manifest|install|<installer 阶段>
 static func install_zip(path: String, installer) -> Dictionary:
 	if installer == null:

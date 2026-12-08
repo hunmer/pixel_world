@@ -93,9 +93,9 @@ test("本地模式零回归：无鉴权、行为与 P1–P4 一致", async () =>
     const project = await createProject(studio.base)
     assert.equal(project.ownerId, undefined)
     const map = await createMap(studio.base, null, project.id)
-    const published = await request(studio.base, "POST", `/api/v1/projects/${project.id}/releases`, {
-      mapId: map.id,
-      revision: 1,
+    const level = await createLevel(studio.base, null, project.id, { mapId: map.id })
+    const published = await request(studio.base, "POST", `/api/v1/projects/${project.id}/campaign-releases`, {
+      levelIds: [level.id],
     })
     assert.equal(published.status, 201)
     const history = await request(studio.base, "GET", `/api/v1/projects/${project.id}/releases`)
@@ -173,15 +173,19 @@ test("账号模式权限矩阵：作者/协作者/匿名 × 写入/预览/协作
     assert.equal((await bobWrites.json()).revision, 2)
 
     // 协作者发布放行；非成员发布拒绝且不落任何文件。
+    const level = await createLevel(studio.base, bob.token, project.id, { mapId: map.id })
+    const releaseUrl = `/api/v1/projects/${project.id}/campaign-releases`
+    const releaseBody = { levelIds: [level.id] }
+    assert.equal((await request(studio.base, "POST", releaseUrl, releaseBody)).status, 401)
     assert.equal(
       (
-        await request(studio.base, "POST", `/api/v1/projects/${project.id}/releases`, { mapId: map.id, revision: 2 }, bob.token)
+        await request(studio.base, "POST", releaseUrl, releaseBody, bob.token)
       ).status,
       201,
     )
     assert.equal(
       (
-        await request(studio.base, "POST", `/api/v1/projects/${project.id}/releases`, { mapId: map.id, revision: 2 }, mallory.token)
+        await request(studio.base, "POST", releaseUrl, releaseBody, mallory.token)
       ).status,
       403,
     )
@@ -227,9 +231,9 @@ test("推荐版本指针切换：作者/协作者可切，旧版本字节与清�
     const alice = await createUser(studio.base, "指针作者")
     const project = await createProject(studio.base, alice.token)
     const map = await createMap(studio.base, alice.token, project.id)
-    const first = await request(studio.base, "POST", `/api/v1/projects/${project.id}/releases`, {
-      mapId: map.id,
-      revision: 1,
+    const level = await createLevel(studio.base, alice.token, project.id, { mapId: map.id })
+    const first = await request(studio.base, "POST", `/api/v1/projects/${project.id}/campaign-releases`, {
+      levelIds: [level.id],
     }, alice.token)
     assert.equal(first.status, 201)
     const firstManifest = await (await request(studio.base, "GET", `/api/v1/catalog/${project.id}/releases/1/manifest`)).text()
@@ -242,9 +246,8 @@ test("推荐版本指针切换：作者/协作者可切，旧版本字节与清�
       alice.token,
     )
     assert.equal(second.status, 200)
-    const secondRelease = await request(studio.base, "POST", `/api/v1/projects/${project.id}/releases`, {
-      mapId: map.id,
-      revision: 2,
+    const secondRelease = await request(studio.base, "POST", `/api/v1/projects/${project.id}/campaign-releases`, {
+      levelIds: [level.id],
     }, alice.token)
     assert.equal(secondRelease.status, 201)
     assert.equal((await secondRelease.json()).version, "2")
@@ -330,10 +333,11 @@ test("发布中断恢复：清单已落盘、目录未登记时重发补登记�
   try {
     const project = await createProject(studio.base)
     const map = await createMap(studio.base, null, project.id)
-    const published = await request(studio.base, "POST", `/api/v1/projects/${project.id}/releases`, {
-      mapId: map.id,
-      revision: 1,
-    })
+    const level = await createLevel(studio.base, null, project.id, { mapId: map.id })
+    const releaseUrl = `/api/v1/projects/${project.id}/campaign-releases`
+    const releaseBody = { levelIds: [level.id] }
+    const published = await request(studio.base, "POST", releaseUrl, releaseBody)
+    assert.equal(published.status, 201)
     const { release } = await published.json()
     const manifestOnDisk = JSON.parse(
       await readFile(join(studio.directory, "releases", project.id, "releases", "1", "manifest.json"), "utf8"),
@@ -344,10 +348,7 @@ test("发布中断恢复：清单已落盘、目录未登记时重发补登记�
     const savedCatalog = JSON.parse(await readFile(catalogFile, "utf8"))
     await rm(catalogFile, { force: true })
 
-    const replay = await request(studio.base, "POST", `/api/v1/projects/${project.id}/releases`, {
-      mapId: map.id,
-      revision: 1,
-    })
+    const replay = await request(studio.base, "POST", releaseUrl, releaseBody)
     assert.equal(replay.status, 201)
     const replayBody = await replay.json()
     assert.equal(replayBody.version, "1")
@@ -362,10 +363,7 @@ test("发布中断恢复：清单已落盘、目录未登记时重发补登记�
       revision: map.revision,
       document: { ...rowsDocument, name: "恢复后二版" },
     })
-    const second = await request(studio.base, "POST", `/api/v1/projects/${project.id}/releases`, {
-      mapId: map.id,
-      revision: 2,
-    })
+    const second = await request(studio.base, "POST", releaseUrl, releaseBody)
     assert.equal((await second.json()).version, "2")
 
     // 磁盘清单未被恢复流程改写。

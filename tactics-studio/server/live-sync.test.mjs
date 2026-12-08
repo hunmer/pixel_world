@@ -294,15 +294,16 @@ test("视图失效撤 manifest 与 history 但保留 blobs：旧会话懒加载�
       assert.ok(existsSync(liveBlobPath(studio.releases, projectId, sha)), `前置：live 私有字节在盘 ${sha.slice(0, 8)}`)
     }
 
-    // 直接破坏 catalog（API 无法构造「推荐版本无登记」）：rebuild 走 removeLive。
+    // 删去战役登记，模拟仅存旧单战场发行的项目。
     const catalogPath = join(studio.releases, projectId, "catalog.json")
     const catalog = readJson(catalogPath)
-    catalog.recommendedVersion = "9"
+    catalog.recommendedVersion = "2"
+    catalog.releases = { "2": { kind: "battlefield", mapId: map.id } }
     writeFileSync(catalogPath, JSON.stringify(catalog, null, 2))
     const result = studio.app.live.rebuild(projectId)
     assert.equal(result.ok, true)
     assert.equal(result.live, false)
-    assert.equal(result.reason, "推荐版本无登记")
+    assert.equal(result.reason, "无已发布战役")
 
     // 视图已撤：新进程看不到 live manifest（回退发布版）。
     assert.ok(!existsSync(join(studio.releases, projectId, "live", "manifest.json")), "live manifest 已撤除")
@@ -342,32 +343,34 @@ test("无推荐版本不产生 live；live 被删后 rebuild 自愈（字节重�
   }
 })
 
-test("战场单关档案同样进 live（非战役分支）", async () => {
+test("旧单战场推荐值回退战役，普通保存继续刷新战役 live", async () => {
   const studio = await startStudio()
   try {
     const projectId = await createProject(studio.base, "单战场")
     const map = await createMap(studio.base, projectId, rowsDocument)
-    const response = await request(studio.base, "POST", `/api/v1/projects/${projectId}/releases`, {
-      mapId: map.id,
-      revision: map.revision,
-    })
-    assert.equal(response.status, 201)
+    const level = await createLevel(studio.base, projectId, { mapId: map.id, name: "第一关" })
+    await publishCampaign(studio.base, projectId, [level.id])
+    const catalogPath = join(studio.releases, projectId, "catalog.json")
+    const catalog = readJson(catalogPath)
+    catalog.recommendedVersion = "2"
+    catalog.releases["2"] = { kind: "battlefield", mapId: map.id }
+    writeFileSync(catalogPath, JSON.stringify(catalog, null, 2))
 
     // 普通保存地图草稿（不发布）→ live 重建为草稿字节。
     const saved = await request(studio.base, "PUT", `/api/v1/projects/${projectId}/maps/${map.id}`, {
       revision: 1,
-      document: { ...rowsDocument, name: "改名底图" },
+      document: { ...rowsDocument, rows: ["..s", ".f.", "..."] },
     })
     assert.equal(saved.status, 200)
-    const manifest = readLiveManifest(studio.releases, projectId)
-    assert.equal(manifest.version, "live")
-    assert.equal(manifest.entry.kind, "battlefield")
-    const entryFile = manifest.files.find((file) => file.path === "maps/entry.json")
-    const entryBlob = liveBlobPath(studio.releases, projectId, entryFile.sha256)
-    assert.ok(existsSync(entryBlob), "战场 live 字节写 live 私有库")
-    const entry = JSON.parse(readFileSync(entryBlob, "utf8"))
-    assert.equal(entry.name, "改名底图", "live 战场即时反映草稿名字")
-    assert.ok(!blobNames(studio.releases).includes(entryFile.sha256), "战场草稿哈希不落共享库")
+    const { manifest, campaign } = readLiveCampaign(studio.releases, projectId)
+    assert.equal(manifest.entry.kind, "campaign")
+    assert.equal(campaign.levels[0].name, "第一关")
+    const levelFile = manifest.files.find((file) => file.path === campaign.levels[0].source)
+    const levelBlob = liveBlobPath(studio.releases, projectId, levelFile.sha256)
+    assert.ok(existsSync(levelBlob), "实时战役关卡字节写入私有库")
+    const compiledLevel = readJson(levelBlob)
+    assert.deepEqual(compiledLevel.rows, ["..s", ".f.", "..."])
+    assert.ok(!blobNames(studio.releases).includes(levelFile.sha256), "新关卡字节不写入发布库")
   } finally {
     await studio.cleanup()
   }

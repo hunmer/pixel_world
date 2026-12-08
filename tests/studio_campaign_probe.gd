@@ -165,6 +165,38 @@ func _run() -> void:
 	if not _check(recovered.get("ok", false) and recovered.get("interrupted_level_id") == args[6], recovered):
 		return
 	session.leave_studio_campaign()
+	# 从实际「已安装」列表启动未建档的新版本，走与玩家相同的入口。
+	var prefs_path: String = args[1].path_join("studio-projects-test.cfg")
+	var prefs := ConfigFile.new()
+	prefs.set_value("catalog", "url", args[0])
+	if not _check(prefs.save(prefs_path) == OK, "无法写入隔离的项目页偏好。"):
+		return
+	var projects := (load("res://scenes/StudioProjects.tscn") as PackedScene).instantiate()
+	projects.preferences_path = prefs_path
+	projects.get("_client").configure(args[1].path_join("offline"), args[1].path_join("zip-cache"))
+	root.add_child(projects)
+	current_scene = projects
+	var installed_list: PixelVBox = projects.get("_view").get("_installed")
+	var play: PixelButton
+	for row: Node in installed_list.get_children():
+		var caption := row.get_child(0) as Label
+		if caption.text == "%s · 版本 %s" % [args[2], args[7]]:
+			play = row.get_child(1) as PixelButton
+			break
+	if not _check(play != null and play.text == "游玩战役", "已安装战役应显示游玩战役。"):
+		return
+	play.pressed.emit()
+	await process_frame
+	await process_frame
+	if not _check(is_instance_valid(current_scene) and current_scene.has_method("srpg_screen_id")
+		and current_scene.srpg_screen_id() == "new_adventure", "点击已安装战役应进入难度选择。"):
+		return
+	if not _check(session.base_dir.begins_with(builtin_store.path_join("studio") + "/") and session.list_profiles().is_empty(), "首次打开战役应切换独立存档路径，等待玩家确认难度。"):
+		return
+	current_scene.queue_free()
+	await process_frame
+	await process_frame
+	session.leave_studio_campaign()
 	print("STUDIO_CAMPAIGN_SEAM_OK")
 	quit(0)
 

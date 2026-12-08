@@ -1,4 +1,4 @@
-## studio_manifest.gd — 战棋工作室 P2 发布清单 v1 纯校验（零 IO）
+## studio_manifest.gd — 战棋工作室战役发布清单 v1 纯校验（零 IO）
 ## 职责：校验服务器发布的 manifest JSON（schemaVersion/projectId/version/
 ## draftRevision/requires/entry/files），路径安全、能力白名单与大小上限在此集中收口。
 ## 供 StudioInstaller 在安装前调用；错误信息带字段位置，便于上游按 400 式提示。
@@ -145,19 +145,17 @@ static func validate_manifest(d: Dictionary) -> Dictionary:
 		return {"ok": false, "error": "entry 必须是对象"}
 	var e: Dictionary = raw_entry
 	var ekind := String(e.get("kind", ""))
-	if ekind != "battlefield" and ekind != "campaign":
-		return {"ok": false, "error": "entry.kind 仅支持 battlefield/campaign"}
-	# draftRevision 语义按入口类型分派：battlefield 必填 ≥1（P2 契约不变）；
-	# campaign manifest 的幂等键是服务端 levelsKey，draftRevision 可选
-	# （提供时仍必须是 ≥1 整数），缺省规范化为 0。
+	if ekind != "campaign":
+		return {"ok": false, "error": "工作室仅支持战役发布，请在工作室发布战役。"}
+	# 战役以 levelsKey 去重。live 清单可携带草稿修订号。
 	var draft_revision := 0
-	if ekind == "battlefield" or d.has("draftRevision"):
+	if d.has("draftRevision"):
 		if not is_json_int(dr) or int(dr) < 1:
 			return {"ok": false, "error": "draftRevision 必须是 ≥1 整数"}
 		draft_revision = int(dr)
 	# campaign 附带 levels 元数据（服务端发布记录，客户端解析以 entry JSON 为准）：
 	# 存在时轻校验结构，防手滑。
-	if ekind == "campaign" and d.has("levels"):
+	if d.has("levels"):
 		var raw_levels: Variant = d.get("levels", null)
 		if not (raw_levels is Array):
 			return {"ok": false, "error": "levels 必须是数组"}

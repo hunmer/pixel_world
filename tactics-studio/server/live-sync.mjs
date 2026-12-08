@@ -34,16 +34,15 @@ import { compileLevel, levelPath, readLevelEnvelope, validateRewardsStructure } 
 import {
   buildCampaignDocument,
   buildCampaignManifest,
-  buildManifest,
   CAMPAIGN_CONTENT_PATH,
   collectReleaseDependencies,
   documentBytes,
   ENTRY_MEDIA_TYPE,
-  ENTRY_PATH,
   manifestPath,
   planAssetFiles,
   publishedDocument,
   readCatalog,
+  recommendedCampaignVersion,
 } from "./releases.mjs"
 
 const LIVE_VERSION = "live"
@@ -141,18 +140,9 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
 
   function rebuildUnsafe(projectId) {
     const catalog = readCatalog(releasesRoot, projectId)
-    if (!isPlainObject(catalog) || typeof catalog.recommendedVersion !== "string") {
-      return removeLive(projectId, "无推荐版本")
-    }
-    const recommended = catalog.recommendedVersion
-    const record = isPlainObject(catalog.releases) ? catalog.releases[recommended] : null
-    if (!isPlainObject(record)) {
-      return removeLive(projectId, "推荐版本无登记")
-    }
-    const manifest =
-      record.kind === "campaign"
-        ? buildCampaignLive(projectId, recommended, record)
-        : buildBattlefieldLive(projectId, record)
+    const recommended = recommendedCampaignVersion(catalog)
+    if (recommended === null) return removeLive(projectId, "无已发布战役")
+    const manifest = buildCampaignLive(projectId, recommended, catalog.releases[recommended])
     if (manifest === null) {
       return removeLive(projectId, "无可合成的关卡")
     }
@@ -283,52 +273,6 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
       extraFiles: plan.files,
       hasAssets: dependencies.assets.size > 0,
       record: { kind: "live", sourceVersion: recommended },
-    })
-  }
-
-  // ---------------------------------------------------------------------------
-  // battlefield 合成：推荐发布的 mapId + 当前草稿内容（修订随草稿）。
-  // ---------------------------------------------------------------------------
-  function buildBattlefieldLive(projectId, record) {
-    const skip = (reason) => warn(`单战场实时视图暂时不可用（${projectId}）：${reason}`)
-    const envelope = readJsonFile(mapPath(mapsRoot, projectId, record.mapId))
-    if (!isPlainObject(envelope)) {
-      skip("地图草稿不存在")
-      return null
-    }
-    const document = isPlainObject(envelope.document) ? envelope.document : {}
-    try {
-      inspectBattlefield(document)
-    } catch (error) {
-      if (error instanceof BattlefieldError) {
-        skip(error.message)
-        return null
-      }
-      throw error
-    }
-    const dependencies = collectReleaseDependencies(assetsRoot, projectId, [document])
-    if (dependencies.error) {
-      throw new Error(`依赖解析失败：${dependencies.error}（${dependencies.path ?? ""}）`)
-    }
-    const bytes = documentBytes(publishedDocument(document, dependencies.assets))
-    const sha256 = sha256Of(bytes)
-    const plan = planAssetFiles({
-      assetsRoot,
-      assets: dependencies.assets,
-      baseFiles: [{ path: ENTRY_PATH, sha256, size: bytes.length, mediaType: ENTRY_MEDIA_TYPE }],
-    })
-    if (plan.error) throw new Error(plan.error)
-    for (const blob of plan.blobs) saveLiveBlob(projectId, blob.sha256, blob.bytes)
-    saveLiveBlob(projectId, sha256, bytes)
-    return buildManifest({
-      projectId,
-      version: LIVE_VERSION,
-      draftRevision: envelope.revision,
-      sha256,
-      size: bytes.length,
-      extraFiles: plan.files,
-      hasAssets: dependencies.assets.size > 0,
-      record: { kind: "live", mapId: record.mapId, draftRevision: envelope.revision },
     })
   }
 

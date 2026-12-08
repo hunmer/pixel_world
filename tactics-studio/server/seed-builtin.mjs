@@ -44,7 +44,6 @@ const BUILDING_SHEETS_DIR = "buildings"
 /** 种子内容根默认值：服务端自己的内容目录（服务端管理、随仓库走）。 */
 const DEFAULT_CONTENT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "seed", "content")
 /** 默认额外发布的单战场（带 user_assets 建筑素材，验证素材快照链路）。 */
-const SINGLE_SHOWCASE_ID = "building_demo"
 
 /** 角色图集描述符常量：与 scripts/iso/character_sheet.gd 的 64px 帧格语义一致。 */
 const CHARACTER_FRAME = 64
@@ -139,7 +138,7 @@ function sha256Of(bytes) {
  *   includePlaceables  是否播种地皮和植物；仅无真实游戏贴图的隔离 fixture 设 false
  *   fetchImpl    可选 fetch 注入（默认全局）
  *   log          可选日志回调
- * 返回 { seeded, projectId, maps, assets, campaignVersion, battlefieldVersion, reason?, created? }
+ * 返回 { seeded, projectId, maps, assets, campaignVersion, reason?, created? }
  *   seeded=true  本次创建了任何缺失项（全新播种或中断恢复）
  *   seeded=false 无缺失项（reason="exists"）；用户编辑一律保留
  * 播种中任一步失败 → 返回 { seeded: false, error }（不抛出），由调用方决定日志级别；
@@ -518,43 +517,13 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 	}
 
 	// ------------------------------------------------------------------
-	// 发布：先单战场后战役（目录 recommendedVersion 最终指向战役）。
-	// 存在判定按身份（battlefield: mapId；campaign: kind）——已存在的发布不重发，
-	// 用户后续编辑与推荐指针切换不受播种影响。
-	// ------------------------------------------------------------------
+	// 完整战役已存在时保留现有发布与推荐版本。
 	const releases = expect(
 		await request("GET", `/projects/${FIXED_PROJECT_ID}/releases`),
 		[200],
 		"读取发布列表",
 	).releases ?? []
-	let battlefieldVersion = null
-	let campaignVersion = null
-	for (const release of releases) {
-		if (release.kind === "campaign") campaignVersion = String(release.version)
-		else if (release.mapId === mapIds.get(SINGLE_SHOWCASE_ID)) battlefieldVersion = String(release.version)
-	}
-
-	if (battlefieldVersion === null) {
-		const showcaseMapId = mapIds.get(SINGLE_SHOWCASE_ID)
-		if (showcaseMapId) {
-			const showcase = expect(
-				await request("GET", `/projects/${FIXED_PROJECT_ID}/maps/${showcaseMapId}`),
-				[200],
-				"读取单战场草稿",
-			)
-			const battlefieldRelease = expect(
-				await request("POST", `/projects/${FIXED_PROJECT_ID}/releases`, {
-					mapId: showcaseMapId,
-					revision: showcase.revision,
-				}),
-				[200, 201],
-				"发布单战场",
-			)
-			battlefieldVersion = String(battlefieldRelease.version)
-			created.releases += 1
-			log(`单战场发布: v${battlefieldVersion}`)
-		}
-	}
+	let campaignVersion = releases.at(-1)?.version ?? null
 
 	if (campaignVersion === null && levelIds.length > 0) {
 		const campaignRelease = expect(
@@ -577,7 +546,6 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 		assets: [...buildingAssets, ...characterAssets, ...placeableAssets].map((asset) => asset.id),
 		campaignLevelIds,
 		campaignVersion,
-		battlefieldVersion,
 		...(seeded ? { created } : {}),
 	}
 }

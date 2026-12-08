@@ -47,7 +47,7 @@ func _run_and_quit() -> void:
 func _run() -> void:
 	_test_root_resolution()
 	_test_catalog()
-	_test_load_battlefield_in_place()
+	_test_campaign_fallback_in_place()
 	_test_tamper_rejected()
 	_test_load_campaign_and_levels()
 	_test_adapter_blob_root()
@@ -115,18 +115,16 @@ func _setup() -> void:
 	})
 	_write_json(_root.path_join("releases").path_join("server.json"), {"id": "local-contract-srv", "createdAt": "2026-12-07T00:00:00.000Z"})
 	_write_json(_root.path_join("releases").path_join(PID).path_join("catalog.json"), {
-		"projectId": PID, "nextVersion": 3, "recommendedVersion": "1", "releases": ["1", "2"],
+		"projectId": PID, "nextVersion": 4, "recommendedVersion": "1",
+		"releases": {"1": {"kind": "battlefield"}, "2": {"kind": "campaign"}},
 	})
 	_write_json(_root.path_join("releases").path_join(OTHER_PID).path_join("catalog.json"), {
-		"projectId": OTHER_PID, "nextVersion": 2, "recommendedVersion": "1", "releases": ["1"],
+		"projectId": OTHER_PID, "nextVersion": 2, "recommendedVersion": "1",
+		"releases": {"1": {"kind": "battlefield"}},
 	})
-	# v1：单战场（带素材库）。v2：战役（无素材库，覆盖无 assets 分支）。
 	_serve_battlefield_release("1")
-	_serve_campaign_release("2")
-	# 另一档案只登记目录（无发布产物），catalog() 应跳过。
-	_write_json(_root.path_join("releases").path_join(OTHER_PID).path_join("catalog.json"), {
-		"projectId": OTHER_PID, "nextVersion": 1, "releases": [],
-	})
+	_serve_campaign_release("2", true)
+	_serve_campaign_release("3", false)
 
 
 func _teardown() -> void:
@@ -226,7 +224,7 @@ func _serve_battlefield_release(version: String) -> void:
 	_write_json(_release_dir(version).path_join("manifest.json"), manifest)
 
 
-func _serve_campaign_release(version: String) -> void:
+func _serve_campaign_release(version: String, with_assets: bool) -> void:
 	var campaign := JSON.stringify({
 		"version": 1,
 		"levels": [{"index": 0, "id": "l1", "name": "第一关", "source": "campaign/levels/1.json"}],
@@ -244,7 +242,19 @@ func _serve_campaign_release(version: String) -> void:
 			_file_row("campaign/levels/1.json", level),
 		],
 	}
+	if with_assets:
+		_add_campaign_assets(manifest, _serve_blob)
 	_write_json(_release_dir(version).path_join("manifest.json"), manifest)
+
+
+func _add_campaign_assets(manifest: Dictionary, serve: Callable) -> void:
+	var library := JSON.stringify({"version": 1, "assets": [_watchtower_descriptor()]}).to_utf8_buffer()
+	var sheet := _sheet_bytes()
+	serve.call(library)
+	serve.call(sheet)
+	manifest["requires"].append("user_assets.v1")
+	manifest["files"].append(_file_row("assets/library.json", library))
+	manifest["files"].append(_file_row("blobs/%s/%s" % [WATCHTOWER_SHA.substr(0, 2), WATCHTOWER_SHA], sheet, "image/png"))
 
 
 ## live 实时视图（服务器每次普通保存后原子重建，见 server/live-sync.mjs）：
@@ -268,6 +278,7 @@ func _serve_live_campaign() -> void:
 			_file_row("campaign/levels/1.json", level),
 		],
 	}
+	_add_campaign_assets(manifest, _serve_live_blob)
 	_write_json(_live_dir().path_join("manifest.json"), manifest)
 
 
@@ -340,34 +351,36 @@ func _test_catalog() -> void:
 	_expect(projects.size() == 1 and String((projects[0] as Dictionary)["id"]) == PID,
 		"无发布产物的档案不进目录，固定档案在列")
 	_expect(String((projects[0] as Dictionary)["name"]) == "内置战棋内容", "档案名来自 projects.json")
-	_expect(String((projects[0] as Dictionary)["recommendedVersion"]) == "1", "推荐版本来自 catalog.json")
+	_expect(String((projects[0] as Dictionary)["recommendedVersion"]) == "2", "旧单场推荐指针回退到战役")
 
 
 # ============================================================
-# 3) battlefield 原位加载
+# 3) 战役原位加载与旧单场拒绝
 # ============================================================
 
-func _test_load_battlefield_in_place() -> void:
+func _test_campaign_fallback_in_place() -> void:
 	var local := _sync()
 	var result: Dictionary = local.load_project(PID)
 	_expect(bool(result.get("ok", false)), "默认版本加载成功: %s" % result.get("error", ""))
 	_expect(bool(result.get("local", false)), "结果标记为本地同步")
-	_expect(String(result.get("kind", "")) == "battlefield", "入口类型 battlefield")
-	_expect(str(result.get("version", "")) == "1", "默认取 recommendedVersion")
+	_expect(String(result.get("kind", "")) == "campaign", "入口类型 campaign")
+	_expect(str(result.get("version", "")) == "2", "旧推荐版本回退到 v2 战役")
 	_expect(str(result.get("server_id", "")) == "local-contract-srv", "server_id 传递")
-	var chapter: Dictionary = result.get("chapter", {})
+	var chapter: Dictionary = local.load_level(result, "campaign/levels/1.json").get("chapter", {})
 	_expect(not chapter.is_empty(), "chapter 非空")
 	_expect((chapter.get("user_assets", {}) as Dictionary).has(WATCHTOWER_ID), "素材快照随 chapter")
 	_expect(String(chapter.get("studio_asset_root", "")).begins_with(TMP.path_join("baked")), "烘焙根指向隔离目录")
 	_expect(String(chapter.get("studio_blob_root", "")) == _root.path_join("releases"), "blob 根指向服务器扁平库")
 	# 原位零复制：发布目录只有 manifest.json，仓库内无素材/地图物化副本。
-	var files := DirAccess.get_files_at(_release_dir("1"))
+	var files := DirAccess.get_files_at(_release_dir("2"))
 	_expect(files.size() == 1 and files[0] == "manifest.json", "发布目录未物化任何内容文件")
 	_expect(not DirAccess.dir_exists_absolute(TMP.path_join("baked")), "加载阶段不建烘焙目录")
 	var invalid: Dictionary = local.load_project("not-a-uuid")
 	_expect(not bool(invalid.get("ok", false)), "非 UUID 档案 ID 拒绝")
 	var missing: Dictionary = local.load_project(OTHER_PID)
-	_expect(not bool(missing.get("ok", false)), "无发布目录的档案拒绝")
+	_expect(not bool(missing.get("ok", false)), "仅有旧发布的档案拒绝")
+	var obsolete: Dictionary = local.load_project(PID, "1")
+	_expect(not obsolete.get("ok", false) and str(obsolete.get("error", "")).contains("仅支持战役"), "显式加载旧单场发布也应拒绝")
 
 
 # ============================================================
@@ -402,7 +415,7 @@ func _test_tamper_rejected() -> void:
 
 func _test_load_campaign_and_levels() -> void:
 	var local := _sync()
-	var result: Dictionary = local.load_project(PID, "2")
+	var result: Dictionary = local.load_project(PID, "3")
 	_expect(bool(result.get("ok", false)), "战役显式版本加载成功: %s" % result.get("error", ""))
 	_expect(String(result.get("kind", "")) == "campaign", "入口类型 campaign")
 	var document: Dictionary = result.get("campaign_document", {})
@@ -439,7 +452,7 @@ func _test_adapter_blob_root() -> void:
 	# 本地同步链：studio_asset_root（烘焙目录）+ studio_blob_root（服务器扁平库）。
 	var local := _sync()
 	var result: Dictionary = local.load_project(PID)
-	var chapter: Dictionary = result["chapter"]
+	var chapter: Dictionary = local.load_level(result, "campaign/levels/1.json").get("chapter", {})
 	var adapter := AdapterScript.new(String(chapter["studio_asset_root"]), String(chapter["studio_blob_root"]))
 	var visual: Dictionary = adapter.resolve_snapshot(_watchtower_descriptor())
 	_expect(not bool(visual.get("missing", true)), "适配器经扁平 blob 原位解析素材")
@@ -463,13 +476,13 @@ func _test_adapter_blob_root() -> void:
 func _test_live_view() -> void:
 	var local := _sync()
 	var before: Dictionary = local.load_project(PID)
-	_expect(str(before.get("version", "")) == "1", "live 尚未生成时默认取 recommendedVersion")
+	_expect(str(before.get("version", "")) == "2", "live 尚未生成时默认取战役发布")
 	_serve_live_campaign()
 	var catalog_result: Dictionary = local.catalog()
 	var projects: Array = catalog_result.get("projects", [])
-	_expect(projects.size() == 1 and bool((projects[0] as Dictionary).get("live", false)),
+	_expect(projects.size() == 1 and (projects[0] as Dictionary).get("playVersion") == "live",
 		"catalog 标记 live 可用")
-	_expect(String((projects[0] as Dictionary)["recommendedVersion"]) == "1",
+	_expect(String((projects[0] as Dictionary)["recommendedVersion"]) == "2",
 		"live 存在时不改变 recommendedVersion（发布数不变）")
 	var live: Dictionary = local.load_project(PID)
 	_expect(bool(live.get("ok", false)), "默认版本加载切到 live: %s" % live.get("error", ""))
@@ -482,35 +495,29 @@ func _test_live_view() -> void:
 		"live 读到草稿关卡名（普通保存，未发布）")
 	var level: Dictionary = local.load_level(live, "campaign/levels/1.json")
 	_expect(bool(level.get("ok", false)), "live 关卡惰性加载: %s" % level.get("error", ""))
+	var live_chapter: Dictionary = level.get("chapter", {})
+	_expect(str(live_chapter.get("studio_blob_root")) == _live_dir(), "素材根指向 live 私有库")
+	var adapter := AdapterScript.new(str(live_chapter.get("studio_asset_root")), str(live_chapter.get("studio_blob_root")))
+	_expect(not adapter.resolve_snapshot(_watchtower_descriptor()).get("missing", true), "战役关卡从 live 私有库解析素材")
+	var entry_sha := ""
+	for file: Dictionary in live["manifest"]["files"]:
+		if file["path"] == "campaign/campaign.json":
+			entry_sha = file["sha256"]
+	_expect(FileAccess.file_exists(_live_dir().path_join("blobs").path_join(entry_sha)), "草稿独占字节写 live 私有库")
+	_expect(not FileAccess.file_exists(_flat_blob(entry_sha)), "草稿独占字节不落共享库")
+	_expect(FileAccess.file_exists(_live_dir().path_join("blobs").path_join(WATCHTOWER_SHA)), "live 私有库保存素材副本")
 	var pinned: Dictionary = local.load_project(PID, "2")
 	var pinned_levels: Array = (pinned.get("campaign_document", {}) as Dictionary).get("levels", [])
 	_expect(bool(pinned.get("ok", false)) and String((pinned_levels[0] as Dictionary).get("name", "")) == "第一关",
 		"显式版本仍读发布快照（不受草稿影响）")
 	CacheScript.remove_tree(_live_dir())
 	var fallback: Dictionary = local.load_project(PID)
-	_expect(str(fallback.get("version", "")) == "1", "live 消失后回退 recommendedVersion")
+	_expect(str(fallback.get("version", "")) == "2", "live 消失后回退战役发布")
 	var gone: Dictionary = local.load_project(PID, "live")
 	_expect(not bool(gone.get("ok", false)) and String(gone.get("error", "")).contains("实时视图"),
 		"显式请求 live 但缺失时明确报错：%s" % gone.get("error", ""))
-	# 7b) live 战场 + 素材：字节自包含私有库，素材根切到 live 目录。
+	# 旧单场实时视图不遮挡战役发布，显式请求也拒绝。
 	_serve_live_battlefield()
-	var live_battlefield: Dictionary = local.load_project(PID)
-	_expect(bool(live_battlefield.get("ok", false)), "live 战场加载成功: %s" % live_battlefield.get("error", ""))
-	_expect(String(live_battlefield.get("kind", "")) == "battlefield", "live 入口类型 battlefield")
-	_expect(str(live_battlefield.get("version", "")) == "live", "live 战场版本号 live")
-	var live_chapter: Dictionary = live_battlefield.get("chapter", {})
-	_expect(String(live_chapter.get("studio_blob_root", "")) == _live_dir(), "素材根切到 live 私有库目录")
-	var live_adapter := AdapterScript.new(String(live_chapter["studio_asset_root"]), String(live_chapter["studio_blob_root"]))
-	var live_visual: Dictionary = live_adapter.resolve_snapshot(_watchtower_descriptor())
-	_expect(not bool(live_visual.get("missing", true)), "适配器经 live 私有库原位解析素材")
-	var live_manifest: Dictionary = live_battlefield["manifest"]
-	var live_entry_sha := ""
-	for raw in live_manifest["files"]:
-		if String((raw as Dictionary).get("path", "")) == "maps/entry.json":
-			live_entry_sha = String((raw as Dictionary)["sha256"])
-	_expect(FileAccess.file_exists(_live_dir().path_join("blobs").path_join(live_entry_sha)),
-		"草稿独占字节写 live 私有库")
-	_expect(not FileAccess.file_exists(_flat_blob(live_entry_sha)), "草稿独占字节不落共享库")
-	_expect(FileAccess.file_exists(_live_dir().path_join("blobs").path_join(WATCHTOWER_SHA)),
-		"与发布同哈希的素材字节在 live 私有库有自包含副本")
+	_expect(local.load_project(PID).get("version") == "2", "旧单场 live 回退到战役发布")
+	_expect(not local.load_project(PID, "live").get("ok", false), "旧单场 live 显式请求应拒绝")
 	CacheScript.remove_tree(_live_dir())

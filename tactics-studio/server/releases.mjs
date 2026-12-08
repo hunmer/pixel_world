@@ -15,9 +15,9 @@ import {
 	validateProjectContent,
 } from "./project-content.mjs"
 
-// releases.mjs — P2 发布 API：固定草稿修订 → 不可变 manifest + 内容寻址 blob + 公共目录。
+// releases.mjs — 战役发布 API：固定草稿修订 → 不可变 manifest + 内容寻址 blob + 公共目录。
 // 传输接口（对齐 plans/tactics-studio-execution-plan.md §4）：
-//   POST /api/v1/projects/:projectId/releases                     → 201/200 { version, release, manifest, validation }
+//   POST /api/v1/projects/:projectId/campaign-releases                     → 201/200 { version, release, manifest, validation }
 //   GET  /api/v1/catalog                                          → { schemaVersion, serverId, projects }
 //   GET  /api/v1/catalog/:projectId/releases/:version/manifest    → 不可变版本清单 v1
 //   GET  /api/v1/blobs/:sha256                                    → 内容哈希对应的原始字节
@@ -35,13 +35,11 @@ const VERSION_PATTERN = /^[1-9][0-9]{0,9}$/
 const MANIFEST_SCHEMA_VERSION = 1
 const REQUIRES = ["battlefield.b2.v1", "builtin.content.v1"]
 export const RELEASE_REQUIRES = Object.freeze([...REQUIRES])
-export const ENTRY_PATH = "maps/entry.json"
 export const ENTRY_MEDIA_TYPE = "application/json"
 const ASSET_LIBRARY_PATH = "assets/library.json"
 const ASSETS_REQUIRES = "user_assets.v1"
 // 战役发布携带项目内容快照（Lead 2026-12-07 指令）：独立 campaign/content.json，
 // manifest 增加 require project_content.v1，campaign.json 增 content 指针指向该文件。
-// 仅战役版本携带（地图发布不涉及内容快照）。
 export const CAMPAIGN_CONTENT_PATH = "campaign/content.json"
 const PROJECT_CONTENT_REQUIRES = "project_content.v1"
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
@@ -109,6 +107,17 @@ function blobPath(releasesRoot, sha256) {
 export function readCatalog(releasesRoot, projectId) {
   const catalog = readJsonFile(projectCatalogPath(releasesRoot, projectId))
   return isPlainObject(catalog) ? catalog : null
+}
+
+function campaignVersions(catalog) {
+  return Object.keys(catalog?.releases ?? {})
+    .filter((version) => VERSION_PATTERN.test(version) && catalog.releases[version]?.kind === "campaign")
+    .sort((a, b) => Number(a) - Number(b))
+}
+
+export function recommendedCampaignVersion(catalog) {
+  const versions = campaignVersions(catalog)
+  return versions.includes(catalog?.recommendedVersion) ? catalog.recommendedVersion : (versions.at(-1) ?? null)
 }
 
 // 发布字节格式与导出一致（tab 缩进 + 尾换行）：blob 可直接交给 load_battlefield_inline。
@@ -297,22 +306,6 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
   return { files: extraFiles, blobs: assetBlobs }
 }
 
-// 清单 v1：字段与顺序对齐计划 §4 的结构示意；素材依赖以 files 追加（加法兼容，schema 仍 v1）。
-// record 为目录记录自描述：发布在「清单已落盘、目录未登记」之间中断时，
-// 重发请求可凭清单内的 record 恢复目录登记，避免 nextVersion 死锁（见 recoverCatalogRecord）。
-export function buildManifest({ projectId, version, draftRevision, sha256, size, extraFiles = [], hasAssets, record }) {
-  return {
-    schemaVersion: MANIFEST_SCHEMA_VERSION,
-    projectId,
-    version,
-    draftRevision,
-    record,
-    requires: hasAssets ? [...REQUIRES, ASSETS_REQUIRES] : [...REQUIRES],
-    entry: { kind: "battlefield", path: ENTRY_PATH },
-    files: [{ path: ENTRY_PATH, sha256, size, mediaType: ENTRY_MEDIA_TYPE }, ...extraFiles],
-  }
-}
-
 // 中断恢复：把清单自带的 record 补登记进目录。nextVersion 取 max（清单可能比目录新），
 // recommendedVersion 只在目录还没有推荐指针时才设——中断恢复不得覆盖用户显式切换的指针。
 function recoverCatalogRecord(catalog, version, record) {
@@ -327,7 +320,9 @@ function sameReleaseIdentity(candidate, pending) {
   if (!isPlainObject(candidate)) return false
   const identityOf = (record) => {
     const { createdAt: _createdAt, ...identity } = record
-    return canonicalJson(identity)
+    // A manifest round trip drops undefined nested properties (JSON.stringify
+    // semantics); compare the same persisted shape so retries can recover.
+    return canonicalJson(JSON.parse(JSON.stringify(identity)))
   }
   return identityOf(candidate) === identityOf(pending)
 }
@@ -340,20 +335,6 @@ export function saveBlob(releasesRoot, sha256, bytes) {
   const temporary = `${path}.tmp`
   writeFileSync(temporary, bytes, { mode: 0o600 })
   renameSync(temporary, path)
-}
-
-function releaseBody({ version, record, manifest }) {
-  return {
-    version,
-    release: {
-      mapId: record.mapId,
-      draftRevision: record.draftRevision,
-      createdAt: record.createdAt,
-      manifest: `/api/v1/catalog/${manifest.projectId}/releases/${version}/manifest`,
-    },
-    manifest,
-    validation: { ok: true, requires: [...REQUIRES] },
-  }
 }
 
 // 战役产物路径：campaign/campaign.json + campaign/levels/<i>.json（1 起序）。
@@ -436,136 +417,6 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     return true
   }
 
-  app.post("/api/v1/projects/:projectId/releases", (request, response) => {
-    if (!requireProject(request, response)) return
-    if (!authorize.write(request, response, request.params.projectId)) return
-    const { projectId } = request.params
-
-    const body = isPlainObject(request.body) ? request.body : {}
-    const { mapId, revision } = body
-    if (!isUUID(typeof mapId === "string" ? mapId : "")) {
-      return response.status(400).json({ error: "mapId 必须是地图草稿 UUID。", path: "mapId" })
-    }
-    if (!Number.isInteger(revision) || revision < 1) {
-      return response.status(400).json({ error: "revision 必须是不小于 1 的整数。", path: "revision" })
-    }
-
-    // 只发布当前已保存修订：草稿存储不留历史，旧修订内容已被覆盖、无法取回。
-    const envelope = readJsonFile(mapPath(mapsRoot, projectId, mapId))
-    if (!isPlainObject(envelope)) {
-      return response.status(404).json({ error: MAP_NOT_FOUND })
-    }
-    if (revision !== envelope.revision) {
-      return response.status(409).json({ error: "草稿修订已更新，只能发布当前已保存的修订。", revision: envelope.revision })
-    }
-    const document = isPlainObject(envelope.document) ? envelope.document : {}
-    // 发布前重跑共享校验并作为验证结果返回：正常与保存时一致，此处防御信封被外部改写。
-    try {
-      inspectBattlefield(document)
-    } catch (error) {
-      if (error instanceof BattlefieldError) return response.status(400).json({ error: error.message, path: error.path })
-      throw error
-    }
-
-    // 发布依赖解析在写任何文件之前：缺引用/缺字节直接 422 定位，不留半成品。
-    const dependencies = collectReleaseDependencies(assetsRoot, projectId, [document])
-    if (dependencies.error) {
-      return response.status(422).json({ error: dependencies.error, path: dependencies.path })
-    }
-
-    const catalog = readCatalog(releasesRoot, projectId) ?? {
-      projectId,
-      nextVersion: 1,
-      recommendedVersion: null,
-      releases: {},
-    }
-    // 幂等：同一 (mapId, draftRevision, depsFingerprint) 已发布 → 返回原版本与原清单，不落任何新文件。
-    // 旧记录无 depsFingerprint 字段视为空串，与无素材发布兼容。
-    const published = Object.entries(catalog.releases ?? {}).find(
-      ([, record]) =>
-        isPlainObject(record) &&
-        record.mapId === mapId &&
-        record.draftRevision === revision &&
-        (record.depsFingerprint ?? "") === dependencies.fingerprint,
-    )
-    if (published) {
-      const [version, record] = published
-      const manifest = readJsonFile(manifestPath(releasesRoot, projectId, version))
-      if (!isPlainObject(manifest)) throw new Error(`发布清单缺失：${projectId}@${version}`)
-      rebuildLive(projectId)
-      return response.status(200).json(releaseBody({ version, record, manifest }))
-    }
-
-    const version = String(catalog.nextVersion ?? 1)
-    if (!VERSION_PATTERN.test(version)) throw new Error(`非法发布版本号：${version}`)
-
-    // 发布快照：user_assets 从项目库重新固化，草稿内的过期快照不带入发布版。
-    const snapshot = publishedDocument(document, dependencies.assets)
-    const bytes = documentBytes(snapshot)
-    const sha256 = createHash("sha256").update(bytes).digest("hex")
-
-    // 素材文件先行入库（内容寻址，命中即跳过）：assets/library.json + 引用原图。
-    // 原图沿用 assets 侧 blobs/<sha前2>/<sha> 布局，Godot 端把 adapter root 指到物化
-    // version_dir 即可按描述符 sha256 解析；mediaType 为字节流（无扩展名、魔数解码）。
-    const plan = planAssetFiles({
-      assetsRoot,
-      assets: dependencies.assets,
-      baseFiles: [{ path: ENTRY_PATH, sha256, size: bytes.length, mediaType: ENTRY_MEDIA_TYPE }],
-    })
-    if (plan.error) {
-      return response.status(422).json({ error: plan.error, ...(plan.path === undefined ? {} : { path: plan.path }) })
-    }
-
-    // 写序：先写内容，再写不可变清单，最后更新公共目录。
-    for (const blob of plan.blobs) saveBlob(releasesRoot, blob.sha256, blob.bytes)
-    saveBlob(releasesRoot, sha256, bytes)
-    const record = {
-      mapId,
-      draftRevision: revision,
-      createdAt: new Date().toISOString(),
-      depsFingerprint: dependencies.fingerprint,
-    }
-    const manifest = buildManifest({
-      projectId,
-      version,
-      draftRevision: revision,
-      sha256,
-      size: bytes.length,
-      extraFiles: plan.files,
-      hasAssets: dependencies.assets.size > 0,
-      record,
-    })
-    const manifestFile = manifestPath(releasesRoot, projectId, version)
-    if (existsSync(manifestFile)) {
-      // 中断恢复：上一请求在清单落盘后、目录登记前中断。清单自带 record 自描述，
-      // 且身份与本次发布一致 → 补登记（保留原 createdAt）并按发布成功返回。
-      const existing = readJsonFile(manifestFile)
-      if (!isPlainObject(existing) || existing.version !== version || !sameReleaseIdentity(existing.record, record)) {
-        throw new Error(`发布清单已存在：${projectId}@${version}`)
-      }
-      recoverCatalogRecord(catalog, version, existing.record)
-      writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
-      rebuildLive(projectId)
-      return response.status(201).json(releaseBody({ version, record: catalog.releases[version], manifest: existing }))
-    }
-    writeJsonFile(manifestFile, manifest)
-
-    catalog.releases[version] = record
-    catalog.nextVersion = Number(version) + 1
-    catalog.recommendedVersion = version
-    writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
-
-    rebuildLive(projectId)
-    response.status(201).json(releaseBody({ version, record, manifest }))
-  })
-
-  // 战役发布：按 levelIds 顺序，每关以其锁定的地图修订（缺省最新）合成战场产物，
-  // 组装 campaign/campaign.json + campaign/levels/*.json；素材固化与 P2 单战场同一套计划。
-  // 幂等键：kind + levelsKey + depsFingerprint。levelsKey 每关记
-  // levelId@lvl<信封修订>@<mapId>@<mapRevision>——关卡信封修订（草稿乐观锁）与目标
-  // 地图都纳入身份：改关卡草稿（目标/单位/奖励等）而底图修订不变时必须产生新版本，
-  // 不能误命中旧发布（Lead 2026-12-07 指令）。旧记录 levelsKey 不含信封修订段，
-  // 与新键永不相等，因此迁移期重发会落新版本（一次性，可接受）。
   app.post("/api/v1/projects/:projectId/campaign-releases", (request, response) => {
     if (!requireProject(request, response)) return
     if (!authorize.write(request, response, request.params.projectId)) return
@@ -714,8 +565,19 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       return response.status(200).json(campaignReleaseBody({ version, record, manifest }))
     }
 
-    const version = String(catalog.nextVersion ?? 1)
+    let version = String(catalog.nextVersion ?? 1)
     if (!VERSION_PATTERN.test(version)) throw new Error(`非法发布版本号：${version}`)
+    // Old single-battlefield manifests may occupy nextVersion without a
+    // catalog record. Keep their files intact, but reserve that slot and
+    // publish the campaign at the next free version. A campaign orphan is
+    // intentionally left at its version for the normal interrupted-publish
+    // recovery path below.
+    while (existsSync(manifestPath(releasesRoot, projectId, version))) {
+      const pendingManifest = readJsonFile(manifestPath(releasesRoot, projectId, version))
+      if (isPlainObject(pendingManifest) && pendingManifest.kind === "campaign") break
+      version = String(Number(version) + 1)
+      if (!VERSION_PATTERN.test(version)) throw new Error(`非法发布版本号：${version}`)
+    }
 
     // 产物字节：campaign.json + 每关固化快照 + 内容快照（user_assets 从项目库重新固化）。
     const campaignBytes = documentBytes(buildCampaignDocument(entries))
@@ -827,13 +689,10 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     if (!requireProject(request, response)) return
     const { projectId } = request.params
     const catalog = readCatalog(releasesRoot, projectId)
-    const releases = Object.entries(catalog?.releases ?? {})
-      .filter(([version]) => VERSION_PATTERN.test(version) && isPlainObject(catalog.releases[version]))
-      .sort((a, b) => Number(a[0]) - Number(b[0]))
-      .map(([version, record]) => ({ version, ...record }))
+    const releases = campaignVersions(catalog).map((version) => ({ version, ...catalog.releases[version] }))
     response.json({
       projectId,
-      recommendedVersion: typeof catalog?.recommendedVersion === "string" ? catalog.recommendedVersion : null,
+      recommendedVersion: recommendedCampaignVersion(catalog),
       releases,
     })
   })
@@ -851,10 +710,10 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       return response.status(400).json({ error: "version 必须是不带前导零的发布版本号字符串。", path: "version" })
     }
     const catalog = readCatalog(releasesRoot, projectId)
-    if (!catalog || !Object.hasOwn(catalog.releases ?? {}, version)) {
+    if (catalog?.releases?.[version]?.kind !== "campaign") {
       return response.status(404).json({ error: RELEASE_NOT_FOUND })
     }
-    const previous = typeof catalog.recommendedVersion === "string" ? catalog.recommendedVersion : null
+    const previous = recommendedCampaignVersion(catalog)
     catalog.recommendedVersion = version
     writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
     rebuildLive(projectId)
@@ -876,11 +735,13 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       if (!isUUID(name)) continue
       const catalog = readCatalog(releasesRoot, name)
       if (!catalog) continue
+      const recommendedVersion = recommendedCampaignVersion(catalog)
+      if (recommendedVersion === null) continue
       const project = findProject(name)
       projects.push({
         id: name,
         name: project?.name ?? "未知档案",
-        recommendedVersion: typeof catalog.recommendedVersion === "string" ? catalog.recommendedVersion : null,
+        recommendedVersion,
       })
     }
     projects.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -898,11 +759,11 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       return response.status(404).json({ error: PROJECT_NOT_FOUND })
     }
     const catalog = readCatalog(releasesRoot, projectId)
-    if (!VERSION_PATTERN.test(version) || !Object.hasOwn(catalog?.releases ?? {}, version)) {
+    if (!VERSION_PATTERN.test(version) || catalog?.releases?.[version]?.kind !== "campaign") {
       return response.status(404).json({ error: RELEASE_NOT_FOUND })
     }
     const manifest = readJsonFile(manifestPath(releasesRoot, projectId, version))
-    if (!isPlainObject(manifest)) {
+    if (!isPlainObject(manifest) || manifest.entry?.kind !== "campaign") {
       return response.status(404).json({ error: RELEASE_NOT_FOUND })
     }
     if (asArchive) {

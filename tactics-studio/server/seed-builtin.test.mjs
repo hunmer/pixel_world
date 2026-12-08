@@ -56,8 +56,8 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		assert.ok(seeded.assets.includes("char_hero"))
 		assert.equal(seeded.assets.filter((id) => id.startsWith("char_")).length, 16)
 		assert.equal(Object.keys(seeded.maps).length, 8)
-		assert.equal(seeded.campaignVersion, "2")
-		assert.equal(seeded.battlefieldVersion, "1")
+		assert.equal(seeded.campaignVersion, "1")
+		assert.equal(seeded.battlefieldVersion, undefined)
 		assert.deepEqual(seeded.campaignLevelIds, [
 			"plains_skirmish",
 			"river_crossing",
@@ -91,14 +91,8 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		assert.ok(paths.includes("campaign/content.json"))
 		assert.ok(paths.includes("assets/library.json"))
 		assert.ok(paths.some((path) => path.startsWith("blobs/")))
-		const { json: battlefieldManifest } = await json(
-			globalThis.fetch,
-			`${base}/api/v1/catalog/${FIXED_PROJECT_ID}/releases/${seeded.battlefieldVersion}/manifest`,
-		)
-		assert.ok(battlefieldManifest.requires.includes("user_assets.v1"))
-		const battlefieldPaths = battlefieldManifest.files.map((file) => file.path)
-		assert.ok(battlefieldPaths.includes("assets/library.json"))
-		assert.ok(battlefieldPaths.some((path) => path.startsWith("blobs/")))
+		const { json: history } = await json(globalThis.fetch, `${base}/api/v1/projects/${FIXED_PROJECT_ID}/releases`)
+		assert.deepEqual(history.releases.map(({ version, kind }) => ({ version, kind })), [{ version: "1", kind: "campaign" }])
 
 		// 素材描述符与字节经权威 API 可读，校验和与真实 png 一致。
 		const { json: library } = await json(
@@ -236,7 +230,7 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 			globalThis.fetch,
 			`${base2}/api/v1/projects/${FIXED_PROJECT_ID}/releases`,
 		)
-		assert.equal(releases.releases.length, 2)
+		assert.equal(releases.releases.length, 1)
 	} finally {
 		if (server) await stop(server.server)
 		await rm(directory, { force: true, recursive: true })
@@ -311,7 +305,7 @@ test("种子内容根独立注入：素材字节读 contentRoot 而非 gameRoot�
 		assert.deepEqual(seeded.assets, [towerId, "char_hero"])
 		assert.equal(Object.keys(seeded.maps).length, 1)
 		assert.deepEqual(seeded.campaignLevelIds, ["synth_level"])
-		assert.equal(seeded.battlefieldVersion, null)
+		assert.equal(seeded.battlefieldVersion, undefined)
 
 		// 字节回读：哈希与尺寸均来自注入的合成 PNG（宽 6 高 4），证明字节源是 contentRoot。
 		const { json: library } = await json(globalThis.fetch, `${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets`)
@@ -420,7 +414,7 @@ test("中断恢复：素材字节上传半途失败后重跑补齐，不产生�
 			globalThis.fetch,
 			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/releases`,
 		)
-		assert.equal(releases.releases.length, 2)
+		assert.equal(releases.releases.length, 1)
 
 		// 再跑一次：完全幂等。
 		const third = await seedBuiltinContent({ baseUrl: base, gameRoot })

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { once } from "node:events"
-import { mkdtemp, rm } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
@@ -9,7 +9,7 @@ import { unzipSync } from "fflate"
 import { createApp } from "./app.mjs"
 
 // levels.test.mjs — P4 关卡与战役发布契约：关卡引用地图、两关同图不同目标、
-// 固定修订合成、错误引用拒绝、manifest 类型与能力声明、与 P2 单战场发布共存。
+// 固定修订合成、错误引用拒绝、manifest 类型与能力声明、旧单战场发行退役。
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -374,7 +374,7 @@ test("发布输入校验：levelIds 形状、悬空引用与奖励结构", async
   assert.equal(danglingLevel.response.status, 404)
 })
 
-test("与 P2 单战场发布共存：版本序列共用、互不干扰", async (t) => {
+test("campaign-only 发布目录：战役是推荐的唯一入口，单战场发行被拒绝", async (t) => {
   const studio = await startStudio()
   t.after(() => studio.cleanup())
   const projectId = await createProject(studio.base)
@@ -382,32 +382,40 @@ test("与 P2 单战场发布共存：版本序列共用、互不干扰", async (
   const level = await createLevel(studio.base, projectId, { mapId: map.id, victory: { type: "seize", cell: [2, 1] } })
   assert.equal(level.response.status, 201)
 
-  // 先发单战场（P2），再发战役：版本 1 → 2 递增；旧 manifest 无 kind 字段视为 battlefield。
-  const battlefield = await request(studio.base, "POST", `/api/v1/projects/${projectId}/releases`, {
-    mapId: map.id,
-    revision: map.revision,
-  })
-  assert.equal(battlefield.status, 201)
-  const battlefieldBody = await battlefield.json()
-  assert.equal(battlefieldBody.manifest.kind, undefined)
-  assert.equal(battlefieldBody.manifest.entry.kind, "battlefield")
-
   const campaign = await publishCampaign(studio.base, projectId, [level.body.id])
   assert.equal(campaign.response.status, 201)
-  assert.equal(Number(campaign.body.version), Number(battlefieldBody.version) + 1)
-
-  // 单战场幂等不受战役发布影响：同 (mapId, revision, deps) 仍返回原版本。
-  const battlefieldAgain = await request(studio.base, "POST", `/api/v1/projects/${projectId}/releases`, {
+  assert.equal(campaign.body.version, "1")
+  const projectUrl = `/api/v1/projects/${projectId}`
+  assert.equal((await request(studio.base, "POST", `${projectUrl}/releases`, {
     mapId: map.id,
     revision: map.revision,
-  })
-  assert.equal(battlefieldAgain.status, 200)
-  assert.equal((await battlefieldAgain.json()).version, battlefieldBody.version)
+  })).status, 404)
 
-  // 项目目录把最新发布作为推荐版本。
+  // 模拟升级前留下的发布和推荐指针。
+  const releaseRoot = join(studio.directory, "releases", projectId)
+  const catalogPath = join(releaseRoot, "catalog.json")
+  const legacy = JSON.parse(await readFile(catalogPath, "utf8"))
+  legacy.recommendedVersion = "2"
+  legacy.nextVersion = 3
+  legacy.releases["2"] = { mapId: map.id, revision: map.revision }
+  const oldVersionDir = join(releaseRoot, "releases", "2")
+  await mkdir(oldVersionDir, { recursive: true })
+  const oldManifest = { ...campaign.body.manifest, version: "2", entry: { kind: "battlefield", path: "maps/entry.json" } }
+  delete oldManifest.kind
+  await writeFile(join(oldVersionDir, "manifest.json"), JSON.stringify(oldManifest))
+  await writeFile(catalogPath, JSON.stringify(legacy))
+
   const catalog = await (await request(studio.base, "GET", "/api/v1/catalog")).json()
   const entry = catalog.projects.find((project) => project.id === projectId)
   assert.equal(entry.recommendedVersion, campaign.body.version)
+  const history = await (await request(studio.base, "GET", `${projectUrl}/releases`)).json()
+  assert.equal(history.recommendedVersion, campaign.body.version)
+  assert.deepEqual(history.releases.map((release) => release.version), [campaign.body.version])
+  assert.equal((await request(studio.base, "PUT", `${projectUrl}/recommended`, { version: "2" })).status, 404)
+  const oldDownload = `/api/v1/catalog/${projectId}/releases/2`
+  assert.equal((await request(studio.base, "GET", `${oldDownload}/manifest`)).status, 404)
+  assert.equal((await request(studio.base, "GET", `${oldDownload}/package.zip`)).status, 404)
+  assert.deepEqual(JSON.parse(await readFile(catalogPath, "utf8")), legacy, "旧记录原样保留")
 })
 
 // ---- 战役内容快照（Lead 2026-12-07 指令）：campaign/content.json + project_content.v1 ----

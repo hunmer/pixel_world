@@ -239,16 +239,22 @@ test("画笔 helper 摆放地皮覆盖与植物引用并发布，manifest/ZIP �
 		})
 		assert.equal(created.status, 201)
 
-		const published = await json(fetch, `${base}/api/v1/projects/${FIXED_PROJECT_ID}/releases`, {
+		const level = await json(fetch, `${base}/api/v1/projects/${FIXED_PROJECT_ID}/levels`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ mapId: created.json.id, revision: 1 }),
+			body: JSON.stringify({ document: { mapId: created.json.id } }),
+		})
+		assert.equal(level.status, 201)
+		const published = await json(fetch, `${base}/api/v1/projects/${FIXED_PROJECT_ID}/campaign-releases`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ levelIds: [level.json.id] }),
 		})
 		assert.ok([200, 201].includes(published.status), `发布应成功，实际 ${published.status}`)
 		const manifest = published.json.manifest
 		const files = manifest.files
 		const byPath = new Map(files.map((file) => [file.path, file]))
-		assert.ok(byPath.has("maps/entry.json"), "发布应收录战场 entry")
+		assert.ok(byPath.has("campaign/levels/1.json"), "发布应收录战役关卡")
 		assert.ok(byPath.has("assets/library.json"), "发布应收录素材库清单")
 
 		const waterDisk = readFileSync(join(gameRoot, "tactics-studio/server/seed/terrain/water.png"))

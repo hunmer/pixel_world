@@ -309,9 +309,13 @@ test("显式替换独立于生成任务，发布引用生成素材保持稳定",
     })
     assert.equal(mapResponse.status, 201)
     const map = await mapResponse.json()
-    const releaseResponse = await request(studio.base, "POST", `/api/v1/projects/${projectId}/releases`, {
-      mapId: map.id,
-      revision: map.revision,
+    const levelResponse = await request(studio.base, "POST", `/api/v1/projects/${projectId}/levels`, {
+      document: { mapId: map.id },
+    })
+    assert.equal(levelResponse.status, 201)
+    const level = await levelResponse.json()
+    const releaseResponse = await request(studio.base, "POST", `/api/v1/projects/${projectId}/campaign-releases`, {
+      levelIds: [level.id],
     })
     assert.equal(releaseResponse.status, 201)
     const release = await releaseResponse.json()

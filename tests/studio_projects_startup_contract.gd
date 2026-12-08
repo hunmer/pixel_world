@@ -81,10 +81,10 @@ func _setup() -> void:
 	})
 	_write_json(_root_default.path_join("releases").path_join("server.json"), {"id": "startup-contract-srv"})
 	_write_json(_root_default.path_join("releases").path_join(PID).path_join("catalog.json"), {
-		"projectId": PID, "nextVersion": 2, "recommendedVersion": "1", "releases": ["1"],
+		"projectId": PID, "nextVersion": 2, "recommendedVersion": "1", "releases": {"1": {"kind": "campaign"}},
 	})
 	_write_json(_root_default.path_join("releases").path_join(OTHER_PID).path_join("catalog.json"), {
-		"projectId": OTHER_PID, "nextVersion": 2, "recommendedVersion": "2", "releases": ["2"],
+		"projectId": OTHER_PID, "nextVersion": 2, "recommendedVersion": "2", "releases": {"2": {"kind": "campaign"}},
 	})
 	# 环境默认根：只有非固定档案（名字区分，用于验证 local/root 优先级）。
 	_write_json(_root_env_only.path_join("projects.json"), {
@@ -93,7 +93,7 @@ func _setup() -> void:
 	})
 	_write_json(_root_env_only.path_join("releases").path_join("server.json"), {"id": "env-only-srv"})
 	_write_json(_root_env_only.path_join("releases").path_join(OTHER_PID).path_join("catalog.json"), {
-		"projectId": OTHER_PID, "nextVersion": 2, "recommendedVersion": "1", "releases": ["1"],
+		"projectId": OTHER_PID, "nextVersion": 2, "recommendedVersion": "1", "releases": {"1": {"kind": "campaign"}},
 	})
 
 
@@ -324,6 +324,25 @@ func _test_projects_view_layout() -> void:
 	for i in 30:
 		projects.append({"id": str(i), "name": "VeryLongProjectName".repeat(16), "recommendedVersion": "1"})
 	view.show_catalog(projects)
+	var played: Array = []
+	view.connect("play_local_requested", func(project_id: String, version: String) -> void:
+		played.append([project_id, version]))
+	view.show_local([{
+		"id": PID,
+		"name": "内置战棋内容",
+		"playVersion": "live",
+		"recommendedVersion": "1",
+	}], "/studio")
+	var local_rows: Array = view.get("_local").get_children()
+	_expect(local_rows.size() == 2, "实时与已发布战役分别保留游玩入口，实际 %d" % local_rows.size())
+	if local_rows.size() == 2:
+		_expect((local_rows[0].get_child(1) as Button).text == "游玩实时战役"
+			and (local_rows[1].get_child(1) as Button).text == "游玩已发布战役",
+			"本地战役入口标明实时与已发布版本")
+		(local_rows[0].get_child(1) as Button).pressed.emit()
+		(local_rows[1].get_child(1) as Button).pressed.emit()
+		_expect(played == [[PID, "live"], [PID, "1"]],
+			"实时和已发布入口分别使用各自的版本存档范围，实际 %s" % str(played))
 	view.set_address("/studio/" + "long-segment/".repeat(64))
 	view.set_status("正在读取目录…")
 	_expect(viewport.gui_get_focus_owner() == view.get("_back"), "打开项目页时返回按钮获得焦点")

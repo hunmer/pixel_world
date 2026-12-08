@@ -1,85 +1,56 @@
 import { Button } from "@/components/ui/button"
-import { TERRAIN_META } from "./terrain"
+import { BlockSelector, sameBlock, type BlockOption, type MapBlock } from "./BlockSelector"
 import type { Rect } from "./regionOps.mjs"
+
+export type ReplaceSlot = "source" | "target"
 
 interface ReplacePanelProps {
   rect: Rect | null
-  sourceId: string
-  targetId: string
-  onSourceChange: (id: string) => void
-  onTargetChange: (id: string) => void
+  options: BlockOption[]
+  source: MapBlock
+  target: MapBlock
+  picking: ReplaceSlot | null
+  onChange: (slot: ReplaceSlot, block: MapBlock) => void
+  onTogglePick: (slot: ReplaceSlot) => void
   onApply: () => void
 }
 
-const TERRAIN_IDS = [
-  "plain", "grass", "forest", "mountain", "fort", "village",
-  "sand", "snow", "rocky", "water", "wall",
-] as const
-
-/**
- * 地形替换面板（对齐 Godot map_editor_replace_panel.gd）：
- * 源地形 → 目标地形，作用于选区或全图，water→standable 等可站性变化
- * 不影响已有单位（同 Godot 语义），可整笔撤销。
- */
 export function ReplacePanel({
   rect,
-  sourceId,
-  targetId,
-  onSourceChange,
-  onTargetChange,
+  options,
+  source,
+  target,
+  picking,
+  onChange,
+  onTogglePick,
   onApply,
 }: ReplacePanelProps) {
-  const scope = rect ? `选区 ${rect.width}×${rect.height}` : "全图（未选区域）"
+  const scope = rect ? `选区 ${rect.width}×${rect.height}` : "全图"
   return (
     <div className="grid gap-2 rounded-lg border bg-card/60 p-3">
-      <p className="text-xs font-medium text-foreground">地形替换</p>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-        <TerrainSelect
-          label="源地形"
-          value={sourceId}
-          onChange={onSourceChange}
+      <h3 className="text-sm font-medium">方块替换</h3>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
+        <BlockSelector
+          label="源方块"
+          options={options}
+          value={source}
+          picking={picking === "source"}
+          onChange={(block) => onChange("source", block)}
+          onTogglePick={() => onTogglePick("source")}
         />
-        <span className="pb-1.5 text-xs text-muted-foreground">→</span>
-        <TerrainSelect
-          label="目标地形"
-          value={targetId}
-          onChange={onTargetChange}
+        <span aria-hidden className="pb-2 text-xs text-muted-foreground">→</span>
+        <BlockSelector
+          label="目标方块"
+          options={options}
+          value={target}
+          picking={picking === "target"}
+          onChange={(block) => onChange("target", block)}
+          onTogglePick={() => onTogglePick("target")}
         />
       </div>
-      <Button size="sm" variant="outline" disabled={sourceId === targetId} onClick={onApply}>
+      <Button size="sm" variant="outline" disabled={picking !== null || sameBlock(source, target)} onClick={onApply}>
         替换（{scope}）
       </Button>
-      <p className="text-xs text-muted-foreground">
-        作用于{scope}；区域工具点击格子可直接设置源地形。可撤销。
-      </p>
     </div>
-  )
-}
-
-function TerrainSelect({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: string
-  onChange: (id: string) => void
-}) {
-  return (
-    <label className="grid gap-1 text-xs text-muted-foreground">
-      <span>{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={label}
-        className="h-8 rounded-md border border-input bg-background px-1.5 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      >
-        {TERRAIN_IDS.map((id) => (
-          <option key={id} value={id}>
-            {TERRAIN_META[id]?.label ?? id}
-          </option>
-        ))}
-      </select>
-    </label>
   )
 }
