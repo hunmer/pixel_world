@@ -3,12 +3,25 @@
 import assert from "node:assert/strict"
 import { once } from "node:events"
 import { createHash } from "node:crypto"
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
 import { FIXED_PROJECT_ID } from "./seed-builtin.mjs"
+import { decodePngToRgba, encodeRgbaPng } from "./thumbnails.mjs"
+
+/** 纯色 RGBA 像素缓冲（配合 encodeRgbaPng 生成真 PNG）。 */
+function solidRgba(width, height, [r, g, b, a]) {
+	const rgba = Buffer.alloc(width * height * 4)
+	for (let i = 0; i < width * height; i += 1) {
+		rgba[i * 4] = r
+		rgba[i * 4 + 1] = g
+		rgba[i * 4 + 2] = b
+		rgba[i * 4 + 3] = a
+	}
+	return rgba
+}
 
 function startServer(database, options = {}) {
 	const app = createApp({ database, ...options })
@@ -236,6 +249,78 @@ test("账号模式下内置媒体目录沿用项目读权限：匿名 401、非�
 		})
 		assert.equal(ownerFile.status, 200)
 		assert.deepEqual(Buffer.from(await ownerFile.arrayBuffer()), heroPng)
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { force: true, recursive: true })
+	}
+})
+
+// ---- 缩略图端点 ---------------------------------------------------------------
+
+test("内置媒体缩略图：真 PNG 生成 512 缩略图、坏字节回退原样、音频与未列路径 404", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-media-thumb-"))
+	const contentRoot = join(directory, "content")
+	let server
+	try {
+		const { heroPng } = await writeContentRoot(contentRoot)
+		// 追加一张超阈值真 PNG（1024×768 纯色）。
+		const big = encodeRgbaPng(1024, 768, solidRgba(1024, 768, [12, 200, 130, 255]))
+		await writeFile(join(contentRoot, "bg", "wide.png"), big)
+		const manifestPath = join(contentRoot, "media_manifest.json")
+		const manifest = JSON.parse(await readFile(manifestPath, "utf8"))
+		const bigDigest = createHash("sha256").update(big).digest("hex")
+		manifest.files.push({ path: "bg/wide.png", sha256: bigDigest, bytes: big.length })
+		await writeFile(manifestPath, JSON.stringify(manifest))
+
+		server = startServer(join(directory, "projects.json"), { seedContentRoot: contentRoot })
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		await createFixedProject(base)
+		const thumb = (path) =>
+			fetch(`${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/thumbnail/${encodeURIComponent(path)}`)
+
+		// 真 PNG：生成 512 缩略图（内容寻址缓存落在 assets/thumbs）。
+		const generated = await thumb("bg/wide.png")
+		assert.equal(generated.status, 200)
+		assert.equal(generated.headers.get("content-type"), "image/png")
+		assert.equal(generated.headers.get("etag"), `"t:${bigDigest}"`)
+		assert.equal(generated.headers.get("cache-control"), "private, max-age=31536000, immutable")
+		const decoded = decodePngToRgba(Buffer.from(await generated.arrayBuffer()))
+		assert.equal(decoded.width, 512)
+		assert.equal(decoded.height, 384)
+		assert.equal(decoded.rgba[1], 200, "纯色缩略图应保持颜色")
+		const cached = await readFile(
+			join(directory, "assets", "thumbs", bigDigest.slice(0, 2), `${bigDigest}.png`),
+		)
+		assert.ok(cached.length > 0, "缩略图缓存文件应存在")
+
+		// 坏 PNG 字节（hero.png 是占位字节）：解码失败回退原字节。
+		const heroDigest = createHash("sha256").update(heroPng).digest("hex")
+		const fallback = await thumb("characters/story_cast/hero.png")
+		assert.equal(fallback.status, 200)
+		assert.equal(fallback.headers.get("content-type"), "image/png")
+		assert.equal(fallback.headers.get("etag"), `"${heroDigest}"`)
+		assert.equal(fallback.headers.get("cache-control"), "private, no-cache")
+		assert.deepEqual(Buffer.from(await fallback.arrayBuffer()), heroPng)
+
+		// 音频没有缩略图；未列清单路径 404。
+		const audio = await thumb("audio/bgm/theme.mp3")
+		assert.equal(audio.status, 404)
+		await audio.arrayBuffer()
+		const ghost = await thumb("characters/story_cast/ghost.png")
+		assert.equal(ghost.status, 404)
+		await ghost.arrayBuffer()
+
+		// 非固定档案没有媒体缩略图端点。
+		const plain = await json(fetch, `${base}/api/v1/projects`, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ name: "普通档案" }),
+		})
+		const plainId = plain.json.project.id
+		const notFixed = await fetch(`${base}/api/v1/projects/${plainId}/media/thumbnail/${encodeURIComponent("bg/wide.png")}`)
+		assert.equal(notFixed.status, 404)
+		await notFixed.arrayBuffer()
 	} finally {
 		if (server) await stop(server.server)
 		await rm(directory, { force: true, recursive: true })

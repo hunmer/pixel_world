@@ -5,6 +5,7 @@ import assert from "node:assert/strict"
 import {
   AssetApiError,
   assetBlobUrl,
+  assetThumbnailUrl,
   assetsPath,
   getAsset,
   listAssets,
@@ -134,6 +135,14 @@ test("uploadAssetBlob 映射服务端 415/422 错误（类型不符 / 帧格不�
 test("assetBlobUrl 按字节哈希前缀失效缓存", () => {
   assert.equal(assetBlobUrl(UUID, "hut"), `/api/v1/projects/${UUID}/assets/hut/blob`)
   assert.equal(assetBlobUrl(UUID, "hut", "abcdef123400" + "0".repeat(50)), `/api/v1/projects/${UUID}/assets/hut/blob?v=abcdef123400`)
+})
+
+test("assetThumbnailUrl 指向缩略图端点并按字节哈希前缀失效缓存", () => {
+  assert.equal(assetThumbnailUrl(UUID, "hut"), `/api/v1/projects/${UUID}/assets/hut/thumbnail`)
+  assert.equal(
+    assetThumbnailUrl(UUID, "hut", "abcdef123400" + "0".repeat(50)),
+    `/api/v1/projects/${UUID}/assets/hut/thumbnail?v=abcdef123400`,
+  )
 })
 
 test("validateReferences 提交文档并透传校验结果", async () => {

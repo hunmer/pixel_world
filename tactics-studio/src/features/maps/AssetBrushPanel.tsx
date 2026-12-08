@@ -5,7 +5,7 @@
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { assetBlobUrl } from "../assets/api"
+import { assetThumbnailUrl } from "../assets/api"
 import { useAssetImage } from "../assets/useAssetImage"
 import { listProfessions } from "./professions"
 import type { SceneAssetRenderMeta } from "./sceneBillboard.mjs"
@@ -148,7 +148,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
             <ul className="max-h-44 space-y-1 overflow-y-auto">
               {kindAssets.map((asset) => {
                 const active = asset.id === selectedId
-                const thumb = asset.sha256 ? assetBlobUrl(projectId, asset.id, asset.sha256) : null
+                const thumb = asset.sha256 ? assetThumbnailUrl(projectId, asset.id, asset.sha256) : null
                 return (
                   <li key={asset.id}>
                     <button

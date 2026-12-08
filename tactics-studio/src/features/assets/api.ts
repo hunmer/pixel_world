@@ -3,6 +3,7 @@
 export {
   AssetApiError,
   assetBlobUrl,
+  assetThumbnailUrl,
   assetsPath,
   getAsset,
   listAssets,

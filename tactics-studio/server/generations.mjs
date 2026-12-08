@@ -17,6 +17,7 @@ import {
   upsertAsset,
   validateAssetDescriptor,
 } from "./assets.mjs"
+import { ensureThumbnail } from "./thumbnails.mjs"
 
 const TASKS_VERSION = 1
 const MAX_PROMPT_LENGTH = 500
@@ -269,6 +270,8 @@ async function executeTask(assetsRoot, projectId, taskId, generator, live) {
       const error = validateAssetDescriptor(normalized)
       if (error) throw new Error(`第 ${index + 1} 项${error.error}（${error.path}）`)
       storeBlob(assetsRoot, sha256, bytes)
+      // 生成图入库同样生成缩略图（失败不阻塞任务，缩略图端点会惰性补生成）。
+      ensureThumbnail(assetsRoot, sha256, bytes)
       upsertAsset(assetsRoot, projectId, normalized)
       imported.push({ id: normalized.id, name: normalized.name, sha256 })
     }

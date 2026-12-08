@@ -22,3 +22,4 @@ export interface BuiltinMediaDirectory {
 
 export function listBuiltinMedia(projectId: string): Promise<BuiltinMediaDirectory>
 export function builtinMediaFileUrl(projectId: string, path: string, sha256?: string): string
+export function builtinMediaThumbnailUrl(projectId: string, path: string, sha256?: string): string

@@ -4,12 +4,34 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { once } from "node:events"
-import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { access, mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
 import { collectReferencedAssetIds } from "./assets.mjs"
+import { decodePngToRgba, encodeRgbaPng } from "./thumbnails.mjs"
+
+async function fileExists(path) {
+  try {
+    await access(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** 纯色 RGBA 像素缓冲（配合 encodeRgbaPng 生成真 PNG）。 */
+function solidRgba(width, height, [r, g, b, a]) {
+  const rgba = Buffer.alloc(width * height * 4)
+  for (let i = 0; i < width * height; i += 1) {
+    rgba[i * 4] = r
+    rgba[i * 4 + 1] = g
+    rgba[i * 4 + 2] = b
+    rgba[i * 4 + 3] = a
+  }
+  return rgba
+}
 
 function makePng(width, height) {
   // 最小 PNG：签名 + IHDR（服务端只读魔数与 IHDR，不解码像素）。
@@ -457,6 +479,104 @@ test("character 帧格与既有地图 API 共存", async () => {
     const projects = await request(studio.base, "GET", "/api/v1/projects")
     assert.equal(projects.status, 200)
     assert.equal((await projects.json()).projects.length, 1)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+// ---- 缩略图端点 ---------------------------------------------------------------
+
+test("缩略图端点：大图入库生成 512 PNG，命中缓存返回；小图与 GIF 回退原图", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "缩略图项目")
+    assert.equal(
+      (await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)).status,
+      201,
+    )
+
+    // 大图（1024×768 纯色真 PNG）：入库即生成缩略图。
+    const big = encodeRgbaPng(1024, 768, solidRgba(1024, 768, [200, 40, 90, 255]))
+    const uploaded = await fetch(studio.base + assetPath(project.id, "oak.tree", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: big,
+    })
+    assert.equal(uploaded.status, 200)
+    const { asset, thumbnail } = await uploaded.json()
+    assert.equal(thumbnail, "generated", "入库响应应报告缩略图已生成")
+    const digest = asset.sha256
+
+    // 缓存文件落在内容寻址布局 assets/thumbs/<前 2 位>/<sha256>.png。
+    const cachedPath = join(studio.directory, "assets", "thumbs", digest.slice(0, 2), `${digest}.png`)
+    assert.ok(await fileExists(cachedPath), "缩略图缓存文件应存在")
+
+    const thumb = await fetch(studio.base + assetPath(project.id, "oak.tree", "/thumbnail"))
+    assert.equal(thumb.status, 200)
+    assert.equal(thumb.headers.get("content-type"), "image/png")
+    assert.equal(thumb.headers.get("etag"), `"t:${digest}"`)
+    assert.equal(thumb.headers.get("cache-control"), "private, max-age=31536000, immutable")
+    const thumbBytes = Buffer.from(await thumb.arrayBuffer())
+    const decoded = decodePngToRgba(thumbBytes)
+    assert.equal(decoded.width, 512)
+    assert.equal(decoded.height, 384)
+    assert.equal(decoded.rgba[0], 200, "纯色缩略图应保持颜色")
+    // 原图端点不受影响：仍是原尺寸字节。
+    const original = await fetch(studio.base + assetPath(project.id, "oak.tree", "/blob"))
+    assert.ok(Buffer.from(await original.arrayBuffer()).equals(big))
+
+    // 惰性生成：删缓存后再 GET 仍能返回 PNG 并重建缓存。
+    await rm(dirname(cachedPath), { force: true, recursive: true })
+    const regenerated = await fetch(studio.base + assetPath(project.id, "oak.tree", "/thumbnail"))
+    assert.equal(regenerated.status, 200)
+    assert.equal(regenerated.headers.get("content-type"), "image/png")
+    assert.ok(await fileExists(cachedPath), "惰性生成应重建缓存")
+
+    // 小图（64×48）：不生成缩略图，回退原图字节。
+    const small = encodeRgbaPng(64, 48, solidRgba(64, 48, [10, 20, 30, 255]))
+    await request(studio.base, "PUT", assetPath(project.id, "grass.tile"), terrainDescriptor)
+    const smallUpload = await fetch(studio.base + assetPath(project.id, "grass.tile", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: small,
+    })
+    assert.equal(smallUpload.status, 200)
+    const smallThumb = await fetch(studio.base + assetPath(project.id, "grass.tile", "/thumbnail"))
+    assert.equal(smallThumb.status, 200)
+    assert.equal(smallThumb.headers.get("content-type"), "application/octet-stream")
+    assert.ok(Buffer.from(await smallThumb.arrayBuffer()).equals(small), "小图应回退原字节")
+
+    // GIF：不可处理格式，回退原字节。
+    const gif = makeGif(600, 900)
+    await request(studio.base, "PUT", assetPath(project.id, "fern.leaf"), {
+      ...plantDescriptor,
+      id: "fern.leaf",
+      name: "蕨",
+    })
+    const gifUpload = await fetch(studio.base + assetPath(project.id, "fern.leaf", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/gif" },
+      body: gif,
+    })
+    assert.equal(gifUpload.status, 200)
+    const gifThumb = await fetch(studio.base + assetPath(project.id, "fern.leaf", "/thumbnail"))
+    assert.equal(gifThumb.status, 200)
+    assert.ok(Buffer.from(await gifThumb.arrayBuffer()).equals(gif), "GIF 应回退原字节")
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("缩略图端点：未上传字节 409、素材不存在 404", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "缩略图状态项目")
+    await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+    const pending = await fetch(studio.base + assetPath(project.id, "oak.tree", "/thumbnail"))
+    assert.equal(pending.status, 409)
+    assert.equal((await pending.json()).error, "素材尚未上传字节。")
+    const missing = await fetch(studio.base + assetPath(project.id, "ghost.shrub", "/thumbnail"))
+    assert.equal(missing.status, 404)
   } finally {
     await studio.cleanup()
   }

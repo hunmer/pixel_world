@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path"
 import express from "express"
 import { FIXED_PROJECT_ID } from "./seed-builtin.mjs"
+import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
 
 const MANIFEST_NAME = "media_manifest.json"
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -128,7 +129,12 @@ function readMediaManifest(contentRoot) {
 
 export function registerMediaRoutes(
 	app,
-	{ contentRoot = defaultMediaContentRoot(), projectExists, authorize = PERMIT_ALL } = {},
+	{
+		contentRoot = defaultMediaContentRoot(),
+		assetsRoot = null,
+		projectExists,
+		authorize = PERMIT_ALL,
+	} = {},
 ) {
 	const root = resolve(contentRoot)
 	const permit = (role) => (request, response, next) => {
@@ -254,6 +260,82 @@ export function registerMediaRoutes(
 			const stream = createReadStream(filePath)
 			stream.on("error", () => response.destroy())
 			stream.pipe(response)
+		},
+	)
+
+	// 缩略图端点：页面网格/列表统一走这里拿小图（512 PNG，与素材库共用
+	// assetsRoot/thumbs 内容寻址缓存，按 manifest 的 sha256 寻址）。
+	// 非图片 404；不可处理（webp/jpeg/gif、小尺寸、解码失败）回退原字节。
+	app.get(
+		"/api/v1/projects/:projectId/media/thumbnail/:mediaPath",
+		requireProject,
+		requireFixedProject,
+		permit(authorize.preview),
+		(request, response) => {
+			const manifest = readMediaManifest(root)
+			if (manifest.error) {
+				return response.status(503).json({ error: `内置媒体清单不可用：${manifest.error}` })
+			}
+			const requested = request.params.mediaPath
+			if (!isSafeRelativePath(requested)) {
+				return response.status(404).json({ error: "未知的内置媒体路径。" })
+			}
+			const entry = manifest.files.find((file) => file.path === requested)
+			if (!entry) {
+				return response.status(404).json({ error: "未知的内置媒体路径（未列入清单）。" })
+			}
+			const mime = MEDIA_MIME_TYPES[extname(entry.path).toLowerCase()] ?? "application/octet-stream"
+			if (!mime.startsWith("image/")) {
+				return response.status(404).json({ error: "该媒体不是图片，没有缩略图。" })
+			}
+			const filePath = resolve(root, entry.path)
+			const withinRoot = relative(root, filePath)
+			if (withinRoot === "" || withinRoot.startsWith("..") || isAbsolute(withinRoot)) {
+				return response.status(404).json({ error: "未知的内置媒体路径。" })
+			}
+			const sendOriginal = () => {
+				try {
+					const bytes = readFileSync(filePath)
+					response
+						.status(200)
+						.set("Content-Type", mime)
+						.set("ETag", `"${entry.sha256}"`)
+						.set("Cache-Control", "private, no-cache")
+						.send(bytes)
+				} catch {
+					response.status(404).json({ error: "内置媒体文件缺失。" })
+				}
+			}
+			if (!assetsRoot || !SHA256_PATTERN.test(entry.sha256 ?? "")) {
+				return sendOriginal()
+			}
+			const cached = readThumbnailBytes(assetsRoot, entry.sha256)
+			if (cached) {
+				return response
+					.status(200)
+					.set("Content-Type", "image/png")
+					.set("ETag", `"t:${entry.sha256}"`)
+					.set("Cache-Control", "private, max-age=31536000, immutable")
+					.send(cached)
+			}
+			try {
+				const bytes = readFileSync(filePath)
+				const thumbnail = ensureThumbnail(assetsRoot, entry.sha256, bytes)
+				if (thumbnail.status === "generated" || thumbnail.status === "exists") {
+					const encoded = readThumbnailBytes(assetsRoot, entry.sha256)
+					if (encoded) {
+						return response
+							.status(200)
+							.set("Content-Type", "image/png")
+							.set("ETag", `"t:${entry.sha256}"`)
+							.set("Cache-Control", "private, max-age=31536000, immutable")
+							.send(encoded)
+					}
+				}
+			} catch {
+				// 缩略图生成失败：走原字节回退。
+			}
+			sendOriginal()
 		},
 	)
 }

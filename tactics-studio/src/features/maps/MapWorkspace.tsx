@@ -97,7 +97,7 @@ import {
 } from "./shared"
 import { useStudioRouter } from "@/router/studioRouter"
 import type { EditorTool, UnitSide } from "./types"
-import type { Project } from "@/App"
+import type { Project } from "@/features/projects/types"
 import { useMapEditor } from "./useMapEditor"
 
 const TOOLS: { value: EditorTool; label: string; hint: string; icon: LucideIcon; shortcut: string }[] = [

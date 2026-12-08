@@ -35,7 +35,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useAssetImage } from "@/features/assets/useAssetImage"
-import type { Project } from "@/App"
+import type { Project } from "@/features/projects/types"
 import { cn } from "@/lib/utils"
 import {
   beautifyName,

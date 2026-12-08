@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { builtinMediaFileUrl, listBuiltinMedia, type BuiltinMediaEntry } from "./mediaApi.mjs"
+import { builtinMediaFileUrl, builtinMediaThumbnailUrl, listBuiltinMedia, type BuiltinMediaEntry } from "./mediaApi.mjs"
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -351,7 +351,7 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
                       </>
                     ) : (
                       <img
-                        src={builtinMediaFileUrl(projectId, file.path, file.sha256)}
+                        src={builtinMediaThumbnailUrl(projectId, file.path, file.sha256)}
                         alt=""
                         loading="lazy"
                         className="h-full w-full object-contain"

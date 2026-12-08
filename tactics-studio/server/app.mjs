@@ -106,6 +106,8 @@ export function createApp({
   // media_manifest.json（与播种根 STUDIO_SEED_CONTENT 同根；无清单即空目录）。
   registerMediaRoutes(app, {
     contentRoot: builtinContentRoot,
+    // 缩略图缓存按内容寻址共用素材库 thumbs 目录（assetsRoot 为 null 时 media 缩略图端点回退原字节）。
+    assetsRoot: assetsDirectory,
     projectExists,
     authorize,
   })

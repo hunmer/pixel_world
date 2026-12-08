@@ -28,7 +28,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { useAssetImage } from "@/features/assets/useAssetImage"
-import type { Project } from "@/App"
+import type { Project } from "@/features/projects/types"
+import { useDisplayMode } from "@/lib/displayMode"
 import { useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
@@ -62,11 +63,19 @@ const SHELL_MAX_WIDTH = "max-w-[1680px]"
 
 export function StudioShell({ variant = "dashboard", breadcrumbs, nav, header, aside, children }: StudioShellProps) {
   const dashboard = variant === "dashboard"
+  // 展示模式：web = 网站模式（填满视口，无卡片边框）；默认 app = 圆角卡片居中（当前样式）。
+  const web = useDisplayMode().displayMode === "web"
   return (
-    // 外框宽高固定：高度锁定为视口，宽度统一上限；页面自身不滚动，滚动条只出现在内部滚动区。
-    <div className="flex h-dvh items-center justify-center overflow-hidden p-2 sm:p-4">
-      <div className={cn("relative mx-auto h-full w-full", SHELL_MAX_WIDTH)}>
-        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[28px] bg-card shadow-shell ring-1 ring-slate-900/[0.03] sm:rounded-[34px] lg:flex-row dark:ring-white/[0.07]">
+    // 外框宽高固定：高度锁定为视口；APP 模式留边距且宽度统一上限，
+    // 页面自身不滚动，滚动条只出现在内部滚动区。网站模式铺满整个视口。
+    <div className={cn("flex h-dvh items-center justify-center overflow-hidden", web ? "" : "p-2 sm:p-4")}>
+      <div className={cn("relative mx-auto h-full w-full", web ? "" : SHELL_MAX_WIDTH)}>
+        <div
+          className={cn(
+            "flex h-full min-h-0 flex-col overflow-hidden bg-card lg:flex-row",
+            web ? "" : "rounded-[28px] shadow-shell ring-1 ring-slate-900/[0.03] sm:rounded-[34px] dark:ring-white/[0.07]",
+          )}
+        >
           {nav}
           {dashboard ? (
             // 窄屏：主体与右侧栏同处一个滚动区；lg 起两栏各自滚动，顶栏吸附在主体滚动区顶部，

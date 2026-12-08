@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-import type { Project } from "../../App"
+import type { Project } from "../projects/types"
 import { listProfessions, type Profession } from "../maps/professions"
 import {
   CampaignApiError,

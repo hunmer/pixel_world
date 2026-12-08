@@ -2,10 +2,10 @@
 // 优先读取固定档案的内置媒体目录；普通档案没有内置媒体（服务端 404），回退到档案素材库。
 // 两种来源归一成同一组分类与条目，视图层不感知差异。
 import { useEffect, useState } from "react"
-import { assetBlobUrl, listAssets } from "@/features/assets/api"
+import { assetThumbnailUrl, listAssets } from "@/features/assets/api"
 import type { AssetLibrary } from "@/features/assets/descriptor.mjs"
 import {
-  builtinMediaFileUrl,
+  builtinMediaThumbnailUrl,
   listBuiltinMedia,
   type BuiltinMediaDirectory,
 } from "@/features/assets/mediaApi.mjs"
@@ -128,7 +128,7 @@ function buildBuiltinShowcase(
     list.push({
       id: entry.path,
       name: beautifyName(entry.name),
-      url: builtinMediaFileUrl(projectId, entry.path, entry.sha256),
+      url: builtinMediaThumbnailUrl(projectId, entry.path, entry.sha256),
       mime: entry.mime,
       bytes: entry.bytes,
       group: entry.group,
@@ -151,7 +151,7 @@ function buildLibraryShowcase(
     list.push({
       id: asset.id,
       name: asset.name,
-      url: assetBlobUrl(projectId, asset.id, asset.sha256),
+      url: assetThumbnailUrl(projectId, asset.id, asset.sha256),
       mime: "image/*",
       bytes: asset.bytes ?? 0,
       group: asset.kind,

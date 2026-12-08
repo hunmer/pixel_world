@@ -26,6 +26,7 @@ export function uploadAssetBlob(
   options: { contentType: string; sha256?: string },
 ): Promise<{ asset: AssetDescriptor; format: string }>
 export function assetBlobUrl(projectId: string, assetId: string, sha256?: string): string
+export function assetThumbnailUrl(projectId: string, assetId: string, sha256?: string): string
 
 export interface ReferenceIssue {
   path: string

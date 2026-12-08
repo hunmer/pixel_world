@@ -18,3 +18,9 @@ export function builtinMediaFileUrl(projectId, path, sha256) {
   const base = `/api/v1/projects/${encodeURIComponent(projectId)}/media/file/${encodeURIComponent(path)}`
   return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
 }
+
+// 内置媒体缩略图端点：网格/列表统一走这里拿小图（512 PNG 或原字节回退）。
+export function builtinMediaThumbnailUrl(projectId, path, sha256) {
+  const base = `/api/v1/projects/${encodeURIComponent(projectId)}/media/thumbnail/${encodeURIComponent(path)}`
+  return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
+}

@@ -7,6 +7,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import express from "express"
+import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const ASSET_ID_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/
@@ -591,11 +592,13 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       }
 
       storeBlob(assetsRoot, sha256, request.body)
+      // 入库即生成缩略图（PNG 超阈值才生成；失败不阻塞入库，读端点会惰性补生成）。
+      const thumbnail = ensureThumbnail(assetsRoot, sha256, request.body)
       library.assets[index] = descriptor
       library.updated_ms = Date.now()
       saveLibrary(assetsRoot, projectId, library)
       rebuildLive(projectId)
-      response.json({ asset: descriptor, format: probed.format })
+      response.json({ asset: descriptor, format: probed.format, thumbnail: thumbnail.status })
     },
   )
 
@@ -620,6 +623,55 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       .set("Content-Type", "application/octet-stream")
       .send(bytes)
   })
+
+  // 缩略图端点：页面网格/列表统一走这里拿小图。
+  // 命中缓存或可惰性生成 → 512 PNG（内容寻址，可长缓存）；
+  // 小图/非 PNG/解码失败 → 回退原图字节（语义与 blob 端点一致，但长缓存 ETag 同为 sha256）。
+  app.get(
+    "/api/v1/projects/:projectId/assets/:assetId/thumbnail",
+    requireProject,
+    permit(authorize.preview),
+    (request, response) => {
+      const asset = readLibrary(assetsRoot, request.params.projectId).assets.find(
+        (candidate) => candidate.id === request.params.assetId,
+      )
+      if (!asset) return response.status(404).json({ error: ASSET_NOT_FOUND })
+      if (!asset.sha256) return response.status(409).json({ error: "素材尚未上传字节。", path: "sha256" })
+      if (!SHA256_PATTERN.test(asset.sha256)) {
+        return response.status(404).json({ error: "素材字节文件缺失。", path: "sha256" })
+      }
+      const cached = readThumbnailBytes(assetsRoot, asset.sha256)
+      if (cached) {
+        return response
+          .set("ETag", `"t:${asset.sha256}"`)
+          .set("Cache-Control", "private, max-age=31536000, immutable")
+          .set("Content-Type", "image/png")
+          .send(cached)
+      }
+      const path = blobPath(assetsRoot, asset.sha256)
+      if (!existsSync(path)) {
+        return response.status(404).json({ error: "素材字节文件缺失。", path: "sha256" })
+      }
+      const bytes = readFileSync(path)
+      const thumbnail = ensureThumbnail(assetsRoot, asset.sha256, bytes)
+      if (thumbnail.status === "generated" || thumbnail.status === "exists") {
+        const encoded = readThumbnailBytes(assetsRoot, asset.sha256)
+        if (encoded) {
+          return response
+            .set("ETag", `"t:${asset.sha256}"`)
+            .set("Cache-Control", "private, max-age=31536000, immutable")
+            .set("Content-Type", "image/png")
+            .send(encoded)
+        }
+      }
+      // 回退原图：小图（<= 512）或不可处理格式（JPEG/WebP/GIF、坏 PNG）。
+      response
+        .set("ETag", `"${asset.sha256}"`)
+        .set("Cache-Control", "private, max-age=0, must-revalidate")
+        .set("Content-Type", "application/octet-stream")
+        .send(bytes)
+    },
+  )
 
   app.post(
     "/api/v1/projects/:projectId/assets/validate-references",

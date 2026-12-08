@@ -97,6 +97,13 @@ export function assetBlobUrl(projectId, assetId, sha256) {
   return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
 }
 
+// 缩略图端点：页面网格/列表统一从这里拿小图（512 PNG 或原图回退）。
+// ?v= 与 blob 端点同语义：字节替换后 sha256 变化强制刷新缓存。
+export function assetThumbnailUrl(projectId, assetId, sha256) {
+  const base = `${assetsPath(projectId, assetId)}/thumbnail`
+  return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
+}
+
 /** 校验战场/地图文档引用的素材是否存在于当前项目素材库。 */
 export async function validateReferences(projectId, document) {
   return requestJson(`${assetsPath(projectId)}/validate-references`, {
