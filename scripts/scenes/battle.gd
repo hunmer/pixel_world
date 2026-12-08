@@ -187,6 +187,7 @@ func _ready() -> void:
 		overlay.start(dialogue, str(chapter.get("name", "战前对话")), {
 			"root": String(chapter.get("studio_asset_root", "")),
 			"snapshot": chapter.get("user_assets", {}) if chapter.get("user_assets", {}) is Dictionary else {},
+			"blob_root": String(chapter.get("studio_blob_root", "")),
 		})
 		await overlay.finished
 		battle_ui.visible = hud_visible
@@ -536,8 +537,10 @@ func _setup_b2_render() -> void:
 	# JSON 战场植物层（chapter.props，编辑器放置的具体树/植物）——setup 前注入生效
 	renderer.set_custom_props(chapter.get("props", []))
 	# 发布战场使用安装版本中的素材快照，编辑器战场继续使用本地素材库。
+	# 本地同步模式（studio_blob_root）额外传入服务器扁平 blob 库，素材原位读取。
 	var asset_root := String(chapter.get("studio_asset_root", ""))
-	var visual_adapter: RefCounted = UserAssetVisualAdapterScript.new() if asset_root.is_empty() else UserAssetVisualAdapterScript.new(asset_root)
+	var blob_root := String(chapter.get("studio_blob_root", ""))
+	var visual_adapter: RefCounted = UserAssetVisualAdapterScript.new() if asset_root.is_empty() else UserAssetVisualAdapterScript.new(asset_root, blob_root)
 	var snapshot: Dictionary = chapter.get("user_assets", {})
 	renderer.set_custom_assets(visual_adapter.visual_for_entries(
 		chapter.get("props", []), chapter.get("tile_overrides", {}),
@@ -1066,7 +1069,8 @@ func _studio_frame_for(u: Dictionary) -> Dictionary:
 	var asset_root := String(chapter.get("studio_asset_root", ""))
 	if asset_root.is_empty():
 		asset_root = "user://custom_assets"
-	var frame := StudioUnitVisual.resolve_frame(asset_root, descriptor)
+	var blob_root := String(chapter.get("studio_blob_root", ""))
+	var frame := StudioUnitVisual.resolve_frame(asset_root, descriptor, blob_root)
 	return frame if bool(frame.get("ok", false)) else {}
 
 

@@ -6,10 +6,14 @@ import {
   DEFAULT_LEGEND,
   TERRAIN_IDS,
   inspectBattlefield,
+  isStandableTerrain,
   moveUnit,
   placeUnit,
+  removeUnit,
   setTerrain,
+  setUnitMeta,
   setVictory,
+  terrainGrid,
 } from "./battlefield.mjs"
 
 // battlefield.test.mjs — shared/battlefield.mjs 的契约测试。
@@ -667,4 +671,94 @@ test("常量导出：地形表与图例只读且与 loader 同表", () => {
     "use strict"
     DEFAULT_LEGEND["!"] = "plain"
   }, TypeError)
+})
+
+// ---------------------------------------------------------------------------
+// map_editor.gd 端口补充：removeUnit / setUnitMeta / 编辑器地形解锁 / terrainGrid
+// ---------------------------------------------------------------------------
+
+test("removeUnit：按下标删除并保持其余条目顺序；范围与形状逐项校验", () => {
+  const draft = JSON.parse(JSON.stringify(rowsDraft))
+  const placed = placeUnit(draft, "playerUnits", "archer", 1, 0)
+  const removed = removeUnit(placed, "playerUnits", 0)
+  assert.deepEqual(removed.playerUnits.map((unit) => unit.class), ["archer"], "删除下标 0，余下条目顺序保持")
+  assert.equal(removed.enemyUnits.length, 1, "另一阵营不动")
+  // 删到空阵营合法（编辑器允许过渡态，保存时才要求双方各 1 人）
+  const emptied = removeUnit(removed, "playerUnits", 0)
+  assert.deepEqual(emptied.playerUnits, [])
+  assertBattlefieldError(() => removeUnit(draft, "middle", 0), "side", "playerUnits")
+  assertBattlefieldError(() => removeUnit(draft, "playerUnits", 0.5), "index", "整数")
+  assertBattlefieldError(() => removeUnit(draft, "playerUnits", 5), "index", "超出")
+  const noSide = { id: "no_side", rows: ["...", ".f.", "..."], playerUnits: [] }
+  assertBattlefieldError(() => removeUnit(noSide, "enemyUnits", 0), "index", "还没有单位")
+  assertBattlefieldError(() => removeUnit(null, "playerUnits", 0), "", "对象")
+  // deepFreeze 输入安全
+  const frozen = deepFreeze(JSON.parse(JSON.stringify(placed)))
+  assert.doesNotThrow(() => removeUnit(frozen, "playerUnits", 0))
+})
+
+test("setUnitMeta：字段级合并（name 去空白 / level 夹取 / is_boss 开关 / characterId）；等值返回原引用", () => {
+  const frozen = deepFreeze(JSON.parse(JSON.stringify(rowsDraft)))
+  const promoted = setUnitMeta(frozen, "playerUnits", 0, {
+    name: "  圣罗兰  ",
+    level: 12,
+    characterId: "char_roland",
+    isBoss: true,
+  })
+  const unit = promoted.playerUnits[0]
+  assert.equal(unit.name, "圣罗兰", "name trim 后写入")
+  assert.equal(unit.level, 9, "level 夹取到 1..9（Godot clampi 口径）")
+  assert.equal(unit.characterId, "char_roland")
+  assert.equal(unit.is_boss, true)
+  assert.equal(unit.class, "swordsman", "未提供的字段不动")
+  assert.equal(unit.x, 0)
+  assert.equal(unit.y, 1)
+  const demoted = setUnitMeta(promoted, "playerUnits", 0, { level: 0, isBoss: false })
+  assert.equal(demoted.playerUnits[0].level, 1)
+  assert.equal(demoted.playerUnits[0].is_boss, undefined, "isBoss false → 移除 is_boss 字段")
+  const sameRef = setUnitMeta(demoted, "playerUnits", 0, { level: 1 })
+  assert.strictEqual(sameRef, demoted, "与现值等价返回原引用")
+  // 逐项校验
+  assertBattlefieldError(() => setUnitMeta(frozen, "playerUnits", 0, { name: "   " }), "playerUnits[0].name", "非空字符串")
+  assertBattlefieldError(() => setUnitMeta(frozen, "playerUnits", 0, { level: "3" }), "playerUnits[0].level", "整数")
+  assertBattlefieldError(() => setUnitMeta(frozen, "playerUnits", 0, { characterId: "" }), "playerUnits[0].characterId", "非空字符串")
+  assertBattlefieldError(() => setUnitMeta(frozen, "playerUnits", 0, { isBoss: 1 }), "playerUnits[0].is_boss", "布尔")
+  assertBattlefieldError(() => setUnitMeta(frozen, "playerUnits", 0, "x"), "meta", "对象")
+  assertBattlefieldError(() => setUnitMeta(frozen, "playerUnits", 9, {}), "index", "超出")
+})
+
+test("setTerrain：显式 block_layout 默认只读，allowWithBlockLayout 解锁（编辑器内核口径）", () => {
+  const building = readFixture("building_demo")
+  assertBattlefieldError(() => setTerrain(building, 0, 0, "forest"), "block_layout", "只读")
+  const unlocked = setTerrain(building, 0, 0, "forest", { allowWithBlockLayout: true })
+  assert.equal(terrainGrid(unlocked).grid[0][0], "forest")
+  assert.strictEqual(unlocked.block_layout, building.block_layout, "地形编辑不动显式布局（两口径不混用）")
+})
+
+test("isStandableTerrain：water/wall 不可站；未知名按可站（与 _is_standable 同口径）", () => {
+  assert.equal(isStandableTerrain("plain"), true)
+  assert.equal(isStandableTerrain("forest"), true)
+  assert.equal(isStandableTerrain("mountain"), true)
+  assert.equal(isStandableTerrain("water"), false)
+  assert.equal(isStandableTerrain("wall"), false)
+  // 与 Godot `!= water and != wall` 同口径：集合判断，未知名不在集合内 → 可站。
+  // 文档层（terrainGrid/parseTerrain）已保证地形 id 合法，未知名到不了这里。
+  assert.equal(isStandableTerrain("lava"), true)
+})
+
+test("terrainGrid：三种形状网格解析，不做单位校验（与 inspectBattlefield 严格模式互补）", () => {
+  const rows = terrainGrid(rowsDraft)
+  assert.equal(rows.shape, "rows")
+  assert.equal(rows.width, 3)
+  assert.equal(rows.height, 3)
+  assert.equal(rows.grid[1][1], "forest")
+  const matrix = terrainGrid(matrixDraft)
+  assert.equal(matrix.shape, "map-array")
+  const mapString = terrainGrid({ id: "ms", map: ["plain forest plain", "water plain plain"] })
+  assert.equal(mapString.shape, "map-string")
+  assert.equal(mapString.grid[1][0], "water")
+  // 空阵营文档：terrainGrid 可用（编辑器逐格操作不要求双方有人），inspect 拒绝
+  const emptySides = { id: "empty_sides", rows: ["...", ".f.", "..."], playerUnits: [], enemyUnits: [] }
+  assert.equal(terrainGrid(emptySides).grid[1][1], "forest")
+  assertBattlefieldError(() => inspectBattlefield(emptySides), "playerUnits", "为空")
 })

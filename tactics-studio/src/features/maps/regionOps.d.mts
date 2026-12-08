@@ -19,6 +19,22 @@ export interface RegionSnapshotUnit {
   classId: string
   dx: number
   dy: number
+  /** 1..9；缺省 1。 */
+  level?: number
+  name?: string
+  characterId?: string
+  isBoss?: boolean
+}
+
+/** 地块覆盖层（键 "dx,dy" 相对快照左上角）。 */
+export interface RegionTileOverrides {
+  [key: string]: string
+}
+
+export interface RegionSnapshotProp {
+  dx: number
+  dy: number
+  assetId: string
 }
 
 export interface RegionSnapshot {
@@ -28,6 +44,10 @@ export interface RegionSnapshot {
   units: RegionSnapshotUnit[]
   /** 每格站立层（提供 standLevels 时才有；与 terrain 同形状）。 */
   z?: number[][]
+  /** 地块覆盖层（提供 document 时才有）。 */
+  tileOverrides?: RegionTileOverrides
+  /** 植物层（提供 document 时才有）。 */
+  props?: RegionSnapshotProp[]
 }
 
 export interface RegionSnapshotInput {
@@ -37,10 +57,16 @@ export interface RegionSnapshotInput {
     x: number
     y: number
     classId?: string
+    level?: number
+    name?: string
+    characterId?: string
+    isBoss?: boolean
   }>
   rect: Rect
   /** 可选：返回每格站立层的取值函数（显式布局取 z_at，隐式取地形表）。 */
   standLevels?: (x: number, y: number) => number
+  /** 可选：地图文档——提供时抓取五层快照（覆盖/植物随行）。 */
+  document?: object
 }
 
 export interface RegionPasteOptions {
@@ -48,6 +74,20 @@ export interface RegionPasteOptions {
   includeUnits?: boolean
   /** 粘贴高度层（snapshot 带 z 时；隐式地图会先升级为显式 block_layout）。 */
   includeHeights?: boolean
+  includeOverrides?: boolean
+  includeProps?: boolean
+}
+
+export interface RegionPasteResult {
+  document: object
+  /** 落在不可站人地形（water/wall）上被丢弃的快照单位数。 */
+  droppedUnits: number
+}
+
+export interface RegionMoveResult {
+  document: object
+  droppedUnits: number
+  moved: boolean
 }
 
 export function cellKey(x: number, y: number): string
@@ -66,4 +106,13 @@ export function applyRegionPaste(
   targetX: number,
   targetY: number,
   options?: RegionPasteOptions,
-): object
+): RegionPasteResult
+/** 粘贴预检（预览绿/红框）：目标矩形完整界内即合法。 */
+export function isRegionPasteValid(
+  document: object,
+  snapshot: RegionSnapshot,
+  targetX: number,
+  targetY: number,
+): boolean
+/** 区域移动：源/目标都预检后「清空源 + 粘贴目标」，五层随行。 */
+export function applyRegionMove(document: object, rect: Rect, dx: number, dy: number): RegionMoveResult

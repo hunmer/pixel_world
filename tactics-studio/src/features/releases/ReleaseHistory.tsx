@@ -23,10 +23,7 @@ import {
 	type ReleaseManifest,
 } from "./api"
 
-// releases/ReleaseHistory.tsx — P5 版本历史与推荐切换面板（独立模块）。
-// 集成点：任意工作区挂载即可，例：
-//   <ReleaseHistory projectId={projectId} onOpenMapDraft={(mapId) => ...} />
-//
+// 版本历史与推荐切换面板。交互契约：
 // 交互契约：
 //   * 历史与草稿清单各自持有请求纪元（epoch）：projectId / baseUrl 变化即作废在途回写，
 //     旧项目的响应绝不污染当前界面；

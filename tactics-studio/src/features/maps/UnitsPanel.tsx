@@ -1,7 +1,16 @@
+import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { sideLabel, unitLabel } from "./documentView"
 import { listProfessions } from "./professions"
 import type { EditorTool, UnitSide, UnitView } from "./types"
+
+/** setUnitMeta 的增量载荷（字段级合并，同 Godot unit_meta）。 */
+export interface UnitMetaInput {
+  name?: string
+  level?: number
+  characterId?: string
+  isBoss?: boolean
+}
 
 interface UnitsPanelProps {
   units: UnitView[]
@@ -12,6 +21,8 @@ interface UnitsPanelProps {
   onSelectUnit: (unit: UnitView) => void
   onPlaceSideChange: (side: UnitSide) => void
   onPlaceClassIdChange: (classId: string) => void
+  onEditUnitMeta: (side: UnitSide, index: number, meta: UnitMetaInput) => void
+  onRemoveUnit: (side: UnitSide, index: number) => void
 }
 
 const SIDES: UnitSide[] = ["playerUnits", "enemyUnits"]
@@ -25,6 +36,8 @@ export function UnitsPanel({
   onSelectUnit,
   onPlaceSideChange,
   onPlaceClassIdChange,
+  onEditUnitMeta,
+  onRemoveUnit,
 }: UnitsPanelProps) {
   const professions = listProfessions()
   const selectedUnit = selection
@@ -75,10 +88,18 @@ export function UnitsPanel({
       )}
 
       {tool === "select" && selectedUnit && (
-        <p className="mt-3 rounded-md border bg-accent/40 px-3 py-2 text-xs text-accent-foreground" role="status">
-          已选中 {sideLabel(selectedUnit.side)}「{unitLabel(selectedUnit)}」：点击网格空格移动，
-          点击其他单位切换选择。
-        </p>
+        <div className="mt-3 grid gap-2 rounded-md border bg-accent/40 px-3 py-2.5 text-xs text-accent-foreground">
+          <p role="status">
+            已选中 {sideLabel(selectedUnit.side)}「{unitLabel(selectedUnit)}」：点击网格空格移动，
+            点击其他单位切换选择。
+          </p>
+          <UnitMetaEditor
+            key={`${selectedUnit.side}-${selectedUnit.index}`}
+            unit={selectedUnit}
+            onEdit={(meta) => onEditUnitMeta(selectedUnit.side, selectedUnit.index, meta)}
+            onRemove={() => onRemoveUnit(selectedUnit.side, selectedUnit.index)}
+          />
+        </div>
       )}
 
       {SIDES.map((side) => (
@@ -91,6 +112,79 @@ export function UnitsPanel({
         />
       ))}
     </section>
+  )
+}
+
+function UnitMetaEditor({
+  unit,
+  onEdit,
+  onRemove,
+}: {
+  unit: UnitView
+  onEdit: (meta: UnitMetaInput) => void
+  onRemove: () => void
+}) {
+  const [name, setName] = useState(unit.name ?? "")
+  useEffect(() => {
+    setName(unit.name ?? "")
+  }, [unit.name])
+
+  return (
+    <div className="grid gap-2 border-t pt-2">
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <label className="grid gap-1">
+          <span className="text-muted-foreground">名字</span>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            onBlur={() => {
+              const trimmed = name.trim()
+              if (trimmed !== (unit.name ?? "")) onEdit({ name: trimmed })
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur()
+            }}
+            maxLength={40}
+            aria-label="单位名字"
+            className="h-8 rounded-md border border-input bg-background px-2 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          />
+        </label>
+        <label className="grid gap-1">
+          <span className="text-muted-foreground">等级</span>
+          <select
+            value={unit.level ?? 1}
+            onChange={(event) => onEdit({ level: Number.parseInt(event.target.value, 10) })}
+            aria-label="单位等级"
+            className="h-8 rounded-md border border-input bg-background px-1.5 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            {Array.from({ length: 9 }, (_, index) => index + 1).map((level) => (
+              <option key={level} value={level}>
+                Lv{level}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <label className="flex items-center gap-1.5 text-xs">
+          <input
+            type="checkbox"
+            checked={unit.isBoss}
+            onChange={(event) => onEdit({ isBoss: event.target.checked })}
+            aria-label="设为敌方首领"
+            className="size-3.5"
+          />
+          敌方首领（is_boss）
+        </label>
+        <button
+          type="button"
+          onClick={onRemove}
+          className="rounded-md border border-destructive/40 px-2 py-1 text-xs text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          删除单位
+        </button>
+      </div>
+    </div>
   )
 }
 

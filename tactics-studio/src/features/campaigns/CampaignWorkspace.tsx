@@ -1,13 +1,17 @@
 import { studioFetch } from "../../studioFetch.mjs"
-// CampaignWorkspace.tsx — P4 关卡编排工作区。
-// 左：关卡列表 + 战役发布；右：关卡编辑器（表单在 CampaignLevelForm）。
-// 服务端契约见 levelLogic.mjs 头注；地图修订过期（409）时提示重新载入。
-
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Plus, RefreshCw, Swords } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import type { Project } from "../../App"
 import { listProfessions, type Profession } from "../maps/professions"
@@ -313,19 +317,14 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 pb-16 pt-8 sm:px-9">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Button variant="outline" size="sm" onClick={props.onExit}>
-            返回档案
-          </Button>
-          <h1 className="mt-4 flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <Swords className="size-5 text-muted-foreground" aria-hidden />
-            关卡编排
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            档案「{project.name}」· 每个关卡引用一张地图，可覆盖单位、目标与奖励。
-          </p>
-        </div>
+      <header>
+        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+          <Swords className="size-5 text-muted-foreground" aria-hidden />
+          关卡编排
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          每个关卡引用一张地图，可覆盖单位、目标与奖励。
+        </p>
       </header>
 
       <div className="mt-6 grid gap-5 md:grid-cols-[280px_minmax(0,1fr)]">
@@ -404,7 +403,7 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
             )}
             <SkillSnapshotEditor value={skillSnapshot} onChange={setSkillSnapshot} />
             <Button className="mt-3 w-full" size="sm" disabled={publishing || publishSelected.size === 0} onClick={() => void publish()}>
-              {publishing ? "发布中…" : "发布所选关卡"}
+              {publishing ? "发布中…" : `发布所选关卡（${publishSelected.size}）`}
             </Button>
             {publishError && (
               <p className="mt-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">
@@ -514,24 +513,25 @@ export function CampaignWorkspace(props: { project: Project; onExit: () => void 
             <DialogDescription>选择基准地图；单位、目标与奖励在创建后继续编辑。</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <label className="block text-sm">
-              <span className="mb-1.5 block font-medium">地图</span>
-              <select
-                className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
-                value={createMapId}
-                onChange={(event) => setCreateMapId(event.target.value)}
-              >
-                {(maps ?? []).map((map) => (
-                  <option key={map.id} value={map.id}>
-                    {map.name || "未命名地图"}（修订 {map.revision}）
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-sm">
-              <span className="mb-1.5 block font-medium">关卡名</span>
-              <Input value={createName} placeholder="可留空" onChange={(event) => setCreateName(event.target.value)} />
-            </label>
+            <div className="grid gap-1.5">
+              <Label htmlFor="create-map">地图</Label>
+              <Select value={createMapId} onValueChange={setCreateMapId}>
+                <SelectTrigger id="create-map">
+                  <SelectValue placeholder="选择基准地图" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(maps ?? []).map((map) => (
+                    <SelectItem key={map.id} value={map.id}>
+                      {map.name || "未命名地图"}（修订 {map.revision}）
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="create-name">关卡名</Label>
+              <Input id="create-name" value={createName} placeholder="可留空" onChange={(event) => setCreateName(event.target.value)} />
+            </div>
             {createError && (
               <p className="text-sm text-destructive" role="alert">
                 {createError}

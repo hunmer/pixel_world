@@ -52,7 +52,10 @@
       "name": "status_icons",
       "path": "tests/status_icons_contract.gd",
       "group": "battle-3d-editor",
-      "tags": ["scene", "render"],
+      "tags": [
+        "scene",
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": false,
@@ -62,7 +65,9 @@
       "name": "builtin_building_assets",
       "path": "tests/builtin_building_assets_contract.gd",
       "group": "user-assets",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -72,7 +77,10 @@
       "name": "map_editor_building_palette",
       "path": "tests/map_editor_building_palette_contract.gd",
       "group": "battle-3d-editor",
-      "tags": ["scene", "render"],
+      "tags": [
+        "scene",
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -82,7 +90,9 @@
       "name": "building_layout",
       "path": "tests/building_layout_contract.gd",
       "group": "user-assets",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -99,6 +109,31 @@
       "parallel_safe": false,
       "fast_flag_safe": false,
       "evidence": "2026-11-18 PASS 24项：真实CLI四向房屋、单条幂等注册、用户标定保留、自包含快照与地基对齐"
+    },
+    {
+      "name": "asset_entity_migration",
+      "path": "tests/asset_entity_migration_contract.gd",
+      "group": "user-assets",
+      "tags": [
+        "pure"
+      ],
+      "known_status": "pass",
+      "parallel_safe": true,
+      "fast_flag_safe": true,
+      "evidence": "2026-12-08 新增（owner: local-sync）：素材实体迁移布局契约——角色图集/建筑 sheet 位图实体由 tactics-studio 服务端种子内容持有（res://tactics-studio/server/seed/content，.gdignore 域原位 FileAccess 读取，不经 Godot import），游戏侧只留 registry/manifest/recipe 静态能力文件；registry sha256 与迁移后种子字节零漂移；FreeCharacterSheet.default_sheet_dir 指向种子目录且 sheet_texture 全链路可载；视觉适配器历史来源标识（res://assets/buildings/…）映射种子内容兜底且 sha 核对仍生效；旧 Godot 素材目录无实体副本残留。夹具只读真实仓库布局 + res://.tmp 临时烘焙根"
+    },
+    {
+      "name": "seed_pack_export",
+      "path": "res://tests/seed_pack_export_contract.gd",
+      "group": "tactics-studio",
+      "tags": [
+        "scene",
+        "assets"
+      ],
+      "parallel_safe": false,
+      "fast_flag_safe": false,
+      "known_status": "pass",
+      "evidence": "PCKPacker 边车包挂载、SEED_CONTENT_PCK 候选最优先、sheet_texture/适配器触发 ensure_mounted、开发模式无操作断言（21 检查）；导出形态端到端由 tools/build_player_pack.py 内嵌探针复现。"
     },
     {
       "name": "building_interior",
@@ -129,7 +164,10 @@
       "name": "building_occlusion",
       "path": "tests/building_occlusion_contract.gd",
       "group": "battle-3d-editor",
-      "tags": ["scene", "render"],
+      "tags": [
+        "scene",
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -139,7 +177,10 @@
       "name": "building_visual",
       "path": "tests/building_visual_contract.gd",
       "group": "user-assets",
-      "tags": ["scene", "render"],
+      "tags": [
+        "scene",
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -149,7 +190,9 @@
       "name": "map_editor_building",
       "path": "tests/map_editor_building_contract.gd",
       "group": "battle-3d-editor",
-      "tags": ["scene"],
+      "tags": [
+        "scene"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -159,7 +202,9 @@
       "name": "backstab",
       "path": "tests/backstab_contract.gd",
       "group": "battle-logic",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": true,
@@ -169,7 +214,9 @@
       "name": "counter_heal_rules",
       "path": "tests/counter_heal_rules_contract.gd",
       "group": "battle-logic",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": true,
@@ -179,7 +226,9 @@
       "name": "pincer",
       "path": "tests/pincer_contract.gd",
       "group": "battle-logic",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": true,
@@ -189,7 +238,9 @@
       "name": "skill_icons",
       "path": "tests/skill_icons_contract.gd",
       "group": "battle-logic",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -199,7 +250,10 @@
       "name": "item_icons",
       "path": "tests/item_icons_contract.gd",
       "group": "battle-logic",
-      "tags": ["scene", "ui"],
+      "tags": [
+        "scene",
+        "ui"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -209,7 +263,9 @@
       "name": "equipment_icons",
       "path": "tests/equipment_icons_contract.gd",
       "group": "battle-logic",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -219,7 +275,10 @@
       "name": "campaign_ui",
       "path": "tests/campaign_ui_contract.gd",
       "group": "campaign",
-      "tags": ["scene", "ui"],
+      "tags": [
+        "scene",
+        "ui"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -229,7 +288,9 @@
       "name": "campaign",
       "path": "tests/campaign_contract.gd",
       "group": "campaign",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": true,
@@ -239,7 +300,9 @@
       "name": "shop_catalog",
       "path": "tests/shop_catalog_contract.gd",
       "group": "campaign",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": true,
@@ -249,7 +312,9 @@
       "name": "battle_drop",
       "path": "tests/battle_drop_contract.gd",
       "group": "campaign",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": true,
@@ -453,7 +518,10 @@
       "name": "pincer_marks",
       "path": "tests/pincer_marks_contract.gd",
       "group": "battle-presentation",
-      "tags": ["scene", "render"],
+      "tags": [
+        "scene",
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -521,7 +589,10 @@
       "name": "battle_ui_components",
       "path": "tests/battle_ui_components_contract.gd",
       "group": "battle-presentation",
-      "tags": ["scene", "ui"],
+      "tags": [
+        "scene",
+        "ui"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -617,7 +688,9 @@
       "name": "free_character_sheet",
       "path": "tests/free_character_sheet_contract.gd",
       "group": "world-3d",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -627,7 +700,10 @@
       "name": "project_content_context",
       "path": "tests/project_content_context_contract.gd",
       "group": "campaign",
-      "tags": ["pure", "campaign"],
+      "tags": [
+        "pure",
+        "campaign"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -816,16 +892,21 @@
       "name": "equipment",
       "path": "tests/equipment_contract.gd",
       "group": "battle-logic",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
       "evidence": "2026-11-19 装备契约（任务二 Commit A + 纠正任务四槽化）：data/equipment.json v1 严格装载（11 件/固定四槽 weapon+shield+staff+relic/九键子集正整数加成拒 bool 与 mov/weapon 槽 weapon_id 存在且与授权职业 weaponType 一致且禁通用且不得收 staff 类型/staff 槽只收 WeaponData staff 类型且禁通用/非 weapon+staff 槽禁 weapon_id/iconId 走 SkillIcons.has_icon）、catalog_for 与 can_equip 授权、事务性 equip/unequip（单点写入、失败零改动、装上不补满、卸下仅超容才钳 HP/MP、空装移除 equipment 键）、UnitFactory 原始签名不动（空装无 equipment 键）、WeaponData.unit_weapon 装备优先（weapon/staff 两武器槽）空装回退 unit.weapon 且不覆写旧字段、mage fire 在 weapon 槽 priest heal 在 staff 槽单独进结算、双剑授权 swordsman+assassin 互选、relic 同槽替换、armor/accessory 旧槽名在 normalize 与数据校验双拒绝、BuffSystem.effective_stat=base+装备+buff 而 EquipmentData.capacity_hp/mp=base+装备不含 buff、normalize_unit_equipment String 键归一 StringName 与未知条目/槽位不符/授权失效/非对象四类拒绝、16 种坏 JSON 注入（含 JSON 数字 float 化处理）整体清空目录+可恢复真实目录（EQUIPMENT_CONTRACT_OK，Godot 4.7.1）"
-    },{
+    },
+    {
       "name": "equipment_integration",
       "path": "tests/equipment_integration_contract.gd",
       "group": "battle-logic",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -930,7 +1011,10 @@
       "name": "immersive_stage",
       "path": "tests/immersive_stage_contract.gd",
       "group": "battle-presentation",
-      "tags": ["scene", "render"],
+      "tags": [
+        "scene",
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -1256,7 +1340,10 @@
       "name": "character_movement_test",
       "path": "tests/character_movement_test_contract.gd",
       "group": "world-3d",
-      "tags": ["scene", "render"],
+      "tags": [
+        "scene",
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -1281,7 +1368,9 @@
       "name": "skill_list",
       "path": "tests/skill_list_contract.gd",
       "group": "ui",
-      "tags": ["scene"],
+      "tags": [
+        "scene"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": false,
@@ -1316,7 +1405,9 @@
       "name": "profession_growths",
       "path": "tests/profession_growths_contract.gd",
       "group": "battle-logic",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -1336,7 +1427,9 @@
       "name": "battle_levelup_flow",
       "path": "tests/battle_levelup_flow_contract.gd",
       "group": "battle-presentation",
-      "tags": ["scene"],
+      "tags": [
+        "scene"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -1346,7 +1439,10 @@
       "name": "srpg_ui",
       "path": "tests/srpg_ui_contract.gd",
       "group": "ui",
-      "tags": ["scene", "ui"],
+      "tags": [
+        "scene",
+        "ui"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -1356,7 +1452,11 @@
       "name": "srpg_ui_integration",
       "path": "tests/srpg_ui_integration_contract.gd",
       "group": "campaign",
-      "tags": ["scene", "ui", "render"],
+      "tags": [
+        "scene",
+        "ui",
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -1366,7 +1466,9 @@
       "name": "tactics_studio_battlefield",
       "path": "tests/tactics_studio_battlefield_contract.gd",
       "group": "tactics-studio",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -1376,17 +1478,58 @@
       "name": "studio_install",
       "path": "tests/studio_install_contract.gd",
       "group": "tactics-studio",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
       "evidence": "发布清单、哈希缓存、失败回滚与安装隔离"
     },
     {
+      "name": "studio_live_restart",
+      "path": "tests/studio_live_restart_contract.gd",
+      "group": "tactics-studio",
+      "tags": [
+        "pure"
+      ],
+      "known_status": "pass",
+      "parallel_safe": false,
+      "fast_flag_safe": false,
+      "evidence": "2026-12-08 更新（owner: agent-4，去掉固定两代限制）：两进程长会话验收——GDScript 薄壳契约转译 node 驱动 tools/studio_live_restart_driver.mjs 的退出码与 OK 标记；驱动真实启动 tactics-studio 服务器（隔离临时目录+随机端口）→ 嵌套 Godot 探针 1（tools/studio_live_probe.gd，env STUDIO_SYNC_ROOT + STUDIO_LIVE_WAIT_FILE 等待模式，模拟已运行会话）在四次不同普通保存 PUT（连续改四次关卡名，不产生新发布）+ 正式发布新版本（推荐指针自动切换）期间停等 → 驱动放行后断言旧会话按启动时捕获的清单仍能按需读它固定的关卡与素材（live 私有 blob 永不自动删除，无固定代数/时间窗口限制）→ 嵌套 Godot 探针 2（模拟重启）再次原位读取最新草稿。驱动内 80 断言：五代（含启动代）战役/关卡字节全部留在 live 私有库（无自动回收）、history 审计清单保留最近两份且裁剪不影响 blob、四次保存确实未发布（发布前发布清单与推荐版本零变化）、发布后登记+1 且推荐切换、新发布字节=最新草稿内容且稳定关卡 ID（plains_skirmish）保持、草稿独占哈希不经公开 blob 路由（404）而新发布 blob 200、中间代草稿哈希仍 404、共享库无草稿哈希、发布不触碰 live 私有库、运行中会话关卡名不漂移、关卡 ID/顺序跨保存跨发布不变（解锁不漂移）、char_* 素材 resolve_frame 真消费、零客户端内容副本（无烘焙目录、live 布局=manifest+blobs/history）。服务端单元契约见 tactics-studio/server/live-sync.test.mjs（7 测试：含 404/200 路由防御、无自动回收、视图失效保留 blobs、自愈）。依赖 node 在 PATH；--godot 用 OS.get_executable_path() 与 runner 同源。并发不安全：起服务器/嵌套子进程/绑端口；加速不安全：嵌套子进程不受外层 flag 控制（初始保守）"
+    },
+    {
+      "name": "studio_local_sync",
+      "path": "tests/studio_local_sync_contract.gd",
+      "group": "tactics-studio",
+      "tags": [
+        "pure"
+      ],
+      "known_status": "pass",
+      "parallel_safe": true,
+      "fast_flag_safe": true,
+      "evidence": "2026-12-07 新增（owner: agent-1）：本地同步契约——磁盘原位读取服务器发布产物。覆盖根目录解析（默认/环境变量 STUDIO_SYNC_ROOT/URL 判别）、catalog 固定档案、battlefield+campaign 原位校验与解析（复用安装器入口管线与清单校验）、扁平 blob 哈希核对与篡改拒绝、素材根注入、战役关卡惰性加载、运行时适配器扁平 blob 原位解码且零落盘（无烘焙副本、无 blobs 复制）。夹具 res://.tmp/ 合成服务器目录，隔离 user://"
+    },
+    {
+      "name": "studio_projects_startup",
+      "path": "tests/studio_projects_startup_contract.gd",
+      "group": "tactics-studio",
+      "tags": [
+        "scene",
+        "ui"
+      ],
+      "known_status": "pass",
+      "parallel_safe": false,
+      "fast_flag_safe": false,
+      "evidence": "2026-12-08 新增（owner: agent-4）：工作室入口启动接通本机固定档案契约——真实 StudioProjects.tscn 实例（运行期 load()：const preload 在 --script 自定义主循环编译期早于 autoload 登记，studio_projects.gd 的 CampaignSession 引用会 Identifier not found，场景拿不到脚本；探针 A-D 已证）。夹具两个合成服务器数据根（globalize 绝对路径，globalize 前缀 studio_projects_startup_tmp），preferences_path 注入隔离偏好（user:// 不落盘）。五场景 26 断言：①首次启动默认远程地址照旧自动拉取、同时本地区静默列出本机档案且固定档案（内置战棋内容）置顶、游玩按钮真实发射 play_local_requested(pid+推荐版本)、远程结算后本地区不漂移；②已保存自定义远程地址不被覆盖不自动拉取（8 帧后目录区仍占位）、本机目录照常接通、偏好原样；③已保存本地绝对地址启动即恢复本地视图（status 提示同步根、local/root 落盘）；④无本地数据（env 指向不存在目录）保留占位不弹错不覆盖远程地址界面可交互；⑤local/root（目录存在）优先于环境默认根，行 caption 标注来源目录。环境变量 STUDIO_SYNC_ROOT 每场景重置，收尾清理夹具"
+    },
+    {
       "name": "studio_http",
       "path": "tests/studio_http_contract.gd",
       "group": "tactics-studio",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -1396,7 +1539,9 @@
       "name": "studio_session",
       "path": "tests/studio_session_contract.gd",
       "group": "tactics-studio",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": true,
@@ -1406,7 +1551,9 @@
       "name": "studio_zip",
       "path": "tests/studio_zip_contract.gd",
       "group": "tactics-studio",
-      "tags": ["pure"],
+      "tags": [
+        "pure"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -1416,7 +1563,10 @@
       "name": "studio_unit_visual",
       "path": "tests/studio_unit_visual_contract.gd",
       "group": "tactics-studio",
-      "tags": ["pure", "render"],
+      "tags": [
+        "pure",
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
@@ -1426,7 +1576,9 @@
       "name": "studio_presentation_scene",
       "path": "tests/studio_presentation_scene_contract.gd",
       "group": "tactics-studio",
-      "tags": ["render"],
+      "tags": [
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -1436,7 +1588,9 @@
       "name": "studio_dialogue_portrait",
       "path": "tests/studio_dialogue_portrait_contract.gd",
       "group": "tactics-studio",
-      "tags": ["render"],
+      "tags": [
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
@@ -1446,7 +1600,9 @@
       "name": "stage_backdrop",
       "path": "tests/stage_backdrop_contract.gd",
       "group": "tactics-studio",
-      "tags": ["render"],
+      "tags": [
+        "render"
+      ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,

@@ -2,7 +2,7 @@
 ##
 ## 职责：把发布版本（或本地素材库）里的 character 素材描述符解析成
 ## UnitSprite3D 可直接使用的立绘帧：
-##   resolve_frame(asset_root, descriptor) ->
+##   resolve_frame(asset_root, descriptor, p_blob_root := "") ->
 ##     { ok, texture, atlas, frame_width, frame_height, cols, frame_count,
 ##       scale, anchor, actions } | { ok:false, error }
 ##
@@ -50,8 +50,11 @@ const KNOWN_UNIT_POSES: Array[String] = ["idle", "run", "attack", "hurt", "downe
 const MAX_FRAME_SIDE := 4096
 
 
-static func resolve_frame(asset_root: String, descriptor: Dictionary) -> Dictionary:
-	if asset_root.is_empty():
+## p_blob_root 非空（本地同步模式）时按哈希从服务器扁平 blob 库（…/releases，
+## blob 位于 blobs/<sha>）原位读取字节；空则走 <asset_root>/blobs/<sha前2>/<sha>
+## 物化布局（远程安装行为不变）。
+static func resolve_frame(asset_root: String, descriptor: Dictionary, p_blob_root := "") -> Dictionary:
+	if asset_root.is_empty() and p_blob_root.is_empty():
 		return { "ok": false, "error": "asset_root 为空" }
 	if descriptor.is_empty():
 		return { "ok": false, "error": "素材描述符为空" }
@@ -61,7 +64,11 @@ static func resolve_frame(asset_root: String, descriptor: Dictionary) -> Diction
 	var sha := String(descriptor.get("sha256", ""))
 	if Manifest.validate_sha256(sha) != "":
 		return { "ok": false, "error": "素材 %s 的 sha256 无效（未上传或损坏）" % String(descriptor.get("id", "")) }
-	var blob_path := "%s/%s/%s/%s" % [asset_root, BLOB_DIRNAME, sha.substr(0, 2), sha]
+	var blob_path := ""
+	if not p_blob_root.is_empty():
+		blob_path = "%s/%s/%s" % [p_blob_root, BLOB_DIRNAME, sha]
+	else:
+		blob_path = "%s/%s/%s/%s" % [asset_root, BLOB_DIRNAME, sha.substr(0, 2), sha]
 	if not FileAccess.file_exists(blob_path):
 		return { "ok": false, "error": "blob 不存在: %s" % blob_path }
 	var bytes := FileAccess.get_file_as_bytes(blob_path)

@@ -92,6 +92,12 @@ export function terrainStandLevel(terrainId) {
 
 const TERRAIN_SET = new Set(TERRAIN_IDS)
 const NON_STANDABLE = new Set(["water", "wall"]) // 与 battlefield_loader.gd 的 _is_standable 同口径
+
+/** 地形是否可站人（water/wall 不可；与 Godot _is_standable 同口径）。 */
+export function isStandableTerrain(terrainId) {
+  return !NON_STANDABLE.has(terrainId)
+}
+
 const SIDES = ["playerUnits", "enemyUnits"]
 const VICTORY_TYPES = "rout/defend_turns/seize/defeat_boss"
 // victory 的已知（可编辑）字段；其余字段视为未知，setVictory 原样保留。
@@ -122,11 +128,24 @@ export function inspectBattlefield(document) {
 }
 
 /**
+ * 地形网格只读解析：rows 与 map 两种形状统一为 grid（不做单位/胜负校验，
+ * 可用于编辑中途状态）。编辑器笔刷内核（paintOps/regionOps）以此做
+ * 连通域/替换匹配的只读基础。
+ */
+export function terrainGrid(document) {
+  assertDocument(document)
+  const terrain = parseTerrain(document)
+  return { grid: terrain.grid, width: terrain.width, height: terrain.height, shape: terrain.shape }
+}
+
+/**
  * 设置格子地形。rows 形状经合并图例反查主字形（默认表顺序优先，无可用字形
  * 时铸新单字符并写入 legend 浅拷贝）；map 形状直接写地形名（字符串行保留
- * 原空格布局）。地形不变时返回原引用；含显式 block_layout 的地图地形只读。
+ * 原空格布局）。地形不变时返回原引用；含显式 block_layout 的地图地形只读，
+ * 除非 options.allowWithBlockLayout === true（地图编辑器内核解锁：编辑器
+ * 模型与加载器契约不同，Godot 编辑器始终可改地形，高度仍为显式覆盖）。
  */
-export function setTerrain(document, x, y, terrainId) {
+export function setTerrain(document, x, y, terrainId, options = {}) {
   assertDocument(document)
   if (typeof terrainId !== "string" || !TERRAIN_SET.has(terrainId)) {
     throw fail(`未知地形 ${quoted(terrainId)}（可用: ${TERRAIN_IDS.join("/")}）`, "terrain")
@@ -134,7 +153,7 @@ export function setTerrain(document, x, y, terrainId) {
   assertCoordinate("x", x)
   assertCoordinate("y", y)
   const terrain = parseTerrain(document)
-  if (requireBlockLayout(document)) {
+  if (requireBlockLayout(document) && options.allowWithBlockLayout !== true) {
     throw fail("含显式 block_layout：地形与高度只读（建筑布局与地形的联动将在后续阶段开放编辑）", "block_layout")
   }
   if (x < 0 || y < 0 || x >= terrain.width || y >= terrain.height) {
@@ -489,6 +508,95 @@ export function moveUnit(document, side, index, x, y) {
   assertTargetFree(terrain, units, x, y, { side, index })
   const next = list.map((unit, i) => (i === index ? { ...unit, x, y } : unit))
   return { ...document, [side]: next }
+}
+
+/**
+ * 删除指定阵营第 index 个初始单位（Godot 编辑器 remove_unit_at 的网页版）。
+ * index 越界或条目非法时抛错；删到该阵营为空时保留空数组——合法的编辑
+ * 中间态（保存前的 inspect 校验会提示补单位，与 Godot「编辑允许、保存
+ * 校验」同口径）。无变化不发生（删除总是有变化）。
+ */
+export function removeUnit(document, side, index) {
+  assertDocument(document)
+  assertSide(side)
+  if (!isJsonInt(index)) throw fail("\"index\" 必须是整数", "index")
+  const list = document[side]
+  if (!Array.isArray(list) || index < 0 || index >= list.length) {
+    const range = Array.isArray(list) ? `（0..${list.length - 1}）` : "（该阵营还没有单位）"
+    throw fail(`index ${index} 超出 ${side} 的范围${range}`, "index")
+  }
+  const target = list[index]
+  if (!isPlainObject(target)) {
+    throw fail(`"${side}" 第 ${index + 1} 项必须是对象`, `${side}[${index}]`)
+  }
+  const next = list.filter((_, i) => i !== index)
+  return { ...document, [side]: next }
+}
+
+/**
+ * 更新指定单位的元数据（字段级合并，Godot 编辑器单位面板的改名/等级）：
+ *   name     非空字符串（trim 后写入；空串/空白抛错）
+ *   level    1..9 整数（Godot place_unit 的 clampi 口径：越界值夹取而非拒绝）
+ *   isBoss   布尔（写 is_boss 字段；传 undefined 不动，false 时移除该字段）
+ *   characterId 字符串（角色包引用）
+ * 传 undefined 的字段不修改；全部字段解析后与现值等价时返回原引用。
+ */
+export function setUnitMeta(document, side, index, meta = {}) {
+  assertDocument(document)
+  assertSide(side)
+  if (!isPlainObject(meta)) throw fail("\"meta\" 必须是对象", "meta")
+  if (!isJsonInt(index)) throw fail("\"index\" 必须是整数", "index")
+  const list = document[side]
+  if (!Array.isArray(list) || index < 0 || index >= list.length) {
+    const range = Array.isArray(list) ? `（0..${list.length - 1}）` : "（该阵营还没有单位）"
+    throw fail(`index ${index} 超出 ${side} 的范围${range}`, "index")
+  }
+  const target = list[index]
+  if (!isPlainObject(target)) {
+    throw fail(`"${side}" 第 ${index + 1} 项必须是对象`, `${side}[${index}]`)
+  }
+  let name = target.name
+  if (meta.name !== undefined) {
+    if (typeof meta.name !== "string" || meta.name.trim() === "") {
+      throw fail("\"meta.name\" 必须是非空字符串", `${side}[${index}].name`)
+    }
+    name = meta.name.trim()
+  }
+  let level = target.level
+  if (meta.level !== undefined) {
+    if (!isJsonInt(meta.level)) throw fail("\"meta.level\" 必须是整数", `${side}[${index}].level`)
+    level = Math.min(9, Math.max(1, meta.level))
+  }
+  let characterId = target.characterId
+  if (meta.characterId !== undefined) {
+    if (typeof meta.characterId !== "string" || meta.characterId === "") {
+      throw fail("\"meta.characterId\" 必须是非空字符串", `${side}[${index}].characterId`)
+    }
+    characterId = meta.characterId
+  }
+  let isBoss = target.is_boss === true
+  if (meta.isBoss !== undefined) {
+    if (typeof meta.isBoss !== "boolean") {
+      throw fail("\"meta.isBoss\" 必须是布尔", `${side}[${index}].is_boss`)
+    }
+    isBoss = meta.isBoss
+  }
+  if (
+    name === target.name &&
+    level === target.level &&
+    characterId === target.characterId &&
+    isBoss === (target.is_boss === true)
+  ) {
+    return document
+  }
+  const next = { ...target }
+  if (name !== undefined) next.name = name
+  if (level !== undefined) next.level = level
+  if (characterId !== undefined) next.characterId = characterId
+  if (isBoss) next.is_boss = true
+  else delete next.is_boss
+  const units = list.map((unit, i) => (i === index ? next : unit))
+  return { ...document, [side]: units }
 }
 
 /**

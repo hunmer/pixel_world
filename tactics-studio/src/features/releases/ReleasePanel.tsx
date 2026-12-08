@@ -22,11 +22,7 @@ import {
   type ReleaseManifest,
 } from "./api"
 
-// releases/ReleasePanel.tsx — P2 发布面板（独立模块，未接入 App/MapWorkspace）。
-// 集成点：MapWorkspace 侧向本组件传 editor.record?.id / revision / editor.dirty 即可：
-//   <ReleasePanel projectId={projectId} mapId={editor.record?.id ?? null}
-//                 revision={editor.record?.revision ?? null} dirty={editor.dirty} />
-//
+// 发布面板（挂载于 MapWorkspace）。异步串线约定是本组件的交互契约：
 // 异步串线约定（本组件的交互契约）：
 //   * 「发布 / 查看清单」永远按界面正显示的地址（baseUrlInput 即时值）发起，
 //     并顺带把防抖基准 appliedBase 同步到同一地址，目录刷新跟上；

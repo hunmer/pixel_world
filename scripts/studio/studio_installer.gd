@@ -120,6 +120,12 @@ func _validate_entry(m: Dictionary) -> Dictionary:
 		return cache.get_bytes(file["sha256"]).get("bytes", PackedByteArray()))
 
 
+## 发布入口解析的公开包装（本地同步模式复用）：read 回调按 file 字典提供字节。
+## 与远程安装共用同一条 battlefield/campaign/素材校验管线，不触碰缓存与安装目录。
+func validate_release_entry(m: Dictionary, document: Dictionary, read: Callable) -> Dictionary:
+	return _parse_entry(m, document, read)
+
+
 func _parse_entry(m: Dictionary, document: Dictionary, read: Callable) -> Dictionary:
 	var has_content: bool = "project_content.v1" in m["requires"]
 	if m["entry"]["kind"] != "campaign":

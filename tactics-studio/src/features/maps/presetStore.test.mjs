@@ -133,3 +133,84 @@ test("load/save：内存 storage 往返、损坏降级空列表、无 storage �
   assert.deepEqual(loadPresets(null, "map_a"), [])
   assert.equal(savePresets(null, "map_a", list), false)
 })
+
+// —— 五层快照（map_editor.gd 端口）：tileOverrides / props / 单位元数据 ——
+
+test("validatePreset：五层快照（覆盖/植物/单位元数据）合法通过并往返", () => {
+  const fiveLayer = makePreset({
+    snapshot: {
+      width: 2,
+      height: 2,
+      terrain: [
+        ["plain", "forest"],
+        ["mountain", "plain"],
+      ],
+      z: [
+        [2, 2],
+        [5, 2],
+      ],
+      tileOverrides: { "1,1": "assetA", "0,0": "assetB" },
+      props: [
+        { dx: 0, dy: 0, assetId: "prop1" },
+        { dx: 1, dy: 1, assetId: "prop2" },
+      ],
+      units: [
+        {
+          side: "enemyUnits",
+          classId: "berserker",
+          dx: 1,
+          dy: 0,
+          level: 4,
+          name: "血斧",
+          characterId: "char_axe",
+          isBoss: true,
+        },
+      ],
+    },
+  })
+  assert.equal(validatePreset(fiveLayer).ok, true)
+  const back = deserializePresetList(serializePresetList([fiveLayer]))
+  assert.equal(back.ok, true)
+  assert.deepEqual(back.list[0], fiveLayer)
+})
+
+test("validatePreset：五层快照非法条目逐项拒绝", () => {
+  const base = () => makePreset().snapshot
+  // 覆盖：键越界 / 非法键 / 空 id
+  assert.equal(
+    validatePreset(makePreset({ snapshot: { ...base(), tileOverrides: { "2,0": "assetA" } } })).ok,
+    false,
+    "覆盖键越界",
+  )
+  assert.equal(
+    validatePreset(makePreset({ snapshot: { ...base(), tileOverrides: { "x,y": "assetA" } } })).ok,
+    false,
+    "覆盖键非法",
+  )
+  assert.equal(
+    validatePreset(makePreset({ snapshot: { ...base(), tileOverrides: { "0,0": "" } } })).ok,
+    false,
+    "覆盖空 id",
+  )
+  // 植物：越界 / 空 assetId
+  assert.equal(
+    validatePreset(makePreset({ snapshot: { ...base(), props: [{ dx: 5, dy: 0, assetId: "p" }] } })).ok,
+    false,
+    "植物越界",
+  )
+  assert.equal(
+    validatePreset(makePreset({ snapshot: { ...base(), props: [{ dx: 0, dy: 0, assetId: "" }] } })).ok,
+    false,
+    "植物空 id",
+  )
+  // 单位元数据：level 越界 / name 非串 / characterId 空 / isBoss 非布尔
+  const unitMeta = (meta) =>
+    makePreset({ snapshot: { ...base(), units: [{ side: "playerUnits", classId: "swordsman", dx: 0, dy: 0, ...meta }] } })
+  assert.equal(validatePreset(unitMeta({ level: 10 })).ok, false, "level>9")
+  assert.equal(validatePreset(unitMeta({ level: 0 })).ok, false, "level<1")
+  assert.equal(validatePreset(unitMeta({ name: 42 })).ok, false, "name 非串")
+  assert.equal(validatePreset(unitMeta({ characterId: "" })).ok, false, "characterId 空")
+  assert.equal(validatePreset(unitMeta({ isBoss: "yes" })).ok, false, "isBoss 非布尔")
+  // 合法元数据通过
+  assert.equal(validatePreset(unitMeta({ level: 3, name: "罗兰", characterId: "char_1", isBoss: false })).ok, true)
+})

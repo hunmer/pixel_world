@@ -7,6 +7,7 @@ import { defaultReleasesRoot, registerReleaseRoutes } from "./releases.mjs"
 import { defaultAssetsRoot, registerAssetRoutes } from "./assets.mjs"
 import { registerStageRoutes } from "./stages.mjs"
 import { createLocalGenerator, registerGenerationRoutes } from "./generations.mjs"
+import { createLiveSync } from "./live-sync.mjs"
 import { createStateStore, createUser, findUserById } from "./state.mjs"
 import { createAccessGuard } from "./access.mjs"
 
@@ -33,6 +34,16 @@ export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoo
   app.disable("x-powered-by")
 
   const mapsDirectory = mapsRoot ?? defaultMapsRoot(database)
+  const assetsDirectory = assetsRoot ?? defaultAssetsRoot(database)
+  const releaseDirectory = releasesRoot ?? defaultReleasesRoot(database)
+
+  // 实时本地视图：草稿/素材/发布写入成功后即时重建 releases/<pid>/live/manifest.json
+  //（本地同步模式的 Godot 端优先读取；失败仅告警，不影响保存响应）。
+  const live = createLiveSync({
+    releasesRoot: releaseDirectory,
+    mapsRoot: mapsDirectory,
+    assetsRoot: assetsDirectory,
+  })
 
   // P5 事务状态：档案/账号/权限集中于单状态文件，原子替换提交（见 state.mjs）。
   // 旧单机档案（顶层数组）在启动时自动迁移，原文件语义升级为 v1 状态对象。
@@ -48,22 +59,25 @@ export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoo
     mapsRoot: mapsDirectory,
     projectExists,
     authorize,
+    live,
   })
 
   // 生成任务路由必须在素材路由之前注册：
   // GET /assets/generations 是字面段，晚注册会被 /assets/:assetId 抢占。
   registerGenerationRoutes(app, {
-    assetsRoot: assetsRoot ?? defaultAssetsRoot(database),
+    assetsRoot: assetsDirectory,
     projectExists,
     authorize,
     generator: generator ?? createLocalGenerator(),
+    live,
   })
 
   // 素材路由也在 16KB 解析器之前：blob 上传走 raw 32MB，描述符/引用校验自带解析器。
   registerAssetRoutes(app, {
-    assetsRoot: assetsRoot ?? defaultAssetsRoot(database),
+    assetsRoot: assetsDirectory,
     projectExists,
     authorize,
+    live,
   })
 
   // 关卡路由同样在 16KB 解析器之前：关卡负载走独立上限（见 levels.mjs）。
@@ -71,6 +85,7 @@ export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoo
     mapsRoot: mapsDirectory,
     projectExists,
     authorize,
+    live,
   })
 
   // 内置演出背景目录/预览图：只读公开端点（白名单单源 shared/stages.mjs）。
@@ -83,12 +98,13 @@ export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoo
   // 发布路由复用草稿存储读取信封；请求体只有 mapId 与 revision，16KB 上限足够。
   // 发布同时从项目素材库固化依赖快照，因此需要 assetsRoot。
   registerReleaseRoutes(app, {
-    releasesRoot: releasesRoot ?? defaultReleasesRoot(database),
+    releasesRoot: releaseDirectory,
     mapsRoot: mapsDirectory,
-    assetsRoot: assetsRoot ?? defaultAssetsRoot(database),
+    assetsRoot: assetsDirectory,
     projectExists,
     findProject,
     authorize,
+    live,
   })
 
   app.get("/api/v1/session", (request, response) => {
@@ -126,9 +142,19 @@ export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoo
     const details = projectDetails(request.body)
     if (details.error) return response.status(400).json(details)
 
+    // 可选显式 id：供内置内容播种迁入固定 UUID 档案（seed-builtin.mjs）；
+    // 普通前端不传 id 时行为不变（服务端生成随机 UUID）。
+    const explicitId = isPlainObject(request.body) ? request.body.id : undefined
+    if (explicitId !== undefined && !isUUID(typeof explicitId === "string" ? explicitId : "")) {
+      return response.status(400).json({ error: "id 必须是 UUID。", path: "id" })
+    }
+    if (explicitId !== undefined && projectExists(explicitId)) {
+      return response.status(409).json({ error: "档案已存在。", path: "id" })
+    }
+
     const now = new Date().toISOString()
     const project = {
-      id: randomUUID(),
+      id: explicitId ?? randomUUID(),
       ...details,
       createdAt: now,
       updatedAt: now,
@@ -225,6 +251,9 @@ export function createApp({ database, webRoot, mapsRoot, releasesRoot, assetsRoo
     response.status(404).json({ error: "找不到 API 路径。" })
   })
   if (webRoot) app.use(express.static(webRoot))
+
+  // 挂载实时视图同步器（启动自愈/测试断言用；路由内的即时重建走闭包引用）。
+  app.live = live
 
   app.use((error, _request, response, _next) => {
     if (error.type === "entity.parse.failed") return response.status(400).json({ error: "请求 JSON 格式错误。" })

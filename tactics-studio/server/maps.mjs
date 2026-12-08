@@ -115,8 +115,10 @@ function contentDisposition(fileName) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL }) {
+export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL, live }) {
   const parseMapBody = express.json({ limit: MAP_BODY_LIMIT })
+  // 草稿保存后即时重建实时本地视图（失败仅告警，不影响保存响应）。
+  const rebuildLive = (projectId) => live?.rebuild(projectId)
 
   // UUID 校验必须先于任何文件路径拼接（挡路径穿越）；未知项目一律 404。
   function requireProject(request, response) {
@@ -169,6 +171,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
       updatedAt: now,
       document,
     })
+    rebuildLive(projectId)
     response.status(201).json({ id: mapId, revision: 1, updatedAt: now, document })
   })
 
@@ -201,6 +204,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     const updatedAt = new Date().toISOString()
     const next = { ...envelope, name: draftName(body.document), revision: envelope.revision + 1, updatedAt, document: body.document }
     saveEnvelope(path, next)
+    rebuildLive(request.params.projectId)
     response.json({ id: next.id, revision: next.revision, updatedAt, document: body.document })
   })
 

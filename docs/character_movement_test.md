@@ -32,9 +32,9 @@
 
 ## 素材来源与迁移
 
-- 图集源文件位于 `gen/sprites/`，游戏图集位于 `assets/characters/story_cast/`。
+- 图集源文件位于 `gen/sprites/`；图集位图实体由战棋工作室服务端种子内容持有（`tactics-studio/server/seed/content/characters/story_cast/`，运行时原位 FileAccess 读取，见 `docs/asset_entity_migration.md`）。
 - `assets/character_art_registry.json` 记录稳定 ID、职业、立绘、整张表情图及图集 SHA-256。
-- `assets/characters/story_cast/manifest.json` 记录帧规格、有效帧、循环、fps、方向和脚点。
+- `assets/characters/story_cast/manifest.json` 记录帧规格、有效帧、循环、fps、方向和脚点（随游戏分发的静态能力文件）。
 
 ## 图集、方向与脚点
 

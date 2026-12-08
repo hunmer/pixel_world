@@ -39,6 +39,16 @@ export interface VictoryView {
   hasRaw: boolean
 }
 
-export type EditorTool = "select" | "terrain" | "place" | "height-raise" | "height-lower" | "asset"
+export type EditorTool =
+  | "select"
+  | "terrain"
+  | "fill"
+  | "place"
+  | "replace"
+  | "pick"
+  | "height-raise"
+  | "height-lower"
+  | "asset"
+  | "move"
 
 export type GridShape = "rows" | "map-array" | "map-string" | "unknown"

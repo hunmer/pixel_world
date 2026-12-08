@@ -7,12 +7,15 @@ import {
   placeBuilding,
   placeProp,
   placeUnit,
+  removeUnit,
   removeBuilding,
   removeProp,
   setBlockHeight,
   setTerrain,
   setTileOverride,
+  setUnitMeta,
   setVictory,
+  terrainGrid,
 } from "../../../shared/battlefield.mjs"
 import type { SharedFailure } from "./types"
 
@@ -26,13 +29,16 @@ export {
   placeBuilding,
   placeProp,
   placeUnit,
+  removeUnit,
   removeBuilding,
   removeProp,
   setBlockHeight,
   setTerrain,
   setTileOverride,
+  setUnitMeta,
   setVictory,
 }
+
 export type {
   BuildingEntryInput,
   BuildingFootprint,
@@ -76,6 +82,29 @@ export function tryInspect(document: BattlefieldDocument): InspectOutcome {
     }
   } catch (error) {
     return { ok: false, failure: toSharedFailure(error) }
+  }
+}
+
+// 编辑器口径的宽松检查：网格可渲染（terrainGrid 解析成功）是唯一硬门槛；
+// 严格 inspect 的失败（如替换粘贴把某阵营删空——Godot 编辑器允许的过渡态）
+// 降级为警告展示，保存时 server 侧仍走严格校验（保存即校验，同 Godot）。
+export function tryInspectEditor(document: BattlefieldDocument): InspectOutcome {
+  let grid: string[][]
+  try {
+    grid = terrainGrid(document).grid
+  } catch (error) {
+    return { ok: false, failure: toSharedFailure(error) }
+  }
+  const strict = tryInspect(document)
+  const warnings = strict.ok
+    ? strict.warnings
+    : [strict.failure.path ? `${strict.failure.message}（${strict.failure.path}）` : strict.failure.message]
+  const layout = (document as unknown as Record<string, unknown>).block_layout
+  return {
+    ok: true,
+    grid,
+    warnings,
+    terrainReadOnly: typeof layout === "object" && layout !== null,
   }
 }
 

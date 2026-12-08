@@ -1,9 +1,12 @@
 ## builtin_building_assets.gd — 内置四方向中世纪瞭望塔注册（内容寻址、幂等）
 ## 仅注册原始横排 sheet；不注册旧石墙或用单帧伪造四向。
 ## 已标定条目保留名称、底座宽度、锚点、缩放及占地；方向格式始终收敛。
+## sheet 实体由战棋工作室服务端种子内容持有（.gdignore 域，FileAccess 原位读，
+## 不经 Godot import；导出包未随附该目录时 ensure 报 sheet_source_missing）。
 const Catalog := preload("res://scripts/assets/user_asset_catalog.gd")
+const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 
-const SHEET_PNG := "res://assets/buildings/medieval_watchtower/sheet.png"
+const SHEET_PNG := "res://tactics-studio/server/seed/content/buildings/medieval_watchtower/sheet.png"
 const DISPLAY_NAME := "中世纪瞭望塔"
 const FOOTPRINT := {"w": 2, "h": 2}
 const GROUND_WIDTH_PX := 232.44195804706033
@@ -19,6 +22,8 @@ const BUILTIN_TAG := "builtin"
 static func ensure(service) -> Dictionary:
 	if service == null:
 		return {"ok": false, "error": "service_null"}
+	# 导出包形态下先尝试挂载种子内容边车包（开发模式为无操作）。
+	SeedPack.ensure_mounted()
 	if not FileAccess.file_exists(SHEET_PNG):
 		return {"ok": false, "error": "sheet_source_missing: %s" % SHEET_PNG}
 	var imported: Dictionary = service.import_local_file(

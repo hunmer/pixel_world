@@ -20,10 +20,12 @@ func _prepare() -> void:
 		else:
 			_fail("只接受 --sheet=<四方向横排图>；旧 --single / --back 已停用：%s" % argument)
 			return
-	# 快照的离线取图仅支持随项目分发的建筑源目录；先归一化以拒绝 ../ 越界。
+	# 快照的离线取图仅支持随项目分发的建筑源目录（含服务端种子内容，见
+	# docs/asset_entity_migration.md）；先归一化以拒绝 ../ 越界。
 	sheet = sheet.simplify_path()
-	if not sheet.begins_with("res://assets/buildings/"):
-		_fail("--sheet 必须位于 res://assets/buildings/ 内并随项目分发；外部路径无法保证示例离线显示")
+	if not (sheet.begins_with("res://assets/buildings/") \
+			or sheet.begins_with("res://tactics-studio/server/seed/content/buildings/")):
+		_fail("--sheet 必须位于 res://assets/buildings/ 或服务端种子内容 buildings/ 内并随项目分发；外部路径无法保证示例离线显示")
 		return
 	var bytes := FileAccess.get_file_as_bytes(sheet)
 	var image := Image.new()

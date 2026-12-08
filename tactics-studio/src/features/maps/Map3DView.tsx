@@ -1,0 +1,778 @@
+// Map3DView.tsx — three.js 正交 dimetric 3D 画布：柱地形/植物/建筑/单位/覆盖层。
+// 对照 Godot 3D 等距渲染契约（scripts/iso/ 柱地形 + battlefield_renderer 高度语义）：
+//   柱高 = visualTopLevelAt（水面与邻格平齐），单位/植物/建筑落柱顶；
+//   拾取 = 对柱体 InstancedMesh raycast（遮挡优先，点侧壁命中该格）；
+//   面色烘焙（顶面 1.0 / 相机侧 ±X 0.72 / ±Z 0.58 × 地形色）复现 Godot 平面色柱观感；
+//   象限旋转旋转世界组而非相机，烘焙面明暗不随象限漂移（对齐「视角旋转只动相机」语义）。
+// 交互与 MapIsoGridView 完全同构：左键绘制/点击、Ctrl/⌘ 框选区域、滚轮缩放、中/右键平移。
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import * as THREE from "three"
+import { standLevelAt, visualTopLevelAt } from "./isoProjection.mjs"
+import { rectContains } from "./regionOps.mjs"
+import type { Rect } from "./regionOps.mjs"
+import { TERRAIN_COLOR_UNKNOWN, terrainMeta } from "./terrain"
+import type { UnitSide, UnitView } from "./types"
+
+// Godot 契约换算：LEVEL_H=10 / TILE_W=32 → 一层高度 = 10/32 个格宽。
+const LEVEL = 10 / 32
+const MIN_COLUMN = 0.14
+const PITCH = Math.atan(0.5) // 2:1 dimetric 俯角
+const YAW = Math.PI / 4
+const CAMERA_DISTANCE = 60
+const ZOOM_MIN = 0.5
+const ZOOM_MAX = 2.5
+const UNIT_COLOR = { player: "#4a7bd0", enemy: "#c05050" } as const
+
+interface BuildingView {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+interface Map3DViewProps {
+  grid: string[][]
+  blockLayout: { default_z?: number; cells?: Array<{ x: number; y: number; z: number }> } | undefined
+  quadrant: 0 | 1 | 2 | 3
+  units: UnitView[]
+  selection: { side: UnitSide; index: number } | null
+  targetCell: [number, number] | null
+  onActivate: (x: number, y: number) => void
+  strokeKeys?: readonly string[] | null
+  bandRect?: Rect | null
+  regionRect?: Rect | null
+  pasteRect?: { rect: Rect; valid: boolean } | null
+  previewRect?: Rect | null
+  movementCosts?: ReadonlyMap<string, number>
+  movementPath?: ReadonlySet<string>
+  onPointerDownCell?: (x: number, y: number) => void
+  onPointerEnterCell?: (x: number, y: number) => void
+  // Ctrl/⌘ + 左键拖动 = 框选编辑区域；滚轮缩放、中/右键拖拽平移（对齐 Godot 相机）。
+  onRegionSelect?: (rect: Rect) => void
+  // 场景实体：植物（树锥）与建筑（体块 + 四坡顶，占地已含旋转展宽）。
+  propsList: Array<{ x: number; y: number }>
+  buildings: BuildingView[]
+}
+
+interface SceneBundle {
+  renderer: THREE.WebGLRenderer
+  scene: THREE.Scene
+  camera: THREE.OrthographicCamera
+  world: THREE.Group
+  terrain: THREE.InstancedMesh | null
+  overlay: THREE.InstancedMesh | null
+  overlayCapacity: number
+  trees: THREE.Group
+  buildingsGroup: THREE.Group
+  unitsGroup: THREE.Group
+  ring: THREE.Mesh
+  marker: THREE.Mesh
+  hoverBox: THREE.LineSegments
+  raycaster: THREE.Raycaster
+  bakedBox: THREE.BufferGeometry
+  treeGeo: THREE.BufferGeometry
+  unitGeo: THREE.BufferGeometry
+  bossGeo: THREE.BufferGeometry
+  roofGeo: THREE.BufferGeometry
+  materials: THREE.Material[]
+  basePosition: THREE.Vector3
+  panOffset: THREE.Vector3
+}
+
+function cellKeyOf(x: number, y: number): string {
+  return `${x},${y}`
+}
+
+/** 烘焙面色的单位盒（几何底部在 y=0）：顶面 1.0、+X 0.72、+Z 0.58，其余 0.5。 */
+function createBakedBoxGeometry(): THREE.BoxGeometry {
+  const geometry = new THREE.BoxGeometry(1, 1, 1)
+  geometry.translate(0, 0.5, 0)
+  const faceShade = [0.72, 0.72, 1.0, 0.5, 0.58, 0.58]
+  const colors = new Float32Array(geometry.attributes.position.count * 3)
+  for (let face = 0; face < 6; face += 1) {
+    const shade = faceShade[face]
+    for (let vertex = 0; vertex < 4; vertex += 1) {
+      const index = (face * 4 + vertex) * 3
+      colors[index] = shade
+      colors[index + 1] = shade
+      colors[index + 2] = shade
+    }
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3))
+  return geometry
+}
+
+export function Map3DView({
+  grid,
+  blockLayout,
+  quadrant,
+  units,
+  selection,
+  targetCell,
+  onActivate,
+  strokeKeys = null,
+  bandRect = null,
+  regionRect = null,
+  pasteRect = null,
+  previewRect = null,
+  movementCosts,
+  movementPath,
+  onPointerDownCell,
+  onPointerEnterCell,
+  onRegionSelect,
+  propsList,
+  buildings,
+}: Map3DViewProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const bundleRef = useRef<SceneBundle | null>(null)
+  const [webglFailed, setWebglFailed] = useState(false)
+  const [hovered, setHovered] = useState<{ x: number; y: number } | null>(null)
+  const [zoomPct, setZoomPct] = useState(100)
+  const [regionDrag, setRegionDrag] = useState<Rect | null>(null)
+
+  const rows = grid.length
+  const cols = rows > 0 ? grid[0].length : 0
+  const hasGrid = rows > 0 && cols > 0
+
+  // 最新值引用（供挂载期一次性注册的监听与跨 effect 读取，避免陈旧闭包）。
+  const gridRef = useRef(grid)
+  gridRef.current = grid
+  const blockRef = useRef(blockLayout)
+  blockRef.current = blockLayout
+  const movementRef = useRef({ costs: movementCosts, path: movementPath })
+  movementRef.current = { costs: movementCosts, path: movementPath }
+  const cellListRef = useRef<Array<{ x: number; y: number }>>([])
+  const topListRef = useRef<number[]>([])
+  const interactionRef = useRef({
+    dragging: false,
+    suppressClick: false,
+    downCell: null as { x: number; y: number } | null,
+    lastCellKey: null as string | null,
+    regionStart: null as { x: number; y: number } | null,
+    regionRect: null as Rect | null,
+    pan: null as { x: number; y: number; offset: THREE.Vector3 } | null,
+  })
+  const onActivateRef = useRef(onActivate)
+  onActivateRef.current = onActivate
+  const onRegionSelectRef = useRef(onRegionSelect)
+  onRegionSelectRef.current = onRegionSelect
+
+  const pathKey = useMemo(() => (movementPath ? [...movementPath].sort().join("|") : ""), [movementPath])
+
+  /** 柱顶世界高度（含最低薄板，保证 0 层格可见可拾取）。 */
+  const columnHeight = useCallback(
+    (x: number, y: number): number => {
+      const level = visualTopLevelAt(gridRef.current, blockRef.current, x, y)
+      return Math.max(MIN_COLUMN, level * LEVEL)
+    },
+    [],
+  )
+
+  const applyMovementColors = useCallback(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !bundle.terrain) return
+    const { costs, path } = movementRef.current
+    const localGrid = gridRef.current
+    for (let index = 0; index < cellListRef.current.length; index += 1) {
+      const cell = cellListRef.current[index]
+      const key = cellKeyOf(cell.x, cell.y)
+      let color = terrainMeta(localGrid[cell.y]?.[cell.x])?.color ?? TERRAIN_COLOR_UNKNOWN
+      if (path?.has(key)) color = "#1e40af"
+      else if (costs?.has(key)) color = "#7dd3fc"
+      bundle.terrain.setColorAt(index, new THREE.Color(color))
+    }
+    if (bundle.terrain.instanceColor) bundle.terrain.instanceColor.needsUpdate = true
+  }, [])
+
+  // —— 场景装配（一次性；hasGrid 翻转时重建）——
+  useEffect(() => {
+    if (!hasGrid) return
+    const container = containerRef.current
+    if (!container) return
+    const mount = container
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true })
+    } catch (error) {
+      console.error("WebGL 初始化失败", error)
+      setWebglFailed(true)
+      return
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color("#2a2723")
+    const camera = new THREE.OrthographicCamera(-20, 20, 15, -15, 1, 200)
+    const pitchCos = Math.cos(PITCH)
+    const basePosition = new THREE.Vector3(
+      Math.sin(YAW) * pitchCos,
+      Math.sin(PITCH),
+      Math.cos(YAW) * pitchCos,
+    ).multiplyScalar(CAMERA_DISTANCE)
+    const panOffset = new THREE.Vector3()
+    const world = new THREE.Group()
+    scene.add(world)
+
+    const bakedBox = createBakedBoxGeometry()
+    const treeGeo = new THREE.ConeGeometry(0.26, 0.6, 6)
+    treeGeo.translate(0, 0.3, 0)
+    const unitGeo = new THREE.CapsuleGeometry(0.17, 0.32, 4, 10)
+    unitGeo.translate(0, 0.33, 0)
+    const bossGeo = new THREE.ConeGeometry(0.24, 0.55, 6)
+    bossGeo.translate(0, 0.275, 0)
+    const roofGeo = new THREE.ConeGeometry(1, 1, 4)
+    roofGeo.rotateY(Math.PI / 4)
+    roofGeo.translate(0, 0.5, 0)
+
+    const terrainMaterial = new THREE.MeshBasicMaterial({ vertexColors: true })
+    const overlayMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+    const treeMaterial = new THREE.MeshBasicMaterial({ color: "#3f7a44" })
+    const wallMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, color: "#b09070" })
+    const roofMaterial = new THREE.MeshBasicMaterial({ color: "#7c563f" })
+    const playerMaterial = new THREE.MeshBasicMaterial({ color: UNIT_COLOR.player })
+    const enemyMaterial = new THREE.MeshBasicMaterial({ color: UNIT_COLOR.enemy })
+    const ringMaterial = new THREE.MeshBasicMaterial({ color: "#f5f2e8" })
+    const markerMaterial = new THREE.MeshBasicMaterial({ color: "#e0b13c" })
+    const hoverMaterial = new THREE.LineBasicMaterial({ color: "#f5f2e8" })
+
+    const trees = new THREE.Group()
+    const buildingsGroup = new THREE.Group()
+    const unitsGroup = new THREE.Group()
+    world.add(trees, buildingsGroup, unitsGroup)
+
+    const ringGeo = new THREE.TorusGeometry(0.34, 0.04, 8, 32)
+    ringGeo.rotateX(Math.PI / 2)
+    const ring = new THREE.Mesh(ringGeo, ringMaterial)
+    ring.visible = false
+    world.add(ring)
+
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), markerMaterial)
+    marker.visible = false
+    world.add(marker)
+
+    const hoverGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.98, 0.18, 0.98))
+    const hoverBox = new THREE.LineSegments(hoverGeo, hoverMaterial)
+    hoverBox.visible = false
+    world.add(hoverBox)
+
+    const bundle: SceneBundle = {
+      renderer,
+      scene,
+      camera,
+      world,
+      terrain: null,
+      overlay: null,
+      overlayCapacity: 0,
+      trees,
+      buildingsGroup,
+      unitsGroup,
+      ring,
+      marker,
+      hoverBox,
+      raycaster: new THREE.Raycaster(),
+      bakedBox,
+      treeGeo,
+      unitGeo,
+      bossGeo,
+      roofGeo,
+      materials: [
+        terrainMaterial,
+        overlayMaterial,
+        treeMaterial,
+        wallMaterial,
+        roofMaterial,
+        playerMaterial,
+        enemyMaterial,
+        ringMaterial,
+        markerMaterial,
+        hoverMaterial,
+      ],
+      basePosition,
+      panOffset,
+    }
+    bundleRef.current = bundle
+
+    function applyCameraTransform() {
+      camera.position.copy(basePosition).add(panOffset)
+      camera.lookAt(panOffset)
+      camera.updateProjectionMatrix()
+    }
+
+    function fitCamera() {
+      const localGrid = gridRef.current
+      const gridRows = localGrid.length
+      const gridCols = gridRows > 0 ? localGrid[0].length : 0
+      const width = mount.clientWidth || 640
+      const height = mount.clientHeight || 420
+      const diag = Math.max(gridCols + gridRows, 6)
+      const needHalfW = diag * 0.42
+      const needHalfH = diag * 0.27 + 3.5
+      const aspect = width / Math.max(height, 1)
+      let halfW = needHalfW
+      let halfH = needHalfH
+      if (needHalfH >= needHalfW / aspect) {
+        halfH = needHalfH
+        halfW = halfH * aspect
+      } else {
+        halfW = needHalfW
+        halfH = halfW / aspect
+      }
+      camera.left = -halfW
+      camera.right = halfW
+      camera.top = halfH
+      camera.bottom = -halfH
+      renderer.setSize(width, height)
+      applyCameraTransform()
+    }
+
+    fitCamera()
+    const resizeObserver = new ResizeObserver(() => fitCamera())
+    resizeObserver.observe(mount)
+
+    renderer.domElement.style.touchAction = "none"
+    renderer.domElement.style.display = "block"
+    mount.appendChild(renderer.domElement)
+
+    function onWheel(event: WheelEvent) {
+      event.preventDefault()
+      const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12
+      camera.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, camera.zoom * factor))
+      applyCameraTransform()
+      setZoomPct(Math.round(camera.zoom * 100))
+    }
+    mount.addEventListener("wheel", onWheel, { passive: false })
+
+    function onRelease() {
+      const state = interactionRef.current
+      if (state.regionStart) {
+        state.regionStart = null
+        const rect = state.regionRect
+        state.regionRect = null
+        setRegionDrag(null)
+        if (rect && onRegionSelectRef.current) onRegionSelectRef.current(rect)
+        state.suppressClick = true
+      }
+      if (state.dragging) {
+        if (!state.suppressClick && state.downCell) {
+          onActivateRef.current(state.downCell.x, state.downCell.y)
+        }
+        state.dragging = false
+        state.suppressClick = false
+        state.downCell = null
+        state.lastCellKey = null
+      }
+      state.pan = null
+    }
+    function onCancel() {
+      const state = interactionRef.current
+      state.regionStart = null
+      state.regionRect = null
+      state.dragging = false
+      state.suppressClick = false
+      state.downCell = null
+      state.lastCellKey = null
+      state.pan = null
+      setRegionDrag(null)
+    }
+    window.addEventListener("pointerup", onRelease)
+    window.addEventListener("pointercancel", onCancel)
+
+    let frame = 0
+    function loop() {
+      frame = requestAnimationFrame(loop)
+      marker.rotation.y += 0.02
+      renderer.render(scene, camera)
+    }
+    frame = requestAnimationFrame(loop)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      resizeObserver.disconnect()
+      mount.removeEventListener("wheel", onWheel)
+      window.removeEventListener("pointerup", onRelease)
+      window.removeEventListener("pointercancel", onCancel)
+      if (bundle.terrain) {
+        world.remove(bundle.terrain)
+        bundle.terrain.dispose()
+      }
+      if (bundle.overlay) {
+        world.remove(bundle.overlay)
+        bundle.overlay.dispose()
+      }
+      for (const material of bundle.materials) material.dispose()
+      for (const geometry of [bakedBox, treeGeo, unitGeo, bossGeo, roofGeo, ringGeo, hoverGeo, marker.geometry]) {
+        geometry.dispose()
+      }
+      renderer.dispose()
+      if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement)
+      bundleRef.current = null
+    }
+    // hasGrid 翻转时整体重建（挂载/卸载语义；grid 内容变化由地形 effect 处理）。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasGrid])
+
+  // —— 地形重建（网格/高度变化；同时重配覆盖层容量并刷移动着色）——
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !hasGrid) return
+    if (bundle.terrain) {
+      bundle.world.remove(bundle.terrain)
+      bundle.terrain.dispose()
+      bundle.terrain = null
+    }
+    const count = rows * cols
+    const terrain = new THREE.InstancedMesh(bundle.bakedBox, bundle.materials[0], count)
+    const dummy = new THREE.Object3D()
+    const cellList: Array<{ x: number; y: number }> = []
+    const topList: number[] = []
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < cols; x += 1) {
+        const index = cellList.length
+        const height = columnHeight(x, y)
+        dummy.position.set(x + 0.5 - cols / 2, 0, y + 0.5 - rows / 2)
+        dummy.scale.set(1, height, 1)
+        dummy.rotation.set(0, 0, 0)
+        dummy.updateMatrix()
+        terrain.setMatrixAt(index, dummy.matrix)
+        cellList.push({ x, y })
+        topList.push(height)
+      }
+    }
+    terrain.instanceMatrix.needsUpdate = true
+    bundle.terrain = terrain
+    cellListRef.current = cellList
+    topListRef.current = topList
+    bundle.world.add(terrain)
+
+    if (bundle.overlayCapacity < count) {
+      if (bundle.overlay) {
+        bundle.world.remove(bundle.overlay)
+        bundle.overlay.dispose()
+        bundle.overlay = null
+      }
+      const quad = new THREE.PlaneGeometry(0.92, 0.92)
+      quad.rotateX(-Math.PI / 2)
+      const overlay = new THREE.InstancedMesh(quad, bundle.materials[1], count)
+      overlay.count = 0
+      overlay.renderOrder = 1
+      bundle.overlay = overlay
+      bundle.overlayCapacity = count
+      bundle.world.add(overlay)
+    }
+    applyMovementColors()
+  }, [grid, blockLayout, hasGrid, rows, cols, columnHeight, applyMovementColors])
+
+  // —— 移动着色（路径键稳定化，避免悬停 Set 新身份触发重刷）——
+  useEffect(() => {
+    applyMovementColors()
+  }, [applyMovementColors, movementCosts, pathKey])
+
+  // —— 覆盖层（笔刷/框选/区域/粘贴/预览，优先级同 SVG 等距画布）——
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !bundle.overlay || !hasGrid) return
+    const overlay = bundle.overlay
+    const strokeSet = strokeKeys ? new Set(strokeKeys) : null
+    const entries: Array<{ key: string; x: number; y: number; color: string }> = []
+    const seen = new Set<string>()
+    const push = (rect: Rect | null | undefined, color: string) => {
+      if (!rect) return
+      for (let y = rect.y; y < rect.y + rect.height; y += 1) {
+        for (let x = rect.x; x < rect.x + rect.width; x += 1) {
+          const key = cellKeyOf(x, y)
+          if (seen.has(key)) continue
+          if (y < 0 || y >= rows || x < 0 || x >= cols) continue
+          seen.add(key)
+          entries.push({ key, x, y, color })
+        }
+      }
+    }
+    if (strokeSet) {
+      for (const key of strokeSet) {
+        if (seen.has(key)) continue
+        const [x, y] = key.split(",").map(Number)
+        if (!Number.isFinite(x) || !Number.isFinite(y) || y < 0 || y >= rows || x < 0 || x >= cols) continue
+        seen.add(key)
+        entries.push({ key, x, y, color: "#3b5b8c" })
+      }
+    }
+    push(bandRect, "#3b5b8c")
+    push(regionRect, "#3b5b8c")
+    push(pasteRect?.rect, pasteRect?.valid === false ? "#a32b37" : "#057a55")
+    push(previewRect, "#10b981")
+
+    const capacity = bundle.overlayCapacity
+    overlay.count = Math.min(entries.length, capacity)
+    const dummy = new THREE.Object3D()
+    const color = new THREE.Color()
+    for (let index = 0; index < overlay.count; index += 1) {
+      const entry = entries[index]
+      dummy.position.set(entry.x + 0.5 - cols / 2, topListRef.current[entry.y * cols + entry.x] + 0.02, entry.y + 0.5 - rows / 2)
+      dummy.scale.set(1, 1, 1)
+      dummy.rotation.set(0, 0, 0)
+      dummy.updateMatrix()
+      overlay.setMatrixAt(index, dummy.matrix)
+      overlay.setColorAt(index, color.set(entry.color))
+    }
+    overlay.instanceMatrix.needsUpdate = true
+    if (overlay.instanceColor) overlay.instanceColor.needsUpdate = true
+  }, [strokeKeys, bandRect, regionRect, pasteRect, previewRect, grid, blockLayout, hasGrid, rows, cols])
+
+  // —— 场景实体：植物（树锥）/ 建筑（体块 + 四坡顶）——
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !hasGrid) return
+    for (const group of [bundle.trees, bundle.buildingsGroup]) {
+      for (const child of [...group.children]) {
+        group.remove(child)
+      }
+    }
+    for (const prop of propsList) {
+      if (prop.x < 0 || prop.x >= cols || prop.y < 0 || prop.y >= rows) continue
+      const tree = new THREE.Mesh(bundle.treeGeo, bundle.materials[2])
+      tree.position.set(prop.x + 0.5 - cols / 2, columnHeight(prop.x, prop.y) + 0.02, prop.y + 0.5 - rows / 2)
+      bundle.trees.add(tree)
+    }
+    for (const building of buildings) {
+      const width = Math.max(1, building.w)
+      const depth = Math.max(1, building.h)
+      let base = Infinity
+      for (let dy = 0; dy < depth; dy += 1) {
+        for (let dx = 0; dx < width; dx += 1) {
+          base = Math.min(base, columnHeight(building.x + dx, building.y + dy))
+        }
+      }
+      if (!Number.isFinite(base)) base = MIN_COLUMN
+      const walls = new THREE.Mesh(bundle.bakedBox, bundle.materials[3])
+      walls.scale.set(width - 0.08, 0.55, depth - 0.08)
+      walls.position.set(building.x + width / 2 - cols / 2, base, building.y + depth / 2 - rows / 2)
+      bundle.buildingsGroup.add(walls)
+      const roof = new THREE.Mesh(bundle.roofGeo, bundle.materials[4])
+      roof.scale.set((width / 2) * 1.12, 0.4, (depth / 2) * 1.12)
+      roof.position.set(walls.position.x, base + 0.55, walls.position.z)
+      bundle.buildingsGroup.add(roof)
+    }
+  }, [propsList, buildings, grid, blockLayout, hasGrid, rows, cols, columnHeight])
+
+  // —— 单位棋子 / 选中环 / 目标点标记 ——
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !hasGrid) return
+    for (const child of [...bundle.unitsGroup.children]) {
+      bundle.unitsGroup.remove(child)
+    }
+    let ringPlaced = false
+    for (const unit of units) {
+      if (unit.x < 0 || unit.x >= cols || unit.y < 0 || unit.y >= rows) continue
+      const material = unit.side === "playerUnits" ? bundle.materials[5] : bundle.materials[6]
+      const pawn = new THREE.Mesh(unit.isBoss ? bundle.bossGeo : bundle.unitGeo, material)
+      if (unit.isBoss) pawn.scale.setScalar(1.15)
+      const top = columnHeight(unit.x, unit.y)
+      pawn.position.set(unit.x + 0.5 - cols / 2, top + 0.02, unit.y + 0.5 - rows / 2)
+      bundle.unitsGroup.add(pawn)
+      if (selection && selection.side === unit.side && selection.index === unit.index) {
+        bundle.ring.position.set(pawn.position.x, top + 0.04, pawn.position.z)
+        bundle.ring.scale.setScalar(unit.isBoss ? 1.25 : 1)
+        bundle.ring.visible = true
+        ringPlaced = true
+      }
+    }
+    if (!ringPlaced) bundle.ring.visible = false
+    if (targetCell && targetCell[0] >= 0 && targetCell[0] < cols && targetCell[1] >= 0 && targetCell[1] < rows) {
+      bundle.marker.position.set(
+        targetCell[0] + 0.5 - cols / 2,
+        columnHeight(targetCell[0], targetCell[1]) + 0.6,
+        targetCell[1] + 0.5 - rows / 2,
+      )
+      bundle.marker.visible = true
+    } else {
+      bundle.marker.visible = false
+    }
+  }, [units, selection, targetCell, grid, blockLayout, hasGrid, rows, cols, columnHeight])
+
+  // —— 象限旋转：旋转世界组（相机固定，烘焙明暗不漂移）——
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle) return
+    bundle.world.rotation.y = (quadrant * Math.PI) / 2
+  }, [quadrant, hasGrid])
+
+  /** 指针 → 文档格（柱体 raycast；遮挡与侧壁命中语义同 SVG 画布）。 */
+  const cellFromPointer = useCallback(
+    (clientX: number, clientY: number): { x: number; y: number } | null => {
+      const bundle = bundleRef.current
+      if (!bundle || !bundle.terrain) return null
+      const canvas = bundle.renderer.domElement
+      const rect = canvas.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) return null
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1,
+      )
+      bundle.raycaster.setFromCamera(ndc, bundle.camera)
+      const hits = bundle.raycaster.intersectObject(bundle.terrain, false)
+      for (const hit of hits) {
+        const id = hit.instanceId
+        if (id === undefined || id < 0 || id >= cellListRef.current.length) continue
+        return cellListRef.current[id]
+      }
+      return null
+    },
+    [],
+  )
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    const bundle = bundleRef.current
+    const state = interactionRef.current
+    if (event.button === 1 || event.button === 2) {
+      event.preventDefault()
+      if (bundle) {
+        state.pan = { x: event.clientX, y: event.clientY, offset: bundle.panOffset.clone() }
+      }
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
+    if (event.button !== 0) return
+    const cell = cellFromPointer(event.clientX, event.clientY)
+    if (event.ctrlKey || event.metaKey) {
+      state.regionStart = cell
+      if (cell) {
+        state.regionRect = { x: cell.x, y: cell.y, width: 1, height: 1 }
+        setRegionDrag(state.regionRect)
+      }
+      return
+    }
+    if (!cell) return
+    state.downCell = cell
+    state.lastCellKey = cellKeyOf(cell.x, cell.y)
+    state.dragging = true
+    onPointerDownCell?.(cell.x, cell.y)
+  }
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const bundle = bundleRef.current
+    const state = interactionRef.current
+    if (state.pan && bundle) {
+      const canvas = bundle.renderer.domElement
+      const worldPerPixel = (bundle.camera.right - bundle.camera.left) / (bundle.camera.zoom * Math.max(canvas.clientWidth, 1))
+      const right = new THREE.Vector3().setFromMatrixColumn(bundle.camera.matrix, 0)
+      const up = new THREE.Vector3().setFromMatrixColumn(bundle.camera.matrix, 1)
+      bundle.panOffset
+        .copy(state.pan.offset)
+        .addScaledVector(right, -(event.clientX - state.pan.x) * worldPerPixel)
+        .addScaledVector(up, (event.clientY - state.pan.y) * worldPerPixel)
+      bundle.camera.position.copy(bundle.basePosition).add(bundle.panOffset)
+      bundle.camera.lookAt(bundle.panOffset)
+      return
+    }
+    const cell = cellFromPointer(event.clientX, event.clientY)
+    setHovered(cell)
+    if (bundle) {
+      if (cell) {
+        bundle.hoverBox.position.set(
+          cell.x + 0.5 - cols / 2,
+          topListRef.current[cell.y * cols + cell.x] + 0.09,
+          cell.y + 0.5 - rows / 2,
+        )
+        bundle.hoverBox.visible = true
+      } else {
+        bundle.hoverBox.visible = false
+      }
+    }
+    if (state.regionStart && cell) {
+      const start = state.regionStart
+      state.regionRect = {
+        x: Math.min(start.x, cell.x),
+        y: Math.min(start.y, cell.y),
+        width: Math.abs(cell.x - start.x) + 1,
+        height: Math.abs(cell.y - start.y) + 1,
+      }
+      setRegionDrag(state.regionRect)
+      return
+    }
+    if (!cell) return
+    const key = cellKeyOf(cell.x, cell.y)
+    if (state.dragging) {
+      if (key === state.lastCellKey) return
+      state.lastCellKey = key
+      state.suppressClick = true
+      onPointerEnterCell?.(cell.x, cell.y)
+      return
+    }
+    onPointerEnterCell?.(cell.x, cell.y)
+  }
+
+  function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button === 1 || event.button === 2) {
+      interactionRef.current.pan = null
+      return
+    }
+  }
+
+  function resetView() {
+    const bundle = bundleRef.current
+    if (!bundle) return
+    bundle.camera.zoom = 1
+    bundle.panOffset.set(0, 0, 0)
+    bundle.camera.position.copy(bundle.basePosition)
+    bundle.camera.lookAt(0, 0, 0)
+    bundle.camera.updateProjectionMatrix()
+    setZoomPct(100)
+  }
+
+  if (webglFailed) {
+    return (
+      <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+        当前浏览器无法创建 WebGL 上下文，3D 视图不可用；请切回俯视或等距视图。
+      </p>
+    )
+  }
+  if (rows === 0 || cols === 0) {
+    return <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">该地图没有可显示的网格。</p>
+  }
+
+  return (
+    <div className="rounded-lg border bg-card">
+      {regionDrag && (
+        <p className="px-3 pt-2 text-xs text-muted-foreground">
+          框选中：{regionDrag.width}×{regionDrag.height}
+        </p>
+      )}
+      <div
+        ref={containerRef}
+        role="img"
+        aria-label="战场 3D 等距视图"
+        className="relative h-[420px] w-full select-none overflow-hidden rounded-lg md:h-[480px]"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onContextMenu={(event) => event.preventDefault()}
+      />
+      <div className="flex items-center justify-between gap-2 border-t px-3 py-1.5">
+        <p className="text-xs text-muted-foreground" aria-live="off">
+          {hovered
+            ? `第${hovered.y + 1}行 第${hovered.x + 1}列 · ${terrainMeta(grid[hovered.y][hovered.x])?.label ?? "未知地形"} · 高度层 ${standLevelAt(grid, blockLayout, hovered.x, hovered.y)}`
+            : "悬停网格查看坐标与地形。Ctrl/⌘+拖动框选区域，滚轮缩放，中/右键拖拽平移。"}
+        </p>
+        <span className="shrink-0 font-mono text-xs text-muted-foreground">
+          {zoomPct}%
+          {zoomPct !== 100 && (
+            <button
+              type="button"
+              className="ml-1 rounded-sm text-xs underline decoration-dotted"
+              onClick={resetView}
+            >
+              重置
+            </button>
+          )}
+        </span>
+      </div>
+    </div>
+  )
+}

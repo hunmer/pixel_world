@@ -71,7 +71,8 @@ func _snapshot(tag: String) -> Dictionary:
 		"shop": _load_json("res://data/shop.json"),
 		"characters": {
 			"registry": registry,
-			"pack_dir": "res://assets/characters/story_cast/",
+			# 图集实体已迁至服务端种子内容（绝对路径，原位 FileAccess 读取）。
+			"pack_dir": FreeCharacterSheet.default_sheet_dir(),
 		},
 	}
 
@@ -93,7 +94,7 @@ func _run() -> void:
 	var builtin_shop := _load_json("res://data/shop.json")
 	_expect(bool(ShopCatalog.parse_catalog(builtin_shop).get("ok", false)),
 		"builtin shop.json passes parse_catalog")
-	_expect(bool(FreeCharacterSheet.validate_registry(FreeCharacterSheet.registry(), "res://assets/characters/story_cast/").get("ok", false)),
+	_expect(bool(FreeCharacterSheet.validate_registry(FreeCharacterSheet.registry(), FreeCharacterSheet.default_sheet_dir()).get("ok", false)),
 		"builtin character registry passes validate_registry")
 
 	# ---- 1. 内置基线：未注入时读内置数据 ----

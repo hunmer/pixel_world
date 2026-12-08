@@ -480,7 +480,9 @@ function collectReferenceErrors(document, assetsById) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize = PERMIT_ALL }) {
+export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize = PERMIT_ALL, live }) {
+  // 素材描述符/字节更新后即时重建实时本地视图（失败仅告警，不影响保存响应）。
+  const rebuildLive = (projectId) => live?.rebuild(projectId)
   // 权限中间件：置于 requireProject 之后（项目存在性公开，与发布目录一致）。
   const permit = (role) => (request, response, next) => {
     if (role(request, response, request.params.projectId)) next()
@@ -540,6 +542,7 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
 
       const normalized = normalizeDescriptor(descriptor)
       const { created, library } = upsertAsset(assetsRoot, request.params.projectId, normalized)
+      rebuildLive(request.params.projectId)
       response.status(created ? 201 : 200).json({ asset: normalized, library })
     },
   )
@@ -591,6 +594,7 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       library.assets[index] = descriptor
       library.updated_ms = Date.now()
       saveLibrary(assetsRoot, projectId, library)
+      rebuildLive(projectId)
       response.json({ asset: descriptor, format: probed.format })
     },
   )

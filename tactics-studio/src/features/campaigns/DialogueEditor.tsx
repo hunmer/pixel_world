@@ -1,6 +1,15 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
 import { useAssetImage } from "../assets/useAssetImage"
 import { assetBlobUrl } from "../assets/api"
 
@@ -9,6 +18,9 @@ interface DialogueNode { id: string; speaker: string; text: string; next?: strin
 
 /** 关卡表单透传的角色素材摘要（来自素材库 character 列表）。 */
 export interface PortraitAsset { id: string; name: string; sha256?: string }
+
+// Radix Select 不允许空字符串选项值：「未选择」语义用占位哨兵值表示。
+const NONE = "__none__"
 
 function PortraitSlot(props: { projectId: string; assets: PortraitAsset[]; assetId?: string; side: string }) {
   const asset = props.assets.find((entry) => entry.id === props.assetId)
@@ -31,9 +43,10 @@ export function DialogueEditor({ value, onChange, projectId, portraitAssets }: {
     if (!Array.isArray(parsed) || parsed.some((node) => !node || typeof node.id !== "string" || typeof node.speaker !== "string" || typeof node.text !== "string" || (node.choices !== undefined && (!Array.isArray(node.choices) || node.choices.some((choice: Choice) => !choice || typeof choice.text !== "string" || typeof choice.to !== "string"))))) throw new Error()
     nodes = parsed
   } catch {
-    return <label className="block text-sm">修正原有的对话 JSON 后即可使用表单
-      <textarea className="block w-full rounded-md border p-2" value={value} onChange={(event) => onChange(event.target.value)} />
-    </label>
+    return <div className="grid gap-2">
+      <Label>修正原有的对话 JSON 后即可使用表单</Label>
+      <Textarea className="font-mono text-xs" value={value} onChange={(event) => onChange(event.target.value)} />
+    </div>
   }
   const save = (next: DialogueNode[]) => {
     setPreview(null)
@@ -48,29 +61,51 @@ export function DialogueEditor({ value, onChange, projectId, portraitAssets }: {
   const active = nodes.find((node) => node.id === preview)
   const options = portraitAssets ?? []
   const target = (label: string, node: DialogueNode, value: string, onSelect: (id: string) => void) => {
-    const options = nodes.filter((candidate) => candidate.id !== node.id)
-    return <label className="block text-sm">{label}
-      <select className="block w-full rounded-md border bg-background p-2" value={value} onChange={(event) => onSelect(event.target.value)}>
-        <option value="">结束或未选择</option>
-        {value && !options.some((candidate) => candidate.id === value) && <option value={value}>无效目标 {value}</option>}
-        {options.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.speaker || candidate.id} · {candidate.id}</option>)}
-      </select>
-    </label>
+    const rest = nodes.filter((candidate) => candidate.id !== node.id)
+    return <div className="grid gap-1.5">
+      <Label>{label}</Label>
+      <Select value={value || NONE} onValueChange={(id) => onSelect(id === NONE ? "" : id)}>
+        <SelectTrigger aria-label={label}>
+          <SelectValue placeholder="结束或未选择" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>结束或未选择</SelectItem>
+          {value && !rest.some((candidate) => candidate.id === value) && (
+            <SelectItem value={value}>无效目标 {value}</SelectItem>
+          )}
+          {rest.map((candidate) => (
+            <SelectItem key={candidate.id} value={candidate.id}>
+              {candidate.speaker || candidate.id} · {candidate.id}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   }
   const portraitSelect = (label: string, node: DialogueNode, current: string | undefined, onPick: (assetId: string | undefined) => void) => {
-    return <label className="block text-sm">{label}
-      <select aria-label={label} className="block w-full rounded-md border bg-background p-2" value={current ?? ""} onChange={(event) => onPick(event.target.value || undefined)}>
-        <option value="">不设置立绘</option>
-        {options.map((asset) => <option key={asset.id} value={asset.id}>{asset.name || asset.id}</option>)}
-        {current && !options.some((asset) => asset.id === current) && <option value={current}>缺失素材 {current}</option>}
-      </select>
-    </label>
+    return <div className="grid gap-1.5">
+      <Label>{label}</Label>
+      <Select value={current || NONE} onValueChange={(assetId) => onPick(assetId === NONE ? undefined : assetId)}>
+        <SelectTrigger aria-label={label}>
+          <SelectValue placeholder="不设置立绘" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>不设置立绘</SelectItem>
+          {options.map((asset) => (
+            <SelectItem key={asset.id} value={asset.id}>{asset.name || asset.id}</SelectItem>
+          ))}
+          {current && !options.some((asset) => asset.id === current) && (
+            <SelectItem value={current}>缺失素材 {current}</SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+    </div>
   }
   return <div className="grid gap-3">
     {nodes.map((node, index) => <fieldset key={`${node.id}:${index}`} className="grid gap-2 rounded-md border p-3">
       <legend className="px-1 text-sm">{index === 0 ? "开场 · " : ""}{node.id}</legend>
       <Input aria-label="说话者" placeholder="说话者" value={node.speaker} maxLength={80} onChange={(event) => update(index, { ...node, speaker: event.target.value })} />
-      <textarea aria-label="台词" placeholder="台词" className="rounded-md border bg-transparent p-2 text-sm" value={node.text} maxLength={2000} onChange={(event) => update(index, { ...node, text: event.target.value })} />
+      <Textarea aria-label="台词" placeholder="台词" className="min-h-16" value={node.text} maxLength={2000} onChange={(event) => update(index, { ...node, text: event.target.value })} />
       <div className="grid gap-2 sm:grid-cols-2">
         {portraitSelect("左侧立绘", node, node.left_portrait, (assetId) => update(index, { ...node, left_portrait: assetId }))}
         {portraitSelect("右侧立绘", node, node.right_portrait, (assetId) => update(index, { ...node, right_portrait: assetId }))}

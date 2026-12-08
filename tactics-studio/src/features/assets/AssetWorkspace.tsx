@@ -1,6 +1,5 @@
-// AssetWorkspace.tsx — 素材工作区主组件（P3）：项目素材档案的列表、创建、编辑、
-// 图像上传与分类预览。独立模块，由 Lead 挂入 App（建议 <AssetWorkspace key={projectId} …/>）；
-// 内部另有 projectId 竞态保护，不依赖重挂载也能隔离项目状态。
+// 素材工作区：项目素材档案的列表、创建、编辑、图像上传与分类预览；
+// 内部有 projectId 竞态保护，不依赖重挂载也能隔离项目状态。
 import { useMemo, useState } from "react"
 import { Castle, Grid2X2, Leaf, Plus, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"

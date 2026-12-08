@@ -2,14 +2,19 @@
 class_name FreeCharacterSheet
 extends RefCounted
 
+## 内置 registry 与图集几何 manifest（客户端静态能力）随游戏分发；图集 PNG 实体
+## 由战棋工作室服务端种子内容持有（tactics-studio/server/seed/content），此处
+## 仅经 FileAccess 原位读取，不在 Godot 素材目录持有副本（见 docs/asset_entity_migration.md）。
 const PACK_PATH := "res://assets/characters/story_cast/"
+const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 const MANIFEST_PATH := PACK_PATH + "manifest.json"
 const REGISTRY_PATH := "res://assets/character_art_registry.json"
+const SEED_CONTENT_SHEET_DIR := "res://tactics-studio/server/seed/content/characters/story_cast"
 const FRAME_WIDTH := 64
 const FRAME_HEIGHT := 64
 const RUN_DOWN_ROW := 7
-const RUN_LEFT_ROW := 8
-const RUN_UP_ROW := 9
+const RUN_UP_ROW := 8
+const RUN_LEFT_ROW := 9
 const IDLE_FRONT_ROW := 10
 
 static var _manifest_cache: Dictionary = {}
@@ -182,13 +187,32 @@ static func character_for_unit(unit: Dictionary) -> StringName:
 	return character_for_class(StringName(unit.get(&"classId", unit.get(&"class_id", &""))))
 
 
+## 内置图集默认目录：服务端种子内容根下的 story_cast（绝对路径，走 FileAccess
+## 外部解码链——res://tactics-studio 被 .gdignore 忽略，不经 Godot import）。
+## 种子内容缺失（导出包未随附）时回退 res:// 包路径，保证路径形状可诊断。
+static var _default_sheet_dir_cache := ""
+static func default_sheet_dir() -> String:
+	if _default_sheet_dir_cache.is_empty():
+		# 导出包形态下先尝试挂载种子内容边车包（开发模式为无操作）。
+		SeedPack.ensure_mounted()
+		var seed_dir := ProjectSettings.globalize_path(SEED_CONTENT_SHEET_DIR)
+		if DirAccess.dir_exists_absolute(seed_dir):
+			_default_sheet_dir_cache = seed_dir
+		elif DirAccess.dir_exists_absolute(SEED_CONTENT_SHEET_DIR):
+			# 无源码树：种子宫目录来自已挂载的边车包，res:// 路径原位可读。
+			_default_sheet_dir_cache = SEED_CONTENT_SHEET_DIR
+		else:
+			_default_sheet_dir_cache = PACK_PATH
+	return _default_sheet_dir_cache
+
+
 static func sheet_path(character_id: StringName) -> String:
 	var entry := character_entry(character_id)
 	if entry.is_empty():
 		return ""
 	var file := String(entry.get("file", ""))
 	if not _context_active:
-		return PACK_PATH + file
+		return default_sheet_dir().path_join(file)
 	# 注入态：res:// 内置图集原样引用，其余相对 pack_dir 解析。
 	if file.begins_with("res://") or file.begins_with("user://") or file.is_absolute_path():
 		return file
@@ -238,7 +262,10 @@ static func sheet_texture(character_id: StringName) -> Texture2D:
 	if path.begins_with("res://"):
 		if ResourceLoader.exists(path):
 			texture = load(path) as Texture2D
-	else:
+	if texture == null:
+		# res:// 兜底：种子内容边车包里的位图是原始字节（无 .import 重映射，
+		# ResourceLoader 不认），FileAccess + 解码路径可原位读取。FileAccess
+		# 对绝对路径与 res:// 路径同样有效。
 		texture = _load_external_texture(path)
 	if texture != null:
 		_sheet_cache[key] = texture

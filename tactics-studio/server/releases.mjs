@@ -35,14 +35,14 @@ const VERSION_PATTERN = /^[1-9][0-9]{0,9}$/
 const MANIFEST_SCHEMA_VERSION = 1
 const REQUIRES = ["battlefield.b2.v1", "builtin.content.v1"]
 export const RELEASE_REQUIRES = Object.freeze([...REQUIRES])
-const ENTRY_PATH = "maps/entry.json"
-const ENTRY_MEDIA_TYPE = "application/json"
+export const ENTRY_PATH = "maps/entry.json"
+export const ENTRY_MEDIA_TYPE = "application/json"
 const ASSET_LIBRARY_PATH = "assets/library.json"
 const ASSETS_REQUIRES = "user_assets.v1"
 // 战役发布携带项目内容快照（Lead 2026-12-07 指令）：独立 campaign/content.json，
 // manifest 增加 require project_content.v1，campaign.json 增 content 指针指向该文件。
 // 仅战役版本携带（地图发布不涉及内容快照）。
-const CAMPAIGN_CONTENT_PATH = "campaign/content.json"
+export const CAMPAIGN_CONTENT_PATH = "campaign/content.json"
 const PROJECT_CONTENT_REQUIRES = "project_content.v1"
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
 const PROJECT_NOT_FOUND = "找不到游戏档案。"
@@ -106,7 +106,7 @@ function blobPath(releasesRoot, sha256) {
   return join(releasesRoot, "blobs", sha256)
 }
 
-function readCatalog(releasesRoot, projectId) {
+export function readCatalog(releasesRoot, projectId) {
   const catalog = readJsonFile(projectCatalogPath(releasesRoot, projectId))
   return isPlainObject(catalog) ? catalog : null
 }
@@ -234,7 +234,7 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
 // 清单 v1：字段与顺序对齐计划 §4 的结构示意；素材依赖以 files 追加（加法兼容，schema 仍 v1）。
 // record 为目录记录自描述：发布在「清单已落盘、目录未登记」之间中断时，
 // 重发请求可凭清单内的 record 恢复目录登记，避免 nextVersion 死锁（见 recoverCatalogRecord）。
-function buildManifest({ projectId, version, draftRevision, sha256, size, extraFiles = [], hasAssets, record }) {
+export function buildManifest({ projectId, version, draftRevision, sha256, size, extraFiles = [], hasAssets, record }) {
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     projectId,
@@ -267,7 +267,7 @@ function sameReleaseIdentity(candidate, pending) {
 }
 
 // 内容寻址写入：同哈希即同内容，命中即跳过，天然跨项目去重。
-function saveBlob(releasesRoot, sha256, bytes) {
+export function saveBlob(releasesRoot, sha256, bytes) {
   const path = blobPath(releasesRoot, sha256)
   if (existsSync(path)) return
   mkdirSync(dirname(path), { recursive: true })
@@ -293,13 +293,13 @@ function releaseBody({ version, record, manifest }) {
 // 战役产物路径：campaign/campaign.json + campaign/levels/<i>.json（1 起序）。
 // campaign.json 与 Godot 侧 CampaignConfig.parse_config 同构；levels[i].source 写包内
 // 相对路径，安装器物化时重写为实际 user:// 路径（parse_config 要求 res:// 可装载）。
-function buildCampaignDocument(entries) {
+export function buildCampaignDocument(entries) {
   return {
     version: 1,
     levels: entries.map((entry, index) => {
       const level = {
         index,
-        id: entry.levelId,
+        id: entry.campaignId ?? entry.levelId,
         name: entry.name,
         source: `campaign/levels/${index + 1}.json`,
       }
@@ -315,7 +315,7 @@ function buildCampaignDocument(entries) {
 // campaignBytes/levelFiles 由调用方先序列化好（bytes 与哈希一一对应，避免重复计算）。
 // levelFiles 每项 { path, sha256, size, mediaType }，与 files[].path 一致。
 // levels[] 的 levelRevision 为关卡信封修订（Lead 2026-12-07 指令：纳入发布元数据）。
-function buildCampaignManifest({ projectId, version, levelsKey, entries, campaignFile, levelFiles, contentFile, extraFiles = [], hasAssets, record }) {
+export function buildCampaignManifest({ projectId, version, levelsKey, entries, campaignFile, levelFiles, contentFile, extraFiles = [], hasAssets, record }) {
   const requires = [...REQUIRES, "campaign.v1", PROJECT_CONTENT_REQUIRES]
   if (hasAssets) requires.push(ASSETS_REQUIRES)
   return {
@@ -329,11 +329,12 @@ function buildCampaignManifest({ projectId, version, levelsKey, entries, campaig
     entry: { kind: "campaign", path: "campaign/campaign.json" },
     levels: entries.map((entry, index) => ({
       levelId: entry.levelId,
+      campaignId: entry.campaignId,
       levelRevision: entry.levelRevision,
       mapId: entry.mapId,
       mapRevision: entry.mapRevision,
       path: `campaign/levels/${index + 1}.json`,
-      id: entry.levelId,
+      id: entry.campaignId ?? entry.levelId,
       name: entry.name,
     })),
     files: [{ ...campaignFile, path: "campaign/campaign.json" }, ...levelFiles, contentFile, ...extraFiles],
@@ -356,7 +357,9 @@ function campaignReleaseBody({ version, record, manifest }) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot, projectExists, findProject, authorize = PERMIT_ALL }) {
+export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot, projectExists, findProject, authorize = PERMIT_ALL, live }) {
+  // 发布/推荐指针变化后即时重建实时本地视图（失败仅告警，不影响发布响应）。
+  const rebuildLive = (projectId) => live?.rebuild(projectId)
   // UUID 校验必须先于任何文件路径拼接（挡路径穿越）；未知项目一律 404。
   function requireProject(request, response) {
     const { projectId } = request.params
@@ -423,6 +426,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       const [version, record] = published
       const manifest = readJsonFile(manifestPath(releasesRoot, projectId, version))
       if (!isPlainObject(manifest)) throw new Error(`发布清单缺失：${projectId}@${version}`)
+      rebuildLive(projectId)
       return response.status(200).json(releaseBody({ version, record, manifest }))
     }
 
@@ -475,6 +479,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       }
       recoverCatalogRecord(catalog, version, existing.record)
       writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
+      rebuildLive(projectId)
       return response.status(201).json(releaseBody({ version, record: catalog.releases[version], manifest: existing }))
     }
     writeJsonFile(manifestFile, manifest)
@@ -484,6 +489,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     catalog.recommendedVersion = version
     writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
 
+    rebuildLive(projectId)
     response.status(201).json(releaseBody({ version, record, manifest }))
   })
 
@@ -513,6 +519,30 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
         return response.status(400).json({ error: `关卡重复：${id}`, path: `levelIds[${index}]` })
       }
       seen.add(id)
+    }
+    // 稳定关卡 ID（可选）：新档案的战役关卡保留 data/campaign.json 的源 ID（如
+    // plains_skirmish），存档/进度引用不随发布版本漂移；null = 该关回退关卡 UUID。
+    // 与 levelIds 一一对应（null 占位）；全局唯一、小写字母开头、a-z0-9_.- 且 ≤64 字符。
+    const campaignLevelIds = body.campaignLevelIds
+    if (campaignLevelIds !== undefined) {
+      if (!Array.isArray(campaignLevelIds) || campaignLevelIds.length !== levelIds.length) {
+        return response.status(400).json({ error: "campaignLevelIds 必须是与 levelIds 等长的数组。", path: "campaignLevelIds" })
+      }
+      const seenCampaignIds = new Set()
+      for (const [index, id] of campaignLevelIds.entries()) {
+        if (id !== null && (typeof id !== "string" || !/^[a-z][a-z0-9_.-]{0,63}$/.test(id))) {
+          return response.status(400).json({
+            error: "campaignLevelIds 每项必须是 null 或小写字母开头、仅含 a-z0-9_.- 且不超过 64 字符的 ID。",
+            path: `campaignLevelIds[${index}]`,
+          })
+        }
+        if (id !== null) {
+          if (seenCampaignIds.has(id)) {
+            return response.status(400).json({ error: `campaignLevelIds 重复：${id}`, path: `campaignLevelIds[${index}]` })
+          }
+          seenCampaignIds.add(id)
+        }
+      }
     }
 
     const entries = []
@@ -555,6 +585,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       const name = typeof levelDocument.name === "string" && levelDocument.name.trim() ? levelDocument.name.trim() : fallbackName
       entries.push({
         levelId,
+        campaignId: campaignLevelIds?.[index] ?? undefined,
         levelRevision: envelope.revision,
         name,
         mapId: levelDocument.mapId,
@@ -596,7 +627,10 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     const contentJsonBytes = documentBytes(contentSnapshot)
     const contentFingerprint = createHash("sha256").update(contentJsonBytes).digest("hex")
     const levelsKey = entries
-      .map((entry) => `${entry.levelId}@lvl${entry.levelRevision}@${entry.mapId}@${entry.mapRevision}`)
+      .map(
+        (entry) =>
+          `${entry.levelId}@lvl${entry.levelRevision}@${entry.mapId}@${entry.mapRevision}@${entry.campaignId ?? ""}`,
+      )
       .join("|")
     const published = Object.entries(catalog.releases ?? {}).find(
       ([, record]) =>
@@ -610,6 +644,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       const [version, record] = published
       const manifest = readJsonFile(manifestPath(releasesRoot, projectId, version))
       if (!isPlainObject(manifest)) throw new Error(`发布清单缺失：${projectId}@${version}`)
+      rebuildLive(projectId)
       return response.status(200).json(campaignReleaseBody({ version, record, manifest }))
     }
 
@@ -672,8 +707,9 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     const record = {
       kind: "campaign",
       levelsKey,
-      levels: entries.map(({ levelId, levelRevision, mapId, mapRevision }) => ({
+      levels: entries.map(({ levelId, campaignId, levelRevision, mapId, mapRevision }) => ({
         levelId,
+        campaignId,
         levelRevision,
         mapId,
         mapRevision,
@@ -703,6 +739,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       }
       recoverCatalogRecord(catalog, version, existing.record)
       writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
+      rebuildLive(projectId)
       return response
         .status(201)
         .json(campaignReleaseBody({ version, record: catalog.releases[version], manifest: existing }))
@@ -714,6 +751,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     catalog.recommendedVersion = version
     writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
 
+    rebuildLive(projectId)
     response.status(201).json(campaignReleaseBody({ version, record, manifest }))
   })
 
@@ -753,6 +791,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     const previous = typeof catalog.recommendedVersion === "string" ? catalog.recommendedVersion : null
     catalog.recommendedVersion = version
     writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
+    rebuildLive(projectId)
     response.json({ projectId, recommendedVersion: version, previous })
   })
 

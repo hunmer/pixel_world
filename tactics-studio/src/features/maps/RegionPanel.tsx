@@ -13,10 +13,14 @@ interface RegionPanelProps {
   presets: RegionPreset[]
   onFill: () => void
   onCopy: () => void
+  onCut: () => void
+  onClearRegion: () => void
+  onVolumeFill: (zLow: number, zHigh: number) => void
   onTogglePaste: () => void
   onClear: () => void
   onSavePreset: (name: string) => void
   onApplyPreset: (preset: RegionPreset) => void
+  onRenamePreset: (id: string, name: string) => void
   onRemovePreset: (id: string) => void
   onApplyOverride: (assetId: string) => void
   onClearOverride: () => void
@@ -36,16 +40,27 @@ export function RegionPanel({
   presets,
   onFill,
   onCopy,
+  onCut,
+  onClearRegion,
+  onVolumeFill,
   onTogglePaste,
   onClear,
   onSavePreset,
   onApplyPreset,
+  onRenamePreset,
   onRemovePreset,
   onApplyOverride,
   onClearOverride,
 }: RegionPanelProps) {
   const [presetName, setPresetName] = useState("")
   const [overrideAssetId, setOverrideAssetId] = useState("")
+  const [zLowText, setZLowText] = useState("0")
+  const [zHighText, setZHighText] = useState("0")
+  const [renameId, setRenameId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState("")
+  const zLow = Number.parseInt(zLowText, 10)
+  const zHigh = Number.parseInt(zHighText, 10)
+  const zValid = Number.isInteger(zLow) && Number.isInteger(zHigh) && zLow >= 0 && zHigh >= 0
 
   if (!rect && !clipboard && !pasteArmed && presets.length === 0) return null
   return (
@@ -76,6 +91,12 @@ export function RegionPanel({
           <Button size="sm" variant="outline" disabled={!rect} onClick={onCopy}>
             复制区域
           </Button>
+          <Button size="sm" variant="outline" disabled={!rect} onClick={onCut}>
+            剪切区域
+          </Button>
+          <Button size="sm" variant="outline" disabled={!rect} onClick={onClearRegion}>
+            清空区域
+          </Button>
           <Button
             size="sm"
             variant={pasteArmed ? "secondary" : "default"}
@@ -89,9 +110,40 @@ export function RegionPanel({
             清除选择
           </Button>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">体积填充</span>
+          <input
+            value={zLowText}
+            onChange={(event) => setZLowText(event.target.value)}
+            inputMode="numeric"
+            aria-label="体积填充低层 z"
+            className="h-8 w-16 rounded-md border border-input bg-background px-2 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          />
+          <span className="text-xs text-muted-foreground">→</span>
+          <input
+            value={zHighText}
+            onChange={(event) => setZHighText(event.target.value)}
+            inputMode="numeric"
+            aria-label="体积填充高层 z"
+            className="h-8 w-16 rounded-md border border-input bg-background px-2 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!rect || terrainDisabled || !zValid}
+            onClick={() => onVolumeFill(zLow, zHigh)}
+          >
+            区域填充（{terrainLabel}）
+          </Button>
+        </div>
         {clipboard && (
           <p className="text-xs text-muted-foreground">
-            已复制 {clipboard.width}×{clipboard.height}（含 {clipboard.units.length} 个单位）。
+            已复制 {clipboard.width}×{clipboard.height}（含 {clipboard.units.length} 个单位
+            {clipboard.props && clipboard.props.length > 0 ? `、${clipboard.props.length} 棵植物` : ""}
+            {clipboard.tileOverrides && Object.keys(clipboard.tileOverrides).length > 0
+              ? `、${Object.keys(clipboard.tileOverrides).length} 格贴图覆盖`
+              : ""}
+            ）。
             {pasteArmed
               ? "点击网格以快照左上角对齐粘贴（Esc 取消）；越界或碰撞会被整笔拒绝。"
               : "点击「粘贴」后选择落点。"}
@@ -134,6 +186,49 @@ export function RegionPanel({
                     </span>
                   </span>
                   <span className="flex shrink-0 gap-1">
+                    {renameId === preset.id ? (
+                      <>
+                        <input
+                          autoFocus
+                          value={renameValue}
+                          onChange={(event) => setRenameValue(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              const trimmed = renameValue.trim()
+                              if (trimmed !== "") onRenamePreset(preset.id, trimmed)
+                              setRenameId(null)
+                            } else if (event.key === "Escape") {
+                              setRenameId(null)
+                            }
+                          }}
+                          aria-label="预设新名称"
+                          className="h-7 w-28 rounded-md border border-input bg-background px-2 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        />
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          disabled={renameValue.trim() === ""}
+                          onClick={() => {
+                            const trimmed = renameValue.trim()
+                            if (trimmed !== "") onRenamePreset(preset.id, trimmed)
+                            setRenameId(null)
+                          }}
+                        >
+                          确认
+                        </Button>
+                      </>
+                    ) : (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => {
+                        setRenameId(preset.id)
+                        setRenameValue(preset.name)
+                      }}
+                    >
+                      改名
+                    </Button>
+                    )}
                     <Button size="xs" variant="outline" onClick={() => onApplyPreset(preset)}>
                       应用
                     </Button>

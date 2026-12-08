@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { ApiError, createMap, exportMapBlob, getMap, listMaps, updateMap } from "./api"
 import { defaultProfessionId, listProfessions } from "./professions"
-import { toSharedFailure, tryInspect, type BattlefieldDocument, type InspectOutcome } from "./shared"
+import { toSharedFailure, tryInspectEditor, type BattlefieldDocument, type InspectOutcome } from "./shared"
 import type { MapMeta, MapRecord } from "./types"
 import { useFeedback } from "./feedback"
 
@@ -19,6 +19,13 @@ export interface ConflictState {
 }
 
 const UNDO_LIMIT = 100
+
+// 撤销/重做历史条目：document 为该步之前的状态，label 用于反馈消息
+// （对齐 map_editor.gd 的标签化历史：撤销/重做各记一条，新编辑清空重做栈）。
+interface HistoryEntry {
+  document: BattlefieldDocument
+  label: string
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -58,12 +65,13 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
   const [record, setRecord] = useState<MapRecord | null>(null)
   const [document, setDocument] = useState<BattlefieldDocument | null>(null)
   const [savedDocument, setSavedDocument] = useState<BattlefieldDocument | null>(null)
-  const [undoStack, setUndoStack] = useState<BattlefieldDocument[]>([])
+  const [undoStack, setUndoStack] = useState<HistoryEntry[]>([])
+  const [redoStack, setRedoStack] = useState<HistoryEntry[]>([])
   const [saving, setSaving] = useState(false)
   const [conflict, setConflict] = useState<ConflictState | null>(null)
 
   const inspect: InspectOutcome | null = useMemo(
-    () => (document ? tryInspect(document) : null),
+    () => (document ? tryInspectEditor(document) : null),
     [document],
   )
   const dirty = useMemo(
@@ -97,6 +105,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     setDocument(next.document as BattlefieldDocument)
     setSavedDocument(next.document as BattlefieldDocument)
     setUndoStack([])
+    setRedoStack([])
     setConflict(null)
     onMapChange(next.id)
   }
@@ -121,6 +130,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     setDocument(null)
     setSavedDocument(null)
     setUndoStack([])
+    setRedoStack([])
     setConflict(null)
     onMapChange(null)
   }
@@ -136,24 +146,38 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
       return false
     }
     if (next === document) return false // no-op：编辑函数返回原引用，不入撤销栈。
-    // 提交前用严格 inspect 拦截无效中间态（如把单位脚下画成不可站立地形），
-    // 保证工作区文档始终可保存、网格始终可渲染。
-    const outcome = tryInspect(next)
+    // 提交前用编辑器口径拦截不可渲染的中间态（terrainGrid 解析失败才拒绝）；
+    // 单位层面的过渡问题（如替换粘贴把某阵营删空——Godot 编辑器允许的中间态）
+    // 降级为警告，保存时由 server 侧严格校验兜底（保存即校验，同 Godot）。
+    const outcome = tryInspectEditor(next)
     if (!outcome.ok) {
       feedback.notify("error", `${label}未生效：${outcome.failure.message}`, outcome.failure.path)
       return false
     }
-    setUndoStack((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), document])
+    setUndoStack((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), { document, label }])
+    setRedoStack([])
     setDocument(next)
     return true
   }
 
-  function undo(): boolean {
-    if (undoStack.length === 0 || !document) return false
+  /** 撤销上一步编辑；返回该步的标签（无步可撤销返回 null）。 */
+  function undo(): string | null {
+    if (undoStack.length === 0 || !document) return null
     const previous = undoStack[undoStack.length - 1]
     setUndoStack((stack) => stack.slice(0, -1))
-    setDocument(previous)
-    return true
+    setRedoStack((stack) => [...stack, { document, label: previous.label }])
+    setDocument(previous.document)
+    return previous.label
+  }
+
+  /** 重做被撤销的编辑；返回该步的标签（无步可重做返回 null）。 */
+  function redo(): string | null {
+    if (redoStack.length === 0 || !document) return null
+    const next = redoStack[redoStack.length - 1]
+    setRedoStack((stack) => stack.slice(0, -1))
+    setUndoStack((stack) => [...stack, { document, label: next.label }])
+    setDocument(next.document)
+    return next.label
   }
 
   async function save(): Promise<boolean> {
@@ -296,6 +320,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     inspect,
     dirty,
     undoCount: undoStack.length,
+    redoCount: redoStack.length,
     saving,
     conflict,
     setConflict,
@@ -303,6 +328,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     closeMap,
     applyEdit,
     undo,
+    redo,
     save,
     saveAs,
     importJson,

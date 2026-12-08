@@ -1,8 +1,12 @@
 ## builtin_house_assets.gd — 内置6×6单层可进入房屋，源图由建筑CLI真实生成。
+## sheet 实体由战棋工作室服务端种子内容持有（.gdignore 域，FileAccess 原位读，
+## 不经 Godot import；导出包未随附该目录时 ensure 报 house_sheet_missing）。
 const Catalog = preload("res://scripts/assets/user_asset_catalog.gd")
+const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 const Service = preload("res://scripts/assets/user_asset_service.gd")
 
-const SHEET_PNG := "res://assets/buildings/spacious_house/sheet.png"
+const SHEET_PNG := "res://tactics-studio/server/seed/content/buildings/spacious_house/sheet.png"
+## 历史来源标识（生成配方随 Godot 仓库留档，运行时不读）。
 const RECIPE_PATH := "res://assets/buildings/spacious_house/recipe.json"
 const DISPLAY_NAME := "宽敞单层房屋"
 const SHEET_SHA256 := "25b3ae98b249b5896dc90b5b37db3db8e494454cf384200f9e9ef18fd2653734"
@@ -22,6 +26,8 @@ const INTERIOR := {
 static func ensure(service) -> Dictionary:
 	if service == null:
 		return {"ok": false, "error": "service_null"}
+	# 导出包形态下先尝试挂载种子内容边车包（开发模式为无操作）。
+	SeedPack.ensure_mounted()
 	if not FileAccess.file_exists(SHEET_PNG):
 		return {"ok": false, "error": "house_sheet_missing"}
 	var imported: Dictionary = service.import_local_file(

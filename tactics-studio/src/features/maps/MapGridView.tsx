@@ -22,6 +22,8 @@ interface MapGridViewProps {
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
   onPointerEnterCell?: (x: number, y: number) => void
+  // Ctrl/⌘ + 左键拖动 = 框选编辑区域（对齐 Godot 编辑器），拖动中经 bandRect 高亮。
+  onRegionSelect?: (rect: Rect) => void
 }
 
 interface CellPosition {
@@ -44,12 +46,17 @@ export function MapGridView({
   movementPath,
   onPointerDownCell,
   onPointerEnterCell,
+  onRegionSelect,
 }: MapGridViewProps) {
   const [focused, setFocused] = useState<CellPosition>({ x: 0, y: 0 })
+  const [hovered, setHovered] = useState<CellPosition | null>(null)
+  const [regionDrag, setRegionDrag] = useState<Rect | null>(null)
   const cellRefs = useRef(new Map<string, HTMLButtonElement>())
   // 指针流程：按住拖动（跨格）后抑制紧随的 click——单击路径完全不变，
   // 拖动路径由父级在 window pointerup 时整笔提交。
   const draggingRef = useRef(false)
+  const regionDragStartRef = useRef<CellPosition | null>(null)
+  const regionDragRef = useRef<Rect | null>(null)
   const lastCellRef = useRef<string | null>(null)
   const suppressClickRef = useRef(false)
 
@@ -58,9 +65,20 @@ export function MapGridView({
 
   useEffect(() => {
     function endDrag() {
+      if (regionDragStartRef.current) {
+        regionDragStartRef.current = null
+        const rect = regionDragRef.current
+        regionDragRef.current = null
+        if (rect && onRegionSelect) onRegionSelect(rect)
+        suppressClickRef.current = true
+        setRegionDrag(null)
+      }
       draggingRef.current = false
     }
     function cancelDrag() {
+      regionDragStartRef.current = null
+      regionDragRef.current = null
+      setRegionDrag(null)
       draggingRef.current = false
       suppressClickRef.current = false
     }
@@ -89,12 +107,30 @@ export function MapGridView({
 
   function handlePointerDown(event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) {
     if (event.button !== 0) return
+    if (event.ctrlKey || event.metaKey) {
+      regionDragStartRef.current = { x, y }
+      regionDragRef.current = { x, y, width: 1, height: 1 }
+      setRegionDrag(regionDragRef.current)
+      return
+    }
     lastCellRef.current = `${x},${y}`
     draggingRef.current = true
     onPointerDownCell?.(x, y)
   }
 
   function handlePointerEnter(x: number, y: number) {
+    setHovered({ x, y })
+    if (regionDragStartRef.current) {
+      const start = regionDragStartRef.current
+      regionDragRef.current = {
+        x: Math.min(start.x, x),
+        y: Math.min(start.y, y),
+        width: Math.abs(x - start.x) + 1,
+        height: Math.abs(y - start.y) + 1,
+      }
+      setRegionDrag(regionDragRef.current)
+      return
+    }
     if (!draggingRef.current) {
       onPointerEnterCell?.(x, y)
       return
@@ -155,6 +191,7 @@ export function MapGridView({
 
   return (
     <div className="overflow-auto rounded-lg border bg-card p-2">
+      {regionDrag && <p className="mb-1 px-1 text-xs text-muted-foreground">框选中：{regionDrag.width}×{regionDrag.height}</p>}
       <div
         role="grid"
         aria-label="战场网格"
@@ -174,9 +211,9 @@ export function MapGridView({
               const isSelected = Boolean(
                 unit && selection && unit.side === selection.side && unit.index === selection.index,
               )
-              const isTarget = Boolean(targetCell && targetCell[0] === x && targetCell[1] === y)
-              const inStroke = strokeSet.has(key)
-              const inBand = bandRect !== null && rectContains(bandRect, x, y)
+                const isTarget = Boolean(targetCell && targetCell[0] === x && targetCell[1] === y)
+                const inStroke = strokeSet.has(key)
+                const inBand = regionDrag !== null ? rectContains(regionDrag, x, y) : bandRect !== null && rectContains(bandRect, x, y)
               const inRegion = regionRect !== null && rectContains(regionRect, x, y)
               const inPaste = pasteRect !== null && rectContains(pasteRect.rect, x, y)
               const inPreview = previewRect !== null && rectContains(previewRect, x, y)
@@ -244,6 +281,11 @@ export function MapGridView({
           </div>
         ))}
       </div>
+      <p className="mt-1 px-1 text-xs text-muted-foreground" aria-live="off">
+        {hovered
+          ? `第${hovered.y + 1}行 第${hovered.x + 1}列 · ${terrainMeta(grid[hovered.y][hovered.x])?.label ?? "未知地形"}${units.find((u) => u.x === hovered.x && u.y === hovered.y) ? " · 有单位" : ""}`
+          : "悬停网格查看坐标与地形。Ctrl/⌘+拖动框选区域。"}
+      </p>
     </div>
   )
 }

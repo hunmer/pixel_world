@@ -29,12 +29,40 @@ function isValidSnapshot(snapshot) {
       }
     }
   }
+  if (snapshot.tileOverrides !== undefined) {
+    if (!snapshot.tileOverrides || typeof snapshot.tileOverrides !== "object" || Array.isArray(snapshot.tileOverrides)) {
+      return false
+    }
+    for (const [key, assetId] of Object.entries(snapshot.tileOverrides)) {
+      if (!/^\d+,\d+$/.test(key)) return false
+      const [dx, dy] = key.split(",").map(Number)
+      if (dx >= snapshot.width || dy >= snapshot.height) return false
+      if (typeof assetId !== "string" || assetId === "") return false
+    }
+  }
+  if (snapshot.props !== undefined) {
+    if (!Array.isArray(snapshot.props)) return false
+    for (const prop of snapshot.props) {
+      if (!prop || typeof prop !== "object") return false
+      if (!Number.isInteger(prop.dx) || !Number.isInteger(prop.dy)) return false
+      if (prop.dx < 0 || prop.dy < 0 || prop.dx >= snapshot.width || prop.dy >= snapshot.height) return false
+      if (typeof prop.assetId !== "string" || prop.assetId === "") return false
+    }
+  }
   if (!Array.isArray(snapshot.units)) return false
   for (const unit of snapshot.units) {
     if (!unit || typeof unit !== "object") return false
     if (!SIDES.has(unit.side)) return false
     if (typeof unit.classId !== "string" || unit.classId === "") return false
     if (!Number.isInteger(unit.dx) || !Number.isInteger(unit.dy)) return false
+    if (unit.level !== undefined && (!Number.isInteger(unit.level) || unit.level < 1 || unit.level > 9)) {
+      return false
+    }
+    if (unit.name !== undefined && typeof unit.name !== "string") return false
+    if (unit.characterId !== undefined && (typeof unit.characterId !== "string" || unit.characterId === "")) {
+      return false
+    }
+    if (unit.isBoss !== undefined && typeof unit.isBoss !== "boolean") return false
   }
   return true
 }

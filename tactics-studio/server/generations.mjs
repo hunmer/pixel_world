@@ -202,7 +202,7 @@ function generatedAssetId(taskId, index) {
   return `gen.${taskId.replaceAll("-", "").slice(0, 10)}.${index + 1}`
 }
 
-async function executeTask(assetsRoot, projectId, taskId, generator) {
+async function executeTask(assetsRoot, projectId, taskId, generator, live) {
   updateTask(assetsRoot, projectId, taskId, (task) => {
     if (task.status !== "queued") return false
     task.status = "running"
@@ -286,11 +286,13 @@ async function executeTask(assetsRoot, projectId, taskId, generator) {
     target.error = undefined
     target.assets = imported
   })
+  // 生成素材入库后即时重建实时本地视图（失败仅告警，不影响任务状态）。
+  live?.rebuild(projectId)
 }
 
-function scheduleTask(assetsRoot, projectId, taskId, generator) {
+function scheduleTask(assetsRoot, projectId, taskId, generator, live) {
   const key = `${assetsRoot}|${projectId}`
-  runExclusive(key, () => executeTask(assetsRoot, projectId, taskId, generator)).catch((error) => {
+  runExclusive(key, () => executeTask(assetsRoot, projectId, taskId, generator, live)).catch((error) => {
     // 兜底：执行器自身异常也要落到任务档案，不能让任务永远停在 running。
     try {
       updateTask(assetsRoot, projectId, taskId, (task) => {
@@ -309,7 +311,7 @@ function scheduleTask(assetsRoot, projectId, taskId, generator) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerGenerationRoutes(app, { assetsRoot, projectExists, authorize = PERMIT_ALL, generator }) {
+export function registerGenerationRoutes(app, { assetsRoot, projectExists, authorize = PERMIT_ALL, generator, live }) {
   if (!generator || typeof generator.generate !== "function" || typeof generator.id !== "string") {
     throw new Error("必须提供生成适配器（含 id 与 async generate(request)）；默认可用 createLocalGenerator()。")
   }
@@ -367,7 +369,7 @@ export function registerGenerationRoutes(app, { assetsRoot, projectExists, autho
       const tasks = readTasks(assetsRoot, request.params.projectId)
       tasks.tasks.push(task)
       saveTasks(assetsRoot, request.params.projectId, tasks)
-      scheduleTask(assetsRoot, request.params.projectId, task.id, generator)
+      scheduleTask(assetsRoot, request.params.projectId, task.id, generator, live)
       response.status(201).json({ task: publicTask(task) })
     },
   )
@@ -407,7 +409,7 @@ export function registerGenerationRoutes(app, { assetsRoot, projectExists, autho
         target.attempts += 1
       })
       if (!retried) return response.status(404).json({ error: TASK_NOT_FOUND })
-      scheduleTask(assetsRoot, projectId, taskId, generator)
+      scheduleTask(assetsRoot, projectId, taskId, generator, live)
       response.status(202).json({ task: publicTask(retried) })
     },
   )

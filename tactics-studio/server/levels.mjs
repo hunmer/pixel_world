@@ -260,7 +260,9 @@ function levelName(document, fallback = FALLBACK_NAME) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL }) {
+export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL, live }) {
+  // 草稿保存后即时重建实时本地视图（失败仅告警，不影响保存响应）。
+  const rebuildLive = (projectId) => live?.rebuild(projectId)
   const parseLevelBody = express.json({ limit: LEVEL_BODY_LIMIT })
 
   // UUID 校验必须先于任何文件路径拼接（挡路径穿越）；未知项目一律 404。
@@ -336,6 +338,7 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
       updatedAt: now,
       document,
     })
+    rebuildLive(projectId)
     response.status(201).json({ id: levelId, revision: 1, updatedAt: now, document })
   })
 
@@ -368,6 +371,7 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
     const updatedAt = new Date().toISOString()
     const next = { ...envelope, name: levelName(body.document), revision: envelope.revision + 1, updatedAt, document: body.document }
     saveLevelEnvelope(path, next)
+    rebuildLive(request.params.projectId)
     response.json({ id: next.id, revision: next.revision, updatedAt, document: body.document })
   })
 }

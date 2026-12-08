@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""build_player_pack.py — 构建正式玩家分发物（主 pck + 种子内容边车包）。
+
+产物（默认输出到 .tmp/dist_player_pack/，用 --dist 改）：
+  pixel_world_player.pck — 主包（复用 export_presets.cfg 的「Windows Player」
+      预设整包导出；素材位图实体按设计不进主包，见 docs/asset_entity_migration.md）。
+  seed_content.pck — 种子内容边车包（角色 64px 图集 + 内置建筑 sheet，
+      条目路径与游戏运行时读取的 res://tactics-studio/server/seed/content/**
+      完全一致，游戏侧由 scripts/studio/seed_content_pack.gd 自动挂载）。
+
+构建边车包：staging 一个最小工程（project.godot + SeedPack 导出预设 +
+复制 seed/content 目录树 + 为每个 png 写 importer="keep" 旁车），再由
+Godot --export-pack 产出；keep 旁车让位图以原始字节进包（不经导入管线）。
+
+--seed-only 只产出边车包（快速路径/验收用）。构建后自动自检：空工程嵌套
+Godot 挂载边车包，断言 FileAccess 字节、SHA-256、PNG 解码与 ImageTexture
+构造（复现导出形态的消费链），并做私数据负向断言。
+
+用法：
+  python3 tools/build_player_pack.py [--dist DIR] [--godot PATH] [--seed-only]
+      [--keep-stage]
+"""
+
+import argparse
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SEED_CONTENT_DIR = os.path.join(REPO, "tactics-studio", "server", "seed", "content")
+PACK_RES_PREFIX = "res://tactics-studio/server/seed/content"
+
+PROJECT_GODOT = """config_version=5
+
+[application]
+
+config/name="SeedPackStage"
+config/features=PackedStringArray("4.7")
+"""
+
+EXPORT_PRESET = """[preset.0]
+
+name="SeedPack"
+platform="Windows Desktop"
+runnable=false
+advanced_options=false
+dedicated_server=false
+custom_features=""
+export_filter="all_resources"
+export_files=PackedStringArray()
+include_filter="tactics-studio/server/seed/content/*"
+exclude_filter=""
+export_path=".tmp/dist_player_pack/seed_content.pck"
+encryption_include_filters=""
+encryption_exclude_filters=""
+encrypt_pck=false
+script_export_mode=2
+"""
+
+PROBE_SCENE = """[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://probe_root.gd" id="1"]
+
+[node name="ProbeRoot" type="Node"]
+script = ExtResource("1")
+"""
+
+PROBE_SCRIPT = """extends Node
+
+func _sha256(b: PackedByteArray) -> String:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(b)
+	return ctx.finish().hex_encode()
+
+func _ready() -> void:
+	var pck := ""
+	var expect := ""
+	for arg in OS.get_cmdline_user_args():
+		if String(arg).begins_with("--pck="):
+			pck = String(arg).substr(6)
+		elif String(arg).begins_with("--expect="):
+			expect = String(arg).substr(9)
+	var out: Array[String] = []
+	out.append("MOUNT %s" % str(ProjectSettings.load_resource_pack(pck, false)))
+	var hero := "res://tactics-studio/server/seed/content/characters/story_cast/hero.png"
+	var tower := "res://tactics-studio/server/seed/content/buildings/medieval_watchtower/sheet.png"
+	var b := FileAccess.get_file_as_bytes(hero)
+	out.append("HERO_BYTES %d" % b.size())
+	out.append("HERO_SHA %s" % _sha256(b))
+	var t := FileAccess.get_file_as_bytes(tower)
+	out.append("TOWER_BYTES %d" % t.size())
+	var img := Image.new()
+	out.append("HERO_DECODE %s %dx%d" % [error_string(img.load_png_from_buffer(b)), img.get_width(), img.get_height()])
+	var tex := ImageTexture.create_from_image(img)
+	out.append("HERO_TEX %s" % str(tex != null and tex.get_width() == 384))
+	out.append("EXPECT_MATCH %s" % str(_sha256(b) == expect))
+	# 私数据负向断言：种子内容包内不该出现服务端数据/源码树。
+	for p in ["res://tactics-studio/server/projects.json",
+			"res://tactics-studio/server/index.mjs",
+			"res://main.gd"]:
+		out.append("NEG %s %s" % [p, str(FileAccess.file_exists(p))])
+	var f := FileAccess.open("res://probe_result.txt", FileAccess.WRITE)
+	for line in out:
+		f.store_line(line)
+		print(line)
+	f.close()
+	get_tree().quit(0)
+"""
+
+
+def shasum(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 16), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def run(cmd, **kw):
+    print("+", " ".join(cmd), flush=True)
+    return subprocess.run(cmd, **kw)
+
+
+def build_seed_pack(godot: str, dist_dir: str, keep_stage: bool) -> str:
+    if not os.path.isdir(SEED_CONTENT_DIR):
+        sys.exit("seed content dir missing: %s" % SEED_CONTENT_DIR)
+    stage = tempfile.mkdtemp(prefix="seed_pack_stage_")
+    try:
+        content_root = os.path.join(stage, "tactics-studio", "server", "seed", "content")
+        shutil.copytree(SEED_CONTENT_DIR, content_root)
+        # 为每个位图写 importer="keep" 旁车：原始字节直通进包，不经导入管线。
+        keep = 0
+        for base, _dirs, files in os.walk(content_root):
+            for name in files:
+                if name.lower().endswith(".png"):
+                    with open(os.path.join(base, name + ".import"), "w") as fh:
+                        fh.write('[remap]\n\nimporter="keep"\n')
+                    keep += 1
+        with open(os.path.join(stage, "project.godot"), "w") as fh:
+            fh.write(PROJECT_GODOT)
+        preset_dir = os.path.join(stage, ".tmp", "dist_player_pack")
+        os.makedirs(preset_dir, exist_ok=True)
+        with open(os.path.join(stage, "export_presets.cfg"), "w") as fh:
+            fh.write(EXPORT_PRESET)
+        res = run([godot, "--headless", "--path", stage, "--export-pack", "SeedPack"])
+        if res.returncode != 0:
+            sys.exit("seed pack export failed (exit %d)" % res.returncode)
+        out_pck = os.path.join(preset_dir, "seed_content.pck")
+        if not os.path.isfile(out_pck):
+            sys.exit("seed_content.pck not produced")
+        final = os.path.join(dist_dir, "seed_content.pck")
+        shutil.copy2(out_pck, final)
+        print("seed pack: %s (%d keep sidcars, %.1f KB)" % (
+            final, keep, os.path.getsize(final) / 1024.0))
+        return final
+    finally:
+        if not keep_stage:
+            shutil.rmtree(stage, ignore_errors=True)
+
+
+def build_main_pack(godot: str, dist_dir: str) -> str:
+    final = os.path.join(dist_dir, "pixel_world_player.pck")
+    # --export-pack 需要显式 .pck 输出路径（预设的 export_path 是 .exe，仅用于整包导出）。
+    res = run([godot, "--headless", "--path", REPO, "--export-pack", "Windows Player", final])
+    if res.returncode != 0:
+        sys.exit("main pack export failed (exit %d)" % res.returncode)
+    if not os.path.isfile(final):
+        sys.exit("main pck not produced at %s" % final)
+    print("main pack: %s (%.1f MB)" % (final, os.path.getsize(final) / 1048576.0))
+    return final
+
+
+def verify_seed_pack(godot: str, pck: str) -> None:
+    hero = os.path.join(SEED_CONTENT_DIR, "characters", "story_cast", "hero.png")
+    expect = shasum(hero)
+    probe = tempfile.mkdtemp(prefix="seed_pack_probe_")
+    try:
+        with open(os.path.join(probe, "project.godot"), "w") as fh:
+            fh.write(PROJECT_GODOT)
+        with open(os.path.join(probe, "probe_root.tscn"), "w") as fh:
+            fh.write(PROBE_SCENE.replace('path="res://probe_root.gd"', 'path="res://probe_root.gd"'))
+        with open(os.path.join(probe, "probe_root.gd"), "w") as fh:
+            fh.write(PROBE_SCRIPT)
+        with open(os.path.join(probe, "project.godot"), "a") as fh:
+            fh.write('\nrun/main_scene="res://probe_root.tscn"\n')
+        res = run([godot, "--headless", "--path", probe, "--",
+                   "--pck=" + pck, "--expect=" + expect],
+                  capture_output=True, text=True, timeout=180)
+        result_file = os.path.join(probe, "probe_result.txt")
+        lines = []
+        if os.path.isfile(result_file):
+            lines = [ln for ln in open(result_file).read().splitlines() if ln]
+        if res.returncode != 0 or not lines:
+            sys.exit("probe failed (exit %d)\n%s\n%s" % (
+                res.returncode, res.stdout[-2000:], res.stderr[-2000:]))
+        data = {}
+        for ln in lines:
+            if ln.startswith("NEG "):
+                parts = ln.split(" ", 2)
+                data["NEG " + parts[1]] = parts[2]
+            elif " " in ln:
+                key, val = ln.split(" ", 1)
+                data[key] = val
+        problems = []
+        if data.get("MOUNT") != "true":
+            problems.append("mount")
+        if int(data.get("HERO_BYTES", "0")) != os.path.getsize(hero):
+            problems.append("hero bytes")
+        if data.get("HERO_SHA") != expect:
+            problems.append("hero sha")
+        if int(data.get("TOWER_BYTES", "0")) <= 0:
+            problems.append("tower bytes")
+        if not data.get("HERO_DECODE", "").startswith("OK"):
+            problems.append("hero decode")
+        if data.get("HERO_TEX") != "true":
+            problems.append("hero texture")
+        if data.get("EXPECT_MATCH") != "true":
+            problems.append("expect sha")
+        for k, v in data.items():
+            if k.startswith("NEG") and v != "false":
+                problems.append("private data leak: %s" % k)
+        if problems:
+            sys.exit("seed pack verification FAILED: %s\nprobe lines:\n%s" % (
+                "; ".join(problems), "\n".join(lines)))
+        print("seed pack verified: bytes/sha/decode/texture OK, no private data")
+    finally:
+        shutil.rmtree(probe, ignore_errors=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--dist", default=os.path.join(REPO, ".tmp", "dist_player_pack"))
+    ap.add_argument("--godot", default="/Applications/Godot.app/Contents/MacOS/Godot")
+    ap.add_argument("--seed-only", action="store_true", help="只构建并验证边车包")
+    ap.add_argument("--keep-stage", action="store_true", help="保留 staging 目录（调试）")
+    args = ap.parse_args()
+    os.makedirs(args.dist, exist_ok=True)
+    pck = build_seed_pack(args.godot, args.dist, args.keep_stage)
+    verify_seed_pack(args.godot, pck)
+    if not args.seed_only:
+        build_main_pack(args.godot, args.dist)
+    print("BUILD_PLAYER_PACK_OK dist=%s" % os.path.abspath(args.dist))
+
+
+if __name__ == "__main__":
+    main()

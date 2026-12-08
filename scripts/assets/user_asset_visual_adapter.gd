@@ -19,6 +19,7 @@ extends RefCounted
 
 const Catalog := preload("res://scripts/assets/user_asset_catalog.gd")
 const ServiceScript := preload("res://scripts/assets/user_asset_service.gd")
+const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 
 ## blob 目录名（与 user_asset_service.gd 的内容寻址布局保持一致：<root>/blobs/<sha前2>/<sha>）
 const BLOB_DIRNAME := "blobs"
@@ -43,9 +44,15 @@ var root: String = "user://custom_assets"
 var _cache: Dictionary = {}
 var _lru: Array = []
 
+## 本地同步模式的服务器扁平 blob 库根（…/releases，blob 位于 blobs/<sha>）。
+## 非空时 _load_blob_image 优先按哈希原位读服务器权威字节；空则走既有
+## root/blobs/<sha前2>/<sha> 物化布局（远程安装/编辑器行为不变）。
+var blob_root := ""
 
-func _init(p_root: String = "user://custom_assets") -> void:
+
+func _init(p_root: String = "user://custom_assets", p_blob_root := "") -> void:
 	root = p_root
+	blob_root = String(p_blob_root)
 
 
 ## 不透明内容包围盒 → {min_x,max_x,min_y,max_y}（含端点的像素坐标）；
@@ -446,14 +453,43 @@ func clear_cache(asset_id: String = "") -> void:
 			_lru.erase(key)
 
 
+## 内置建筑素材兜底：描述符 image 为来源标识（历史 res://assets/buildings/…
+## 或迁移后的 res://tactics-studio/server/seed/content/…），实体字节由服务端
+## 种子内容持有，映射后原位读取（开发模式 globalize 成磁盘绝对路径；导出包
+## 形态经 SeedContentPack 挂载边车包后 res:// 路径原位可读，globalize 在纯
+## 包运行态返回原 res:// 串，两种形态 FileAccess 均可直接消费）。
+const SEED_CONTENT_BUILDINGS := "res://tactics-studio/server/seed/content/buildings"
+const LEGACY_BUILDING_IMAGE_PREFIX := "res://assets/buildings/"
+
+
+static func seed_content_building_path(image: String) -> String:
+	# 导出包形态下先尝试挂载种子内容边车包（开发模式为无操作）。
+	SeedPack.ensure_mounted()
+	var suffix := ""
+	if image.begins_with(LEGACY_BUILDING_IMAGE_PREFIX):
+		suffix = image.substr(LEGACY_BUILDING_IMAGE_PREFIX.length())
+	elif image.begins_with(SEED_CONTENT_BUILDINGS + "/"):
+		suffix = image.substr(SEED_CONTENT_BUILDINGS.length() + 1)
+	else:
+		return ""
+	var seed_dir := ProjectSettings.globalize_path(SEED_CONTENT_BUILDINGS)
+	if seed_dir.is_absolute_path():
+		return seed_dir.path_join(suffix)
+	# 纯包运行态（--main-pack / 导出包）：globalize 返回相对路径，直接用
+	# res:// 原位路径（挂载边车包后 FileAccess 可读，FileAccess 对 res://
+	# 同样有效；相对路径也会按 res:// 解析，这里显式化避免歧义）。
+	return (SEED_CONTENT_BUILDINGS + "/" + suffix)
+
+
 func _load_descriptor_image(descriptor: Dictionary) -> Image:
 	var sha: String = String(descriptor.get("sha256", ""))
 	var image: Image = _load_blob_image(sha)
 	if image != null:
 		return image
-	# 内置示例的资源随游戏分发；不依赖用户库已初始化，仍核对快照内容哈希。
-	var source: String = String(descriptor.get("image", ""))
-	if source.begins_with("res://assets/buildings/") and FileAccess.file_exists(source):
+	# 内置示例兜底：不依赖用户库已初始化，从服务端种子内容原位读取；
+	# 旧存档/旧战场描述符仍带历史 res:// 路径，仍核对快照内容哈希。
+	var source := seed_content_building_path(String(descriptor.get("image", "")))
+	if not source.is_empty() and FileAccess.file_exists(source):
 		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(source)
 		if ServiceScript.compute_sha256_hex(bytes) == sha:
 			image = Image.new()
@@ -465,12 +501,21 @@ func _load_descriptor_image(descriptor: Dictionary) -> Image:
 func _load_blob_image(sha: String) -> Image:
 	if sha.length() != 64:
 		return null
+	# 本地同步模式：按哈希从服务器扁平 blob 库原位读取（blobs/<sha>）。
+	if not blob_root.is_empty():
+		var flat := blob_root + "/" + BLOB_DIRNAME + "/" + sha
+		if not FileAccess.file_exists(flat):
+			return null
+		return _decode_blob_bytes(FileAccess.get_file_as_bytes(flat))
 	var path := _blob_path(sha)
 	if not FileAccess.file_exists(path):
 		return null
-	# blob 为无扩展名内容寻址文件，load_from_file 按扩展名识别会失败（ERR_FILE_UNRECOGNIZED），
-	# 必须读字节后走魔数解码（png/jpg/webp），与导入路径同一条解码链。
-	var bytes := FileAccess.get_file_as_bytes(path)
+	return _decode_blob_bytes(FileAccess.get_file_as_bytes(path))
+
+
+## blob 为无扩展名内容寻址文件，load_from_file 按扩展名识别会失败（ERR_FILE_UNRECOGNIZED），
+## 必须读字节后走魔数解码（png/jpg/webp），与导入路径同一条解码链。
+func _decode_blob_bytes(bytes: PackedByteArray) -> Image:
 	if bytes.is_empty():
 		return null
 	var img := Image.new()

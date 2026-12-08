@@ -67,9 +67,17 @@ export function inspectBattlefield(document: unknown): BattlefieldInspection
  * @param x 列坐标（0 起，整数）。
  * @param y 行坐标（0 起，整数）。
  * @param terrain 地形 id（见 {@link TERRAIN_IDS}）。
+ * @param options.allowWithBlockLayout 编辑器内核解锁显式 block_layout 的地形编辑
+ *   （map_editor.gd 移植：画笔/填充需要），默认 false 保持只读语义。
  * @throws {@link BattlefieldError} 坐标越界（path `"x"` / `"y"`）、地形未知（path `"terrain"`）。
  */
-export function setTerrain(document: object, x: number, y: number, terrain: string): object
+export function setTerrain(
+  document: object,
+  x: number,
+  y: number,
+  terrain: string,
+  options?: { allowWithBlockLayout?: boolean },
+): object
 
 /** 地形默认站立层（对照 Godot battlefield_renderer.gd TERRAIN_STYLES.height；未知按 plain=2）。 */
 export const TERRAIN_STAND_LEVELS: Readonly<Record<string, number>>
@@ -80,6 +88,22 @@ export const BLOCK_LAYOUT_MAX_Z: 16
 
 /** 读取地形默认站立层；未知地形按 plain=2 兜底。 */
 export function terrainStandLevel(terrainId: string): number
+
+/** 地形是否可站人（water/wall 不可；与 Godot _is_standable 同口径）。 */
+export function isStandableTerrain(terrainId: string): boolean
+
+/**
+ * 只读地形网格：{ grid, width, height, shape }（rows/map 解析结果，shape 为
+ * "rows" | "map-array" | "map-string"）。不校验单位、只解析地形；编辑器内核
+ * （paintOps/regionOps）用它与 setTerrain 的 allowWithBlockLayout 组合
+ * 驱动区域级编辑。
+ */
+export function terrainGrid(document: object): {
+  grid: string[][]
+  width: number
+  height: number
+  shape: "rows" | "map-array" | "map-string"
+}
 
 /**
  * 隐式高度地图升级为显式 block_layout（每格 z 取地形默认站立层）；
@@ -160,6 +184,30 @@ export function attachUnitAsset(
  *   （指向占位的既有单位或不可站立地形）。
  */
 export function moveUnit(document: object, side: "playerUnits" | "enemyUnits", index: number, x: number, y: number): object
+
+/**
+ * 删除第 index 个单位（0 起，纯函数）。阵营缺省视为空数组（index 必为越界）；
+ * 越界抛 `BattlefieldError`（path `"index"`）。删空后保留空数组（与 Godot
+ * 单位表口径一致——「空阵营」是合法中间态，保存校验兜底）。
+ */
+export function removeUnit(document: object, side: "playerUnits" | "enemyUnits", index: number): object
+
+/**
+ * 更新单位元数据（纯函数，字段级）：`name` trim 非空写入（空串删除该键）、
+ * `level` 夹取 1..9、`characterId` 非空写入、`isBoss` 写/删 `is_boss`。
+ * 全部字段与现值等价时返回原引用（no-op）。越界 index 抛错（path `"index"`）。
+ */
+export function setUnitMeta(
+  document: object,
+  side: "playerUnits" | "enemyUnits",
+  index: number,
+  meta: {
+    name?: string
+    level?: number
+    characterId?: string
+    isBoss?: boolean
+  },
+): object
 
 /**
  * 设置或删除胜利条件（纯函数：字段级合并，不整对象替换）。

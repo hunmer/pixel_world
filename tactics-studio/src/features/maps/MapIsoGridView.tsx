@@ -37,6 +37,8 @@ interface MapIsoGridViewProps {
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
   onPointerEnterCell?: (x: number, y: number) => void
+  // Ctrl/⌘ + 左键拖动 = 框选编辑区域；滚轮缩放、中/右键拖拽平移（对齐 Godot 相机）。
+  onRegionSelect?: (rect: Rect) => void
 }
 
 interface CellPosition {
@@ -65,20 +67,40 @@ export function MapIsoGridView({
   movementPath,
   onPointerDownCell,
   onPointerEnterCell,
+  onRegionSelect,
 }: MapIsoGridViewProps) {
   const [focused, setFocused] = useState<CellPosition>({ x: 0, y: 0 })
+  const [hovered, setHovered] = useState<CellPosition | null>(null)
+  const [regionDrag, setRegionDrag] = useState<Rect | null>(null)
+  const [zoom, setZoom] = useState(1)
   const draggingRef = useRef(false)
+  const regionDragStartRef = useRef<CellPosition | null>(null)
+  const regionDragRef = useRef<Rect | null>(null)
   const lastCellRef = useRef<string | null>(null)
   const suppressClickRef = useRef(false)
+  const svgRef = useRef<SVGSVGElement | null>(null)
+  const panRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null)
 
   const rows = grid.length
   const cols = rows > 0 ? grid[0].length : 0
 
   useEffect(() => {
     function endDrag() {
+      if (regionDragStartRef.current) {
+        regionDragStartRef.current = null
+        const rect = regionDragRef.current
+        regionDragRef.current = null
+        if (rect && onRegionSelect) onRegionSelect(rect)
+        suppressClickRef.current = true
+        setRegionDrag(null)
+      }
       draggingRef.current = false
+      panRef.current = null
     }
     function cancelDrag() {
+      regionDragStartRef.current = null
+      regionDragRef.current = null
+      setRegionDrag(null)
       draggingRef.current = false
       suppressClickRef.current = false
     }
@@ -90,6 +112,18 @@ export function MapIsoGridView({
     }
   }, [])
 
+  // 滚轮缩放（0.5×–2.5×）：原生非 passive 监听才能 preventDefault 阻止页面滚动。
+  useEffect(() => {
+    const element = svgRef.current
+    if (!element) return
+    function onWheel(event: WheelEvent) {
+      event.preventDefault()
+      setZoom((current) => Math.min(2.5, Math.max(0.5, current * (event.deltaY < 0 ? 1.12 : 1 / 1.12))))
+    }
+    element.addEventListener("wheel", onWheel, { passive: false })
+    return () => element.removeEventListener("wheel", onWheel)
+  }, [])
+
   useEffect(() => {
     setFocused({ x: 0, y: 0 })
   }, [rows, cols])
@@ -98,12 +132,30 @@ export function MapIsoGridView({
 
   function handlePointerDown(event: ReactPointerEvent<SVGGElement>, x: number, y: number) {
     if (event.button !== 0) return
+    if (event.ctrlKey || event.metaKey) {
+      regionDragStartRef.current = { x, y }
+      regionDragRef.current = { x, y, width: 1, height: 1 }
+      setRegionDrag(regionDragRef.current)
+      return
+    }
     lastCellRef.current = `${x},${y}`
     draggingRef.current = true
     onPointerDownCell?.(x, y)
   }
 
   function handlePointerEnter(x: number, y: number) {
+    setHovered({ x, y })
+    if (regionDragStartRef.current) {
+      const start = regionDragStartRef.current
+      regionDragRef.current = {
+        x: Math.min(start.x, x),
+        y: Math.min(start.y, y),
+        width: Math.abs(x - start.x) + 1,
+        height: Math.abs(y - start.y) + 1,
+      }
+      setRegionDrag(regionDragRef.current)
+      return
+    }
     if (!draggingRef.current) {
       onPointerEnterCell?.(x, y)
       return
@@ -143,6 +195,26 @@ export function MapIsoGridView({
       default:
         break
     }
+  }
+
+  // 中键/右键拖拽 = 平移画布（对齐 Godot 编辑器拖拽平移；松开后右键菜单不触发）。
+  function handleContainerPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 1 && event.button !== 2) return
+    event.preventDefault()
+    panRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      left: event.currentTarget.scrollLeft,
+      top: event.currentTarget.scrollTop,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function handleContainerPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const pan = panRef.current
+    if (!pan) return
+    event.currentTarget.scrollLeft = pan.left - (event.clientX - pan.x)
+    event.currentTarget.scrollTop = pan.top - (event.clientY - pan.y)
   }
 
   if (rows === 0 || cols === 0) {
@@ -227,14 +299,21 @@ export function MapIsoGridView({
   }
 
   return (
-    <div className="overflow-auto rounded-lg border bg-card p-2">
+    <div
+      className="overflow-auto rounded-lg border bg-card p-2"
+      onPointerDown={handleContainerPointerDown}
+      onPointerMove={handleContainerPointerMove}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      {regionDrag && <p className="mb-1 px-1 text-xs text-muted-foreground">框选中：{regionDrag.width}×{regionDrag.height}</p>}
       <svg
+        ref={svgRef}
         role="grid"
         aria-label="战场等距网格"
         aria-rowcount={rows}
         aria-colcount={cols}
         viewBox={`${vbMinX} ${vbMinY} ${vbW} ${vbH}`}
-        style={{ minWidth: "min(100%, 560px)", width: "100%", touchAction: "none" }}
+        style={{ minWidth: `calc(min(100%, 560px) * ${zoom})`, width: `${zoom * 100}%`, touchAction: "none" }}
         className="select-none"
         onKeyDown={handleKeyDown}
         tabIndex={0}
@@ -261,7 +340,9 @@ export function MapIsoGridView({
           )
           const isTarget = Boolean(targetCell && targetCell[0] === cell.x && targetCell[1] === cell.y)
           const inStroke = strokeSet.has(key)
-          const inBand = bandRect !== null && rectContains(bandRect, cell.x, cell.y)
+          const inBand = regionDrag !== null
+            ? rectContains(regionDrag, cell.x, cell.y)
+            : bandRect !== null && rectContains(bandRect, cell.x, cell.y)
           const inRegion = regionRect !== null && rectContains(regionRect, cell.x, cell.y)
           const inPaste = pasteRect !== null && rectContains(pasteRect.rect, cell.x, cell.y)
           const inPreview = previewRect !== null && rectContains(previewRect, cell.x, cell.y)
@@ -349,6 +430,25 @@ export function MapIsoGridView({
           )
         })}
       </svg>
+      <div className="mt-1 flex items-center justify-between gap-2 px-1">
+        <p className="text-xs text-muted-foreground" aria-live="off">
+          {hovered
+            ? `第${hovered.y + 1}行 第${hovered.x + 1}列 · ${terrainMeta(grid[hovered.y][hovered.x])?.label ?? "未知地形"} · 高度层 ${standLevelAt(grid, blockLayout, hovered.x, hovered.y)}`
+            : "悬停网格查看坐标与地形。Ctrl/⌘+拖动框选区域，滚轮缩放，中/右键拖拽平移。"}
+        </p>
+        <span className="shrink-0 font-mono text-xs text-muted-foreground">
+          {Math.round(zoom * 100)}%{zoom !== 1 ? "" : ""}
+          {zoom !== 1 && (
+            <button
+              type="button"
+              className="ml-1 rounded-sm text-xs underline decoration-dotted"
+              onClick={() => setZoom(1)}
+            >
+              重置
+            </button>
+          )}
+        </span>
+      </div>
     </div>
   )
 }

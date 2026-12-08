@@ -753,7 +753,10 @@ def main(argv: Optional[list[str]] = None) -> int:
 			print(f"  {' '.join(cmd)}{env_note}{backend_note}{skip_note}  # {selection.reasons.get(n, '')}")
 		return 0
 
-	out_dir = Path(args.out) if args.out else Path(tempfile.mkdtemp(prefix="contract_run_"))
+	# --out 缺省时先补默认目录再进 execute_selection（其内部 Path(args.out) 不接受 None）。
+	if not args.out:
+		args.out = tempfile.mkdtemp(prefix="contract_run_")
+	out_dir = Path(args.out)
 	out_dir.mkdir(parents=True, exist_ok=True)
 	started = time.monotonic()
 	results, header = execute_selection(contracts, selection, args)

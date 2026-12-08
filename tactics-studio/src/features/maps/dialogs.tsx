@@ -9,6 +9,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import type { NewMapInput, ConflictState } from "./useMapEditor"
 
 function useOpener() {
@@ -29,6 +31,90 @@ export interface ConfirmConfig {
   confirmLabel: string
   destructive?: boolean
   onConfirm: () => void
+}
+
+export interface GenerateInput {
+  seed: string
+  width: number
+  height: number
+}
+
+export function GenerateDialog({
+  onClose,
+  onGenerate,
+}: {
+  onClose: () => void
+  onGenerate: (input: GenerateInput) => void
+}) {
+  const [opener] = useOpener()
+  const [seed, setSeed] = useState(() => Date.now().toString(36).slice(-8))
+  const [width, setWidth] = useState("12")
+  const [height, setHeight] = useState("10")
+  const [error, setError] = useState("")
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const parsedWidth = Number.parseInt(width, 10)
+    const parsedHeight = Number.parseInt(height, 10)
+    if (!seed.trim()) return setError("请填写生成种子（可点击「随机」）。")
+    if (!Number.isFinite(parsedWidth) || parsedWidth < 4 || parsedWidth > 40) return setError("宽度需为 4–40 之间的整数。")
+    if (!Number.isFinite(parsedHeight) || parsedHeight < 4 || parsedHeight > 40) return setError("高度需为 4–40 之间的整数。")
+    setError("")
+    onGenerate({ seed: seed.trim(), width: parsedWidth, height: parsedHeight })
+    onClose()
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent showCloseButton onCloseAutoFocus={returnFocus(opener)}>
+        <DialogHeader>
+          <DialogTitle>按种子生成地图</DialogTitle>
+          <DialogDescription>
+            与 Godot 战场编辑器同一算法：地形、高度、贴图覆盖、植物与建筑体积完全由种子决定，
+            同一种子生成同一张地图（可撤销）。生成会替换当前宽高并清空单位、覆盖与建筑，
+            生成后请补充双方单位再保存。
+          </DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-4" onSubmit={submit}>
+          <div className="grid gap-2">
+            <Label htmlFor="generate-seed">种子</Label>
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <Input
+                id="generate-seed"
+                value={seed}
+                onChange={(event) => setSeed(event.target.value)}
+                required
+                maxLength={60}
+                className="font-mono"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSeed(Date.now().toString(36).slice(-8))}
+              >
+                随机
+              </Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-2">
+              <Label htmlFor="generate-width">宽度（格）</Label>
+              <Input id="generate-width" type="number" min={4} max={40} value={width} onChange={(event) => setWidth(event.target.value)} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="generate-height">高度（格）</Label>
+              <Input id="generate-height" type="number" min={4} max={40} value={height} onChange={(event) => setHeight(event.target.value)} />
+            </div>
+          </div>
+          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>取消</Button>
+            <Button type="submit">生成并替换</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 export function ConfirmDialog({ config, onClose }: { config: ConfirmConfig; onClose: () => void }) {
@@ -97,16 +183,16 @@ export function NewMapDialog({
         </DialogHeader>
         <form className="grid gap-4" onSubmit={submit}>
           <div className="grid gap-2">
-            <label className="text-sm font-medium" htmlFor="new-map-name">地图名称</label>
+            <Label htmlFor="new-map-name">地图名称</Label>
             <Input id="new-map-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={60} disabled={busy} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <label className="text-sm font-medium" htmlFor="new-map-width">宽度（格）</label>
+              <Label htmlFor="new-map-width">宽度（格）</Label>
               <Input id="new-map-width" type="number" min={3} max={40} value={width} onChange={(event) => setWidth(event.target.value)} disabled={busy} />
             </div>
             <div className="grid gap-2">
-              <label className="text-sm font-medium" htmlFor="new-map-height">高度（格）</label>
+              <Label htmlFor="new-map-height">高度（格）</Label>
               <Input id="new-map-height" type="number" min={3} max={40} value={height} onChange={(event) => setHeight(event.target.value)} disabled={busy} />
             </div>
           </div>
@@ -156,12 +242,12 @@ export function ImportDialog({
         </DialogHeader>
         <form className="grid gap-4" onSubmit={submit}>
           <div className="grid gap-2">
-            <label className="text-sm font-medium" htmlFor="import-name">地图名称（选填，默认取文档 name）</label>
+            <Label htmlFor="import-name">地图名称（选填，默认取文档 name）</Label>
             <Input id="import-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={60} disabled={busy} placeholder="river_crossing" />
           </div>
           <div className="grid gap-2">
-            <label className="text-sm font-medium" htmlFor="import-json">JSON 文档</label>
-            <textarea
+            <Label htmlFor="import-json">JSON 文档</Label>
+            <Textarea
               id="import-json"
               value={text}
               onChange={(event) => setText(event.target.value)}
@@ -169,7 +255,7 @@ export function ImportDialog({
               disabled={busy}
               spellCheck={false}
               aria-required
-              className="rounded-md border border-input bg-background p-2.5 font-mono text-xs shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="font-mono text-xs"
               placeholder='{ "id": "…", "rows": ["……"], "playerUnits": [], "enemyUnits": [] }'
             />
           </div>
@@ -218,7 +304,7 @@ export function SaveAsDialog({
         </DialogHeader>
         <form className="grid gap-4" onSubmit={submit}>
           <div className="grid gap-2">
-            <label className="text-sm font-medium" htmlFor="save-as-name">新地图名称</label>
+            <Label htmlFor="save-as-name">新地图名称</Label>
             <Input id="save-as-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={60} disabled={busy} />
           </div>
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}

@@ -1,9 +1,9 @@
-// AssetEditor.tsx — 素材描述符编辑表单：公共字段 + 按 kind 的 render/animation 专项参数。
-// 客户端即时校验（descriptor.mjs 镜像服务端规则），保存前拦截明显错误；
-// 保存失败（描述符 PUT）与图像上传失败（blob POST）分开反馈。
+// 素材描述符编辑表单：公共字段 + 按 kind 的 render/animation 专项参数。
+// 客户端即时校验（descriptor.mjs 镜像服务端规则）；保存失败（PUT）与图像上传失败（blob POST）分开反馈。
 import { type FormEvent, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import {
   ACTION_FPS_DEFAULT,
@@ -23,11 +23,11 @@ import type { AssetsController } from "./useAssets"
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="block text-xs font-medium text-muted-foreground">{label}</span>
+    <div className="block space-y-1.5">
+      <Label className="text-xs text-muted-foreground">{label}</Label>
       {children}
-      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
-    </label>
+      {hint && <p className="block text-xs text-muted-foreground">{hint}</p>}
+    </div>
   )
 }
 

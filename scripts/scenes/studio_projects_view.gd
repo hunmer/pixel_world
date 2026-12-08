@@ -6,6 +6,8 @@ signal refresh_requested(base_url: String)
 signal install_requested(project_id: String, version: String)
 signal package_requested(path: String)
 signal play_requested(server_id: String, project_id: String, version: String)
+signal local_sync_requested
+signal play_local_requested(project_id: String, version: String)
 signal cancel_requested
 signal back_requested
 
@@ -15,10 +17,12 @@ const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 
 var _address: LineEdit
 var _refresh: SrpgButton
+var _local_sync: SrpgButton
 var _import_package: SrpgButton
 var _cancel: SrpgButton
 var _status: Label
 var _catalog: PixelVBox
+var _local: PixelVBox
 var _installed: PixelVBox
 var _row_actions: Array[SrpgButton] = []
 
@@ -28,7 +32,7 @@ func _ready() -> void:
 	var address_row := Ui.hbox()
 	page.add_child(address_row)
 	_address = LineEdit.new()
-	_address.placeholder_text = "https://studio.example.com"
+	_address.placeholder_text = "https://studio.example.com 或本地目录 /absolute/path"
 	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_address.text_changed.connect(func(_text: String) -> void: address_changed.emit())
 	_address.text_submitted.connect(func(_text: String) -> void:
@@ -38,6 +42,9 @@ func _ready() -> void:
 	_refresh = Ui.button("读取目录")
 	_refresh.pressed.connect(_request_refresh)
 	address_row.add_child(_refresh)
+	_local_sync = Ui.button("本地同步")
+	_local_sync.pressed.connect(func() -> void: local_sync_requested.emit())
+	address_row.add_child(_local_sync)
 	_cancel = Ui.button("取消")
 	_cancel.pressed.connect(func() -> void: cancel_requested.emit())
 	_cancel.hide()
@@ -66,6 +73,9 @@ func _ready() -> void:
 	sections.add_child(Ui.label("已安装", ComponentThemeScript.SRPG_GOLD))
 	_installed = Ui.vbox()
 	sections.add_child(_installed)
+	sections.add_child(Ui.label("本地同步（读取服务器磁盘）", ComponentThemeScript.SRPG_GOLD))
+	_local = Ui.vbox()
+	sections.add_child(_local)
 	sections.add_child(Ui.label("服务器目录", ComponentThemeScript.SRPG_GOLD))
 	_catalog = Ui.vbox()
 	sections.add_child(_catalog)
@@ -74,6 +84,7 @@ func _ready() -> void:
 	back.pressed.connect(func() -> void: back_requested.emit())
 	page.add_child(back)
 	show_catalog([])
+	show_local([])
 	show_installed([])
 
 
@@ -85,6 +96,11 @@ func set_address(base_url: String) -> void:
 	_address.text = base_url
 
 
+## 当前地址栏文本（去空白），供场景判断本地/远程模式。
+func address() -> String:
+	return _address.text.strip_edges()
+
+
 func set_status(message: String) -> void:
 	_status.text = message
 	_status.visible = not message.is_empty()
@@ -93,6 +109,7 @@ func set_status(message: String) -> void:
 func set_busy(busy: bool) -> void:
 	_address.editable = not busy
 	_refresh.disabled = busy
+	_local_sync.disabled = busy
 	_import_package.disabled = busy
 	_cancel.visible = busy
 	for action in _row_actions:
@@ -114,6 +131,27 @@ func show_catalog(projects: Array) -> void:
 		action.pressed.connect(func() -> void: install_requested.emit(project_id, version))
 	if _catalog.get_child_count() == 0:
 		_catalog.add_child(Ui.label("没有可下载的版本", ComponentThemeScript.SRPG_MUTED))
+
+
+## 本地同步列表：行按钮直接游玩（原位读取，无安装步骤）。
+func show_local(projects: Array, root := "") -> void:
+	_clear_rows(_local)
+	for item: Variant in projects:
+		if not item is Dictionary:
+			continue
+		var project: Dictionary = item
+		var project_id := str(project.get("id", ""))
+		var version: Variant = project.get("recommendedVersion")
+		if project_id.is_empty() or not version is String or version.is_empty():
+			continue
+		# 有 live 实时视图时优先游玩 live：普通保存后无需手动发布即可读到更新。
+		if bool(project.get("live", false)):
+			version = "live"
+		var suffix := "（本地）" if root.is_empty() else "（本地 · %s）" % root
+		var action := _add_row(_local, str(project.get("name", project_id)) + suffix, version, "游玩")
+		action.pressed.connect(func() -> void: play_local_requested.emit(project_id, version))
+	if _local.get_child_count() == 0:
+		_local.add_child(Ui.label("本地同步目录没有已发布的档案", ComponentThemeScript.SRPG_MUTED))
 
 
 func show_installed(projects: Array) -> void:

@@ -185,7 +185,9 @@ test('tactics-studio 发布 → Godot 下载、离线加载与项目隔离', asy
 			await jsonRequest(assetUrl, 'PUT', 201, {
 				id: 'test.plant', kind: 'plant', name: `素材 ${name}`, image: 'test.png',
 			});
-			const artwork = await readFile(path.join(REPO_ROOT, 'assets', 'buildings', 'medieval_watchtower', 'sheet.png'));
+			// 素材实体已迁移至服务端种子内容（docs/asset_entity_migration.md）。
+			const artwork = await readFile(path.join(
+				REPO_ROOT, 'tactics-studio', 'server', 'seed', 'content', 'buildings', 'medieval_watchtower', 'sheet.png'));
 			const upload = await fetch(`${assetUrl}/blob`, {
 				method: 'POST', headers: { 'Content-Type': 'image/png' }, body: artwork,
 			});

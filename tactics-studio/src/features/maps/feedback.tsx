@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
-export type FeedbackKind = "success" | "error" | "info"
+export type FeedbackKind = "success" | "error" | "info" | "warning"
 
 interface FeedbackItem {
   id: number
@@ -28,7 +28,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     })
     window.setTimeout(() => {
       setItems((current) => current.filter((item) => item.id !== id))
-    }, kind === "error" ? 8000 : 4000)
+    }, kind === "error" ? 8000 : kind === "warning" ? 6000 : 4000)
   }, [])
 
   const dismiss = useCallback((id: number) => {
@@ -51,12 +51,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             className={cn(
               "pointer-events-auto w-full max-w-sm rounded-lg border bg-card p-3 shadow-lg",
               item.kind === "error" && "border-destructive/60",
+              item.kind === "warning" && "border-amber-500/60",
               item.kind === "success" && "border-ring/50",
             )}
           >
             <div className="flex items-start justify-between gap-2">
-              <p className={cn("text-sm font-medium", item.kind === "error" && "text-destructive")}>
-                {item.kind === "success" ? "✓ " : item.kind === "error" ? "✕ " : ""}
+              <p className={cn("text-sm font-medium", item.kind === "error" && "text-destructive", item.kind === "warning" && "text-amber-600")}>
+                {item.kind === "success" ? "✓ " : item.kind === "error" ? "✕ " : item.kind === "warning" ? "△ " : ""}
                 {item.message}
               </p>
               <button
