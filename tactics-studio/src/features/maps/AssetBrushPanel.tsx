@@ -5,7 +5,7 @@
 // 面板不自带外层卡片容器，直接填满「素材」页签高度（素材列表内部滚动）。
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { assetThumbnailUrl } from "../assets/api"
+import { assetThumbnailUrl, profileBlobUrl } from "../assets/api"
 import { useAssetImage } from "../assets/useAssetImage"
 import { listProfessions } from "./professions"
 import type { SceneAssetRenderMeta } from "./sceneBillboard.mjs"
@@ -150,7 +150,9 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {kindAssets.map((asset) => {
                 const active = asset.id === selectedId
-                const thumb = asset.sha256 ? assetThumbnailUrl(projectId, asset.id, asset.sha256) : null
+                const thumb = asset.kind === "character"
+                  ? asset.avatarSha256 ? profileBlobUrl(projectId, asset.id, "avatar", asset.avatarSha256) : null
+                  : asset.sha256 ? assetThumbnailUrl(projectId, asset.id, asset.sha256) : null
                 return (
                   <li key={asset.id}>
                     <button

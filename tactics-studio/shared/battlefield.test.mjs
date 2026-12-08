@@ -104,9 +104,8 @@ test("inspect 真实夹具：四张内置战场的网格与警告", () => {
   assert.equal(building.grid[0].length, 12)
   assert.ok(building.grid.every((row) => row.every((cell) => cell === "plain")))
   assert.equal(building.terrainReadOnly, true)
-  assert.equal(building.warnings.length, 2)
-  assert.ok(building.warnings.some((warning) => warning.includes("buildings")))
-  assert.ok(building.warnings.some((warning) => warning.includes("user_assets")))
+  assert.equal(building.warnings.length, 1)
+  assert.ok(building.warnings[0].includes("user_assets"))
 })
 
 test("server 同款草稿与 6000 宽大图：inspect 不设尺寸上限", () => {

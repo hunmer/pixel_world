@@ -983,9 +983,6 @@ function inspectPreserved(document) {
         throw fail(`buildings 第 ${i + 1} 项的 x/y/rotation 必须是整数（占地与朝向校验由 Godot 执行）`, `buildings[${i}]`)
       }
     }
-    if (buildings.length > 0) {
-      warnings.push("buildings 原样保留：占地、朝向与地形联动的完整校验由 Godot 加载器执行")
-    }
   }
 
   if (document.reinforcements !== undefined) {

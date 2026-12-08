@@ -69,7 +69,7 @@ interface Map3DViewProps {
   bandRect?: Rect | null
   regionRect?: Rect | null
   pasteRect?: { rect: Rect; valid: boolean } | null
-  previewRect?: Rect | null
+  buildingBrush?: Omit<BuildingView, "x" | "y"> | null
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
@@ -279,7 +279,7 @@ export function Map3DView({
   bandRect = null,
   regionRect = null,
   pasteRect = null,
-  previewRect = null,
+  buildingBrush = null,
   movementCosts,
   movementPath,
   onPointerDownCell,
@@ -678,8 +678,9 @@ export function Map3DView({
     const ids = new Set<string>()
     for (const prop of propsList) if (prop.assetId) ids.add(prop.assetId)
     for (const building of buildings) if (building.assetId) ids.add(building.assetId)
+    if (buildingBrush?.assetId) ids.add(buildingBrush.assetId)
     return [...ids].sort().join("|")
-  }, [propsList, buildings])
+  }, [propsList, buildings, buildingBrush?.assetId])
   useEffect(() => {
     const bundle = bundleRef.current
     if (!bundle) return
@@ -716,6 +717,12 @@ export function Map3DView({
       cancelled = true
     }
   }, [hasGrid, assetSources, neededSpriteIds])
+
+  const previewRect = useMemo(() => hovered && buildingBrush ? {
+    ...hovered,
+    width: buildingBrush.w,
+    height: buildingBrush.h,
+  } : null, [hovered, buildingBrush])
 
   // —— 覆盖层（笔刷/框选/区域/粘贴/预览，优先级同 SVG 等距画布）——
   useEffect(() => {
@@ -772,15 +779,10 @@ export function Map3DView({
   useEffect(() => {
     const bundle = bundleRef.current
     if (!bundle || !hasGrid) return
-    for (const group of [bundle.trees, bundle.buildingsGroup]) {
-      for (const child of [...group.children]) {
-        group.remove(child)
-      }
-    }
+    bundle.trees.clear()
     // billboard 世界向量随象限补偿（world 组旋转 quadrant*π/2，面片在组内反向对齐相机）。
     const worldYaw = (quadrant * Math.PI) / 2
     const rightLocal = WORLD_RIGHT.clone().applyAxisAngle(UP_AXIS, -worldYaw)
-    const viewLocal = WORLD_VIEW.clone().applyAxisAngle(UP_AXIS, -worldYaw)
     const spriteYaw = Math.PI / 4 - worldYaw
     for (const prop of propsList) {
       if (prop.x < 0 || prop.x >= cols || prop.y < 0 || prop.y >= rows) continue
@@ -802,48 +804,86 @@ export function Map3DView({
       tree.position.set(prop.x + 0.5 - cols / 2, top + 0.02, prop.y + 0.5 - rows / 2)
       bundle.trees.add(tree)
     }
-    for (const building of buildings) {
-      const width = Math.max(1, building.w)
-      const depth = Math.max(1, building.h)
-      let base = Infinity
-      for (let dy = 0; dy < depth; dy += 1) {
-        for (let dx = 0; dx < width; dx += 1) {
-          base = Math.min(base, columnHeight(building.x + dx, building.y + dy))
-        }
+  }, [propsList, grid, blockLayout, hasGrid, rows, cols, columnHeight, quadrant, spriteTick, assetSources])
+
+  const drawBuilding = useCallback((
+    bundle: SceneBundle,
+    group: THREE.Group,
+    building: BuildingView,
+    materialFor: (material: THREE.Material) => THREE.Material = (material) => material,
+  ) => {
+    const width = Math.max(1, building.w)
+    const depth = Math.max(1, building.h)
+    let base = Infinity
+    for (let dy = 0; dy < depth; dy += 1) {
+      for (let dx = 0; dx < width; dx += 1) {
+        base = Math.min(base, columnHeight(building.x + dx, building.y + dy))
       }
-      if (!Number.isFinite(base)) base = MIN_COLUMN
-      const visual = building.assetId ? bundle.sprites.get(building.assetId) : undefined
-      if (visual && visual.frames === 4) {
-        // 四朝向帧：quadrant 补偿旋转（对齐 Godot frame_for_direction）。
-        const frame = frameForDirection(quadrant, building.rotation ?? 0)
-        const placement = billboardPlacement(toLayoutInput(visual, frame), PITCH_COS, contentWidthPxOf(visual))
-        const anchor = new THREE.Vector3(
-          building.x + width / 2 - cols / 2,
-          base,
-          building.y + depth / 2 - rows / 2,
-        )
-        const center = anchor
-          .clone()
-          .addScaledVector(rightLocal, placement.rightDx)
-          .addScaledVector(UP_AXIS, placement.upDy)
-        center.addScaledVector(viewLocal, depthLift(placement.bottomPx, placement.displayScale, anchor.y, center.y))
-        const sprite = new THREE.Mesh(visual.geometries[frame], visual.material)
-        sprite.scale.set(placement.worldW, placement.worldH, 1)
-        sprite.rotation.y = spriteYaw
-        sprite.position.copy(center)
-        bundle.buildingsGroup.add(sprite)
-        continue
-      }
-      const walls = new THREE.Mesh(bundle.bakedBox, bundle.materials[3])
-      walls.scale.set(width - 0.08, 0.55, depth - 0.08)
-      walls.position.set(building.x + width / 2 - cols / 2, base, building.y + depth / 2 - rows / 2)
-      bundle.buildingsGroup.add(walls)
-      const roof = new THREE.Mesh(bundle.roofGeo, bundle.materials[4])
-      roof.scale.set((width / 2) * 1.12, 0.4, (depth / 2) * 1.12)
-      roof.position.set(walls.position.x, base + 0.55, walls.position.z)
-      bundle.buildingsGroup.add(roof)
     }
-  }, [propsList, buildings, grid, blockLayout, hasGrid, rows, cols, columnHeight, quadrant, spriteTick, assetSources])
+    if (!Number.isFinite(base)) base = MIN_COLUMN
+    const visual = building.assetId ? bundle.sprites.get(building.assetId) : undefined
+    if (visual && visual.frames === 4) {
+      // 四朝向帧：quadrant 补偿旋转（对齐 Godot frame_for_direction）。
+      const frame = frameForDirection(quadrant, building.rotation ?? 0)
+      const placement = billboardPlacement(toLayoutInput(visual, frame), PITCH_COS, contentWidthPxOf(visual))
+      const anchor = new THREE.Vector3(
+        building.x + width / 2 - cols / 2,
+        base,
+        building.y + depth / 2 - rows / 2,
+      )
+      const worldYaw = (quadrant * Math.PI) / 2
+      const rightLocal = WORLD_RIGHT.clone().applyAxisAngle(UP_AXIS, -worldYaw)
+      const viewLocal = WORLD_VIEW.clone().applyAxisAngle(UP_AXIS, -worldYaw)
+      const center = anchor
+        .clone()
+        .addScaledVector(rightLocal, placement.rightDx)
+        .addScaledVector(UP_AXIS, placement.upDy)
+      center.addScaledVector(viewLocal, depthLift(placement.bottomPx, placement.displayScale, anchor.y, center.y))
+      const sprite = new THREE.Mesh(visual.geometries[frame], materialFor(visual.material))
+      sprite.scale.set(placement.worldW, placement.worldH, 1)
+      sprite.rotation.y = Math.PI / 4 - worldYaw
+      sprite.position.copy(center)
+      group.add(sprite)
+      return
+    }
+    const walls = new THREE.Mesh(bundle.bakedBox, materialFor(bundle.materials[3]))
+    walls.scale.set(width - 0.08, 0.55, depth - 0.08)
+    walls.position.set(building.x + width / 2 - cols / 2, base, building.y + depth / 2 - rows / 2)
+    group.add(walls)
+    const roof = new THREE.Mesh(bundle.roofGeo, materialFor(bundle.materials[4]))
+    roof.scale.set((width / 2) * 1.12, 0.4, (depth / 2) * 1.12)
+    roof.position.set(walls.position.x, base + 0.55, walls.position.z)
+    group.add(roof)
+  }, [cols, rows, columnHeight, quadrant])
+
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !hasGrid) return
+    bundle.buildingsGroup.clear()
+    for (const building of buildings) drawBuilding(bundle, bundle.buildingsGroup, building)
+  }, [buildings, grid, blockLayout, hasGrid, drawBuilding, spriteTick])
+
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !hasGrid || !buildingBrush || !hovered) return
+    if (hovered.x + buildingBrush.w > cols || hovered.y + buildingBrush.h > rows) return
+    const preview = new THREE.Group()
+    const materials: THREE.Material[] = []
+    drawBuilding(bundle, preview, { ...buildingBrush, ...hovered }, (material) => {
+      const ghost = material.clone()
+      ghost.transparent = true
+      ghost.opacity = 0.45
+      ghost.alphaTest *= ghost.opacity
+      ghost.depthWrite = false
+      materials.push(ghost)
+      return ghost
+    })
+    bundle.world.add(preview)
+    return () => {
+      bundle.world.remove(preview)
+      for (const material of materials) material.dispose()
+    }
+  }, [buildingBrush, hovered, grid, blockLayout, hasGrid, cols, rows, drawBuilding, spriteTick])
 
   // —— 单位头像 / 选中环 / 目标点标记 ——
   useEffect(() => {
@@ -983,7 +1023,7 @@ export function Map3DView({
     }
     const hoverPortraits = pickPortraits && !state.regionStart && !event.ctrlKey && !event.metaKey
     const cell = cellFromPointer(event.clientX, event.clientY, hoverPortraits)
-    setHovered(cell)
+    setHovered((previous) => previous?.x === cell?.x && previous?.y === cell?.y ? previous : cell)
     if (bundle) {
       if (cell) {
         bundle.hoverBox.position.set(
@@ -1066,6 +1106,10 @@ export function Map3DView({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerLeave={() => {
+          setHovered(null)
+          if (bundleRef.current) bundleRef.current.hoverBox.visible = false
+        }}
         onContextMenu={(event) => event.preventDefault()}
       />
       <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5">

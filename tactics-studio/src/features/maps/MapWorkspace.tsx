@@ -402,14 +402,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }
     return count
   }, [document])
-  const assetPreviewRect = useMemo(() => {
-    if (buildingCell === null || selectedAsset === null || selectedAsset.kind !== "building") return null
-    const w = selectedAsset.footprint?.w ?? 1
-    const h = selectedAsset.footprint?.h ?? 1
-    return buildingRotation % 2 === 1
-      ? { x: buildingCell.x, y: buildingCell.y, width: h, height: w }
-      : { x: buildingCell.x, y: buildingCell.y, width: w, height: h }
-  }, [buildingCell, selectedAsset, buildingRotation])
+  const buildingBrush = useMemo(() => {
+    if (tool !== "asset" || movementActive || pasteArmed || seizePicking || selectedAsset?.kind !== "building") return null
+    const { w, h } = buildingFootprints[selectedAsset.id] ?? { w: 1, h: 1 }
+    const [width, height] = buildingRotation % 2 ? [h, w] : [w, h]
+    return { assetId: selectedAsset.id, rotation: buildingRotation, w: width, h: height }
+  }, [tool, movementActive, pasteArmed, seizePicking, selectedAsset, buildingFootprints, buildingRotation])
+  const assetPreviewRect = buildingCell && buildingBrush
+    ? { ...buildingCell, width: buildingBrush.w, height: buildingBrush.h }
+    : null
 
   // 打开的地图变化时重置选择/放置等瞬态状态，并载入该地图的区域预设。
   useEffect(() => {
@@ -1315,7 +1316,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               bandRect={bandRect}
               regionRect={regionRect}
               pasteRect={pasteRect}
-              previewRect={assetPreviewRect}
+              buildingBrush={buildingBrush}
               onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
               onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
               onRegionSelect={setRegionRect}
