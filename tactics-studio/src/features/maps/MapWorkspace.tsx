@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ReleasePanel } from "../releases/ReleasePanel"
+import { ReleaseDialog } from "../releases/ReleaseDialog"
 import { FeedbackProvider, useFeedback } from "./feedback"
 import {
   ConfirmDialog,
@@ -30,7 +30,6 @@ import professions from "../../../../data/professions.json"
 import { movementRange } from "./movementRange.mjs"
 import { Map3DView } from "./Map3DView"
 import { MapGridView } from "./MapGridView"
-import { MapIsoGridView } from "./MapIsoGridView"
 import { MapListPanel } from "./MapListPanel"
 import { RegionPanel } from "./RegionPanel"
 import { BatchPanel } from "./BatchPanel"
@@ -180,6 +179,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [showSaveAs, setShowSaveAs] = useState(false)
   const [showGenerate, setShowGenerate] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
+  const [showRelease, setShowRelease] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmConfig | null>(null)
   const [replaceSource, setReplaceSource] = useState("water")
   const [replaceTarget, setReplaceTarget] = useState("plain")
@@ -194,8 +194,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [pasteArmed, setPasteArmed] = useState(false)
   const [pasteCell, setPasteCell] = useState<{ x: number; y: number } | null>(null)
 
-  // 视图状态：3D / 俯视 / 等距（等距与 3D 支持四象限旋转，对照 Godot 视角规则）。
-  const [viewMode, setViewMode] = useState<"top" | "iso" | "3d">("3d")
+  // 视图状态：3D / 俯视（3D 本身就是等距视图，支持四象限旋转，对照 Godot 视角规则）。
+  const [viewMode, setViewMode] = useState<"top" | "3d">("3d")
   const [quadrant, setQuadrant] = useState<0 | 1 | 2 | 3>(0)
 
   // 区域预设：按地图 id 隔离存 localStorage，不进地图文档（导出形状零变化）。
@@ -1034,15 +1034,25 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     return () => registerExitGuard?.(null)
   })
 
+  // 列表态副标题里的地图计数（原属 MapListPanel 面板 header，面板 header 已移除）。
+  const mapsCountLabel = editor.maps ? ` · 共 ${editor.maps.length} 张` : ""
+
   if (editor.record === null) {
     return (
       <div className="grid gap-6 px-5 pb-16 pt-9 sm:px-9 sm:pt-12">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">地图工作区</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{project.name} · 网页战场地图编辑</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {project.name} · 网页战场地图编辑{mapsCountLabel}
+            </p>
           </div>
-          <Button id="map-back" variant="outline" onClick={exitToOverview}>返回总览</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button id="map-back" variant="outline" onClick={exitToOverview}>返回总览</Button>
+            <Button variant="outline" onClick={() => void editor.refreshMaps()}>刷新</Button>
+            <Button variant="outline" onClick={() => setShowImport(true)}>导入 JSON</Button>
+            <Button onClick={() => setShowNew(true)}>新建地图</Button>
+          </div>
         </div>
         <MapListPanel
           maps={editor.maps}
@@ -1105,18 +1115,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         }
       : null
 
-  // 网格中实际出现的地形 id（去重，用于右侧图例）。
-  const terrainInGrid: string[] = []
-  {
-    const seen = new Set<string>()
-    for (const row of inspect.grid) {
-      for (const id of row) {
-        if (terrainMeta(id)) seen.add(id)
-      }
-    }
-    terrainInGrid.push(...seen)
-  }
-
   return (
     // 编辑态锁定为视口高度（外层 StudioShell workspace 已是 h-dvh + overflow-hidden）：
     // 页面不滚动，画布 flex-1 自适应、右栏 Tabs 内容区各自内部滚动；窄屏回退为整页滚动。
@@ -1148,6 +1146,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           </Button>
           <Button disabled={editor.saving || !editor.dirty} onClick={() => void editor.save()}>
             {editor.saving ? "保存中…" : "保存"}
+          </Button>
+          <Button variant="outline" onClick={() => setShowRelease(true)}>
+            发布…
           </Button>
           <Button variant="outline" disabled={editor.saving} onClick={() => void editor.downloadExport()}>
             导出文件
@@ -1185,7 +1186,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       )}
       </div>
 
-      <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(320px,360px)] lg:gap-4 lg:overflow-hidden">
+      <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(320px,360px)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 lg:overflow-hidden">
         <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {activeTool && (
@@ -1197,7 +1198,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               {([
                 { value: "3d", label: "3D 视图" },
                 { value: "top", label: "俯视图" },
-                { value: "iso", label: "等距视图" },
               ] as const).map((item) => {
                 const selected = viewMode === item.value
                 return (
@@ -1283,26 +1283,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               buildings={sceneBuildings}
               assetSources={sceneAssetSources}
             />
-          ) : viewMode === "iso" ? (
-            <MapIsoGridView
-              grid={inspect.grid}
-              blockLayout={blockLayout}
-              quadrant={quadrant}
-              units={units}
-              selection={selection}
-              targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
-              onActivate={movementActive ? chooseMovementCell : activateCell}
-              movementCosts={movement?.costs}
-              movementPath={movementPath}
-              strokeKeys={strokeKeys}
-              bandRect={bandRect}
-              regionRect={regionRect}
-              pasteRect={pasteRect}
-              previewRect={assetPreviewRect}
-              onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
-              onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
-              onRegionSelect={setRegionRect}
-            />
           ) : (
             <MapGridView
               grid={inspect.grid}
@@ -1360,14 +1340,12 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         </div>
 
         <Tabs defaultValue="units" className="min-h-0 lg:flex-1">
-          <TabsList className="grid w-full grid-cols-7" aria-label="编辑面板">
+          <TabsList className="grid w-full grid-cols-5" aria-label="编辑面板">
             <TabsTrigger value="units">单位</TabsTrigger>
             <TabsTrigger value="region">区域</TabsTrigger>
             <TabsTrigger value="batch">批量</TabsTrigger>
             <TabsTrigger value="asset">素材</TabsTrigger>
             <TabsTrigger value="victory">胜利</TabsTrigger>
-            <TabsTrigger value="release">发布</TabsTrigger>
-            <TabsTrigger value="legend">图例</TabsTrigger>
           </TabsList>
           <TabsContent value="units" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <UnitsPanel
@@ -1465,42 +1443,20 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               </p>
             )}
           </TabsContent>
-          <TabsContent value="release" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-          <ReleasePanel
-            key={`${project.id}/${editor.record.id}`}
-            projectId={project.id}
-            mapId={editor.record.id}
-            revision={editor.record.revision}
-            dirty={editor.dirty}
-          />
-          </TabsContent>
-          <TabsContent value="legend" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-          <section aria-labelledby="terrain-legend-heading" className="rounded-xl border bg-card">
-            <h2 id="terrain-legend-heading" className="border-b p-3 text-sm font-semibold">地形图例</h2>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 p-3 text-xs text-muted-foreground">
-              {terrainInGrid.map((id) => {
-                const meta = terrainMeta(id)
-                if (!meta) return null
-                return (
-                  <li key={id} className="flex items-center gap-2">
-                    <span
-                      className="inline-block size-3 rounded-sm border"
-                      style={{ backgroundColor: meta.color }}
-                      aria-hidden
-                    />
-                    <span>{meta.label}</span>
-                    {!meta.standable && <span aria-hidden>✕</span>}
-                  </li>
-                )
-              })}
-            </ul>
-            <p className="border-t p-3 text-xs text-muted-foreground">✕ = 单位不可驻留。</p>
-          </section>
-          </TabsContent>
         </Tabs>
       </div>
 
       {confirm && <ConfirmDialog config={confirm} onClose={() => setConfirm(null)} />}
+      {showRelease && (
+        <ReleaseDialog
+          key={`${project.id}/${editor.record.id}`}
+          projectId={project.id}
+          mapId={editor.record.id}
+          revision={editor.record.revision}
+          dirty={editor.dirty}
+          onClose={() => setShowRelease(false)}
+        />
+      )}
       {showGenerate && <GenerateDialog onClose={() => setShowGenerate(false)} onGenerate={applyGenerate} />}
       {showHelp && <HelpOverlay onClose={() => setShowHelp(false)} />}
       {showSaveAs && (

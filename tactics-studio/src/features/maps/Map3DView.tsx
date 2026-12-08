@@ -6,7 +6,7 @@
 //   象限旋转旋转世界组而非相机，烘焙面明暗不随象限漂移（对齐「视角旋转只动相机」语义）；
 //   植物 / 建筑优先用素材库真实贴图 billboard（sceneBillboard.mjs，对齐 Godot QuadMesh
 //   尺寸 / pivot 锚定 / 四朝向帧 / 深度抬升契约），贴图缺失时回退树锥与色块体块。
-// 交互与 MapIsoGridView 完全同构：左键绘制/点击、Ctrl/⌘ 框选区域、滚轮缩放、中/右键平移。
+// 交互与 MapGridView 完全同构：左键绘制/点击、Ctrl/⌘ 框选区域、滚轮缩放、中/右键平移。
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import * as THREE from "three"
 import { studioFetch } from "../../studioFetch.mjs"
@@ -976,9 +976,9 @@ export function Map3DView({
   }
 
   return (
-    <div className="rounded-lg border bg-card">
+    <div className="flex min-h-0 flex-col rounded-lg border bg-card lg:h-full">
       {regionDrag && (
-        <p className="px-3 pt-2 text-xs text-muted-foreground">
+        <p className="shrink-0 px-3 pt-2 text-xs text-muted-foreground">
           框选中：{regionDrag.width}×{regionDrag.height}
         </p>
       )}
@@ -986,13 +986,13 @@ export function Map3DView({
         ref={containerRef}
         role="img"
         aria-label="战场 3D 等距视图"
-        className="relative h-[420px] w-full select-none overflow-hidden rounded-lg md:h-[480px] lg:h-full"
+        className="relative h-[420px] w-full select-none overflow-hidden rounded-lg md:h-[480px] lg:min-h-0 lg:flex-1"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onContextMenu={(event) => event.preventDefault()}
       />
-      <div className="flex items-center justify-between gap-2 border-t px-3 py-1.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5">
         <p className="text-xs text-muted-foreground" aria-live="off">
           {hovered
             ? `第${hovered.y + 1}行 第${hovered.x + 1}列 · ${terrainMeta(grid[hovered.y][hovered.x])?.label ?? "未知地形"} · 高度层 ${standLevelAt(grid, blockLayout, hovered.x, hovered.y)}`

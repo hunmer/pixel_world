@@ -2,7 +2,7 @@ import { terrainGrid, terrainStandLevel } from "../shared/battlefield.mjs"
 import { TERRAIN_COLOR_UNKNOWN, TERRAIN_COLORS, UNIT_COLORS, darkenHex } from "../shared/terrainColors.mjs"
 
 // mapThumbnail.mjs — 战场草稿缩略图：从 document 渲染等距 SVG 并编码为 data URI。
-// 契约对照 src/features/maps/MapIsoGridView.tsx 与 isoProjection.mjs（Godot 等距同款）：
+// 契约对照 isoProjection.mjs（Godot 等距同款）：
 //   TILE_W 32 / TILE_H 16（半宽 16 / 半高 8）、LEVEL_H 10、TOP_CENTER_OFFSET (0,-2)、
 //   左壁 darken 0.28 / 右壁 darken 0.42、遮挡序 (x+y, x) 升序、顶面画在视觉顶层
 //  （隐式地图 water 与邻格平齐：visual = stand - (water ? 0 : 1)）。

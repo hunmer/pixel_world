@@ -1,10 +1,29 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { cn } from "@/lib/utils"
 import { sideLabel, unitLabel } from "./documentView"
 import { rectContains } from "./regionOps.mjs"
 import type { Rect } from "./regionOps.mjs"
 import { TERRAIN_COLOR_UNKNOWN, terrainMeta } from "./terrain"
+import atlasLayout from "./terrain-atlas.json"
+import atlasUrl from "./terrain-atlas.png"
 import type { UnitSide, UnitView } from "./types"
+
+// 俯视图地形块复用 3D 视图地形图集的顶面切片（列 0），与 3D 材质同源，不用纯色填充。
+const ATLAS_TERRAIN_ROW = new Map(
+  atlasLayout.terrainIds.flatMap((id, row) => (typeof id === "string" ? [[id, row] as const] : [])),
+)
+
+function terrainCellBackground(terrainId: string): CSSProperties {
+  const row = ATLAS_TERRAIN_ROW.get(terrainId)
+  if (row === undefined) return { backgroundColor: TERRAIN_COLOR_UNKNOWN }
+  const rows = atlasLayout.terrainIds.length
+  return {
+    backgroundImage: `url(${atlasUrl})`,
+    backgroundSize: `${atlasLayout.columns * 100}% ${rows * 100}%`,
+    backgroundPosition: `0% ${rows > 1 ? (row / (rows - 1)) * 100 : 0}%`,
+    imageRendering: "pixelated",
+  }
+}
 
 interface MapGridViewProps {
   grid: string[][]
@@ -252,7 +271,7 @@ export function MapGridView({
                     inPaste && pasteRect?.valid === true && "ring-2 ring-emerald-600/70",
                     inPreview && "ring-2 ring-emerald-500/60",
                   )}
-                  style={{ backgroundColor: meta?.color ?? TERRAIN_COLOR_UNKNOWN }}
+                  style={terrainCellBackground(cell)}
                 >
                   {movementCosts?.has(key) && (
                     <span className={cn("pointer-events-none absolute inset-0 rounded-[2px]", movementPath?.has(key) ? "bg-blue-800/80" : "bg-sky-300/65")} aria-hidden />

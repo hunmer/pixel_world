@@ -1,9 +1,22 @@
-import { useState } from "react"
-import { Map as MapIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { LayoutGrid, List, Map as MapIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { MapMeta } from "./types"
 
 const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" })
+
+// 展示偏好持久化（沿用项目 tactics-studio-* key 惯例）；读取失败回退列表视图。
+const VIEW_STORAGE_KEY = "tactics-studio-maps-view"
+
+type MapViewMode = "list" | "grid"
+
+function loadViewMode(): MapViewMode {
+  try {
+    return window.localStorage.getItem(VIEW_STORAGE_KEY) === "grid" ? "grid" : "list"
+  } catch {
+    return "list"
+  }
+}
 
 interface MapListPanelProps {
   maps: MapMeta[] | null
@@ -14,48 +27,83 @@ interface MapListPanelProps {
   onImport: () => void
 }
 
-// 缩略图卡片：data URI 直渲；缺失或解码失败回退占位图标。
-function MapThumbnail({ map }: { map: MapMeta }) {
+// 缩略图：data URI 直渲；缺失或解码失败回退占位图标。
+// row = 列表行内小方图；tile = 网格卡片大图（悬停轻微放大）。
+function MapThumbnail({ map, variant }: { map: MapMeta; variant: "row" | "tile" }) {
   const [failed, setFailed] = useState(false)
   if (!map.thumbnail || failed) {
     return (
-      <div className="grid aspect-[4/3] w-full place-items-center bg-muted/40" aria-hidden>
-        <MapIcon className="size-8 text-muted-foreground/40" />
+      <div
+        aria-hidden
+        className={
+          variant === "tile"
+            ? "grid aspect-[4/3] w-full place-items-center bg-muted/40"
+            : "grid size-10 shrink-0 place-items-center rounded-sm bg-muted/40"
+        }
+      >
+        <MapIcon className={variant === "tile" ? "size-8 text-muted-foreground/40" : "size-4 text-muted-foreground/40"} />
       </div>
     )
   }
   return (
-    <div className="grid aspect-[4/3] w-full place-items-center overflow-hidden bg-muted/30 p-2">
+    <div
+      className={
+        variant === "tile"
+          ? "grid aspect-[4/3] w-full place-items-center overflow-hidden bg-muted/30 p-2"
+          : "grid size-10 shrink-0 place-items-center overflow-hidden rounded-sm bg-muted/30 p-0.5"
+      }
+    >
       <img
         src={map.thumbnail}
         alt=""
         loading="lazy"
         decoding="async"
         onError={() => setFailed(true)}
-        className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+        className={
+          variant === "tile"
+            ? "max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+            : "max-h-full max-w-full object-contain"
+        }
       />
     </div>
   )
 }
 
-export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImport }: MapListPanelProps) {
-  return (
-    <section aria-labelledby="maps-heading" className="rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-        <div>
-          <h2 id="maps-heading" className="text-lg font-semibold tracking-tight">战场地图</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {maps === null ? "正在加载…" : `共 ${maps.length} 张`}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={onRefresh}>刷新</Button>
-          <Button variant="outline" size="sm" onClick={onImport}>导入 JSON</Button>
-          <Button size="sm" onClick={onNew}>新建地图</Button>
-        </div>
-      </div>
+// 列表/网格切换的分段按钮样式（对齐 Tabs 组件的 active 底色风格）。
+function viewToggleClass(active: boolean): string {
+  return [
+    "grid size-7 place-items-center rounded-[5px] transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+    active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+  ].join(" ")
+}
 
-      <div className="p-4">
+export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImport }: MapListPanelProps) {
+  const [view, setView] = useState<MapViewMode>(loadViewMode)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, view)
+    } catch {
+      // 持久化失败静默忽略（隐私模式等），仅当次会话生效。
+    }
+  }, [view])
+
+  return (
+    <section aria-label="战场地图列表" className="rounded-xl border bg-card">
+      {maps !== null && maps.length > 0 && (
+        <div className="flex justify-end border-b px-3 py-2">
+          <div className="inline-flex items-center rounded-md bg-muted p-0.5" role="group" aria-label="地图展示方式">
+            <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} title="列表视图" className={viewToggleClass(view === "list")}>
+              <List className="size-4" />
+            </button>
+            <button type="button" onClick={() => setView("grid")} aria-pressed={view === "grid"} title="网格视图" className={viewToggleClass(view === "grid")}>
+              <LayoutGrid className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="p-2 sm:p-3">
         {mapsError && (
           <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm" role="alert">
             <p className="text-destructive">{mapsError}</p>
@@ -77,7 +125,29 @@ export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImpo
             </div>
           </div>
         )}
-        {maps !== null && maps.length > 0 && (
+        {maps !== null && maps.length > 0 && view === "list" && (
+          <ul className="divide-y">
+            {maps.map((map) => (
+              <li key={map.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(map.id)}
+                  className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                >
+                  <MapThumbnail map={map} variant="row" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium" title={map.name}>{map.name}</span>
+                    <span className="block text-xs text-muted-foreground">修订 {map.revision}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {dateFormat.format(new Date(map.updatedAt))}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {maps !== null && maps.length > 0 && view === "grid" && (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
             {maps.map((map) => (
               <li key={map.id}>
@@ -86,7 +156,7 @@ export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImpo
                   onClick={() => onOpen(map.id)}
                   className="group flex w-full flex-col overflow-hidden rounded-lg border bg-card text-left transition-colors hover:border-ring hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <MapThumbnail map={map} />
+                  <MapThumbnail map={map} variant="tile" />
                   <span className="flex min-w-0 flex-col gap-0.5 border-t p-2.5">
                     <span className="truncate text-sm font-medium" title={map.name}>{map.name}</span>
                     <span className="text-xs text-muted-foreground">
