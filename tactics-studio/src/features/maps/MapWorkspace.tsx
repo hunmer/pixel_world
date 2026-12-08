@@ -12,7 +12,9 @@ import {
 	PaintBucket,
 	Package,
 	Pipette,
+	Redo2,
 	RotateCw,
+	Undo2,
 	UserPlus,
 	type LucideIcon,
 } from "lucide-react"
@@ -1188,6 +1190,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           ),
         }
       : null
+  const undoLabel = editor.undoCount > 0 ? `撤销（${editor.undoCount}）` : "撤销"
+  const redoLabel = editor.redoCount > 0 ? `重做（${editor.redoCount}）` : "重做"
 
   return (
     // 编辑态锁定为视口高度（外层 StudioShell workspace 已是 h-dvh + overflow-hidden）：
@@ -1206,12 +1210,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           <p className="mt-1 text-sm text-muted-foreground">修订 {editor.record.revision}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={editor.undoCount === 0} onClick={doUndo}>
-            撤销{editor.undoCount > 0 ? `（${editor.undoCount}）` : ""}
-          </Button>
-          <Button variant="outline" disabled={editor.redoCount === 0} onClick={doRedo}>
-            重做{editor.redoCount > 0 ? `（${editor.redoCount}）` : ""}
-          </Button>
           <Button variant="outline" onClick={() => setShowGenerate(true)}>
             种子生成…
           </Button>
@@ -1257,8 +1255,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
             />
           )}
           <div className="flex min-h-0 w-full flex-row gap-2 lg:flex-1">
-            {/* 视图 / 角度 / 移动预览：地图左侧垂直图标栏。单按钮切换 3D / 俯视图，图标跟随目标视图。 */}
-            <div className="flex shrink-0 flex-col gap-1.5" role="group" aria-label="视图与预览">
+            <div className="flex shrink-0 flex-col gap-1.5" role="group" aria-label="地图画布工具">
               <button
                 type="button"
                 title={viewMode === "3d" ? "切换到俯视图" : "切换到 3D 视图"}
@@ -1296,6 +1293,27 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                 }`}
               >
                 <Footprints className="size-4" aria-hidden />
+              </button>
+              <div aria-hidden className="mx-auto h-px w-6 bg-border" />
+              <button
+                type="button"
+                title={undoLabel}
+                aria-label={undoLabel}
+                disabled={editor.undoCount === 0}
+                onClick={doUndo}
+                className="grid size-9 shrink-0 place-items-center rounded-md border border-border text-muted-foreground transition-colors enabled:hover:bg-muted enabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
+              >
+                <Undo2 className="size-4" aria-hidden />
+              </button>
+              <button
+                type="button"
+                title={redoLabel}
+                aria-label={redoLabel}
+                disabled={editor.redoCount === 0}
+                onClick={doRedo}
+                className="grid size-9 shrink-0 place-items-center rounded-md border border-border text-muted-foreground transition-colors enabled:hover:bg-muted enabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
+              >
+                <Redo2 className="size-4" aria-hidden />
               </button>
             </div>
             <div className="min-h-0 min-w-0 flex-1">
