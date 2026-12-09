@@ -7,7 +7,7 @@ import assert from "node:assert/strict"
 import { once } from "node:events"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { mkdir, mkdtemp, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import express from "express"
 import { createApp } from "./app.mjs"
 import { defaultPluginsRoot, registerEditorPluginRoutes } from "./editor-plugins.mjs"
@@ -20,6 +20,58 @@ const validManifest = (id, overrides = {}) => ({
 	label: `${id} 标签`,
 	entry: "index.html",
 	...overrides,
+})
+
+test("从文件夹安装仅作用于当前档案，重启后重新发现并可加载相对资源", async (t) => {
+	const directory = await mkdtemp(join(tmpdir(), "game-archive-plugin-install-"))
+	t.after(() => rm(directory, { recursive: true, force: true }))
+	const database = join(directory, "projects.json")
+	async function start() {
+		const server = createApp({ database, access: "accounts" }).listen(0, "127.0.0.1")
+		await once(server, "listening")
+		return { server, base: `http://127.0.0.1:${server.address().port}` }
+	}
+	let { server, base } = await start()
+	try {
+		const post = (path, body, token, origin) => fetch(`${base}${path}`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }), ...(origin && { Origin: origin }) },
+			body: JSON.stringify(body),
+		})
+		const { token } = await (await post("/api/v1/users", { name: "作者" })).json()
+		const headers = { Authorization: `Bearer ${token}` }
+		const create = async (name) => (await (await post("/api/v1/projects", { name }, token)).json()).project.id
+		const projectId = await create("主档案")
+		const otherId = await create("其他档案")
+		const prefix = "/api/v1/editor-plugins"
+		const endpoint = `${prefix}/projects/${projectId}`
+		const files = Object.entries({
+			"plugin.json": JSON.stringify(validManifest("dialogue")),
+			"index.html": '<script type="module" src="./assets/app.js"></script>',
+			"assets/app.js": 'export const name = "对话编辑器"',
+		}).map(([path, data]) => ({ path, data: Buffer.from(data).toString("base64") }))
+		assert.equal((await post(endpoint, { files })).status, 401)
+		assert.equal((await post(endpoint, { files }, token, "null")).status, 403)
+		assert.equal((await post(endpoint, { files: [...files, { path: "../escape", data: "" }] }, token)).status, 400)
+		assert.equal((await post(endpoint, { files }, token)).status, 201)
+		assert.equal((await post(endpoint, { files }, token)).status, 409)
+		assert.equal((await fetch(`${base}${endpoint}`)).status, 401)
+		for (const path of [prefix, `${prefix}/projects/${otherId}`]) {
+			assert.deepEqual((await (await fetch(base + path, { headers })).json()).plugins, [])
+		}
+		await new Promise((done) => server.close(done))
+		;({ server, base } = await start())
+		const { plugins } = await (await fetch(base + endpoint, { headers })).json()
+		assert.deepEqual(plugins.map(({ id }) => id), ["dialogue"])
+		const entry = new URL(plugins[0].entryUrl, base)
+		const asset = await fetch(new URL("assets/app.js", entry), { headers: { Origin: "null" } })
+		assert.equal(asset.status, 200)
+		assert.equal(asset.headers.get("Content-Security-Policy"), SANDBOX_CSP)
+		assert.match(await asset.text(), /对话编辑器/)
+		assert.equal((await fetch(entry.href.replace(projectId, otherId))).status, 404)
+	} finally {
+		await new Promise((done) => server.close(done))
+	}
 })
 
 async function writePlugin(root, id, manifest = validManifest(id), files = {}) {

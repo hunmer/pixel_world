@@ -70,14 +70,9 @@ export function createApp({
   // 权限钩子：本地模式恒放行（零回归），账号模式按作者/协作者矩阵判定。
   const authorize = { write: guard.requireWrite, preview: guard.requirePreview }
 
-  // 外部编辑器插件（只读公开端点，见 editor-plugins.mjs 传输接口）：目录发现 +
-  // 沙箱静态资源。必须排在所有 /api/v1 业务路由之前——下方的沙箱写守卫紧跟
-  // 其后，且 /api/v1/editor-plugins 前缀不与任何现有路由重叠。
-  registerEditorPluginRoutes(app, { pluginsRoot: pluginsDirectory })
-
   // 沙箱写防护：sandbox iframe 的 opaque origin（Origin: null）可用“简单请求”
   // （经典 fetch/表单 POST，不触发 CORS 预检）直打平台写端点——CORS 只拦响应
-  // 读取，拦不住副作用。插件静态路由之后、任何 /api/v1 业务路由之前，对携带
+  // 读取，拦不住副作用。任何 /api/v1 业务路由之前，对携带
   // Origin: null 的非 GET/HEAD/OPTIONS 请求一律 403；插件受控静态读取与携带
   // 真实 Origin 的前端写请求不受影响。
   app.use((request, response, next) => {
@@ -88,6 +83,8 @@ export function createApp({
     }
     next()
   })
+
+  registerEditorPluginRoutes(app, { pluginsRoot: pluginsDirectory, projectExists, authorize })
 
   // 地图草稿路由必须先于 /api/v1 的 16KB 解析器注册：地图负载走独立上限（见 maps.mjs）。
   registerMapRoutes(app, {

@@ -58,6 +58,14 @@ test("entryUrl 契约：同站 + /api/v1/editor-plugins/<id>/files/ 路径", () 
   assert.equal(pluginEntryStatus("/api/v1/editor-plugins/x/ files/i.html", "x", ORIGIN).reason, "entry-not-plugin-files")
 })
 
+test("档案插件入口仅用于对应档案，iframe 保留静态资源路径", () => {
+  const projectId = "45548ee8-2e78-4a0a-8e02-1c50e7fceec1"
+  const href = `/api/v1/editor-plugins/projects/${projectId}/${"a".repeat(64)}/dialogue/files/index.html`
+  assert.equal(pluginEntryStatus(href, "dialogue", ORIGIN).reason, "entry-project-mismatch")
+  assert.equal(pluginIframeSrc(href, "dialogue", { origin: ORIGIN, projectId: "other" }), null)
+  assert.equal(pluginIframeSrc(href, "dialogue", { origin: ORIGIN, projectId }), `${href}?projectId=${projectId}&pluginId=dialogue`)
+})
+
 test("iframe src：追加 projectId 与 pluginId，保留已有查询参数，绝不附加 token", () => {
   assert.equal(
     pluginIframeSrc("/api/v1/editor-plugins/tile-painter/files/index.html", "tile-painter", {

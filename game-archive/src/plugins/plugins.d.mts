@@ -20,7 +20,7 @@ export interface PluginEntryStatus {
 export function isValidPluginId(id: unknown): boolean
 
 /** 校验外部插件 entryUrl：同站且路径符合 /api/v1/editor-plugins/<id>/files/ 契约。 */
-export function pluginEntryStatus(entryUrl: unknown, pluginId: unknown, origin: string): PluginEntryStatus
+export function pluginEntryStatus(entryUrl: unknown, pluginId: unknown, origin: string, projectId?: string | null): PluginEntryStatus
 
 /** 装配外部插件 iframe src（追加 projectId / pluginId 查询参数；不附加 token）；
  * entryUrl 不符契约 → null。 */
@@ -46,5 +46,5 @@ export interface NormalizedExternalPlugins {
  * payload 形状不符 → error。 */
 export function normalizeExternalPlugins(
   payload: unknown,
-  options: { origin: string; builtinIds?: readonly string[] },
+  options: { origin: string; builtinIds?: readonly string[]; projectId?: string | null },
 ): NormalizedExternalPlugins

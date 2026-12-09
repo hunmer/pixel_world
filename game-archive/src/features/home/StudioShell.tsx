@@ -34,6 +34,7 @@ import { useDisplayMode } from "@/lib/displayMode"
 import { useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 import { MAPS_VIEW_PLUGIN_LABEL } from "@/plugins/viewRegistry"
+import { PluginManagerDialog } from "@/plugins/PluginManagerDialog"
 import { usePluginRegistry } from "@/plugins/registry"
 import type { PluginNavItem } from "@/plugins/types"
 
@@ -93,6 +94,7 @@ export function StudioShell({ variant = "dashboard", breadcrumbs, nav, header, a
                 <div className="flex flex-1 flex-col gap-7 lg:min-h-0 lg:scroll-area">
                   <header className="flex flex-col items-center justify-between gap-4 sm:flex-row lg:sticky lg:top-0 lg:z-20 lg:bg-card lg:pr-4 lg:pl-8">
                     {header}
+                    <div className="self-end sm:self-auto"><PluginManagerDialog /></div>
                   </header>
                   <div className="flex flex-col gap-7 lg:pb-8 lg:pr-4 lg:pl-8">{children}</div>
                 </div>
@@ -136,7 +138,10 @@ export function StudioShell({ variant = "dashboard", breadcrumbs, nav, header, a
                     })}
                   </nav>
                 ) : null}
-                {header}
+                <div className="ml-auto flex min-w-0 items-center gap-2">
+                  {header}
+                  <PluginManagerDialog />
+                </div>
               </header>
               <div className="scroll-area flex min-h-0 flex-1 flex-col">{children}</div>
             </main>

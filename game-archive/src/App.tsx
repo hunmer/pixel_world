@@ -13,6 +13,7 @@ import { useProjects } from "./features/projects/useProjects"
 import { WorkspaceHeader } from "./features/projects/WorkspaceHeader"
 import { WorkspaceView } from "./features/projects/WorkspaceView"
 import { PluginRegistryProvider } from "./plugins/registry"
+import { MAPS_VIEW_PLUGIN_ID } from "./plugins/viewRegistry"
 import { useStudioRouter, type RouteView, type StudioRoute } from "./router/studioRouter"
 
 export function App() {
@@ -97,6 +98,10 @@ export function App() {
   function openPlugin(pluginId: string) {
     if (!selected) return
     setPanel("home")
+    if (pluginId === MAPS_VIEW_PLUGIN_ID) {
+      openWorkspace("maps")
+      return
+    }
     navigate({ projectId: selected.id, view: "plugin", pluginId })
   }
 
@@ -200,6 +205,7 @@ export function App() {
 
   return (
     <PluginRegistryProvider
+      projectId={selected?.id ?? null}
       openPlugin={openPlugin}
       activePluginId={route.view === "plugin" ? route.pluginId : null}
     >

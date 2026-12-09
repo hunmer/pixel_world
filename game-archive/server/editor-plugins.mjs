@@ -22,7 +22,8 @@
 // 行为永不分叉。坏插件只告警跳过，不影响其他插件；未验证目录的内容绝不公开。
 // 没有缓存——每次请求重新发现，增删插件无需重启服务。
 
-import { readdir, readFile, realpath, stat } from "node:fs/promises"
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
+import { mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import express from "express"
 
@@ -30,6 +31,7 @@ export const PLUGIN_ID_PATTERN = /^[a-z][a-z0-9-]*$/
 const MANIFEST_NAME = "plugin.json"
 const HTML_EXTENSIONS = new Set([".html", ".htm"])
 const SANDBOX_CSP = "sandbox allow-scripts allow-downloads"
+const MAX_INSTALL_BYTES = 32 * 1024 * 1024
 
 const MIME_TYPES = {
 	".html": "text/html; charset=utf-8",
@@ -164,26 +166,112 @@ export function defaultPluginsRoot(database) {
 	return join(dirname(database), "plugins")
 }
 
+function unpackFolder(files) {
+	if (!Array.isArray(files) || files.length === 0 || files.length > 2000) return null
+	const contents = new Map()
+	const paths = new Set()
+	let size = 0
+	for (const file of files) {
+		const { path, data } = file ?? {}
+		if (!isSafeRelativePath(path) || /[\x00-\x1f:<>"|?*]/.test(path) || path.split("/").some(
+			(segment) => /[. ]$/.test(segment) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(segment),
+		)) return null
+		const key = path.normalize("NFC").toLowerCase()
+		if (paths.has(key) || typeof data !== "string" || data.length % 4 !== 0 || /[^A-Za-z0-9+/=]/.test(data)) return null
+		const bytes = Buffer.from(data, "base64")
+		if (bytes.toString("base64") !== data) return null
+		size += bytes.length
+		if (size > MAX_INSTALL_BYTES) return null
+		paths.add(key)
+		contents.set(path, bytes)
+	}
+	for (const path of paths) {
+		for (let slash = path.indexOf("/"); slash !== -1; slash = path.indexOf("/", slash + 1)) {
+			if (paths.has(path.slice(0, slash))) return null
+		}
+	}
+	return contents
+}
+
+async function listPlugins(root, warn) {
+	try {
+		return await discoverPlugins(root, warn)
+	} catch (error) {
+		if (error.code === "ENOENT" || error.code === "ENOTDIR") return []
+		throw error
+	}
+}
+
 export function registerEditorPluginRoutes(app, options = {}) {
 	const pluginsRoot = resolve(options.pluginsRoot ?? ".")
 	const warn = options.log ?? (() => {})
 	const router = express.Router()
+	const projectRoot = (id) => join(pluginsRoot, ".projects", id)
+	// 项目插件的 iframe 无法携带账号请求头。签名仅允许读取指定插件的静态文件。
+	const signingKey = randomBytes(32)
+	const assetKey = (projectId, id) => createHmac("sha256", signingKey).update(`${projectId}:${id}`).digest("hex")
 
 	router.get("/", async (_request, response) => {
-		try {
-			const plugins = await discoverPlugins(pluginsRoot, warn)
-			response.json({ plugins: plugins.map(({ id, label, entryUrl }) => ({ id, label, entryUrl })) })
-		} catch (error) {
-			if (error && (error.code === "ENOENT" || error.code === "ENOTDIR")) {
-				response.json({ plugins: [] })
-				return
-			}
-			throw error
-		}
+		const plugins = await listPlugins(pluginsRoot, warn)
+		response.json({ plugins: plugins.map(({ id, label, entryUrl }) => ({ id, label, entryUrl })) })
 	})
 
+	if (options.projectExists && options.authorize) {
+		const projectAccess = (permission) => (request, response, next) => {
+			const { projectId } = request.params
+			if (!options.projectExists(projectId)) return response.status(404).json({ error: "档案不存在。" })
+			if (options.authorize[permission](request, response, projectId)) next()
+		}
+		router.get("/projects/:projectId", projectAccess("preview"), async (request, response) => {
+			const { projectId } = request.params
+			const plugins = await listPlugins(projectRoot(projectId), warn)
+			response.set("Cache-Control", "no-store").json({ plugins: plugins.map(({ id, label, entryUrl }) => ({
+				id, label,
+				entryUrl: entryUrl.replace("/editor-plugins/", `/editor-plugins/projects/${projectId}/${assetKey(projectId, id)}/`),
+			})) })
+		})
+		router.post("/projects/:projectId", projectAccess("write"), express.json({ limit: "48mb" }), async (request, response) => {
+			const contents = unpackFolder(request.body?.files)
+			if (!contents) return response.status(400).json({ error: "插件文件夹无效，最多支持 2000 个文件，总大小不超过 32 MB。" })
+			let manifest
+			try {
+				manifest = JSON.parse(contents.get(MANIFEST_NAME)?.toString("utf8") ?? "")
+			} catch {
+				return response.status(400).json({ error: "文件夹根目录需要有效的 plugin.json。" })
+			}
+			const { id, label, entry, apiVersion } = manifest ?? {}
+			const root = projectRoot(request.params.projectId)
+			const path = isDirectoryId(id) ? convergeEntry(entry, join(root, id)) : null
+			if (apiVersion !== 1 || !isPlainLabel(label) || !path || !contents.has(path)) {
+				return response.status(400).json({ error: "请检查插件 ID、名称、接口版本和 HTML 入口。" })
+			}
+			if ((await listPlugins(pluginsRoot, warn)).some((plugin) => plugin.id === id)) {
+				return response.status(409).json({ error: "此插件 ID 已由公共插件使用。" })
+			}
+			await mkdir(root, { recursive: true })
+			const staging = await mkdtemp(join(root, ".install-"))
+			try {
+				for (const [name, bytes] of contents) {
+					const file = join(staging, name)
+					await mkdir(dirname(file), { recursive: true })
+					await writeFile(file, bytes, { flag: "wx" })
+				}
+				await rename(staging, join(root, id))
+				response.status(201).json({ id, label })
+			} catch (error) {
+				if (["EEXIST", "ENOTEMPTY"].includes(error.code)) {
+					return response.status(409).json({ error: "当前档案已安装此插件 ID。" })
+				}
+				throw error
+			} finally {
+				await rm(staging, { recursive: true, force: true })
+			}
+		})
+	}
+
 	// 沙箱预检：与静态读取同路由（预检不进业务处理器）。
-	router.options("/:id/files/*splat", (_request, response) => {
+	const fileRoutes = ["/:id/files/*splat", "/projects/:projectId/:key/:id/files/*splat"]
+	router.options(fileRoutes, (_request, response) => {
 		response.status(204)
 			.set({
 				"Access-Control-Allow-Origin": "*",
@@ -194,11 +282,16 @@ export function registerEditorPluginRoutes(app, options = {}) {
 			.end()
 	})
 
-	router.get("/:id/files/*splat", async (request, response) => {
-		const { id, splat } = request.params
+	router.get(fileRoutes, async (request, response) => {
+		const { id, splat, projectId, key } = request.params
+		if (projectId && (!options.projectExists?.(projectId) || !/^[a-f0-9]{64}$/.test(key) ||
+			!timingSafeEqual(Buffer.from(key, "hex"), Buffer.from(assetKey(projectId, id), "hex")))) {
+			return response.status(404).json({ error: "未知插件。" })
+		}
+		const root = projectId ? projectRoot(projectId) : pluginsRoot
 		const requested = Array.isArray(splat) ? splat.join("/") : splat
 		try {
-			const plugin = await findPluginById(pluginsRoot, id, warn)
+			const plugin = await findPluginById(root, id, warn)
 			if (plugin == null) {
 				response.status(404).json({ error: "未知插件。" })
 				return
@@ -207,8 +300,8 @@ export function registerEditorPluginRoutes(app, options = {}) {
 				response.status(404).json({ error: "非法资源路径。" })
 				return
 			}
-			const filePath = join(pluginsRoot, id, requested)
-			const innerPath = relative(join(pluginsRoot, id), filePath)
+			const filePath = join(root, id, requested)
+			const innerPath = relative(join(root, id), filePath)
 			if (innerPath === "" || innerPath.startsWith(`..${sep}`) || innerPath === "..") {
 				response.status(404).json({ error: "资源路径越界。" })
 				return
@@ -221,14 +314,14 @@ export function registerEditorPluginRoutes(app, options = {}) {
 			// realpath 收敛：以 realpath(插件目录) 为锚，文件（含目录内符号链接）
 			// 解析后的真实路径必须仍在该插件目录内——目录内互链可用，指向任何
 			// 目录外目标（含插件根下其他目录）一律拒绝。
-			const realPluginRoot = await realpath(join(pluginsRoot, id))
+			const realPluginRoot = await realpath(join(root, id))
 			const realFile = await realpath(filePath)
 			const realInner = relative(realPluginRoot, realFile)
 			if (realInner === "" || realInner.startsWith(`..${sep}`) || realInner === "..") {
 				response.status(404).json({ error: "资源路径越界。" })
 				return
 			}
-			const content = await readFile(filePath)
+			const content = await readFile(realFile)
 			response
 				.set({
 					"Content-Type": mimeOfName(requested),

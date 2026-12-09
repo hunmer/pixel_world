@@ -5,7 +5,7 @@
 // viewRegistry.tsx 装配。外部插件 id 与内置冲突时内置优先（如 srpg-map）。
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import type { ReactNode } from "react"
-import { studioFetch } from "../studioFetch.mjs"
+import { studioFetch, TOKEN_CHANGED_EVENT } from "../studioFetch.mjs"
 import type { ExternalPluginEntry } from "./plugins.mjs"
 import { normalizeExternalPlugins, pluginIframeSrc } from "./plugins.mjs"
 import { BUILTIN_PLUGINS, BUILTIN_PLUGIN_IDS } from "./viewRegistry"
@@ -21,6 +21,8 @@ interface PluginRegistryValue {
   error: string | null
   /** 导航条目：外部插件（内置工作区已有固定导航项，不重复出现）。 */
   navPlugins: PluginNavItem[]
+  installed: { id: string; label: string; source: "builtin" | "shared" | "project" }[]
+  projectId: string | null
   /** 解析插件描述符（内置 + 外部合并视图；未注册 → null）。 */
   resolve: (pluginId: string) => PluginDescriptor | null
   /** 外部插件 iframe src（同站契约校验失败 / 内置插件 → null）。 */
@@ -37,50 +39,62 @@ const PluginRegistryContext = createContext<PluginRegistryValue | null>(null)
 
 interface PluginRegistryProviderProps {
   children: ReactNode
+  projectId: string | null
   /** 打开插件（App 注入：统一走 navigate，保证 URL 深链与退出守卫流程）。 */
   openPlugin: (pluginId: string) => void
   /** 当前激活插件 id（App 从路由注入）。 */
   activePluginId: string | null
 }
 
-export function PluginRegistryProvider({ children, openPlugin, activePluginId }: PluginRegistryProviderProps) {
-  // 外部清单：null = 尚未完成首载；entries = 归一化后的外部插件；error = 拉取失败。
-  const [external, setExternal] = useState<{ entries: ExternalPluginEntry[]; error: string | null } | null>(null)
+export function PluginRegistryProvider({ children, openPlugin, activePluginId, projectId }: PluginRegistryProviderProps) {
+  const [shared, setShared] = useState<{ entries: ExternalPluginEntry[]; error: string | null } | null>(null)
+  const [project, setProject] = useState<{ id: string; entries: ExternalPluginEntry[]; error: string | null } | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+  const reload = useCallback(() => setReloadToken((token) => token + 1), [])
+
+  useEffect(() => {
+    const reset = () => { setProject(null); reload() }
+    window.addEventListener(TOKEN_CHANGED_EVENT, reset)
+    return () => window.removeEventListener(TOKEN_CHANGED_EVENT, reset)
+  }, [reload])
 
   useEffect(() => {
     const controller = new AbortController()
-    let cancelled = false
-    void (async () => {
+    async function load(id: string | null) {
+      const endpoint = id ? `/api/v1/editor-plugins/projects/${encodeURIComponent(id)}` : "/api/v1/editor-plugins"
       try {
-        const response = await studioFetch("/api/v1/editor-plugins", { signal: controller.signal })
-        if (!response.ok) throw new Error(`插件清单加载失败（HTTP ${response.status}）。`)
-        const payload: unknown = await response.json()
-        const result = normalizeExternalPlugins(payload, {
+        const response = await studioFetch(endpoint, { signal: controller.signal })
+        if (!response.ok) {
+          if (id && [401, 403].includes(response.status)) return { entries: [], error: null }
+          throw new Error(`插件清单加载失败（HTTP ${response.status}）。`)
+        }
+        const result = normalizeExternalPlugins(await response.json(), {
           origin: window.location.origin,
           builtinIds: BUILTIN_PLUGIN_IDS,
+          projectId: id,
         })
-        if (cancelled) return
         if (result.error !== null) throw new Error(result.error)
-        if (result.rejected.length > 0) {
-          console.warn("[editor-plugins] 清单部分条目不符合契约，已忽略：", result.rejected)
-        }
-        setExternal({ entries: result.plugins, error: null })
+        return { entries: result.plugins, error: null }
       } catch (error) {
-        if (cancelled || controller.signal.aborted) return
-        setExternal({ entries: [], error: error instanceof Error ? error.message : "插件清单加载失败。" })
+        return { entries: [], error: error instanceof Error ? error.message : "插件清单加载失败。" }
       }
-    })()
-    return () => {
-      cancelled = true
-      controller.abort()
     }
-  }, [reloadToken])
+    void load(null).then((result) => { if (!controller.signal.aborted) setShared(result) })
+    if (projectId) void load(projectId).then((result) => {
+      if (!controller.signal.aborted) setProject({ ...result, id: projectId })
+    })
+    return () => controller.abort()
+  }, [projectId, reloadToken])
 
-  const reload = useCallback(() => setReloadToken((token) => token + 1), [])
+  const currentProject = project?.id === projectId ? project : null
+  const external = useMemo(() => {
+    const sharedEntries = shared?.entries ?? []
+    const sharedIds = new Set(sharedEntries.map(({ id }) => id))
+    return [...sharedEntries, ...(currentProject?.entries ?? []).filter(({ id }) => !sharedIds.has(id))]
+  }, [shared, currentProject])
 
   const descriptors = useMemo<PluginDescriptor[]>(() => {
-    const externalDescriptors: PluginDescriptor[] = (external?.entries ?? []).map((entry) => ({
+    const externalDescriptors: PluginDescriptor[] = external.map((entry) => ({
       id: entry.id,
       label: entry.label,
       kind: "external",
@@ -95,7 +109,7 @@ export function PluginRegistryProvider({ children, openPlugin, activePluginId }:
   )
 
   const navPlugins = useMemo<PluginNavItem[]>(
-    () => (external?.entries ?? []).map((entry) => ({ id: entry.id, label: entry.label })),
+    () => external.map((entry) => ({ id: entry.id, label: entry.label })),
     [external],
   )
 
@@ -111,12 +125,18 @@ export function PluginRegistryProvider({ children, openPlugin, activePluginId }:
     [descriptors],
   )
 
-  const status: PluginRegistryStatus = external === null ? "loading" : external.error !== null ? "error" : "ready"
-  const error = external?.error ?? null
+  const installed = useMemo<PluginRegistryValue["installed"]>(() => [
+    ...BUILTIN_PLUGINS.map(({ id, label }) => ({ id, label, source: "builtin" as const })),
+    ...external.map(({ id, label, entryUrl }) => ({
+      id, label, source: currentProject?.entries.some((entry) => entry.entryUrl === entryUrl) ? "project" as const : "shared" as const,
+    })),
+  ], [external, currentProject])
+  const error = shared?.error ?? currentProject?.error ?? null
+  const status: PluginRegistryStatus = shared === null || (projectId && !currentProject) ? "loading" : error ? "error" : "ready"
 
   const value = useMemo<PluginRegistryValue>(
-    () => ({ status, error, navPlugins, resolve, iframeSrc, openPlugin, activePluginId, reload }),
-    [status, error, navPlugins, resolve, iframeSrc, openPlugin, activePluginId, reload],
+    () => ({ status, error, navPlugins, installed, projectId, resolve, iframeSrc, openPlugin, activePluginId, reload }),
+    [status, error, navPlugins, installed, projectId, resolve, iframeSrc, openPlugin, activePluginId, reload],
   )
 
   return <PluginRegistryContext.Provider value={value}>{children}</PluginRegistryContext.Provider>
