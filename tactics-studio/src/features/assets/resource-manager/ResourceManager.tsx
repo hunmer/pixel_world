@@ -1,7 +1,7 @@
 // ResourceManager.tsx — 资源管理器主组件（纯渲染编排）：左目录树 + 中内容网格
 // （面包屑/工具栏/筛选/文件卡/文本编辑器）+ 右详情常驻栏 + 对话框组。
 // 状态与操作全部来自 useResourceManager。
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   FilePlus2,
   Folder,
@@ -29,13 +29,13 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-import { resourceFileUrl } from "../resourceApi.mjs"
+import { fetchResourceTree, resourceFileUrl } from "../resourceApi.mjs"
 import type { ResourceFileNode } from "../resourceApi.mjs"
 import { DeleteConfirmDialog, MoveDialog, NameDialog } from "./dialogs"
 import { DirTreeNodeRow } from "./DirTreeNodeRow"
 import { FileDetailPanel } from "./FileDetailPanel"
 import { useResourceManager } from "./useResourceManager"
-import { fileIconFor, formatBytes, isTextMime } from "./utils"
+import { errorText, fileIconFor, flattenFiles, formatBytes, formatDuration, isTextMime } from "./utils"
 
 /** 图片尺寸缓存：path → 自然宽高（瀑布流 aspect 布局用，客户端 onLoad 测量）。 */
 type ImageSize = { width: number; height: number }
@@ -95,15 +95,60 @@ export function ResourceManager({
   )
   const fileMetaOf = useCallback(
     (file: ResourceFileNode): MasonryItemMeta => {
-      if (!file.mime.startsWith("image/")) return { height: 176 }
-      // 服务端入库时已探测并存储像素宽高，直接定初始比例；历史数据靠 onLoad 测量回填。
+      if (!file.mime.startsWith("image/") && !file.mime.startsWith("video/")) return { height: 176 }
+      // 图片/视频：入库时已存储像素宽高，直接定初始比例；图片历史数据靠 onLoad 测量回填。
       if (file.width && file.height) return { aspect: `${file.width}:${file.height}` }
+      if (file.mime.startsWith("video/")) return { height: 208 }
       const size = imageSizes[file.path]
       if (!size) return { height: 208 }
       // 一律按图片原始比例布局，不做钳制。
       return { aspect: `${size.width}:${size.height}` }
     },
     [imageSizes],
+  )
+
+  // 父资源下拉候选：增量树只包含已展开目录，选中文件时按需拉一次全量文件列表，
+  // 按 dataVersion 缓存（写操作刷新目录后失效重拉）。
+  const [allFilesCache, setAllFilesCache] = useState<{
+    projectId: string
+    version: number
+    files: ResourceFileNode[]
+  } | null>(null)
+  const hasSelection = rm.selectedNode !== null
+  useEffect(() => {
+    if (!hasSelection) return
+    if (allFilesCache && allFilesCache.projectId === projectId && allFilesCache.version === rm.dataVersion) {
+      return
+    }
+    let cancelled = false
+    fetchResourceTree(projectId)
+      .then((data) => {
+        if (!cancelled) setAllFilesCache({ projectId, version: rm.dataVersion, files: flattenFiles(data.tree) })
+      })
+      .catch(() => {
+        // 拉取失败保持旧缓存或空列表，下拉降级为仅当前文件可见。
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [hasSelection, rm.dataVersion, projectId, allFilesCache])
+
+  // 媒体元数据重扫（详情面板按钮）：pending/错误在渲染层，API 与局部刷新在 hook。
+  const [scanBusy, setScanBusy] = useState(false)
+  const [scanError, setScanError] = useState("")
+  const handleScanMedia = useCallback(
+    async (file: ResourceFileNode) => {
+      setScanBusy(true)
+      setScanError("")
+      try {
+        await rm.scanMedia(file.path)
+      } catch (caught) {
+        setScanError(errorText(caught))
+      } finally {
+        setScanBusy(false)
+      }
+    },
+    [rm.scanMedia],
   )
 
   // —— 渲染 ——
@@ -113,7 +158,7 @@ export function ResourceManager({
         {/* 左：目录树 */}
         <aside className="scroll-area flex min-h-0 flex-col rounded-xl border bg-card p-2" aria-label="资源目录树">
           <h2 className="px-2 pb-2 pt-1 text-xs font-medium text-muted-foreground">
-            资源目录{rm.allFiles.length > 0 ? ` · ${rm.allFiles.length} 个文件` : ""}
+            资源目录{rm.files.length > 0 ? ` · 当前 ${rm.files.length} 个文件` : ""}
           </h2>
           {rm.root && <DirTreeNodeRow
             node={rm.root}
@@ -284,13 +329,20 @@ export function ResourceManager({
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
                 className="h-8 w-52 pl-8"
-                placeholder="搜索名称…"
+                placeholder="搜索全部资源…"
                 value={rm.searchInput}
                 onChange={(event) => rm.setSearchInput(event.target.value)}
-                aria-label="按名称搜索"
+                aria-label="搜索全部资源"
+                type="search"
               />
             </div>
           </div>
+
+          {rm.searchError && (
+            <p className="text-sm text-destructive" role="alert">
+              {rm.searchError}
+            </p>
+          )}
 
           {rm.uploadError && (
             <p className="text-sm text-destructive" role="alert">
@@ -308,16 +360,36 @@ export function ResourceManager({
 
           {/* 内容网格（内部滚动） */}
           <div className="scroll-area min-h-0 flex-1 rounded-xl border bg-card p-3">
-            {rm.loading && !rm.root && (
+            {(rm.loading || rm.dirLoading) && !rm.root && !rm.searchActive && (
               <p className="py-2 text-sm text-muted-foreground" role="status">
                 正在加载资源目录…
               </p>
             )}
-            {rm.root && (
+            {rm.root && rm.dirLoading && (
+              <p className="py-2 text-sm text-muted-foreground" role="status">
+                正在加载目录…
+              </p>
+            )}
+            {rm.searchActive && rm.searching && (
+              <p className="py-2 text-sm text-muted-foreground" role="status">
+                正在搜索“{rm.searchQuery}”…
+              </p>
+            )}
+            {rm.searchActive && !rm.searching && (
+              <p className="pb-2 text-sm text-muted-foreground">
+                搜索“{rm.searchQuery}” · {rm.visibleDirs.length + rm.visibleFiles.length} 个结果
+                {rm.visibleDirs.length + rm.visibleFiles.length < rm.files.length + rm.subDirs.length && "（部分被筛选隐藏）"}
+              </p>
+            )}
+            {(rm.root || rm.searchActive) && !rm.dirLoading && (
               <>
                 {rm.visibleDirs.length === 0 && rm.visibleFiles.length === 0 && (
                   <p className="py-2 text-sm text-muted-foreground">
-                    {rm.files.length === 0 && rm.subDirs.length === 0 ? "此目录为空。上传文件或新建文件夹开始整理资源。" : "没有符合筛选条件的条目。"}
+                    {rm.searchActive
+                      ? `没有找到匹配“${rm.searchQuery}”的资源。`
+                      : rm.files.length === 0 && rm.subDirs.length === 0
+                        ? "此目录为空。上传文件或新建文件夹开始整理资源。"
+                        : "没有符合筛选条件的条目。"}
                   </p>
                 )}
                 {rm.visibleDirs.length > 0 && (
@@ -327,6 +399,7 @@ export function ResourceManager({
                         <button
                           type="button"
                           onClick={() => rm.changeDir(node.path)}
+                          title={node.path}
                           className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                         >
                           <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -401,13 +474,25 @@ export function ResourceManager({
                                 }}
                                 className="h-full w-full object-contain"
                               />
+                            ) : file.mime.startsWith("video/") ? (
+                              <video
+                                src={resourceFileUrl(projectId, file.path, file.sha256)}
+                                preload="metadata"
+                                muted
+                                playsInline
+                                tabIndex={-1}
+                                className="h-full w-full object-contain"
+                              />
                             ) : (
                               <Icon className="size-8 text-muted-foreground" aria-hidden />
                             )}
                           </div>
                           <span className="min-w-0 shrink-0">
                             <span className="block truncate text-sm font-medium">{file.name || file.label }</span>
-                            <span className="mt-0.5 block text-[11px] text-muted-foreground">{formatBytes(file.bytes)}</span>
+                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                              {formatBytes(file.bytes)}
+                              {file.duration !== null && ` · ${formatDuration(file.duration)}`}
+                            </span>
                             <span className="mt-1 flex flex-wrap items-center gap-1">
                               {rm.classes.find((item) => item.key === file.class) && (
                                 <Badge variant="outline" className="px-1.5 text-[10px]">
@@ -494,11 +579,13 @@ export function ResourceManager({
                 projectId={projectId}
                 file={rm.selectedNode}
                 classes={rm.classes}
-                allFiles={rm.allFiles}
+                allFiles={allFilesCache && allFilesCache.projectId === projectId ? allFilesCache.files : []}
                 busy={rm.metaBusy}
-                error={rm.metaError}
+                error={rm.metaError || scanError}
+                mediaBusy={scanBusy}
                 onPatchMeta={(patch) => void rm.patchMeta(rm.selectedNode!, patch)}
                 onOpenEditor={rm.openEditor}
+                onScanMedia={handleScanMedia}
               />
             ) : (
               <div className="grid flex-1 place-items-center rounded-xl border border-dashed bg-card/50 p-6 text-center text-sm text-muted-foreground">
@@ -544,13 +631,13 @@ export function ResourceManager({
           onSubmit={(name) => rm.submitRename(dialog!.path, name)}
         />
       )}
-      {dialog?.kind === "move" && rm.root && (
+      {dialog?.kind === "move" && (
         <MoveDialog
           open
+          projectId={projectId}
           nodePath={dialog.path}
           nodeName={dialog.name}
           isDir={dialog.isDir}
-          tree={rm.root}
           onClose={() => rm.setDialog(null)}
           onSubmit={(targetDir) => rm.submitMove(dialog!.path, targetDir)}
         />

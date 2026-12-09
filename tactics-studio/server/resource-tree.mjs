@@ -24,6 +24,7 @@ import {
 	writeFileSync,
 } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { spawnSync } from "node:child_process"
 import { basename, dirname, extname, join, resolve } from "node:path"
 import express from "express"
 import { probeImage } from "./assets.mjs"
@@ -215,8 +216,59 @@ function allocateId(index) {
 	return id
 }
 
-// 上传/保存后登记（或刷新）索引条目：保留既有 id/class/parentId/inGame，只更新 sha256 与图片宽高。
-function recordFile(physicalRoot, relPath, sha256, dims = null) {
+// 上传 query 里的媒体元数据（浏览器 loadedmetadata 采集）：只收正有限数值，其余忽略。
+function mediaMetaFromQuery(query) {
+	const meta = {}
+	for (const key of ["width", "height"]) {
+		const raw = Number(query?.[key])
+		if (Number.isFinite(raw) && raw > 0) meta[key] = Math.round(raw)
+	}
+	const duration = Number(query?.duration)
+	if (Number.isFinite(duration) && duration > 0) meta.duration = duration
+	return meta
+}
+
+// ffprobe 可执行（FFPROBE_PATH 环境变量可覆盖，默认取 PATH 里的 ffprobe）。
+const ffprobeCommand = () => process.env.FFPROBE_PATH || "ffprobe"
+
+// 后端 ffprobe 探测音视频元数据（宽高/时长）——媒体解析必须在服务端做，不依赖浏览器。
+// 返回 { available, ok?, width?, height?, duration? }：
+//   available=false → ffprobe 未安装（spawn ENOENT），调用方应答 503；
+//   ok=false        → ffprobe 运行但无法解析（损坏/非媒体），调用方应答 400；
+//   ok=true         → 探测完成，字段探测不到时为 null（音频无宽高属正常）。
+function probeMediaViaFfprobe(physical) {
+	let run
+	try {
+		run = spawnSync(ffprobeCommand(), ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", physical], {
+			timeout: 15000,
+		})
+	} catch {
+		return { available: false }
+	}
+	if (run.error) return { available: false }
+	if (run.status !== 0) return { available: true, ok: false }
+	let probe
+	try {
+		probe = JSON.parse(run.stdout.toString("utf8"))
+	} catch {
+		return { available: true, ok: false }
+	}
+	const streams = Array.isArray(probe.streams) ? probe.streams : []
+	const video = streams.find((stream) => stream.codec_type === "video") ?? null
+	const width = Number(video?.width)
+	const height = Number(video?.height)
+	const duration = Number(probe.format?.duration ?? video?.duration)
+	return {
+		available: true,
+		ok: true,
+		width: Number.isInteger(width) && width > 0 ? width : null,
+		height: Number.isInteger(height) && height > 0 ? height : null,
+		duration: Number.isFinite(duration) && duration > 0 ? duration : null,
+	}
+}
+
+// 上传/保存后登记（或刷新）索引条目：保留既有 id/class/parentId/inGame，只更新 sha256 与媒体元数据。
+function recordFile(physicalRoot, relPath, sha256, meta = null) {
 	const index = readIndex(physicalRoot)
 	let entry = index.entries[relPath]
 	if (!entry) {
@@ -224,14 +276,18 @@ function recordFile(physicalRoot, relPath, sha256, dims = null) {
 		index.entries[relPath] = entry
 	}
 	entry.sha256 = sha256
-	// 图片宽高落盘（瀑布流初始比例用）；dims 无效时清除——内容换成非图片时旧宽高不再成立。
-	if (dims && Number.isInteger(dims.width) && dims.width > 0 && Number.isInteger(dims.height) && dims.height > 0) {
-		entry.width = dims.width
-		entry.height = dims.height
+	// 媒体元数据（图片宽高/音视频宽高与时长）落盘；字段无效时清除——内容替换后旧值不再成立。
+	const positiveInt = (value) => (Number.isInteger(value) && value > 0 ? value : null)
+	if (positiveInt(meta?.width) !== null && positiveInt(meta?.height) !== null) {
+		entry.width = meta.width
+		entry.height = meta.height
 	} else {
 		delete entry.width
 		delete entry.height
 	}
+	const duration = Number(meta?.duration)
+	if (Number.isFinite(duration) && duration > 0) entry.duration = duration
+	else delete entry.duration
 	writeIndex(physicalRoot, index)
 	return entry
 }
@@ -323,6 +379,7 @@ function fileNode(name, virtualPath, official, physical, relPath, index) {
 		sha256 = createHash("sha256").update(content).digest("hex")
 	} catch {}
 	// 图片宽高：索引有则直出；缺失时（官方预置/历史数据）用已读字节探测并惰性回填索引。
+	// 音视频不回填——服务端无解码器，元数据只来自上传时的浏览器采集。
 	let width = Number.isInteger(entry.width) && entry.width > 0 ? entry.width : null
 	let height = Number.isInteger(entry.height) && entry.height > 0 ? entry.height : null
 	if ((width === null || height === null) && content !== null && mime.startsWith("image/")) {
@@ -352,6 +409,7 @@ function fileNode(name, virtualPath, official, physical, relPath, index) {
 		updatedAt,
 		width,
 		height,
+		duration: Number.isFinite(entry.duration) && entry.duration > 0 ? entry.duration : null,
 	}
 }
 
@@ -466,6 +524,74 @@ export function registerResourceTreeRoutes(
 		return root
 	}
 
+	// —— 单层目录列表（懒加载）：只列一层目录与文件，目录带 hasChildren ————————
+	// 返回 null = 目录不存在；dirs/files 已按名称排序，path 为完整虚拟路径。
+	// fileNode 内部完成与 buildTree 相同的惰性登记 / 图片宽高回填 / flushIndex。
+	const listPhysicalDir = (physicalDir, relPath, official, index) => {
+		const dirs = []
+		const files = []
+		try {
+			for (const item of readdirSync(physicalDir, { withFileTypes: true })) {
+				if (item.name === INDEX_NAME) continue
+				const childRel = relPath ? `${relPath}/${item.name}` : item.name
+				const childVirtual = official ? `${OFFICIAL_PREFIX}/${childRel}` : childRel
+				const childPhysical = join(physicalDir, item.name)
+				if (item.isDirectory()) {
+					// hasChildren：子目录里还有条目（跳过索引文件）才为 true，驱动前端展开箭头。
+					let hasChildren = false
+					try {
+						for (const inner of readdirSync(childPhysical, { withFileTypes: true })) {
+							if (inner.name !== INDEX_NAME) {
+								hasChildren = true
+								break
+							}
+						}
+					} catch {}
+					dirs.push({ name: item.name, path: childVirtual, official, hasChildren })
+				} else if (item.isFile()) {
+					files.push(fileNode(item.name, childVirtual, official, childPhysical, childRel, index))
+				}
+			}
+		} catch {}
+		dirs.sort((a, b) => a.name.localeCompare(b.name))
+		files.sort((a, b) => a.name.localeCompare(b.name))
+		return { dirs, files }
+	}
+
+	const listDir = (projectId, virtualDirPath) => {
+		// 根层：项目根一层 + official 虚拟目录（官方根存在时）；项目根缺失 = 空 listing。
+		if (virtualDirPath === "") {
+			const projectRoot = projectRootOf(projectId)
+			const projectIndex = readIndex(projectRoot)
+			const { dirs, files } = listPhysicalDir(projectRoot, "", false, projectIndex)
+			flushIndex(projectRoot, projectIndex)
+			if (existsSync(officialDirectory)) {
+				let officialHasChildren = false
+				try {
+					for (const inner of readdirSync(officialDirectory, { withFileTypes: true })) {
+						if (inner.name !== INDEX_NAME) {
+							officialHasChildren = true
+							break
+						}
+					}
+				} catch {}
+				dirs.unshift({ name: OFFICIAL_PREFIX, path: OFFICIAL_PREFIX, official: true, hasChildren: officialHasChildren })
+			}
+			return { dirs, files }
+		}
+		const { official, relPath, physicalRoot } = resolveVirtual(virtualDirPath, projectId)
+		const physicalDir = join(physicalRoot, relPath)
+		try {
+			if (!statSync(physicalDir).isDirectory()) return null
+		} catch {
+			return null
+		}
+		const index = readIndex(physicalRoot)
+		const listing = listPhysicalDir(physicalDir, relPath, official, index)
+		flushIndex(physicalRoot, index)
+		return listing
+	}
+
 	// parentId 校验：在官方根与项目根两个索引中查找该 id，且对应物理文件仍是常规文件。
 	const fileIdExists = (parentId, projectId) => {
 		for (const root of [officialDirectory, projectRootOf(projectId)]) {
@@ -511,13 +637,94 @@ export function registerResourceTreeRoutes(
 		return true
 	}
 
-	// —— GET /resources/tree：整棵树 + 类目录 ——————————————————————————
+	// —— GET /resources/tree：整棵树 + 类目录；?dir=<路径> 单层目录列表（懒加载）——
 	app.get(
 		"/api/v1/projects/:projectId/resources/tree",
 		requireProject,
 		permit(authorize.preview),
 		(request, response) => {
+			if (Object.hasOwn(request.query, "dir")) {
+				const rawDir = request.query.dir
+				if (typeof rawDir !== "string") {
+					return response.status(400).json({ error: "dir 必须是字符串。", field: "dir" })
+				}
+				const dir = rawDir.replace(/^\/+|\/+$/g, "")
+				if (dir !== "" && !isSafeRelativePath(dir)) {
+					return response.status(400).json({ error: "dir 必须是合法的相对路径。", field: "dir" })
+				}
+				const listing = listDir(request.params.projectId, dir)
+				if (listing === null) {
+					return response.status(404).json({ error: "目录不存在。", field: "dir" })
+				}
+				return response.json({ version: 1, dir, classes: RESOURCE_CLASSES, ...listing })
+			}
 			response.json({ version: 1, tree: buildTree(request.params.projectId), classes: RESOURCE_CLASSES })
+		},
+	)
+
+	// —— GET /resources/search?q=：全库搜索（项目根 + official 根递归，文件名子串）———
+	app.get(
+		"/api/v1/projects/:projectId/resources/search",
+		requireProject,
+		permit(authorize.preview),
+		(request, response) => {
+			const rawQuery = request.query.q
+			if (typeof rawQuery !== "string") {
+				return response.status(400).json({ error: "q 必须是字符串。", field: "q" })
+			}
+			const trimmed = rawQuery.trim()
+			const q = trimmed.toLowerCase()
+			if (q === "") {
+				return response.status(400).json({ error: "搜索词不能为空。", field: "q" })
+			}
+			if (q.length > 200) {
+				return response.status(400).json({ error: "搜索词过长（最多 200 字符）。", field: "q" })
+			}
+			const results = []
+			const SEARCH_LIMIT = 100
+			// 递归收集匹配条目：文件走 fileNode 惰性登记（宽高/时长入库），目录返回定位条目供跳转。
+			const collect = (physicalDir, relPath, official, index) => {
+				const subDirs = []
+				let items
+				try {
+					items = readdirSync(physicalDir, { withFileTypes: true })
+				} catch {
+					return
+				}
+				for (const item of items) {
+					if (results.length >= SEARCH_LIMIT) return
+					if (item.name === INDEX_NAME) continue
+					const childRel = relPath ? `${relPath}/${item.name}` : item.name
+					const childVirtual = official ? `${OFFICIAL_PREFIX}/${childRel}` : childRel
+					// 匹配完整虚拟路径（含父目录名）：搜目录名能带出其下所有条目。
+				const nameMatch = childVirtual.toLowerCase().includes(q)
+					if (item.isDirectory()) {
+						subDirs.push({ item, childRel })
+						if (nameMatch) {
+							results.push({ name: item.name, path: childVirtual, type: "dir", official })
+						}
+					} else if (item.isFile() && nameMatch) {
+						results.push(
+							fileNode(item.name, childVirtual, official, join(physicalDir, item.name), childRel, index),
+						)
+					}
+				}
+				for (const { item, childRel } of subDirs) {
+					if (results.length >= SEARCH_LIMIT) return
+					collect(join(physicalDir, item.name), childRel, official, index)
+				}
+			}
+			const projectRoot = projectRootOf(request.params.projectId)
+			const projectIndex = readIndex(projectRoot)
+			collect(projectRoot, "", false, projectIndex)
+			flushIndex(projectRoot, projectIndex)
+			if (existsSync(officialDirectory)) {
+				const officialIndex = readIndex(officialDirectory)
+				collect(officialDirectory, "", true, officialIndex)
+				flushIndex(officialDirectory, officialIndex)
+			}
+			results.sort((a, b) => a.path.localeCompare(b.path))
+			return response.json({ version: 1, query: trimmed, results })
 		},
 	)
 
@@ -610,12 +817,181 @@ export function registerResourceTreeRoutes(
 			const existed = existsSync(physical)
 			const bytes = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0)
 			const sha256 = createHash("sha256").update(bytes).digest("hex")
-			// 图片入库即探测宽高存进索引（瀑布流初始比例用）；svg 等探测失败则不存。
+			// 媒体元数据：图片宽高由服务端字节探测（权威）；音视频宽高/时长来自浏览器
+			// 解码器采集（query 传入，服务端只做数值校验）——图片探测结果覆盖 query 同名字段。
 			const probed = mimeOfName(basename(virtualPath)).startsWith("image/") ? probeImage(bytes) : null
-			const dims = probed && !probed.error ? { width: probed.width, height: probed.height } : null
+			const meta = mediaMetaFromQuery(request.query)
+			if (probed && !probed.error) {
+				meta.width = probed.width
+				meta.height = probed.height
+			}
 			atomicWriteFile(physical, bytes)
-			recordFile(physicalRoot, relPath, sha256, dims)
+			recordFile(physicalRoot, relPath, sha256, meta)
 			response.status(existed ? 200 : 201).json({ entry: describePath(virtualPath, request.params.projectId) })
+		},
+	)
+
+	// —— POST /resources/scan-meta?path=：强制重新探测媒体元数据————————————
+	// 历史/外部放置的文件没有入库探测（音视频元数据只在上传时由浏览器采集）。
+	// 图片宽高用服务端字节探测；音视频用服务端 ffprobe 解析（媒体解析在后端做，
+	// 不依赖浏览器）。探测结果覆盖索引旧值；探测不出尺寸的图片清除旧宽高。
+	app.post(
+		"/api/v1/projects/:projectId/resources/scan-meta",
+		requireProject,
+		permit(authorize.write),
+		(request, response) => {
+			const virtualPath = requireQueryPath(request, response)
+			if (virtualPath === null) return
+			const { relPath, physicalRoot } = resolveVirtual(virtualPath, request.params.projectId)
+			const physical = join(physicalRoot, relPath)
+			if (!existsSync(physical) || !statSync(physical).isFile()) {
+				return response.status(404).json({ error: "文件不存在。", field: "path" })
+			}
+			const mime = mimeOfName(basename(virtualPath))
+			if (!mime.startsWith("image/") && !mime.startsWith("audio/") && !mime.startsWith("video/")) {
+				return response.status(400).json({ error: "该文件不是媒体文件，没有可探测的媒体数据。", field: "path" })
+			}
+			const index = readIndex(physicalRoot)
+			let entry = index.entries[relPath]
+			if (!entry) {
+				entry = { id: allocateId(index) }
+				index.entries[relPath] = entry
+			}
+			if (mime.startsWith("image/")) {
+				let width = 0
+				let height = 0
+				try {
+					const probed = probeImage(readFileSync(physical))
+					if (!probed.error) {
+						width = probed.width
+						height = probed.height
+					}
+				} catch {}
+				if (width > 0 && height > 0) {
+					entry.width = width
+					entry.height = height
+				} else {
+					delete entry.width
+					delete entry.height
+				}
+				delete entry.duration
+			} else {
+				const probed = probeMediaViaFfprobe(physical)
+				if (!probed.available) {
+					return response.status(503).json({ error: "服务器未安装 ffprobe，无法探测音视频元数据。", field: "path" })
+				}
+				if (!probed.ok) {
+					return response.status(400).json({ error: "媒体探测失败：ffprobe 无法解析该文件。", field: "path" })
+				}
+				if (probed.width !== null && probed.height !== null) {
+					entry.width = probed.width
+					entry.height = probed.height
+				} else {
+					delete entry.width
+					delete entry.height
+				}
+				if (probed.duration !== null) entry.duration = probed.duration
+				else delete entry.duration
+			}
+			writeIndex(physicalRoot, index)
+			response.json({ entry: describePath(virtualPath, request.params.projectId) })
+		},
+	)
+
+	// —— POST /resources/scan-all：整库重扫媒体元数据（项目根 + official 根）——————
+	// 设置页维护动作：遍历两个根的全部图片/音视频，重新探测宽高/时长并覆盖索引。
+	// 图片字节探测不依赖外部工具；音视频依赖 ffprobe（缺席时整体跳过并在响应说明）。
+	// 同步执行（游戏资源库规模）；单文件探测失败计入 failed 保留旧值，不中断整批。
+	app.post(
+		"/api/v1/projects/:projectId/resources/scan-all",
+		requireProject,
+		permit(authorize.write),
+		(request, response) => {
+			const stats = { scanned: 0, updated: 0, failed: 0, skipped: 0 }
+			let ffprobeMissing = false
+			const scanRoot = (physicalRoot) => {
+				const index = readIndex(physicalRoot)
+				const walk = (physicalDir, relPath) => {
+					let items
+					try {
+						items = readdirSync(physicalDir, { withFileTypes: true })
+					} catch {
+						return
+					}
+					for (const item of items) {
+						if (item.name === INDEX_NAME) continue
+						const childRel = relPath ? `${relPath}/${item.name}` : item.name
+						const physical = join(physicalDir, item.name)
+						if (item.isDirectory()) {
+							walk(physical, childRel)
+							continue
+						}
+						if (!item.isFile()) continue
+						const mime = mimeOfName(item.name)
+						const isImage = mime.startsWith("image/")
+						const isMedia = mime.startsWith("audio/") || mime.startsWith("video/")
+						if (!isImage && !isMedia) continue
+						let entry = index.entries[childRel]
+						if (!entry) {
+							entry = { id: allocateId(index) }
+							index.entries[childRel] = entry
+						}
+						const before = `${entry.width ?? "-"}x${entry.height ?? "-"}@${entry.duration ?? "-"}`
+						if (isImage) {
+							stats.scanned += 1
+							let width = 0
+							let height = 0
+							let ok = false
+							try {
+								const probed = probeImage(readFileSync(physical))
+								if (!probed.error) {
+									width = probed.width
+									height = probed.height
+									ok = true
+								}
+							} catch {}
+							if (!ok) {
+								stats.failed += 1
+								continue
+							}
+							entry.width = width
+							entry.height = height
+							delete entry.duration
+						} else {
+							if (ffprobeMissing) {
+								stats.skipped += 1
+								continue
+							}
+							const probed = probeMediaViaFfprobe(physical)
+							if (!probed.available) {
+								ffprobeMissing = true
+								stats.skipped += 1
+								continue
+							}
+							stats.scanned += 1
+							if (!probed.ok) {
+								stats.failed += 1
+								continue
+							}
+							if (probed.width !== null && probed.height !== null) {
+								entry.width = probed.width
+								entry.height = probed.height
+							} else {
+								delete entry.width
+								delete entry.height
+							}
+							if (probed.duration !== null) entry.duration = probed.duration
+							else delete entry.duration
+						}
+						if (`${entry.width ?? "-"}x${entry.height ?? "-"}@${entry.duration ?? "-"}` !== before) stats.updated += 1
+					}
+				}
+				walk(physicalRoot, "")
+				writeIndex(physicalRoot, index)
+			}
+			scanRoot(projectRootOf(request.params.projectId))
+			if (existsSync(officialDirectory)) scanRoot(officialDirectory)
+			response.json({ version: 1, ffprobeAvailable: !ffprobeMissing, ...stats })
 		},
 	)
 

@@ -42,9 +42,11 @@ export interface ResourceFileNode {
   bytes: number
   sha256: string
   updatedAt: string
-  /** 图片像素宽高（入库时探测存进索引；非图片/探测失败为 null）。 */
+  /** 图片像素宽高（入库时探测存进索引；非图片/探测失败为 null；视频宽高来自浏览器采集）。 */
   width: number | null
   height: number | null
+  /** 音视频时长（秒，上传时浏览器解码器采集；非音视频为 null）。 */
+  duration: number | null
 }
 
 export type ResourceNode = ResourceDirNode | ResourceFileNode
@@ -57,6 +59,67 @@ export interface ResourceTreeResponse {
 }
 
 export function fetchResourceTree(projectId: string): Promise<ResourceTreeResponse>
+
+/** 单层目录列表里的目录条目（懒加载用）。 */
+export interface ResourceDirEntry {
+  name: string
+  /** 完整虚拟路径（根为空串；官方资源 official/ 前缀）。 */
+  path: string
+  official: boolean
+  /** 子目录里还有目录或文件（跳过索引文件）才为 true。 */
+  hasChildren: boolean
+}
+
+/** GET tree?dir= 的单层目录列表响应。 */
+export interface ResourceDirListing {
+  version: number
+  dir: string
+  classes: ResourceClassDef[]
+  dirs: ResourceDirEntry[]
+  files: ResourceFileNode[]
+}
+
+/** 拉取单层目录列表；目录不存在（404）返回 null。 */
+export function fetchResourceDirListing(projectId: string, dir: string): Promise<ResourceDirListing | null>
+
+/** 搜索结果里的目录条目（只用于跳转定位，不带 children/hasChildren）。 */
+export interface ResourceSearchDirEntry {
+  name: string
+  path: string
+  type: "dir"
+  official: boolean
+}
+
+/** 搜索结果条目：文件为完整 ResourceFileNode，目录为定位条目。 */
+export type ResourceSearchEntry = ResourceFileNode | ResourceSearchDirEntry
+
+/** GET search?q= 的全库搜索响应。 */
+export interface ResourceSearchResponse {
+  version: number
+  query: string
+  results: ResourceSearchEntry[]
+}
+
+/** 全库搜索（服务端递归项目根 + official 根，文件名子串，大小写不敏感）。 */
+export function searchResources(projectId: string, query: string): Promise<ResourceSearchResponse>
+
+/** POST scan-all 的整库重扫统计。 */
+export interface ScanAllMediaResult {
+  version: number
+  /** ffprobe 是否可用（缺席时音视频被跳过）。 */
+  ffprobeAvailable: boolean
+  /** 实际完成探测的媒体文件数。 */
+  scanned: number
+  /** 宽高/时长发生变化的文件数。 */
+  updated: number
+  /** 探测失败（文件损坏等）保留旧值的文件数。 */
+  failed: number
+  /** ffprobe 缺席被跳过的音视频数。 */
+  skipped: number
+}
+
+/** 整库重扫媒体元数据（项目根 + 官方共享根的全部图片/音视频）。 */
+export function scanAllMedia(projectId: string): Promise<ScanAllMediaResult>
 export function resourceFileUrl(projectId: string, path: string, sha256?: string): string
 export function createFolder(projectId: string, path: string): Promise<{ entry: ResourceNode }>
 export function uploadResourceFile(
@@ -64,12 +127,15 @@ export function uploadResourceFile(
   path: string,
   bytes: ArrayBuffer,
   mime: string,
+  meta?: { width?: number; height?: number; duration?: number },
 ): Promise<{ entry: ResourceFileNode }>
 export function saveTextResource(
   projectId: string,
   path: string,
   content: string,
 ): Promise<{ entry: ResourceFileNode }>
+/** 强制重新探测媒体元数据（后端完成：图片字节探测，音视频 ffprobe 解析）。 */
+export function scanResourceMedia(projectId: string, path: string): Promise<{ entry: ResourceFileNode }>
 export function moveResource(
   projectId: string,
   from: string,

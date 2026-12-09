@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import type { ResourceDirNode } from "../resourceApi.mjs"
+import { fetchResourceTree, type ResourceDirNode } from "../resourceApi.mjs"
 import { errorText, flattenDirs } from "./utils"
 
 // ---- 通用名称输入对话框（新建文件夹 / 新建文本 / 重命名共用） -------------------
@@ -114,24 +114,27 @@ export function NameDialog({
 
 export function MoveDialog({
   open,
+  projectId,
   nodePath,
   nodeName,
   isDir,
-  tree,
   onClose,
   onSubmit,
 }: {
   open: boolean
+  /** 移动目标目录必须完整（增量树只有已展开部分），打开时按需拉一次全量树。 */
+  projectId: string
   nodePath: string
   nodeName: string
   isDir: boolean
-  tree: ResourceDirNode
   onClose: () => void
   onSubmit: (targetDir: string) => Promise<void>
 }) {
   const [target, setTarget] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
+  const [tree, setTree] = useState<ResourceDirNode | null>(null)
+  const [treeLoading, setTreeLoading] = useState(true)
 
   useEffect(() => {
     if (open) {
@@ -140,6 +143,26 @@ export function MoveDialog({
       setError("")
     }
   }, [open])
+
+  // 打开时拉全量目录树（目标列表要覆盖未展开目录；失败给重试提示）。
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    setTreeLoading(true)
+    fetchResourceTree(projectId)
+      .then((data) => {
+        if (!cancelled) setTree(data.tree)
+      })
+      .catch(() => {
+        if (!cancelled) setTree(null)
+      })
+      .finally(() => {
+        if (!cancelled) setTreeLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, projectId])
 
   // 目录不能移进自身或自身子目录（服务端同样校验 400，这里前置禁选）。
   function forbidden(candidate: string): boolean {
@@ -160,7 +183,7 @@ export function MoveDialog({
     }
   }
 
-  const rows = flattenDirs(tree)
+  const rows = tree ? flattenDirs(tree) : []
 
   return (
     <Dialog
@@ -175,6 +198,16 @@ export function MoveDialog({
           <DialogDescription className="break-all text-left">选择目标目录：{nodePath}</DialogDescription>
         </DialogHeader>
         <ul className="scroll-area max-h-64 space-y-1 rounded-lg border bg-muted/30 p-2" aria-label="目标目录">
+          {treeLoading && (
+            <li className="px-2 py-1.5 text-sm text-muted-foreground" role="status">
+              正在加载目录…
+            </li>
+          )}
+          {!treeLoading && tree === null && (
+            <li className="px-2 py-1.5 text-sm text-destructive" role="alert">
+              目录加载失败，请关闭后重试。
+            </li>
+          )}
           {rows.map(({ node, depth }) => {
             const disabled = forbidden(node.path)
             const active = target === node.path

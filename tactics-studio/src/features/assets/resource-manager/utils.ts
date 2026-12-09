@@ -88,6 +88,63 @@ export function formatUpdatedAt(iso: string): string {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString()
 }
 
+/** 秒 → m:ss / h:mm:ss（详情面板与卡片徽标共用）。 */
+export function formatDuration(seconds: number): string {
+  const total = Math.round(seconds)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const mm = h > 0 ? String(m).padStart(2, "0") : String(m)
+  return `${h > 0 ? `${h}:` : ""}${mm}:${String(s).padStart(2, "0")}`
+}
+
+/** 上传元数据（浏览器解码器采集，服务端落盘到索引）。 */
+export interface MediaMetaDraft {
+  width?: number
+  height?: number
+  duration?: number
+}
+
+/**
+ * 用浏览器解码器采集音视频基础信息（时长，视频宽高）——loadedmetadata 由真实解码器
+ * 给出，比任何手写解析器准确且覆盖全部可解码格式。失败/超时返回空对象，绝不阻塞上传。
+ */
+export function probeMediaMeta(file: File): Promise<MediaMetaDraft> {
+  return new Promise((resolve) => {
+    if (!file.type.startsWith("audio/") && !file.type.startsWith("video/")) {
+      resolve({})
+      return
+    }
+    const url = URL.createObjectURL(file)
+    const media = document.createElement(file.type.startsWith("video/") ? "video" : "audio")
+    const finish = (meta: MediaMetaDraft) => {
+      media.removeAttribute("src")
+      media.load()
+      URL.revokeObjectURL(url)
+      resolve(meta)
+    }
+    const timer = window.setTimeout(() => finish({}), 5000)
+    media.preload = "metadata"
+    media.onloadedmetadata = () => {
+      window.clearTimeout(timer)
+      const meta: MediaMetaDraft = {}
+      const duration = Number(media.duration)
+      if (Number.isFinite(duration) && duration > 0) meta.duration = duration
+      const video = media as HTMLVideoElement
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        meta.width = video.videoWidth
+        meta.height = video.videoHeight
+      }
+      finish(meta)
+    }
+    media.onerror = () => {
+      window.clearTimeout(timer)
+      finish({})
+    }
+    media.src = url
+  })
+}
+
 export function errorText(error: unknown): string {
   return error instanceof AssetApiError ? error.message : error instanceof Error ? error.message : String(error)
 }

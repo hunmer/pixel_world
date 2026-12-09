@@ -7,11 +7,21 @@ import { createHash } from "node:crypto"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { spawnSync } from "node:child_process"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
 import { INDEX_NAME, RESOURCE_CLASSES } from "./resource-tree.mjs"
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex")
+
+/** 本机是否装有可用 ffprobe（音视频整库路径的场景开关）。 */
+function ffprobeInstalled() {
+	try {
+		return spawnSync("ffprobe", ["-version"], { timeout: 5000 }).status === 0
+	} catch {
+		return false
+	}
+}
 
 function startServer(database, options = {}) {
 	const app = createApp({ database, ...options })
@@ -690,5 +700,443 @@ test("图片宽高：上传探测入库/索引持久化/替换更新与清除/�
 	} finally {
 		if (server) await stop(server.server)
 		await rm(directory, { force: true, recursive: true })
+	}
+})
+
+test("音视频元数据：query 采集入库/非法值忽略/替换清除/图片探测优先于 query", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-resources-"))
+	const officialRoot = join(directory, "official-content")
+	await writeOfficialRoot(officialRoot)
+	let server
+	try {
+		server = startServer(join(directory, "projects.json"), { seedContentRoot: officialRoot })
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		const projectId = await createProject(base)
+
+		// 视频：浏览器采集的宽高/时长走 query，落盘并在树节点带出。
+		const videoUrl = `${resourcesUrl(base, projectId)}/file?path=${encodeURIComponent("clip/intro.mp4")}` +
+			`&width=640&height=360&duration=12.5`
+		const video = await jsonBody(fetch, videoUrl, {
+			method: "POST",
+			headers: { "content-type": "video/mp4" },
+			body: Buffer.from("FAKE-MP4-BYTES"),
+		})
+		assert.equal(video.status, 201)
+		assert.equal(video.json.entry.width, 640)
+		assert.equal(video.json.entry.height, 360)
+		assert.equal(video.json.entry.duration, 12.5)
+		const tree = await getTree(base, projectId)
+		const node = findNode(tree.tree, "clip/intro.mp4")
+		assert.equal(node.width, 640)
+		assert.equal(node.height, 360)
+		assert.equal(node.duration, 12.5)
+		const index = JSON.parse(await readFile(join(directory, "resources", projectId, INDEX_NAME), "utf8"))
+		assert.equal(index.entries["clip/intro.mp4"].duration, 12.5)
+
+		// 音频：只有时长（无宽高）。
+		const audioUrl = `${resourcesUrl(base, projectId)}/file?path=${encodeURIComponent("voice/line.mp3")}&duration=3.25`
+		const audio = await jsonBody(fetch, audioUrl, {
+			method: "POST",
+			headers: { "content-type": "audio/mpeg" },
+			body: Buffer.from("FAKE-MP3-BYTES"),
+		})
+		assert.equal(audio.status, 201)
+		assert.equal(audio.json.entry.width, null)
+		assert.equal(audio.json.entry.height, null)
+		assert.equal(audio.json.entry.duration, 3.25)
+
+		// 非法值（负时长/非数字宽高/0）忽略，不落盘。
+		const badUrl = `${resourcesUrl(base, projectId)}/file?path=${encodeURIComponent("voice/bad.mp3")}` +
+			`&duration=-1&width=abc&height=0`
+		const bad = await jsonBody(fetch, badUrl, {
+			method: "POST",
+			headers: { "content-type": "audio/mpeg" },
+			body: Buffer.from("X"),
+		})
+		assert.equal(bad.status, 201)
+		assert.equal(bad.json.entry.width, null)
+		assert.equal(bad.json.entry.height, null)
+		assert.equal(bad.json.entry.duration, null)
+
+		// 替换不带元数据：旧值清除（过期元数据不残留）。
+		const replaced = await jsonBody(
+			fetch,
+			`${resourcesUrl(base, projectId)}/file?path=${encodeURIComponent("voice/line.mp3")}`,
+			{ method: "POST", headers: { "content-type": "audio/mpeg" }, body: Buffer.from("NEW-MP3") },
+		)
+		assert.equal(replaced.status, 200)
+		assert.equal(replaced.json.entry.duration, null)
+
+		// 图片：query 与探测并存时服务端探测为准（探测值覆盖 query 同名字段）。
+		const pngUrl = `${resourcesUrl(base, projectId)}/file?path=${encodeURIComponent("art/p.png")}` +
+			`&width=9999&height=9999&duration=1`
+		const png = await jsonBody(fetch, pngUrl, {
+			method: "POST",
+			headers: { "content-type": "image/png" },
+			body: pngBytes(30, 40),
+		})
+		assert.equal(png.status, 201)
+		assert.equal(png.json.entry.width, 30)
+		assert.equal(png.json.entry.height, 40)
+		assert.equal(png.json.entry.duration, 1, "时长无探测来源，query 值保留")
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { force: true, recursive: true })
+	}
+})
+
+test("目录列表（?dir=）：单层返回/hasChildren/官方目录/404/非法 400/与全量树一致", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-resources-listing-"))
+	const officialRoot = join(directory, "official-content")
+	await writeOfficialRoot(officialRoot)
+	let server
+	try {
+		server = startServer(join(directory, "projects.json"), { seedContentRoot: officialRoot })
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		const projectId = await createProject(base)
+
+		// 造数据：空目录 / 有文件的目录（嵌套）/ 图片（探测宽高）/ 文本。
+		await postJson(base, projectId, "folder", { path: "empty" })
+		await putText(base, projectId, "剧本/第一幕.txt", "第一幕内容")
+		const png = await uploadFile(base, projectId, "角色/hero.png", pngBytes(320, 240), "image/png")
+		assert.equal(png.status, 201)
+
+		const listingUrl = (dir) => `${resourcesUrl(base, projectId)}/tree?dir=${encodeURIComponent(dir)}`
+
+		// 根目录列表：official 目录 + 项目目录（含空目录 hasChildren=false）+ 根级无文件。
+		const root = await jsonBody(fetch, listingUrl(""))
+		assert.equal(root.status, 200)
+		assert.equal(root.json.version, 1)
+		assert.equal(root.json.dir, "")
+		assert.deepEqual(root.json.classes, RESOURCE_CLASSES)
+		assert.deepEqual(
+			root.json.dirs.map(({ name, path, official }) => ({ name, path, official })),
+			[
+				{ name: "official", path: "official", official: true },
+				{ name: "角色", path: "角色", official: false },
+				{ name: "剧本", path: "剧本", official: false },
+				{ name: "empty", path: "empty", official: false },
+			],
+		)
+		assert.equal(root.json.dirs.find((entry) => entry.path === "剧本").hasChildren, true)
+		assert.equal(root.json.dirs.find((entry) => entry.path === "empty").hasChildren, false)
+		assert.equal(root.json.dirs.find((entry) => entry.path === "official").hasChildren, true)
+		assert.deepEqual(root.json.files, [])
+
+		// 子目录列表：只有该层内容，文件带全元数据（含惰性登记的 id 与探测宽高）。
+		const drama = await jsonBody(fetch, listingUrl("剧本"))
+		assert.equal(drama.status, 200)
+		assert.equal(drama.json.dir, "剧本")
+		assert.deepEqual(drama.json.dirs, [])
+		assert.equal(drama.json.files.length, 1)
+		assert.equal(drama.json.files[0].name, "第一幕.txt")
+		assert.ok(drama.json.files[0].id, "列表文件应带惰性登记 id")
+
+		const cast = await jsonBody(fetch, listingUrl("角色"))
+		assert.equal(cast.json.files[0].width, 320)
+		assert.equal(cast.json.files[0].height, 240)
+		assert.equal(cast.json.files[0].mime, "image/png")
+
+		// official 子目录：无索引文件同样惰性登记，且 id 稳定（两次请求一致）。
+		const avatars = await jsonBody(fetch, listingUrl("official/avatars"))
+		assert.equal(avatars.status, 200)
+		assert.equal(avatars.json.files[0].name, "hero.png")
+		assert.equal(avatars.json.files[0].official, true)
+		const avatarsAgain = await jsonBody(fetch, listingUrl("official/avatars"))
+		assert.equal(avatarsAgain.json.files[0].id, avatars.json.files[0].id)
+
+		// 列表与全量树对拍：id/width/height 一致。
+		const tree = await getTree(base, projectId)
+		const heroInTree = findNode(tree.tree, "角色/hero.png")
+		assert.equal(heroInTree.id, cast.json.files[0].id)
+		assert.equal(heroInTree.width, cast.json.files[0].width)
+		const officialInTree = findNode(tree.tree, "official/avatars/hero.png")
+		assert.equal(officialInTree.id, avatars.json.files[0].id)
+
+		// 无 dir 参数 → 原全量树响应（向后兼容）。
+		assert.equal(tree.tree.type, "dir")
+		assert.ok(Array.isArray(tree.tree.children))
+
+		// 404：不存在的目录（含官方侧）。
+		const missing = await jsonBody(fetch, listingUrl("不存在"))
+		assert.equal(missing.status, 404)
+		assert.equal(missing.json.field, "dir")
+		const missingOfficial = await jsonBody(fetch, listingUrl("official/不存在"))
+		assert.equal(missingOfficial.status, 404)
+
+		// 400：非法路径（越狱）。
+		const illegal = await jsonBody(fetch, listingUrl("../escape"))
+		assert.equal(illegal.status, 400)
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { recursive: true, force: true })
+	}
+})
+
+// 生成测试媒体（ffmpeg lavfi）：成功返回 true；ffmpeg 缺席（他机/CI）返回 false。
+function makeTestMedia(target, input, extra = []) {
+	try {
+		const run = spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", input, ...extra, "-y", target], {
+			timeout: 30000,
+		})
+		return run.status === 0 && !run.error
+	} catch {
+		return false
+	}
+}
+
+test("搜索（?q=）：项目+official 递归匹配；大小写不敏感；目录条目；空 q 400", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-resources-"))
+	const officialRoot = join(directory, "official-content")
+	await writeOfficialRoot(officialRoot)
+	let server
+	try {
+		server = startServer(join(directory, "projects.json"), { seedContentRoot: officialRoot })
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		const projectId = await createProject(base)
+		await putText(base, projectId, "剧本/act1-Intro.md", "# intro")
+		await putText(base, projectId, "剧本/hero-Bio.md", "bio")
+		const uploaded = await uploadFile(base, projectId, "avatar.png", pngBytes(8, 6), "image/png")
+		assert.equal(uploaded.status, 201, `上传失败：${JSON.stringify(uploaded.json)}`)
+
+		const search = (q) =>
+			jsonBody(fetch, `${resourcesUrl(base, projectId)}/search?q=${encodeURIComponent(q)}`)
+
+		// 小写关键词命中大写文件名（大小写不敏感）；命中文件惰性登记 id、宽高随索引带出。
+		const intro = await search("intro")
+		assert.equal(intro.status, 200)
+		assert.equal(intro.json.version, 1)
+		assert.equal(intro.json.query, "intro")
+		const introFiles = intro.json.results.filter((entry) => entry.type === "file")
+		assert.deepEqual(
+			introFiles.map((file) => file.path),
+			["剧本/act1-Intro.md"],
+		)
+		assert.ok(introFiles[0].id, "搜索命中的文件应惰性登记 id")
+
+		// 目录名命中 → 目录定位条目 + 目录内文件，按 path 排序。
+		const script = await search("剧本")
+		assert.equal(script.status, 200)
+		assert.deepEqual(
+			script.json.results.map((entry) => `${entry.type}:${entry.path}`),
+			["dir:剧本", "file:剧本/act1-Intro.md", "file:剧本/hero-Bio.md"],
+		)
+		assert.equal(script.json.results[0].official, false)
+
+		// 跨根递归：项目 + official 同名后缀都命中，official 标记区分，path 带前缀。
+		const png = await search("png")
+		assert.deepEqual(
+			png.json.results.map((entry) => `${entry.type}:${entry.path}:${entry.official}`),
+			["file:avatar.png:false", "file:official/avatars/hero.png:true"],
+		)
+		assert.ok(png.json.results[1].id, "官方命中文件同样惰性登记 id")
+
+		const voice = await search("line01")
+		assert.deepEqual(
+			voice.json.results.map((entry) => entry.path),
+			["official/voice/line01.mp3"],
+		)
+
+		const none = await search("不存在的词条")
+		assert.equal(none.status, 200)
+		assert.deepEqual(none.json.results, [])
+
+		// 空白/缺失 q → 400。
+		const blank = await search("   ")
+		assert.equal(blank.status, 400)
+		assert.equal(blank.json.field, "q")
+		const missing = await jsonBody(fetch, `${resourcesUrl(base, projectId)}/search`)
+		assert.equal(missing.status, 400)
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { recursive: true, force: true })
+	}
+})
+
+test("媒体重扫（scan-meta）：图片字节探测/非媒体 400/404/ffprobe 缺席 503/索引持久化", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-resources-scan-"))
+	let server
+	try {
+		server = startServer(join(directory, "projects.json"))
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		const projectId = await createProject(base)
+		const projectRoot = join(directory, "resources", projectId)
+		await mkdir(join(projectRoot, "media"), { recursive: true })
+		// 外部放置的历史素材：没有索引、也没有入库探测。
+		await writeFile(join(projectRoot, "media", "hero.png"), pngBytes(320, 240))
+		await writeFile(join(projectRoot, "media", "fake.mp4"), Buffer.from("NOT-A-REAL-MP4"))
+		await writeFile(join(projectRoot, "media", "note.md"), Buffer.from("# 说明"))
+
+		const scan = (path) =>
+			jsonBody(fetch, `${resourcesUrl(base, projectId)}/scan-meta?path=${encodeURIComponent(path)}`, {
+				method: "POST",
+			})
+
+		// 图片：服务端读字节探测宽高，落索引并返回。
+		const image = await scan("media/hero.png")
+		assert.equal(image.status, 200)
+		assert.equal(image.json.entry.width, 320)
+		assert.equal(image.json.entry.height, 240)
+		const index = JSON.parse(await readFile(join(projectRoot, INDEX_NAME), "utf8"))
+		assert.equal(index.entries["media/hero.png"].width, 320)
+		assert.ok(index.entries["media/hero.png"].id, "重扫应惰性登记稳定 id")
+
+		// 404：不存在的文件；目录也按「不是文件」拒绝。
+		assert.equal((await scan("media/none.png")).status, 404)
+		assert.equal((await scan("media")).status, 404)
+
+		// 400：非媒体文件没有可探测的媒体数据。
+		const text = await scan("media/note.md")
+		assert.equal(text.status, 400)
+		assert.equal(text.json.field, "path")
+
+		// 503：ffprobe 缺席（FFPROBE_PATH 指向不存在的可执行）时明确报错，不动索引。
+		const prevProbe = process.env.FFPROBE_PATH
+		process.env.FFPROBE_PATH = join(directory, "definitely-missing-ffprobe")
+		try {
+			const unavailable = await scan("media/fake.mp4")
+			assert.equal(unavailable.status, 503)
+			const indexAfter = JSON.parse(await readFile(join(projectRoot, INDEX_NAME), "utf8"))
+			// 503 早退不落盘：索引不应有该文件条目。
+			assert.ok(!indexAfter.entries["media/fake.mp4"])
+		} finally {
+			if (prevProbe === undefined) delete process.env.FFPROBE_PATH
+			else process.env.FFPROBE_PATH = prevProbe
+		}
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { recursive: true, force: true })
+	}
+})
+
+test("媒体重扫（scan-meta）：音视频由服务端 ffprobe 解析宽高/时长", async (t) => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-resources-scan-media-"))
+	let server
+	try {
+		server = startServer(join(directory, "projects.json"))
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		const projectId = await createProject(base)
+		const projectRoot = join(directory, "resources", projectId)
+		await mkdir(projectRoot, { recursive: true })
+
+		const clip = join(projectRoot, "clip.mp4")
+		const tone = join(projectRoot, "tone.wav")
+		const videoReady = makeTestMedia(clip, "testsrc=duration=0.5:size=64x48:rate=10", ["-pix_fmt", "yuv420p"])
+		const audioReady = makeTestMedia(tone, "sine=frequency=440:duration=0.5")
+		if (!videoReady || !audioReady) {
+			t.skip("本机无 ffmpeg，跳过音视频 ffprobe 解析断言")
+			return
+		}
+
+		const scan = (path) =>
+			jsonBody(fetch, `${resourcesUrl(base, projectId)}/scan-meta?path=${encodeURIComponent(path)}`, {
+				method: "POST",
+			})
+
+		// 视频：ffprobe 解析宽高与时长（duration 允许容器误差）。
+		const video = await scan("clip.mp4")
+		assert.equal(video.status, 200)
+		assert.equal(video.json.entry.width, 64)
+		assert.equal(video.json.entry.height, 48)
+		assert.ok(video.json.entry.duration >= 0.4 && video.json.entry.duration <= 0.7)
+
+		// 音频：无视频流 → 宽高为 null，只有时长。
+		const audio = await scan("tone.wav")
+		assert.equal(audio.status, 200)
+		assert.equal(audio.json.entry.width, null)
+		assert.equal(audio.json.entry.height, null)
+		assert.ok(audio.json.entry.duration >= 0.4 && audio.json.entry.duration <= 0.7)
+
+		// 索引持久化，且全量树/目录列表带出同值。
+		const index = JSON.parse(await readFile(join(projectRoot, INDEX_NAME), "utf8"))
+		assert.equal(index.entries["clip.mp4"].width, 64)
+		const tree = await getTree(base, projectId)
+		assert.equal(findNode(tree.tree, "clip.mp4").width, 64)
+		const listing = await jsonBody(
+			fetch,
+			`${resourcesUrl(base, projectId)}/tree?dir=${encodeURIComponent("")}`,
+		)
+		const inListing = listing.json.files.find((entry) => entry.path === "clip.mp4")
+		assert.equal(inListing.duration, video.json.entry.duration)
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { recursive: true, force: true })
+	}
+})
+
+test("整库重扫（scan-all）：项目+official 全部媒体；ffprobe 缺席跳过音视频；损坏计入 failed；索引持久化", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-resources-scanall-"))
+	const officialRoot = join(directory, "official-content")
+	await mkdir(join(officialRoot, "avatars"), { recursive: true })
+	await writeFile(join(officialRoot, "avatars", "hero.png"), pngBytes(64, 48))
+	let server
+	try {
+		server = startServer(join(directory, "projects.json"), { seedContentRoot: officialRoot })
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		const projectId = await createProject(base)
+		const projectRoot = join(directory, "resources", projectId)
+		// 外部放置的历史素材（无索引）：可探测图片 ×2、损坏图片、假视频、非媒体、嵌套目录。
+		await mkdir(join(projectRoot, "media", "deep"), { recursive: true })
+		await writeFile(join(projectRoot, "media", "hero.png"), pngBytes(320, 240))
+		await writeFile(join(projectRoot, "media", "deep", "tile.png"), pngBytes(16, 16))
+		await writeFile(join(projectRoot, "media", "broken.png"), Buffer.from("NOT-PNG"))
+		await writeFile(join(projectRoot, "media", "clip.mp4"), Buffer.from("NOT-A-REAL-MP4"))
+		await writeFile(join(projectRoot, "media", "note.md"), Buffer.from("# note"))
+
+		const scanAll = () => jsonBody(fetch, `${resourcesUrl(base, projectId)}/scan-all`, { method: "POST" })
+
+		// 场景 1：ffprobe 缺席 —— 图片照常字节探测，音视频整体跳过并在响应说明。
+		const prevProbe = process.env.FFPROBE_PATH
+		process.env.FFPROBE_PATH = join(directory, "definitely-missing-ffprobe")
+		let first
+		try {
+			first = await scanAll()
+		} finally {
+			if (prevProbe === undefined) delete process.env.FFPROBE_PATH
+			else process.env.FFPROBE_PATH = prevProbe
+		}
+		assert.equal(first.status, 200, `整库重扫失败：${JSON.stringify(first.json)}`)
+		assert.equal(first.json.version, 1)
+		assert.equal(first.json.ffprobeAvailable, false)
+		// scanned = 项目 3 图（含损坏）+ 官方 1 图；failed = 损坏图片；skipped = 假视频；
+		// updated = 探测成功的 3 个（hero/tile/官方 hero 新登记，损坏图片不计）。
+		assert.equal(first.json.scanned, 4)
+		assert.equal(first.json.failed, 1)
+		assert.equal(first.json.skipped, 1)
+		assert.equal(first.json.updated, 3)
+
+		// 索引持久化：宽高入库（两根各自索引），损坏图片无宽高，非媒体不登记。
+		const index = JSON.parse(await readFile(join(projectRoot, INDEX_NAME), "utf8"))
+		assert.equal(index.entries["media/hero.png"].width, 320)
+		assert.equal(index.entries["media/deep/tile.png"].width, 16)
+		assert.ok(index.entries["media/broken.png"], "损坏图片仍惰性登记 id")
+		assert.ok(!index.entries["media/broken.png"].width)
+		assert.ok(!index.entries["media/note.md"])
+		const officialIndex = JSON.parse(await readFile(join(officialRoot, INDEX_NAME), "utf8"))
+		assert.equal(officialIndex.entries["avatars/hero.png"].width, 64)
+
+		// 全量树带出新宽高。
+		const tree = await getTree(base, projectId)
+		assert.equal(findNode(tree.tree, "media/hero.png").width, 320)
+
+		// 场景 2（ffprobe 可用）：假视频解析失败计 failed 且不再 skipped；第二轮无元数据变化 → updated 0。
+		if (ffprobeInstalled()) {
+			const second = await scanAll()
+			assert.equal(second.status, 200)
+			assert.equal(second.json.ffprobeAvailable, true)
+			assert.equal(second.json.scanned, 5)
+			assert.equal(second.json.failed, 2)
+			assert.equal(second.json.skipped, 0)
+			assert.equal(second.json.updated, 0)
+		}
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { recursive: true, force: true })
 	}
 })

@@ -1,10 +1,11 @@
 // SettingsWorkspace.tsx — 设置页（= 原「协作设置」+「版本历史」合并页）。
 // 独立于总览仪表盘渲染，不复用总览布局；无档案时展示引导新建的空态。
 // 展示模式偏好（APP 圆角卡片 / 网站全屏）在本页切换，StudioShell 消费生效。
-import { Monitor, Plus, Settings, Smartphone, type LucideIcon } from "lucide-react"
-import type { ReactNode } from "react"
+import { Loader2, Monitor, Plus, ScanSearch, Settings, Smartphone, type LucideIcon } from "lucide-react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { StudioNav, StudioShell, type NavKey, type StudioBreadcrumb } from "@/features/home/StudioShell"
+import { scanAllMedia, type ScanAllMediaResult } from "@/features/assets/resourceApi.mjs"
 import { Collaborators } from "@/features/releases/Collaborators"
 import { ReleaseHistory } from "@/features/releases/ReleaseHistory"
 import { useDisplayMode, type DisplayMode } from "@/lib/displayMode"
@@ -34,6 +35,29 @@ interface SettingsWorkspaceProps {
 
 export function SettingsWorkspace({ selected, header, breadcrumbs, onNavigate, onRefresh, onOpenMapDraft, onCreate }: SettingsWorkspaceProps) {
   const { displayMode, setDisplayMode } = useDisplayMode()
+  // 整库媒体重扫（项目根 + 官方共享根）：设置页维护动作，结果只在本页展示。
+  const [scanBusy, setScanBusy] = useState(false)
+  const [scanError, setScanError] = useState("")
+  const [scanResult, setScanResult] = useState<ScanAllMediaResult | null>(null)
+  const projectId = selected?.id
+  // 切换档案时清掉上一档案的扫描结果与错误。
+  useEffect(() => {
+    setScanResult(null)
+    setScanError("")
+  }, [projectId])
+  const handleScanAll = useCallback(async () => {
+    if (scanBusy || !projectId) return
+    setScanBusy(true)
+    setScanError("")
+    setScanResult(null)
+    try {
+      setScanResult(await scanAllMedia(projectId))
+    } catch (error) {
+      setScanError(error instanceof Error ? error.message : "整库重扫失败，请重试。")
+    } finally {
+      setScanBusy(false)
+    }
+  }, [scanBusy, projectId])
   return (
     <StudioShell
       variant="workspace"
@@ -87,6 +111,42 @@ export function SettingsWorkspace({ selected, header, breadcrumbs, onNavigate, o
                   </button>
                 )
               })}
+            </div>
+          </section>
+          <section
+            aria-labelledby="media-scan-heading"
+            className="rounded-[26px] border border-slate-100/80 bg-card p-5 shadow-card sm:p-6"
+          >
+            <h2 id="media-scan-heading" className="text-[15px] font-bold text-ink">资源维护</h2>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-slate-400">
+              对档案资源根与官方共享库的全部图片/音视频重新探测宽高与时长并覆盖入库（历史遗留或外部放置的文件可借此补全元数据）。音视频解析在服务器端由 ffprobe 完成；文件较多时可能耗时，请稍候。
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                onClick={() => void handleScanAll()}
+                disabled={scanBusy}
+                className="rounded-xl"
+              >
+                {scanBusy ? (
+                  <Loader2 aria-hidden className="animate-spin" />
+                ) : (
+                  <ScanSearch aria-hidden />
+                )}
+                {scanBusy ? "探测中…" : "重新探测全部媒体数据"}
+              </Button>
+              {scanResult && !scanBusy && (
+                <p className="text-[12.5px] text-slate-400">
+                  扫描 {scanResult.scanned} 个媒体文件 · 更新 {scanResult.updated} 个 · 失败 {scanResult.failed} 个
+                  {!scanResult.ffprobeAvailable && ` · 服务器未安装 ffprobe，已跳过 ${scanResult.skipped} 个音视频`}
+                  {scanResult.ffprobeAvailable && scanResult.skipped > 0 && ` · 跳过 ${scanResult.skipped} 个`}
+                </p>
+              )}
+              {scanError && (
+                <p className="text-[12.5px] text-destructive" role="alert">
+                  {scanError}
+                </p>
+              )}
             </div>
           </section>
           <Collaborators

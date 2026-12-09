@@ -43,6 +43,43 @@ export async function fetchResourceTree(projectId) {
   return result
 }
 
+/** 拉取单层目录列表（懒加载）；目录不存在（404）返回 null，其余错误抛 AssetApiError。 */
+export async function fetchResourceDirListing(projectId, dir) {
+  let result
+  try {
+    result = await requestJson(`${resourcesPath(projectId)}/tree?dir=${encodeURIComponent(dir)}`)
+  } catch (error) {
+    if (error instanceof AssetApiError && error.status === 404) return null
+    throw error
+  }
+  if (
+    !result ||
+    typeof result !== "object" ||
+    typeof result.dir !== "string" ||
+    !Array.isArray(result.dirs) ||
+    !Array.isArray(result.files) ||
+    !Array.isArray(result.classes)
+  ) {
+    throw new AssetApiError("目录列表响应格式无效。", 0)
+  }
+  return result
+}
+
+/** 全库搜索（服务端递归项目根 + official 根，文件名子串，大小写不敏感）。 */
+export async function searchResources(projectId, query) {
+  const result = await requestJson(`${resourcesPath(projectId)}/search?q=${encodeURIComponent(query)}`)
+  if (
+    !result ||
+    typeof result !== "object" ||
+    typeof result.query !== "string" ||
+    !Array.isArray(result.results) ||
+    result.results.some((entry) => !entry || typeof entry !== "object" || typeof entry.path !== "string")
+  ) {
+    throw new AssetApiError("搜索响应格式无效。", 0)
+  }
+  return result
+}
+
 /** 资源文件字节地址（img/audio/video src 用；sha256 变化时查询参数自动失效缓存）。 */
 export function resourceFileUrl(projectId, path, sha256) {
   const base = `${resourcesPath(projectId)}/file?path=${encodeURIComponent(path)}`
@@ -54,9 +91,17 @@ export function createFolder(projectId, path) {
   return requestJson(`${resourcesPath(projectId)}/folder`, jsonInit("POST", { path }))
 }
 
-/** 上传/覆盖资源文件：body 是原始字节（非 JSON），Content-Type = mime。 */
-export function uploadResourceFile(projectId, path, bytes, mime) {
-  return requestJson(`${resourcesPath(projectId)}/file?path=${encodeURIComponent(path)}`, {
+/** 上传/覆盖资源文件：body 是原始字节（非 JSON），Content-Type = mime。
+ *  meta = 浏览器采集的媒体元数据（音视频宽高/时长），以 query 传给服务端落盘。 */
+export function uploadResourceFile(projectId, path, bytes, mime, meta) {
+  const extra = new URLSearchParams()
+  if (meta?.width && meta?.height) {
+    extra.set("width", String(meta.width))
+    extra.set("height", String(meta.height))
+  }
+  if (meta?.duration) extra.set("duration", String(meta.duration))
+  const suffix = extra.size > 0 ? `&${extra.toString()}` : ""
+  return requestJson(`${resourcesPath(projectId)}/file?path=${encodeURIComponent(path)}${suffix}`, {
     method: "POST",
     headers: { "Content-Type": mime },
     body: bytes,
@@ -66,6 +111,27 @@ export function uploadResourceFile(projectId, path, bytes, mime) {
 /** 保存文本资源（整体替换内容），不存在则新建。 */
 export function saveTextResource(projectId, path, content) {
   return requestJson(`${resourcesPath(projectId)}/text`, jsonInit("PUT", { path, content }))
+}
+
+/** 强制重新探测媒体元数据（后端完成：图片字节探测，音视频 ffprobe 解析）。 */
+export function scanResourceMedia(projectId, path) {
+  return requestJson(`${resourcesPath(projectId)}/scan-meta?path=${encodeURIComponent(path)}`, {
+    method: "POST",
+  })
+}
+
+/** 整库重扫媒体元数据（项目根 + 官方共享根的全部图片/音视频）。 */
+export async function scanAllMedia(projectId) {
+  const result = await requestJson(`${resourcesPath(projectId)}/scan-all`, { method: "POST" })
+  if (
+    !result ||
+    typeof result !== "object" ||
+    typeof result.ffprobeAvailable !== "boolean" ||
+    ["scanned", "updated", "failed", "skipped"].some((key) => !Number.isInteger(result[key]) || result[key] < 0)
+  ) {
+    throw new AssetApiError("整库重扫响应格式无效。", 0)
+  }
+  return result
 }
 
 /** 移动文件或目录到目标目录（to = 目录路径，不含条目名）。 */

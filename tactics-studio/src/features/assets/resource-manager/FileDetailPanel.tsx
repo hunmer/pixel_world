@@ -1,6 +1,6 @@
 // FileDetailPanel.tsx — 右侧常驻详情栏：预览（图/音/视/文本入口）、只读属性、
 // 可编辑元数据（资源类 / 父资源 / 游戏内容三态）；meta 保存失败内联展示。
-import { File as FileIcon, FileText, Music } from "lucide-react"
+import { File as FileIcon, FileText, Music, ScanSearch } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -14,7 +14,7 @@ import {
   type ResourceClassDef,
   type ResourceFileNode,
 } from "../resourceApi.mjs"
-import { formatBytes, formatUpdatedAt, isTextMime } from "./utils"
+import { formatBytes, formatDuration, formatUpdatedAt, isTextMime } from "./utils"
 
 export function FileDetailPanel({
   projectId,
@@ -23,8 +23,10 @@ export function FileDetailPanel({
   allFiles,
   busy,
   error,
+  mediaBusy,
   onPatchMeta,
   onOpenEditor,
+  onScanMedia,
 }: {
   projectId: string
   file: ResourceFileNode
@@ -32,8 +34,10 @@ export function FileDetailPanel({
   allFiles: ResourceFileNode[]
   busy: boolean
   error: string
+  mediaBusy: boolean
   onPatchMeta: (patch: { class?: string; parentId?: string | null; inGame?: boolean | null }) => void
   onOpenEditor: (file: ResourceFileNode) => void
+  onScanMedia: (file: ResourceFileNode) => void
 }) {
   const parentOptions = allFiles.filter((candidate) => candidate.id !== file.id)
   const inGameValue = file.inGame === null ? "default" : file.inGame ? "yes" : "no"
@@ -75,6 +79,27 @@ export function FileDetailPanel({
             <p className="font-mono text-[11px] text-muted-foreground">
               id {file.id} · {file.mime} · {formatBytes(file.bytes)} · {formatUpdatedAt(file.updatedAt)}
             </p>
+            {(file.width !== null || file.duration !== null) && (
+              <p className="font-mono text-[11px] text-muted-foreground">
+                {file.width !== null && file.height !== null ? `${file.width}×${file.height}` : ""}
+                {file.width !== null && file.height !== null && file.duration !== null ? " · " : ""}
+                {file.duration !== null ? formatDuration(file.duration) : ""}
+              </p>
+            )}
+            {(file.mime.startsWith("image/") || file.mime.startsWith("audio/") || file.mime.startsWith("video/")) && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="justify-self-start"
+                disabled={mediaBusy}
+                onClick={() => onScanMedia(file)}
+                title="后端重新探测媒体元数据：图片读图片头，音视频用 ffprobe 解析。"
+              >
+                <ScanSearch aria-hidden />
+                {mediaBusy ? "探测中…" : "重新探测媒体数据"}
+              </Button>
+            )}
           </div>
 
           <div className="grid gap-2">
