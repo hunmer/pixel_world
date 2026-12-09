@@ -597,3 +597,7 @@ export function useResourceManager(projectId: string, options?: ResourceManagerO
     handleUploadFiles,
   }
 }
+
+/** useResourceManager 返回的操作面：渲染层子组件（目录树栏/工具栏/内容网格/
+ *  详情栏/对话框组）按需取字段，状态与提交动作统一从这里走。 */
+export type ResourceManagerApi = ReturnType<typeof useResourceManager>

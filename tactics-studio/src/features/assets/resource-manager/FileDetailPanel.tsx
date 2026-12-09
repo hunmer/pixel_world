@@ -1,7 +1,7 @@
 // FileDetailPanel.tsx — 右侧常驻详情栏：预览（图/音/视/文本入口）、只读属性、
 // 可编辑元数据（资源类 / 父资源 / 游戏内容三态 / 描述文本域）；meta 保存失败内联展示。
 import { useEffect, useState } from "react"
-import { ExternalLink, File as FileIcon, FileText, Link2, Music } from "lucide-react"
+import { ExternalLink, File as FileIcon, FileText, Link2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -12,11 +12,14 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
+  fetchResourceWaveform,
   resourceFileUrl,
   type ResourceClassDef,
   type ResourceFileNode,
 } from "../resourceApi.mjs"
 import { formatBytes, formatDuration, formatUpdatedAt, isTextMime } from "./utils"
+import { AudioPlayback } from "./AudioPlayback"
+import { VideoPlayback } from "./VideoPlayback"
 
 // 描述字符上限：与后端 RESOURCE_DESCRIPTION_MAX（server/resource-tree.mjs）保持同步。
 const DESCRIPTION_MAX = 500
@@ -62,7 +65,7 @@ export function FileDetailPanel({
   return (
     <section className="scroll-area min-h-0 flex-1 overflow-y-auto rounded-xl border bg-card p-4" aria-label="资源详情">
       <div className="grid gap-4">
-        {/* 预览区：图片直接显示（max-w 自适应面板宽）；音频/视频控件播放；文本给编辑入口。 */}
+        {/* 预览区：图片直接显示（max-w 自适应面板宽）；音频/视频走自定义播放组件（波形+控制条）；文本给编辑入口。 */}
         <div className="grid min-h-32 min-w-0 place-items-center overflow-hidden rounded-lg border bg-muted/30 p-3">
           {file.mime.startsWith("image/") ? (
             <img
@@ -71,12 +74,19 @@ export function FileDetailPanel({
               className="max-h-48 max-w-full object-contain"
             />
           ) : file.mime.startsWith("audio/") ? (
-            <div className="w-full space-y-2 text-center">
-              <Music className="mx-auto size-8 text-muted-foreground" aria-hidden />
-              <audio controls preload="none" src={resourceFileUrl(projectId, file.path, file.sha256)} className="w-full" />
-            </div>
+            <AudioPlayback
+              className="w-full"
+              src={resourceFileUrl(projectId, file.path, file.sha256)}
+              name={file.name}
+              duration={file.duration}
+              fetchPeaks={(signal) => fetchResourceWaveform(projectId, file.path, file.sha256, signal)}
+            />
           ) : file.mime.startsWith("video/") ? (
-            <video controls preload="metadata" src={resourceFileUrl(projectId, file.path, file.sha256)} className="max-h-48 w-full bg-black" />
+            <VideoPlayback
+              className="w-full"
+              src={resourceFileUrl(projectId, file.path, file.sha256)}
+              name={file.name}
+            />
           ) : isTextMime(file.mime) ? (
             <Button type="button" variant="outline" size="sm" onClick={() => onOpenEditor(file)}>
               <FileText aria-hidden />

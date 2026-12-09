@@ -1225,19 +1225,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         </div>
       </div>
 
-      <div className="grid gap-2 lg:shrink-0">
-      {inspect.warnings.length > 0 && (
-        <div className="rounded-md border border-amber-500/50 bg-amber-500/5 p-3" role="note">
-          <p className="text-sm font-medium text-amber-600">解析警告</p>
-          <ul className="mt-1 list-inside list-disc space-y-0.5 text-xs text-muted-foreground">
-            {inspect.warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      </div>
-
       <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(320px,360px)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 lg:overflow-hidden">
         <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
           {activeTool && (
