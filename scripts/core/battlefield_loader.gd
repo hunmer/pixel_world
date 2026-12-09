@@ -58,7 +58,7 @@ const ItemDataScript = preload("res://scripts/core/items.gd")
 ## 战场 JSON 目录
 const BATTLEFIELD_DIR := "res://data/battlefields"
 
-## 用户战场目录（地图编辑器在 res:// 不可写时的落盘位置，导出版也可用）
+## 用户战场目录，供导入的 JSON 和已有自定义地图使用。
 const USER_BATTLEFIELD_DIR := "user://battlefields"
 
 ## 默认单字符地形图例（JSON "legend" 可覆盖/追加）
@@ -80,7 +80,7 @@ const DEFAULT_LEGEND := {
 
 
 ## 扫描战场目录，返回按文件名排序的条目列表。
-## 同时扫描 res://data/battlefields 与 user://battlefields（编辑器保存的地图），
+## 同时扫描 res://data/battlefields 与 user://battlefields，
 ## res:// 条目在前；user:// 中与 res:// 同名的文件跳过。
 ## 解析失败的条目也保留（error 非空），UI 里置灰展示方便定位坏文件。
 static func list_battlefields() -> Array:
@@ -96,7 +96,7 @@ static func _scan_dir_into(dir_path: String, out: Array, seen_files: Dictionary)
 	if dir == null:
 		if dir_path != USER_BATTLEFIELD_DIR:
 			push_warning("[battlefield_loader] 战场目录不存在: %s" % dir_path)
-		return  # user:// 目录不存在是正常情况（还没保存过编辑器地图）
+		return  # 尚无用户战场时目录可能不存在。
 	var files: Array[String] = []
 	dir.list_dir_begin()
 	var fn := dir.get_next()

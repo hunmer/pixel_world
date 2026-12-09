@@ -1,6 +1,6 @@
 extends RefCounted
 ## game_hud_settings_panel.gd — 世界 HUD 设置面板（战斗模式 / AI 难度）。
-## 从 game_hud.gd 拆出的装配模块：hud 注入式静态构建（同 map_editor_overlays 模式），
+## 从 game_hud.gd 拆出的装配模块，由 HUD 注入并静态构建。
 ## 节点挂到 hud.HUDRoot；对 Settings autoload 的 /root 动态解析约定原样保留（见 open）。
 
 

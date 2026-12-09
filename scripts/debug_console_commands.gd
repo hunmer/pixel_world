@@ -12,7 +12,6 @@ const BattlefieldLoaderScript := preload("res://scripts/core/battlefield_loader.
 const _HELP_help := "列出 dbg 的全部调试命令。"
 const _HELP_list_battlefields := "扫描并返回全部 JSON 战场条目（res://data/battlefields + user://battlefields）。"
 const _HELP_battlefield := "按 id 或路径进入 JSON 战场（独立场景模式）。例：dbg.battlefield(\"arena_1v1\")。"
-const _HELP_editor := "打开战场地图编辑器（等价主界面按 E）。"
 const _HELP_enter_battle := "就地进入战旗战斗（等价按 P，需在世界中）。"
 const _HELP_battle_mode := "无参查询战斗模式；传 \"inline\"（B1 就地）或 \"scene\"（B2 独立场景）切换并持久化。"
 const _HELP_player := "返回玩家世界格坐标与当前世界种子（只读）。"
@@ -45,7 +44,6 @@ func help() -> Array:
 		"dbg.help() — 本列表",
 		"dbg.list_battlefields() — JSON 战场列表",
 		'dbg.battlefield("arena_1v1") — 进入 JSON 战场（B2）',
-		"dbg.editor() — 打开地图编辑器",
 		"dbg.enter_battle() — 就地战旗（B1，等价按 P）",
 		'dbg.battle_mode() / dbg.battle_mode("inline"|"scene") — 查询/切换战斗模式',
 		"dbg.player() — 玩家格坐标 + 世界种子",
@@ -85,14 +83,6 @@ func battlefield(id_or_path: String) -> String:
 		return "[dbg] 主场景未就绪，无法进入战场"
 	m.call("_enter_battlefield", target)
 	return "[dbg] 进入战场：%s" % target
-
-
-func editor() -> String:
-	var m := _main()
-	if m == null or not m.has_method("_open_map_editor"):
-		return "[dbg] 主场景未就绪，无法打开编辑器"
-	m.call("_open_map_editor")
-	return "[dbg] 打开地图编辑器"
 
 
 func enter_battle() -> String:

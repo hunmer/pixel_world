@@ -373,8 +373,7 @@ func _run() -> void:
 			"two held axes resolve a diagonal grid step %s" % direction)
 	routes._enter_battle()
 	routes._enter_battlefield("res://unused.json")
-	routes._open_map_editor()
-	_expect(int(routes.get("_blocked_entry_attempts")) == 3, "direct old entry APIs are isolated")
+	_expect(int(routes.get("_blocked_entry_attempts")) == 2, "direct battle entry APIs are isolated")
 	_expect(not bool(routes.get("_battle_transition_pending")) and routes.get("_battle_system") == null,
 		"isolated entries never create battle state")
 	routes.free()

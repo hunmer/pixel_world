@@ -36,7 +36,6 @@
 | `main.gd`、世界生态、表现层 | `res://main.tscn` |
 | 战棋（`scripts/scenes/battle.gd`、`scripts/battle/`、`scripts/systems/`、`scripts/core/`、`scripts/iso/`） | 就地战斗从 `res://main.tscn` 用函数 / 流程接口进入 B1（仅验证玩家输入时模拟 P）；无参运行 `res://scenes/Battle.tscn` 会打开单挑示例并启用沉浸式演出，可切换演出背景 |
 | 技能 / 物品系统 | `res://scenes/SkillTest.tscn` |
-| 地图编辑器 | `res://scenes/MapEditor.tscn` |
 | 标题 / 主菜单 | `res://scenes/Title.tscn` |
 | 契约测试 | 不用 scene，headless 命令行跑 |
 | 会话 / 启动路由 | `res://scenes/Game.tscn` |

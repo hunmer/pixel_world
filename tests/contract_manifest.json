@@ -26,7 +26,7 @@
     "animals": 4,
     "battle-logic": 16,
     "presentation": 7,
-    "battle-3d-editor": 18,
+    "battle-3d-editor": 9,
     "battle-automation": 2,
     "battle-presentation": 10,
     "battle-persistence": 2,
@@ -41,7 +41,7 @@
     "world-3d": 7,
     "fx": 1,
     "ui": 4,
-    "user-assets": 9,
+    "user-assets": 8,
     "world-camera": 1,
     "world-battle-bridge": 1,
     "simulation": 1,
@@ -72,19 +72,6 @@
       "parallel_safe": false,
       "fast_flag_safe": false,
       "evidence": "2026-11-17 内置石墙注册：真实正背素材导入、幂等、用户标定保留、旧类型迁移、失败回滚；5段headless全过"
-    },
-    {
-      "name": "map_editor_building_palette",
-      "path": "tests/map_editor_building_palette_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-17 无截图：地形建筑分组、石墙真实缩略图、背面依赖隐藏、实时预览、单击连续放置、拖动不提交、冲突拒绝、一步历史、T旋转、撤销重做、Esc和工具切换清理"
     },
     {
       "name": "building_layout",
@@ -145,7 +132,7 @@
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
-      "evidence": "2026-11-18 单层室内：布局与连门校验、四向旋转、墙家具阻挡、进门寻路、单位放置、地面高度与保存加载"
+      "evidence": "室内描述符、战场 JSON 加载、建筑占用与四向寻路（纯逻辑）"
     },
     {
       "name": "building_interior_visual",
@@ -184,19 +171,7 @@
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
-      "evidence": "2026-11-17 无截图数值契约：建筑面板、底座标定缩放、单实例与地形共存、前背切换和缺图回退、四向锚点投影、放置预览；真实美术效果待人工验收"
-    },
-    {
-      "name": "map_editor_building",
-      "path": "tests/map_editor_building_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-17 建筑编辑契约：多格放置与旋转、等高和冲突拒绝、整体删除、撤销重做、区域复制移动、缩图及保存加载"
+      "evidence": "素材图像导入、建筑四方向烘焙与 Camera3D 投影，使用 user:// 临时目录"
     },
     {
       "name": "backstab",
@@ -833,52 +808,6 @@
       "gdtest": "tests/gdtest/test_ecology_resolver.gd"
     },
     {
-      "name": "editor_block_picker",
-      "path": "tests/editor_block_picker_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/editor_block_picker_contract.gd L39 frame｜加速不安全（初始保守，待 A/B）：面板帧时序 L39"
-    },
-    {
-      "name": "editor_region_clipboard",
-      "path": "tests/editor_region_clipboard_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/editor_region_clipboard_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "editor_region_preset_store",
-      "path": "tests/editor_region_preset_store_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/editor_region_preset_store_contract.gd L8 user://"
-    },
-    {
-      "name": "editor_selection",
-      "path": "tests/editor_selection_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/editor_selection_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
       "name": "encounter_transition",
       "path": "tests/encounter_transition_contract.gd",
       "group": "battle-presentation",
@@ -961,12 +890,12 @@
       "path": "tests/hint_bar_contract.gd",
       "group": "presentation",
       "tags": [
-        "scene"
+        "render"
       ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": false,
-      "evidence": "tests/hint_bar_contract.gd L67 tscn; L45 frame｜加速不安全（初始保守，待 A/B）：UI 帧时序 L45"
+      "evidence": "实例化 HintBar 组件并等待布局帧，静态检查 HUD 的复用接线"
     },
     {
       "name": "immersive_battle_camera",
@@ -1055,41 +984,6 @@
       "parallel_safe": true,
       "fast_flag_safe": false,
       "evidence": "tests/loading_screen_contract.gd L80 tscn; L55 frame｜加速不安全（初始保守，待 A/B）：加载演出帧 L55"
-    },
-    {
-      "name": "map_editor",
-      "path": "tests/map_editor_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "tests/map_editor_contract.gd L5 user://｜并发不安全：与 map_editor_ui/map_editor_region_ops/user_asset_editor/game_session/battlefields 共享读写 user://battlefields/ 目录（tests/map_editor_contract.gd:5）"
-    },
-    {
-      "name": "map_editor_region_ops",
-      "path": "tests/map_editor_region_ops_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "tests/map_editor_region_ops_contract.gd L37 tscn; L39 frame; L510 user://｜并发不安全：实例化编辑器扫描 user://battlefields/（tests/map_editor_region_ops_contract.gd:37）｜加速不安全（初始保守，待 A/B）：编辑器 UI 帧时序 L37"
-    },
-    {
-      "name": "map_editor_ui",
-      "path": "tests/map_editor_ui_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene"
-      ],
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "tests/map_editor_ui_contract.gd L41 tscn; L43 frame; L447 user://｜2026-11-17 修复转 pass：6 项失败全部为断言过时（探针实证），按实现重锚——侧栏改断 >=320 且 ==combined_minimum_size（内容最小宽 344/方块 Tab 353px）；单块改断 0..z 每层一块共 7 块、顶块 level==z（_append_explicit_block range(z+1)）；选择菜单断隐藏前先 _close_selection_popup()（4b 段程序化按 SELECT 已开菜单）；两处填充历史断言前补 _seal_pending()（历史惰性封存，旧断言靠巧合通过）｜并发不安全：实例化编辑器会扫描 user://battlefields/（tests/map_editor_ui_contract.gd:41 场景实例化）｜加速不安全（初始保守，待 A/B）：编辑器 UI 帧时序 L41"
     },
     {
       "name": "module_extension",
@@ -1255,23 +1149,11 @@
       "path": "tests/user_asset_editor_contract.gd",
       "group": "user-assets",
       "tags": [
-        "scene"
+        "render"
       ],
       "parallel_safe": false,
       "fast_flag_safe": false,
-      "evidence": "tests/user_asset_editor_contract.gd L141 tscn; L145 frame; L20 user://｜2026-11-17 修复转 pass（65/65）：定性=925fe0c（吸管/前后景槽）引入的行为回归，非断言陈旧——active_tool 的地形/方块页 PAINT 前置检查短路了素材选中→Tool.ASSET 分支（植物素材完全无法放置、地形素材丢失再点取消语义）；且 clear_asset_selection 取消时不回退前景槽，画笔仍隐形刷素材。修复：素材选中检查移回 PAINT 检查之前（保留吸管特性）、clear_asset_selection 将素材块前景槽回落当前地形、on_block_asset_btn_pressed 先清选中再写前景槽｜并发不安全：写 user://battlefields/contract_asset_map.json（tests/user_asset_editor_contract.gd:21）｜加速不安全（初始保守，待 A/B）：编辑器面板帧时序 L145"
-    },
-    {
-      "name": "user_asset_pagination",
-      "path": "tests/user_asset_pagination_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/user_asset_pagination_contract.gd L18 user://"
+      "evidence": "素材更新与缓存、战场 JSON 素材快照、渲染覆盖格（user:// 测试目录与 headless 帧等待）"
     },
     {
       "name": "user_asset_runtime",
@@ -1291,13 +1173,12 @@
       "group": "user-assets",
       "tags": [
         "render",
-        "known-hang",
         "live-source"
       ],
       "known_status": "environment-skip",
       "parallel_safe": false,
       "fast_flag_safe": false,
-      "evidence": "tests/user_asset_source_live_contract.gd L52 frame; L33 user://; L86 render api; L50 timing｜依赖本机回环素材源 http://127.0.0.1:8076/blocks.json（tests/user_asset_source_live_contract.gd:33），断源路径索引越界挂起（基线超时清单）｜加速不安全（初始保守，待 A/B）：计时 L50 + 纹理 L86"
+      "evidence": "依赖本机回环素材源 http://127.0.0.1:8076/blocks.json，覆盖清单、下载与离线缓存"
     },
     {
       "name": "victory_conditions",

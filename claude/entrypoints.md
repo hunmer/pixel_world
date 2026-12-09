@@ -27,7 +27,7 @@
 - INI：`[startup] auto_open_last_scene / last_scene / excluded_scenes`（`docs/startup_config.md`）。编辑器调试读写 res://，导出后 user://。
 - 可让 F5 直跳任意场景（含 main.tscn 世界、Battle.tscn——后者依赖 SceneArgs，建议走 Game.tscn 路由）。**当前 `last_scene=Campaign.tscn`**（该值随最近运行场景漂移，2026-11-19 实测；此前曾指向 CharacterMovementTest.tscn，以文件为准）。
 
-## 场景入口表（scenes/ 15 .tscn + 根 main.tscn + ui/pixel_panel.tscn）
+## 常用场景入口
 
 | 场景 | 角色 | 进入方式 |
 | --- | --- | --- |
@@ -39,7 +39,6 @@
 | `scenes/ImmersiveStage.tscn`★ | **（2026-11-19 新增）沉浸舞台**：SubViewport own_world_3d 独立世界，战斗演出专用（battle.gd preload 挂载，`Settings.battle_immersive_presentation` 开关） | battle.gd 内部装配，**不独立启动** |
 | `scenes/Title.tscn` | 标题屏（含 SkillListButton → 技能图鉴） | — |
 | `scenes/SkillList.tscn` | 技能图鉴（27+ 技能卡片，scripts/scenes/skill_list.gd） | Title 按钮 |
-| `scenes/MapEditor.tscn` | 战场编辑器 | 世界按 E / Game 列表 |
 | `scenes/SkillTest.tscn` | 技能/物品自测入口（44/44） | — |
 | `scenes/HomeEntry.tscn` | 主页占位 | — |
 | `scenes/DialogueDemo.tscn` | 分支对话演示 | — |
@@ -91,16 +90,17 @@ main.gd._ready
   → _update_streaming()：首帧流式生成玩家周边 chunk
 ```
 
-## 战斗 / 战场 / 编辑器入口（世界侧）
+## 战斗与战场入口（世界侧）
 
 ```
 main.gd._unhandled_input
   ├─ KEY_P → _enter_battle()：world_to_chapter(采样器, 玩家格) 产出 chapter
   │    → Settings.battle_inline_mode ? _enter_battle_inline()（B1，add_child）
   │                          : change_scene_to_file(Battle.tscn)（B2）
-  ├─ KEY_O → HUD BattlefieldPanel → battlefield_picked(path) → _enter_battlefield(path)
-  └─ KEY_E → _open_map_editor() → MapEditor.tscn
+  └─ KEY_O → HUD BattlefieldPanel → battlefield_picked(path) → _enter_battlefield(path)
 ```
+
+战场地图在 `game-archive` 网页中编辑，Godot 可从战场列表加载 JSON。
 
 Game.tscn 冷启动路由（开发用途）：`StartupConfig` 读 startup.cfg → 无直跳时 `GameSession.prepare_entry()` 决策链（`--battlefield` 参数 > 最近存档 > 默认 plains_skirmish）→ 带存档恢复进 Battle / 停在列表。
 

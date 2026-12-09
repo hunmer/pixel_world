@@ -1468,7 +1468,6 @@ func _setup_hud() -> void:
 	_hud = GameHudScript.new()
 	_hud.name = "GameHUD"
 	_hud.battlefield_picked.connect(_on_battlefield_picked)
-	_hud.editor_requested.connect(_open_map_editor)
 	add_child(_hud)
 	# 侧栏独占窗口右侧一列：3D 视锥让出该宽度，舞台不延伸到面板下方。
 	_cam.reserved_right_px = GameHudScript.SIDE_PANEL_WIDTH
@@ -1630,7 +1629,7 @@ func _key_route() -> Dictionary:
 			KEY_B: Callable(self, "_key_depth_of_field"),
 			KEY_P: Callable(self, "_key_enter_battle"),
 			KEY_O: Callable(self, "_key_battlefield_panel"),
-			KEY_E: Callable(self, "_key_editor_or_rotate"),
+			KEY_E: Callable(self, "_key_rotate_cw"),
 		}
 	return _key_handlers
 
@@ -1640,7 +1639,6 @@ func _entry_key_route() -> Dictionary:
 		_entry_key_handlers = {
 			KEY_P: Callable(self, "_key_enter_battle"),
 			KEY_O: Callable(self, "_key_battlefield_panel"),
-			KEY_E: Callable(self, "_key_editor_or_rotate"),
 			KEY_EQUAL: Callable(self, "_key_zoom_in"),
 			KEY_KP_ADD: Callable(self, "_key_zoom_in"),
 			KEY_MINUS: Callable(self, "_key_zoom_out"),
@@ -1658,7 +1656,7 @@ func _key_reset_or_regenerate(event: InputEventKey) -> void:
 		_cam.reset_rotation()
 
 
-## Z/Q/← 逆时针；X/→/E 顺时针（E 见 _key_editor_or_rotate）。
+## Z/Q/← 逆时针；X/→/E 顺时针。
 func _key_rotate_ccw(_event: InputEventKey) -> void:
 	_cam.rotate_step(-1)
 
@@ -1704,18 +1702,6 @@ func _key_enter_battle(_event: InputEventKey) -> void:
 func _key_battlefield_panel(_event: InputEventKey) -> void:
 	if not _battle_active and _hud != null:
 		_hud.toggle_battlefield_panel()
-
-
-## Ctrl+E 打开地图编辑器；单独 E 用于离散顺时针步进。
-## 原 elif 链里 Ctrl+E 命中后即使内部 guard 拦下也整体短路（不落到旋转），
-## 仅 B1 进行中不满足前置（not _battle_active）才落到 plain-E 旋转——此处保持一致。
-func _key_editor_or_rotate(event: InputEventKey) -> void:
-	if event.ctrl_pressed and not _battle_active:
-		if not is_world_map_open():
-			_open_map_editor()
-		return
-	if event.physical_keycode == KEY_E:
-		_cam.rotate_step(1)
 
 
 func _key_zoom_in(_event: InputEventKey) -> void:
@@ -2050,14 +2036,6 @@ func _enter_battlefield(path: String) -> void:
 
 func _on_battlefield_picked(path: String) -> void:
 	_enter_battlefield(path)
-
-
-## 打开战场地图编辑器（E 键 / 战场面板「🛠 打开地图编辑器」按钮触发）。
-## 编辑器保存的 JSON 落在 data/battlefields（或 user://battlefields），
-## 返回后在战场列表（O 键）中即可开战。
-func _open_map_editor() -> void:
-	print("[world] 打开战场地图编辑器 → res://scenes/MapEditor.tscn")  # L1 埋点
-	get_tree().change_scene_to_file("res://scenes/MapEditor.tscn")
 
 
 # ============================================================

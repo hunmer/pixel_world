@@ -5,7 +5,7 @@ extends SceneTree
 const Builtin = preload("res://scripts/assets/builtin_building_assets.gd")
 const Catalog = preload("res://scripts/assets/user_asset_catalog.gd")
 const Service = preload("res://scripts/assets/user_asset_service.gd")
-const Doc = preload("res://scripts/editor/battlefield_doc.gd")
+const BlockLayout = preload("res://scripts/core/block_layout.gd")
 const Loader = preload("res://scripts/core/battlefield_loader.gd")
 const OUTPUT := "res://data/battlefields/building_demo.json"
 
@@ -45,22 +45,27 @@ func _prepare() -> void:
 	if not errors.is_empty():
 		_fail("素材校验失败：%s" % " ; ".join(errors))
 		return
-	var model: Dictionary = Doc.create_empty(12, 10)
-	model["id"] = "building_demo"
-	model["name"] = "建筑视觉验收：中世纪瞭望塔"
-	model["description"] = "原始四方向横排精灵图、2×2占地；yaw45/pitch30，底座232.44px，单帧地基中心(259.49,416.90)。请人工检查落地与遮挡。"
-	model["user_assets"] = {asset_id: descriptor}
-	model["buildings"] = [{"instance_id": "demo_tower_1", "asset_id": asset_id,
-		"x": 4, "y": 4, "rotation": 0}]
-	model["units"] = [
-		{"class": "swordsman", "name": "验收友军", "level": 3, "x": 2, "y": 5, "faction": "player"},
-		{"class": "berserker", "name": "验收敌军", "level": 3, "x": 9, "y": 5, "faction": "enemy"}]
-	var document := Doc.to_json_dict(model)
+	var rows: Array[String] = []
+	rows.resize(10)
+	rows.fill(".".repeat(12))
+	var document := {
+		"id": "building_demo",
+		"name": "建筑视觉验收：中世纪瞭望塔",
+		"description": "原始四方向横排精灵图、2×2占地；yaw45/pitch30，底座232.44px，单帧地基中心(259.49,416.90)。请人工检查落地与遮挡。",
+		"rows": rows,
+		"legend": Loader.DEFAULT_LEGEND,
+		"hosting": false,
+		"block_layout": BlockLayout.create(12, 10),
+		"user_assets": {asset_id: descriptor},
+		"buildings": [{"instance_id": "demo_tower_1", "asset_id": asset_id, "x": 4, "y": 4, "rotation": 0}],
+		"playerUnits": [{"class": "swordsman", "name": "验收友军", "level": 3, "x": 2, "y": 5}],
+		"enemyUnits": [{"class": "berserker", "name": "验收敌军", "level": 3, "x": 9, "y": 5}],
+	}
 	var validated := Loader.load_battlefield_inline(document, "building_demo")
 	if not bool(validated.get("ok", false)):
 		_fail("示例校验失败：%s" % validated.get("error", ""))
 		return
-	# 专用生成文件可覆盖；不调用 save_model，避免 .bak 和 user:// 回退。
+	# 直接写入项目内的专用示例文件。
 	var output := FileAccess.open(OUTPUT, FileAccess.WRITE)
 	if output == null:
 		_fail("无法写入专用示例：%s" % OUTPUT)

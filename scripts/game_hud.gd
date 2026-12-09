@@ -19,9 +19,6 @@ const LEFT_RAIL_WIDTH := 56.0
 ## 用户点选了一个战场 JSON（main.gd 接收后 _enter_battlefield）
 signal battlefield_picked(path: String)
 
-## 用户请求打开地图编辑器（main.gd 接收后切 MapEditor.tscn）
-signal editor_requested()
-
 ## 操作提示条目（键帽, 说明），hint_bar 组件渲染；契约断言 ≥12 条且含「M 地图」。
 const HINT_ITEMS: Array = [
 	["WASD / ↑ ↓", "移动"],
@@ -40,7 +37,6 @@ const HINT_ITEMS: Array = [
 	["CTRL + R", "新世界"],
 	["P", "进入战棋"],
 	["O", "战场列表"],
-	["CTRL + E", "地图编辑器"],
 ]
 
 var _bottom_area: VBoxContainer
@@ -100,7 +96,7 @@ func _build_ui() -> void:
 	_bottom_area.offset_bottom = -10.0
 	root.add_child(_bottom_area)
 
-	# 操作提示条（抽离为可复用组件 hint_bar.gd；地图编辑器 map_editor.gd 复用同一组件）
+	# 操作提示条。
 	var help_panel := HintBarScript.new()
 	help_panel.name = "HelpPanel"
 	help_panel.custom_minimum_size = Vector2(800.0, 32.0)

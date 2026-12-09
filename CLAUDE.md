@@ -4,7 +4,7 @@
 
 Pixel World 是一个 **Godot 4.7（GL Compatibility）/ Node2D** 单体 2D 游戏：在 3D 正交（dimetric）视口下，按固定种子实时、确定性、流式生成一个"无限"像素生态世界 —— 地形、生物群系（温带/沙漠/雪地/水域/岸）、植物群落、动物（13 种）、天气（雨/雪）、昼夜与月光、3D 阳光与地形阴影、萤火虫、音乐与空间音效。渲染为 chunk 化 3D 柱地形 + Camera3D（视角旋转只动相机）。
 
-世界中嵌入了从另一个项目（phaserjs）迁移来的**回合制战棋战斗**系统；战棋外围再包一层**冒险模式**（营地/关卡/商店/装备/掉落/成长，`scripts/campaign/`）作为**当前默认主入口** `res://scenes/Campaign.tscn`：存档选择 → 营地 Hub → 关卡列表 → 出征（先落盘快照再进战斗）→ 结算（首通/重复奖励 + 独立 RNG 掉落 + 升级差分演出）→ 回营地（权威文档 `docs/campaign_loop.md`）。旧入口 `res://scenes/Game.tscn` 保留为开发用途（战旗会话路由，按 `P` 就地战斗 B1 / 切场景 B2、按 `O` 选 JSON 预制战场、按 `E` 开战场地图编辑器）。战棋含**胜利条件 rout/defend_turns/seize、按回合波次增援、背击/夹击规则、行动历史【记录】Tab 跨回合回退、战斗内升级演出、可选沉浸舞台演出（ImmersiveStage，纯表现）**；**装备四槽**（weapon/shield/staff/relic，`core/equipment.gd` 单一权威 + 双口径加成）经营地装备屏操作；编辑器支持画笔/填充/橡皮/角色 + 种子生成 + 区域复制/移动/命名预设 + 取色器 + 用户素材库 + **建筑摆放（四方向精灵图）/角色编辑**，保存即校验入列。战棋地形 11 种，等距方块柱渲染（含建筑层与室内战场）。两个子系统的唯一耦合点是 `scripts/core/world_to_chapter.gd`；JSON 战场由 `scripts/core/battlefield_loader.gd` 平行供给。UI 层有 **27 组件像素组件库 + DESIGN.md 设计 token 规范**（`ui/`，token 唯一实现 `ComponentTheme`；冒险模式七屏是首个全量消费者）。另有 `scenes/CharacterMovementTest.tscn` 人物移动测试台（extends main.gd，消费免费角色包 `scripts/characters/` 20 角色；当前 startup.cfg 直跳目标）。
+世界中嵌入了从另一个项目（phaserjs）迁移来的**回合制战棋战斗**系统；战棋外围再包一层**冒险模式**（营地/关卡/商店/装备/掉落/成长，`scripts/campaign/`）作为**当前默认主入口** `res://scenes/Campaign.tscn`：存档选择 → 营地 Hub → 关卡列表 → 出征（先落盘快照再进战斗）→ 结算（首通/重复奖励 + 独立 RNG 掉落 + 升级差分演出）→ 回营地（权威文档 `docs/campaign_loop.md`）。旧入口 `res://scenes/Game.tscn` 保留为开发用途（战旗会话路由，按 `P` 就地战斗 B1 / 切场景 B2、按 `O` 选 JSON 预制战场）。战棋含**胜利条件 rout/defend_turns/seize、按回合波次增援、背击/夹击规则、行动历史【记录】Tab 跨回合回退、战斗内升级演出、可选沉浸舞台演出（ImmersiveStage，纯表现）**；**装备四槽**（weapon/shield/staff/relic，`core/equipment.gd` 单一权威 + 双口径加成）经营地装备屏操作；战场地图由 `game-archive` 网页编辑，Godot 加载战场 JSON。战棋地形 11 种，等距方块柱渲染（含建筑层与室内战场）。两个子系统的唯一耦合点是 `scripts/core/world_to_chapter.gd`；JSON 战场由 `scripts/core/battlefield_loader.gd` 平行供给。UI 层有 **27 组件像素组件库 + DESIGN.md 设计 token 规范**（`ui/`，token 唯一实现 `ComponentTheme`；冒险模式七屏是首个全量消费者）。另有 `scenes/CharacterMovementTest.tscn` 人物移动测试台（extends main.gd，消费免费角色包 `scripts/characters/` 20 角色；当前 startup.cfg 直跳目标）。
 
 世界引擎装配层在 `main.gd`（2026-11-16 拆分后 2280 行；生成/生态/表现能力拆入 `scripts/world/` 模块，`_configure_generation_services()` 统一装配）。运行 `godot --path .`（主场景 Campaign.tscn）。纯单机：磁盘持久化 = `user://settings.cfg`、`user://campaign_saves/`（冒险档案）、`user://battle_saves/`（战旗存档）、`user://battlefields/`、`user://custom_assets/`（用户素材）与调试用 `config/startup.cfg`。
 
@@ -32,7 +32,7 @@ Pixel World 是一个 **Godot 4.7（GL Compatibility）/ Node2D** 单体 2D 游�
 | [claude/overview.md](claude/overview.md) | 架构总览、运行时形态、关键设计取舍、仓库边界 | **先读** —— 建立全局认知 |
 | [claude/conventions.md](claude/conventions.md) | 命令、代码风格、配置/内容规范、调试方法、安全边界 | 动手改代码 / 加内容前 |
 | [claude/module-responsibilities.md](claude/module-responsibilities.md) | 子域职责划分、数据流、main.gd 函数簇分区、依赖方向 | 定位"某逻辑在哪/该改哪" |
-| [claude/entrypoints.md](claude/entrypoints.md) | 引擎入口、9 autoload、场景表、Campaign/Game/main 启动流程、战斗/编辑器入口 | 理解启动 / 入口 |
+| [claude/entrypoints.md](claude/entrypoints.md) | 引擎入口、9 autoload、场景表、Campaign/Game/main 启动流程、战斗与战场入口 | 理解启动 / 入口 |
 | [claude/public-interfaces.md](claude/public-interfaces.md) | 玩家输入映射、SceneArgs/Settings/GameSession/CampaignSession 契约、素材服务/组件库/CLI 接口、JSON 战场 schema、信号 | 理解跨场景/跨模块接口 |
 | [claude/dependencies-and-config.md](claude/dependencies-and-config.md) | 依赖（6 vendored 插件）、全部配置文件、素材源、命令行参数 | 改配置 / 加物种 / 排查版本 |
 | [claude/data-model.md](claude/data-model.md) | CellContext/CellState/确定性RNG、3D 渲染结构、群落模型、战棋 UnitData/chapter、冒险档案模型、存档/素材/对话模型 | 理解运行时数据结构 |
@@ -48,7 +48,7 @@ Pixel World 是一个 **Godot 4.7（GL Compatibility）/ Node2D** 单体 2D 游�
 
 ## 模块索引
 
-本仓库是**单体 Godot 游戏**，无多 `package.json` 级子工作区。源码子域（`scripts/core`、`systems`、`iso`、`editor`、`battle`、`campaign`、`scenes`、`assets`、`audio`、`ui`、`world`、`ecology`、`animals` 等）属同一应用，统一在 [claude/module-responsibilities.md](claude/module-responsibilities.md) 描述，不单独建 CLAUDE.md。
+本仓库是**单体 Godot 游戏**，无多 `package.json` 级子工作区。源码子域（`scripts/core`、`systems`、`iso`、`battle`、`campaign`、`scenes`、`assets`、`audio`、`ui`、`world`、`ecology`、`animals` 等）属同一应用，统一在 [claude/module-responsibilities.md](claude/module-responsibilities.md) 描述，不单独建 CLAUDE.md。
 
 独立成册的 vendored 模块（`addons/`）：
 
@@ -83,7 +83,6 @@ graph TD
         Core[scripts/core/<br/>纯逻辑+battlefield_loader+存档codec<br/>+BuildingLayout/室内/图标/装备]
         Sys[scripts/systems/<br/>战斗结算+AI难度+背击/夹击+威胁+交换]
         Battle[scripts/scenes/battle.gd + scripts/battle/<br/>演出/自动化/行动历史/升级演出/出征桥/沉浸舞台]
-        Editor[scripts/editor/<br/>战场编辑器+素材面板+建筑+角色编辑]
         Assets[scripts/assets/<br/>用户素材服务+内置建筑素材]
     end
 
@@ -96,9 +95,8 @@ graph TD
     MoveTest -. 继承装配 .-> Main
     Main -- "按 P + Settings.inline_mode" --> Battle
     Main -- "按 O（JSON 战场）" --> Battle
-    Main -- "按 E" --> Editor
-    Editor --> Core
-    Editor --> Assets
+    Archive[game-archive 网页地图编辑器] -- "战场 JSON" --> Core
+    Battle --> Assets
     Battle --> Sys --> Core
     Battle --> Sys
     Core -. "world_to_chapter<br/>（唯一耦合）" .-> World

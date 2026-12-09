@@ -1,8 +1,8 @@
 extends RefCounted
 ## game_hud_battlefield_panel.gd — 战场选择面板（JSON 战场加载列表，调试入口）。
-## 从 game_hud.gd 拆出的装配模块：hud 注入式静态构建（同 map_editor_overlays 模式），
+## 从 game_hud.gd 拆出的装配模块，由 HUD 注入并静态构建。
 ## 节点挂到 hud.HUDRoot；面板状态仍存 hud._battlefield_panel / _battlefield_error_label，
-## 对外行为（信号 battlefield_picked / editor_requested、ESC 关闭）与拆分前一致。
+## 选中战场时触发 battlefield_picked，按 ESC 关闭。
 
 
 const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
@@ -87,12 +87,6 @@ static func open(hud: CanvasLayer) -> void:
 	hud._battlefield_error_label = UIFactoryScript.shadow_label("", 11, ERROR_COLOR)
 	hud._battlefield_error_label.visible = false
 	vbox.add_child(hud._battlefield_error_label)
-
-	# 编辑器入口：打开战场地图编辑器（种子生成地形 / 涂地形 / 放阵营角色，保存即出现在本列表）
-	var editor_btn := UIFactoryScript.button("🛠 打开地图编辑器",
-		func(): hud.editor_requested.emit())
-	editor_btn.name = "OpenEditorBtn"
-	vbox.add_child(editor_btn)
 
 	# 填充列表（L1 埋点：面板打开时打印条目数，方便确认扫描正常）
 	var battlefields: Array = BattlefieldLoaderScript.list_battlefields()

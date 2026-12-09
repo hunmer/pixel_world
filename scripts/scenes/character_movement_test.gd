@@ -510,7 +510,7 @@ func _make_label(text: String) -> Label:
 	return label
 
 
-## 测试场景不提供战斗、JSON 战场或编辑器入口，HUD 与直接函数调用也同样隔离。
+## 测试场景隔离战斗和 JSON 战场入口，包括 HUD 与直接函数调用。
 func _enter_battle() -> void:
 	_blocked_entry_attempts += 1
 
@@ -523,17 +523,9 @@ func _on_battlefield_picked(path: String) -> void:
 	_enter_battlefield(path)
 
 
-func _open_map_editor() -> void:
-	_blocked_entry_attempts += 1
-
-
 func _key_enter_battle(_event: InputEventKey) -> void:
 	pass
 
 
 func _key_battlefield_panel(_event: InputEventKey) -> void:
-	pass
-
-
-func _key_editor_or_rotate(_event: InputEventKey) -> void:
 	pass

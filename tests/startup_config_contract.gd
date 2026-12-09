@@ -23,19 +23,20 @@ func _run() -> void:
 		DirAccess.remove_absolute(TEST_PATH)
 	var config := StartupConfigScript.new(TEST_PATH)
 	_check(config.launch_scene() == config.BATTLE_SCENE, "缺省保持最近战斗入口")
-	config.record_scene("res://scenes/MapEditor.tscn")
+	var recent_scene := "res://scenes/CharacterMovementTest.tscn"
+	config.record_scene(recent_scene)
 	var loaded := StartupConfigScript.new(TEST_PATH)
-	_check(loaded.launch_scene() == "res://scenes/MapEditor.tscn", "最近场景应跨实例恢复")
+	_check(loaded.launch_scene() == recent_scene, "最近场景应跨实例恢复")
 	var before: String = FileAccess.get_file_as_string(TEST_PATH)
 	config.record_scene("res://scenes/SkillTest.tscn")
 	_check(FileAccess.get_file_as_string(TEST_PATH) == before, "默认过滤场景不得写入配置")
-	_check(config.last_scene == "res://scenes/MapEditor.tscn", "过滤场景应保留最近入口")
+	_check(config.last_scene == recent_scene, "过滤场景应保留最近入口")
 	var filters := ConfigFile.new()
 	filters.load(TEST_PATH)
 	filters.set_value("startup", "excluded_scenes", ["res://main.tscn"])
 	filters.save(TEST_PATH)
 	config.record_scene("res://main.tscn")
-	_check(config.last_scene == "res://scenes/MapEditor.tscn", "应立即使用手动修改的过滤列表")
+	_check(config.last_scene == recent_scene, "应立即使用手动修改的过滤列表")
 	filters.set_value("startup", "excluded_scenes", [])
 	filters.save(TEST_PATH)
 	config.record_scene("res://scenes/SkillTest.tscn")
@@ -55,8 +56,8 @@ func _run() -> void:
 	_check(manual.get_value("custom", "keep") == 42, "保存应保留无关字段")
 
 	loaded.auto_open_last_scene = true
-	loaded.last_scene = "res://scenes/not_a_real_scene.tscn"
-	_check(loaded.launch_scene() == config.GAME_SCENE, "不存在的场景回退列表")
+	loaded.last_scene = "res://scenes/MapEditor.tscn"
+	_check(loaded.launch_scene() == config.GAME_SCENE, "旧地图编辑器启动配置回退列表")
 	loaded.last_scene = "user://arbitrary.tscn"
 	_check(loaded.launch_scene() == config.GAME_SCENE, "拒绝项目外路径")
 	loaded.last_scene = config.GAME_SCENE

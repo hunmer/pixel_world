@@ -1,7 +1,7 @@
 ## game_entry.gd — 新默认入口场景 Game.tscn
 ## 职责：
 ##   - 冷启动：按 config/startup.cfg 打开最近场景；战斗入口由 GameSession 准备参数
-##   - 从战斗/编辑器返回：显示战场列表（继续/进入/重置）+ 附属入口
+##   - 从战斗返回：显示战场列表（继续/进入/重置）+ 生态世界入口
 ## 不做任何世界生态生成 —— 任务要求进入游戏默认打开的是战旗，不是随机地图。
 
 extends Control
@@ -12,7 +12,6 @@ const BattleEntryTransition = preload("res://scripts/scenes/battle_entry_transit
 
 const GAME_SCENE := "res://scenes/Game.tscn"
 const BATTLE_SCENE := "res://scenes/Battle.tscn"
-const EDITOR_SCENE := "res://scenes/MapEditor.tscn"
 const WORLD_SCENE := "res://main.tscn"
 
 var _notice_label: Label
@@ -40,7 +39,6 @@ func _start() -> void:
 			_build_list(String(entry.get("notice", "")))
 			return
 		if target != GAME_SCENE:
-			SceneArgs.map_editor_return_to = GAME_SCENE
 			var err: Error = get_tree().change_scene_to_file(target)
 			if err == OK:
 				print("[StartupConfig] 直接打开 → %s" % target)
@@ -146,9 +144,6 @@ func _add_side_buttons() -> void:
 	var latest := UIFactoryScript.button("↻ 继续最近战旗", _on_continue_latest)
 	box.add_child(latest)
 
-	var editor := UIFactoryScript.button("🗺 战场编辑器", _on_open_editor)
-	box.add_child(editor)
-
 	var world := UIFactoryScript.button("🌍 生态世界", _on_open_world)
 	box.add_child(world)
 
@@ -181,11 +176,6 @@ func _on_reset(item: Dictionary) -> void:
 	else:
 		notice = "重置失败：%s" % String(res.get("error", ""))
 	_refresh(notice)
-
-
-func _on_open_editor() -> void:
-	SceneArgs.map_editor_return_to = GAME_SCENE
-	get_tree().change_scene_to_file(EDITOR_SCENE)
 
 
 func _on_open_world() -> void:

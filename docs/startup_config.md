@@ -6,7 +6,7 @@
 [startup]
 
 auto_open_last_scene=true
-last_scene="res://scenes/MapEditor.tscn"
+last_scene="res://main.tscn"
 excluded_scenes=["res://scenes/SkillTest.tscn"]
 ```
 
@@ -19,7 +19,6 @@ excluded_scenes=["res://scenes/SkillTest.tscn"]
 
 | 目标 | `last_scene` |
 | --- | --- |
-| 战场地图编辑器 | `res://scenes/MapEditor.tscn` |
 | 生态世界 | `res://main.tscn` |
 | 最近战斗 | `res://scenes/Battle.tscn` |
 | 战场选择列表 | `res://scenes/Game.tscn` |
@@ -30,7 +29,7 @@ excluded_scenes=["res://scenes/SkillTest.tscn"]
 
 启动时经过的 `Game.tscn` 中转不算最近场景；真正返回并显示战场列表后才记录列表，避免下次启动又跳回战斗。F6 直接运行指定场景时也会记录该场景；自动跳转只发生在默认项目入口。世界内嵌战斗仍属于世界场景。
 
-配置只恢复入口，不恢复地图编辑器未保存内容、编辑面板状态或世界中的位置。战斗进度继续由原有战斗存档负责。
+配置用于恢复入口场景。战斗进度由战斗存档负责。
 
 非法或不存在的场景路径会给出警告并回到列表；解析失败的配置不会被自动覆盖。运行中手动修改的开关和其他配置项会在下一次记录时保留。自动保存由 Godot `ConfigFile` 完成，不保留配置注释。
 

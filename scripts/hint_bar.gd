@@ -1,8 +1,7 @@
 ## hint_bar.gd — 可复用操作提示条（快捷键 + 鼠标操作 keycap 提示）
 ##
 ## 从 game_hud.gd 抽离的底部操作提示条：一行「键帽 + 动作说明」横排，
-## 过窄时 HFlowContainer 自动换行。game_hud.gd（世界 HUD，节点名 HelpPanel）
-## 与 scenes/map_editor.gd（地图编辑器，节点名 EditorHintBar）共用同一组件。
+## 过窄时 HFlowContainer 自动换行，世界 HUD 中的节点名为 HelpPanel。
 ##
 ## 用法（纯代码建 UI，项目风格同 side_panel.gd / game_hud.gd）：
 ##   var bar := HintBarScript.new()      # _init 已建好 HelpFlow，可先配置后入树

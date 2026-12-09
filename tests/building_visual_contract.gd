@@ -1,17 +1,14 @@
-## tests/building_visual_contract.gd — 建筑四帧烘焙、方向选择、单实例占地与素材面板契约
+## tests/building_visual_contract.gd — 建筑四帧烘焙、方向选择与单实例占地契约
 ## 跑法：godot --headless --path . --script res://tests/building_visual_contract.gd
 ## 无数值截图：只检查像素尺寸、渲染 blocks 与 Camera3D 投影数值。
 extends SceneTree
 
 const AdapterScript = preload("res://scripts/assets/user_asset_visual_adapter.gd")
 const ServiceScript = preload("res://scripts/assets/user_asset_service.gd")
-const PanelScript = preload("res://scripts/editor/asset_library_panel.gd")
 const RendererScript = preload("res://scripts/iso/battlefield_renderer.gd")
 const Terrain3DScript = preload("res://scripts/iso/isometric_terrain_3d.gd")
 const CameraScript = preload("res://scripts/iso/isometric_camera_3d.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
-const EditorCanvasScript = preload("res://scripts/editor/editor_canvas.gd")
-const BattlefieldDocScript = preload("res://scripts/editor/battlefield_doc.gd")
 
 var failures := 0
 
@@ -96,24 +93,14 @@ func _run() -> void:
 		return
 	var front_id: String = String(imported.get("asset_id", ""))
 	var descriptor: Dictionary = service.find_by_id(front_id)
-	var panel := PanelScript.new()
-	root.add_child(panel)
-	panel.setup(service, adapter)
 	var frame_render: Dictionary = descriptor["render"].duplicate(true)
 	frame_render["pivot_space"] = "frame"
-	service.update_asset(front_id, {"render": frame_render})
+	frame_render["footprint"] = {"w": 2, "h": 3}
+	frame_render["pivot"] = {"x": 0.25, "y": 0.75}
+	frame_render["ground_width_px"] = 50.0
+	var updated: Dictionary = service.update_asset(front_id, {"render": frame_render})
+	_expect(updated.get("ok", false), "素材服务接受建筑显示参数")
 	descriptor = service.find_by_id(front_id)
-	panel._selected_id = front_id
-	panel._fill_detail(descriptor)
-	panel._fp_w.value = 2
-	panel._fp_h.value = 3
-	panel._pivot_x.value = 0.25
-	panel._pivot_y.value = 0.75
-	panel._ground_width_box.value = 50.0
-	panel._on_apply_pressed()
-	descriptor = service.find_by_id(front_id)
-	_expect(descriptor["render"].get("pivot_space", "") == "frame", "素材面板保存后保留单帧画布坐标系")
-	_expect(String(descriptor.get("render", {}).get("direction_mode", "")) == "four_directions", "面板保存四方向模式")
 	var baked: Image = adapter.bake_image(descriptor, sheet)
 	_expect(baked.get_size() == sheet.get_size() and baked.get_data() == sheet.get_data(), "建筑烘焙保留原始尺寸与全部像素，不预先重采样")
 	var visual: Dictionary = adapter.build_visual(descriptor, sheet)
@@ -224,48 +211,6 @@ func _run() -> void:
 	_expect(legacy_offset.distance_to(legacy_expected) < 0.0001,
 		"旧 flora 未传 camera_right 时固定屏幕轴保持不变")
 	terrain.free()
-
-	# 实际 EditorCanvas：悬停预览必须进入共享 renderer，旋转/清屏/模型重建都刷新真实 blocks。
-	renderer.queue_free()
-	camera.queue_free()
-	await process_frame
-	var canvas := EditorCanvasScript.new()
-	canvas.asset_adapter = adapter
-	root.add_child(canvas)
-	await process_frame
-	var document: Dictionary = BattlefieldDocScript.create_empty(4, 4)
-	document["user_assets"] = snapshots
-	(document["units"] as Array).append({
-		"class": "warrior", "name": "旧职业占位", "level": 1,
-		"x": 3, "y": 3, "faction": "player",
-	})
-	canvas.model = document
-	_expect(canvas._unit_markers.size() == 1
-		and String(document["units"][0]["class"]) == "warrior",
-		"EditorCanvas 未知职业保留文档数据且只生成一个单位标记")
-	if canvas._unit_markers.size() == 1:
-		var marker: UnitSprite3D = canvas._unit_markers[0]
-		_expect(marker.portrait != null and marker.unit["classId"] == &"swordsman",
-			"EditorCanvas 无立绘旧职业仅在显示层回退 swordsman，避免 portrait Nil")
-	canvas.set_building_preview(front_id, Vector2i(1, 1), 0)
-	var preview_block := _building_block(canvas._renderer, Vector2i(1, 1))
-	_expect(String(preview_block.get("building_instance_id", "")) == "__building_preview__"
-		and String(preview_block.get("asset_id", "")) == front_id
-		and canvas.asset_preview_visual.is_empty(),
-		"EditorCanvas 建筑悬停预览实际写入 3D blocks，无双份 2D 预览")
-	canvas.rotate_view(1)
-	canvas.rotate_view(1)
-	_expect(int(_building_block(canvas._renderer, Vector2i(1, 1)).get("building_direction", -1)) == 2,
-		"EditorCanvas 相机旋转实际刷新悬停预览方向帧")
-	canvas.clear_building_preview()
-	_expect(_building_block(canvas._renderer, Vector2i(1, 1)).is_empty()
-		and canvas._renderer.building_visuals_snapshot().is_empty(),
-		"EditorCanvas 清除预览立即移除建筑 block 且保留地形")
-	canvas.set_building_preview(front_id, Vector2i(0, 1), 0)
-	canvas.model = document
-	_expect(String(_building_block(canvas._renderer, Vector2i(0, 1)).get("building_instance_id", "")) == "__building_preview__",
-		"EditorCanvas 整图 model 重建后仍按当前悬停重注入预览")
-	canvas.clear_building_preview()
 
 	_finish(tmp_root)
 

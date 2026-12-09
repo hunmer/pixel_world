@@ -3,7 +3,7 @@
 ## 复用世界渲染管线（isometric_column_batch + TerrainMaterialRegistry 贴图 + 程序化水面），
 ## 把战棋 GridSystem 的 11 种地形渲染成高低起伏的方块柱，替代旧的平面色块 fallback。
 ##
-## 用法（battle.gd B2 / map_editor.gd 编辑器画布共用）：
+## 用法（独立战斗场景）：
 ##   var r := BattlefieldRenderer.new()
 ##   board.add_child(r)          # 或任意 Node2D 容器
 ##   r.setup(grid)               # grid: GridSystem（tiles[y][x].type）
@@ -200,12 +200,12 @@ func setup(p_grid: GridSystem) -> void:
 	])
 
 
-## 编辑器：重设网格后整体重建
+## 使用当前网格整体重建。
 func rebuild_all() -> void:
 	setup(grid)
 
 
-## 编辑器：重建单格（画笔/填充后调用）
+## 重建单格并刷新渲染批次。
 func refresh_cell(x: int, y: int) -> void:
 	var cell := Vector2i(x, y)
 	if _columns.has(cell):
@@ -963,10 +963,10 @@ static func _make_water_face_texture(face: StringName) -> ImageTexture:
 
 
 # ============================================================
-# 编辑器调色板预览（静态：无网格依赖）
+# 地形预览（网页地形图集导出使用）
 # ============================================================
 
-## 给定地形生成单柱预览 blocks（tile_preview.gd 调色板缩略图用）。
+## 给定地形生成单柱预览 blocks。
 ## 水面不带岸线/侧壁；with_prop=false 时不叠装饰物；single=true 时只保留
 ## 顶块并压到 level 0（调色板每个地形就是一个 tile，不再叠成高塔）。
 ## 装饰物固定取该地形的第一个候选（无网格坐标可做确定性选取）。
@@ -995,43 +995,6 @@ static func preview_blocks(terrain: StringName, with_prop := true, single := fal
 		top["level"] = 0
 		blocks = [top]
 	return blocks
-
-
-## 植物调色板 tile：装饰物贴图单独成一块（不叠在柱上）。无候选返回 {}。
-static func preview_prop_block(terrain: StringName) -> Dictionary:
-	_ensure_shared_textures()
-	return _preview_prop(terrain, 0)
-
-
-## 按贴图路径生成独立植物 tile（调色板枚举全部 trees/plants/decorations 用）。
-## 路径加载失败返回 {}。
-static func preview_path_block(path: String) -> Dictionary:
-	_ensure_shared_textures()
-	var tex: Texture2D = load(path)
-	if tex == null:
-		return {}
-	var lift := (tex.get_size().y - TOP_TEXTURE_BASE) * 0.5
-	var prop := _preview_block(tex, 0, Color.WHITE)
-	prop["render_offset"] = Vector2(0.0, -lift)
-	prop["occluder_class"] = &"prop"
-	return prop
-
-
-## 用户素材 visual → 调色板预览块（tile_preview 素材缩略图用）。
-## 偏移沿用落地的 pivot 规则（visual.render_offset）+ 底缘对齐 TOP_TEXTURE_BASE/2，
-## 预览与战场同一烘焙结果（crop/scale 已烘进 texture），所见即所得。
-static func preview_visual_block(visual: Dictionary) -> Dictionary:
-	var tex: Texture2D = visual.get("texture", null)
-	if tex == null:
-		return {}
-	var offset: Vector2 = visual.get("render_offset", Vector2.ZERO)
-	offset.y += TOP_TEXTURE_BASE * 0.5
-	var prop := _preview_block(tex, 0, Color.WHITE)
-	prop["render_offset"] = offset
-	prop["occluder_class"] = &"prop"
-	if bool(visual.get("missing", false)):
-		prop["modulate"] = Color(1.0, 0.55, 0.55, 0.92)
-	return prop
 
 
 static func _preview_prop(terrain: StringName, level: int) -> Dictionary:

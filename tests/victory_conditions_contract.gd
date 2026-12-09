@@ -5,7 +5,6 @@
 ## 端到端（defend_turns 到回合胜、seize 占领胜、seize 未占领不误胜、rout 兼容）。
 extends SceneTree
 
-const BattlefieldDocScript = preload("res://scripts/editor/battlefield_doc.gd")
 const Loader := preload("res://scripts/core/battlefield_loader.gd")
 const ScenarioLoader := preload("res://scripts/battle/automation/battle_scenario_loader.gd")
 const Runner := preload("res://scripts/battle/automation/battle_runner.gd")
@@ -160,11 +159,8 @@ func _test_boss_and_defeat() -> void:
 		"victory": { "type": "defeat_boss" },
 		"defeat": { "type": "all_players_dead", "turn_limit": 3 },
 	}
-	var round_trip := BattlefieldDocScript.to_json_dict(BattlefieldDocScript.from_json_dict(config))
-	_expect(round_trip.get("victory") == config["victory"] and round_trip.get("defeat") == config["defeat"],
-		"地图编辑器读写保留胜利和失败条件")
-	var result := Loader.load_battlefield_inline(round_trip)
-	_expect(bool(result["ok"]), "编辑器写回的首领和失败条件可加载")
+	var result := Loader.load_battlefield_inline(config)
+	_expect(bool(result["ok"]), "战场 JSON 的首领和失败条件可加载")
 	if not bool(result["ok"]):
 		return
 	var chapter: Dictionary = result["chapter"]

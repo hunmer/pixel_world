@@ -13,7 +13,7 @@
 | 鼠标滚轮 / `+` / `-` | 缩放（zoom 0.5–4） | `_zoom_step` |
 | `F` | 复位缩放到默认档 | `_unhandled_input` |
 | `Z` / `Q` / `←` | 视角逆时针旋转 90° | `_cam.rotate_step(-1)` |
-| `X` / `→` / `E`(战斗中) | 视角顺时针旋转 90° | `_cam.rotate_step(1)` |
+| `X` / `→` / `E` | 视角顺时针旋转 90° | `_cam.rotate_step(1)` |
 | 中键拖拽 | 平滑旋转视角（像素差 → 角度） | `_view_dragging` → `_cam.drag_by` |
 | `R` | **复位视角旋转**（不再是重新生成！） | `_cam.reset_rotation()` |
 | `Ctrl+R` | 重新生成世界（新种子） | `_regenerate(0)` |
@@ -23,7 +23,6 @@
 | `B` | 切换景深 | → depth_of_field_system |
 | `P` | 进入战斗（B1/B2 由设置决定） | `_enter_battle` |
 | `O`（非战斗时） | 打开 JSON 战场列表面板 | HUD `toggle_battlefield_panel` |
-| `E`（非战斗时） | 打开战场地图编辑器 | `_open_map_editor` |
 | `~` | 呼出 Panku 调试控制台（REPL） | autoload `Panku` |
 
 > 视角只支持 4 个正交角度（0/90/180/270，`isometric_view.gd SUPPORTED_ANGLES`）——素材逐角度验收仅通过四视角，其余角度会出现地形拼缝。
@@ -66,7 +65,7 @@ F5 直跑时若 `auto_open_last_scene=true`，自动从 `Game.tscn` 中转进 `l
 | `K` / `L` | 切换角色 002..021（FreeCharacterSheet 20 角色） |
 | `U` / `I` / `J` / `H` | 动作预览（idle/walk 等帧动画） |
 
-> 该场景 `extends main.gd` 继承真实生态，但 **P/O/E（战斗/战场列表/编辑器）入口已隔离**不可用；场景导出 `initial_character`（默认 `&"002"`）指定初始角色。权威文档 `docs/character_movement_test.md`。
+> 该场景继承 `main.gd` 的真实生态，隔离 P/O 战斗入口，并使用 Q/X 旋转视角。场景导出 `initial_character` 指定初始角色。详见 `docs/character_movement_test.md`。
 
 ## 跨场景代码契约
 
