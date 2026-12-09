@@ -73,6 +73,11 @@ export function useResourceManager(projectId: string, options?: ResourceManagerO
   const [uploadError, setUploadError] = useState("")
 
   const dirPathRef = useRef("")
+  // selectedFilePath 的 ref 镜像：retireDir 清选中时读最新值，避免把
+  // selectedFilePath 放进 useCallback 依赖——那会让 retireDir → reload →
+  // projectId 复位 effect 的引用链随每次点击选中而重建，复位 effect 被误触发，
+  // 表现为「点击任何素材都退回根目录」（URL path 参数不变、UI 停在根）。
+  const selectedFilePathRef = useRef<string | null>(null)
   const editorRef = useRef<EditorState | null>(null)
   const initializedRef = useRef(false)
   const seqRef = useRef(0)
@@ -107,6 +112,10 @@ export function useResourceManager(projectId: string, options?: ResourceManagerO
   useEffect(() => {
     editorRef.current = editor
   }, [editor])
+
+  useEffect(() => {
+    selectedFilePathRef.current = selectedFilePath
+  }, [selectedFilePath])
 
   // —— 搜索：输入防抖 300ms 提交（清空立即提交），提交词非空才请求；seq/竞态双防护 ———
   const searchSeqRef = useRef(0)
@@ -188,10 +197,13 @@ export function useResourceManager(projectId: string, options?: ResourceManagerO
       pathRef.current = parent
       optionsRef.current.onPathChange?.(parent)
     }
-    if (selectedFilePath === path || (selectedFilePath !== null && selectedFilePath.startsWith(`${path}/`))) {
+    if (
+      selectedFilePathRef.current === path ||
+      (selectedFilePathRef.current !== null && selectedFilePathRef.current.startsWith(`${path}/`))
+    ) {
       setSelectedFilePath(null)
     }
-  }, [selectedFilePath])
+  }, [])
 
   /** 刷新已加载目录（首载只拉根层）；修剪消失目录、回退失效目录、关闭目标已消失的编辑器。 */
   const reload = useCallback(async () => {
@@ -241,6 +253,7 @@ export function useResourceManager(projectId: string, options?: ResourceManagerO
     projectIdRef.current = projectId
     dirPathRef.current = ""
     pathRef.current = ""
+    selectedFilePathRef.current = null
     listingsRef.current = {}
     inFlightRef.current.clear()
     setListings({})
