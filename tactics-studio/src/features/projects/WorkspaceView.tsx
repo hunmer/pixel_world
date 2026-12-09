@@ -19,6 +19,10 @@ interface WorkspaceViewProps {
   mapId: string | null
   /** 素材编辑视图的目标素材 id。 */
   assetId: string | null
+  /** 素材工作区当前资源目录（URL path 参数恢复；斜杠分隔）。 */
+  assetPath: string
+  /** 素材目录切换 → 同步回 URL 深链。 */
+  onAssetPathChange: (path: string) => void
   /** 各工作区 / 设置页共用的顶栏（档案切换 + 新建）。 */
   header: ReactNode
   /** 顶栏面包屑（总览 → … → 当前位置）。 */
@@ -33,7 +37,7 @@ interface WorkspaceViewProps {
   registerExitGuard: (guard: ((next: string) => void) | null) => void
 }
 
-export function WorkspaceView({ selected, view, mapId, assetId, header, breadcrumbs, onNavigate, onExit, onExitTo, registerExitGuard }: WorkspaceViewProps) {
+export function WorkspaceView({ selected, view, mapId, assetId, assetPath, onAssetPathChange, header, breadcrumbs, onNavigate, onExit, onExitTo, registerExitGuard }: WorkspaceViewProps) {
   return (
     <StudioShell
       variant="workspace"
@@ -55,7 +59,7 @@ export function WorkspaceView({ selected, view, mapId, assetId, header, breadcru
       ) : view === "asset-editor" ? (
         <AssetEditorWorkspace key={selected.id} projectId={selected.id} assetId={assetId} />
       ) : (
-        <AssetWorkspace key={selected.id} projectId={selected.id} />
+        <AssetWorkspace key={selected.id} projectId={selected.id} path={assetPath} onPathChange={onAssetPathChange} />
       )}
     </StudioShell>
   )

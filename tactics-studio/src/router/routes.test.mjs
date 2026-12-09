@@ -12,12 +12,12 @@ import {
 } from "./routes.mjs"
 
 test("默认路由：空查询串 → 总览无档案", () => {
-  assert.deepEqual(parseRoute(""), { view: "overview", projectId: null, mapId: null, assetId: null })
-  assert.deepEqual(parseRoute("?"), { view: "overview", projectId: null, mapId: null, assetId: null })
+  assert.deepEqual(parseRoute(""), { view: "overview", projectId: null, mapId: null, assetId: null, path: null })
+  assert.deepEqual(parseRoute("?"), { view: "overview", projectId: null, mapId: null, assetId: null, path: null })
 })
 
 test("向后兼容：无 view 时 map 参数推导 maps 视图（历史 ?project=&map= 深链）", () => {
-  assert.deepEqual(parseRoute("?project=p1&map=m1"), { view: "maps", projectId: "p1", mapId: "m1", assetId: null })
+  assert.deepEqual(parseRoute("?project=p1&map=m1"), { view: "maps", projectId: "p1", mapId: "m1", assetId: null, path: null })
   assert.equal(parseRoute("?map=m1").view, "maps")
 })
 
@@ -45,13 +45,22 @@ test("asset 仅在 asset-editor 视图保留", () => {
 })
 
 test("参数修剪：空白字符串视为缺省", () => {
-  assert.deepEqual(parseRoute("?project=%20&map=%20"), { view: "overview", projectId: null, mapId: null, assetId: null })
+  assert.deepEqual(parseRoute("?project=%20&map=%20"), { view: "overview", projectId: null, mapId: null, assetId: null, path: null })
   assert.equal(canonicalRoute({ view: "maps", projectId: "  ", mapId: "  " }).projectId, null)
   assert.equal(canonicalRoute({ view: "maps", projectId: "  ", mapId: "  " }).mapId, null)
   assert.equal(canonicalRoute({ view: "asset-editor", assetId: "  " }).assetId, null)
+  assert.equal(canonicalRoute({ view: "assets", path: "  " }).path, null)
 })
 
-test("序列化：overview 省略 view，参数顺序 project → view → map → asset", () => {
+test("path 仅在 assets 视图保留（素材目录深链）", () => {
+  assert.equal(parseRoute("?project=p1&view=assets&path=folder1/folder2").path, "folder1/folder2")
+  assert.equal(parseRoute("?view=maps&path=folder1").path, null)
+  assert.equal(parseRoute("?view=asset-editor&path=folder1").path, null)
+  assert.equal(parseRoute("?view=assets").path, null)
+  assert.equal(canonicalRoute({ view: "campaigns", path: "folder1" }).path, null)
+})
+
+test("序列化：overview 省略 view，参数顺序 project → view → map → asset → path", () => {
   assert.equal(serializeRoute({ view: "overview", projectId: null, mapId: null }), "")
   assert.equal(serializeRoute({ view: "overview", projectId: "p1" }), "?project=p1")
   assert.equal(serializeRoute({ view: "maps", projectId: "p1" }), "?project=p1&view=maps")
@@ -60,6 +69,20 @@ test("序列化：overview 省略 view，参数顺序 project → view → map �
   assert.equal(serializeRoute({ view: "asset-editor", projectId: "p1" }), "?project=p1&view=asset-editor")
   assert.equal(serializeRoute({ view: "asset-editor", projectId: "p1", assetId: "a1" }), "?project=p1&view=asset-editor&asset=a1")
   assert.equal(serializeRoute({ view: "assets" }), "?view=assets")
+  assert.equal(serializeRoute({ view: "assets", projectId: "p1", path: "folder1/folder2" }), "?project=p1&view=assets&path=folder1%2Ffolder2")
+  assert.equal(serializeRoute({ view: "assets", path: "" }), "?view=assets")
+})
+
+test("routeEquals：path 参与等价比较（目录切换产生历史条目）", () => {
+  assert.equal(routeEquals({ view: "assets", path: "a" }, { view: "assets", path: "a" }), true)
+  assert.equal(routeEquals({ view: "assets", path: "a" }, { view: "assets", path: "b" }), false)
+  assert.equal(routeEquals({ view: "assets", path: "a" }, { view: "assets", path: null }), false)
+  assert.equal(routeEquals({ view: "maps", path: "a" }, { view: "maps", path: null }), true)
+})
+
+test("switchesWorkspace：path 变化不卸载工作区", () => {
+  assert.equal(switchesWorkspace({ view: "assets", path: "a" }, { view: "assets", path: "b" }), false)
+  assert.equal(switchesWorkspace({ view: "assets", path: "a" }, { view: "maps" }), true)
 })
 
 test("序列化对输入先归一化：非法 view 回退、map/asset 出视图即丢", () => {
@@ -76,6 +99,9 @@ test("解析 ↔ 序列化往返稳定（含历史与非法输入）", () => {
     "?project=p1&view=maps",
     "?project=p1&view=maps&map=m1",
     "?project=p1&view=assets",
+    "?project=p1&view=assets&path=folder1",
+    "?project=p1&view=assets&path=folder1%2Ffolder2",
+    "?view=assets&path=%E5%89%A7%E6%9C%AC",
     "?map=m1",
     "?asset=a1",
     "?project=p1&view=asset-editor&asset=a1",

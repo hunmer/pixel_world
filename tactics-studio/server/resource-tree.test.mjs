@@ -4,7 +4,7 @@
 import assert from "node:assert/strict"
 import { once } from "node:events"
 import { createHash } from "node:crypto"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
@@ -97,6 +97,17 @@ async function writeOfficialRoot(root) {
 	await writeFile(join(root, "voice", "line01.mp3"), Buffer.from("OFFICIAL-VOICE-MP3"))
 	await writeFile(join(root, "notes", "readme.md"), Buffer.from("# 官方说明"))
 	await writeFile(join(root, "rootfile.bin"), Buffer.from("BINARY-BYTES"))
+}
+
+/** 最小 PNG 头（签名 + IHDR）：probeImage 只读固定偏移，CRC 无需正确。 */
+function pngBytes(width, height) {
+	const buffer = Buffer.alloc(33)
+	Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buffer, 0)
+	buffer.writeUInt32BE(13, 8)
+	buffer.write("IHDR", 12, "ascii")
+	buffer.writeUInt32BE(width, 16)
+	buffer.writeUInt32BE(height, 20)
+	return buffer
 }
 
 test("树：初始含 official 子树；类目录/排序/推断；索引文件不可见；项目空间隔离；惰性 id 稳定", async () => {
@@ -614,6 +625,68 @@ test("删除：文件/目录递归、索引清理后重传新 id、404、官方�
 
 		const badPath = await deleteEntry(base, projectId, "../x")
 		assert.equal(badPath.status, 400)
+	} finally {
+		if (server) await stop(server.server)
+		await rm(directory, { force: true, recursive: true })
+	}
+})
+
+test("图片宽高：上传探测入库/索引持久化/替换更新与清除/非图片 null/官方预置惰性回填", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-resources-"))
+	const officialRoot = join(directory, "official-content")
+	// 官方根预置一张真 PNG（64×32，不入索引）——惰性回填路径。
+	await writeOfficialRoot(officialRoot)
+	await writeFile(join(officialRoot, "avatars", "preset.png"), pngBytes(64, 32))
+	let server
+	try {
+		server = startServer(join(directory, "projects.json"), { seedContentRoot: officialRoot })
+		await server.started
+		const base = `http://127.0.0.1:${server.server.address().port}`
+		const projectId = await createProject(base)
+
+		// 上传 PNG：响应 entry 与树节点均带探测宽高。
+		const created = await uploadFile(base, projectId, "art/a.png", pngBytes(123, 77), "image/png")
+		assert.equal(created.status, 201)
+		assert.equal(created.json.entry.width, 123)
+		assert.equal(created.json.entry.height, 77)
+		const tree = await getTree(base, projectId)
+		const node = findNode(tree.tree, "art/a.png")
+		assert.equal(node.width, 123)
+		assert.equal(node.height, 77)
+
+		// 索引持久化：width/height 落盘（后续树直接读索引，无需再探测）。
+		const index = JSON.parse(await readFile(join(directory, "resources", projectId, INDEX_NAME), "utf8"))
+		const saved = index.entries["art/a.png"]
+		assert.equal(saved.width, 123)
+		assert.equal(saved.height, 77)
+
+		// 替换为新尺寸：宽高跟随新内容更新。
+		const replaced = await uploadFile(base, projectId, "art/a.png", pngBytes(200, 50), "image/png")
+		assert.equal(replaced.status, 200)
+		assert.equal(replaced.json.entry.width, 200)
+		assert.equal(replaced.json.entry.height, 50)
+
+		// 替换为非法图片字节（探测失败）：宽高清除，不留过期值。
+		const broken = await uploadFile(base, projectId, "art/a.png", Buffer.from("NOT-A-PNG"), "image/png")
+		assert.equal(broken.status, 200)
+		assert.equal(broken.json.entry.width, null)
+		assert.equal(broken.json.entry.height, null)
+
+		// 文本保存：宽高为 null。
+		const text = await putText(base, projectId, "art/note.md", "# 说明")
+		assert.equal(text.status, 201)
+		assert.equal(text.json.entry.width, null)
+		assert.equal(text.json.entry.height, null)
+
+		// 官方预置（索引外文件）：首读树时用字节探测并回填索引。
+		const officialTree = await getTree(base, projectId)
+		const preset = findNode(officialTree.tree, "official/avatars/preset.png")
+		assert.ok(preset, "官方 preset 应在树中")
+		assert.equal(preset.width, 64)
+		assert.equal(preset.height, 32)
+		const officialIndex = JSON.parse(await readFile(join(officialRoot, INDEX_NAME), "utf8"))
+		assert.equal(officialIndex.entries["avatars/preset.png"].width, 64)
+		assert.equal(officialIndex.entries["avatars/preset.png"].height, 32)
 	} finally {
 		if (server) await stop(server.server)
 		await rm(directory, { force: true, recursive: true })

@@ -26,6 +26,7 @@ import {
 import { fileURLToPath } from "node:url"
 import { basename, dirname, extname, join, resolve } from "node:path"
 import express from "express"
+import { probeImage } from "./assets.mjs"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const OFFICIAL_PREFIX = "official"
@@ -214,8 +215,8 @@ function allocateId(index) {
 	return id
 }
 
-// 上传/保存后登记（或刷新）索引条目：保留既有 id/class/parentId/inGame，只更新 sha256。
-function recordFile(physicalRoot, relPath, sha256) {
+// 上传/保存后登记（或刷新）索引条目：保留既有 id/class/parentId/inGame，只更新 sha256 与图片宽高。
+function recordFile(physicalRoot, relPath, sha256, dims = null) {
 	const index = readIndex(physicalRoot)
 	let entry = index.entries[relPath]
 	if (!entry) {
@@ -223,6 +224,14 @@ function recordFile(physicalRoot, relPath, sha256) {
 		index.entries[relPath] = entry
 	}
 	entry.sha256 = sha256
+	// 图片宽高落盘（瀑布流初始比例用）；dims 无效时清除——内容换成非图片时旧宽高不再成立。
+	if (dims && Number.isInteger(dims.width) && dims.width > 0 && Number.isInteger(dims.height) && dims.height > 0) {
+		entry.width = dims.width
+		entry.height = dims.height
+	} else {
+		delete entry.width
+		delete entry.height
+	}
 	writeIndex(physicalRoot, index)
 	return entry
 }
@@ -305,12 +314,27 @@ function fileNode(name, virtualPath, official, physical, relPath, index) {
 	let bytes = 0
 	let updatedAt = null
 	let sha256 = ""
+	let content = null
 	try {
 		const stats = statSync(physical)
 		bytes = stats.size
 		updatedAt = stats.mtime.toISOString()
-		sha256 = createHash("sha256").update(readFileSync(physical)).digest("hex")
+		content = readFileSync(physical)
+		sha256 = createHash("sha256").update(content).digest("hex")
 	} catch {}
+	// 图片宽高：索引有则直出；缺失时（官方预置/历史数据）用已读字节探测并惰性回填索引。
+	let width = Number.isInteger(entry.width) && entry.width > 0 ? entry.width : null
+	let height = Number.isInteger(entry.height) && entry.height > 0 ? entry.height : null
+	if ((width === null || height === null) && content !== null && mime.startsWith("image/")) {
+		const probed = probeImage(content)
+		if (!probed.error && probed.width > 0 && probed.height > 0) {
+			width = probed.width
+			height = probed.height
+			entry.width = width
+			entry.height = height
+			index[DIRTY] = true
+		}
+	}
 	return {
 		name,
 		path: virtualPath,
@@ -326,6 +350,8 @@ function fileNode(name, virtualPath, official, physical, relPath, index) {
 		bytes,
 		sha256,
 		updatedAt,
+		width,
+		height,
 	}
 }
 
@@ -584,8 +610,11 @@ export function registerResourceTreeRoutes(
 			const existed = existsSync(physical)
 			const bytes = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0)
 			const sha256 = createHash("sha256").update(bytes).digest("hex")
+			// 图片入库即探测宽高存进索引（瀑布流初始比例用）；svg 等探测失败则不存。
+			const probed = mimeOfName(basename(virtualPath)).startsWith("image/") ? probeImage(bytes) : null
+			const dims = probed && !probed.error ? { width: probed.width, height: probed.height } : null
 			atomicWriteFile(physical, bytes)
-			recordFile(physicalRoot, relPath, sha256)
+			recordFile(physicalRoot, relPath, sha256, dims)
 			response.status(existed ? 200 : 201).json({ entry: describePath(virtualPath, request.params.projectId) })
 		},
 	)

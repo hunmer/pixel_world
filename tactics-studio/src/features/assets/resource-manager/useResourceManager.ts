@@ -26,7 +26,14 @@ import {
   parentPathOf,
 } from "./utils"
 
-export function useResourceManager(projectId: string) {
+export interface ResourceManagerOptions {
+  /** URL 深链目录（外部 → 内部：挂载恢复 / 浏览器后退前进时应用）。 */
+  path?: string
+  /** 目录切换回调（内部 → 外部：写回 URL path 参数）。 */
+  onPathChange?: (path: string) => void
+}
+
+export function useResourceManager(projectId: string, options?: ResourceManagerOptions) {
   // —— 目录树数据 ——
   const [treeData, setTreeData] = useState<ResourceTreeResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -54,6 +61,11 @@ export function useResourceManager(projectId: string) {
   const editorRef = useRef<EditorState | null>(null)
   const initializedRef = useRef(false)
   const seqRef = useRef(0)
+  // URL 深链同步：pathRef 记录最近一次同步给外部的目录；optionsRef 让
+  // 回调版逻辑（useCallback）不依赖 options 引用变化。
+  const pathRef = useRef(options?.path ?? "")
+  const optionsRef = useRef<ResourceManagerOptions>(options ?? {})
+  optionsRef.current = options ?? {}
 
   useEffect(() => {
     editorRef.current = editor
@@ -88,6 +100,9 @@ export function useResourceManager(projectId: string) {
         while (parent !== "" && !findDirNode(result.tree, parent)) parent = parentPathOf(parent)
         dirPathRef.current = parent
         setDirPath(parent)
+        // 目录被删/移动后回退：同步回 URL 深链。
+        pathRef.current = parent
+        optionsRef.current.onPathChange?.(parent)
       }
       if (editorRef.current && !findFileNode(result.tree, editorRef.current.path)) {
         setEditor(null)
@@ -103,6 +118,7 @@ export function useResourceManager(projectId: string) {
   // projectId 变化：复位导航与筛选（编辑器一并关闭），重新拉树。
   useEffect(() => {
     dirPathRef.current = ""
+    pathRef.current = ""
     setDirPath("")
     setSelectedFilePath(null)
     setExpanded(new Set())
@@ -158,12 +174,21 @@ export function useResourceManager(projectId: string) {
   }, [dirPath])
 
   // —— 导航 ——
-  function changeDir(path: string) {
+  const changeDir = useCallback((path: string) => {
     dirPathRef.current = path
     setDirPath(path)
     setSelectedFilePath(null)
     setExpanded((current) => (current.has(path) ? current : new Set([...current, path])))
-  }
+    pathRef.current = path
+    optionsRef.current.onPathChange?.(path)
+  }, [])
+
+  // 外部 path 变化（挂载恢复 / 浏览器后退前进 / 切档案清空）→ 应用到内部导航。
+  // changeDir 会再触发一次 onPathChange，navigate 对等价路由是 no-op，无循环。
+  useEffect(() => {
+    const external = optionsRef.current.path ?? ""
+    if (external !== pathRef.current) changeDir(external)
+  }, [changeDir, options?.path])
 
   function toggleExpanded(path: string) {
     setExpanded((current) => {
@@ -280,6 +305,8 @@ export function useResourceManager(projectId: string) {
     if (dirPathRef.current === path || dirPathRef.current.startsWith(`${path}/`)) {
       const parent = parentPathOf(path)
       dirPathRef.current = parent
+      pathRef.current = parent
+      optionsRef.current.onPathChange?.(parent)
       setDirPath(parent)
     }
     if (selectedFilePath === path) setSelectedFilePath(null)

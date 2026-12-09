@@ -54,8 +54,8 @@ export function App() {
   }, [registerGuard])
 
   function applySelectProject(id: string) {
-    // 切档案权限交给 navigate 内的守卫；确认后 map 参数随归一化清除，避免跨档案恢复旧地图。
-    navigate({ projectId: id, mapId: null })
+    // 切档案权限交给 navigate 内的守卫；确认后 map/path 参数随归一化清除，避免跨档案恢复旧地图/旧目录。
+    navigate({ projectId: id, mapId: null, path: null })
   }
 
   function selectProject(id: string) {
@@ -163,6 +163,8 @@ export function App() {
           view={route.view}
           mapId={route.mapId}
           assetId={route.assetId}
+          assetPath={route.path ?? ""}
+          onAssetPathChange={(path) => navigate({ path })}
           header={workspaceHeader}
           breadcrumbs={workspaceBreadcrumbs}
           onNavigate={handleNavigate}

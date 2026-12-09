@@ -42,6 +42,9 @@ export interface ResourceFileNode {
   bytes: number
   sha256: string
   updatedAt: string
+  /** 图片像素宽高（入库时探测存进索引；非图片/探测失败为 null）。 */
+  width: number | null
+  height: number | null
 }
 
 export type ResourceNode = ResourceDirNode | ResourceFileNode

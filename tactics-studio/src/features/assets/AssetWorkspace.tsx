@@ -6,9 +6,13 @@ import { ResourceManager } from "./resource-manager"
 export interface AssetWorkspaceProps {
   /** 当前游戏档案 ID（UUID）。 */
   projectId: string
+  /** URL 深链的当前资源目录（斜杠分隔；根目录为空串）。 */
+  path: string
+  /** 目录切换 → 同步回 URL path 参数。 */
+  onPathChange: (path: string) => void
 }
 
-export function AssetWorkspace({ projectId }: AssetWorkspaceProps) {
+export function AssetWorkspace({ projectId, path, onPathChange }: AssetWorkspaceProps) {
   return (
     <div id="asset-workspace" className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
@@ -19,7 +23,7 @@ export function AssetWorkspace({ projectId }: AssetWorkspaceProps) {
       </div>
 
       <div className="scroll-area min-h-0 flex-1 px-5 pb-16 sm:px-9 md:overflow-hidden md:pb-5">
-        <ResourceManager projectId={projectId} />
+        <ResourceManager projectId={projectId} path={path} onPathChange={onPathChange} />
       </div>
     </div>
   )
