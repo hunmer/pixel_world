@@ -7,6 +7,7 @@ import { defaultReleasesRoot, registerReleaseRoutes } from "./releases.mjs"
 import { defaultAssetsRoot, registerAssetRoutes } from "./assets.mjs"
 import { registerStageRoutes } from "./stages.mjs"
 import { defaultMediaContentRoot, registerMediaRoutes } from "./media-library.mjs"
+import { defaultResourcesRoot, registerResourceTreeRoutes } from "./resource-tree.mjs"
 import { createLocalGenerator, registerGenerationRoutes } from "./generations.mjs"
 import { createLiveSync } from "./live-sync.mjs"
 import { createStateStore, createUser, findUserById } from "./state.mjs"
@@ -36,6 +37,7 @@ export function createApp({
 	mapsRoot,
 	releasesRoot,
 	assetsRoot,
+	resourcesRoot,
 	seedContentRoot,
 	access,
 	generator,
@@ -45,6 +47,7 @@ export function createApp({
 
   const mapsDirectory = mapsRoot ?? defaultMapsRoot(database)
   const assetsDirectory = assetsRoot ?? defaultAssetsRoot(database)
+  const resourcesDirectory = resourcesRoot ?? defaultResourcesRoot(database)
   const releaseDirectory = releasesRoot ?? defaultReleasesRoot(database)
 
   // 实时本地视图：草稿/素材/发布写入成功后即时重建 releases/<pid>/live/manifest.json
@@ -108,6 +111,16 @@ export function createApp({
     contentRoot: builtinContentRoot,
     // 缩略图缓存按内容寻址共用素材库 thumbs 目录（assetsRoot 为 null 时 media 缩略图端点回退原字节）。
     assetsRoot: assetsDirectory,
+    projectExists,
+    authorize,
+  })
+
+  // 统一资源树：official/ 前缀映射内置播种根（可写，全局共享），其余映射
+  // <数据目录>/resources/<projectId>/。文件端点收原始字节/超大 JSON，必须先于
+  // 全局 16KB JSON 解析器注册（与 assets 原始上传端点同款约束）。
+  registerResourceTreeRoutes(app, {
+    resourcesRoot: resourcesDirectory,
+    officialRoot: builtinContentRoot,
     projectExists,
     authorize,
   })
