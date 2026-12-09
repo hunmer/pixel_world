@@ -10,9 +10,13 @@ import {
   FolderInput,
   FolderPlus,
   FolderSearch,
+  LayoutGrid,
   Link2,
+  List,
   ListFilter,
+  Pause,
   Pencil,
+  Play,
   RefreshCw,
   ScanSearch,
   Search,
@@ -55,6 +59,7 @@ import type { ResourceFileNode } from "../resourceApi.mjs"
 import { DeleteConfirmDialog, MoveDialog, NameDialog } from "./dialogs"
 import { DirTreeNodeRow } from "./DirTreeNodeRow"
 import { FileDetailPanel } from "./FileDetailPanel"
+import { ResourceAudioThumbnail } from "./ResourceAudioThumbnail"
 import { useResourceManager } from "./useResourceManager"
 import { errorText, fileIconFor, flattenFiles, formatBytes, formatDuration, isTextMime } from "./utils"
 
@@ -107,6 +112,31 @@ export function ResourceManager({
   const filterActive = rm.classFilter !== "all" || rm.scopeFilter !== "all"
   // 网格列数偏好：null = 自动（响应式断点），拖动滑条即时预览、松手才落盘。
   const [columnsPref, setColumnsPref] = useState<number | null>(readColumnsPref)
+  const [view, setView] = useState<"list" | "masonry">("masonry")
+  const listView = view === "list"
+  const previewAudioRef = useRef<HTMLAudioElement>(null)
+  const [playingUrl, setPlayingUrl] = useState<string | null>(null)
+  const [playbackError, setPlaybackError] = useState("")
+
+  useEffect(() => {
+    const audio = previewAudioRef.current
+    return () => audio?.pause()
+  }, [projectId, path, listView])
+
+  function toggleAudioPreview(file: ResourceFileNode, src: string) {
+    const audio = previewAudioRef.current
+    if (!audio) return
+    setPlaybackError("")
+    if (audio.getAttribute("src") === src && !audio.paused) {
+      audio.pause()
+      return
+    }
+    if (audio.getAttribute("src") !== src) audio.src = src
+    void audio.play().catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "AbortError") return
+      if (audio.getAttribute("src") === src) setPlaybackError(`无法播放 ${file.name}`)
+    })
+  }
 
   /** 双击卡片 → 全屏查看器：图片/视频进 lightGallery（可翻页缩放），文本进编辑器。 */
   const openFullscreenViewer = useCallback(
@@ -251,9 +281,204 @@ export function ResourceManager({
 
   const { navigate } = useStudioRouter()
 
+  function renderFile(file: ResourceFileNode) {
+    const Icon = fileIconFor(file.mime)
+    const src = resourceFileUrl(projectId, file.path, file.sha256)
+    const isAudio = file.mime.startsWith("audio/")
+    const isPlaying = playingUrl === src
+    const active = rm.selectedFilePath === file.path
+    // 媒体文件（图片/音频/视频）才能重新探测元数据。
+    const isMediaFile =
+      file.mime.startsWith("image/") ||
+      file.mime.startsWith("audio/") ||
+      file.mime.startsWith("video/")
+    // 双击与右键菜单“打开”共用：图片/视频进全屏查看器，文本进编辑器。
+    const canOpen =
+      file.mime.startsWith("image/") || file.mime.startsWith("video/") || isTextMime(file.mime)
+    const openFile = () => {
+      if (file.mime.startsWith("image/") || file.mime.startsWith("video/")) {
+        openFullscreenViewer(file)
+      } else if (isTextMime(file.mime)) {
+        rm.openEditor(file)
+      }
+    }
+    return (
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <div className="relative">
+            <button
+              type="button"
+              aria-pressed={active}
+              onClick={() => rm.setSelectedFilePath(file.path)}
+              onDoubleClick={openFile}
+              onContextMenu={() => rm.setSelectedFilePath(file.path)}
+              title={
+                file.mime.startsWith("image/") || file.mime.startsWith("video/")
+                  ? "单击选中；双击全屏查看"
+                  : isTextMime(file.mime)
+                    ? "单击选中；双击打开文本编辑器"
+                    : file.path
+              }
+              className={cn(
+                "relative flex w-full min-w-0 gap-2 rounded-xl border bg-background text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                listView ? "items-center px-3 py-2" : "flex-col p-3",
+                active && "border-primary bg-accent/40",
+              )}
+            >
+              {file.official && (
+                <Badge
+                  variant="warning"
+                  className={cn("absolute right-2 top-2 z-10 gap-0.5 px-1.5 py-0.5 text-[10px] shadow-sm", listView && "top-1/2 -translate-y-1/2")}
+                  title="官方资源：全局共享，改动影响所有项目"
+                >
+                  <Shield aria-hidden />
+                </Badge>
+              )}
+              <div className={cn("overflow-hidden rounded-lg bg-muted/40", listView && "h-10 w-16 shrink-0")}>
+                {file.mime.startsWith("image/") ? (
+                  <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    width={file.width || undefined}
+                    height={file.height || undefined}
+                    className={cn("block w-full object-contain", listView ? "h-full" : "h-auto")}
+                    style={!listView && (!file.width || !file.height) ? { aspectRatio: "auto 16 / 9" } : undefined}
+                  />
+                ) : file.mime.startsWith("video/") ? (
+                  <video
+                    src={src}
+                    preload="metadata"
+                    muted
+                    playsInline
+                    tabIndex={-1}
+                    className={cn("block w-full object-contain", listView ? "h-full" : "h-auto")}
+                    style={!listView ? { aspectRatio: file.width && file.height ? `auto ${file.width} / ${file.height}` : "auto 16 / 9" } : undefined}
+                  />
+                ) : isAudio ? (
+                  <div className={listView ? "h-full" : "aspect-video"}>
+                    <ResourceAudioThumbnail key={src} projectId={projectId} path={file.path} sha256={file.sha256} />
+                  </div>
+                ) : (
+                  <div className={cn("grid place-items-center", listView ? "h-full" : "min-h-20")}>
+                    <Icon className={cn("text-muted-foreground", listView ? "size-5" : "size-8")} aria-hidden />
+                  </div>
+                )}
+              </div>
+              <span className={cn("min-w-0", listView ? "flex-1 pr-8" : "shrink-0")}>
+                <span className="block truncate text-sm font-medium">{file.name || file.label}</span>
+                <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                  {formatBytes(file.bytes)}
+                  {file.duration !== null && ` · ${formatDuration(file.duration)}`}
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-1">
+                  {rm.classes.find((item) => item.key === file.class) && (
+                    <Badge variant="outline" className="px-1.5 text-[10px]">
+                      {rm.classes.find((item) => item.key === file.class)?.label}
+                    </Badge>
+                  )}
+                  {file.parentId !== null && (
+                    <Badge variant="outline" className="gap-0.5 px-1.5 text-[10px]" title={`父资源 ${file.parentId}`}>
+                      <Link2 aria-hidden />
+                      引用
+                    </Badge>
+                  )}
+                  {file.effectiveInGame ? (
+                    <span className="ml-0.5 inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300" title="游戏内容：进入游戏包">
+                      <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
+                      游戏内容
+                    </span>
+                  ) : (
+                    <Badge variant="secondary" className="px-1.5 text-[10px]" title="开发资料：不进入游戏包">
+                      开发资料
+                    </Badge>
+                  )}
+                </span>
+              </span>
+            </button>
+            {listView && isAudio && (
+              <Button
+                type="button"
+                size="icon"
+                aria-label={`${isPlaying ? "暂停" : "播放"} ${file.name}`}
+                className="absolute left-[calc(2.75rem+1px)] top-1/2 size-7 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-sm"
+                onClick={() => toggleAudioPreview(file, src)}
+              >
+                {isPlaying ? <Pause aria-hidden /> : <Play aria-hidden />}
+              </Button>
+            )}
+          </div>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          {canOpen && (
+            <ContextMenuItem onSelect={openFile}>
+              <Eye />
+              打开
+            </ContextMenuItem>
+          )}
+          <ContextMenuItem
+            onSelect={() => {
+              void navigator.clipboard?.writeText(file.path).catch(() => {
+                /* 剪贴板不可用时静默失败（非安全上下文等）。 */
+              })
+            }}
+          >
+            <Copy />
+            复制路径
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => void handleReveal(file.path)}>
+            <FolderSearch />
+            定位到目录
+          </ContextMenuItem>
+          {isMediaFile && (
+            <ContextMenuItem onSelect={() => void handleScanMedia(file)}>
+              <ScanSearch />
+              重新探测媒体数据
+            </ContextMenuItem>
+          )}
+          <ContextMenuItem
+            onSelect={() => rm.setDialog({ kind: "rename", path: file.path, name: file.name })}
+          >
+            <Pencil />
+            重命名
+          </ContextMenuItem>
+          <ContextMenuItem
+            onSelect={() =>
+              rm.setDialog({ kind: "move", path: file.path, name: file.name, isDir: false })
+            }
+          >
+            <FolderInput />
+            移动到…
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem
+            variant="destructive"
+            onSelect={() => rm.setDialog({ kind: "delete", path: file.path, name: file.name })}
+          >
+            <Trash2 />
+            删除
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    )
+  }
+
   // —— 渲染 ——
   return (
     <div className="flex h-full min-h-0 flex-col">
+      <audio
+        ref={previewAudioRef}
+        hidden
+        preload="none"
+        onPlay={(event) => setPlayingUrl(event.currentTarget.getAttribute("src"))}
+        onPause={() => setPlayingUrl(null)}
+        onEnded={() => setPlayingUrl(null)}
+        onError={() => setPlayingUrl(null)}
+      />
+      {playbackError && listView && (
+        <p role="alert" className="pb-2 text-sm text-destructive">{playbackError}</p>
+      )}
       <div className="grid min-h-0 flex-1 gap-4 md:h-full md:grid-cols-[260px_minmax(0,1fr)_320px]">
         {/* 左：目录树 */}
         <aside className="scroll-area flex min-h-0 flex-col rounded-xl border bg-card p-2" aria-label="资源目录树">
@@ -442,40 +667,42 @@ export function ResourceManager({
                       ))}
                     </div>
                   </div>
-                  <div className="grid gap-1.5">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-medium text-muted-foreground">网格列数</p>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={columnsPref === null ? "secondary" : "ghost"}
-                        aria-pressed={columnsPref === null}
-                        title="自动：按窗口宽度适配列数"
-                        className="h-6 px-2 text-xs"
-                        onClick={() => {
-                          setColumnsPref(null)
-                          storeColumnsPref(null)
-                        }}
-                      >
-                        自动
-                      </Button>
+                  {!listView && (
+                    <div className="grid gap-1.5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-medium text-muted-foreground">网格列数</p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={columnsPref === null ? "secondary" : "ghost"}
+                          aria-pressed={columnsPref === null}
+                          title="自动：按窗口宽度适配列数"
+                          className="h-6 px-2 text-xs"
+                          onClick={() => {
+                            setColumnsPref(null)
+                            storeColumnsPref(null)
+                          }}
+                        >
+                          自动
+                        </Button>
+                      </div>
+                      <div className="flex items-center gap-3 pt-1">
+                        <Slider
+                          min={COLUMNS_PREF_MIN}
+                          max={COLUMNS_PREF_MAX}
+                          step={1}
+                          value={[columnsPref ?? COLUMNS_PREF_AUTO_SHOWN]}
+                          onValueChange={([next]) => setColumnsPref(next)}
+                          onValueCommit={([next]) => storeColumnsPref(next)}
+                          aria-label="网格列数"
+                          className="flex-1"
+                        />
+                        <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                          {columnsPref === null ? "自动" : `${columnsPref} 列`}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 pt-1">
-                      <Slider
-                        min={COLUMNS_PREF_MIN}
-                        max={COLUMNS_PREF_MAX}
-                        step={1}
-                        value={[columnsPref ?? COLUMNS_PREF_AUTO_SHOWN]}
-                        onValueChange={([next]) => setColumnsPref(next)}
-                        onValueCommit={([next]) => storeColumnsPref(next)}
-                        aria-label="网格列数"
-                        className="flex-1"
-                      />
-                      <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-                        {columnsPref === null ? "自动" : `${columnsPref} 列`}
-                      </span>
-                    </div>
-                  </div>
+                  )}
                   {filterActive && (
                     <Button
                       type="button"
@@ -493,6 +720,30 @@ export function ResourceManager({
                 </div>
               </PopoverContent>
             </Popover>
+            <div className="flex gap-1" role="group" aria-label="资源视图">
+              <Button
+                type="button"
+                size="sm"
+                variant={listView ? "default" : "outline"}
+                aria-label="列表视图"
+                aria-pressed={listView}
+                title="列表视图"
+                onClick={() => setView("list")}
+              >
+                <List aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={listView ? "outline" : "default"}
+                aria-label="瀑布流视图"
+                aria-pressed={!listView}
+                title="瀑布流视图"
+                onClick={() => setView("masonry")}
+              >
+                <LayoutGrid aria-hidden />
+              </Button>
+            </div>
             <div className="relative ml-auto min-w-0">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
@@ -561,17 +812,20 @@ export function ResourceManager({
                   </p>
                 )}
                 {rm.visibleDirs.length > 0 && (
-                  <ul className="flex flex-wrap gap-2 pb-3">
+                  <ul className={cn("flex gap-2 pb-3", listView ? "flex-col" : "flex-wrap")}>
                     {rm.visibleDirs.map((node) => (
                       <li key={node.path}>
                         <button
                           type="button"
                           onClick={() => rm.changeDir(node.path)}
                           title={node.path}
-                          className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                          className={cn(
+                            "flex min-w-0 items-center gap-2 rounded-lg border bg-background px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                            listView && "w-full",
+                          )}
                         >
                           <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                          <span className="max-w-48 truncate">{node.name}</span>
+                          <span className={cn("min-w-0 truncate", listView ? "flex-1" : "max-w-48")}>{node.name}</span>
                           {node.official && (
                             <Badge variant="warning" className="gap-0.5 px-1.5 text-[10px]">
                               <Shield aria-hidden />
@@ -582,7 +836,13 @@ export function ResourceManager({
                     ))}
                   </ul>
                 )}
-                {rm.visibleFiles.length > 0 && (
+                {rm.visibleFiles.length > 0 && (listView ? (
+                  <ul className="grid gap-2" aria-label="资源文件">
+                    {rm.visibleFiles.map((file) => (
+                      <li key={file.path}>{renderFile(file)}</li>
+                    ))}
+                  </ul>
+                ) : (
                   <Masonry
                     data={rm.visibleFiles}
                     getKey={(file) => file.path}
@@ -593,169 +853,9 @@ export function ResourceManager({
                     enterAnimation={{ from: { opacity: 0, y: 16, scale: 0.97 }, duration: 0.28 }}
                     staggerDelay={0.04}
                     className="pt-1"
-                    renderItem={(file) => {
-                      const Icon = fileIconFor(file.mime)
-                      const active = rm.selectedFilePath === file.path
-                      // 媒体文件（图片/音频/视频）才能重新探测元数据。
-                      const isMediaFile =
-                        file.mime.startsWith("image/") ||
-                        file.mime.startsWith("audio/") ||
-                        file.mime.startsWith("video/")
-                      // 双击与右键菜单“打开”共用：图片/视频进全屏查看器，文本进编辑器。
-                      const canOpen =
-                        file.mime.startsWith("image/") || file.mime.startsWith("video/") || isTextMime(file.mime)
-                      const openFile = () => {
-                        if (file.mime.startsWith("image/") || file.mime.startsWith("video/")) {
-                          openFullscreenViewer(file)
-                        } else if (isTextMime(file.mime)) {
-                          rm.openEditor(file)
-                        }
-                      }
-                      return (
-                        <ContextMenu>
-                          <ContextMenuTrigger asChild>
-                        <button
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => rm.setSelectedFilePath(file.path)}
-                            onDoubleClick={openFile}
-                            onContextMenu={() => rm.setSelectedFilePath(file.path)}
-                            title={
-                              file.mime.startsWith("image/") || file.mime.startsWith("video/")
-                                ? "单击选中；双击全屏查看"
-                                : isTextMime(file.mime)
-                                  ? "单击选中；双击打开文本编辑器"
-                                  : file.path
-                            }
-                            className={cn(
-                              "relative flex w-full flex-col gap-2 rounded-xl border bg-background p-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-                              active && "border-primary bg-accent/40",
-                            )}
-                          >
-                            {file.official && (
-                              <Badge
-                                variant="warning"
-                                className="absolute right-2 top-2 z-10 gap-0.5 px-1.5 py-0.5 text-[10px] shadow-sm"
-                                title="官方资源：全局共享，改动影响所有项目"
-                              >
-                                <Shield aria-hidden />
-                              </Badge>
-                            )}
-                            <div className="overflow-hidden rounded-lg bg-muted/40">
-                              {file.mime.startsWith("image/") ? (
-                                <img
-                                  src={resourceFileUrl(projectId, file.path, file.sha256)}
-                                  alt=""
-                                  loading="lazy"
-                                  width={file.width || undefined}
-                                  height={file.height || undefined}
-                                  className="block h-auto w-full object-contain"
-                                  style={!file.width || !file.height ? { aspectRatio: "auto 16 / 9" } : undefined}
-                                />
-                              ) : file.mime.startsWith("video/") ? (
-                                <video
-                                  src={resourceFileUrl(projectId, file.path, file.sha256)}
-                                  preload="metadata"
-                                  muted
-                                  playsInline
-                                  tabIndex={-1}
-                                  className="block h-auto w-full object-contain"
-                                  style={{ aspectRatio: file.width && file.height ? `auto ${file.width} / ${file.height}` : "auto 16 / 9" }}
-                                />
-                              ) : (
-                                <div className="grid min-h-20 place-items-center">
-                                  <Icon className="size-8 text-muted-foreground" aria-hidden />
-                                </div>
-                              )}
-                            </div>
-                            <span className="min-w-0 shrink-0">
-                              <span className="block truncate text-sm font-medium">{file.name || file.label }</span>
-                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                                {formatBytes(file.bytes)}
-                                {file.duration !== null && ` · ${formatDuration(file.duration)}`}
-                              </span>
-                              <span className="mt-1 flex flex-wrap items-center gap-1">
-                                {rm.classes.find((item) => item.key === file.class) && (
-                                  <Badge variant="outline" className="px-1.5 text-[10px]">
-                                    {rm.classes.find((item) => item.key === file.class)?.label}
-                                  </Badge>
-                                )}
-                                {file.parentId !== null && (
-                                  <Badge variant="outline" className="gap-0.5 px-1.5 text-[10px]" title={`父资源 ${file.parentId}`}>
-                                    <Link2 aria-hidden />
-                                    引用
-                                  </Badge>
-                                )}
-                                {file.effectiveInGame ? (
-                                  <span className="ml-0.5 inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300" title="游戏内容：进入游戏包">
-                                    <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
-                                    游戏内容
-                                  </span>
-                                ) : (
-                                  <Badge variant="secondary" className="px-1.5 text-[10px]" title="开发资料：不进入游戏包">
-                                    开发资料
-                                  </Badge>
-                                )}
-                              </span>
-                            </span>
-                          </button>
-                          </ContextMenuTrigger>
-                          <ContextMenuContent>
-                            {canOpen && (
-                              <ContextMenuItem onSelect={openFile}>
-                                <Eye />
-                                打开
-                              </ContextMenuItem>
-                            )}
-                            <ContextMenuItem
-                              onSelect={() => {
-                                void navigator.clipboard?.writeText(file.path).catch(() => {
-                                  /* 剪贴板不可用时静默失败（非安全上下文等）。 */
-                                })
-                              }}
-                            >
-                              <Copy />
-                              复制路径
-                            </ContextMenuItem>
-                            <ContextMenuSeparator />
-                            <ContextMenuItem onSelect={() => void handleReveal(file.path)}>
-                              <FolderSearch />
-                              定位到目录
-                            </ContextMenuItem>
-                            {isMediaFile && (
-                              <ContextMenuItem onSelect={() => void handleScanMedia(file)}>
-                                <ScanSearch />
-                                重新探测媒体数据
-                              </ContextMenuItem>
-                            )}
-                            <ContextMenuItem
-                              onSelect={() => rm.setDialog({ kind: "rename", path: file.path, name: file.name })}
-                            >
-                              <Pencil />
-                              重命名
-                            </ContextMenuItem>
-                            <ContextMenuItem
-                              onSelect={() =>
-                                rm.setDialog({ kind: "move", path: file.path, name: file.name, isDir: false })
-                              }
-                            >
-                              <FolderInput />
-                              移动到…
-                            </ContextMenuItem>
-                            <ContextMenuSeparator />
-                            <ContextMenuItem
-                              variant="destructive"
-                              onSelect={() => rm.setDialog({ kind: "delete", path: file.path, name: file.name })}
-                            >
-                              <Trash2 />
-                              删除
-                            </ContextMenuItem>
-                          </ContextMenuContent>
-                        </ContextMenu>
-                      )
-                    }}
+                    renderItem={renderFile}
                   />
-                )}
+                ))}
               </>
             )}
           </div>

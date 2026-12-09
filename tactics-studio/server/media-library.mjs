@@ -213,7 +213,7 @@ function peaksFromPcm(pcm, targetBuckets = 256) {
 }
 
 /** 幂等提取音频波形峰值数据；命中缓存/提取成功返回 {peaks, durationMs}，否则返回 null（不抛错）。 */
-async function ensureAudioWaveform(assetsRoot, sha256, sourcePath) {
+export async function ensureAudioWaveform(assetsRoot, sha256, sourcePath) {
 	const cached = readWaveformCache(assetsRoot, sha256)
 	if (cached) return cached
 	const ffmpeg = ffmpegExecutable()

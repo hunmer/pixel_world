@@ -18,6 +18,7 @@ import {
 	mkdirSync,
 	readFileSync,
 	readdirSync,
+	realpathSync,
 	renameSync,
 	rmSync,
 	statSync,
@@ -25,9 +26,10 @@ import {
 } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { spawn, spawnSync } from "node:child_process"
-import { basename, dirname, extname, join, resolve } from "node:path"
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import express from "express"
 import { probeImage } from "./assets.mjs"
+import { ensureAudioWaveform } from "./media-library.mjs"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const OFFICIAL_PREFIX = "official"
@@ -485,6 +487,7 @@ export function registerResourceTreeRoutes(
 	{
 		resourcesRoot,
 		officialRoot = defaultOfficialRoot(),
+		assetsRoot,
 		projectExists,
 		authorize = PERMIT_ALL,
 	} = {},
@@ -813,6 +816,35 @@ export function registerResourceTreeRoutes(
 			}
 			response.setHeader("Content-Length", String(bytes.length))
 			response.end(bytes)
+		},
+	)
+
+	// 统一资源树与内置媒体共用按内容寻址的波形缓存。
+	app.get(
+		"/api/v1/projects/:projectId/resources/waveform",
+		requireProject,
+		permit(authorize.preview),
+		async (request, response) => {
+			const virtualPath = requireQueryPath(request, response)
+			if (virtualPath === null) return
+			if (!assetsRoot || !mimeOfName(basename(virtualPath)).startsWith("audio/")) {
+				return response.status(404).json({ error: "音频波形数据不可用。" })
+			}
+			const { relPath, physicalRoot } = resolveVirtual(virtualPath, request.params.projectId)
+			let waveform
+			try {
+				const source = realpathSync(join(physicalRoot, relPath))
+				const withinRoot = relative(realpathSync(physicalRoot), source)
+				if (!withinRoot || withinRoot === ".." || withinRoot.startsWith(`..${sep}`) || isAbsolute(withinRoot) || !statSync(source).isFile()) {
+					return response.status(404).json({ error: "找不到音频资源。" })
+				}
+				const sha256 = createHash("sha256").update(readFileSync(source)).digest("hex")
+				waveform = await ensureAudioWaveform(assetsRoot, sha256, source)
+			} catch {
+				return response.status(404).json({ error: "音频波形数据不可用。" })
+			}
+			if (!waveform) return response.status(404).json({ error: "音频波形数据不可用。" })
+			return response.set("Cache-Control", "private, no-cache").json(waveform)
 		},
 	)
 

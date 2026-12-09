@@ -86,6 +86,16 @@ export function resourceFileUrl(projectId, path, sha256) {
   return sha256 ? `${base}&v=${encodeURIComponent(sha256.slice(0, 12))}` : base
 }
 
+export async function fetchResourceWaveform(projectId, path, sha256, signal) {
+  const params = new URLSearchParams({ path })
+  if (sha256) params.set("v", sha256.slice(0, 12))
+  const result = await requestJson(`${resourcesPath(projectId)}/waveform?${params}`, { signal })
+  if (!Array.isArray(result?.peaks) || !result.peaks.length || !Number.isFinite(result.durationMs)) {
+    throw new AssetApiError("音频波形数据响应格式无效。", 0)
+  }
+  return result
+}
+
 /** 新建文件夹（路径含名称）；已存在 → 409 AssetApiError。 */
 export function createFolder(projectId, path) {
   return requestJson(`${resourcesPath(projectId)}/folder`, jsonInit("POST", { path }))

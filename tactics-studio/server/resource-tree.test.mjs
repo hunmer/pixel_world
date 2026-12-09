@@ -120,6 +120,35 @@ function pngBytes(width, height) {
 	return buffer
 }
 
+test("波形：官方音频和项目音频复用内容缓存，其他项目和非音频无法读取", async (t) => {
+	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-waveforms-"))
+	t.after(() => rm(directory, { recursive: true, force: true }))
+	const officialRoot = join(directory, "official-content")
+	const assetsRoot = join(directory, "assets")
+	await writeOfficialRoot(officialRoot)
+	const bytes = Buffer.from("OFFICIAL-VOICE-MP3")
+	const hash = sha256(bytes)
+	const cacheFolder = join(assetsRoot, "waveforms", hash.slice(0, 2))
+	const waveform = { version: 1, peaks: [0.25, 0.5, 1], durationMs: 1000 }
+	await mkdir(cacheFolder, { recursive: true })
+	await writeFile(join(cacheFolder, `wave-${hash}.json`), JSON.stringify(waveform))
+	const { server, started } = startServer(join(directory, "projects.json"), { seedContentRoot: officialRoot, assetsRoot })
+	try {
+		await started
+		const base = `http://127.0.0.1:${server.address().port}`
+		const project = await createProject(base)
+		const other = await createProject(base, "另一个档案")
+		const read = (id, path) => jsonBody(fetch, `${resourcesUrl(base, id)}/waveform?path=${encodeURIComponent(path)}`)
+		assert.equal((await uploadFile(base, project, "语音.mp3", bytes, "audio/mpeg")).status, 201)
+		assert.deepEqual(await read(project, "official/voice/line01.mp3"), { status: 200, json: waveform })
+		assert.deepEqual(await read(project, "语音.mp3"), { status: 200, json: waveform })
+		assert.equal((await read(other, "语音.mp3")).status, 404)
+		assert.equal((await read(project, "official/avatars/hero.png")).status, 404)
+	} finally {
+		await stop(server)
+	}
+})
+
 test("树：初始含 official 子树；类目录/排序/推断；索引文件不可见；项目空间隔离；惰性 id 稳定", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-resources-"))
 	const officialRoot = join(directory, "official-content")

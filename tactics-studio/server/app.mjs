@@ -121,6 +121,7 @@ export function createApp({
   registerResourceTreeRoutes(app, {
     resourcesRoot: resourcesDirectory,
     officialRoot: builtinContentRoot,
+    assetsRoot: assetsDirectory,
     projectExists,
     authorize,
   })

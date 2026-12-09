@@ -123,6 +123,7 @@ export interface ScanAllMediaResult {
 /** 整库重扫媒体元数据（项目根 + 官方共享根的全部图片/音视频）。 */
 export function scanAllMedia(projectId: string): Promise<ScanAllMediaResult>
 export function resourceFileUrl(projectId: string, path: string, sha256?: string): string
+export function fetchResourceWaveform(projectId: string, path: string, sha256?: string, signal?: AbortSignal): Promise<import("./mediaApi.mjs").AudioWaveformData>
 export function createFolder(projectId: string, path: string): Promise<{ entry: ResourceNode }>
 export function uploadResourceFile(
   projectId: string,
