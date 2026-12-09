@@ -4,7 +4,10 @@
  * 传输形状对齐 server/assets.mjs 的描述符合同（源头 scripts/assets/user_asset_catalog.gd）。
  */
 
-export type AssetKind = "terrain" | "plant" | "building" | "character"
+export type AssetKind = "terrain" | "plant" | "building" | "character" | "text"
+
+/** 文本素材分类：script = 剧本，setting = 设定文档。 */
+export type TextCategory = "script" | "setting"
 
 export interface RenderCrop {
   x: number
@@ -65,7 +68,10 @@ export interface AssetDescriptor {
   id: string
   kind: AssetKind
   name: string
-  image: string
+  /** 文本素材可省略（无来源图）；提供时仍必须是非空字符串。 */
+  image?: string
+  /** 仅 kind=text：剧本 / 设定文档分类，必填。 */
+  category?: TextCategory
   tags?: string[]
   sha256?: string
   bytes?: number
@@ -100,16 +106,27 @@ export const KIND_LABELS: Record<AssetKind, string>
 export const IMAGE_TYPES: string[]
 export const MAX_IMAGE_BYTES: number
 export const MAX_SIDE_PIXELS: number
+export const TEXT_TYPES: string[]
+export const TEXT_EXTENSIONS: string[]
+export const MAX_TEXT_BYTES: number
+export const TEXT_CATEGORIES: TextCategory[]
+export const TEXT_CATEGORY_LABELS: Record<TextCategory, string>
 export const AUDIO_TYPES: string[]
 export const MAX_AUDIO_BYTES: number
 export const MAX_PROFILE_ENTRIES: number
 export const MAX_PROFILE_LABEL_CHARS: number
 
+/** 由 mime 或文件名推断文本 Content-Type；非文本文件返回 null。 */
+export function textContentType(file: PrecheckFile & { name?: string }): string | null
+
+/** 上传对话框的文本文件判定：浏览器对 .md 常报空 mime，按扩展名兜底。 */
+export function isTextFile(file: PrecheckFile & { name?: string }): boolean
+
 export function validateAssetId(id: unknown): string | null
 export function validateAssetDescriptor(descriptor: unknown): DescriptorError | null
 export function validateProfile(descriptor: unknown): DescriptorError | null
 export function slugifyAssetId(name: string): string
-export function defaultDescriptor(input: { id: string; kind: AssetKind; name: string; image: string }): AssetDescriptor
+export function defaultDescriptor(input: { id: string; kind: AssetKind; name: string; image?: string; category?: TextCategory }): AssetDescriptor
 export function precheckProfileUpload(input: { file: PrecheckFile; width: number; height: number; audio?: boolean }): DescriptorError | null
 
 export type ProfileSlotKind = "avatar" | "turnaround" | "expression" | "voice"

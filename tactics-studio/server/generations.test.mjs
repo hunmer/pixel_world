@@ -135,6 +135,7 @@ test("坏请求可定位字段：kind / prompt / count", async () => {
     for (const [body, path] of [
       [{ prompt: "x" }, "kind"],
       [{ kind: "vehicle", prompt: "x" }, "kind"],
+      [{ kind: "text", prompt: "开场剧本" }, "kind"], // 文本素材不走生图队列，直接上传文本文件
       [{ kind: "plant" }, "prompt"],
       [{ kind: "plant", prompt: "   " }, "prompt"],
       [{ kind: "plant", prompt: "x", count: 0 }, "count"],

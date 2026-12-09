@@ -33,6 +33,9 @@ const MEDIA_MIME_TYPES = {
 	".mp4": "video/mp4",
 	".m4v": "video/mp4",
 	".webm": "video/webm",
+	".txt": "text/plain",
+	".md": "text/markdown",
+	".markdown": "text/markdown",
 }
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
@@ -50,6 +53,8 @@ const CATEGORY_LABELS = {
 	"audio-voice": "角色语音",
 	"audio-ambience": "环境音",
 	video: "视频",
+	scripts: "剧本",
+	docs: "设定文档",
 	misc: "其他",
 }
 
@@ -311,6 +316,7 @@ export function registerMediaRoutes(
 		if (mime.startsWith("image/")) return "image"
 		if (mime.startsWith("audio/")) return "audio"
 		if (mime.startsWith("video/")) return "video"
+		if (mime.startsWith("text/")) return "text"
 		return null
 	}
 
@@ -326,15 +332,15 @@ export function registerMediaRoutes(
 			}
 			const allFiles = manifest.files.map(mediaEntry)
 			// 媒体类型计数（第一级筛选按钮）：对整个清单计数，不受任何过滤影响。
-			const kindCounts = { all: allFiles.length, image: 0, audio: 0, video: 0 }
+			const kindCounts = { all: allFiles.length, image: 0, audio: 0, video: 0, text: 0 }
 			for (const file of allFiles) {
 				const fileKind = mediaKindOfMime(file.mime)
 				if (fileKind) kindCounts[fileKind] += 1
 			}
-			// kind 过滤（image/audio/video，按 mime 前缀）在其余过滤之前。
+			// kind 过滤（image/audio/video/text，按 mime 前缀）在其余过滤之前。
 			const kindParam = Array.isArray(request.query.kind) ? undefined : request.query.kind
 			let kindFiles = allFiles
-			if (kindParam === "image" || kindParam === "audio" || kindParam === "video") {
+			if (kindParam === "image" || kindParam === "audio" || kindParam === "video" || kindParam === "text") {
 				kindFiles = allFiles.filter((file) => mediaKindOfMime(file.mime) === kindParam)
 			}
 			// 分类计数（第二级 chips）：当前媒体类型下的全量分类计数，

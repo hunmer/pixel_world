@@ -100,7 +100,8 @@ export async function putAsset(projectId, assetId, descriptor) {
   })
 }
 
-/** 上传/替换图像字节：Content-Type 必须是图片 MIME；X-Asset-SHA256 做端到端校验。 */
+/** 上传/替换素材字节（图像或文本）：Content-Type 必须是白名单 MIME（图片四种或
+ *  text/plain / text/markdown，且须匹配素材 kind）；X-Asset-SHA256 做端到端校验。 */
 export async function uploadAssetBlob(projectId, assetId, bytes, options) {
   const headers = { "Content-Type": options.contentType }
   if (options.sha256) headers["X-Asset-SHA256"] = options.sha256

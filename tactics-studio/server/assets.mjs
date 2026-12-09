@@ -15,10 +15,17 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0
 const ASSET_ID_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
-export const ASSET_KINDS = ["terrain", "plant", "building", "character"]
+export const ASSET_KINDS = ["terrain", "plant", "building", "character", "text"]
 const RENDER_MODES = ["full", "crop"]
 const PIVOT_SPACES = ["content", "frame"]
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"]
+
+// 文本素材（剧本 / 设定文档）：MIME 白名单与字节上限。
+export const TEXT_TYPES = ["text/plain", "text/markdown"]
+export const TEXT_CATEGORIES = ["script", "setting"]
+const MAX_TEXT_BYTES = 1024 * 1024
+// blob 上传路由：图片走 express.raw 的 type 白名单；文本单独按 Content-Type 判定。
+const BLOB_CONTENT_TYPES = [...IMAGE_TYPES, ...TEXT_TYPES]
 
 const MAX_IMAGE_BYTES = 32 * 1024 * 1024
 const MAX_AUDIO_BYTES = 32 * 1024 * 1024
@@ -364,7 +371,20 @@ export function validateAssetDescriptor(descriptor, context = {}) {
       return fail("tags 必须是字符串数组", "tags")
     }
   }
-  if (typeof descriptor.image !== "string" || descriptor.image.trim() === "") {
+  // category 仅文本素材支持：剧本 / 设定文档。
+  if (descriptor.kind === "text") {
+    if (!TEXT_CATEGORIES.includes(descriptor.category)) {
+      return fail(`文本素材的 category 必须是 ${TEXT_CATEGORIES.join(" / ")}`, "category")
+    }
+  } else if (descriptor.category !== undefined) {
+    return fail("只有文本素材支持 category", "category")
+  }
+  // image：文本素材可省略或留空（无来源图），其余 kind 必填非空。
+  if (descriptor.image === undefined || descriptor.image === "") {
+    if (descriptor.kind !== "text") {
+      return fail("image 必须是非空字符串（来源 URL 或文件名）", "image")
+    }
+  } else if (typeof descriptor.image !== "string" || descriptor.image.trim() === "") {
     return fail("image 必须是非空字符串（来源 URL 或文件名）", "image")
   }
   if (descriptor.sha256 !== undefined && descriptor.sha256 !== "") {
@@ -373,8 +393,9 @@ export function validateAssetDescriptor(descriptor, context = {}) {
     }
   }
   if (descriptor.bytes !== undefined) {
-    if (!isInteger(descriptor.bytes) || descriptor.bytes < 0 || descriptor.bytes > maxBytes) {
-      return fail(`bytes 必须是 0 到 ${maxBytes} 的整数`, "bytes")
+    const bytesLimit = descriptor.kind === "text" ? Math.min(maxBytes, MAX_TEXT_BYTES) : maxBytes
+    if (!isInteger(descriptor.bytes) || descriptor.bytes < 0 || descriptor.bytes > bytesLimit) {
+      return fail(`bytes 必须是 0 到 ${bytesLimit} 的整数`, "bytes")
     }
   }
   const width = descriptor.width ?? 0
@@ -389,6 +410,23 @@ export function validateAssetDescriptor(descriptor, context = {}) {
   }
   if ((width > 0) !== (height > 0)) {
     return fail("width 与 height 必须同时已知或同时未知", "width")
+  }
+  if (descriptor.kind === "text" && (width > 0 || height > 0)) {
+    return fail("文本素材没有图片尺寸，width / height 必须保持未知", "width")
+  }
+
+  if (descriptor.kind === "text") {
+    // 文本素材是纯文档，不带渲染与演出参数。
+    if (descriptor.render !== undefined && descriptor.render !== null) {
+      return fail("文本素材不支持 render", "render")
+    }
+    if (descriptor.animation !== undefined) {
+      return fail("文本素材不支持 animation", "animation")
+    }
+    if (descriptor.profile !== undefined) {
+      return fail("文本素材不支持 profile", "profile")
+    }
+    return null
   }
 
   const renderError = validateRender(descriptor)
@@ -423,6 +461,11 @@ export function normalizeDescriptor(descriptor) {
     normalized.render = { direction_mode: "four_directions" }
   } else if (descriptor.kind === "building" && normalized.render.direction_mode === undefined) {
     normalized.render = { ...normalized.render, direction_mode: "four_directions" }
+  }
+  // 文本素材：image 未提供时补空串，读写端形状稳定（校验层对 text 放行
+  // undefined 与空串，存库层统一为显式字段，列表/详情不产生 undefined 键）。
+  if (descriptor.kind === "text" && normalized.image === undefined) {
+    normalized.image = ""
   }
   return normalized
 }
@@ -789,11 +832,11 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
     "/api/v1/projects/:projectId/assets/:assetId/blob",
     requireProject,
     permit(authorize.write),
-    express.raw({ type: IMAGE_TYPES, limit: BLOB_BODY_LIMIT }),
+    express.raw({ type: BLOB_CONTENT_TYPES, limit: BLOB_BODY_LIMIT }),
     (request, response) => {
       if (!Buffer.isBuffer(request.body)) {
         return response.status(415).json({
-          error: `Content-Type 必须是 ${IMAGE_TYPES.join(" / ")}`,
+          error: `Content-Type 必须是 ${BLOB_CONTENT_TYPES.join(" / ")}`,
           path: "header[Content-Type]",
         })
       }
@@ -802,13 +845,50 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       const index = library.assets.findIndex((candidate) => candidate.id === assetId)
       if (index < 0) return response.status(404).json({ error: ASSET_NOT_FOUND })
 
-      const probed = probeImage(request.body)
-      if (probed.error) return response.status(415).json({ error: probed.error, path: "body" })
-      if (probed.width > MAX_SIDE_PIXELS || probed.height > MAX_SIDE_PIXELS) {
-        return response.status(422).json({
-          error: `图片尺寸 ${probed.width} × ${probed.height} 超出 ${MAX_SIDE_PIXELS} 上限`,
-          path: "width",
+      const contentType = (request.get("content-type") ?? "").split(";")[0].trim().toLowerCase()
+      const isTextUpload = TEXT_TYPES.includes(contentType)
+      const asset = library.assets[index]
+      if (isTextUpload && asset.kind !== "text") {
+        return response.status(415).json({
+          error: "文本 Content-Type 只能上传到 text 素材",
+          path: "header[Content-Type]",
         })
+      }
+      if (!isTextUpload && asset.kind === "text") {
+        return response.status(415).json({
+          error: "文本素材只能上传文本文件（text/plain / text/markdown）",
+          path: "header[Content-Type]",
+        })
+      }
+
+      let probed
+      if (isTextUpload) {
+        // 文本字节：必须能按 UTF-8 无误解码；尺寸未知，format 标注为 txt / markdown。
+        if (request.body.length > MAX_TEXT_BYTES) {
+          return response.status(413).json({
+            error: `文本文件超出 ${MAX_TEXT_BYTES} 字节（1 MiB）上限`,
+            path: "body",
+          })
+        }
+        let decoded
+        try {
+          decoded = new TextDecoder("utf-8", { fatal: true }).decode(request.body)
+        } catch {
+          return response.status(415).json({ error: "文本文件必须是 UTF-8 编码", path: "body" })
+        }
+        if (decoded.includes("\u0000")) {
+          return response.status(415).json({ error: "文本文件包含 NUL 字符", path: "body" })
+        }
+        probed = { width: 0, height: 0, format: contentType === "text/markdown" ? "markdown" : "txt" }
+      } else {
+        probed = probeImage(request.body)
+        if (probed.error) return response.status(415).json({ error: probed.error, path: "body" })
+        if (probed.width > MAX_SIDE_PIXELS || probed.height > MAX_SIDE_PIXELS) {
+          return response.status(422).json({
+            error: `图片尺寸 ${probed.width} × ${probed.height} 超出 ${MAX_SIDE_PIXELS} 上限`,
+            path: "width",
+          })
+        }
       }
 
       const sha256 = createHash("sha256").update(request.body).digest("hex")
@@ -830,7 +910,9 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
 
       storeBlob(assetsRoot, sha256, request.body)
       // 入库即生成缩略图（PNG 超阈值才生成；失败不阻塞入库，读端点会惰性补生成）。
-      const thumbnail = ensureThumbnail(assetsRoot, sha256, request.body)
+      const thumbnail = isTextUpload
+        ? { status: "skipped", reason: "text" }
+        : ensureThumbnail(assetsRoot, sha256, request.body)
       library.assets[index] = descriptor
       library.updated_ms = Date.now()
       saveLibrary(assetsRoot, projectId, library)

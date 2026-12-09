@@ -88,6 +88,8 @@ async function writeContentRoot(root) {
 	await mkdir(join(root, "audio", "bgm"), { recursive: true })
 	await mkdir(join(root, "ui", "items"), { recursive: true })
 	await mkdir(join(root, "bg"), { recursive: true })
+	await mkdir(join(root, "scripts"), { recursive: true })
+	await mkdir(join(root, "docs"), { recursive: true })
 	const heroPng = Buffer.from("HERO-PNG-BYTES")
 	const themeMp3 = Buffer.from("THEME-MP3-BYTES")
 	const itemPng = Buffer.from("ITEM-ICON-BYTES")
@@ -97,6 +99,10 @@ async function writeContentRoot(root) {
 	await writeFile(join(root, "audio", "bgm", "theme.mp3"), themeMp3)
 	await writeFile(join(root, "ui", "items", "01.png"), itemPng)
 	await writeFile(join(root, "bg", "home.png"), homePng)
+	const openingMd = Buffer.from("# 开场剧本\n\n第一章：边境营地。")
+	const worldTxt = Buffer.from("世界设定：三块大陆，两国交战。")
+	await writeFile(join(root, "scripts", "opening.md"), openingMd)
+	await writeFile(join(root, "docs", "world.txt"), worldTxt)
 	const entry = (path, bytes) => ({ path, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length })
 	const manifest = {
 		version: 1,
@@ -107,10 +113,12 @@ async function writeContentRoot(root) {
 			entry("bg/home.png", homePng),
 			// 指向目录的条目：目录里可见，但字节端点必须 404（isFile 检查）。
 			entry("bg", Buffer.from("DIR-ENTRY")),
+			entry("scripts/opening.md", openingMd),
+			entry("docs/world.txt", worldTxt),
 		],
 	}
 	await writeFile(join(root, "media_manifest.json"), JSON.stringify(manifest))
-	return { heroPng, themeMp3 }
+	return { heroPng, themeMp3, openingMd, worldTxt }
 }
 
 test("内置媒体目录：列出清单条目、按类目/关键词过滤、字节回读与 Range", async () => {
@@ -118,7 +126,7 @@ test("内置媒体目录：列出清单条目、按类目/关键词过滤、字�
 	const contentRoot = join(directory, "content")
 	let server
 	try {
-		const { heroPng, themeMp3 } = await writeContentRoot(contentRoot)
+		const { heroPng, themeMp3, openingMd } = await writeContentRoot(contentRoot)
 		server = startServer(join(directory, "projects.json"), { seedContentRoot: contentRoot })
 		await server.started
 		const base = `http://127.0.0.1:${server.server.address().port}`
@@ -127,8 +135,8 @@ test("内置媒体目录：列出清单条目、按类目/关键词过滤、字�
 		const media = `${base}/api/v1/projects/${FIXED_PROJECT_ID}/media`
 		const directory_ = await json(fetch, media)
 		assert.equal(directory_.status, 200)
-		// 未列入清单的 ghost.png 绝不出现在目录里。
-		assert.equal(directory_.json.files.length, 5)
+		// 未列入清单的 ghost.png 绝不出现在目录里（5 条老条目 + 2 条文本）。7 = 4 文件 + 1 目录条目 + 2 文本。
+		assert.equal(directory_.json.files.length, 7)
 		assert.ok(!directory_.json.files.some((file) => file.path.includes("ghost")))
 		const hero = directory_.json.files.find((file) => file.path === "characters/story_cast/hero.png")
 		assert.ok(hero, "hero 图集应在媒体目录")
@@ -147,6 +155,14 @@ test("内置媒体目录：列出清单条目、按类目/关键词过滤、字�
 		const backdrop = directory_.json.files.find((file) => file.path === "bg/home.png")
 		assert.equal(backdrop.category, "bg")
 		assert.equal(backdrop.group, "")
+		// 文本条目：kind=text、分类按顶层目录（scripts/docs）、MIME 白名单映射。
+		const script = directory_.json.files.find((file) => file.path === "scripts/opening.md")
+		assert.equal(script.category, "scripts")
+		assert.equal(script.group, "")
+		assert.equal(script.mime, "text/markdown")
+		const doc = directory_.json.files.find((file) => file.path === "docs/world.txt")
+		assert.equal(doc.category, "docs")
+		assert.equal(doc.mime, "text/plain")
 
 		// 过滤：category 精确匹配（bgm 已拆分为 audio-bgm）；q 按 path 子串（大小写不敏感）。
 		const audioOnly = await json(fetch, `${media}?category=audio-bgm`)
@@ -188,6 +204,10 @@ test("内置媒体目录：列出清单条目、按类目/关键词过滤、字�
 		const themeResponse = await fetch(`${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/file/${encodeURIComponent("audio/bgm/theme.mp3")}`)
 		assert.equal(themeResponse.headers.get("content-type"), "audio/mpeg")
 		assert.deepEqual(Buffer.from(await themeResponse.arrayBuffer()), themeMp3)
+		// 文本字节回读：MIME 与 UTF-8 内容。
+		const scriptResponse = await fetch(`${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/file/${encodeURIComponent("scripts/opening.md")}`)
+		assert.equal(scriptResponse.headers.get("content-type"), "text/markdown")
+		assert.deepEqual(Buffer.from(await scriptResponse.arrayBuffer()), openingMd)
 	} finally {
 		if (server) await stop(server.server)
 		await rm(directory, { force: true, recursive: true })
@@ -277,7 +297,7 @@ test("账号模式下内置媒体目录沿用项目读权限：匿名 401、非�
 
 		const ownerMedia = await json(fetch, media, { headers: { authorization: `Bearer ${owner.json.token}` } })
 		assert.equal(ownerMedia.status, 200)
-		assert.equal(ownerMedia.json.files.length, 5)
+		assert.equal(ownerMedia.json.files.length, 7)
 		const ownerFile = await fetch(`${base}/api/v1/projects/${FIXED_PROJECT_ID}/media/file/${encodeURIComponent("characters/story_cast/hero.png")}`, {
 			headers: { authorization: `Bearer ${owner.json.token}` },
 		})
@@ -537,15 +557,15 @@ test("内置媒体目录渐进式加载：kind 过滤、全清单计数、分页
 		await createFixedProject(base)
 		const media = `${base}/api/v1/projects/${FIXED_PROJECT_ID}/media`
 
-		// 全量（旧调用方兼容）：files 5 条 + limit=null + hasMore=false。
+		// 全量（旧调用方兼容）：files 7 条（含 2 条文本）+ limit=null + hasMore=false。
 		const full = await json(fetch, media)
 		assert.equal(full.status, 200)
-		assert.equal(full.json.files.length, 5)
-		assert.equal(full.json.total, 5)
+		assert.equal(full.json.files.length, 7)
+		assert.equal(full.json.total, 7)
 		assert.equal(full.json.limit, null)
 		assert.equal(full.json.hasMore, false)
-		// kindCounts 对整个清单计数：4 个可分类文件 + 1 个八进制流目录条目（不计入任何 kind）。
-		assert.deepEqual(full.json.kindCounts, { all: 5, image: 3, audio: 1, video: 0 })
+		// kindCounts 对整个清单计数：5 个可分类媒体 + 2 个文本 + 1 个八进制流目录条目（不计入任何 kind）。
+		assert.deepEqual(full.json.kindCounts, { all: 7, image: 3, audio: 1, video: 0, text: 2 })
 
 		// kind=image：只列图片（3 条），kindCounts 不受过滤影响。
 		const images = await json(fetch, `${media}?kind=image`)
@@ -555,7 +575,7 @@ test("内置媒体目录渐进式加载：kind 过滤、全清单计数、分页
 			["characters/story_cast/hero.png", "ui/items/01.png", "bg/home.png"],
 		)
 		assert.equal(images.json.total, 3)
-		assert.deepEqual(images.json.kindCounts, { all: 5, image: 3, audio: 1, video: 0 })
+		assert.deepEqual(images.json.kindCounts, { all: 7, image: 3, audio: 1, video: 0, text: 2 })
 		// categoryCounts 是当前 kind 的全量分类计数（chips 完整计数），不受 category/q 影响。
 		assert.deepEqual(images.json.categoryCounts, [
 			{ category: "characters", count: 1 },
@@ -577,13 +597,25 @@ test("内置媒体目录渐进式加载：kind 过滤、全清单计数、分页
 		assert.deepEqual(audios.json.files.map((file) => file.path), ["audio/bgm/theme.mp3"])
 		assert.deepEqual(audios.json.categoryCounts, [{ category: "audio-bgm", count: 1 }])
 
+		// kind=text：只列文本（2 条），categoryCounts 为 scripts/docs。
+		const texts = await json(fetch, `${media}?kind=text`)
+		assert.deepEqual(texts.json.files.map((file) => file.path), ["scripts/opening.md", "docs/world.txt"])
+		assert.equal(texts.json.total, 2)
+		assert.deepEqual(texts.json.categoryCounts, [
+			{ category: "scripts", count: 1 },
+			{ category: "docs", count: 1 },
+		])
+		// categories 映射含文本分类标签。
+		assert.equal(texts.json.categories.scripts, "剧本")
+		assert.equal(texts.json.categories.docs, "设定文档")
+
 		// 分页：limit=2 首页 + 续页 + 尾页（hasMore 逐页收敛）。
 		const page1 = await json(fetch, `${media}?limit=2&offset=0`)
 		assert.deepEqual(
 			page1.json.files.map((file) => file.path),
 			["characters/story_cast/hero.png", "audio/bgm/theme.mp3"],
 		)
-		assert.equal(page1.json.total, 5)
+		assert.equal(page1.json.total, 7)
 		assert.equal(page1.json.hasMore, true)
 		const page2 = await json(fetch, `${media}?limit=2&offset=2`)
 		assert.deepEqual(
@@ -592,14 +624,17 @@ test("内置媒体目录渐进式加载：kind 过滤、全清单计数、分页
 		)
 		assert.equal(page2.json.hasMore, true)
 		const page3 = await json(fetch, `${media}?limit=2&offset=4`)
-		assert.equal(page3.json.files.length, 1)
-		assert.equal(page3.json.hasMore, false)
+		assert.equal(page3.json.files.length, 2)
+		assert.equal(page3.json.hasMore, true)
+		const page4 = await json(fetch, `${media}?limit=2&offset=6`)
+		assert.equal(page4.json.files.length, 1)
+		assert.equal(page4.json.hasMore, false)
 
 		// q 与 kind 叠加：kind=image&q=hero → 1 条，计数仍全量。
 		const searched = await json(fetch, `${media}?kind=image&q=hero`)
 		assert.deepEqual(searched.json.files.map((file) => file.path), ["characters/story_cast/hero.png"])
 		assert.equal(searched.json.total, 1)
-		assert.deepEqual(searched.json.kindCounts, { all: 5, image: 3, audio: 1, video: 0 })
+		assert.deepEqual(searched.json.kindCounts, { all: 7, image: 3, audio: 1, video: 0, text: 2 })
 
 		// 非法分页 → 400 {error, path}。
 		for (const [query, path, pattern] of [

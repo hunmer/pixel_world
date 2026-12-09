@@ -265,6 +265,121 @@ test("替换保持 ID，元数据与字节均可换", async () => {
   }
 })
 
+const textScriptDescriptor = {
+  id: "intro.script",
+  kind: "text",
+  name: "开场剧本",
+  category: "script",
+}
+
+test("文本素材：建档、上传文本、读回与分类校验", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "文本项目")
+
+    // 建档：text 可省略 image，category 必填
+    const created = await request(studio.base, "PUT", assetPath(project.id, "intro.script"), textScriptDescriptor)
+    assert.equal(created.status, 201)
+    const { asset: createdAsset } = await created.json()
+    assert.equal(createdAsset.kind, "text")
+    assert.equal(createdAsset.category, "script")
+    assert.equal(createdAsset.image ?? "", "")
+
+    const missingCategory = await request(studio.base, "PUT", assetPath(project.id, "doc.setting"), {
+      ...textScriptDescriptor,
+      id: "doc.setting",
+      category: undefined,
+    })
+    assert.equal(missingCategory.status, 400)
+    assert.equal((await missingCategory.json()).path, "category")
+
+    const withRender = await request(studio.base, "PUT", assetPath(project.id, "intro.script"), {
+      ...textScriptDescriptor,
+      render: { scale: 2 },
+    })
+    assert.equal(withRender.status, 400)
+    assert.equal((await withRender.json()).path, "render")
+
+    // 只有文本素材支持 category：plant 携带 → 400
+    const plantWithCategory = await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), {
+      ...plantDescriptor,
+      category: "script",
+    })
+    assert.equal(plantWithCategory.status, 400)
+    assert.equal((await plantWithCategory.json()).path, "category")
+
+    // 上传 UTF-8 文本字节：format 按扩展名推断，尺寸归零
+    const text = Buffer.from("# 开场\n\n骑士踏入迷雾森林。", "utf8")
+    const uploaded = await fetch(studio.base + assetPath(project.id, "intro.script", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "text/markdown", "X-Asset-SHA256": sha256(text) },
+      body: text,
+    })
+    assert.equal(uploaded.status, 200)
+    const { asset: uploadedAsset, format } = await uploaded.json()
+    assert.equal(format, "markdown")
+    assert.equal(uploadedAsset.sha256, sha256(text))
+    assert.equal(uploadedAsset.bytes, text.length)
+    assert.equal(uploadedAsset.width, 0)
+    assert.equal(uploadedAsset.height, 0)
+
+    // 读回字节（blob 端点对所有 kind 统一 octet-stream，前端自行按扩展名/用途处理）
+    const downloaded = await fetch(studio.base + assetPath(project.id, "intro.script", "/blob"))
+    assert.equal(downloaded.status, 200)
+    assert.equal(downloaded.headers.get("etag"), `"${sha256(text)}"`)
+    assert.equal(downloaded.headers.get("content-type"), "application/octet-stream")
+    assert.ok(Buffer.from(await downloaded.arrayBuffer()).equals(text))
+
+    // text 素材拒绝图像字节：Content-Type 与 kind 交叉校验
+    const pngToText = await fetch(studio.base + assetPath(project.id, "intro.script", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png" },
+      body: makePng(32, 32),
+    })
+    assert.equal(pngToText.status, 415)
+
+    // 非 text 素材拒绝文本字节
+    await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+    const textToPlant = await fetch(studio.base + assetPath(project.id, "oak.tree", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: text,
+    })
+    assert.equal(textToPlant.status, 415)
+
+    // 非 UTF-8 字节 → 415
+    const binary = await fetch(studio.base + assetPath(project.id, "intro.script", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: Buffer.from([0xff, 0xfe, 0xfd, 0x00]),
+    })
+    assert.equal(binary.status, 415)
+
+    // 超过 1 MiB → 413
+    const oversized = await fetch(studio.base + assetPath(project.id, "intro.script", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: Buffer.alloc(1024 * 1024 + 1, 0x61),
+    })
+    assert.equal(oversized.status, 413)
+
+    // 替换为 .txt 文本：format=txt、sha256 更新、ID 不变
+    const plain = Buffer.from("第二版剧本。", "utf8")
+    const replaced = await fetch(studio.base + assetPath(project.id, "intro.script", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", "X-Asset-SHA256": sha256(plain) },
+      body: plain,
+    })
+    assert.equal(replaced.status, 200)
+    const { asset: replacedAsset, format: replacedFormat } = await replaced.json()
+    assert.equal(replacedFormat, "txt")
+    assert.equal(replacedAsset.sha256, sha256(plain))
+    assert.equal(replacedAsset.id, "intro.script")
+  } finally {
+    await studio.cleanup()
+  }
+})
+
 test("缺四向与坏请求可定位字段", async () => {
   const studio = await startStudio()
   try {

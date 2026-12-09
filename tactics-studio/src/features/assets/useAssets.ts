@@ -7,11 +7,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AssetApiError, assetBlobUrl, getAsset, listAssetsPage, profileBlobUrl, putAsset, uploadAssetBlob, uploadProfileBlob as uploadProfileBlobRequest } from "./api"
 import {
   defaultDescriptor,
+  formatBytes,
   mergeAfterUpload,
   mergeProfileAfterUpload,
   parseProfileSlotId,
   precheckProfileUpload,
   precheckUpload,
+  textContentType,
   validateAssetDescriptor,
   validateAssetId,
   type AssetDescriptor,
@@ -24,6 +26,8 @@ export interface NewAssetInput {
   kind: AssetKind
   name: string
   image: string
+  /** 仅 kind=text：剧本 / 设定文档分类。 */
+  category?: "script" | "setting"
 }
 
 export interface UploadOutcome {
@@ -240,7 +244,7 @@ export function useAssets(projectId: string) {
         return false
       }
     }
-    const descriptor = defaultDescriptor(input)
+    const descriptor = defaultDescriptor(input.kind === "text" ? { ...input, image: input.image === "" ? undefined : input.image } : input)
     const error = validateAssetDescriptor(descriptor)
     if (error) {
       feedback.notify("error", error.error, error.path)
@@ -260,7 +264,7 @@ export function useAssets(projectId: string) {
       setSaved(structuredClone(result.asset))
       setForm(structuredClone(result.asset))
       commitSelectedId(result.asset.id)
-      feedback.notify("success", `已创建素材 "${result.asset.name}"，接下来请上传图像。`)
+      feedback.notify("success", `已创建素材 "${result.asset.name}"，接下来请上传${input.kind === "text" ? "文本" : "图像"}。`)
       return true
     } catch (error) {
       if (mySeq !== seqRef.current) return false
@@ -320,10 +324,11 @@ export function useAssets(projectId: string) {
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
   }
 
-  /** 上传/替换图像字节：替换保持素材 ID 不变（blob 按 sha256 内容寻址）。 */
+  /** 上传/替换图像字节：替换保持素材 ID 不变（blob 按 sha256 内容寻址）。文本素材走同一路由上传文本字节。 */
   async function uploadImage(file: File): Promise<boolean> {
     if (!form) return false
-    const size = await decodeImageSize(file)
+    const isText = form.kind === "text"
+    const size = isText ? null : await decodeImageSize(file)
     const precheck = precheckUpload({
       file,
       width: size?.width ?? -1,
@@ -331,7 +336,7 @@ export function useAssets(projectId: string) {
       descriptor: form,
     })
     if (precheck) {
-      feedback.notify("error", `图像上传失败：${precheck.error}`, precheck.path)
+      feedback.notify("error", `${isText ? "文本" : "图像"}上传失败：${precheck.error}`, precheck.path)
       return false
     }
     const mySeq = seqRef.current
@@ -340,7 +345,8 @@ export function useAssets(projectId: string) {
       const bytes = await file.arrayBuffer()
       const sha256 = await sha256Hex(bytes)
       const result = await uploadAssetBlob(projectId, form.id, bytes, {
-        contentType: file.type,
+        // .md 文件浏览器常报空 MIME：按扩展名兜底成文本 Content-Type。
+        contentType: isText ? (textContentType(file) ?? file.type) : file.type,
         sha256,
       })
       if (mySeq !== seqRef.current) return false
@@ -349,11 +355,16 @@ export function useAssets(projectId: string) {
       setForm(merged)
       setSaved(structuredClone(result.asset))
       upsertInList(result.asset)
-      feedback.notify("success", `图像已上传（${result.format.toUpperCase()} ${result.asset.width} × ${result.asset.height}）。`)
+      feedback.notify(
+        "success",
+        isText
+          ? `文本已上传（${formatBytes(result.asset.bytes ?? 0)}）。`
+          : `图像已上传（${result.format.toUpperCase()} ${result.asset.width} × ${result.asset.height}）。`,
+      )
       return true
     } catch (error) {
       if (mySeq !== seqRef.current) return false
-      notifyApiError("图像上传失败：", error)
+      notifyApiError(isText ? "文本上传失败：" : "图像上传失败：", error)
       return false
     } finally {
       if (mySeq === seqRef.current) setUploading(false)

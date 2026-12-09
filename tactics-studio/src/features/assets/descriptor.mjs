@@ -4,18 +4,44 @@
 // docs/building_assets.md（四向帧序 0..3 从左到右、footprint 奇数旋转换宽高）。
 // 服务端仍是权威校验，这里只做提交前拦截与 UI 反馈。
 
-export const ASSET_KINDS = ["terrain", "plant", "building", "character"]
+export const ASSET_KINDS = ["terrain", "plant", "building", "character", "text"]
 
 export const KIND_LABELS = {
   terrain: "地皮",
   plant: "植物",
   building: "建筑",
   character: "角色",
+  text: "文本",
 }
 
 export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"]
 export const MAX_IMAGE_BYTES = 32 * 1024 * 1024
 export const MAX_SIDE_PIXELS = 8192
+// 文本素材：剧本 / 设定文档（镜像 server/assets.mjs）。
+export const TEXT_TYPES = ["text/plain", "text/markdown"]
+export const TEXT_EXTENSIONS = [".txt", ".md", ".markdown"]
+export const MAX_TEXT_BYTES = 1024 * 1024
+export const TEXT_CATEGORIES = ["script", "setting"]
+export const TEXT_CATEGORY_LABELS = {
+  script: "剧本",
+  setting: "设定文档",
+}
+
+/** 由 mime 或文件名推断文本 Content-Type；非文本文件返回 null。 */
+export function textContentType(file) {
+  if (isPlainObject(file) && typeof file.type === "string" && TEXT_TYPES.includes(file.type)) {
+    return file.type
+  }
+  const name = typeof file?.name === "string" ? file.name.toLowerCase() : ""
+  if (name.endsWith(".md") || name.endsWith(".markdown")) return "text/markdown"
+  if (name.endsWith(".txt")) return "text/plain"
+  return null
+}
+
+/** 上传对话框的文本文件判定：浏览器对 .md 常报空 mime，按扩展名兜底。 */
+export function isTextFile(file) {
+  return textContentType(file) !== null
+}
 // 角色档案（profile）：音频白名单与集合上限（镜像 server/assets.mjs）。
 export const AUDIO_TYPES = ["audio/mpeg", "audio/wav", "audio/x-wav", "audio/ogg"]
 export const MAX_AUDIO_BYTES = 32 * 1024 * 1024
@@ -66,7 +92,20 @@ export function validateAssetDescriptor(descriptor) {
       return fail("tags 必须是字符串数组", "tags")
     }
   }
-  if (typeof descriptor.image !== "string" || descriptor.image.trim() === "") {
+  // category 仅文本素材支持：剧本 / 设定文档。
+  if (descriptor.kind === "text") {
+    if (!TEXT_CATEGORIES.includes(descriptor.category)) {
+      return fail(`文本素材的 category 必须是 ${TEXT_CATEGORIES.join(" / ")}`, "category")
+    }
+  } else if (descriptor.category !== undefined) {
+    return fail("只有文本素材支持 category", "category")
+  }
+  // image：文本素材可省略或留空（无来源图），其余 kind 必填非空。
+  if (descriptor.image === undefined || descriptor.image === "") {
+    if (descriptor.kind !== "text") {
+      return fail("image 必须是非空字符串（来源 URL 或文件名）", "image")
+    }
+  } else if (typeof descriptor.image !== "string" || descriptor.image.trim() === "") {
     return fail("image 必须是非空字符串（来源 URL 或文件名）", "image")
   }
   if (descriptor.sha256 !== undefined && descriptor.sha256 !== "") {
@@ -75,8 +114,9 @@ export function validateAssetDescriptor(descriptor) {
     }
   }
   if (descriptor.bytes !== undefined) {
-    if (!isInteger(descriptor.bytes) || descriptor.bytes < 0 || descriptor.bytes > MAX_IMAGE_BYTES) {
-      return fail(`bytes 必须是 0 到 ${MAX_IMAGE_BYTES} 的整数`, "bytes")
+    const maxBytes = descriptor.kind === "text" ? MAX_TEXT_BYTES : MAX_IMAGE_BYTES
+    if (!isInteger(descriptor.bytes) || descriptor.bytes < 0 || descriptor.bytes > maxBytes) {
+      return fail(`bytes 必须是 0 到 ${maxBytes} 的整数`, "bytes")
     }
   }
   const width = descriptor.width ?? 0
@@ -91,6 +131,23 @@ export function validateAssetDescriptor(descriptor) {
   }
   if ((width > 0) !== (height > 0)) {
     return fail("width 与 height 必须同时已知或同时未知", "width")
+  }
+  if (descriptor.kind === "text" && (width > 0 || height > 0)) {
+    return fail("文本素材没有图片尺寸，width / height 必须保持未知", "width")
+  }
+
+  if (descriptor.kind === "text") {
+    // 文本素材是纯文档，不带渲染与演出参数。
+    if (descriptor.render !== undefined && descriptor.render !== null) {
+      return fail("文本素材不支持 render", "render")
+    }
+    if (descriptor.animation !== undefined) {
+      return fail("文本素材不支持 animation", "animation")
+    }
+    if (descriptor.profile !== undefined) {
+      return fail("文本素材不支持 profile", "profile")
+    }
+    return null
   }
 
   const renderError = validateRender(descriptor)
@@ -343,10 +400,12 @@ export function slugifyAssetId(name) {
 /**
  * 生成最小合法新素材描述符。building 预置 direction_mode 与 Godot
  * make_descriptor 一致的默认 pivot/footprint；其余 kind 的 render 留空，
- * 由 effectiveRender 在预览/导出侧补默认值。
+ * 由 effectiveRender 在预览/导出侧补默认值。text 必须带 category
+ * （剧本 / 设定文档），image 可省略。
  */
-export function defaultDescriptor({ id, kind, name, image }) {
-  const descriptor = { id, kind, name, image }
+export function defaultDescriptor({ id, kind, name, image, category }) {
+  const descriptor = { id, kind, name }
+  if (image !== undefined) descriptor.image = image
   if (kind === "building") {
     descriptor.render = {
       direction_mode: "four_directions",
@@ -356,6 +415,8 @@ export function defaultDescriptor({ id, kind, name, image }) {
   } else if (kind === "character") {
     descriptor.render = { pivot: { x: 0.5, y: 1 } }
     descriptor.animation = { frame_width: 64, frame_height: 64 }
+  } else if (kind === "text") {
+    descriptor.category = TEXT_CATEGORIES.includes(category) ? category : "script"
   }
   return descriptor
 }
@@ -459,14 +520,16 @@ export function footprintAfterRotation(footprint, rotation) {
 /**
  * 图像字节上传成功后合并表单：服务端返回的 sha256/bytes/width/height 是新权威值，
  * 用户未保存的其他字段（name/tags/render/animation 等）保留为继续编辑状态。
+ * 文本素材没有尺寸，width/height 固定合并为 0（未知）。
  */
 export function mergeAfterUpload(form, serverAsset) {
+  const isText = form?.kind === "text"
   return {
     ...form,
     sha256: serverAsset.sha256,
     bytes: serverAsset.bytes,
-    width: serverAsset.width,
-    height: serverAsset.height,
+    width: isText ? 0 : serverAsset.width,
+    height: isText ? 0 : serverAsset.height,
   }
 }
 
@@ -531,6 +594,18 @@ export function formatBytes(bytes) {
  */
 export function precheckUpload({ file, width, height, descriptor }) {
   if (!isPlainObject(file)) return fail("未选择文件", "file")
+  const isText = isPlainObject(descriptor) && descriptor.kind === "text"
+  if (isText) {
+    const contentType = textContentType(file)
+    if (!contentType) {
+      return fail(`不支持的文本类型，仅支持 .txt / .md / .markdown（text/plain、text/markdown）`, "file.type")
+    }
+    if (!isInteger(file.size) || file.size <= 0) return fail("文件为空", "file.size")
+    if (file.size > MAX_TEXT_BYTES) {
+      return fail(`文件 ${formatBytes(file.size)} 超出 ${formatBytes(MAX_TEXT_BYTES)} 上限`, "file.size")
+    }
+    return null
+  }
   if (typeof file.type !== "string" || !IMAGE_TYPES.includes(file.type)) {
     return fail(`不支持的图片类型 ${file.type || "(未知)"}，仅支持 PNG / JPEG / WebP / GIF`, "file.type")
   }

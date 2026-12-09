@@ -1,8 +1,8 @@
 // BuiltinMediaPanel.tsx — 固定档案专属的「内置媒体」只读浏览区。
 // 数据源是 server/media-library.mjs（media_manifest.json 白名单目录）：
-// 支持两级筛选（媒体类型：图片/音频/视频 + 内容分类：BGM/特效音/角色语音等，
-// 分类由服务端按路径拆分）、关键词搜寻与点击预览（图片大图 / 音频卡片上直接
-// 播放 / 视频在详情对话框内播放）。
+// 支持两级筛选（媒体类型：图片/音频/视频/文本 + 内容分类：BGM/特效音/角色语音/
+// 剧本/设定文档等，分类由服务端按路径拆分）、关键词搜寻与点击预览（图片大图 /
+// 音频卡片上直接播放 / 视频在详情对话框内播放 / 文本在详情对话框内查看）。
 // 渐进式加载：全部筛选条件下推到服务端查询参数（kind/category/q），按页拉取
 // （默认 48 条）；滚动到网格尾部自动续拉下一页，也可点「加载更多」；类型与分类
 // 的计数由服务端随目录返回（不受当前过滤影响）。波形数据按已加载页内的音频
@@ -10,7 +10,7 @@
 // 这些条目不属于四种可摆放素材（terrain/plant/building/character），
 // 仅供查看与预览，不能被地图/战场引用；普通档案没有该目录（404 → 整块隐藏）。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { AudioLines, Film, Image as ImageIcon, LayoutGrid, Pause, Play, Search } from "lucide-react"
+import { AudioLines, FileText, Film, Image as ImageIcon, LayoutGrid, Pause, Play, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -53,13 +53,18 @@ function isVideo(entry: BuiltinMediaEntry): boolean {
   return entry.mime.startsWith("video/")
 }
 
+function isText(entry: BuiltinMediaEntry): boolean {
+  return entry.mime.startsWith("text/")
+}
+
 /** 媒体类型大类（服务端 kind 过滤参数的取值）。 */
-type MediaKind = "image" | "audio" | "video"
+type MediaKind = "image" | "audio" | "video" | "text"
 
 const KIND_LABELS: Record<MediaKind, string> = {
   image: "图片",
   audio: "音频",
   video: "视频",
+  text: "文本",
 }
 
 // 分类 chips 的固定展示顺序：音频子分类（服务端拆分）在前，内容类随后；
@@ -74,8 +79,10 @@ const CATEGORY_ORDER: Readonly<Record<string, number>> = {
   buildings: 6,
   bg: 7,
   ui: 8,
-  video: 9,
-  misc: 10,
+  scripts: 9,
+  docs: 10,
+  video: 11,
+  misc: 12,
 }
 
 /** 服务端过滤参数（kind/category 归一化，query 为防抖后的关键词）。 */
@@ -93,6 +100,9 @@ function filterParams(filter: MediaFilter): { kind?: MediaKind; category?: strin
   return params
 }
 
+/** 文本预览的拉取上限：超长文档只展示前 64 KB，避免巨型文件拖垮对话框。 */
+const TEXT_PREVIEW_LIMIT_BYTES = 64 * 1024
+
 function MediaPreviewDialog({
   entry,
   projectId,
@@ -102,6 +112,38 @@ function MediaPreviewDialog({
   projectId: string
   onClose: () => void
 }) {
+  // 文本预览懒加载：仅当当前条目是文本时按需拉取（与 <img src> 同源同鉴权行为
+  // 的 plain fetch），截断到 64 KB；切换条目/关闭对话框时作废在途请求。
+  const [textPreview, setTextPreview] = useState<{
+    path: string
+    content: string | null
+    truncated: boolean
+  } | null>(null)
+  const entryPath = entry?.path ?? null
+  useEffect(() => {
+    if (!entry || !entry.mime.startsWith("text/")) {
+      setTextPreview(null)
+      return
+    }
+    let cancelled = false
+    void fetch(builtinMediaFileUrl(projectId, entry.path, entry.sha256))
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const buffer = await response.arrayBuffer()
+        const truncated = buffer.byteLength > TEXT_PREVIEW_LIMIT_BYTES
+        const sliced = truncated ? buffer.slice(0, TEXT_PREVIEW_LIMIT_BYTES) : buffer
+        if (cancelled) return
+        // 截断点可能落在多字节 UTF-8 序列中间，decode 以替换符收尾，可接受。
+        setTextPreview({ path: entry.path, content: new TextDecoder("utf-8").decode(sliced), truncated })
+      })
+      .catch(() => {
+        if (!cancelled) setTextPreview({ path: entry.path, content: null, truncated: false })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [entry, entryPath, projectId])
+
   if (!entry) return null
   return (
     <Dialog open={entry !== null} onOpenChange={(next) => { if (!next) onClose() }}>
@@ -123,6 +165,31 @@ function MediaPreviewDialog({
               src={builtinMediaFileUrl(projectId, entry.path, entry.sha256)}
               className="max-h-[62vh] w-full bg-black"
             />
+          </div>
+        ) : isText(entry) ? (
+          <div className="rounded-lg border bg-muted/30 p-3">
+            {textPreview?.path === entry.path ? (
+              textPreview.content !== null ? (
+                <>
+                  <pre className="max-h-[62vh] overflow-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed">
+                    {textPreview.content}
+                  </pre>
+                  {textPreview.truncated && (
+                    <p className="mt-2 text-center text-xs text-muted-foreground">
+                      内容超过 {formatBytes(TEXT_PREVIEW_LIMIT_BYTES)}，仅预览前 {formatBytes(TEXT_PREVIEW_LIMIT_BYTES)}。
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="py-8 text-center text-sm text-muted-foreground" role="alert">
+                  文本加载失败。
+                </p>
+              )
+            ) : (
+              <p className="py-8 text-center text-sm text-muted-foreground" role="status">
+                正在加载文本…
+              </p>
+            )}
           </div>
         ) : (
           <div className="grid place-items-center rounded-lg border bg-muted/30 p-3">
@@ -628,6 +695,9 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
                     ) : isVideo(file) ? (
                       // 视频没有缩略图端点（非图片 404），用图标占位；点击卡片在对话框里播放。
                       <Film className="size-8 text-muted-foreground" aria-hidden />
+                    ) : isText(file) ? (
+                      // 文本没有缩略图，用文档图标占位；点击卡片在对话框里查看内容。
+                      <FileText className="size-8 text-muted-foreground" aria-hidden />
                     ) : (
                       <img
                         src={builtinMediaThumbnailUrl(projectId, file.path, file.sha256)}
@@ -705,8 +775,8 @@ export function BuiltinMediaPanel({ projectId, standalone = false }: { projectId
 
       <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
         <ImageIcon className="size-3.5" aria-hidden />
-        图片点击放大预览；音频点击封面区直接播放/暂停，点击名称区查看详情；视频点击卡片在详情中播放。
-        顶部按媒体类型（图片/音频/视频）筛选，第二行按内容分类（BGM/特效音/角色语音等）细分。清单以 media_manifest.json 为准
+        图片点击放大预览；音频点击封面区直接播放/暂停，点击名称区查看详情；视频点击卡片在详情中播放；文本点击卡片在详情中查看内容。
+        顶部按媒体类型（图片/音频/视频/文本）筛选，第二行按内容分类（BGM/特效音/角色语音/剧本/设定文档等）细分。清单以 media_manifest.json 为准
         {total !== null && `；已加载 ${entries.length} / ${total} 项`}
         。
       </p>

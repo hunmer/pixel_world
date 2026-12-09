@@ -6,7 +6,7 @@
 // 保存/上传引起的列表更新不触发重选（selectedId 未变即早退），未保存编辑不被服务端基线覆盖；
 // 编辑（dirty 状态）切换素材不做确认——与拆分前素材库内切换素材的行为一致。
 import { useEffect, useRef, useState } from "react"
-import { Castle, Grid2X2, Leaf, Plus, Users } from "lucide-react"
+import { Castle, FileText, Grid2X2, Leaf, Plus, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -21,7 +21,16 @@ import { cn } from "@/lib/utils"
 import { useStudioRouter } from "@/router/studioRouter"
 import { AssetEditor } from "./AssetEditor"
 import { GenerationPanel } from "./GenerationPanel"
-import { ASSET_KINDS, KIND_LABELS, slugifyAssetId, validateAssetId, type AssetKind } from "./descriptor.mjs"
+import {
+  ASSET_KINDS,
+  KIND_LABELS,
+  TEXT_CATEGORIES,
+  TEXT_CATEGORY_LABELS,
+  slugifyAssetId,
+  validateAssetId,
+  type AssetKind,
+  type TextCategory,
+} from "./descriptor.mjs"
 import { FeedbackProvider } from "./feedback"
 import { useAssets, type NewAssetInput } from "./useAssets"
 
@@ -32,11 +41,13 @@ export interface AssetEditorWorkspaceProps {
   assetId: string | null
 }
 
-const KIND_ICONS: Record<AssetKind, typeof Castle> = {
+// 素材工作区（AssetWorkspace）的项目素材面板复用本映射。
+export const KIND_ICONS: Record<AssetKind, typeof Castle> = {
   terrain: Grid2X2,
   plant: Leaf,
   building: Castle,
   character: Users,
+  text: FileText,
 }
 
 type KindFilter = AssetKind | "all"
@@ -59,13 +70,16 @@ function NewAssetDialog({
   onLibraryChanged: () => void
 }) {
   const [kind, setKind] = useState<AssetKind>("terrain")
+  const [textCategory, setTextCategory] = useState<TextCategory>("script")
   const [name, setName] = useState("")
   const [idDraft, setIdDraft] = useState("")
   const [image, setImage] = useState("")
   const id = idDraft || slugifyAssetId(name)
   const idError = validateAssetId(id)
-  const finalImage = image || `${id}.png`
-  const canSubmit = name.trim() !== "" && !idError && finalImage.trim() !== ""
+  const isText = kind === "text"
+  // 文本素材没有来源图：image 可整体留空；其余 kind 默认 `${id}.png`。
+  const finalImage = isText ? image : image || `${id}.png`
+  const canSubmit = name.trim() !== "" && !idError && (isText || finalImage.trim() !== "")
 
   return (
     <Dialog
@@ -121,13 +135,43 @@ function NewAssetDialog({
               <span className="block break-all text-xs text-muted-foreground">将创建：{id || "…"}</span>
             )}
           </label>
+          {isText && (
+            <div>
+              <span className="block pb-1.5 text-xs font-medium text-muted-foreground">分类</span>
+              <div className="flex gap-2">
+                {TEXT_CATEGORIES.map((candidate) => (
+                  <button
+                    key={candidate}
+                    type="button"
+                    onClick={() => setTextCategory(candidate)}
+                    aria-pressed={textCategory === candidate}
+                    className={cn(
+                      "flex flex-1 items-center gap-2 rounded-lg border p-3 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                      textCategory === candidate && "border-primary bg-accent font-medium",
+                    )}
+                  >
+                    <FileText className="size-4 text-muted-foreground" aria-hidden />
+                    {TEXT_CATEGORY_LABELS[candidate]}
+                    <span className="ml-auto font-mono text-[10px] text-muted-foreground">{candidate}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <label className="block space-y-1.5">
-            <span className="block text-xs font-medium text-muted-foreground">来源文件名 / URL（可留空自动生成）</span>
-            <Input value={image} onChange={(event) => setImage(event.target.value)} placeholder={`${id || "asset"}.png`} className="text-xs" />
+            <span className="block text-xs font-medium text-muted-foreground">
+              来源文件名 / URL（{isText ? "文本素材可留空" : "可留空自动生成"}）
+            </span>
+            <Input value={image} onChange={(event) => setImage(event.target.value)} placeholder={isText ? "（可选）" : `${id || "asset"}.png`} className="text-xs" />
           </label>
           {kind === "building" && (
             <p className="rounded-md border bg-muted/30 p-2.5 text-xs text-muted-foreground">
               建筑需要 4:1 横排精灵图（宽 = 高 × 4），四个等大正方形帧从左到右为方向 0、1、2、3。
+            </p>
+          )}
+          {isText && (
+            <p className="rounded-md border bg-muted/30 p-2.5 text-xs text-muted-foreground">
+              文本素材上传 TXT / Markdown（≤ 1 MB）作为剧本或设定文档，不参与地图渲染。
             </p>
           )}
         </div>
@@ -139,7 +183,7 @@ function NewAssetDialog({
           <Button
             disabled={!canSubmit}
             onClick={() => {
-              void onCreate({ id, kind, name: name.trim(), image: finalImage }).then((created) => {
+              void onCreate({ id, kind, name: name.trim(), image: finalImage, ...(isText ? { category: textCategory } : {}) }).then((created) => {
                 if (created) onClose()
               })
             }}
@@ -313,7 +357,8 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
                 <h3 className="text-base font-semibold">选择或新建一个素材</h3>
                 <p className="text-sm text-muted-foreground">
                   建筑用 4:1 横排四方向精灵图；角色用帧格动画（默认 64 × 64）；
-                  地皮与植物直接上传贴图。素材按内容哈希存储字节，替换图像不会改变 ID。
+                  地皮与植物直接上传贴图；文本类收录剧本与设定文档（TXT / Markdown）。
+                  素材按内容哈希存储字节，替换文件不会改变 ID。
                 </p>
               </div>
             </div>

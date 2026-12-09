@@ -347,6 +347,10 @@ export function registerGenerationRoutes(app, { assetsRoot, projectExists, autho
       if (!ASSET_KINDS.includes(body.kind)) {
         return response.status(400).json(fail(`kind 必须是 ${ASSET_KINDS.join(" / ")}`, "kind"))
       }
+      if (body.kind === "text") {
+        // 生图任务只覆盖图像类素材；文本素材走直接上传，不进生成队列。
+        return response.status(400).json(fail("文本素材不支持生成任务，请直接上传文本文件", "kind"))
+      }
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : ""
       if (!prompt || prompt.length > MAX_PROMPT_LENGTH) {
         return response.status(400).json(fail(`prompt 需要 1 至 ${MAX_PROMPT_LENGTH} 个字符`, "prompt"))

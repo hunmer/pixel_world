@@ -8,6 +8,7 @@ import {
 	ASSET_KINDS,
 	KIND_LABELS,
 	AUDIO_TYPES,
+	TEXT_CATEGORIES,
 	buildingFrameStyle,
 	characterFrameStyle,
 	defaultDescriptor,
@@ -15,6 +16,7 @@ import {
 	footprintAfterRotation,
 	formatBytes,
 	frameGrid,
+	isTextFile,
 	mergeAfterUpload,
 	mergeProfileAfterUpload,
 	parseProfileSlotId,
@@ -24,6 +26,7 @@ import {
 	profileSlotId,
 	spritePosition,
 	slugifyAssetId,
+	textContentType,
 	validateAssetDescriptor,
 	validateAssetId,
 	validateProfile,
@@ -67,11 +70,13 @@ test("slugifyAssetId 生成合法建议并在无法转写时回退 asset", () =>
 
 // ---- 描述符校验 --------------------------------------------------------------
 
-test("validateAssetDescriptor 接受四类最小合法描述符", () => {
+test("validateAssetDescriptor 接受各类型最小合法描述符", () => {
 	for (const kind of ASSET_KINDS) {
 		const descriptor = defaultDescriptor({ id: `${kind}-01`, kind, name: KIND_LABELS[kind], image: `${kind}-01.png` })
 		assert.equal(validateAssetDescriptor(descriptor), null, kind)
 	}
+	// 文本素材可省略 image：描述符只是元数据，字节在「内容」tab 上传
+	assert.equal(validateAssetDescriptor(defaultDescriptor({ id: "script-01", kind: "text", name: "剧本" })), null)
 })
 
 test("validateAssetDescriptor 拒绝基础字段错误并定位 path", () => {
@@ -160,6 +165,48 @@ test("character 校验 animation 帧格整除", () => {
 	assert.equal(validateAssetDescriptor(hero(0, 0, { frame_width: 64, frame_height: 64 })), null) // 尺寸未知时跳过整除
 })
 
+test("text 校验 category 必填与 image 可空，禁止渲染字段", () => {
+	const script = (overrides = {}) => ({
+		id: "script-01",
+		kind: "text",
+		name: "开场剧本",
+		category: "script",
+		...overrides,
+	})
+	assert.equal(validateAssetDescriptor(script()), null)
+	assert.equal(validateAssetDescriptor(script({ category: "setting" })), null)
+	assert.equal(validateAssetDescriptor(script({ category: "intro" })).path, "category")
+	assert.equal(validateAssetDescriptor(script({ category: undefined })).path, "category")
+	assert.equal(validateAssetDescriptor(script({ image: undefined })), null) // 缺省与空串等价
+	assert.equal(validateAssetDescriptor(script({ image: "" })), null)
+	assert.equal(validateAssetDescriptor(script({ image: "script-01.md" })), null)
+	assert.equal(validateAssetDescriptor(script({ image: 42 })).path, "image")
+	// 文本无渲染语义：render / animation / profile 禁止，尺寸必须未知
+	assert.equal(validateAssetDescriptor(script({ render: { scale: 2 } })).path, "render")
+	assert.equal(validateAssetDescriptor(script({ animation: { frame_width: 64, frame_height: 64 } })).path, "animation")
+	assert.equal(validateAssetDescriptor(script({ profile: {} })).path, "profile")
+	assert.equal(validateAssetDescriptor(script({ width: 64, height: 64 })).path, "width")
+	// 字节上限：text 1 MiB（其余 kind 32 MiB）——边界值镜像服务端
+	assert.equal(validateAssetDescriptor(script({ bytes: 1024 * 1024 })), null)
+	assert.equal(validateAssetDescriptor(script({ bytes: 1024 * 1024 + 1 })).path, "bytes")
+	// 非 text 素材携带 category 报错
+	assert.equal(validateAssetDescriptor({ ...baseAsset(), category: "script" }).path, "category")
+})
+
+test("textContentType 与 isTextFile 判定 MIME 与扩展名", () => {
+	assert.equal(textContentType({ type: "text/plain", name: "a" }), "text/plain")
+	assert.equal(textContentType({ type: "text/markdown" }), "text/markdown")
+	assert.equal(textContentType({ type: "", name: "b.md" }), "text/markdown")
+	assert.equal(textContentType({ type: "", name: "b.MARKDOWN" }), "text/markdown")
+	assert.equal(textContentType({ type: "", name: "c.txt" }), "text/plain")
+	assert.equal(textContentType({ type: "", name: "d.docx" }), null)
+	assert.equal(textContentType({ type: "image/png", name: "e.png" }), null)
+	assert.equal(isTextFile({ type: "text/plain" }), true)
+	assert.equal(isTextFile({ type: "image/png" }), false)
+	assert.equal(isTextFile({ type: "", name: "f.md" }), true)
+	assert.deepEqual(TEXT_CATEGORIES, ["script", "setting"])
+})
+
 // ---- 默认值与归一化 ----------------------------------------------------------
 
 test("defaultDescriptor 按类型预置渲染默认值", () => {
@@ -173,6 +220,14 @@ test("defaultDescriptor 按类型预置渲染默认值", () => {
 
 	const plant = defaultDescriptor({ id: "tree-01", kind: "plant", name: "树", image: "a.png" })
 	assert.equal(plant.render, undefined)
+
+	// 文本素材：category 预置 script，未提供 image 时不写入键
+	const script = defaultDescriptor({ id: "script-01", kind: "text", name: "剧本" })
+	assert.equal(script.category, "script")
+	assert.equal("image" in script, false)
+	assert.equal(script.render, undefined)
+	assert.equal(defaultDescriptor({ id: "doc-01", kind: "text", name: "设定", category: "setting" }).category, "setting")
+	assert.equal(defaultDescriptor({ id: "doc-02", kind: "text", name: "设定", category: "bad" }).category, "script") // 非法回退
 })
 
 test("effectiveRender 归一化默认值且不改原对象", () => {
@@ -268,6 +323,28 @@ test("mergeAfterUpload 保留表单编辑，采纳服务端字节元数据", () 
 	assert.equal(merged.height, 64)
 })
 
+test("mergeAfterUpload 对 text 素材尺寸归零", () => {
+	const form = { id: "script-01", kind: "text", name: "改名中", category: "script", tags: ["新"] }
+	const serverAsset = {
+		id: "script-01",
+		kind: "text",
+		name: "旧名",
+		category: "script",
+		sha256: A,
+		bytes: 2048,
+		width: 0,
+		height: 0,
+		image: "",
+	}
+	const merged = mergeAfterUpload(form, serverAsset)
+	assert.equal(merged.name, "改名中")
+	assert.deepEqual(merged.tags, ["新"])
+	assert.equal(merged.sha256, A)
+	assert.equal(merged.bytes, 2048)
+	assert.equal(merged.width, 0)
+	assert.equal(merged.height, 0)
+})
+
 test("formatBytes 人类可读输出", () => {
 	assert.equal(formatBytes(1023), "1023 B")
 	assert.equal(formatBytes(2048), "2.0 KB")
@@ -300,6 +377,20 @@ test("precheckUpload 对 building 检查 4:1，对 character 检查帧格整除"
 	assert.equal(precheckUpload({ file: fakeFile(), width: 256, height: 128, descriptor: hero }), null)
 	assert.equal(precheckUpload({ file: fakeFile(), width: 200, height: 128, descriptor: hero }).path, "animation.frame_width")
 	assert.equal(precheckUpload({ file: fakeFile(), width: 256, height: 100, descriptor: hero }).path, "animation.frame_height")
+})
+
+test("precheckUpload 对 text 走文本分支：类型/大小检查，跳过尺寸与帧格", () => {
+	const script = { id: "script-01", kind: "text", name: "剧本", category: "script" }
+	const textFile = (overrides = {}) => ({ type: "text/plain", size: 512, ...overrides })
+	assert.equal(precheckUpload({ file: textFile(), width: 0, height: 0, descriptor: script }), null)
+	assert.equal(precheckUpload({ file: textFile({ type: "", name: "script.md" }), width: 0, height: 0, descriptor: script }), null) // 扩展名兜底
+	assert.equal(precheckUpload({ file: textFile({ type: "image/png" }), width: 0, height: 0, descriptor: script }).path, "file.type")
+	assert.equal(precheckUpload({ file: textFile({ type: "", name: "script.docx" }), width: 0, height: 0, descriptor: script }).path, "file.type")
+	assert.equal(precheckUpload({ file: textFile({ size: 0 }), width: 0, height: 0, descriptor: script }).path, "file.size")
+	assert.equal(precheckUpload({ file: textFile({ size: 1024 * 1024 }), width: 0, height: 0, descriptor: script }), null) // 1 MiB 边界合法
+	assert.equal(precheckUpload({ file: textFile({ size: 1024 * 1024 + 1 }), width: 0, height: 0, descriptor: script }).path, "file.size")
+	// 非文本素材传文本文件：仍按图片分支报类型错误
+	assert.equal(precheckUpload({ file: textFile({ type: "text/plain", name: "a.txt" }), width: 64, height: 64, descriptor: baseAsset() }).path, "file.type")
 })
 
 // ---- 动作帧（animation.actions）----

@@ -23,15 +23,15 @@ export interface BuiltinMediaDirectory {
   offset: number
   limit: number | null
   hasMore: boolean
-  /** 媒体类型计数（不受任何过滤影响）：全部/图片/音频/视频。 */
-  kindCounts: { all: number; image: number; audio: number; video: number }
+  /** 媒体类型计数（不受任何过滤影响）：全部/图片/音频/视频/文本。 */
+  kindCounts: { all: number; image: number; audio: number; video: number; text: number }
   /** 当前 kind 过滤下的分类计数（不受 category/group/q 影响）。 */
   categoryCounts: { category: string; count: number }[]
 }
 
 /** listBuiltinMedia 的服务端过滤/分页参数（全部可选；出现即透传）。 */
 export interface BuiltinMediaQuery {
-  kind?: "image" | "audio" | "video"
+  kind?: "image" | "audio" | "video" | "text"
   category?: string
   group?: string
   q?: string
