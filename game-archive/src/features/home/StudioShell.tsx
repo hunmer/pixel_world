@@ -62,6 +62,7 @@ interface StudioShellProps {
   /** 工作区顶栏面包屑（总览 → … → 当前位置），workspace 变体渲染在 header 左侧；dashboard 忽略。 */
   breadcrumbs?: StudioBreadcrumb[]
   nav: ReactNode
+  headerLeading?: ReactNode
   header: ReactNode
   aside?: ReactNode
   children: ReactNode
@@ -70,10 +71,16 @@ interface StudioShellProps {
 /** 外框宽度上限：总览与各工作区共用，保证切换入口时外框不跳变。 */
 const SHELL_MAX_WIDTH = "max-w-[1680px]"
 
-export function StudioShell({ variant = "dashboard", breadcrumbs, nav, header, aside, children }: StudioShellProps) {
+export function StudioShell({ variant = "dashboard", breadcrumbs, nav, headerLeading, header, aside, children }: StudioShellProps) {
   const dashboard = variant === "dashboard"
   // 展示模式：web = 网站模式（填满视口，无卡片边框）；默认 app = 圆角卡片居中（当前样式）。
   const web = useDisplayMode().displayMode === "web"
+  const headerActions = (
+    <div className="ml-auto flex min-w-0 items-center justify-end gap-2">
+      {header}
+      <PluginManagerDialog />
+    </div>
+  )
   return (
     // 外框宽高固定：高度锁定为视口；APP 模式留边距且宽度统一上限，
     // 页面自身不滚动，滚动条只出现在内部滚动区。网站模式铺满整个视口。
@@ -92,9 +99,9 @@ export function StudioShell({ variant = "dashboard", breadcrumbs, nav, header, a
             <div className="flex min-h-0 flex-1 flex-col scroll-area lg:flex-row lg:overflow-hidden lg:scrollbar-gutter-auto">
               <main className="flex min-w-0 shrink-0 flex-col p-5 sm:p-7 lg:min-h-0 lg:flex-1 lg:p-0 lg:pt-8">
                 <div className="flex flex-1 flex-col gap-7 lg:min-h-0 lg:scroll-area">
-                  <header className="flex flex-col items-center justify-between gap-4 sm:flex-row lg:sticky lg:top-0 lg:z-20 lg:bg-card lg:pr-4 lg:pl-8">
-                    {header}
-                    <div className="self-end sm:self-auto"><PluginManagerDialog /></div>
+                  <header className="flex flex-col gap-3 sm:flex-row sm:items-center lg:sticky lg:top-0 lg:z-20 lg:bg-card lg:pr-4 lg:pl-8">
+                    <div className="min-w-0 flex-1">{headerLeading}</div>
+                    {headerActions}
                   </header>
                   <div className="flex flex-col gap-7 lg:pb-8 lg:pr-4 lg:pl-8">{children}</div>
                 </div>
@@ -138,10 +145,7 @@ export function StudioShell({ variant = "dashboard", breadcrumbs, nav, header, a
                     })}
                   </nav>
                 ) : null}
-                <div className="ml-auto flex min-w-0 items-center gap-2">
-                  {header}
-                  <PluginManagerDialog />
-                </div>
+                {headerActions}
               </header>
               <div className="scroll-area flex min-h-0 flex-1 flex-col">{children}</div>
             </main>

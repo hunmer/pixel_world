@@ -1,0 +1,202 @@
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { after, test } from "node:test"
+import { unzipSync } from "fflate"
+import { assertCliCoverage, withCliServer } from "./cli-fixture.mjs"
+
+const projects = "/api/v1/projects"
+const project = `${projects}/:projectId`
+const maps = `${project}/maps`
+const mapDetail = `${maps}/:mapId`
+const levels = `${project}/levels`
+const levelDetail = `${levels}/:levelId`
+const catalog = "/api/v1/catalog"
+const release = `${catalog}/:projectId/releases/:version`
+
+const mapDocument = {
+  id: "cli_meadow",
+  name: "花海地图",
+  rows: ["...", ".f.", "..."],
+  playerUnits: [{ class: "swordsman", name: "罗兰", level: 3, x: 0, y: 1 }],
+  enemyUnits: [{ class: "berserker", name: "血斧", level: 3, x: 2, y: 1 }],
+}
+
+async function fixtureDirectory(t) {
+  const directory = await mkdtemp(join(tmpdir(), "game-archive-cli-core-"))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  return directory
+}
+
+after(() => assertCliCoverage("core"))
+
+test("CLI registers accounts, claims a legacy project, and grants and revokes collaboration", async (t) => {
+  const database = join(await fixtureDirectory(t), "projects.json")
+  const legacyId = "1f2e3d4c-5b6a-4c9d-8e7f-0a1b2c3d4e5f"
+  await writeFile(database, JSON.stringify([{
+    id: legacyId,
+    name: "旧档案",
+    description: "",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  }]))
+
+  await withCliServer(t, async ({ call }) => {
+    assert.deepEqual(await call("GET", "/api/v1/session"), { mode: "accounts", user: null })
+    const invalidUser = await call("POST", "/api/v1/users", { json: { name: " " }, status: 400 })
+    assert.equal(invalidUser.path, "name")
+    const owner = await call("POST", "/api/v1/users", { json: { name: " 爱丽丝 " }, status: 201 })
+    const editor = await call("POST", "/api/v1/users", { json: { name: "鲍勃" }, status: 201 })
+    assert.ok(owner.token)
+    assert.ok(editor.token)
+    assert.deepEqual(await call("GET", "/api/v1/session", { token: owner.token }), {
+      mode: "accounts", user: { id: owner.id, name: "爱丽丝" },
+    })
+    assert.deepEqual((await call("GET", projects)).projects.map(({ id }) => id), [legacyId])
+
+    const claimRoute = `${projects}/:id/claim`
+    const legacyParams = { id: legacyId }
+    await call("POST", claimRoute, { params: legacyParams, status: 401 })
+    const claimed = await call("POST", claimRoute, { params: legacyParams, token: owner.token })
+    assert.equal(claimed.project.ownerId, owner.id)
+    assert.deepEqual(claimed.project.collaborators, [])
+    await call("POST", claimRoute, { params: legacyParams, token: editor.token, status: 409 })
+
+    const details = { name: "新战役", description: "CLI 测试档案" }
+    await call("POST", projects, { json: details, status: 401 })
+    const { project: created } = await call("POST", projects, { token: owner.token, json: details, status: 201 })
+    assert.equal(created.name, details.name)
+    assert.equal(created.ownerId, owner.id)
+    const params = { id: created.id }
+    const patch = { name: "协作战役" }
+    const collaboration = `${projects}/:id/collaborators`
+    await call("PATCH", `${projects}/:id`, { params, token: editor.token, json: patch, status: 403 })
+    const invited = await call("PUT", collaboration, { params, token: owner.token, json: { userIds: [editor.id] } })
+    assert.deepEqual(invited, { projectId: created.id, collaborators: [editor.id] })
+    await call("PUT", collaboration, { params, token: editor.token, json: { userIds: [] }, status: 403 })
+    const edited = await call("PATCH", `${projects}/:id`, { params, token: editor.token, json: patch })
+    assert.equal(edited.project.name, patch.name)
+    assert.equal(edited.project.description, details.description)
+    const revoked = await call("PUT", collaboration, { params, token: owner.token, json: { userIds: [] } })
+    assert.deepEqual(revoked.collaborators, [])
+    await call("PATCH", `${projects}/:id`, { params, token: editor.token, json: details, status: 403 })
+    const listed = (await call("GET", projects)).projects.find(({ id }) => id === created.id)
+    assert.equal(listed.name, patch.name)
+    assert.deepEqual(listed.collaborators, [])
+  }, { access: "accounts", database })
+})
+
+test("CLI saves map and level revisions, publishes a campaign, and downloads immutable release files", async (t) => {
+  await withCliServer(t, async ({ call, root }) => {
+    const { project: created } = await call("POST", projects, { json: { name: "花海战役" }, status: 201 })
+    const projectId = created.id
+    const params = { projectId }
+    const map = await call("POST", maps, { params, json: { document: mapDocument }, status: 201 })
+    assert.equal(map.revision, 1)
+    assert.deepEqual(map.document, mapDocument)
+    const listedMaps = (await call("GET", maps, { params })).maps
+    assert.deepEqual(listedMaps.map(({ id, name, revision }) => ({ id, name, revision })), [
+      { id: map.id, name: mapDocument.name, revision: 1 },
+    ])
+    const mapParams = { ...params, mapId: map.id }
+    assert.deepEqual(await call("GET", mapDetail, { params: mapParams }), map)
+
+    const levelDocument = { mapId: map.id, mapRevision: 1, name: "初战", victory: { type: "rout" }, backdrop: "flower_meadow" }
+    const level = await call("POST", levels, { params, json: { document: levelDocument }, status: 201 })
+    assert.equal(level.revision, 1)
+    const listedLevels = (await call("GET", levels, { params })).levels
+    assert.deepEqual(listedLevels.map(({ updatedAt, ...summary }) => summary), [
+      { id: level.id, name: levelDocument.name, mapId: map.id, mapRevision: 1, revision: 1 },
+    ])
+    const levelParams = { ...params, levelId: level.id }
+    assert.deepEqual(await call("GET", levelDetail, { params: levelParams }), level)
+
+    const publish = { params, json: { levelIds: [level.id] } }
+    const publishRoute = `${project}/campaign-releases`
+    const first = await call("POST", publishRoute, { ...publish, status: 201 })
+    assert.equal(first.version, "1")
+    assert.deepEqual(first.manifest.entry, { kind: "campaign", path: "campaign/campaign.json" })
+    assert.deepEqual(first.manifest.record.levels, [{ levelId: level.id, levelRevision: 1, mapId: map.id, mapRevision: 1 }])
+    assert.deepEqual(await call("POST", publishRoute, publish), first)
+
+    const changedMap = { ...mapDocument, name: "暮色花海", rows: ["..s", ".f.", "..."] }
+    const mapUpdate = { revision: map.revision, document: changedMap }
+    const updatedMap = await call("PUT", mapDetail, { params: mapParams, json: mapUpdate })
+    assert.equal(updatedMap.revision, 2)
+    const staleMap = await call("PUT", mapDetail, { params: mapParams, json: mapUpdate, status: 409 })
+    assert.equal(staleMap.revision, updatedMap.revision)
+    const exported = await call("GET", `${mapDetail}/export`, { params: mapParams, output: join(root, "export.json") })
+    const exportBytes = await readFile(exported.file)
+    assert.equal(exported.bytes, exportBytes.length)
+    assert.deepEqual(JSON.parse(exportBytes), changedMap)
+
+    const changedLevel = { ...levelDocument, name: "决战", mapRevision: 2 }
+    const levelUpdate = { revision: level.revision, document: changedLevel }
+    const updatedLevel = await call("PUT", levelDetail, { params: levelParams, json: levelUpdate })
+    assert.equal(updatedLevel.revision, 2)
+    assert.deepEqual(updatedLevel.document, changedLevel)
+    const staleLevel = await call("PUT", levelDetail, { params: levelParams, json: levelUpdate, status: 409 })
+    assert.equal(staleLevel.revision, updatedLevel.revision)
+
+    const second = await call("POST", publishRoute, { ...publish, status: 201 })
+    assert.equal(second.version, "2")
+    assert.deepEqual(second.manifest.record.levels, [{ levelId: level.id, levelRevision: 2, mapId: map.id, mapRevision: 2 }])
+    const recommendation = await call("PUT", `${project}/recommended`, { params, json: { version: "1" } })
+    assert.deepEqual(recommendation, { projectId, recommendedVersion: "1", previous: "2" })
+    const history = await call("GET", `${project}/releases`, { params })
+    assert.equal(history.recommendedVersion, "1")
+    assert.deepEqual(history.releases.map(({ version, kind }) => [version, kind]), [["1", "campaign"], ["2", "campaign"]])
+    const published = await call("GET", catalog)
+    assert.equal(published.schemaVersion, 1)
+    assert.ok(published.serverId)
+    assert.deepEqual(published.projects.map(({ id, recommendedVersion }) => [id, recommendedVersion]), [[projectId, "1"]])
+
+    const firstParams = { projectId, version: first.version }
+    assert.deepEqual(await call("GET", `${release}/manifest`, { params: firstParams }), first.manifest)
+    assert.deepEqual(await call("GET", `${release}/manifest`, { params: { projectId, version: second.version } }), second.manifest)
+    const zip = await call("GET", `${release}/package.zip`, { params: firstParams, output: join(root, "campaign.zip") })
+    const zipBytes = await readFile(zip.file)
+    assert.equal(zip.bytes, zipBytes.length)
+    const files = unzipSync(zipBytes)
+    assert.deepEqual(Object.keys(files).sort(), ["manifest.json", ...first.manifest.files.map(({ path }) => path)].sort())
+    assert.deepEqual(JSON.parse(Buffer.from(files["manifest.json"])), { ...first.manifest, serverId: published.serverId })
+    assert.deepEqual(JSON.parse(Buffer.from(files["campaign/levels/1.json"])).rows, mapDocument.rows)
+
+    for (const { path, sha256, size } of first.manifest.files) {
+      const blob = await call("GET", "/api/v1/blobs/:sha256", { params: { sha256 }, output: join(root, sha256) })
+      const bytes = await readFile(blob.file)
+      assert.equal(blob.bytes, size)
+      assert.equal(bytes.length, size)
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), sha256)
+      assert.deepEqual(bytes, Buffer.from(files[path]))
+    }
+  }, { access: "local" })
+})
+
+test("CLI lists built-in stages and downloads a fixture preview image", async (t) => {
+  const seedContentRoot = await fixtureDirectory(t)
+  const bg = join(seedContentRoot, "bg")
+  await mkdir(bg)
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=", "base64")
+  await writeFile(join(bg, "battle_flower_meadow.png"), png)
+
+  await withCliServer(t, async ({ call, root }) => {
+    const { backdrops } = await call("GET", "/api/v1/stages")
+    const meadow = backdrops.find(({ id }) => id === "flower_meadow")
+    assert.equal(meadow.hasImage, true)
+    assert.deepEqual(meadow.allyCells[0], [-4, 0])
+    assert.deepEqual(meadow.enemyCells[0], [4, 0])
+    assert.equal(backdrops.find(({ id }) => id === "original").hasImage, false)
+    const imageRoute = "/api/v1/stages/:id/image"
+    const image = await call("GET", imageRoute, { params: { id: meadow.id }, output: join(root, "preview.png") })
+    assert.equal(image.contentType, "image/png")
+    assert.equal(image.bytes, png.length)
+    assert.deepEqual(await readFile(image.file), png)
+    const missingPath = join(root, "missing.png")
+    const missing = await call("GET", imageRoute, { params: { id: "original" }, output: missingPath, status: 404 })
+    assert.equal(typeof missing.error, "string")
+    await assert.rejects(readFile(missingPath), { code: "ENOENT" })
+  }, { seedContentRoot })
+})

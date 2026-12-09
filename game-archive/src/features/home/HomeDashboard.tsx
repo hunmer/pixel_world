@@ -292,18 +292,16 @@ export function HomeDashboard({
   return (
     <StudioShell
       nav={<StudioNav active="home" onSelect={onNavigate} />}
+      headerLeading={<SearchBox value={query} onChange={setQuery} />}
       header={
-        <>
-          <SearchBox value={query} onChange={setQuery} />
-          <ProjectSwitcher
-            projects={projects}
-            selected={project}
-            loading={loading}
-            onSelect={onSelectProject}
-            onCreate={onCreateProject}
-            onEdit={onEditProject}
-          />
-        </>
+        <ProjectSwitcher
+          projects={projects}
+          selected={project}
+          loading={loading}
+          onSelect={onSelectProject}
+          onCreate={onCreateProject}
+          onEdit={onEditProject}
+        />
       }
       aside={
         <>

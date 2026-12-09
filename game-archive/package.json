@@ -10,7 +10,9 @@
     "dev": "concurrently -k -n api,web \"node --watch server/index.mjs\" \"vite\"",
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.mjs",
+    "cli": "node cli/index.mjs",
     "test": "node --test",
+    "test:cli": "node --test test/cli-contract.test.mjs test/cli-core.test.mjs test/cli-content.test.mjs cli/batch-cli.test.mjs",
     "test:seam": "node --test test/seam_godot.test.mjs",
     "test:release": "node --test test/release_acceptance.test.mjs"
   },

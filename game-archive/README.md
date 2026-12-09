@@ -123,6 +123,28 @@ RA_PACKAGE_DIR=/path/to/pack GODOT=/path/to/godot node --test game-archive/test/
 
 要用浏览器实际发布的剧本复跑，设置 `RA_EXTERNAL_BASE`、`RA_EXTERNAL_PROJECT_A` 和 `RA_EXTERNAL_PROJECT_B`。可用 `RA_EXTERNAL_VERSION_A/B` 选择版本（默认 1），用 `RA_EXTERNAL_LEVELS_A/B` 指定各项目按发布顺序排列的两关 ID，用 `RA_PROF_NAME_A/B` 指定各项目的剑士职业预期名称。外部服务由调用方管理，离线探针只读取本地安装和存档。
 
+## CLI
+
+在 `game-archive` 目录运行 `npm start` 启动服务。CLI 通过网页使用的 `/api/v1` 访问服务，默认连接 `http://127.0.0.1:4318`。通过 `STUDIO_BASE_URL` 或 `--base-url` 指定其他地址，账号模式从 `STUDIO_TOKEN` 读取 Bearer 令牌。
+
+```sh
+node cli/index.mjs commands
+node cli/index.mjs describe maps.save
+node cli/index.mjs projects.create --json '{"name":"示例档案"}'
+node cli/index.mjs maps.list --project-id "$PROJECT_ID"
+node cli/index.mjs maps.save --project-id "$PROJECT_ID" --map-id "$MAP_ID" --json-file update.json
+node cli/index.mjs assets.list --project-id "$PROJECT_ID" --query kind=building --query limit=20
+node cli/index.mjs assets.upload --project-id "$PROJECT_ID" --asset-id cabin --input cabin.png --content-type image/png
+node cli/index.mjs catalog.package --project-id "$PROJECT_ID" --version 1 --output release.zip
+npm run test:cli
+```
+
+也可用 `npm run --silent cli -- <命令>`。`commands` 和 `describe` 无需连接服务，返回带 `schemaVersion` 的 JSON，包含 HTTP 方法、路径参数对应的参数名、查询键、请求体类型和响应类型。JSON 请求体沿用服务端字段，例如 `maps.save` 接受 `{ "revision": 1, "document": {...} }`。`--json-file -` 和 `--input -` 从标准输入读取。原始字节下载需要 `--output`，该选项也可用于保存 GET 接口返回的原始 JSON。输出写入新文件，已有文件会保留。
+
+业务命令成功时在 stdout 输出一行 `{ "ok": true, "status": 200, "data": ... }`。无响应体时 `data` 为 `null`，下载时为含 `file`、`bytes`、`contentType` 的对象。失败时在 stderr 输出一行含 `error.code`、`error.message` 的 JSON，HTTP 错误还保留响应状态和原始 JSON 错误字段，例如冲突时的 `data.revision`。退出码 `0` 表示成功，`1` 表示参数或本地文件错误，`2` 表示 HTTP 错误，`3` 表示连接或响应协议错误。`--timeout` 单位为毫秒，默认 `30000`。
+
+`npm run test:cli` 在临时目录和随机本地端口启动实际服务，通过 CLI 子进程覆盖已注册的业务 API。测试会对照 Express 路由与命令清单，并在新增路由缺少命令或测试时失败。资源定位接口通过缺失路径验证错误响应，避免在自动化测试中打开文件管理器。
+
 ## API
 
 档案 API 为 `GET /api/v1/projects`、`POST /api/v1/projects` 和 `PATCH /api/v1/projects/:id`。
