@@ -45,7 +45,7 @@
     "world-camera": 1,
     "world-battle-bridge": 1,
     "simulation": 1,
-    "tactics-studio": 6
+    "game-archive": 6
   },
   "contracts": [
     {
@@ -120,12 +120,12 @@
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
-      "evidence": "2026-12-08 新增（owner: local-sync）：素材实体迁移布局契约——角色图集/建筑 sheet 位图实体由 tactics-studio 服务端种子内容持有（res://tactics-studio/server/seed/content，.gdignore 域原位 FileAccess 读取，不经 Godot import），游戏侧只留 registry/manifest/recipe 静态能力文件；registry sha256 与迁移后种子字节零漂移；FreeCharacterSheet.default_sheet_dir 指向种子目录且 sheet_texture 全链路可载；视觉适配器历史来源标识（res://assets/buildings/…）映射种子内容兜底且 sha 核对仍生效；旧 Godot 素材目录无实体副本残留。夹具只读真实仓库布局 + res://.tmp 临时烘焙根"
+      "evidence": "2026-12-08 新增（owner: local-sync）：素材实体迁移布局契约——角色图集/建筑 sheet 位图实体由 game-archive（目录由 tactics-studio 改名而来）服务端种子内容持有（res://game-archive/server/seed/content，.gdignore 域原位 FileAccess 读取，不经 Godot import），游戏侧只留 registry/manifest/recipe 静态能力文件；registry sha256 与迁移后种子字节零漂移；FreeCharacterSheet.default_sheet_dir 指向种子目录且 sheet_texture 全链路可载；视觉适配器历史来源标识（res://assets/buildings/…）映射种子内容兜底且 sha 核对仍生效；旧 Godot 素材目录无实体副本残留。夹具只读真实仓库布局 + res://.tmp 临时烘焙根"
     },
     {
       "name": "seed_pack_export",
       "path": "res://tests/seed_pack_export_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "scene",
         "assets"
@@ -1463,21 +1463,21 @@
       "evidence": "2026-12-02 新 UI 真实接入契约（owner: logic-integration）：真实 CampaignSession（临时目录）从默认 Campaign.tscn 出发按真实按钮 payload 驱动 标题→建档→战略地图（6 关/解锁/胜利条件）→整备（真实名册/装备目录装备+卸下落盘）→兼容商店 ESC 回整备→占位技能树不消费→真实出征快照（战前简报已移除，出击直接进战斗；出征中购买被拒）→B2 全幅 HUD/侧栏默认隐藏/相机零预留/权威预测条/详情卡开合/HUD 待机走真实状态机→放弃出征幂等结算→结算屏→继续→uikit 开关写 Settings；B1 世界内联：相机预留清零+世界 HUD 左右栏隐藏+平移基准按相机预留+退出恢复；预测条权威口径（低防/高防、0 伤害反击、守方速差≥4 不×2、攻方追击×2）；须正常 process_frame"
     },
     {
-      "name": "tactics_studio_battlefield",
-      "path": "tests/tactics_studio_battlefield_contract.gd",
-      "group": "tactics-studio",
+      "name": "game_archive_battlefield",
+      "path": "tests/game_archive_battlefield_contract.gd",
+      "group": "game-archive",
       "tags": [
         "pure"
       ],
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": true,
-      "evidence": "2026-12-07 新增（owner: agent-4）：Node→Godot 战场接缝契约。双模式：无参 standalone 自建夹具（arena 编辑后/非方阵 matrix/river/ambush/building + 既有 8 战场 generic 口径）；`-- --seam-spec <abs>.json` 接缝模式由 tactics-studio Node 测试驱动（spec={cases:[{file,kind}]}，kind ∈ arena_edited/river/matrix/ambush/building/existing），逐 case SEAM_CASE PASS/FAIL，全过 TACTICS_STUDIO_SEAM_OK。临时目录 = OS 临时区 + 进程号 + tick 每次运行独有、只清理自身；只读 res://，不触 user://battlefields"
+      "evidence": "2026-12-07 新增（owner: agent-4），2026-12-09 随服务端目录 tactics-studio→game-archive 改名（owner: agent-3）：Node→Godot 战场接缝契约。双模式：无参 standalone 自建夹具（arena 编辑后/非方阵 matrix/river/ambush/building + 既有 8 战场 generic 口径）；`-- --seam-spec <abs>.json` 接缝模式由 game-archive Node 测试驱动（spec={cases:[{file,kind}]}，kind ∈ arena_edited/river/matrix/ambush/building/existing），逐 case SEAM_CASE PASS/FAIL，全过 GAME_ARCHIVE_SEAM_OK。临时目录 = OS 临时区 + 进程号 + tick 每次运行独有、只清理自身；只读 res://，不触 user://battlefields"
     },
     {
       "name": "studio_install",
       "path": "tests/studio_install_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "pure"
       ],
@@ -1489,19 +1489,19 @@
     {
       "name": "studio_live_restart",
       "path": "tests/studio_live_restart_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "pure"
       ],
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
-      "evidence": "2026-12-08 更新（owner: agent-4，去掉固定两代限制）：两进程长会话验收——GDScript 薄壳契约转译 node 驱动 tools/studio_live_restart_driver.mjs 的退出码与 OK 标记；驱动真实启动 tactics-studio 服务器（隔离临时目录+随机端口）→ 嵌套 Godot 探针 1（tools/studio_live_probe.gd，env STUDIO_SYNC_ROOT + STUDIO_LIVE_WAIT_FILE 等待模式，模拟已运行会话）在四次不同普通保存 PUT（连续改四次关卡名，不产生新发布）+ 正式发布新版本（推荐指针自动切换）期间停等 → 驱动放行后断言旧会话按启动时捕获的清单仍能按需读它固定的关卡与素材（live 私有 blob 永不自动删除，无固定代数/时间窗口限制）→ 嵌套 Godot 探针 2（模拟重启）再次原位读取最新草稿。驱动内 80 断言：五代（含启动代）战役/关卡字节全部留在 live 私有库（无自动回收）、history 审计清单保留最近两份且裁剪不影响 blob、四次保存确实未发布（发布前发布清单与推荐版本零变化）、发布后登记+1 且推荐切换、新发布字节=最新草稿内容且稳定关卡 ID（plains_skirmish）保持、草稿独占哈希不经公开 blob 路由（404）而新发布 blob 200、中间代草稿哈希仍 404、共享库无草稿哈希、发布不触碰 live 私有库、运行中会话关卡名不漂移、关卡 ID/顺序跨保存跨发布不变（解锁不漂移）、char_* 素材 resolve_frame 真消费、零客户端内容副本（无烘焙目录、live 布局=manifest+blobs/history）。服务端单元契约见 tactics-studio/server/live-sync.test.mjs（7 测试：含 404/200 路由防御、无自动回收、视图失效保留 blobs、自愈）。依赖 node 在 PATH；--godot 用 OS.get_executable_path() 与 runner 同源。并发不安全：起服务器/嵌套子进程/绑端口；加速不安全：嵌套子进程不受外层 flag 控制（初始保守）"
+      "evidence": "2026-12-08 更新（owner: agent-4，去掉固定两代限制）：两进程长会话验收——GDScript 薄壳契约转译 node 驱动 tools/studio_live_restart_driver.mjs 的退出码与 OK 标记；驱动真实启动 game-archive 服务器（目录由 tactics-studio 改名而来）（隔离临时目录+随机端口）→ 嵌套 Godot 探针 1（tools/studio_live_probe.gd，env STUDIO_SYNC_ROOT + STUDIO_LIVE_WAIT_FILE 等待模式，模拟已运行会话）在四次不同普通保存 PUT（连续改四次关卡名，不产生新发布）+ 正式发布新版本（推荐指针自动切换）期间停等 → 驱动放行后断言旧会话按启动时捕获的清单仍能按需读它固定的关卡与素材（live 私有 blob 永不自动删除，无固定代数/时间窗口限制）→ 嵌套 Godot 探针 2（模拟重启）再次原位读取最新草稿。驱动内 80 断言：五代（含启动代）战役/关卡字节全部留在 live 私有库（无自动回收）、history 审计清单保留最近两份且裁剪不影响 blob、四次保存确实未发布（发布前发布清单与推荐版本零变化）、发布后登记+1 且推荐切换、新发布字节=最新草稿内容且稳定关卡 ID（plains_skirmish）保持、草稿独占哈希不经公开 blob 路由（404）而新发布 blob 200、中间代草稿哈希仍 404、共享库无草稿哈希、发布不触碰 live 私有库、运行中会话关卡名不漂移、关卡 ID/顺序跨保存跨发布不变（解锁不漂移）、char_* 素材 resolve_frame 真消费、零客户端内容副本（无烘焙目录、live 布局=manifest+blobs/history）。服务端单元契约见 game-archive/server/live-sync.test.mjs（7 测试：含 404/200 路由防御、无自动回收、视图失效保留 blobs、自愈）。依赖 node 在 PATH；--godot 用 OS.get_executable_path() 与 runner 同源。并发不安全：起服务器/嵌套子进程/绑端口；加速不安全：嵌套子进程不受外层 flag 控制（初始保守）"
     },
     {
       "name": "studio_local_sync",
       "path": "tests/studio_local_sync_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "pure"
       ],
@@ -1513,7 +1513,7 @@
     {
       "name": "studio_projects_startup",
       "path": "tests/studio_projects_startup_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "scene",
         "ui"
@@ -1526,7 +1526,7 @@
     {
       "name": "studio_http",
       "path": "tests/studio_http_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "pure"
       ],
@@ -1538,7 +1538,7 @@
     {
       "name": "studio_zip",
       "path": "tests/studio_zip_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "pure"
       ],
@@ -1550,7 +1550,7 @@
     {
       "name": "studio_unit_visual",
       "path": "tests/studio_unit_visual_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "pure",
         "render"
@@ -1563,7 +1563,7 @@
     {
       "name": "studio_presentation_scene",
       "path": "tests/studio_presentation_scene_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "render"
       ],
@@ -1575,7 +1575,7 @@
     {
       "name": "studio_dialogue_portrait",
       "path": "tests/studio_dialogue_portrait_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "render"
       ],
@@ -1587,7 +1587,7 @@
     {
       "name": "stage_backdrop",
       "path": "tests/stage_backdrop_contract.gd",
-      "group": "tactics-studio",
+      "group": "game-archive",
       "tags": [
         "render"
       ],

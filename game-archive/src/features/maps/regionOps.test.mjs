@@ -1,0 +1,568 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { test } from "node:test"
+import { BattlefieldError, ensureBlockLayout, inspectBattlefield, terrainGrid } from "../../../shared/battlefield.mjs"
+import {
+  applyHeightStroke,
+  applyRegionMove,
+  applyRegionPaste,
+  applyTerrainStroke,
+  cellKey,
+  dedupeCellKeys,
+  isRegionPasteValid,
+  normalizeRect,
+  parseCellKey,
+  rectCellKeys,
+  rectCells,
+  rectContains,
+  rectWithinGrid,
+  snapshotRegion,
+} from "./regionOps.mjs"
+
+// regionOps.test.mjs — 区域/笔刷整批编辑的契约测试。
+// 验收对应 map_editor.gd 端口（区域五层 + 移动 + 整块替换粘贴）：
+//   * 几何（矩形归一/格子枚举/键往返）与五层快照（地形/z/覆盖/植物/单位）；
+//   * 笔刷/填充/粘贴/移动都是单个原子操作：一次调用 = 一条撤销记录，
+//     逐格复用 shared 命令校验——任一格越界/非法即整笔抛错；
+//   * 粘贴 = 目标矩形旧实体先删再写入（region_clipboard.gd write 同构），
+//     不可站地形上的单位丢弃计数（droppedUnits），不再整笔拒绝；
+//   * 不可变累积：抛错时输入 document 完好；输入 deepFreeze 不被 mutate。
+
+const fixtureUrl = (name) => new URL(`../../../../data/battlefields/${name}.json`, import.meta.url)
+const readFixture = (name) => JSON.parse(readFileSync(fixtureUrl(name), "utf8"))
+
+function isPlainObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function deepFreeze(value) {
+  if (Array.isArray(value)) value.forEach(deepFreeze)
+  else if (isPlainObject(value)) Object.values(value).forEach(deepFreeze)
+  return Object.freeze(value)
+}
+
+// 抛错断言：类型 + path + 消息片段（同 battlefield.test.mjs）。
+function assertBattlefieldError(action, path, ...fragments) {
+  let caught
+  try {
+    action()
+  } catch (error) {
+    caught = error
+  }
+  assert.ok(caught instanceof BattlefieldError, `应抛 BattlefieldError，实际: ${caught && caught.constructor.name}`)
+  assert.equal(caught.path, path)
+  for (const fragment of fragments) {
+    assert.ok(caught.message.includes(fragment), `消息应包含「${fragment}」，实际: ${caught.message}`)
+  }
+  return caught
+}
+
+// server/shared 同款最小草稿（3×3 字符画）。
+const rowsDraft = {
+  id: "rows_draft",
+  name: "字符画草稿",
+  rows: ["...", ".f.", "..."],
+  playerUnits: [{ class: "swordsman", name: "罗兰", level: 3, x: 0, y: 1 }],
+  enemyUnits: [{ class: "berserker", name: "血斧", level: 3, x: 2, y: 1 }],
+}
+
+// documentView.documentUnits 同形状的 UnitView 输入。
+const unitViews = [
+  { side: "playerUnits", index: 0, x: 0, y: 1, classId: "swordsman", isBoss: false },
+  { side: "enemyUnits", index: 0, x: 2, y: 1, classId: "berserker", isBoss: false },
+  { side: "playerUnits", index: 1, x: 1, y: 0, isBoss: false }, // 无 classId：应被快照跳过
+]
+
+// 矩阵草稿（map 数组形状；带水格，用于单位丢弃语义）。
+const mapDraft = {
+  id: "map_draft",
+  name: "矩阵草稿",
+  map: [
+    ["plain", "forest", "plain"],
+    ["water", "plain", "plain"],
+    ["plain", "plain", "plain"],
+  ],
+  playerUnits: [{ class: "swordsman", x: 1, y: 0 }],
+  enemyUnits: [{ class: "berserker", x: 0, y: 1 }], // 站水上：文档级非法，move 只按地形判丢弃
+}
+
+test("normalizeRect：任意两角归一化为左上角矩形，同格为 1×1", () => {
+  const expected = { x: 1, y: 0, width: 2, height: 3 }
+  assert.deepEqual(normalizeRect({ x: 1, y: 0 }, { x: 2, y: 2 }), expected)
+  assert.deepEqual(normalizeRect({ x: 2, y: 2 }, { x: 1, y: 0 }), expected)
+  assert.deepEqual(normalizeRect({ x: 1, y: 2 }, { x: 2, y: 0 }), expected)
+  assert.deepEqual(normalizeRect({ x: 2, y: 0 }, { x: 1, y: 2 }), expected)
+  assert.deepEqual(normalizeRect({ x: 1, y: 1 }, { x: 1, y: 1 }), { x: 1, y: 1, width: 1, height: 1 })
+})
+
+test("rectCells/rectCellKeys：行主序枚举矩形内全部格子", () => {
+  const cells = rectCells({ x: 1, y: 1, width: 2, height: 2 })
+  assert.deepEqual(cells, [
+    { x: 1, y: 1 },
+    { x: 2, y: 1 },
+    { x: 1, y: 2 },
+    { x: 2, y: 2 },
+  ])
+  assert.deepEqual(rectCellKeys({ x: 0, y: 0, width: 2, height: 1 }), ["0,0", "1,0"])
+})
+
+test("cellKey/parseCellKey 往返；dedupeCellKeys 保持首现顺序去重", () => {
+  for (const [x, y] of [[0, 0], [12, 3], [7, 40]]) {
+    assert.deepEqual(parseCellKey(cellKey(x, y)), { x, y })
+  }
+  assert.deepEqual(parseCellKey("abc"), { x: Number.NaN, y: Number.NaN })
+  assert.deepEqual(dedupeCellKeys(["1,1", "0,0", "1,1", "2,2", "0,0"]), ["1,1", "0,0", "2,2"])
+})
+
+test("rectWithinGrid/rectContains：边界判断", () => {
+  assert.equal(rectWithinGrid({ x: 0, y: 0, width: 3, height: 3 }, 3, 3), true)
+  assert.equal(rectWithinGrid({ x: 1, y: 1, width: 2, height: 2 }, 3, 3), true)
+  assert.equal(rectWithinGrid({ x: -1, y: 0, width: 2, height: 1 }, 3, 3), false)
+  assert.equal(rectWithinGrid({ x: 2, y: 0, width: 2, height: 1 }, 3, 3), false, "右溢")
+  assert.equal(rectWithinGrid({ x: 0, y: 2, width: 1, height: 2 }, 3, 3), false, "下溢")
+  const rect = { x: 1, y: 1, width: 2, height: 1 }
+  assert.equal(rectContains(rect, 1, 1), true)
+  assert.equal(rectContains(rect, 2, 1), true)
+  assert.equal(rectContains(rect, 3, 1), false, "右开区间")
+  assert.equal(rectContains(rect, 1, 2), false, "下开区间")
+})
+
+test("snapshotRegion：地形矩阵 + 区域内单位相对坐标；跳过无 classId 与区域外单位", () => {
+  const snapshot = snapshotRegion({
+    grid: inspectBattlefield(rowsDraft).grid,
+    units: unitViews,
+    rect: { x: 0, y: 0, width: 3, height: 3 },
+  })
+  assert.deepEqual(snapshot.terrain, [
+    ["plain", "plain", "plain"],
+    ["plain", "forest", "plain"],
+    ["plain", "plain", "plain"],
+  ])
+  assert.deepEqual(snapshot.units, [
+    { side: "playerUnits", classId: "swordsman", dx: 0, dy: 1 },
+    { side: "enemyUnits", classId: "berserker", dx: 2, dy: 1 },
+  ])
+  assert.equal(unitViews.length, 3, "无 classId 的第三项应被跳过而非报错")
+
+  const corner = snapshotRegion({
+    grid: inspectBattlefield(rowsDraft).grid,
+    units: unitViews,
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+  })
+  assert.deepEqual(corner.units, [], "区域外单位不入快照")
+  assert.equal(corner.width, 1)
+  assert.equal(corner.height, 1)
+})
+
+test("applyTerrainStroke：一笔多格成功，输入不被 mutate（deepFreeze）", () => {
+  const frozen = deepFreeze(JSON.parse(JSON.stringify(rowsDraft)))
+  const next = applyTerrainStroke(frozen, ["0,0", "2,2", "0,2"], "water")
+  const grid = inspectBattlefield(next).grid
+  assert.equal(grid[0][0], "water")
+  assert.equal(grid[2][2], "water")
+  assert.equal(grid[2][0], "water", "key「0,2」= x0,y2（列,行）")
+  assert.equal(grid[1][1], "forest", "未画到的格子保持原样")
+  assert.notStrictEqual(next, frozen, "有变化时应返回新对象")
+})
+
+test("applyTerrainStroke：全部格子地形相同 → 返回原引用（applyEdit 视为 no-op）", () => {
+  const draft = JSON.parse(JSON.stringify(rowsDraft))
+  const next = applyTerrainStroke(draft, ["0,0", "1,0"], "plain")
+  assert.strictEqual(next, draft)
+})
+
+test("applyTerrainStroke：平地刷成山地，只改命中格的地形并保留整张地图原有高度", () => {
+  const original = deepFreeze(ensureBlockLayout(rowsDraft))
+  const painted = applyTerrainStroke(rowsDraft, ["0,0"], "mountain")
+  assert.deepEqual(terrainGrid(painted).grid, [
+    ["mountain", "plain", "plain"],
+    ["plain", "forest", "plain"],
+    ["plain", "plain", "plain"],
+  ])
+  assert.deepEqual(painted.block_layout, original.block_layout)
+
+  const raised = applyHeightStroke(original, ["0,0"], 1)
+  const repainted = applyTerrainStroke(raised, ["0,0"], "mountain")
+  assert.equal(terrainGrid(repainted).grid[0][0], "mountain")
+  assert.strictEqual(repainted.block_layout, raised.block_layout)
+  assert.deepEqual(inspectBattlefield(repainted).warnings, [])
+})
+
+test("applyHeightStroke：山地从 5 层升至 6 层，其他格的高度保持原样", () => {
+  const draft = deepFreeze({ ...rowsDraft, rows: ["m..", ".f.", "..."] })
+  const original = ensureBlockLayout(draft)
+  assert.equal(original.block_layout.cells[0].z, 5)
+  const raised = applyHeightStroke(draft, ["0,0", "0,0"], 1)
+  assert.deepEqual(raised.block_layout.cells, [
+    { x: 0, y: 0, z: 6 },
+    ...original.block_layout.cells.slice(1),
+  ])
+  const raisedAgain = applyHeightStroke(raised, ["0,0"], 1)
+  assert.equal(raisedAgain.block_layout.cells[0].z, 7)
+  assert.deepEqual(applyHeightStroke(raised, ["0,0"], -1), original)
+})
+
+test("applyHeightStroke：稀疏布局按 default_z 升降，达到边界时不修改", () => {
+  const draft = deepFreeze({
+    ...rowsDraft,
+    block_layout: { version: 1, default_z: 4, cells: [{ x: 0, y: 0, z: 16 }, { x: 1, y: 0, z: 0 }] },
+  })
+  assert.strictEqual(applyHeightStroke(draft, ["0,0"], 1), draft)
+  assert.strictEqual(applyHeightStroke(draft, ["1,0"], -1), draft)
+  const lowered = applyHeightStroke(draft, ["2,0"], -1)
+  assert.deepEqual(lowered.block_layout.cells, [...draft.block_layout.cells, { x: 2, y: 0, z: 3 }])
+})
+
+test("applyTerrainStroke：任一格越界 → 整笔抛错，输入完好（不部分落盘）", () => {
+  const draft = JSON.parse(JSON.stringify(rowsDraft))
+  const before = JSON.parse(JSON.stringify(draft))
+  assertBattlefieldError(() => applyTerrainStroke(draft, ["0,0", "5,5"], "water"), "x", "坐标越界")
+  assert.deepEqual(draft, before, "抛错时输入 document 保持不变——调用方保留旧引用即整体回滚")
+})
+
+test("applyTerrainStroke：未知地形 id → 透传共享命令校验", () => {
+  const draft = JSON.parse(JSON.stringify(rowsDraft))
+  assertBattlefieldError(() => applyTerrainStroke(draft, ["0,0"], "lava"), "terrain", "未知地形")
+})
+
+test("applyTerrainStroke：显式 block_layout 地图解锁地形编辑（map_editor.gd 端口；高度不动）", () => {
+  const building = readFixture("building_demo")
+  const frozen = deepFreeze(building)
+  const zBefore = building.block_layout.cells.find((c) => c.x === 0 && c.y === 0).z
+  const next = applyTerrainStroke(frozen, ["0,0"], "forest")
+  assert.equal(inspectBattlefield(next).grid[0][0], "forest", "显式布局地形可画（allowWithBlockLayout）")
+  assert.equal(
+    next.block_layout.cells.find((c) => c.x === 0 && c.y === 0).z,
+    zBefore,
+    "地形编辑不动高度——两口径不混用",
+  )
+})
+
+test("applyRegionPaste：地形与单位一并落到目标位置（快照左上角对齐）", () => {
+  const snapshot = snapshotRegion({
+    grid: inspectBattlefield(rowsDraft).grid,
+    units: unitViews,
+    rect: { x: 0, y: 0, width: 2, height: 2 },
+  })
+  // 粘贴到 (1,1)：地形覆盖 (1,1)-(2,2)，单位落到 (1,2)。
+  // 注意：目标矩形内唯一敌方被整块替换删除，结果文档敌方为空——
+  // inspectBattlefield 是严格校验（双方各至少 1 人），网格断言用 terrainGrid。
+  const { document: next, droppedUnits } = applyRegionPaste(rowsDraft, snapshot, 1, 1)
+  assert.equal(droppedUnits, 0)
+  const grid = terrainGrid(next).grid
+  assert.equal(grid[1][1], "plain")
+  assert.equal(grid[2][2], "forest")
+  assert.equal(next.playerUnits.length, 2, "玩家侧新增 1 个单位（原单位 (0,1) 不在目标矩形内，保留）")
+  assert.equal(next.playerUnits[1].class, "swordsman")
+  assert.equal(next.playerUnits[1].x, 1)
+  assert.equal(next.playerUnits[1].y, 2)
+  // 整块替换语义：原敌方 (2,1) 落在目标矩形内，被快照外实体删除
+  assert.equal(next.enemyUnits.length, 0, "目标矩形内旧实体先删（region_clipboard write 同构）")
+})
+
+test("applyRegionPaste：目标越界 → 整笔抛错（path=region），输入完好", () => {
+  const snapshot = snapshotRegion({
+    grid: inspectBattlefield(rowsDraft).grid,
+    units: [],
+    rect: { x: 0, y: 0, width: 2, height: 2 },
+  })
+  const draft = JSON.parse(JSON.stringify(rowsDraft))
+  const before = JSON.parse(JSON.stringify(draft))
+  assertBattlefieldError(() => applyRegionPaste(draft, snapshot, 2, 2), "region", "粘贴目标越界")
+  assert.deepEqual(draft, before)
+})
+
+test("applyRegionPaste：目标矩形旧实体整块替换（不再碰撞抛错）", () => {
+  // 快照只含敌方单位 (2,1)；粘贴到 (0,0) 时与原敌方自身同位——
+  // 整块替换语义下目标先清空再写入，等价于原地刷新，不抛错。
+  const snapshot = snapshotRegion({
+    grid: inspectBattlefield(rowsDraft).grid,
+    units: [unitViews[1]],
+    rect: { x: 0, y: 0, width: 3, height: 2 },
+  })
+  assert.equal(snapshot.units.length, 1, "只提供敌方单位")
+  const draft = JSON.parse(JSON.stringify(rowsDraft))
+  const { document: next, droppedUnits } = applyRegionPaste(draft, snapshot, 0, 0)
+  assert.equal(droppedUnits, 0)
+  assert.equal(next.enemyUnits.length, 1, "敌方同位重写")
+  assert.equal(next.enemyUnits[0].class, "berserker")
+  assert.equal(next.enemyUnits[0].x, 2)
+  assert.equal(next.enemyUnits[0].y, 1)
+  // 玩家单位 (0,1) 在目标矩形 (0,0)-(2,1) 内 → 被整块替换删除
+  assert.equal(next.playerUnits.length, 0, "目标矩形内旧实体（含玩家）先删")
+})
+
+test("applyRegionPaste：includeTerrain/includeUnits 开关", () => {
+  const snapshot = snapshotRegion({
+    grid: inspectBattlefield(rowsDraft).grid,
+    units: unitViews,
+    rect: { x: 0, y: 0, width: 2, height: 2 },
+  })
+  const onlyUnits = applyRegionPaste(rowsDraft, snapshot, 1, 1, { includeTerrain: false })
+  assert.deepEqual(onlyUnits.document.rows, rowsDraft.rows, "不贴地形时 rows 保持原样")
+  assert.equal(onlyUnits.document.playerUnits.length, 2)
+  const onlyTerrain = applyRegionPaste(rowsDraft, snapshot, 1, 1, { includeUnits: false })
+  assert.equal(onlyTerrain.document.playerUnits.length, 1, "关单位时不动单位（含目标清理）")
+  assert.equal(inspectBattlefield(onlyTerrain.document).grid[2][2], "forest")
+})
+
+test("snapshotRegion 带 standLevels：快照携带 z 层矩阵；不传则无 z 字段", () => {
+  const draft = rowsDraft
+  const rect = { x: 0, y: 0, width: 2, height: 2 }
+  const withZ = snapshotRegion({ grid: inspectBattlefield(draft).grid, units: unitViews, rect, standLevels: (x, y) => x + y * 2 })
+  assert.deepEqual(withZ.z, [
+    [0, 1],
+    [2, 3],
+  ])
+  const noZ = snapshotRegion({ grid: inspectBattlefield(draft).grid, units: unitViews, rect })
+  assert.equal(noZ.z, undefined)
+})
+
+test("applyRegionPaste 高度：隐式文档先升级为显式 block_layout 再逐格写 z（整笔原子）", () => {
+  const draft = rowsDraft
+  const source = snapshotRegion({
+    grid: inspectBattlefield(draft).grid,
+    units: [],
+    rect: { x: 0, y: 0, width: 2, height: 1 },
+    standLevels: () => 4,
+  })
+  const { document: pasted } = applyRegionPaste(draft, source, 1, 1)
+  assert.notEqual(pasted.block_layout, undefined)
+  const find = (doc, x, y) => doc.block_layout.cells.find((c) => c.x === x && c.y === y)
+  assert.equal(find(pasted, 1, 1).z, 4)
+  assert.equal(find(pasted, 2, 1).z, 4)
+  // 快照外的格 = 升级时的地形默认站立层（rowsDraft 全 plain/forest=2）
+  assert.equal(find(pasted, 0, 0).z, 2)
+  assert.equal(find(pasted, 0, 2).z, 2)
+  // 地形仍按快照落（此处用 terrainGrid：目标替换后敌方可能为空，inspect 严格）
+  assert.equal(terrainGrid(pasted).grid[1][1], "plain")
+})
+
+test("applyRegionPaste includeHeights:false：不升级、不动 block_layout", () => {
+  const draft = rowsDraft
+  const source = snapshotRegion({
+    grid: inspectBattlefield(draft).grid,
+    units: [],
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    standLevels: () => 4,
+  })
+  const { document: pasted } = applyRegionPaste(draft, source, 2, 2, { includeHeights: false })
+  assert.equal(pasted.block_layout, undefined)
+})
+
+test("applyRegionPaste 高度越界整笔回滚：原文档不变", () => {
+  const draft = rowsDraft
+  const source = snapshotRegion({
+    grid: inspectBattlefield(draft).grid,
+    units: [],
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    standLevels: () => 99, // 非法层
+  })
+  const frozen = deepFreeze(rowsDraft)
+  assertBattlefieldError(() => applyRegionPaste(frozen, source, 1, 1), "block_layout.z", "0..16")
+})
+
+test("applyRegionPaste 到显式布局文档：地形解锁可贴；关地形则仅高度+单位", () => {
+  const draft = rowsDraft
+  const explicit = ensureBlockLayout(draft)
+  const source = snapshotRegion({
+    grid: inspectBattlefield(explicit).grid,
+    units: [],
+    rect: { x: 0, y: 0, width: 1, height: 1 },
+    standLevels: () => 7,
+  })
+  // 默认 includeTerrain：显式布局地形解锁（allowWithBlockLayout），整笔成功
+  const both = applyRegionPaste(explicit, source, 0, 0)
+  assert.equal(both.droppedUnits, 0)
+  assert.equal(both.document.block_layout.cells.find((c) => c.x === 0 && c.y === 0).z, 7)
+  // UI 语义：目标已显式时可关地形，仅高度+单位
+  const pasted = applyRegionPaste(explicit, source, 0, 0, { includeTerrain: false })
+  assert.equal(pasted.document.block_layout.cells.find((c) => c.x === 0 && c.y === 0).z, 7)
+  // 未动格保持升级后的站立层（plain=2）
+  assert.equal(pasted.document.block_layout.cells.find((c) => c.x === 0 && c.y === 2).z, 2)
+})
+
+test("snapshotRegion 带 document：五层快照（地块覆盖 + 植物随行）", () => {
+  const draft = {
+    ...rowsDraft,
+    tile_overrides: { "1,1": { asset_id: "assetA" }, "0,0": { asset_id: "assetB" }, "2,2": { asset_id: "assetC" } },
+    props: [
+      { x: 0, y: 0, asset_id: "prop1" },
+      { x: 1, y: 1, asset_id: "prop2" },
+      { x: 2, y: 2, asset_id: "prop3" },
+      { x: 1, y: 2, texture: "legacy.png" }, // texture 旧条目：无 TS 摆放 API，跳过
+    ],
+  }
+  const snapshot = snapshotRegion({
+    grid: inspectBattlefield(draft).grid,
+    units: unitViews,
+    rect: { x: 0, y: 0, width: 2, height: 2 },
+    document: draft,
+  })
+  assert.deepEqual(snapshot.tileOverrides, { "1,1": "assetA", "0,0": "assetB" }, "区域内覆盖以 dx,dy 键入快照")
+  assert.deepEqual(snapshot.props, [{ dx: 0, dy: 0, assetId: "prop1" }, { dx: 1, dy: 1, assetId: "prop2" }])
+  // 不传 document → 无覆盖/植物层（向后兼容旧调用）
+  const bare = snapshotRegion({
+    grid: inspectBattlefield(draft).grid,
+    units: unitViews,
+    rect: { x: 0, y: 0, width: 2, height: 2 },
+  })
+  assert.equal(bare.tileOverrides, undefined)
+  assert.equal(bare.props, undefined)
+})
+
+test("applyRegionPaste 五层：覆盖与植物落到目标位置；开关独立", () => {
+  const snapshot = {
+    width: 2,
+    height: 2,
+    terrain: [["plain", "forest"], ["plain", "plain"]],
+    units: [],
+    tileOverrides: { "0,0": "assetA", "1,1": "assetB" },
+    props: [
+      { dx: 0, dy: 0, assetId: "prop1" },
+      { dx: 1, dy: 1, assetId: "prop2" },
+    ],
+  }
+  const frozen = deepFreeze(JSON.parse(JSON.stringify(rowsDraft)))
+  const { document: next, droppedUnits } = applyRegionPaste(frozen, snapshot, 1, 1)
+  assert.equal(droppedUnits, 0)
+  assert.equal(next.tile_overrides["1,1"].asset_id, "assetA")
+  assert.equal(next.tile_overrides["2,2"].asset_id, "assetB")
+  assert.deepEqual(
+    next.props.map((p) => [p.x, p.y, p.asset_id]),
+    [
+      [1, 1, "prop1"],
+      [2, 2, "prop2"],
+    ],
+  )
+  // 开关独立：关覆盖/关植物
+  const noOverrides = applyRegionPaste(frozen, snapshot, 1, 1, { includeOverrides: false })
+  assert.equal(noOverrides.document.tile_overrides, undefined, "不贴覆盖层")
+  assert.deepEqual(noOverrides.document.props.map((p) => p.asset_id), ["prop1", "prop2"], "植物层独立粘贴")
+  const noProps = applyRegionPaste(frozen, snapshot, 1, 1, { includeProps: false })
+  assert.equal(noProps.document.props, undefined)
+  assert.equal(noProps.document.tile_overrides["1,1"].asset_id, "assetA")
+})
+
+test("applyRegionPaste 单位元数据随行（level/name/characterId/is_boss）", () => {
+  const metaUnits = [
+    {
+      side: "enemyUnits",
+      index: 0,
+      x: 1,
+      y: 1,
+      classId: "berserker",
+      level: 4,
+      name: "血斧",
+      characterId: "char_axe",
+      isBoss: true,
+    },
+  ]
+  const snapshot = snapshotRegion({
+    grid: inspectBattlefield(rowsDraft).grid,
+    units: metaUnits,
+    rect: { x: 0, y: 0, width: 3, height: 3 },
+  })
+  assert.deepEqual(snapshot.units, [
+    {
+      side: "enemyUnits",
+      classId: "berserker",
+      dx: 1,
+      dy: 1,
+      level: 4,
+      name: "血斧",
+      characterId: "char_axe",
+      isBoss: true,
+    },
+  ])
+  const { document: next } = applyRegionPaste(rowsDraft, snapshot, 0, 0, { includeTerrain: false })
+  // 原敌方 (2,1) 不在目标矩形 (0,0)-(2,2)？在！被先删；快照单位写入 (1,1)
+  const appended = next.enemyUnits.find((u) => u.x === 1 && u.y === 1)
+  assert.equal(appended.class, "berserker")
+  assert.equal(appended.level, 4)
+  assert.equal(appended.name, "血斧")
+  assert.equal(appended.characterId, "char_axe")
+  assert.equal(appended.is_boss, true)
+})
+
+test("applyRegionPaste：快照单位落在不可站地形（水）→ 丢弃计数，不整笔拒绝", () => {
+  // 2×2 快照：单位站在 (0,1)（水）；不带地形粘贴回原位 → 目标 (0,1) 仍是水 → 丢弃
+  const snapshot = snapshotRegion({
+    grid: mapDraft.map,
+    units: [{ side: "enemyUnits", index: 0, x: 0, y: 1, classId: "berserker" }],
+    rect: { x: 0, y: 0, width: 2, height: 2 },
+  })
+  const frozen = deepFreeze(JSON.parse(JSON.stringify(mapDraft)))
+  const { document: next, droppedUnits } = applyRegionPaste(frozen, snapshot, 0, 0, { includeTerrain: false })
+  assert.equal(droppedUnits, 1, "水格上的单位被丢弃并计数")
+  assert.equal(next.enemyUnits.length, 0, "丢弃后不落盘该单位")
+  // 若快照把地形一起贴过来（含水），同样丢弃：可站性按粘贴后地形判定
+  const withTerrain = applyRegionPaste(frozen, snapshot, 0, 0)
+  assert.equal(withTerrain.droppedUnits, 1, "目标 (0,1)=快照地形 (0,1)=水 → 丢弃")
+  assert.equal(terrainGrid(withTerrain.document).grid[1][0], "water", "快照水地形已贴到目标")
+})
+
+test("isRegionPasteValid：目标矩形完整界内即合法（粘贴预览数据源）", () => {
+  const snapshot = { width: 2, height: 2, terrain: [["plain", "plain"], ["plain", "plain"]], units: [] }
+  assert.equal(isRegionPasteValid(rowsDraft, snapshot, 0, 0), true)
+  assert.equal(isRegionPasteValid(rowsDraft, snapshot, 1, 1), true, "(1,1) 起 2×2 恰好贴齐 3×3 右下角")
+  assert.equal(isRegionPasteValid(rowsDraft, snapshot, 2, 2), false)
+  assert.equal(isRegionPasteValid(rowsDraft, snapshot, -1, 0), false)
+})
+
+test("applyRegionMove：区域整体平移（五层随行，源区域清空）", () => {
+  const draft = {
+    id: "move_draft",
+    map: mapDraft.map,
+    playerUnits: [{ class: "swordsman", x: 1, y: 0 }],
+    tile_overrides: { "1,0": { asset_id: "assetF" } },
+    props: [{ x: 1, y: 0, asset_id: "prop1" }],
+  }
+  const frozen = deepFreeze(JSON.parse(JSON.stringify(draft)))
+  // 源 (0,0)-(1,1)：forest+覆盖+植物+玩家 (1,0)；移 (+1,+1) → 目标 (1,1)-(2,2)
+  const { document: next, droppedUnits, moved } = applyRegionMove(frozen, { x: 0, y: 0, width: 2, height: 2 }, 1, 1)
+  assert.equal(moved, true)
+  assert.equal(droppedUnits, 0, "玩家 (1,0)→(2,1) 落在快照地形 plain 上，保留")
+  const grid = terrainGrid(next).grid
+  assert.equal(grid[0][0], "plain", "源区域地形回平原")
+  assert.equal(grid[0][1], "plain")
+  // grid 为 [y][x]；target (tx+dx,ty+dy) ← snapshot[dy][dx]：
+  // 源 (0,0) plain→(1,1)；森林 (1,0)→(2,1)=grid[1][2]；水 (0,1)→(1,2)=grid[2][1]
+  assert.equal(grid[1][1], "plain")
+  assert.equal(grid[1][2], "forest", "森林随行")
+  assert.equal(grid[2][1], "water", "水随行")
+  assert.equal(grid[2][2], "plain")
+  assert.equal(next.playerUnits.length, 1)
+  assert.equal(next.playerUnits[0].x, 2)
+  assert.equal(next.playerUnits[0].y, 1)
+  assert.equal(next.tile_overrides["2,1"].asset_id, "assetF", "覆盖随行（源键 1,0 → 目标 2,1）")
+  assert.equal(next.tile_overrides["1,0"], undefined, "源覆盖随移动带走")
+  assert.deepEqual(next.props.map((p) => [p.x, p.y, p.asset_id]), [[2, 1, "prop1"]], "植物随行")
+})
+
+test("applyRegionMove：单位移到不可站地形 → 丢弃计数", () => {
+  const frozen = deepFreeze(JSON.parse(JSON.stringify(mapDraft)))
+  // 敌方 (0,1) 在源 (0,0)-(1,1) 内；移 (+1,+1) → 落 (1,2) = 快照地形 (0,1) = 水
+  const { document: next, droppedUnits } = applyRegionMove(frozen, { x: 0, y: 0, width: 2, height: 2 }, 1, 1)
+  assert.equal(droppedUnits, 1)
+  assert.equal(next.enemyUnits.length, 0)
+  assert.equal(next.playerUnits.length, 1, "玩家 (1,0)→(2,1) 保留")
+})
+
+test("applyRegionMove：零偏移 no-op；源/目标越界整笔抛错", () => {
+  const draft = JSON.parse(JSON.stringify(mapDraft))
+  const noop = applyRegionMove(draft, { x: 0, y: 0, width: 2, height: 2 }, 0, 0)
+  assert.equal(noop.moved, false)
+  assert.strictEqual(noop.document, draft, "no-op 返回原引用")
+  assertBattlefieldError(
+    () => applyRegionMove(draft, { x: 0, y: 0, width: 3, height: 3 }, 1, 0),
+    "region",
+    "移动目标越界",
+  )
+  assertBattlefieldError(
+    () => applyRegionMove(draft, { x: 2, y: 2, width: 2, height: 2 }, 1, 0),
+    "region",
+    "区域越界",
+  )
+  assert.deepEqual(draft, JSON.parse(JSON.stringify(mapDraft)), "抛错时输入完好")
+})

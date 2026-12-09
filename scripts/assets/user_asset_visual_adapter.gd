@@ -454,11 +454,14 @@ func clear_cache(asset_id: String = "") -> void:
 
 
 ## 内置建筑素材兜底：描述符 image 为来源标识（历史 res://assets/buildings/…
-## 或迁移后的 res://tactics-studio/server/seed/content/…），实体字节由服务端
-## 种子内容持有，映射后原位读取（开发模式 globalize 成磁盘绝对路径；导出包
-## 形态经 SeedContentPack 挂载边车包后 res:// 路径原位可读，globalize 在纯
-## 包运行态返回原 res:// 串，两种形态 FileAccess 均可直接消费）。
-const SEED_CONTENT_BUILDINGS := "res://tactics-studio/server/seed/content/buildings"
+## 或迁移后的 res://game-archive/server/seed/content/…，含目录改名前
+## tactics-studio 前缀的旧来源），实体字节由服务端种子内容持有，映射后原位
+## 读取（开发模式 globalize 成磁盘绝对路径；导出包形态经 SeedContentPack
+## 挂载边车包后 res:// 路径原位可读，globalize 在纯包运行态返回原 res:// 串，
+## 两种形态 FileAccess 均可直接消费）。
+const SEED_CONTENT_BUILDINGS := "res://game-archive/server/seed/content/buildings"
+## 历史来源前缀（目录由 tactics-studio 改名而来）：旧存档/旧战场描述符兼容。
+const LEGACY_SEED_BUILDINGS := "res://tactics-studio/server/seed/content/buildings"
 const LEGACY_BUILDING_IMAGE_PREFIX := "res://assets/buildings/"
 
 
@@ -470,6 +473,8 @@ static func seed_content_building_path(image: String) -> String:
 		suffix = image.substr(LEGACY_BUILDING_IMAGE_PREFIX.length())
 	elif image.begins_with(SEED_CONTENT_BUILDINGS + "/"):
 		suffix = image.substr(SEED_CONTENT_BUILDINGS.length() + 1)
+	elif image.begins_with(LEGACY_SEED_BUILDINGS + "/"):
+		suffix = image.substr(LEGACY_SEED_BUILDINGS.length() + 1)
 	else:
 		return ""
 	var seed_dir := ProjectSettings.globalize_path(SEED_CONTENT_BUILDINGS)

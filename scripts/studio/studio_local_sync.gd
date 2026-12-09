@@ -1,4 +1,4 @@
-## studio_local_sync.gd — 本地同步模式：原位读取 tactics-studio 服务器磁盘上的权威文件。
+## studio_local_sync.gd — 本地同步模式：原位读取 game-archive 服务器磁盘上的权威文件。
 ##
 ## 职责（与 studio_client.gd 的远程下载、studio_package.gd 的离线 ZIP 平行）：
 ##   - catalog()：读 <root>/projects.json + releases/server.json + releases/<pid>/catalog.json，
@@ -20,7 +20,9 @@
 ## 旧会话不断供；盘占用由人工清理整个 releases/<pid>/live/ 目录承担，服务器自愈重建。
 ##
 ## 目录解析优先级：显式路径（地址栏以 / 开头）> 环境变量 STUDIO_SYNC_ROOT >
-## 同仓库默认 res://tactics-studio/.local（存在才可用，导出包需显式配置）。
+## 同仓库默认 res://game-archive/.local（存在才可用，导出包需显式配置；
+## 目录由 tactics-studio 改名而来，旧默认根的数据回退与历史存档路径兼容
+## 见 default_root()/remap_legacy_root()）。
 class_name StudioLocalSync
 extends RefCounted
 
@@ -28,7 +30,7 @@ const Manifest := preload("res://scripts/studio/studio_manifest.gd")
 const Installer := preload("res://scripts/studio/studio_installer.gd")
 const LoaderScript := preload("res://scripts/core/battlefield_loader.gd")
 
-## 固定内置档案 UUID（与 tactics-studio/server/seed-builtin.mjs 同一契约，勿改）。
+## 固定内置档案 UUID（与 game-archive/server/seed-builtin.mjs 同一契约，勿改）。
 const FIXED_PROJECT_ID := "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
 const FIXED_PROJECT_NAME := "内置战棋内容"
 const DEFAULT_BASE_URL := "http://127.0.0.1:4318"
@@ -53,15 +55,54 @@ func _init(p_root := "") -> void:
 # 根目录解析
 # ============================================================
 
-## 默认本地同步根：环境变量 > 同仓库 tactics-studio/.local（存在才用）。
+## 默认本地同步根：环境变量 > 同仓库 game-archive/.local。仅当新根还没有数据
+## （projects.json）而旧 tactics-studio/.local 仍有数据时回退旧数据根——兼容
+## 目录改名前就保有本机数据的历史检出（改名后两者是同一份内容，新根优先）。
 static func default_root() -> String:
 	var override := OS.get_environment(SYNC_ROOT_ENV).strip_edges()
 	if not override.is_empty():
 		return override
-	var repo := ProjectSettings.globalize_path("res://tactics-studio/.local")
+	var repo := ProjectSettings.globalize_path("res://game-archive/.local")
+	if FileAccess.file_exists(repo.path_join("projects.json")):
+		return repo
+	var legacy := ProjectSettings.globalize_path("res://tactics-studio/.local")
+	if FileAccess.file_exists(legacy.path_join("projects.json")):
+		return legacy
 	if DirAccess.dir_exists_absolute(repo):
 		return repo
 	return ""
+
+
+## 旧默认根（目录改名前 res://tactics-studio/.local 的全局路径）。
+static func legacy_default_root() -> String:
+	return ProjectSettings.globalize_path("res://tactics-studio/.local")
+
+
+## 目录改名兼容：历史存档（如 chapter.studio_blob_root）里的旧仓库默认根绝对
+## 路径（tactics-studio/.local/…）在改名后失效。仅当原路径已消失、确实指向旧
+## 默认根（含正好等于旧根本身，无末尾斜杠），且改写后的新路径当前存在时才回
+## 写；自定义同步根、仍存在的路径与新侧不存在的目标一律原样返回——不用一个
+## 不存在的路径去覆盖原配置。
+static func remap_legacy_root(path: String) -> String:
+	return remap_path_to_current_root(path, legacy_default_root(),
+			ProjectSettings.globalize_path("res://game-archive/.local"))
+
+
+## remap_legacy_root 的纯逻辑核（拆出便于契约注入任意根测试）：path 已消失且
+## 位于 from_root 之下（或正好等于 from_root）→ 前缀改写到 to_root；仅当改写
+## 结果当前存在才采用，其余情况（path 仍存在 / 不属于 from_root / to_root 不可
+## 用）原样返回。
+static func remap_path_to_current_root(path: String, from_root: String, to_root: String) -> String:
+	if path.is_empty() or DirAccess.dir_exists_absolute(path):
+		return path
+	if from_root.is_empty() or to_root.is_empty() or from_root == to_root:
+		return path
+	if path != from_root and not path.begins_with(from_root + "/"):
+		return path
+	var remapped := to_root + path.substr(from_root.length())
+	if not DirAccess.dir_exists_absolute(remapped):
+		return path
+	return remapped
 
 
 ## 地址栏文本是否应按本地根目录理解（绝对路径开头）。
@@ -272,7 +313,7 @@ func _attach_asset_roots(chapter: Dictionary, m: Dictionary) -> void:
 
 func _require_root() -> String:
 	if root.is_empty():
-		return "本地同步目录未配置（默认同仓库 tactics-studio/.local；可用环境变量 %s 或在地址栏输入绝对路径）。" % SYNC_ROOT_ENV
+		return "本地同步目录未配置（默认同仓库 game-archive/.local；可用环境变量 %s 或在地址栏输入绝对路径）。" % SYNC_ROOT_ENV
 	if not DirAccess.dir_exists_absolute(root):
 		return "本地同步目录不存在：%s" % root
 	return ""

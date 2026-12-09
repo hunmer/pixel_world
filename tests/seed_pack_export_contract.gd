@@ -14,8 +14,8 @@ const Adapter := preload("res://scripts/assets/user_asset_visual_adapter.gd")
 const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 
-const HERO_SEED := "res://tactics-studio/server/seed/content/characters/story_cast/hero.png"
-const TOWER_SEED := "res://tactics-studio/server/seed/content/buildings/medieval_watchtower/sheet.png"
+const HERO_SEED := "res://game-archive/server/seed/content/characters/story_cast/hero.png"
+const TOWER_SEED := "res://game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png"
 const FIXTURE_DIR := "user://seed_pack_export_contract_tmp"
 const FIXTURE_PCK := FIXTURE_DIR + "/fixture.pck"
 
@@ -81,7 +81,7 @@ func _run() -> void:
 	# builtin_building_assets 契约覆盖（dev 形态），此处不再直接调用。
 
 	# ---- 4. 开发模式：源码树种子目录存在 → ensure_mounted 无操作 ----
-	_expect(DirAccess.dir_exists_absolute("res://tactics-studio/server/seed/content"),
+	_expect(DirAccess.dir_exists_absolute("res://game-archive/server/seed/content"),
 		"dev source seed dir present")
 	SeedPack._reset_for_tests()
 	var mounted := SeedPack.ensure_mounted()

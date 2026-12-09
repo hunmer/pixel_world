@@ -1,27 +1,29 @@
 extends SceneTree
 
-## tests/tactics_studio_battlefield_contract.gd — Node→Godot 战场导出接缝契约（P1.4）
-## 职责：验证战棋工作室（tactics-studio，Node）经草稿 API 导出的战场 JSON
+## tests/game_archive_battlefield_contract.gd — Node→Godot 战场导出接缝契约（P1.4）
+## （由 tests/tactics_studio_battlefield_contract.gd 改名；服务端目录同步由
+## tactics-studio 改名为 game-archive，历史资料沿用旧名）
+## 职责：验证战棋工作室（game-archive，Node）经草稿 API 导出的战场 JSON
 ## 能被 Godot 侧真实 BattlefieldLoader.load_battlefield() 加载为可玩 chapter，
 ## 且横纵坐标/宽高不可互换（非方阵矩阵 + 不对称地形双重防护）。
 ##
 ## 两种运行模式：
 ##   1) 独立模式（契约 runner 默认，无用户参数）：
-##      godot --headless --path . --script res://tests/tactics_studio_battlefield_contract.gd
+##      godot --headless --path . --script res://tests/game_archive_battlefield_contract.gd
 ##      Godot 侧自建同构夹具：arena 编辑版（改一格地形 + 移动一个单位）、非方阵 matrix、
 ##      river/ambush/building 样例直读 res:// + 既有 data/battlefields 全量可加载。
-##   2) 接缝模式（tactics-studio/test/seam_godot.test.mjs 拉起）：
-##      godot --headless --path . --script res://tests/tactics_studio_battlefield_contract.gd \
+##   2) 接缝模式（game-archive/test/seam_godot.test.mjs 拉起）：
+##      godot --headless --path . --script res://tests/game_archive_battlefield_contract.gd \
 ##            -- --seam-spec /abs/path/spec.json
 ##      spec.json = {"cases": [{"file": "/abs/path.json", "kind": "arena_edited|river|matrix|ambush|building|existing"}]}
-##      逐条加载导出文件并按 kind 断言；全部通过打印 TACTICS_STUDIO_SEAM_OK 并退出 0。
+##      逐条加载导出文件并按 kind 断言；全部通过打印 GAME_ARCHIVE_SEAM_OK 并退出 0。
 ##      接缝模式只读 spec 与导出文件，不写任何磁盘状态。
 ##
 ## 联合调用（验收复跑，仓库根目录）：
-##   1) npm --prefix tactics-studio run test:seam
+##   1) npm --prefix game-archive run test:seam
 ##      （Node 侧生成接缝 spec：arena 编辑导出 + 非方阵矩阵夹具 + 既有内置战场 →
 ##        拉起本契约接缝模式逐 case 断言）
-##   2) python3 tools/run_contracts.py --test tactics_studio_battlefield --out "$(mktemp -d)"
+##   2) python3 tools/run_contracts.py --test game_archive_battlefield --out "$(mktemp -d)"
 ##      （manifest 独立口径：不依赖 Node API 可用性）
 ##
 ## 临时目录为每次运行独有（进程号 + 启动 tick），只清理本次生成的文件，
@@ -74,7 +76,7 @@ func _run_standalone() -> void:
 			DirAccess.remove_absolute(_tmp_root_cache.path_join(f))
 		DirAccess.remove_absolute(_tmp_root_cache)
 	if failures.is_empty():
-		print("TACTICS_STUDIO_BATTLEFIELD_CONTRACT_OK")
+		print("GAME_ARCHIVE_BATTLEFIELD_CONTRACT_OK")
 		quit(0)
 	else:
 		_report_and_fail()
@@ -200,7 +202,7 @@ func _run_seam(spec_path: String) -> void:
 		else:
 			print("SEAM_CASE %s %s FAIL" % [kind, file_path.get_file()])
 	if failures.is_empty():
-		print("TACTICS_STUDIO_SEAM_OK")
+		print("GAME_ARCHIVE_SEAM_OK")
 		quit(0)
 	else:
 		_report_and_fail()
@@ -431,7 +433,7 @@ func _tmp_root() -> String:
 		if not DirAccess.dir_exists_absolute(base):
 			base = ProjectSettings.globalize_path("user://")
 		_tmp_root_cache = base.path_join(
-			"tactics_studio_contract_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+		"game_archive_contract_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 		)
 		if not DirAccess.dir_exists_absolute(_tmp_root_cache):
 			var err := DirAccess.make_dir_recursive_absolute(_tmp_root_cache)

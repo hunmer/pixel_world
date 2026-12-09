@@ -1,7 +1,7 @@
-## export_studio_terrain_atlas.gd — Web 3D 地形面像素材质图集导出（tactics-studio Map3DView 用）
+## export_studio_terrain_atlas.gd — Web 3D 地形面像素材质图集导出（game-archive Map3DView 用）
 ##
 ## 从游戏实际 3D 柱地形渲染管线（isometric_terrain_3d.gd 的斜面 UV）反采样
-## 生成方形材质图集，写入 tactics-studio/src/features/maps/terrain-atlas.png
+## 生成方形材质图集，写入 game-archive/src/features/maps/terrain-atlas.png
 ## + terrain-atlas.json。不修改 Map3DView、不引入新素材、不动 terrain seed 图。
 ##
 ## 用法（Windows）：
@@ -34,7 +34,7 @@
 ## 行 0 = null 纯白 fallback；PNG top-to-bottom 存行，每行三列。
 extends SceneTree
 
-const OUTPUT_DIR := "res://tactics-studio/src/features/maps"
+const OUTPUT_DIR := "res://game-archive/src/features/maps"
 const ATLAS_PNG := "terrain-atlas.png"
 const ATLAS_JSON := "terrain-atlas.json"
 const TILE := 32

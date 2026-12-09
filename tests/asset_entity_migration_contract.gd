@@ -2,8 +2,9 @@
 ##
 ## 验证 docs/asset_entity_migration.md 的核心布局不变量：
 ##   1. 游戏侧只保留「静态能力」资产（registry/manifest/recipe 等小型 JSON）；
-##      图集与建筑 sheet 的位图实体由 tactics-studio 服务端种子内容持有
-##      （res://tactics-studio/server/seed/content，.gdignore 域 → 不经 Godot import）。
+##      图集与建筑 sheet 的位图实体由 game-archive 服务端种子内容持有
+##      （res://game-archive/server/seed/content，.gdignore 域 → 不经 Godot import；
+##      目录由 tactics-studio 改名而来，历史资料沿用旧名）。
 ##   2. 消费入口全部原位读取（FileAccess/绝对路径），无客户端内容副本。
 ##   3. 内容寻址完整性：registry 的 sha256 与种子实体字节一致（迁移零改字节）。
 extends SceneTree
@@ -17,7 +18,8 @@ const ServiceScript := preload("res://scripts/assets/user_asset_service.gd")
 const CacheScript := preload("res://scripts/studio/studio_blob_cache.gd")
 const Resolver := preload("res://scripts/studio/seed_content_resolver.gd")
 
-const SEED_ROOT := "res://tactics-studio/server/seed/content/"
+const SEED_ROOT := "res://game-archive/server/seed/content/"
+const LEGACY_SEED_ROOT := "res://tactics-studio/server/seed/content/"
 const SEED_SHEET_DIR := SEED_ROOT + "characters/story_cast"
 const LEGACY_SHEET_DIR := "res://assets/characters/story_cast/"
 const LEGACY_TOWER_PNG := "res://assets/buildings/medieval_watchtower/sheet.png"
@@ -116,7 +118,7 @@ func _run() -> void:
 
 	# ---- 4. 内置建筑：实体在种子内容，旧路径只剩 recipe 留档 ----
 	var tower_src: String = BuiltinWatchtower.SHEET_PNG
-	_expect(tower_src.begins_with("res://tactics-studio/server/seed/content/"),
+	_expect(tower_src.begins_with(SEED_ROOT),
 		"watchtower sheet source is seed content")
 	_expect(FileAccess.file_exists(tower_src), "watchtower sheet exists in seed content")
 	_expect(FileAccess.file_exists(LEGACY_TOWER_PNG) == false,
@@ -124,19 +126,23 @@ func _run() -> void:
 	_expect(ServiceScript.compute_sha256_hex(FileAccess.get_file_as_bytes(tower_src))
 		== BuiltinWatchtower.SHEET_SHA256, "watchtower seed bytes keep the calibrated sha256")
 	var house_src: String = BuiltinHouse.SHEET_PNG
-	_expect(house_src.begins_with("res://tactics-studio/server/seed/content/"),
+	_expect(house_src.begins_with(SEED_ROOT),
 		"house sheet source is seed content")
 	_expect(FileAccess.file_exists(house_src), "house sheet exists in seed content")
 
 	# ---- 5. 视觉适配器：历史来源标识 → 种子内容兜底（sha 核对仍生效） ----
 	var mapped: String = Adapter.seed_content_building_path(TOWER_PROVENANCE)
 	_expect(mapped.is_absolute_path() and mapped.begins_with(ProjectSettings.globalize_path(
-		"res://tactics-studio/server/seed/content/buildings")),
+		"res://game-archive/server/seed/content/buildings")),
 		"legacy building image maps into seed content")
 	_expect(FileAccess.file_exists(mapped), "mapped tower sheet file exists")
 	var direct_mapped: String = Adapter.seed_content_building_path(
-		"res://tactics-studio/server/seed/content/buildings/medieval_watchtower/sheet.png")
+		"res://game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png")
 	_expect(direct_mapped == mapped, "seed-content image id maps to the same file (no double prefix)")
+	var legacy_mapped: String = Adapter.seed_content_building_path(
+		LEGACY_SEED_ROOT + "buildings/medieval_watchtower/sheet.png")
+	_expect(legacy_mapped == mapped,
+		"tactics-studio 历史前缀的来源标识映射到同一实体（改名前旧战场 JSON 兼容）")
 	_expect(Adapter.seed_content_building_path("res://assets/units/hero.png") == "",
 		"non-building prefix is not remapped")
 

@@ -1,0 +1,57 @@
+export type UnitSide = "playerUnits" | "enemyUnits"
+
+export interface MapMeta {
+  id: string
+  name: string
+  revision: number
+  updatedAt: string
+  /** 等距缩略图 data URI；服务端无法渲染时为 null（显示占位）。 */
+  thumbnail: string | null
+}
+
+export interface MapRecord {
+  id: string
+  revision: number
+  updatedAt: string
+  document: unknown
+}
+
+export interface SharedFailure {
+  message: string
+  path?: string
+}
+
+export interface UnitView {
+  side: UnitSide
+  index: number
+  x: number
+  y: number
+  classId?: string
+  name?: string
+  level?: number
+  characterId?: string
+  assetId?: string
+  isBoss: boolean
+}
+
+export interface VictoryView {
+  type: string
+  turns?: number
+  cell?: [number, number]
+  editable: boolean
+  hasRaw: boolean
+}
+
+export type EditorTool =
+  | "select"
+  | "terrain"
+  | "fill"
+  | "place"
+  | "pick"
+  | "height-raise"
+  | "height-lower"
+  | "asset"
+  | "erase"
+  | "move"
+
+export type GridShape = "rows" | "map-array" | "map-string" | "unknown"

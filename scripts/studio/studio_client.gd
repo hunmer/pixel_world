@@ -1,5 +1,5 @@
 ## studio_client.gd — P2 远程项目下载与离线列表客户端（UI 挂载的 Node 子节点）。
-## 依赖 server 侧传输接口（plans/tactics-studio-execution-plan.md §4 / releases.mjs）：
+## 依赖 server 侧传输接口（plans/game-archive-execution-plan.md §4 / releases.mjs）：
 ##   GET /api/v1/catalog                                             → { schemaVersion, serverId, projects }
 ##   GET /api/v1/catalog/:projectId/releases/:version/manifest       → 不可变清单 v1
 ##   GET /api/v1/blobs/:sha256                                       → 原始字节

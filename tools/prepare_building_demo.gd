@@ -21,9 +21,11 @@ func _prepare() -> void:
 			_fail("只接受 --sheet=<四方向横排图>；旧 --single / --back 已停用：%s" % argument)
 			return
 	# 快照的离线取图仅支持随项目分发的建筑源目录（含服务端种子内容，见
-	# docs/asset_entity_migration.md）；先归一化以拒绝 ../ 越界。
+	# docs/asset_entity_migration.md；种子目录由 tactics-studio 改名为 game-archive，
+	# 旧前缀保留兼容旧命令行）；先归一化以拒绝 ../ 越界。
 	sheet = sheet.simplify_path()
 	if not (sheet.begins_with("res://assets/buildings/") \
+			or sheet.begins_with("res://game-archive/server/seed/content/buildings/") \
 			or sheet.begins_with("res://tactics-studio/server/seed/content/buildings/")):
 		_fail("--sheet 必须位于 res://assets/buildings/ 或服务端种子内容 buildings/ 内并随项目分发；外部路径无法保证示例离线显示")
 		return

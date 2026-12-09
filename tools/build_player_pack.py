@@ -5,7 +5,7 @@
   pixel_world_player.pck — 主包（复用 export_presets.cfg 的「Windows Player」
       预设整包导出；素材位图实体按设计不进主包，见 docs/asset_entity_migration.md）。
   seed_content.pck — 固定档案媒体边车包（图集、图标、背景、音频等），
-      条目路径与游戏运行时读取的 res://tactics-studio/server/seed/content/**
+      条目路径与游戏运行时读取的 res://game-archive/server/seed/content/**
       完全一致，由 scripts/studio/seed_content_pack.gd 自动挂载。
 
 构建边车包：只暂存固定档案媒体清单中的实体（素材格式使用 importer="keep"
@@ -31,7 +31,7 @@ import sys
 import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SEED_CONTENT_DIR = os.path.join(REPO, "tactics-studio", "server", "seed", "content")
+SEED_CONTENT_DIR = os.path.join(REPO, "game-archive", "server", "seed", "content")
 MEDIA_MANIFEST = "media_manifest.json"
 MEDIA_EXTENSIONS = {".png", ".webp", ".jpg", ".jpeg", ".mp3", ".wav", ".ogg"}
 
@@ -53,7 +53,7 @@ dedicated_server=false
 custom_features=""
 export_filter="all_resources"
 export_files=PackedStringArray()
-include_filter="tactics-studio/server/seed/content/*"
+include_filter="game-archive/server/seed/content/*"
 exclude_filter=""
 export_path=".tmp/dist_player_pack/seed_content.pck"
 encryption_include_filters=""
@@ -92,8 +92,8 @@ func _ready() -> void:
 			expect = String(arg).substr(9)
 	var out: Array[String] = []
 	out.append("MOUNT %s" % str(ProjectSettings.load_resource_pack(pck, false)))
-	var hero := "res://tactics-studio/server/seed/content/characters/story_cast/hero.png"
-	var tower := "res://tactics-studio/server/seed/content/buildings/medieval_watchtower/sheet.png"
+	var hero := "res://game-archive/server/seed/content/characters/story_cast/hero.png"
+	var tower := "res://game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png"
 	var b := FileAccess.get_file_as_bytes(hero)
 	out.append("HERO_BYTES %d" % b.size())
 	out.append("HERO_SHA %s" % _sha256(b))
@@ -105,19 +105,19 @@ func _ready() -> void:
 	out.append("HERO_TEX %s" % str(tex != null and tex.get_width() == 384))
 	out.append("EXPECT_MATCH %s" % str(_sha256(b) == expect))
 	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-		"res://tactics-studio/server/seed/content/media_manifest.json")) if FileAccess.file_exists(
-		"res://tactics-studio/server/seed/content/media_manifest.json") else {}
+		"res://game-archive/server/seed/content/media_manifest.json")) if FileAccess.file_exists(
+		"res://game-archive/server/seed/content/media_manifest.json") else {}
 	var verified := 0
 	for row: Dictionary in catalog.get("files", []):
-		var path := "res://tactics-studio/server/seed/content/" + String(row["path"])
+		var path := "res://game-archive/server/seed/content/" + String(row["path"])
 		if FileAccess.file_exists(path) and FileAccess.get_sha256(path) == String(row["sha256"]):
 			verified += 1
 		else:
 			out.append("BAD_MEDIA %s" % path)
 	out.append("VERIFIED_MEDIA %d" % verified)
 	# 私数据负向断言：种子内容包内不该出现服务端数据/源码树。
-	for p in ["res://tactics-studio/server/projects.json",
-			"res://tactics-studio/server/index.mjs",
+	for p in ["res://game-archive/server/projects.json",
+			"res://game-archive/server/index.mjs",
 			"res://main.gd"]:
 		out.append("NEG %s %s" % [p, str(FileAccess.file_exists(p))])
 	var f := FileAccess.open("res://probe_result.txt", FileAccess.WRITE)
@@ -167,7 +167,7 @@ def build_seed_pack(godot: str, dist_dir: str, keep_stage: bool) -> str:
     files = read_media_manifest()
     stage = tempfile.mkdtemp(prefix="seed_pack_stage_")
     try:
-        content_root = Path(stage, "tactics-studio", "server", "seed", "content")
+        content_root = Path(stage, "game-archive", "server", "seed", "content")
         content_root.mkdir(parents=True)
         shutil.copy2(Path(SEED_CONTENT_DIR, MEDIA_MANIFEST), content_root)
         # 用明确的清单暂存；不发包整个服务端目录，也不复制源码树的 import 旁车。

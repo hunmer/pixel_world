@@ -6,7 +6,7 @@
 const Catalog := preload("res://scripts/assets/user_asset_catalog.gd")
 const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 
-const SHEET_PNG := "res://tactics-studio/server/seed/content/buildings/medieval_watchtower/sheet.png"
+const SHEET_PNG := "res://game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png"
 const DISPLAY_NAME := "中世纪瞭望塔"
 const FOOTPRINT := {"w": 2, "h": 2}
 const GROUND_WIDTH_PX := 232.44195804706033

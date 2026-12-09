@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eef1f8" />
+    <title>游戏档案管理</title>
+    <!-- 首帧前恢复持久化主题与展示模式，避免刷新时亮/暗闪变和卡片/全屏跳变；默认亮色 + APP 模式。 -->
+    <script>
+      try {
+        const storage = window.localStorage
+        // 迁移已有登录、主题、布局和地图区域预设，再恢复首帧显示。
+        const legacyKeys = Object.keys(storage).filter((key) =>
+          /^tactics-studio(?:-(?:theme|display-mode|resource-columns|maps-view)$|\.token$|\.presets\.v1:)/.test(key),
+        )
+        for (const key of legacyKeys) {
+          const nextKey = key.replace("tactics-studio", "game-archive")
+          const value = storage.getItem(key)
+          if (value === null) continue
+          if (storage.getItem(nextKey) === null) storage.setItem(nextKey, value)
+          storage.removeItem(key)
+        }
+        if (storage.getItem("game-archive-theme") === "dark") {
+          document.documentElement.classList.add("dark")
+        }
+        if (storage.getItem("game-archive-display-mode") === "web") {
+          document.documentElement.dataset.displayMode = "web"
+        }
+      } catch (_error) {
+        /* 隐私模式等场景下静默回退默认。 */
+      }
+    </script>
+    <!-- 模板同款字体 Plus Jakarta Sans / Inter：非阻塞加载，离线或不可达时回退系统字体。 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

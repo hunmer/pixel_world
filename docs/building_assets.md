@@ -6,7 +6,7 @@
 
 建筑只接受 **4:1 横排精灵图**，由四个等大正方形帧组成，从左到右为方向 0、1、2、3。描述符必须声明 `render.direction_mode="four_directions"`，并使用 `mode="full"`、`crop=null`。单图、正背两张图片、单张方向图和裁切成单帧的输入均不符合建筑契约。旧石墙正背图不再自动注册成内置建筑，也不会复制帧冒充四向。
 
-工程内置“中世纪瞭望塔”的 sheet 实体由战棋工作室服务端种子内容持有（`tactics-studio/server/seed/content/buildings/medieval_watchtower/sheet.png`，见 `docs/asset_entity_migration.md`），尺寸2048×512，每帧512×512。它由 `parametric-topdown-pixel-architecture` CLI 基于原配方重新导出，yaw=45°、pitch=30°、正交、四方向；材质、参数、种子与抗锯齿设置保持原配方。`assets/buildings/medieval_watchtower/recipe.json` 保存本次导出配方（历史留档，运行时不读）。旧45°版本的用户库记录保留，但内置建筑分组隐藏它，使用新的30°版本。
+工程内置“中世纪瞭望塔”的 sheet 实体由战棋工作室服务端种子内容持有（`game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png`，见 `docs/asset_entity_migration.md`），尺寸2048×512，每帧512×512。它由 `parametric-topdown-pixel-architecture` CLI 基于原配方重新导出，yaw=45°、pitch=30°、正交、四方向；材质、参数、种子与抗锯齿设置保持原配方。`assets/buildings/medieval_watchtower/recipe.json` 保存本次导出配方（历史留档，运行时不读）。旧45°版本的用户库记录保留，但内置建筑分组隐藏它，使用新的30°版本。
 
 - sheet SHA-256：`3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377`
 - recipe SHA-256：`aab5f39cd0ea17159c47df0914b7c37502cc050ab9b107be2e88787d6e079fa4`
@@ -57,12 +57,12 @@ var relative_direction := posmod(camera_quadrant - rotation, 4)
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --script res://tools/prepare_building_demo.gd
 ```
 
-工具直接构造快照，并校验、重写专用生成文件 `data/battlefields/building_demo.json`，不创建素材服务，不读取或修改用户素材库，不回退写入用户战场目录。默认使用工程内置 sheet，示例名称为“建筑视觉验收：中世纪瞭望塔”。`--sheet` 仅接受 `res://assets/buildings/` 内随项目分发的资源，或服务端种子内容目录 `res://tactics-studio/server/seed/content/buildings/` 内的内置 sheet（素材实体迁移后默认取后者，见 `docs/asset_entity_migration.md`）；快照保留该来源路径并核对内容哈希，保证没有用户素材 blob 时仍能离线显示。外部绝对路径、用户目录和通过 `../` 离开建筑目录的路径均会明确拒绝。
+工具直接构造快照，并校验、重写专用生成文件 `data/battlefields/building_demo.json`，不创建素材服务，不读取或修改用户素材库，不回退写入用户战场目录。默认使用工程内置 sheet，示例名称为“建筑视觉验收：中世纪瞭望塔”。`--sheet` 仅接受 `res://assets/buildings/` 内随项目分发的资源，或服务端种子内容目录 `res://game-archive/server/seed/content/buildings/` 内的内置 sheet（素材实体迁移后默认取后者，旧 `res://tactics-studio/…` 前缀保留兼容，见 `docs/asset_entity_migration.md`）；快照保留该来源路径并核对内容哈希，保证没有用户素材 blob 时仍能离线显示。外部绝对路径、用户目录和通过 `../` 离开建筑目录的路径均会明确拒绝。
 
 工具仅接受一个可选格式：
 
 ```bash
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --script res://tools/prepare_building_demo.gd -- --sheet=res://tactics-studio/server/seed/content/buildings/medieval_watchtower/sheet.png
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --script res://tools/prepare_building_demo.gd -- --sheet=res://game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png
 ```
 
 旧 `--single`、`--back` 和其他参数会明确报错并退出。单帧或双帧图片即使扩展名为 sheet，也会被尺寸校验拒绝。
@@ -105,6 +105,6 @@ var relative_direction := posmod(camera_quadrant - rotation, 4)
 
 相机倍率达到1.8时隐藏完整外观，显示真实格子木地板、低墙和桌子；缩小到1.5时恢复整栋外观，中间区间保持原状态避免抖动。地板贴当前真实柱顶，不将单位抬高一层；占地内植物在显示层隐藏。此切换只影响渲染，角色位置、寻路和存档不受缩放影响。当前切换为直接显隐，低墙均为剖面高度，尚无分层屋顶、室内灯光或多楼层。
 
-房屋由建筑工具CLI的 `castle_medieval house` 导出：单层、8×8米、无门廊/阳台，yaw45°、pitch30°、正交、四方向512px、关闭抗锯齿。sheet 实体在服务端种子内容 `tactics-studio/server/seed/content/buildings/spacious_house/`（生成配方 `recipe.json` 随游戏留档）；地基投影宽404.910107px，单帧锚点 `(257.289914,342.914093)`，逻辑占地6×6。完整源图保留，不提前缩小。
+房屋由建筑工具CLI的 `castle_medieval house` 导出：单层、8×8米、无门廊/阳台，yaw45°、pitch30°、正交、四方向512px、关闭抗锯齿。sheet 实体在服务端种子内容 `game-archive/server/seed/content/buildings/spacious_house/`（生成配方 `recipe.json` 随游戏留档）；地基投影宽404.910107px，单帧锚点 `(257.289914,342.914093)`，逻辑占地6×6。完整源图保留，不提前缩小。
 
 新增契约分别验证布局/旋转/寻路/文档往返、真实房屋注册24项、真实渲染及缩放滞回209项；独立MCP编辑器实例已成功加载示例，并自动断言远景隐藏与近景展开，无新增运行时错误。未重启正在使用的编辑器或截图；重新加载脚本后即可试用。

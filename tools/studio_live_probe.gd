@@ -40,10 +40,11 @@ func _probe() -> Dictionary:
 			entry = raw
 	if entry.is_empty():
 		return {"ok": false, "error": "固定档案不在本地 catalog。"}
+	var live_available := String(entry.get("playVersion", "")) == LocalSyncScript.LIVE_VERSION
 	var result: Dictionary = local.load_project(LocalSyncScript.FIXED_PROJECT_ID)
 	if not bool(result.get("ok", false)):
 		return {
-			"ok": false, "live_available": bool(entry.get("live", false)),
+			"ok": false, "live_available": live_available,
 			"error": "load_project 失败：%s" % result.get("error", ""),
 		}
 	var levels := []
@@ -81,7 +82,7 @@ func _probe() -> Dictionary:
 	var live_dirs: Array = DirAccess.get_directories_at(live_dir) if DirAccess.dir_exists_absolute(live_dir) else []
 	return {
 		"ok": true,
-		"live_available": bool(entry.get("live", false)),
+		"live_available": live_available,
 		"version": String(result.get("version", "")),
 		"kind": String(result.get("kind", "")),
 		"levels": levels,

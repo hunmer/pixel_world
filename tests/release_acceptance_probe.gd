@@ -1,5 +1,5 @@
 ## release_acceptance_probe.gd — 正式 Windows 包（PCK）功能接缝验收探针。
-## 由 tactics-studio/test/release_acceptance.test.mjs 驱动，运行方式：
+## 由 game-archive/test/release_acceptance.test.mjs 驱动，运行方式：
 ##   <Godot> --headless --path <隔离运行目录> --main-pack <正式PCK> \
 ##          --script res://release_acceptance_probe.gd -- --spec <spec.json>
 ## 运行目录只放本探针与 spec，res:// 其余内容全部来自正式 PCK。

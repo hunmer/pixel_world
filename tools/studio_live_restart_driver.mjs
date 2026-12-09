@@ -3,7 +3,7 @@
 //
 // 场景（对应验收标准「服务端普通保存至少四次且推荐切换后，旧进程仍能读取它
 // 启动时固定的关卡与素材；新进程读最新；未发布文件保持 404，不生成客户端副本」）：
-//   1) 隔离目录里启动真实 tactics-studio 服务器（STUDIO_DATABASE/STUDIO_PORT 指向
+//   1) 隔离目录里启动真实 game-archive 服务器（STUDIO_DATABASE/STUDIO_PORT 指向
 //      临时区；启动播种固定档案 + 启动自愈重建 live 视图）；
 //   2) 嵌套 Godot 进程 №1：res://tools/studio_live_probe.gd 原位读取固定档案；
 //   3) 进程 №1 以等待模式运行（load 后停在等待文件），期间服务端普通保存四次
@@ -31,7 +31,7 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const repoRoot = resolve(dirname(dirname(fileURLToPath(import.meta.url))))
-const serverEntry = join(repoRoot, "tactics-studio", "server", "index.mjs")
+const serverEntry = join(repoRoot, "game-archive", "server", "index.mjs")
 const probeScript = "res://tools/studio_live_probe.gd"
 const FIXED_PROJECT_ID = "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
 const NEW_LEVEL_NAMES = [

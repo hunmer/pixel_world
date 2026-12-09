@@ -26,6 +26,7 @@ const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.g
 const BattleBackdropScript = preload("res://scripts/battle/battle_backdrop.gd")
 const DEBUG_BATTLEFIELD := "res://data/battlefields/arena_1v1.json"
 const UserAssetVisualAdapterScript = preload("res://scripts/assets/user_asset_visual_adapter.gd")
+const StudioLocalSyncScript = preload("res://scripts/studio/studio_local_sync.gd")
 const AIDifficulty = preload("res://scripts/systems/ai_difficulty.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 const SunlightSystemScript = preload("res://scripts/sunlight_system.gd")
@@ -224,6 +225,7 @@ func _configure_scene_args() -> bool:
 		chapter = SceneArgs.battle_args["chapter"]
 		return_to_scene = SceneArgs.battle_args.get("return_to", "res://main.tscn")
 		block_titles = chapter.get("blockTitles", [])
+		_remap_legacy_studio_roots()
 	# B1 就地模式：main.gd 通过 SceneArgs.battle_args["world"] 注入自身引用
 	_world = SceneArgs.battle_args.get("world", null)
 	_b1_mode = _world != null
@@ -2702,3 +2704,17 @@ func setup_battle(p_chapter: Dictionary, p_return_to: String = "res://main.tscn"
 	chapter = p_chapter
 	return_to_scene = p_return_to
 	block_titles = p_chapter.get("blockTitles", [])
+	_remap_legacy_studio_roots()
+
+
+## 旧存档兼容：目录改名（tactics-studio → game-archive）前写入存档的
+## chapter.studio_blob_root 是旧仓库默认根的绝对路径，改名后原路径消失。
+## 经 StudioLocalSync.remap_legacy_root 仅在「原路径已消失且指向旧默认根」时
+## 改写到当前根；自定义同步根与仍存在的路径原样保留（其他检出不受影响）。
+## 在 chapter 进入战斗的两个入口（SceneArgs / setup_battle）统一归一化，
+## 后续素材消费（渲染适配器/立绘/战前对话）与再存档拿到的都是新路径。
+func _remap_legacy_studio_roots() -> void:
+	var blob_root := String(chapter.get("studio_blob_root", ""))
+	var remapped := StudioLocalSyncScript.remap_legacy_root(blob_root)
+	if remapped != blob_root:
+		chapter["studio_blob_root"] = remapped

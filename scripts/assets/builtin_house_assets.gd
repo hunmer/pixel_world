@@ -5,7 +5,7 @@ const Catalog = preload("res://scripts/assets/user_asset_catalog.gd")
 const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 const Service = preload("res://scripts/assets/user_asset_service.gd")
 
-const SHEET_PNG := "res://tactics-studio/server/seed/content/buildings/spacious_house/sheet.png"
+const SHEET_PNG := "res://game-archive/server/seed/content/buildings/spacious_house/sheet.png"
 ## 历史来源标识（生成配方随 Godot 仓库留档，运行时不读）。
 const RECIPE_PATH := "res://assets/buildings/spacious_house/recipe.json"
 const DISPLAY_NAME := "宽敞单层房屋"

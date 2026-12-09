@@ -6,7 +6,7 @@
 ## 详见 docs/asset_entity_migration.md「导出包供给」。
 extends RefCounted
 
-const SOURCE_SEED_DIR := "res://tactics-studio/server/seed/content"
+const SOURCE_SEED_DIR := "res://game-archive/server/seed/content"
 const CONTENT_MARKER := SOURCE_SEED_DIR + "/characters/story_cast/hero.png"
 const PCK_NAME := "seed_content.pck"
 ## 测试与验收驱动用：显式指定边车包路径（优先于自动探测）。

@@ -3,13 +3,13 @@ class_name FreeCharacterSheet
 extends RefCounted
 
 ## 内置 registry 与图集几何 manifest（客户端静态能力）随游戏分发；图集 PNG 实体
-## 由战棋工作室服务端种子内容持有（tactics-studio/server/seed/content），此处
+## 由战棋工作室服务端种子内容持有（game-archive/server/seed/content），此处
 ## 仅经 FileAccess 原位读取，不在 Godot 素材目录持有副本（见 docs/asset_entity_migration.md）。
 const PACK_PATH := "res://assets/characters/story_cast/"
 const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 const MANIFEST_PATH := PACK_PATH + "manifest.json"
 const REGISTRY_PATH := "res://assets/character_art_registry.json"
-const SEED_CONTENT_SHEET_DIR := "res://tactics-studio/server/seed/content/characters/story_cast"
+const SEED_CONTENT_SHEET_DIR := "res://game-archive/server/seed/content/characters/story_cast"
 const FRAME_WIDTH := 64
 const FRAME_HEIGHT := 64
 const RUN_DOWN_ROW := 7
@@ -188,7 +188,7 @@ static func character_for_unit(unit: Dictionary) -> StringName:
 
 
 ## 内置图集默认目录：服务端种子内容根下的 story_cast（绝对路径，走 FileAccess
-## 外部解码链——res://tactics-studio 被 .gdignore 忽略，不经 Godot import）。
+## 外部解码链——res://game-archive 被 .gdignore 忽略，不经 Godot import）。
 ## 种子内容缺失（导出包未随附）时回退 res:// 包路径，保证路径形状可诊断。
 static var _default_sheet_dir_cache := ""
 static func default_sheet_dir() -> String:

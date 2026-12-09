@@ -4,7 +4,7 @@
 
 ## 哪些文件迁走了
 
-[Tactics Studio 种子目录](../tactics-studio/server/seed/content/)是迁移范围内媒体的唯一受版本控制的字节源。[媒体清单](../tactics-studio/server/seed/content/media_manifest.json)记录相对路径、字节长度和 SHA-256，供工作室目录、构建与完整性验证共用。
+[game-archive 种子目录](../game-archive/server/seed/content/)（目录由 tactics-studio 改名而来）是迁移范围内媒体的唯一受版本控制的字节源。[媒体清单](../game-archive/server/seed/content/media_manifest.json)记录相对路径、字节长度和 SHA-256，供工作室目录、构建与完整性验证共用。
 
 | 媒体 | 内置档案目录（种子根下） |
 | --- | --- |
@@ -21,7 +21,7 @@
 - 「内置战棋内容 → 素材」同时提供四类可摆放素材与只读「内置媒体」。两者是独立目录；已发布版本继续从对应版本的内容寻址库读取。
 - 启动播种向同一个固定档案补齐 11 项地皮和战棋编辑器 `tiles/{trees,plants,decorations}` 的 68 项植物或装饰。地皮 PNG 是 Godot 内置地块的派生图；植物直接读取原生贴图，共用的源文件不移动。条目通过 `terrain_*`、`plant_*` 稳定 ID 入库，不覆盖用户版本，不修改现有地图或发布。
 - 在地图工作区选「素材摆放」后，地皮写入 `tile_overrides`（仅覆盖外观；通行和地形加成仍由原生地形决定），植物写入 `props`。新发布会按地图引用收录素材快照和字节，玩家无需连回工作室浏览贴图。
-- 开发模式下，[`.gdignore`](../tactics-studio/.gdignore) 阻止 Godot 自动导入工作室目录；客户端通过 `FileAccess` 读取种子字节，按格式解码图像或音频。旧 `res://assets/…` 可作为兼容标识，不代表旧位置还保留实体。旧建筑来源标识仍经过 SHA-256 校验，字节不匹配时使用占位。
+- 开发模式下，[`.gdignore`](../game-archive/.gdignore) 阻止 Godot 自动导入工作室目录；客户端通过 `FileAccess` 读取种子字节，按格式解码图像或音频。旧 `res://assets/…` 可作为兼容标识，不代表旧位置还保留实体。旧建筑来源标识（含 `res://tactics-studio/…` 历史前缀）仍经过 SHA-256 校验，字节不匹配时使用占位。
 - `STUDIO_SEED_CONTENT` 可为工作室服务（播种和内置媒体目录）指定其他种子根；它不改变 Godot 源码模式使用的仓库路径。
 
 ## 正式分发
@@ -32,7 +32,7 @@
 godot --headless --path . --script res://tools/export_studio_terrain.gd -- --check
 python3 tools/run_contracts.py --test asset_entity_migration seed_pack_export
 python3 tools/build_player_pack.py --godot /path/to/godot
-npm --prefix tactics-studio test
-npm --prefix tactics-studio run build
+npm --prefix game-archive test
+npm --prefix game-archive run build
 node tools/seed_content_e2e_driver.mjs
 ```

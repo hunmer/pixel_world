@@ -8,14 +8,14 @@ import { readFile } from 'node:fs/promises';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const workDir = await mkdtemp(path.join(tmpdir(), 'pw-seed-e2e-'));
-const contentRoot = path.join(REPO_ROOT, 'tactics-studio', 'server', 'seed', 'content');
+const contentRoot = path.join(REPO_ROOT, 'game-archive', 'server', 'seed', 'content');
 const mediaManifest = JSON.parse(await readFile(path.join(contentRoot, 'media_manifest.json'), 'utf8'));
 let failures = 0;
 const check = (ok, label) => { if (!ok) { failures += 1; console.error('E2E_FAIL:', label); } };
 
 function startServer() {
 	const child = spawn(process.execPath, ['server/index.mjs'], {
-		cwd: path.join(REPO_ROOT, 'tactics-studio'),
+		cwd: path.join(REPO_ROOT, 'game-archive'),
 		env: {
 			...process.env,
 			STUDIO_DATABASE: path.join(workDir, 'projects.json'),
@@ -102,7 +102,7 @@ async function checkPlaceables(base, id) {
 	check(library.assets.filter((entry) => entry.kind === 'terrain').length === 11, '11 built-in terrain assets');
 	check(library.assets.filter((entry) => entry.kind === 'plant').length === 68, '68 built-in plant assets');
 	for (const [assetId, source] of [
-		['terrain_plain', 'tactics-studio/server/seed/terrain/plain.png'],
+		['terrain_plain', 'game-archive/server/seed/terrain/plain.png'],
 		['plant_trees_pine_tree', 'tiles/trees/pine_tree.png'],
 	]) {
 		const bytes = await readFile(path.join(REPO_ROOT, source));
@@ -129,7 +129,7 @@ try {
 
 	const heroSha = '28477fdb0644869800c76c1523f2519f60164dbb641b68f8e962a7592e97a63f'; // registry hero.png
 	const heroSeed = await readFile(path.join(
-		REPO_ROOT, 'tactics-studio', 'server', 'seed', 'content', 'characters', 'story_cast', 'hero.png'));
+		REPO_ROOT, 'game-archive', 'server', 'seed', 'content', 'characters', 'story_cast', 'hero.png'));
 	// 角色图集字节登记进项目素材库（<assetsRoot>/blobs/<sha前2>/<sha>），
 	// Godot 工作室编辑器经资产路由消费；游戏运行时按 default_sheet_dir 原位读种子目录。
 	const heroLib = await readFile(path.join(workDir, 'assets', 'blobs', heroSha.slice(0, 2), heroSha));
@@ -137,7 +137,7 @@ try {
 
 	const towerSha = '3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377';
 	const towerSeed = await readFile(path.join(
-		REPO_ROOT, 'tactics-studio', 'server', 'seed', 'content', 'buildings', 'medieval_watchtower', 'sheet.png'));
+		REPO_ROOT, 'game-archive', 'server', 'seed', 'content', 'buildings', 'medieval_watchtower', 'sheet.png'));
 	// 建筑素材属于固定档案素材库；不依赖已移除的单战场展示发布。
 	const towerDisk = await readFile(path.join(workDir, 'assets', 'blobs', towerSha.slice(0, 2), towerSha));
 	check(towerDisk.equals(towerSeed), 'asset-library tower blob bytes == seed content bytes');

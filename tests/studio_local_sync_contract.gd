@@ -16,7 +16,7 @@ const CacheScript := preload("res://scripts/studio/studio_blob_cache.gd")
 const TMP := "res://.tmp/studio_local_sync_contract_tmp"
 const PID := "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
 const OTHER_PID := "99999999-8888-7777-6666-555555555555"
-const SHEET := "res://tactics-studio/server/seed/content/buildings/medieval_watchtower/sheet.png"
+const SHEET := "res://game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png"
 const WATCHTOWER_ID := "medieval_watchtower_3a44869debc9"
 const WATCHTOWER_SHA := "3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377"
 
@@ -164,7 +164,7 @@ func _sheet_bytes() -> PackedByteArray:
 	return FileAccess.get_file_as_bytes(SHEET)
 
 
-## 素材描述符（与 tactics-studio 种子写入的内置瞭望塔同形；image 为历史来源
+## 素材描述符（与 game-archive 种子写入的内置瞭望塔同形；image 为历史来源
 ## 标识，实体字节由服务端种子内容持有，快照 blob 走 studio_blob_root 原位读取）。
 func _watchtower_descriptor() -> Dictionary:
 	return {
@@ -334,9 +334,43 @@ func _test_root_resolution() -> void:
 	_expect(LocalSyncScript.default_root() == "/tmp/studio-sync-env", "环境变量覆盖默认根")
 	OS.set_environment(LocalSyncScript.SYNC_ROOT_ENV, "")
 	var fallback := LocalSyncScript.default_root()
-	_expect(fallback.is_empty() or fallback.ends_with("tactics-studio/.local"), "清空环境变量后回到仓库默认根（或无根）")
+	_expect(fallback.is_empty() or fallback.ends_with("tactics-studio/.local")
+		or fallback.ends_with("game-archive/.local"), "清空环境变量后回到仓库默认根（或无根）")
 	_expect(LocalSyncScript.FIXED_PROJECT_ID == PID, "固定档案 UUID 与服务器种子契约一致")
 	_expect(LocalSyncScript.DEFAULT_BASE_URL == "http://127.0.0.1:4318", "默认本机服务地址")
+
+	# ---- 目录改名兼容：旧默认根前缀改写（remap 纯逻辑核，注入临时根） ----
+	# 夹具零删除：from_root 从不创建（remap 只做存在性/前缀判断，不需要它真在盘上），
+	# to_root 只建目标子树；避免 DirAccess 删目录在 Godot 4.7 的偶发失败污染断言。
+	var from_root := TMP.path_join("remap_legacy_never_created/.local")
+	var to_root := TMP.path_join("remap_renamed/.local")
+	DirAccess.make_dir_recursive_absolute(to_root.path_join("releases/2d6d"))
+	var blob_root := from_root.path_join("releases/2d6d")
+	_expect(LocalSyncScript.remap_path_to_current_root(to_root.path_join("releases/2d6d"), from_root, to_root)
+		== to_root.path_join("releases/2d6d"), "remap：路径仍存在时原样返回（不误改）")
+	_expect(LocalSyncScript.remap_path_to_current_root("", from_root, to_root) == "",
+		"remap：空路径原样返回")
+	_expect(LocalSyncScript.remap_path_to_current_root("/elsewhere/unrelated", from_root, to_root)
+		== "/elsewhere/unrelated", "remap：不属于旧根的绝对路径原样返回")
+	_expect(LocalSyncScript.remap_path_to_current_root(blob_root, from_root, to_root)
+		== to_root.path_join("releases/2d6d"), "remap：旧根下已消失路径前缀改写到新根")
+	_expect(LocalSyncScript.remap_path_to_current_root(from_root, from_root, to_root) == to_root,
+		"remap：正好等于旧根本身（无末尾斜杠）也改写为新根")
+	_expect(LocalSyncScript.remap_path_to_current_root(from_root.path_join("absent"), from_root, to_root)
+		== from_root.path_join("absent"),
+		"remap：新目标不存在时不回写（原配置不被不存在的路径覆盖）")
+	_expect(LocalSyncScript.remap_path_to_current_root(from_root, from_root, from_root) == from_root,
+		"remap：from==to 幂等原样返回")
+
+	# ---- 真实接线（仓库默认根改名前后都成立）：按盘上事实自校准 ----
+	var old_default := LocalSyncScript.legacy_default_root()
+	var current_default := ProjectSettings.globalize_path("res://game-archive/.local")
+	var remapped_real := LocalSyncScript.remap_legacy_root(old_default)
+	if DirAccess.dir_exists_absolute(old_default):
+		_expect(remapped_real == old_default, "真实根：旧默认根仍存在时原样返回（改名前）")
+	else:
+		_expect(remapped_real == old_default or remapped_real == current_default,
+			"真实根：旧默认根消失后改写为新根（新根可用时）")
 
 
 # ============================================================

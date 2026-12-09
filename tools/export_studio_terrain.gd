@@ -1,7 +1,7 @@
-## export_studio_terrain.gd — 战棋原生地皮素材导出（tactics-studio 浏览/摆放用）
+## export_studio_terrain.gd — 战棋原生地皮素材导出（game-archive 浏览/摆放用）
 ##
 ## 从游戏实际渲染管线合成 11 种原生地皮的透明 PNG（32x26 单方块视觉），
-## 写入 res://tactics-studio/server/seed/terrain/<terrainId>.png。
+## 写入 res://game-archive/server/seed/terrain/<terrainId>.png。
 ## 素材源头唯一：TERRAIN_STYLES + config/ecology/world/base.json 材质表 +
 ## TerrainMaterialRegistry + 程序水面 mask（与编辑器调色板 preview_blocks 同源），
 ## 本工具只是导出衍生物，不新绘视觉、不改游戏逻辑。
@@ -19,7 +19,7 @@
 ## plain/forest 材质相同 → 产物相同（差异在通行/占位规则，不人为加树）。
 extends SceneTree
 
-const OUTPUT_DIR := "res://tactics-studio/server/seed/terrain"
+const OUTPUT_DIR := "res://game-archive/server/seed/terrain"
 const CONTENT_TOP := 6   ## 32x32 材质图内容盒上沿（菱形顶 y6）
 const CONTENT_HEIGHT := 26  ## 内容盒高（y6..32），UserAssetVisualAdapter.BLOCK_NORM_HEIGHT
 
@@ -40,7 +40,7 @@ func _run() -> void:
 	var terrain_ids: Array = BattlefieldRendererScript.TERRAIN_STYLES.keys()
 	terrain_ids.sort_custom(func(a, b): return String(a) < String(b))
 	var failures: PackedStringArray = []
-	var dir := DirAccess.open("res://tactics-studio/server/seed")
+	var dir := DirAccess.open("res://game-archive/server/seed")
 	if dir == null:
 		_finish(PackedStringArray(["无法打开种子目录"]))
 		return

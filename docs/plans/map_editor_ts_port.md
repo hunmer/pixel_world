@@ -1,7 +1,7 @@
-# 战场地图编辑器 Godot → tactics-studio 完全移植矩阵
+# 战场地图编辑器 Godot → game-archive 完全移植矩阵
 
 源：`scripts/scenes/map_editor.gd`（1093 行 facade）+ `scripts/editor/` 23 模块（9882 行）。
-目标：`tactics-studio/src/features/maps/`（当前 5175 行，纯前端 + server 持久化）。
+目标：`game-archive/src/features/maps/`（当前 5175 行，纯前端 + server 持久化）。
 基线日期：2026-12-08。本文是移植差距矩阵与实施顺序，实施完成后逐项勾销。
 
 ## 状态总览
@@ -76,7 +76,7 @@
 
 用户追加要求：不要简笔画（SVG 等距），用 three.js 渲染同一张战场地图。
 
-- 新增 `tactics-studio/src/features/maps/Map3DView.tsx`：three@0.187 真 3D 正交 dimetric 画布。
+- 新增 `game-archive/src/features/maps/Map3DView.tsx`：three@0.187 真 3D 正交 dimetric 画布。
   - 柱地形 InstancedMesh（轴对齐盒 + 烘焙面色：顶 1.0 / +X 0.72 / +Z 0.58 × 地形 instanceColor，无灯光复现 Godot 平面色柱观感）；柱高 = `visualTopLevelAt × 10/32`，最低 0.14 薄板；水面与邻格顶平齐（复用 isoProjection.mjs 同一高度函数，不重写契约）。
   - 正交相机 yaw 45° / pitch atan(0.5)；象限旋转旋转 world 组而非相机（烘焙明暗不随象限漂移）。
   - 拾取 = 柱体 InstancedMesh raycast（遮挡/侧壁命中语义与 SVG 等距一致）；单位/树/建筑不参与拾取。

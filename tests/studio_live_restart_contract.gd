@@ -1,6 +1,6 @@
 ## studio_live_restart_contract.gd — 两进程重启验收契约（薄壳，编排逻辑在 node 驱动）。
 ## 场景（验收标准「普通保存、不手动发布，重启 Godot 原位读取固定档案更新」）：
-##   node tools/studio_live_restart_driver.mjs 真实启动 tactics-studio 服务器（隔离
+##   node tools/studio_live_restart_driver.mjs 真实启动 game-archive 服务器（隔离
 ##   临时目录 + 随机端口）→ 嵌套 Godot 进程 1 原位读取固定档案（live 视图）→ 仅走
 ##   普通保存 PUT 改关卡名（全程不发布）→ 嵌套 Godot 进程 2（模拟重启）再次原位
 ##   读取 → 断言草稿更新可见、关卡 ID/顺序不变、发布清单与推荐版本零变化、非建筑

@@ -1,0 +1,18 @@
+{
+  "columns": 3,
+  "terrainIds": [
+    null,
+    "forest",
+    "fort",
+    "grass",
+    "mountain",
+    "plain",
+    "rocky",
+    "sand",
+    "snow",
+    "village",
+    "wall",
+    "water"
+  ],
+  "tileSize": 32
+}

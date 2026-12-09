@@ -2,7 +2,7 @@
 
 ## 接续开发
 
-先读项目约束与 [工作室 README](../tactics-studio/README.md)，并检查 `git status --short`。按各阶段的交付记录和第 8 节的迁移清单确定剩余工作，在原工作区保留现有修改。P1 工单保留在第 3 节，供追溯旧地图契约和验收样例。
+先读项目约束与 [工作室 README](../game-archive/README.md)，并检查 `git status --short`。按各阶段的交付记录和第 8 节的迁移清单确定剩余工作，在原工作区保留现有修改。P1 工单保留在第 3 节，供追溯旧地图契约和验收样例。
 
 本轮已完成本地工作室至 Windows 正式包的发布和验收闭环。截图发现的战前对话遮挡已修复，5 项相关 Godot 契约通过；用修复后的正式包再次通过 [40 项在线、5 项离线断言](../.tmp/studio-lead-visual-release.log#L198-L225)。公开部署仍有前置条件：当前存储只支持单 Node 进程独占写入，HTTPS 未验证；AI 批量编辑已验证本地确定性来源，不代表已启用外部模型服务。
 
@@ -12,11 +12,11 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 前端 | `tactics-studio/src/App.tsx` 已支持创建、选择和编辑游戏档案。角色、地图等六个工作区暂为静态展示 |
-| 后端 | `tactics-studio/server/app.mjs` 已有 `GET/POST /api/v1/projects` 和 `PATCH /api/v1/projects/:id`。默认本机单用户，JSON 保存在 `.local/projects.json` |
+| 前端 | `game-archive/src/App.tsx`（目录由 tactics-studio 改名而来） 已支持创建、选择和编辑游戏档案。角色、地图等六个工作区暂为静态展示 |
+| 后端 | `game-archive/server/app.mjs` 已有 `GET/POST /api/v1/projects` 和 `PATCH /api/v1/projects/:id`。默认本机单用户，JSON 保存在 `.local/projects.json` |
 | 启动 | `npm run dev` 同时启动 Vite 和 Node，默认端口 5173 和 4318。已有构建、持久化和浏览器验证 |
 | Godot | `BattlefieldLoader` 可将旧 JSON 转为 B2 独立战场，扫描内置目录与 `user://battlefields`。原生编辑器仍可使用 |
-| 工作树 | 写本文时 `tactics-studio/` 尚未跟踪，工作区还有用户的 Godot 改动。新会话应打开同一工作区。若使用基于提交的新工作树，需先确保骨架和计划也在该检出中 |
+| 工作树 | 写本文时工作室目录（现 `game-archive/`，原名 tactics-studio）尚未跟踪，工作区还有用户的 Godot 改动。新会话应打开同一工作区。若使用基于提交的新工作树，需先确保骨架和计划也在该检出中 |
 
 首轮仅处理 B2 独立战场。主世界生态、程序地形和 minimap 仍按 Godot 现有架构运行。遵守内容 ID、`stream_key` 和 legacy `placement_seed` 的确定性契约。当前工作树的 `project.godot` 有既有改动，按明确的函数、场景或契约入口验证，保留其启动配置。新增逻辑放入独立模块，遵守 `AGENTS.md` 关于 `main.gd`、运行态验证与测试的要求。
 
@@ -75,7 +75,7 @@ P2 提前验证 HTTP 分发和切换，先共用内置素材与规则。P5 完�
 4. 网格 UI 与文档编辑逻辑分开。用共享的纯函数处理 `setTerrain`、`placeUnit`、`moveUnit` 和 `setVictory`，整次有效修改可以撤销。导出前保存当前草稿，发生修订冲突时提示用户并暂停下载。
 5. 沿用 React、shadcn/ui 和现有极简风格。P1 先让一张小图可编辑、可进入游戏，等距渲染、批量工具、素材生成和远程发布按后续阶段实现。
 
-建议划分为 `tactics-studio/src/features/maps/`、`tactics-studio/server/maps.mjs` 和测试。名称可按实现调整，公共编辑逻辑保持单一。源样例只读，导入后对草稿做修改。
+建议划分为 `game-archive/src/features/maps/`、`game-archive/server/maps.mjs` 和测试。名称可按实现调整，公共编辑逻辑保持单一。源样例只读，导入后对草稿做修改。
 
 ### P1.4 · 执行验收
 
@@ -92,19 +92,19 @@ P2 提前验证 HTTP 分发和切换，先共用内置素材与规则。P5 完�
 增加 Node API 用例和一个 **Node → Godot 接缝测试**。Node 用临时服务导出真实 JSON，到临时路径后调用 Godot headless，直接用 `BattlefieldLoader.load_battlefield()` 断言尺寸、编辑坐标、单位和关卡字段。新增的 GDScript 契约按项目约定登记 `tests/contract_manifest.json`，并记录联合调用命令。相关旧链路用以下命令验证。
 
 ```bash
-npm --prefix "tactics-studio" test
-npm --prefix "tactics-studio" run build
+npm --prefix "game-archive" test
+npm --prefix "game-archive" run build
 python3 "tools/run_contracts.py" --test battlefields --out "$(mktemp -d)"
-python3 "tools/run_contracts.py" --test tactics_studio_battlefield --out "$(mktemp -d)"
+python3 "tools/run_contracts.py" --test game_archive_battlefield --out "$(mktemp -d)"
 ```
 
 手动验收可将唯一文件名的 JSON 放入 `user://battlefields` 并从现有入口进入。同名内置文件会覆盖列表中的用户文件，验收时使用独立文件名。自动化使用临时目录，避免写玩家数据。只有需要验证真实渲染或画布命中时才开游戏，按 `AGENTS.md` 的 Godot 调试流程执行。
 
 ### P1.5 · 交付止点
 
-P1 已交付。入口为工作室总览的「地图」卡片，导入、保存、下载和运行导出战场的命令见 [工作室 README](../tactics-studio/README.md)。
+P1 已交付。入口为工作室总览的「地图」卡片，导入、保存、下载和运行导出战场的命令见 [工作室 README](../game-archive/README.md)。
 
-- `npm --prefix tactics-studio test` 通过 30 项。HTTP 接缝从临时服务下载五份 JSON，交由真实 Godot 加载器校验。旧 `battlefields` 和新增 `tactics_studio_battlefield` 契约分别通过。生产构建及 Vite 职业数据读取均通过。
+- `npm --prefix game-archive test` 通过 30 项。HTTP 接缝从临时服务下载五份 JSON，交由真实 Godot 加载器校验。旧 `battlefields` 和新增 `tactics_studio_battlefield` 契约（后随目录改名为 `game_archive_battlefield`）分别通过。生产构建及 Vite 职业数据读取均通过。
 - Chromium 生产构建通过空档案导入、绘制、单位移动与放置、撤销、保存、刷新、档案隔离、下载校验及双页修订冲突恢复。五档视口没有页面横向溢出，网格命中复测通过 143 条断言。桌面双栏网格顶部对齐的改法已在浏览器实测，随后已写入源码。 [浏览器验收报告](../.tmp/p14-visual-qa/REPORT.md)
 - 脏页面刷新或关闭时的浏览器原生提示在自动化环境中未稳定确认。工作室内离开编辑页的确认对话框已验证。10×12 建筑图在较矮的桌面视口仍可通过滚动查看完整网格。
 
@@ -151,8 +151,8 @@ P2 从发布一份通过 Godot 加载验证的草稿修订开始。
 
 Godot 的标题和战略地图已提供「工作室项目」入口。输入服务地址可查看目录、下载安装，已安装版本可离线游玩。网页地图工作区发布指定的已保存修订，现有内置剧本继续使用原入口和存档。
 
-- Node 生产构建成功，自动测试通过 68 项。接缝测试用临时 Node 服务发布两个使用相同战场 ID 的项目，Godot 下载后按 A → B → A 离线打开并验证身份。测试入口见 [工作室 README](../tactics-studio/README.md)。
-- Godot 的 `studio_install`、`studio_http`、`studio_session`、`tactics_studio_battlefield`、`battlefields`、`game_session` 和 `ui` 契约通过，覆盖安装失败、缓存、HTTP 取消及项目存档隔离。
+- Node 生产构建成功，自动测试通过 68 项。接缝测试用临时 Node 服务发布两个使用相同战场 ID 的项目，Godot 下载后按 A → B → A 离线打开并验证身份。测试入口见 [工作室 README](../game-archive/README.md)。
+- Godot 的 `studio_install`、`studio_http`、`studio_session`、`game_archive_battlefield`、`battlefields`、`game_session` 和 `ui` 契约通过，覆盖安装失败、缓存、HTTP 取消及项目存档隔离。
 
 ## 5. P3 素材、地图与离线包
 

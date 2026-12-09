@@ -5,7 +5,7 @@
 import subprocess, re, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VOICE = os.path.join(HERE, "..", "..", "tactics-studio", "server", "seed", "content", "audio", "voice")
+VOICE = os.path.join(HERE, "..", "..", "game-archive", "server", "seed", "content", "audio", "voice")
 OUT = os.path.join(VOICE, "cut")
 os.makedirs(OUT, exist_ok=True)
 

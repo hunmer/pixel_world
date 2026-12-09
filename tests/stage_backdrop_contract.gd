@@ -9,7 +9,7 @@
 ##      含 "/" / 超 32 字符）→ ok=false 且 error 提及 backdrop。
 ##   C. battle.gd 正式链路接线（静态断言）：沉浸舞台装配后按 chapter.backdrop 调
 ##      set_backdrop_scene(scene_index_for_id(...))。
-##   D. 跨端白名单一致性：tactics-studio/shared/stages.mjs 目录里的每个 id 必须在
+##   D. 跨端白名单一致性：game-archive/shared/stages.mjs 目录里的每个 id 必须在
 ##      battle_backdrop.gd SCENES 中出现（防两侧漂移）。
 ## 契约跑法：godot --headless --path . --script res://tests/stage_backdrop_contract.gd
 extends SceneTree
@@ -122,7 +122,7 @@ func _test_battle_wiring_static() -> void:
 # --- D. 工具端目录与游戏端白名单一致性 ---------------------------------------
 
 func _test_studio_whitelist_parity() -> void:
-	var source := FileAccess.get_file_as_string("res://tactics-studio/shared/stages.mjs")
-	check(not source.is_empty(), "tactics-studio/shared/stages.mjs 必须存在且可读")
+	var source := FileAccess.get_file_as_string("res://game-archive/shared/stages.mjs")
+	check(not source.is_empty(), "game-archive/shared/stages.mjs 必须存在且可读")
 	for id in EXPECTED_IDS:
 		check(source.contains("id: \"%s\"" % id), "stages.mjs 目录必须包含 id：%s" % id)

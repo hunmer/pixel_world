@@ -1,7 +1,7 @@
 ## seed_content_resolver.gd — 素材实体共享解析器（旧 res://assets 身份 → 种子内容实体）
 ##
 ## 布局契约见 docs/asset_entity_migration.md：位图/音频实体由
-## tactics-studio/server/seed/content 单一持有（.gdignore 域，不经 Godot import）。
+## game-archive/server/seed/content 单一持有（.gdignore 域，不经 Godot import）。
 ## 消费方一律持旧身份路径（res://assets/…，存档/稳定 ID 契约不变），经本类
 ## 解析为实际可读路径后用 FileAccess 原位读字节解码（开发模式磁盘绝对 /
 ## res:// 皆可读；导出包形态由 SeedContentPack.ensure_mounted() 自动挂载
@@ -15,19 +15,25 @@
 ##   var path := Resolver.resolve("res://assets/bg/home-background.png")
 extends RefCounted
 
-const SEED_ROOT := "res://tactics-studio/server/seed/content"
+const SEED_ROOT := "res://game-archive/server/seed/content"
+## 历史来源前缀（目录由 tactics-studio 改名而来）：旧存档/旧战场 JSON 里的
+## res://tactics-studio/… 来源标识与此前的种子键同源，兼容剥前缀后照常解析。
+const LEGACY_SEED_ROOT := "res://tactics-studio/server/seed/content"
 const LEGACY_ASSETS_ROOT := "res://assets/"
 const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")
 
 
-## 归一化为种子内容相对键：res://assets/<rel>、SEED_ROOT/<rel> 与裸相对路径
-## （如 "characters/busts/hero.png"、"combat/sfx_axe_swing.mp3"）→ <rel>；
-## 其余前缀（markers / music / sound_effect / tiles 等保留域）返回 ""。
+## 归一化为种子内容相对键：res://assets/<rel>、SEED_ROOT/<rel>、历史
+## LEGACY_SEED_ROOT/<rel> 与裸相对路径（如 "characters/busts/hero.png"、
+## "combat/sfx_axe_swing.mp3"）→ <rel>；其余前缀（markers / music /
+## sound_effect / tiles 等保留域）返回 ""。
 static func relative_key(path: String) -> String:
 	if path.begins_with(LEGACY_ASSETS_ROOT):
 		return path.substr(LEGACY_ASSETS_ROOT.length())
 	if path.begins_with(SEED_ROOT + "/"):
 		return path.substr(SEED_ROOT.length() + 1)
+	if path.begins_with(LEGACY_SEED_ROOT + "/"):
+		return path.substr(LEGACY_SEED_ROOT.length() + 1)
 	if not path.begins_with("res://") and not path.begins_with("user://") \
 			and not path.is_absolute_path():
 		return path
