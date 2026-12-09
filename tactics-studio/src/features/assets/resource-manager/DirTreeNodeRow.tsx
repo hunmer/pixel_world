@@ -1,5 +1,5 @@
 // DirTreeNodeRow.tsx — 目录树节点行（递归渲染）：展开/折叠、选中当前目录；
-// hover 出 dots 菜单、右键弹出上下文菜单（两者共用 actions：新建子文件夹/重命名/移动/删除）；
+// hover 出 dots 菜单、右键弹出上下文菜单（两者共用 actions：新建子文件夹/定位到目录/重命名/移动/删除）；
 // official 目录图标右下角小盾牌。
 import { Fragment, type ReactNode } from "react"
 import {
@@ -9,6 +9,7 @@ import {
   FolderInput,
   FolderOpen,
   FolderPlus,
+  FolderSearch,
   Pencil,
   Shield,
   Trash2,
@@ -50,6 +51,7 @@ export function DirTreeNodeRow({
   onSelect,
   onToggle,
   onNewSubFolder,
+  onReveal,
   onRename,
   onMove,
   onDelete,
@@ -61,6 +63,7 @@ export function DirTreeNodeRow({
   onSelect: (path: string) => void
   onToggle: (path: string) => void
   onNewSubFolder: (dirPath: string) => void
+  onReveal: (dirPath: string) => void
   onRename: (node: ResourceDirNode) => void
   onMove: (node: ResourceDirNode) => void
   onDelete: (node: ResourceDirNode) => void
@@ -72,6 +75,7 @@ export function DirTreeNodeRow({
 
   const actions: DirRowAction[] = [
     { key: "new-folder", icon: FolderPlus, label: "新建子文件夹", onSelect: () => onNewSubFolder(node.path) },
+    { key: "reveal", icon: FolderSearch, label: "定位到目录", onSelect: () => onReveal(node.path) },
   ]
   if (!isRoot) {
     actions.push(
@@ -185,6 +189,7 @@ export function DirTreeNodeRow({
               onSelect={onSelect}
               onToggle={onToggle}
               onNewSubFolder={onNewSubFolder}
+              onReveal={onReveal}
               onRename={onRename}
               onMove={onMove}
               onDelete={onDelete}

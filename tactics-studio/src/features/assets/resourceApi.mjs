@@ -120,6 +120,13 @@ export function scanResourceMedia(projectId, path) {
   })
 }
 
+/** 在系统资源管理器中定位文件/目录（Windows 选中文件；macOS open -R；Linux 打开所在目录）。 */
+export function revealResource(projectId, path) {
+  return requestJson(`${resourcesPath(projectId)}/reveal?path=${encodeURIComponent(path)}`, {
+    method: "POST",
+  })
+}
+
 /** 整库重扫媒体元数据（项目根 + 官方共享根的全部图片/音视频）。 */
 export async function scanAllMedia(projectId) {
   const result = await requestJson(`${resourcesPath(projectId)}/scan-all`, { method: "POST" })

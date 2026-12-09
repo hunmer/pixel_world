@@ -24,7 +24,7 @@ import {
 	writeFileSync,
 } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { spawnSync } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { basename, dirname, extname, join, resolve } from "node:path"
 import express from "express"
 import { probeImage } from "./assets.mjs"
@@ -232,6 +232,32 @@ function mediaMetaFromQuery(query) {
 
 // ffprobe 可执行（FFPROBE_PATH 环境变量可覆盖，默认取 PATH 里的 ffprobe）。
 const ffprobeCommand = () => process.env.FFPROBE_PATH || "ffprobe"
+
+// 在系统资源管理器中定位物理路径（文件=选中该项，目录=直接打开）。
+// detached + stdio ignore + unref：资源管理器是长驻进程，不等待也不收输出；
+// explorer.exe 成功时退出码也常为 1，故不检查退出码（打不开时用户直接看到没反应）。
+function revealInFileExplorer(physical) {
+	const isDirectory = statSync(physical).isDirectory()
+	let command = null
+	let args = null
+	if (process.platform === "win32") {
+		command = "explorer"
+		args = isDirectory ? [physical] : [`/select,${physical}`]
+	} else if (process.platform === "darwin") {
+		command = "open"
+		args = isDirectory ? [physical] : ["-R", physical]
+	} else {
+		// Linux 无统一"选中"协议：退化为打开所在目录。
+		command = "xdg-open"
+		args = [isDirectory ? physical : dirname(physical)]
+	}
+	try {
+		spawn(command, args, { detached: true, stdio: "ignore" }).unref()
+		return true
+	} catch {
+		return false
+	}
+}
 
 // 后端 ffprobe 探测音视频元数据（宽高/时长）——媒体解析必须在服务端做，不依赖浏览器。
 // 返回 { available, ok?, width?, height?, duration? }：
@@ -898,6 +924,28 @@ export function registerResourceTreeRoutes(
 			}
 			writeIndex(physicalRoot, index)
 			response.json({ entry: describePath(virtualPath, request.params.projectId) })
+		},
+	)
+
+	// —— POST /resources/reveal?path=：在系统资源管理器中定位文件/目录 —————————
+	// 本机开发工具行为（与写操作同级授权）：Windows explorer /select 选中文件，
+	// macOS open -R，Linux xdg-open 打开所在目录。长驻进程不等待退出。
+	app.post(
+		"/api/v1/projects/:projectId/resources/reveal",
+		requireProject,
+		permit(authorize.write),
+		(request, response) => {
+			const virtualPath = requireQueryPath(request, response)
+			if (virtualPath === null) return
+			const { relPath, physicalRoot } = resolveVirtual(virtualPath, request.params.projectId)
+			const physical = join(physicalRoot, relPath)
+			if (!existsSync(physical)) {
+				return response.status(404).json({ error: "路径不存在。", field: "path" })
+			}
+			if (!revealInFileExplorer(physical)) {
+				return response.status(500).json({ error: "无法启动系统资源管理器。" })
+			}
+			response.status(204).end()
 		},
 	)
 

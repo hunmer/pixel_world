@@ -1,7 +1,7 @@
 // FileDetailPanel.tsx — 右侧常驻详情栏：预览（图/音/视/文本入口）、只读属性、
 // 可编辑元数据（资源类 / 父资源 / 游戏内容三态 / 描述文本域）；meta 保存失败内联展示。
 import { useEffect, useState } from "react"
-import { File as FileIcon, FileText, Music } from "lucide-react"
+import { ExternalLink, File as FileIcon, FileText, Link2, Music } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -28,6 +28,8 @@ export function FileDetailPanel({
   allFiles,
   busy,
   error,
+  linkedAssets,
+  onOpenAsset,
   onPatchMeta,
   onOpenEditor,
 }: {
@@ -37,6 +39,10 @@ export function FileDetailPanel({
   allFiles: ResourceFileNode[]
   busy: boolean
   error: string
+  /** 反查到的素材档案关联（主图/档案槽 sha256/同名），空数组不渲染。 */
+  linkedAssets: { id: string; label: string; relation: string }[]
+  /** 点击关联跳转素材编辑工作区（?view=asset-editor&asset=<id>）。 */
+  onOpenAsset: (assetId: string) => void
   onPatchMeta: (patch: { class?: string; parentId?: string | null; inGame?: boolean | null; description?: string | null }) => void
   onOpenEditor: (file: ResourceFileNode) => void
 }) {
@@ -95,6 +101,24 @@ export function FileDetailPanel({
                 {file.width !== null && file.height !== null && file.duration !== null ? " · " : ""}
                 {file.duration !== null ? formatDuration(file.duration) : ""}
               </p>
+            )}
+            {linkedAssets.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {linkedAssets.map((asset) => (
+                  <button
+                    key={asset.id}
+                    type="button"
+                    onClick={() => onOpenAsset(asset.id)}
+                    title={`在素材编辑工作区打开 ${asset.label}（${asset.relation}）`}
+                    className="inline-flex max-w-full items-center gap-1 rounded-md border bg-muted/40 px-2 py-1 text-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <Link2 className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="truncate">{asset.label}</span>
+                    <span className="shrink-0 text-muted-foreground">{asset.relation}</span>
+                    <ExternalLink className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+                  </button>
+                ))}
+              </div>
             )}
           </div>
 

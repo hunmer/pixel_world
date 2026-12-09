@@ -1,7 +1,7 @@
 // ResourceManager.tsx — 资源管理器主组件（纯渲染编排）：左目录树 + 中内容网格
 // （面包屑/工具栏〔含筛选 Popover 与搜索〕/文件卡/文本编辑器）+ 右详情常驻栏 + 对话框组。
 // 状态与操作全部来自 useResourceManager。
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Copy,
   Eye,
@@ -9,6 +9,7 @@ import {
   Folder,
   FolderInput,
   FolderPlus,
+  FolderSearch,
   Link2,
   ListFilter,
   Pencil,
@@ -46,7 +47,10 @@ import {
 import { Slider } from "@/components/ui/slider"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-import { fetchResourceTree, resourceFileUrl } from "../resourceApi.mjs"
+import { useStudioRouter } from "@/router/studioRouter"
+import { listAssets } from "../api"
+import { KIND_LABELS, type AssetDescriptor } from "../descriptor.mjs"
+import { fetchResourceTree, resourceFileUrl, revealResource } from "../resourceApi.mjs"
 import type { ResourceFileNode } from "../resourceApi.mjs"
 import { DeleteConfirmDialog, MoveDialog, NameDialog } from "./dialogs"
 import { DirTreeNodeRow } from "./DirTreeNodeRow"
@@ -162,6 +166,18 @@ export function ResourceManager({
   // 媒体元数据重扫（素材卡片右键菜单）：pending/错误在渲染层，API 与局部刷新在 hook。
   const [scanBusy, setScanBusy] = useState(false)
   const [scanError, setScanError] = useState("")
+  // 定位到系统资源管理器（目录树 + 素材卡片菜单共用）：后端拉起 explorer/Finder，
+  // 失败（后端异常/路径已消失）用 alert 直报——一次性动作，无内联状态可挂靠。
+  const handleReveal = useCallback(
+    async (path: string) => {
+      try {
+        await revealResource(projectId, path)
+      } catch (caught) {
+        window.alert(`定位失败：${errorText(caught)}`)
+      }
+    },
+    [projectId],
+  )
   const handleScanMedia = useCallback(
     async (file: ResourceFileNode) => {
       setScanBusy(true)
@@ -176,6 +192,64 @@ export function ResourceManager({
     },
     [rm.scanMedia],
   )
+
+  // —— 关联素材（descriptor 库）：文件 ↔ 角色等素材档案的反查 ——————————————
+  // 匹配规则（精确优先，同名兜底）：
+  //   主图：asset.image === `res://assets/<相对路径>`（official/ 前缀剥离）或主图 sha256 相等；
+  //   档案槽：character 的 profile（头像/三视图/表情/语音）里任一 sha256 相等；
+  //   同名：文件名去扩展 === asset.name 且无精确命中（busts/<name>.png 这类衍生图走这里之外
+  //         的档案槽命中，未登记档案的素材靠同名仍可跳转）。
+  const [assetLibrary, setAssetLibrary] = useState<AssetDescriptor[]>([])
+  useEffect(() => {
+    let cancelled = false
+    listAssets(projectId)
+      .then((library) => {
+        if (!cancelled) setAssetLibrary(library.assets ?? [])
+      })
+      .catch(() => {
+        // 素材档案库不可用时静默降级：详情面板不显示关联区。
+        if (!cancelled) setAssetLibrary([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [projectId])
+
+  const selectedLinkedAssets = useMemo(() => {
+    const file = rm.selectedNode
+    if (!file || assetLibrary.length === 0) return []
+    const relPath = file.path.startsWith("official/") ? file.path.slice("official/".length) : file.path
+    const stem = file.name.replace(/\.[^.]+$/, "")
+    const results: { id: string; label: string; relation: string }[] = []
+    for (const asset of assetLibrary) {
+      const relations = new Set<string>()
+      if (asset.image === `res://assets/${relPath}` || (asset.sha256 !== undefined && asset.sha256 === file.sha256)) {
+        relations.add("来源图")
+      }
+      const profile = asset.profile
+      if (profile && file.sha256) {
+        if (profile.avatar?.sha256 === file.sha256) relations.add("头像")
+        if (profile.turnaround?.sha256 === file.sha256) relations.add("三视图")
+        for (const [key, entry] of Object.entries(profile.expressions ?? {})) {
+          if (entry?.sha256 === file.sha256) relations.add(key === "sheet" ? "表情表" : `表情·${key}`)
+        }
+        for (const [key, entry] of Object.entries(profile.voices ?? {})) {
+          if (entry?.sha256 === file.sha256) relations.add(`语音·${key}`)
+        }
+      }
+      if (relations.size === 0 && stem === asset.name) relations.add("同名")
+      if (relations.size > 0) {
+        results.push({
+          id: asset.id,
+          label: `${KIND_LABELS[asset.kind] ?? asset.kind}【${asset.name}】`,
+          relation: [...relations].join(" / "),
+        })
+      }
+    }
+    return results
+  }, [rm.selectedNode, assetLibrary])
+
+  const { navigate } = useStudioRouter()
 
   // —— 渲染 ——
   return (
@@ -194,6 +268,7 @@ export function ResourceManager({
             onSelect={rm.changeDir}
             onToggle={rm.toggleExpanded}
             onNewSubFolder={(path) => rm.setDialog({ kind: "new-folder", dirPath: path })}
+            onReveal={(path) => void handleReveal(path)}
             onRename={(node) => rm.setDialog({ kind: "rename", path: node.path, name: node.name })}
             onMove={(node) => rm.setDialog({ kind: "move", path: node.path, name: node.name, isDir: true })}
             onDelete={(node) => rm.setDialog({ kind: "delete", path: node.path, name: node.name })}
@@ -643,6 +718,10 @@ export function ResourceManager({
                               复制路径
                             </ContextMenuItem>
                             <ContextMenuSeparator />
+                            <ContextMenuItem onSelect={() => void handleReveal(file.path)}>
+                              <FolderSearch />
+                              定位到目录
+                            </ContextMenuItem>
                             {isMediaFile && (
                               <ContextMenuItem onSelect={() => void handleScanMedia(file)}>
                                 <ScanSearch />
@@ -737,6 +816,8 @@ export function ResourceManager({
                 allFiles={allFilesCache && allFilesCache.projectId === projectId ? allFilesCache.files : []}
                 busy={rm.metaBusy}
                 error={rm.metaError || scanError}
+                linkedAssets={selectedLinkedAssets}
+                onOpenAsset={(assetId) => navigate({ view: "asset-editor", assetId })}
                 onPatchMeta={(patch) => void rm.patchMeta(rm.selectedNode!, patch)}
                 onOpenEditor={rm.openEditor}
               />

@@ -355,11 +355,6 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
             <div className="grid min-h-78 place-items-center rounded-xl border border-dashed bg-card px-6 py-10 text-center">
               <div className="max-w-sm space-y-2">
                 <h3 className="text-base font-semibold">选择或新建一个素材</h3>
-                <p className="text-sm text-muted-foreground">
-                  建筑用 4:1 横排四方向精灵图；角色用帧格动画（默认 64 × 64）；
-                  地皮与植物直接上传贴图；文本类收录剧本与设定文档（TXT / Markdown）。
-                  素材按内容哈希存储字节，替换文件不会改变 ID。
-                </p>
               </div>
             </div>
           )}

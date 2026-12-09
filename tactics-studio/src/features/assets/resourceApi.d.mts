@@ -138,6 +138,7 @@ export function saveTextResource(
 ): Promise<{ entry: ResourceFileNode }>
 /** 强制重新探测媒体元数据（后端完成：图片字节探测，音视频 ffprobe 解析）。 */
 export function scanResourceMedia(projectId: string, path: string): Promise<{ entry: ResourceFileNode }>
+export function revealResource(projectId: string, path: string): Promise<void>
 export function moveResource(
   projectId: string,
   from: string,
