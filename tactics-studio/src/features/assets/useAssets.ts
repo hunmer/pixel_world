@@ -4,7 +4,7 @@
 // 竞态契约：所有异步响应带序号（seqRef），projectId 切换或后发请求使早先响应作废，
 // 旧项目的响应绝不污染当前界面（验收要求「隔离项目状态」）。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { AssetApiError, assetBlobUrl, getAsset, listAssetsPage, profileBlobUrl, putAsset, uploadAssetBlob, uploadProfileBlob as uploadProfileBlobRequest } from "./api"
+import { AssetApiError, assetBlobUrl, deleteAsset, getAsset, listAssetsPage, profileBlobUrl, putAsset, uploadAssetBlob, uploadProfileBlob as uploadProfileBlobRequest } from "./api"
 import {
   defaultDescriptor,
   formatBytes,
@@ -170,6 +170,27 @@ export function useAssets(projectId: string) {
       next[index] = asset
       return next
     })
+  }
+
+  /** 删除素材档案（仅 library 条目）；当前选中被删时清空选择与编辑表单。 */
+  async function removeAsset(assetId: string): Promise<boolean> {
+    const mySeq = seqRef.current
+    try {
+      await deleteAsset(projectId, assetId)
+      if (mySeq !== seqRef.current) return false
+      setAssets((current) => (current ? current.filter((candidate) => candidate.id !== assetId) : current))
+      setTotal((current) => (current === null ? null : Math.max(0, current - 1)))
+      if (selectedIdRef.current === assetId) {
+        commitSelectedId(null)
+        setForm(null)
+        setSaved(null)
+      }
+      return true
+    } catch (error) {
+      if (mySeq !== seqRef.current) return false
+      notifyApiError("删除失败：", error)
+      return false
+    }
   }
 
   async function select(assetId: string | null) {
@@ -455,6 +476,7 @@ export function useAssets(projectId: string) {
     // 操作
     createAsset,
     save,
+    removeAsset,
     uploadImage,
     uploadProfileBlob: uploadProfileAssetBlob,
     saving,

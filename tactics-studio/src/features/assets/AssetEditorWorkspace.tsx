@@ -6,8 +6,19 @@
 // 保存/上传引起的列表更新不触发重选（selectedId 未变即早退），未保存编辑不被服务端基线覆盖；
 // 编辑（dirty 状态）切换素材不做确认——与拆分前素材库内切换素材的行为一致。
 import { useEffect, useRef, useState } from "react"
-import { Castle, FileText, Grid2X2, Leaf, Plus, Users } from "lucide-react"
+import { Castle, FileText, Grid2X2, Leaf, Plus, Trash2, Users } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -28,10 +39,14 @@ import {
   TEXT_CATEGORY_LABELS,
   slugifyAssetId,
   validateAssetId,
+  type AssetDescriptor,
   type AssetKind,
   type TextCategory,
 } from "./descriptor.mjs"
-import { FeedbackProvider } from "./feedback"
+import { FeedbackProvider, useFeedback } from "./feedback"
+import { deleteResource, fetchResourceTree } from "./resourceApi.mjs"
+import type { ResourceFileNode } from "./resourceApi.mjs"
+import { errorText, flattenFiles } from "./resource-manager/utils"
 import { useAssets, type NewAssetInput } from "./useAssets"
 
 export interface AssetEditorWorkspaceProps {
@@ -47,13 +62,51 @@ export const KIND_ICONS: Record<AssetKind, typeof Castle> = {
   plant: Leaf,
   building: Castle,
   character: Users,
-  text: FileText,
-}
+  text: FileText,}
 
 type KindFilter = AssetKind | "all"
 
 function hasBytes(asset: { sha256?: unknown }): boolean {
   return typeof asset.sha256 === "string" && asset.sha256 !== ""
+}
+
+/** 素材 → 关联资源文件匹配（与资源管理器详情面板"关联素材"反查同一套规则）：
+ * 主图 / profile 槽的 res://assets/ 引用路径（含 official/ 前缀变体）、
+ * 主图与 profile 槽 sha256 精确匹配、文件名同名兜底。 */
+function matchAssetFiles(asset: AssetDescriptor, files: ResourceFileNode[]): ResourceFileNode[] {
+  const wantPaths = new Set<string>()
+  const addResPath = (value: unknown) => {
+    if (typeof value !== "string" || !value.startsWith("res://assets/")) return
+    const rel = value.slice("res://assets/".length)
+    wantPaths.add(rel)
+    wantPaths.add(`official/${rel}`)
+  }
+  const wantHashes = new Set<string>()
+  const addSha = (value: unknown) => {
+    if (typeof value === "string" && value !== "") wantHashes.add(value)
+  }
+  addResPath(asset.image)
+  addSha(asset.sha256)
+  const profile = asset.profile
+  if (profile) {
+    const entries = [
+      profile.avatar,
+      profile.turnaround,
+      ...Object.values(profile.expressions ?? {}),
+      ...Object.values(profile.voices ?? {}),
+    ]
+    for (const entry of entries) {
+      if (!entry) continue
+      addResPath(entry.image)
+      addSha(entry.sha256)
+    }
+  }
+  return files.filter(
+    (file) =>
+      wantPaths.has(file.path) ||
+      (file.sha256 !== "" && wantHashes.has(file.sha256)) ||
+      file.name.replace(/\.[^.]+$/, "") === asset.name,
+  )
 }
 
 function NewAssetDialog({
@@ -213,6 +266,63 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
   } = controller
   const [creating, setCreating] = useState(false)
 
+  // 删除确认：deleting = 待删素材（非 null 即对话框打开）；打开时惰性拉资源树枚举关联文件；
+  // linkedFiles = null 表示正在枚举；deleteFiles = 勾选同步删除关联文件。
+  const feedback = useFeedback()
+  const [deleting, setDeleting] = useState<AssetDescriptor | null>(null)
+  const [linkedFiles, setLinkedFiles] = useState<ResourceFileNode[] | null>(null)
+  const [linkedFilesError, setLinkedFilesError] = useState("")
+  const [deleteFiles, setDeleteFiles] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+
+  useEffect(() => {
+    if (!deleting) return
+    let cancelled = false
+    setLinkedFiles(null)
+    setLinkedFilesError("")
+    setDeleteFiles(false)
+    fetchResourceTree(projectId)
+      .then((result) => {
+        if (!cancelled) setLinkedFiles(matchAssetFiles(deleting, flattenFiles(result.tree)))
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setLinkedFilesError(errorText(error))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [deleting, projectId])
+
+  async function confirmDeleteAsset() {
+    if (!deleting || deleteBusy) return
+    const target = deleting
+    setDeleteBusy(true)
+    const fileFailures: string[] = []
+    if (deleteFiles) {
+      for (const file of linkedFiles ?? []) {
+        try {
+          await deleteResource(projectId, file.path)
+        } catch {
+          fileFailures.push(file.path)
+        }
+      }
+    }
+    const ok = await controller.removeAsset(target.id)
+    setDeleteBusy(false)
+    setDeleting(null)
+    if (ok) {
+      feedback.notify(
+        "success",
+        `已删除素材 "${target.name}"。`,
+        fileFailures.length > 0
+          ? `${fileFailures.length} 个关联文件删除失败：${fileFailures.join("、")}`
+          : deleteFiles && (linkedFiles?.length ?? 0) > 0
+            ? `已同步删除 ${linkedFiles?.length} 个关联文件。`
+            : undefined,
+      )
+    }
+  }
+
   // 列表尾部哨兵：进入视口（滚动接近底部）即续拉下一页。
   const listEndRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
@@ -305,26 +415,37 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
               const Icon = KIND_ICONS[asset.kind as AssetKind] ?? Grid2X2
               const active = selectedId === asset.id
               return (
-                <li key={asset.id}>
-                  <button
-                    type="button"
-                    aria-current={active ? "true" : undefined}
-                    onClick={() => navigate({ assetId: asset.id })}
-                    className={cn(
-                      "flex w-full items-center gap-2.5 rounded-md border border-transparent px-2.5 py-2.5 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-                      active && "border-border bg-accent font-medium text-accent-foreground",
-                    )}
-                  >
-                    <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{asset.name}</span>
-                      <span className="block truncate font-mono text-[11px] text-muted-foreground">{asset.id}</span>
-                    </span>
-                    <span
-                      className={cn("size-2 shrink-0 rounded-full border", hasBytes(asset) ? "border-emerald-500 bg-emerald-500/70" : "border-muted-foreground/40 bg-transparent")}
-                      title={hasBytes(asset) ? "已上传字节" : "未上传字节"}
-                    />
-                  </button>
+                <li key={asset.id} className="group/item">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-current={active ? "true" : undefined}
+                      onClick={() => navigate({ assetId: asset.id })}
+                      className={cn(
+                        "flex min-w-0 flex-1 items-center gap-2.5 rounded-md border border-transparent px-2.5 py-2.5 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                        active && "border-border bg-accent font-medium text-accent-foreground",
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">{asset.name}</span>
+                        <span className="block truncate font-mono text-[11px] text-muted-foreground">{asset.id}</span>
+                      </span>
+                      <span
+                        className={cn("size-2 shrink-0 rounded-full border", hasBytes(asset) ? "border-emerald-500 bg-emerald-500/70" : "border-muted-foreground/40 bg-transparent")}
+                        title={hasBytes(asset) ? "已上传字节" : "未上传字节"}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`删除素材 ${asset.name}`}
+                      title="删除素材"
+                      onClick={() => setDeleting(asset)}
+                      className="shrink-0 rounded-md p-1.5 text-muted-foreground opacity-0 transition-[opacity,background-color,color] hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-hover/item:opacity-100"
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  </div>
                 </li>
               )
             })}
@@ -371,6 +492,65 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
           onLibraryChanged={reload}
         />
       )}
+
+      <AlertDialog
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleteBusy) setDeleting(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>删除素材</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <span>
+                确定删除素材「{deleting?.name}」（ID {deleting?.id}）？此操作不可撤销。
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border bg-muted/30 p-2 text-xs">
+            {linkedFilesError ? (
+              <p className="text-destructive">关联文件枚举失败：{linkedFilesError}</p>
+            ) : linkedFiles === null ? (
+              <p className="text-muted-foreground">正在枚举关联文件…</p>
+            ) : linkedFiles.length === 0 ? (
+              <p className="text-muted-foreground">未找到关联的资源文件。</p>
+            ) : (
+              linkedFiles.map((file) => (
+                <p key={file.path} className="truncate font-mono" title={file.path}>
+                  {file.path}
+                </p>
+              ))
+            )}
+          </div>
+          <label
+            className={cn(
+              "flex items-center gap-2 text-sm",
+              (linkedFiles === null || linkedFilesError || linkedFiles.length === 0) && "pointer-events-none opacity-50",
+            )}
+          >
+            <Checkbox
+              checked={deleteFiles}
+              onCheckedChange={(checked) => setDeleteFiles(checked === true)}
+              disabled={linkedFiles === null || linkedFilesError !== "" || linkedFiles.length === 0}
+            />
+            同步删除以上 {linkedFiles?.length ?? 0} 个资源文件
+          </label>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteBusy}>取消</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
+              disabled={deleteBusy}
+              onClick={(event) => {
+                event.preventDefault()
+                void confirmDeleteAsset()
+              }}
+            >
+              {deleteBusy ? "删除中…" : "删除"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

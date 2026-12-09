@@ -62,13 +62,13 @@ export function FileDetailPanel({
   return (
     <section className="scroll-area min-h-0 flex-1 overflow-y-auto rounded-xl border bg-card p-4" aria-label="资源详情">
       <div className="grid gap-4">
-        {/* 预览区：图片直接显示；音频/视频控件播放；文本给编辑入口。 */}
-        <div className="grid min-h-32 place-items-center rounded-lg border bg-muted/30 p-3">
+        {/* 预览区：图片直接显示（max-w 自适应面板宽）；音频/视频控件播放；文本给编辑入口。 */}
+        <div className="grid min-h-32 min-w-0 place-items-center overflow-hidden rounded-lg border bg-muted/30 p-3">
           {file.mime.startsWith("image/") ? (
             <img
               src={resourceFileUrl(projectId, file.path, file.sha256)}
               alt={`${file.name} 预览`}
-              className="max-h-48 object-contain"
+              className="max-h-48 max-w-full object-contain"
             />
           ) : file.mime.startsWith("audio/") ? (
             <div className="w-full space-y-2 text-center">

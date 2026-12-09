@@ -30,6 +30,10 @@ export function putAsset(
   assetId: string,
   descriptor: AssetDescriptor,
 ): Promise<{ asset: AssetDescriptor; library: AssetLibrary }>
+export function deleteAsset(
+  projectId: string,
+  assetId: string,
+): Promise<{ deleted: boolean; library: AssetLibrary }>
 export function uploadAssetBlob(
   projectId: string,
   assetId: string,

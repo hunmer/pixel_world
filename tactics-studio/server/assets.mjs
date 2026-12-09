@@ -828,6 +828,27 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
     },
   )
 
+  // —— DELETE /assets/:assetId：删除素材档案 ——————————————————————————————
+  // 只删 library.json 条目；blob（内容寻址，可能被共享）与引用的资源文件不动——
+  // 需要同步删文件时由前端枚举关联文件逐个调资源树 DELETE（用户勾选确认）。
+  app.delete(
+    "/api/v1/projects/:projectId/assets/:assetId",
+    requireProject,
+    permit(authorize.write),
+    (request, response) => {
+      const projectId = request.params.projectId
+      const assetId = request.params.assetId
+      const library = readLibrary(assetsRoot, projectId)
+      const index = library.assets.findIndex((asset) => asset.id === assetId)
+      if (index < 0) return response.status(404).json({ error: ASSET_NOT_FOUND })
+      library.assets.splice(index, 1)
+      library.updated_ms = Date.now()
+      saveLibrary(assetsRoot, projectId, library)
+      rebuildLive(projectId)
+      response.json({ deleted: true, library })
+    },
+  )
+
   app.post(
     "/api/v1/projects/:projectId/assets/:assetId/blob",
     requireProject,

@@ -5,6 +5,7 @@ export {
   assetBlobUrl,
   assetThumbnailUrl,
   assetsPath,
+  deleteAsset,
   getAsset,
   listAssets,
   listAssetsPage,
