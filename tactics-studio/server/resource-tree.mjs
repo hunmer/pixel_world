@@ -38,6 +38,8 @@ const MAX_TEXT_BYTES = 2 * 1024 * 1024
 const JSON_BODY_LIMIT = "8mb"
 const RAW_BODY_LIMIT = "32mb"
 const FORBIDDEN_NAME_CHARS = /[\\/:*?"<>|\u0000-\u001f]/
+// 描述字段长度上限（字符）：防索引膨胀，够写一句素材说明。
+const RESOURCE_DESCRIPTION_MAX = 500
 
 // 类目录（写死导出）：defaultInGame = inGame 未显式设置（null）时的有效值。
 export const RESOURCE_CLASSES = [
@@ -410,6 +412,7 @@ function fileNode(name, virtualPath, official, physical, relPath, index) {
 		width,
 		height,
 		duration: Number.isFinite(entry.duration) && entry.duration > 0 ? entry.duration : null,
+		description: typeof entry.description === "string" ? entry.description : null,
 	}
 }
 
@@ -1177,8 +1180,14 @@ export function registerResourceTreeRoutes(
 			const classValue = body.class
 			const parentId = body.parentId
 			const inGame = body.inGame
-			if (classValue === undefined && parentId === undefined && inGame === undefined) {
-				return response.status(400).json({ error: "至少提供 class / parentId / inGame 之一。" })
+			const description = body.description
+			if (
+				classValue === undefined &&
+				parentId === undefined &&
+				inGame === undefined &&
+				description === undefined
+			) {
+				return response.status(400).json({ error: "至少提供 class / parentId / inGame / description 之一。" })
 			}
 			if (
 				classValue !== undefined &&
@@ -1193,6 +1202,16 @@ export function registerResourceTreeRoutes(
 				return response
 					.status(400)
 					.json({ error: "inGame 必须是 true / false / null。", field: "inGame" })
+			}
+			if (
+				description !== undefined &&
+				description !== null &&
+				(typeof description !== "string" || description.length > RESOURCE_DESCRIPTION_MAX)
+			) {
+				return response.status(400).json({
+					error: `description 必须是不超过 ${RESOURCE_DESCRIPTION_MAX} 字符的字符串或 null。`,
+					field: "description",
+				})
 			}
 			const projectId = request.params.projectId
 			const { official, relPath, physicalRoot } = resolveVirtual(virtualPath, projectId)
@@ -1217,12 +1236,18 @@ export function registerResourceTreeRoutes(
 				entry = { id: allocateId(index) }
 				index.entries[relPath] = entry
 			}
-			// 省略规则：class 缺省不写；parentId=null 回到默认不写；inGame=null 跟随类默认不写。
+			// 省略规则：class 缺省不写；parentId=null 回到默认不写；inGame=null 跟随类默认不写；
+			// description=null 或空白串视为清除，不写入索引。
 			if (classValue !== undefined) entry.class = classValue
 			if (parentId === null) delete entry.parentId
 			else if (parentId !== undefined) entry.parentId = parentId
 			if (inGame === null) delete entry.inGame
 			else if (inGame !== undefined) entry.inGame = inGame
+			if (description !== undefined) {
+				const trimmed = typeof description === "string" ? description.trim() : ""
+				if (trimmed === "") delete entry.description
+				else entry.description = trimmed
+			}
 			writeIndex(physicalRoot, index)
 			const node = fileNode(
 				basename(virtualPath),

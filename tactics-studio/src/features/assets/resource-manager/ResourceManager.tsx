@@ -1,15 +1,19 @@
 // ResourceManager.tsx — 资源管理器主组件（纯渲染编排）：左目录树 + 中内容网格
-// （面包屑/工具栏/筛选/文件卡/文本编辑器）+ 右详情常驻栏 + 对话框组。
+// （面包屑/工具栏〔含筛选 Popover 与搜索〕/文件卡/文本编辑器）+ 右详情常驻栏 + 对话框组。
 // 状态与操作全部来自 useResourceManager。
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
+  Copy,
+  Eye,
   FilePlus2,
   Folder,
   FolderInput,
   FolderPlus,
   Link2,
+  ListFilter,
   Pencil,
   RefreshCw,
+  ScanSearch,
   Search,
   Shield,
   Trash2,
@@ -17,9 +21,21 @@ import {
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu"
 import { Input } from "@/components/ui/input"
-import { Masonry, type MasonryItemMeta } from "@/components/ui/masonry"
+import { Masonry } from "@/components/ui/masonry"
 import { openMediaGallery } from "@/components/ui/media-gallery"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import {
   Select,
   SelectContent,
@@ -27,6 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Slider } from "@/components/ui/slider"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { fetchResourceTree, resourceFileUrl } from "../resourceApi.mjs"
@@ -37,8 +54,35 @@ import { FileDetailPanel } from "./FileDetailPanel"
 import { useResourceManager } from "./useResourceManager"
 import { errorText, fileIconFor, flattenFiles, formatBytes, formatDuration, isTextMime } from "./utils"
 
-/** 图片尺寸缓存：path → 自然宽高（瀑布流 aspect 布局用，客户端 onLoad 测量）。 */
-type ImageSize = { width: number; height: number }
+// —— 网格列数偏好（持久化到 localStorage，null = 自动按断点适配）——
+const COLUMNS_PREF_STORAGE_KEY = "tactics-studio-resource-columns"
+const COLUMNS_PREF_MIN = 2
+const COLUMNS_PREF_MAX = 8
+/** 自动档下滑条的展示位置（取响应式 xl 档列数）。 */
+const COLUMNS_PREF_AUTO_SHOWN = 5
+/** Masonry 默认响应式列数（与引入滑条前一致）。 */
+const MASONRY_COLUMNS_AUTO = { base: 2, sm: 3, lg: 4, xl: 5 } as const
+
+function readColumnsPref(): number | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = window.localStorage.getItem(COLUMNS_PREF_STORAGE_KEY)
+    if (!raw) return null
+    const n = Number.parseInt(raw, 10)
+    return n >= COLUMNS_PREF_MIN && n <= COLUMNS_PREF_MAX ? n : null
+  } catch {
+    return null
+  }
+}
+
+function storeColumnsPref(value: number | null) {
+  try {
+    if (value === null) window.localStorage.removeItem(COLUMNS_PREF_STORAGE_KEY)
+    else window.localStorage.setItem(COLUMNS_PREF_STORAGE_KEY, String(value))
+  } catch {
+    /* 隐私模式等写入失败时仅影响持久化，不影响当次会话。 */
+  }
+}
 
 export function ResourceManager({
   projectId,
@@ -55,15 +99,10 @@ export function ResourceManager({
   const uploadInputRef = useRef<HTMLInputElement | null>(null)
   // const 捕获让对话框分支的收窄在 onSubmit 闭包内保持（rm.dialog 属性访问会失效）。
   const { dialog } = rm
-  // 瀑布流图片比例：首次渲染后 img onLoad 回填，重布局由 getMeta 依赖触发。
-  const [imageSizes, setImageSizes] = useState<Record<string, ImageSize>>({})
-  const rememberImageSize = useCallback((key: string, width: number, height: number) => {
-    setImageSizes((current) => {
-      const prev = current[key]
-      if (prev && prev.width === width && prev.height === height) return current
-      return { ...current, [key]: { width, height } }
-    })
-  }, [])
+  // 筛选激活态：任一筛选偏离默认值 → 工具栏筛选按钮高亮 + Popover 内出现“清除筛选”。
+  const filterActive = rm.classFilter !== "all" || rm.scopeFilter !== "all"
+  // 网格列数偏好：null = 自动（响应式断点），拖动滑条即时预览、松手才落盘。
+  const [columnsPref, setColumnsPref] = useState<number | null>(readColumnsPref)
 
   /** 双击卡片 → 全屏查看器：图片/视频进 lightGallery（可翻页缩放），文本进编辑器。 */
   const openFullscreenViewer = useCallback(
@@ -93,19 +132,6 @@ export function ResourceManager({
     },
     [projectId, rm.visibleFiles],
   )
-  const fileMetaOf = useCallback(
-    (file: ResourceFileNode): MasonryItemMeta => {
-      if (!file.mime.startsWith("image/") && !file.mime.startsWith("video/")) return { height: 176 }
-      // 图片/视频：入库时已存储像素宽高，直接定初始比例；图片历史数据靠 onLoad 测量回填。
-      if (file.width && file.height) return { aspect: `${file.width}:${file.height}` }
-      if (file.mime.startsWith("video/")) return { height: 208 }
-      const size = imageSizes[file.path]
-      if (!size) return { height: 208 }
-      // 一律按图片原始比例布局，不做钳制。
-      return { aspect: `${size.width}:${size.height}` }
-    },
-    [imageSizes],
-  )
 
   // 父资源下拉候选：增量树只包含已展开目录，选中文件时按需拉一次全量文件列表，
   // 按 dataVersion 缓存（写操作刷新目录后失效重拉）。
@@ -133,7 +159,7 @@ export function ResourceManager({
     }
   }, [hasSelection, rm.dataVersion, projectId, allFilesCache])
 
-  // 媒体元数据重扫（详情面板按钮）：pending/错误在渲染层，API 与局部刷新在 hook。
+  // 媒体元数据重扫（素材卡片右键菜单）：pending/错误在渲染层，API 与局部刷新在 hook。
   const [scanBusy, setScanBusy] = useState(false)
   const [scanError, setScanError] = useState("")
   const handleScanMedia = useCallback(
@@ -288,44 +314,111 @@ export function ResourceManager({
             >
               <RefreshCw aria-hidden />
             </Button>
-          </div>
-
-          {/* 筛选条 */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={rm.classFilter} onValueChange={rm.setClassFilter}>
-              <SelectTrigger className="h-8 w-40" aria-label="按资源类筛选">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">全部类</SelectItem>
-                {rm.classes.map((item) => (
-                  <SelectItem key={item.key} value={item.key}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <div className="flex gap-1" role="group" aria-label="内容范围">
-              {(
-                [
-                  { key: "all", label: "全部" },
-                  { key: "ingame", label: "游戏内容" },
-                  { key: "dev", label: "开发资料" },
-                ] as const
-              ).map((item) => (
+            <Popover>
+              <PopoverTrigger asChild>
                 <Button
-                  key={item.key}
                   type="button"
                   size="sm"
-                  variant={rm.scopeFilter === item.key ? "default" : "outline"}
-                  aria-pressed={rm.scopeFilter === item.key}
-                  onClick={() => rm.setScopeFilter(item.key)}
+                  variant={filterActive ? "default" : "outline"}
+                  title={filterActive ? "筛选生效中，点击调整" : "筛选与显示选项"}
+                  aria-label="筛选与显示选项"
                 >
-                  {item.label}
+                  <ListFilter aria-hidden />
                 </Button>
-              ))}
-            </div>
-            <div className="relative ml-auto">
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-64 p-3">
+                <div className="grid gap-4">
+                  <div className="grid gap-1.5">
+                    <p className="text-xs font-medium text-muted-foreground">资源类</p>
+                    <Select value={rm.classFilter} onValueChange={rm.setClassFilter}>
+                      <SelectTrigger className="h-8 w-full" aria-label="按资源类筛选">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">全部类</SelectItem>
+                        {rm.classes.map((item) => (
+                          <SelectItem key={item.key} value={item.key}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <p className="text-xs font-medium text-muted-foreground">内容范围</p>
+                    <div className="flex gap-1" role="group" aria-label="内容范围">
+                      {(
+                        [
+                          { key: "all", label: "全部" },
+                          { key: "ingame", label: "游戏内容" },
+                          { key: "dev", label: "开发资料" },
+                        ] as const
+                      ).map((item) => (
+                        <Button
+                          key={item.key}
+                          type="button"
+                          size="sm"
+                          variant={rm.scopeFilter === item.key ? "default" : "outline"}
+                          aria-pressed={rm.scopeFilter === item.key}
+                          onClick={() => rm.setScopeFilter(item.key)}
+                        >
+                          {item.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-medium text-muted-foreground">网格列数</p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={columnsPref === null ? "secondary" : "ghost"}
+                        aria-pressed={columnsPref === null}
+                        title="自动：按窗口宽度适配列数"
+                        className="h-6 px-2 text-xs"
+                        onClick={() => {
+                          setColumnsPref(null)
+                          storeColumnsPref(null)
+                        }}
+                      >
+                        自动
+                      </Button>
+                    </div>
+                    <div className="flex items-center gap-3 pt-1">
+                      <Slider
+                        min={COLUMNS_PREF_MIN}
+                        max={COLUMNS_PREF_MAX}
+                        step={1}
+                        value={[columnsPref ?? COLUMNS_PREF_AUTO_SHOWN]}
+                        onValueChange={([next]) => setColumnsPref(next)}
+                        onValueCommit={([next]) => storeColumnsPref(next)}
+                        aria-label="网格列数"
+                        className="flex-1"
+                      />
+                      <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                        {columnsPref === null ? "自动" : `${columnsPref} 列`}
+                      </span>
+                    </div>
+                  </div>
+                  {filterActive && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="justify-self-start text-muted-foreground"
+                      onClick={() => {
+                        rm.setClassFilter("all")
+                        rm.setScopeFilter("all")
+                      }}
+                    >
+                      清除筛选
+                    </Button>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
+            <div className="relative ml-auto min-w-0">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
                 className="h-8 w-52 pl-8"
@@ -418,8 +511,9 @@ export function ResourceManager({
                   <Masonry
                     data={rm.visibleFiles}
                     getKey={(file) => file.path}
-                    getMeta={fileMetaOf}
-                    columns={{ base: 2, sm: 3, lg: 4, xl: 5 }}
+                    autoHeight
+                    rowHeight={176}
+                    columns={columnsPref ?? MASONRY_COLUMNS_AUTO}
                     gap={10}
                     enterAnimation={{ from: { opacity: 0, y: 16, scale: 0.97 }, duration: 0.28 }}
                     staggerDelay={0.04}
@@ -427,97 +521,158 @@ export function ResourceManager({
                     renderItem={(file) => {
                       const Icon = fileIconFor(file.mime)
                       const active = rm.selectedFilePath === file.path
+                      // 媒体文件（图片/音频/视频）才能重新探测元数据。
+                      const isMediaFile =
+                        file.mime.startsWith("image/") ||
+                        file.mime.startsWith("audio/") ||
+                        file.mime.startsWith("video/")
+                      // 双击与右键菜单“打开”共用：图片/视频进全屏查看器，文本进编辑器。
+                      const canOpen =
+                        file.mime.startsWith("image/") || file.mime.startsWith("video/") || isTextMime(file.mime)
+                      const openFile = () => {
+                        if (file.mime.startsWith("image/") || file.mime.startsWith("video/")) {
+                          openFullscreenViewer(file)
+                        } else if (isTextMime(file.mime)) {
+                          rm.openEditor(file)
+                        }
+                      }
                       return (
+                        <ContextMenu>
+                          <ContextMenuTrigger asChild>
                         <button
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => rm.setSelectedFilePath(file.path)}
-                          onDoubleClick={() => {
-                            if (file.mime.startsWith("image/") || file.mime.startsWith("video/")) {
-                              openFullscreenViewer(file)
-                            } else if (isTextMime(file.mime)) {
-                              rm.openEditor(file)
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => rm.setSelectedFilePath(file.path)}
+                            onDoubleClick={openFile}
+                            onContextMenu={() => rm.setSelectedFilePath(file.path)}
+                            title={
+                              file.mime.startsWith("image/") || file.mime.startsWith("video/")
+                                ? "单击选中；双击全屏查看"
+                                : isTextMime(file.mime)
+                                  ? "单击选中；双击打开文本编辑器"
+                                  : file.path
                             }
-                          }}
-                          title={
-                            file.mime.startsWith("image/") || file.mime.startsWith("video/")
-                              ? "单击选中；双击全屏查看"
-                              : isTextMime(file.mime)
-                                ? "单击选中；双击打开文本编辑器"
-                                : file.path
-                          }
-                          className={cn(
-                            "relative flex h-full w-full flex-col gap-2 rounded-xl border bg-background p-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-                            active && "border-primary bg-accent/40",
-                          )}
-                        >
-                          {file.official && (
-                            <Badge
-                              variant="warning"
-                              className="absolute right-2 top-2 z-10 gap-0.5 px-1.5 py-0.5 text-[10px] shadow-sm"
-                              title="官方资源：全局共享，改动影响所有项目"
-                            >
-                              <Shield aria-hidden />
-                            </Badge>
-                          )}
-                          <div className="grid min-h-0 flex-1 place-items-center overflow-hidden rounded-lg bg-muted/40">
-                            {file.mime.startsWith("image/") ? (
-                              <img
-                                src={resourceFileUrl(projectId, file.path, file.sha256)}
-                                alt=""
-                                loading="lazy"
-                                onLoad={(event) => {
-                                  const img = event.currentTarget
-                                  if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                                    rememberImageSize(file.path, img.naturalWidth, img.naturalHeight)
-                                  }
-                                }}
-                                className="h-full w-full object-contain"
-                              />
-                            ) : file.mime.startsWith("video/") ? (
-                              <video
-                                src={resourceFileUrl(projectId, file.path, file.sha256)}
-                                preload="metadata"
-                                muted
-                                playsInline
-                                tabIndex={-1}
-                                className="h-full w-full object-contain"
-                              />
-                            ) : (
-                              <Icon className="size-8 text-muted-foreground" aria-hidden />
+                            className={cn(
+                              "relative flex w-full flex-col gap-2 rounded-xl border bg-background p-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                              active && "border-primary bg-accent/40",
                             )}
-                          </div>
-                          <span className="min-w-0 shrink-0">
-                            <span className="block truncate text-sm font-medium">{file.name || file.label }</span>
-                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                              {formatBytes(file.bytes)}
-                              {file.duration !== null && ` · ${formatDuration(file.duration)}`}
-                            </span>
-                            <span className="mt-1 flex flex-wrap items-center gap-1">
-                              {rm.classes.find((item) => item.key === file.class) && (
-                                <Badge variant="outline" className="px-1.5 text-[10px]">
-                                  {rm.classes.find((item) => item.key === file.class)?.label}
-                                </Badge>
-                              )}
-                              {file.parentId !== null && (
-                                <Badge variant="outline" className="gap-0.5 px-1.5 text-[10px]" title={`父资源 ${file.parentId}`}>
-                                  <Link2 aria-hidden />
-                                  引用
-                                </Badge>
-                              )}
-                              {file.effectiveInGame ? (
-                                <span className="ml-0.5 inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300" title="游戏内容：进入游戏包">
-                                  <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
-                                  游戏内容
-                                </span>
+                          >
+                            {file.official && (
+                              <Badge
+                                variant="warning"
+                                className="absolute right-2 top-2 z-10 gap-0.5 px-1.5 py-0.5 text-[10px] shadow-sm"
+                                title="官方资源：全局共享，改动影响所有项目"
+                              >
+                                <Shield aria-hidden />
+                              </Badge>
+                            )}
+                            <div className="overflow-hidden rounded-lg bg-muted/40">
+                              {file.mime.startsWith("image/") ? (
+                                <img
+                                  src={resourceFileUrl(projectId, file.path, file.sha256)}
+                                  alt=""
+                                  loading="lazy"
+                                  width={file.width || undefined}
+                                  height={file.height || undefined}
+                                  className="block h-auto w-full object-contain"
+                                  style={!file.width || !file.height ? { aspectRatio: "auto 16 / 9" } : undefined}
+                                />
+                              ) : file.mime.startsWith("video/") ? (
+                                <video
+                                  src={resourceFileUrl(projectId, file.path, file.sha256)}
+                                  preload="metadata"
+                                  muted
+                                  playsInline
+                                  tabIndex={-1}
+                                  className="block h-auto w-full object-contain"
+                                  style={{ aspectRatio: file.width && file.height ? `auto ${file.width} / ${file.height}` : "auto 16 / 9" }}
+                                />
                               ) : (
-                                <Badge variant="secondary" className="px-1.5 text-[10px]" title="开发资料：不进入游戏包">
-                                  开发资料
-                                </Badge>
+                                <div className="grid min-h-20 place-items-center">
+                                  <Icon className="size-8 text-muted-foreground" aria-hidden />
+                                </div>
                               )}
+                            </div>
+                            <span className="min-w-0 shrink-0">
+                              <span className="block truncate text-sm font-medium">{file.name || file.label }</span>
+                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                {formatBytes(file.bytes)}
+                                {file.duration !== null && ` · ${formatDuration(file.duration)}`}
+                              </span>
+                              <span className="mt-1 flex flex-wrap items-center gap-1">
+                                {rm.classes.find((item) => item.key === file.class) && (
+                                  <Badge variant="outline" className="px-1.5 text-[10px]">
+                                    {rm.classes.find((item) => item.key === file.class)?.label}
+                                  </Badge>
+                                )}
+                                {file.parentId !== null && (
+                                  <Badge variant="outline" className="gap-0.5 px-1.5 text-[10px]" title={`父资源 ${file.parentId}`}>
+                                    <Link2 aria-hidden />
+                                    引用
+                                  </Badge>
+                                )}
+                                {file.effectiveInGame ? (
+                                  <span className="ml-0.5 inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-300" title="游戏内容：进入游戏包">
+                                    <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
+                                    游戏内容
+                                  </span>
+                                ) : (
+                                  <Badge variant="secondary" className="px-1.5 text-[10px]" title="开发资料：不进入游戏包">
+                                    开发资料
+                                  </Badge>
+                                )}
+                              </span>
                             </span>
-                          </span>
-                        </button>
+                          </button>
+                          </ContextMenuTrigger>
+                          <ContextMenuContent>
+                            {canOpen && (
+                              <ContextMenuItem onSelect={openFile}>
+                                <Eye />
+                                打开
+                              </ContextMenuItem>
+                            )}
+                            <ContextMenuItem
+                              onSelect={() => {
+                                void navigator.clipboard?.writeText(file.path).catch(() => {
+                                  /* 剪贴板不可用时静默失败（非安全上下文等）。 */
+                                })
+                              }}
+                            >
+                              <Copy />
+                              复制路径
+                            </ContextMenuItem>
+                            <ContextMenuSeparator />
+                            {isMediaFile && (
+                              <ContextMenuItem onSelect={() => void handleScanMedia(file)}>
+                                <ScanSearch />
+                                重新探测媒体数据
+                              </ContextMenuItem>
+                            )}
+                            <ContextMenuItem
+                              onSelect={() => rm.setDialog({ kind: "rename", path: file.path, name: file.name })}
+                            >
+                              <Pencil />
+                              重命名
+                            </ContextMenuItem>
+                            <ContextMenuItem
+                              onSelect={() =>
+                                rm.setDialog({ kind: "move", path: file.path, name: file.name, isDir: false })
+                              }
+                            >
+                              <FolderInput />
+                              移动到…
+                            </ContextMenuItem>
+                            <ContextMenuSeparator />
+                            <ContextMenuItem
+                              variant="destructive"
+                              onSelect={() => rm.setDialog({ kind: "delete", path: file.path, name: file.name })}
+                            >
+                              <Trash2 />
+                              删除
+                            </ContextMenuItem>
+                          </ContextMenuContent>
+                        </ContextMenu>
                       )
                     }}
                   />
@@ -582,10 +737,8 @@ export function ResourceManager({
                 allFiles={allFilesCache && allFilesCache.projectId === projectId ? allFilesCache.files : []}
                 busy={rm.metaBusy}
                 error={rm.metaError || scanError}
-                mediaBusy={scanBusy}
                 onPatchMeta={(patch) => void rm.patchMeta(rm.selectedNode!, patch)}
                 onOpenEditor={rm.openEditor}
-                onScanMedia={handleScanMedia}
               />
             ) : (
               <div className="grid flex-1 place-items-center rounded-xl border border-dashed bg-card/50 p-6 text-center text-sm text-muted-foreground">

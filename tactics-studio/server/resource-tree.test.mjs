@@ -357,7 +357,7 @@ test("文本保存：PUT 保存与读回/覆盖/二进制扩展名 400/非字符
 	}
 })
 
-test("meta：class/parentId/inGame 设置与清除；非法值 400；不存在 404；目录 400", async () => {
+test("meta：class/parentId/inGame/description 设置与清除；非法值 400；不存在 404；目录 400", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "tactics-studio-resources-meta-"))
 	const officialRoot = join(directory, "official-content")
 	await mkdir(officialRoot, { recursive: true })
@@ -399,6 +399,14 @@ test("meta：class/parentId/inGame 设置与清除；非法值 400；不存在 4
 		assert.equal(unlinked.status, 200)
 		assert.equal(unlinked.json.entry.parentId, null)
 
+		// description：写入（trim 后落盘）、null 清除回 null。
+		const described = await postJson(base, projectId, "meta", { path: "a.png", description: "  主角立绘 v2  " }, "PATCH")
+		assert.equal(described.status, 200)
+		assert.equal(described.json.entry.description, "主角立绘 v2")
+		const undescribed = await postJson(base, projectId, "meta", { path: "a.png", description: null }, "PATCH")
+		assert.equal(undescribed.status, 200)
+		assert.equal(undescribed.json.entry.description, null)
+
 		const badClass = await postJson(base, projectId, "meta", { path: "a.png", class: "nope" }, "PATCH")
 		assert.equal(badClass.status, 400)
 		const badParent = await postJson(base, projectId, "meta", { path: "a.png", parentId: "res_99999" }, "PATCH")
@@ -407,6 +415,8 @@ test("meta：class/parentId/inGame 设置与清除；非法值 400；不存在 4
 		assert.equal(empty.status, 400)
 		const badInGame = await postJson(base, projectId, "meta", { path: "a.png", inGame: "yes" }, "PATCH")
 		assert.equal(badInGame.status, 400)
+		const badDescription = await postJson(base, projectId, "meta", { path: "a.png", description: "x".repeat(501) }, "PATCH")
+		assert.equal(badDescription.status, 400)
 		const ghost = await postJson(base, projectId, "meta", { path: "ghost.png", class: "doc" }, "PATCH")
 		assert.equal(ghost.status, 404)
 

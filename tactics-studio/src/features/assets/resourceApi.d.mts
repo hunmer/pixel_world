@@ -47,6 +47,8 @@ export interface ResourceFileNode {
   height: number | null
   /** 音视频时长（秒，上传时浏览器解码器采集；非音视频为 null）。 */
   duration: number | null
+  /** 可选描述：用户编辑的素材说明文字，未填写为 null。 */
+  description: string | null
 }
 
 export type ResourceNode = ResourceDirNode | ResourceFileNode
@@ -153,5 +155,5 @@ export function deleteResource(
 export function patchResourceMeta(
   projectId: string,
   path: string,
-  patch: { class?: string; parentId?: string | null; inGame?: boolean | null },
+  patch: { class?: string; parentId?: string | null; inGame?: boolean | null; description?: string | null },
 ): Promise<{ entry: ResourceFileNode }>

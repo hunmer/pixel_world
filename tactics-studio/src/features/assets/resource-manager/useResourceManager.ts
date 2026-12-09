@@ -435,8 +435,11 @@ export function useResourceManager(projectId: string, options?: ResourceManagerO
     setEditor((current) => (current ? { ...current, draft } : current))
   }
 
-  // —— 元数据 PATCH（详情面板三个下拉共用）——
-  async function patchMeta(file: ResourceFileNode, patch: { class?: string; parentId?: string | null; inGame?: boolean | null }) {
+  // —— 元数据 PATCH（详情面板三个下拉 + 描述文本域共用）——
+  async function patchMeta(
+    file: ResourceFileNode,
+    patch: { class?: string; parentId?: string | null; inGame?: boolean | null; description?: string | null },
+  ) {
     setMetaBusy(true)
     setMetaError("")
     try {

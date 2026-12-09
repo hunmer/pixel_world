@@ -1,7 +1,9 @@
 // FileDetailPanel.tsx — 右侧常驻详情栏：预览（图/音/视/文本入口）、只读属性、
-// 可编辑元数据（资源类 / 父资源 / 游戏内容三态）；meta 保存失败内联展示。
-import { File as FileIcon, FileText, Music, ScanSearch } from "lucide-react"
+// 可编辑元数据（资源类 / 父资源 / 游戏内容三态 / 描述文本域）；meta 保存失败内联展示。
+import { useEffect, useState } from "react"
+import { File as FileIcon, FileText, Music } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
 import {
   Select,
   SelectContent,
@@ -16,6 +18,9 @@ import {
 } from "../resourceApi.mjs"
 import { formatBytes, formatDuration, formatUpdatedAt, isTextMime } from "./utils"
 
+// 描述字符上限：与后端 RESOURCE_DESCRIPTION_MAX（server/resource-tree.mjs）保持同步。
+const DESCRIPTION_MAX = 500
+
 export function FileDetailPanel({
   projectId,
   file,
@@ -23,10 +28,8 @@ export function FileDetailPanel({
   allFiles,
   busy,
   error,
-  mediaBusy,
   onPatchMeta,
   onOpenEditor,
-  onScanMedia,
 }: {
   projectId: string
   file: ResourceFileNode
@@ -34,14 +37,21 @@ export function FileDetailPanel({
   allFiles: ResourceFileNode[]
   busy: boolean
   error: string
-  mediaBusy: boolean
-  onPatchMeta: (patch: { class?: string; parentId?: string | null; inGame?: boolean | null }) => void
+  onPatchMeta: (patch: { class?: string; parentId?: string | null; inGame?: boolean | null; description?: string | null }) => void
   onOpenEditor: (file: ResourceFileNode) => void
-  onScanMedia: (file: ResourceFileNode) => void
 }) {
   const parentOptions = allFiles.filter((candidate) => candidate.id !== file.id)
   const inGameValue = file.inGame === null ? "default" : file.inGame ? "yes" : "no"
   const classLabel = classes.find((item) => item.key === file.class)?.label
+
+  // 描述本地草稿：与后端 RESOURCE_DESCRIPTION_MAX 同步的字符上限；
+  // 文件切换（含保存后 reload）时以服务端值重置。
+  const [descriptionDraft, setDescriptionDraft] = useState(file.description ?? "")
+  useEffect(() => {
+    setDescriptionDraft(file.description ?? "")
+  }, [file.id, file.description])
+  const descriptionDirty = descriptionDraft !== (file.description ?? "")
+  const descriptionOverLimit = descriptionDraft.length > DESCRIPTION_MAX
 
   return (
     <section className="scroll-area min-h-0 flex-1 overflow-y-auto rounded-xl border bg-card p-4" aria-label="资源详情">
@@ -85,20 +95,6 @@ export function FileDetailPanel({
                 {file.width !== null && file.height !== null && file.duration !== null ? " · " : ""}
                 {file.duration !== null ? formatDuration(file.duration) : ""}
               </p>
-            )}
-            {(file.mime.startsWith("image/") || file.mime.startsWith("audio/") || file.mime.startsWith("video/")) && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="justify-self-start"
-                disabled={mediaBusy}
-                onClick={() => onScanMedia(file)}
-                title="后端重新探测媒体元数据：图片读图片头，音视频用 ffprobe 解析。"
-              >
-                <ScanSearch aria-hidden />
-                {mediaBusy ? "探测中…" : "重新探测媒体数据"}
-              </Button>
             )}
           </div>
 
@@ -157,6 +153,42 @@ export function FileDetailPanel({
                 </SelectContent>
               </Select>
             </label>
+
+            <div className="space-y-1 text-xs text-muted-foreground">
+              <div className="flex items-center justify-between">
+                <label htmlFor="resource-description">描述</label>
+                <span className={descriptionOverLimit ? "font-medium text-destructive" : undefined}>
+                  {descriptionDraft.length}/{DESCRIPTION_MAX}
+                </span>
+              </div>
+              <Textarea
+                id="resource-description"
+                value={descriptionDraft}
+                rows={3}
+                disabled={busy}
+                aria-label="资源描述"
+                placeholder="可选：写一句素材说明（来源、用途、注意事项…）"
+                className="min-h-0 resize-y text-xs"
+                onChange={(event) => setDescriptionDraft(event.target.value)}
+              />
+              <div className="flex items-center justify-between">
+                {descriptionOverLimit && (
+                  <p className="text-destructive" role="alert">
+                    超出 {descriptionDraft.length - DESCRIPTION_MAX} 字符
+                  </p>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="ml-auto"
+                  disabled={busy || !descriptionDirty || descriptionOverLimit}
+                  onClick={() => onPatchMeta({ description: descriptionDraft.trim() || null })}
+                >
+                  保存描述
+                </Button>
+              </div>
+            </div>
           </div>
 
           {error && (

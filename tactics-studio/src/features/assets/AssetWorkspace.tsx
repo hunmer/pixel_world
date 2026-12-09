@@ -17,9 +17,6 @@ export function AssetWorkspace({ projectId, path, onPathChange }: AssetWorkspace
     <div id="asset-workspace" className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">素材</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          像本地资源文件夹一样管理官方与项目资源：目录树导航、上传、重命名、移动、删除与文本编辑。
-        </p>
       </div>
 
       <div className="scroll-area min-h-0 flex-1 px-5 pb-16 sm:px-9 md:overflow-hidden md:pb-5">

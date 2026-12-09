@@ -64,6 +64,8 @@ export interface MasonryProps<T> {
   gap?: number
   /** 基准行高 px，默认 80 */
   rowHeight?: number
+  /** 使用内容的实际高度布局；getMeta 的高度只用于首次测量前的估算 */
+  autoHeight?: boolean
 
   /** 容器 className */
   className?: string
@@ -142,7 +144,8 @@ function layout<T>(
   gap: number,
   rowHeight: number,
   getMeta: ((item: T, i: number) => MasonryItemMeta | undefined) | undefined,
-  getKey: (item: T, i: number) => string | number
+  getKey: (item: T, i: number) => string | number,
+  measuredHeights?: ReadonlyMap<string | number, number>
 ): { items: PlacedItem<T>[]; totalHeight: number } {
   const items: PlacedItem<T>[] = []
   if (columns <= 0 || colWidth <= 0) return { items, totalHeight: 0 }
@@ -168,8 +171,12 @@ function layout<T>(
     const top = minTop
 
     const width = cs * colWidth + (cs - 1) * gap
+    const key = getKey(item, index)
+    const measuredHeight = measuredHeights?.get(key)
     let height: number
-    if (typeof meta.height === "number") {
+    if (measuredHeight !== undefined) {
+      height = measuredHeight
+    } else if (typeof meta.height === "number") {
       height = meta.height
     } else {
       const ratio = aspectToRatio(meta.aspect)
@@ -241,17 +248,31 @@ function useInView(rootMargin: string) {
 function LazyCell({
   lazy,
   rootMargin,
+  itemKey,
+  onHeight,
   children
 }: {
   lazy: boolean
   rootMargin: string
+  itemKey: string | number
+  onHeight?: (key: string | number, height: number) => void
   children: React.ReactNode
 }) {
-  // hook 必须无条件调用：lazy=false 时忽略 inView、直接渲染
   const { ref, inView } = useInView(rootMargin)
+  const showContent = !lazy || inView
+  React.useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || !onHeight || !showContent) return
+    onHeight(itemKey, el.offsetHeight)
+    const observer = new ResizeObserver(([entry]) => {
+      onHeight(itemKey, Math.ceil(entry.contentRect.height))
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref, itemKey, onHeight, showContent])
   return (
-    <div ref={ref} className="h-full w-full">
-      {!lazy || inView ? children : null}
+    <div ref={ref} className={onHeight && showContent ? "w-full" : "h-full w-full"}>
+      {showContent ? children : null}
     </div>
   )
 }
@@ -267,6 +288,7 @@ export function Masonry<T>(props: MasonryProps<T>) {
     columns = 3,
     gap = 16,
     rowHeight = 80,
+    autoHeight = false,
     className,
     style,
     sortBy,
@@ -319,10 +341,17 @@ export function Masonry<T>(props: MasonryProps<T>) {
   const colWidth = width > 0 ? (width - (colCount - 1) * gap) / colCount : 0
 
   // 3. 布局
+  const [measuredHeights, setMeasuredHeights] = React.useState(() => new Map<string | number, number>())
+  const reportHeight = React.useCallback((key: string | number, height: number) => {
+    setMeasuredHeights((current) => {
+      if (current.get(key) === height) return current
+      return new Map(current).set(key, height)
+    })
+  }, [])
   const { items: placed, totalHeight } = React.useMemo(
     () =>
-      layout(sorted, colCount, colWidth, gap, rowHeight, getMeta, keyExtractor),
-    [sorted, colCount, colWidth, gap, rowHeight, getMeta, keyExtractor]
+      layout(sorted, colCount, colWidth, gap, rowHeight, getMeta, keyExtractor, autoHeight ? measuredHeights : undefined),
+    [sorted, colCount, colWidth, gap, rowHeight, getMeta, keyExtractor, autoHeight, measuredHeights]
   )
 
   // 4. 动画配置
@@ -406,7 +435,12 @@ export function Masonry<T>(props: MasonryProps<T>) {
               height: p.height
             }}
           >
-            <LazyCell lazy={p.lazy} rootMargin={lazyRootMargin}>
+            <LazyCell
+              lazy={p.lazy}
+              rootMargin={lazyRootMargin}
+              itemKey={p.key}
+              onHeight={autoHeight ? reportHeight : undefined}
+            >
               {renderItem(p.item, p.index)}
             </LazyCell>
           </motion.div>
