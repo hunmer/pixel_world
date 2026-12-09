@@ -42,6 +42,8 @@ import {
   type AssetDescriptor,
   type AssetKind,
   type TextCategory,
+  type AssetProfileAudioEntry,
+  type AssetProfileImageEntry,
 } from "./descriptor.mjs"
 import { FeedbackProvider, useFeedback } from "./feedback"
 import { deleteResource, fetchResourceTree } from "./resourceApi.mjs"
@@ -72,41 +74,53 @@ function hasBytes(asset: { sha256?: unknown }): boolean {
 
 /** 素材 → 关联资源文件匹配（与资源管理器详情面板"关联素材"反查同一套规则）：
  * 主图 / profile 槽的 res://assets/ 引用路径（含 official/ 前缀变体）、
- * 主图与 profile 槽 sha256 精确匹配、文件名同名兜底。 */
-function matchAssetFiles(asset: AssetDescriptor, files: ResourceFileNode[]): ResourceFileNode[] {
-  const wantPaths = new Set<string>()
-  const addResPath = (value: unknown) => {
+ * 主图与 profile 槽 sha256 精确匹配（内容寻址，名字无关）、文件名同名兜底。
+ * 每个命中附关系标签（主图引用 / 上传内容一致 / 槽引用 / 同名），供删除对话框解释关联原因。 */
+type LinkedResourceFile = { file: ResourceFileNode; relations: string[] }
+
+function matchAssetFiles(asset: AssetDescriptor, files: ResourceFileNode[]): LinkedResourceFile[] {
+  // 相对路径变体（裸 + official/ 前缀）→ 槽标签（Map：首个命中槽即可解释）。
+  const mainPaths = new Set<string>()
+  const slotPaths = new Map<string, string>()
+  const addResPath = (target: Set<string> | Map<string, string>, value: unknown, label: string) => {
     if (typeof value !== "string" || !value.startsWith("res://assets/")) return
     const rel = value.slice("res://assets/".length)
-    wantPaths.add(rel)
-    wantPaths.add(`official/${rel}`)
-  }
-  const wantHashes = new Set<string>()
-  const addSha = (value: unknown) => {
-    if (typeof value === "string" && value !== "") wantHashes.add(value)
-  }
-  addResPath(asset.image)
-  addSha(asset.sha256)
-  const profile = asset.profile
-  if (profile) {
-    const entries = [
-      profile.avatar,
-      profile.turnaround,
-      ...Object.values(profile.expressions ?? {}),
-      ...Object.values(profile.voices ?? {}),
-    ]
-    for (const entry of entries) {
-      if (!entry) continue
-      addResPath(entry.image)
-      addSha(entry.sha256)
+    for (const variant of [rel, `official/${rel}`]) {
+      if (target instanceof Set) target.add(variant)
+      else if (!target.has(variant)) target.set(variant, label)
     }
   }
-  return files.filter(
-    (file) =>
-      wantPaths.has(file.path) ||
-      (file.sha256 !== "" && wantHashes.has(file.sha256)) ||
-      file.name.replace(/\.[^.]+$/, "") === asset.name,
-  )
+  const mainSha = typeof asset.sha256 === "string" && asset.sha256 !== "" ? asset.sha256 : ""
+  const slotShas = new Map<string, string>()
+  addResPath(mainPaths, asset.image, "主图")
+  type ProfileSlotEntry = AssetProfileImageEntry | AssetProfileAudioEntry | null | undefined
+  const profile = asset.profile
+  if (profile) {
+    const slots: [ProfileSlotEntry, string][] = [
+      [profile.avatar, "头像"],
+      [profile.turnaround, "三视图"],
+      ...Object.entries(profile.expressions ?? {}).map(
+        ([key, entry]) => [entry, key === "sheet" ? "表情表" : `表情·${key}`] as [ProfileSlotEntry, string],
+      ),
+      ...Object.entries(profile.voices ?? {}).map(([key, entry]) => [entry, `语音·${key}`] as [ProfileSlotEntry, string]),
+    ]
+    for (const [entry, label] of slots) {
+      if (!entry) continue
+      addResPath(slotPaths, entry.image, label)
+      if (typeof entry.sha256 === "string" && entry.sha256 !== "") slotShas.set(entry.sha256, label)
+    }
+  }
+  const results: LinkedResourceFile[] = []
+  for (const file of files) {
+    const relations: string[] = []
+    if (mainPaths.has(file.path)) relations.push("主图引用")
+    if (slotPaths.has(file.path)) relations.push(`${slotPaths.get(file.path)}引用`)
+    if (mainSha !== "" && file.sha256 === mainSha) relations.push("上传内容一致")
+    if (file.sha256 !== "" && slotShas.has(file.sha256)) relations.push(`${slotShas.get(file.sha256)}内容一致`)
+    if (relations.length === 0 && file.name.replace(/\.[^.]+$/, "") === asset.name) relations.push("同名")
+    if (relations.length > 0) results.push({ file, relations })
+  }
+  return results
 }
 
 function NewAssetDialog({
@@ -270,7 +284,7 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
   // linkedFiles = null 表示正在枚举；deleteFiles = 勾选同步删除关联文件。
   const feedback = useFeedback()
   const [deleting, setDeleting] = useState<AssetDescriptor | null>(null)
-  const [linkedFiles, setLinkedFiles] = useState<ResourceFileNode[] | null>(null)
+  const [linkedFiles, setLinkedFiles] = useState<LinkedResourceFile[] | null>(null)
   const [linkedFilesError, setLinkedFilesError] = useState("")
   const [deleteFiles, setDeleteFiles] = useState(false)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -299,7 +313,7 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
     setDeleteBusy(true)
     const fileFailures: string[] = []
     if (deleteFiles) {
-      for (const file of linkedFiles ?? []) {
+      for (const { file } of linkedFiles ?? []) {
         try {
           await deleteResource(projectId, file.path)
         } catch {
@@ -431,10 +445,6 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
                         <span className="block truncate">{asset.name}</span>
                         <span className="block truncate font-mono text-[11px] text-muted-foreground">{asset.id}</span>
                       </span>
-                      <span
-                        className={cn("size-2 shrink-0 rounded-full border", hasBytes(asset) ? "border-emerald-500 bg-emerald-500/70" : "border-muted-foreground/40 bg-transparent")}
-                        title={hasBytes(asset) ? "已上传字节" : "未上传字节"}
-                      />
                     </button>
                     <button
                       type="button"
@@ -516,8 +526,9 @@ function AssetEditorWorkspaceInner({ projectId, assetId }: AssetEditorWorkspaceP
             ) : linkedFiles.length === 0 ? (
               <p className="text-muted-foreground">未找到关联的资源文件。</p>
             ) : (
-              linkedFiles.map((file) => (
+              linkedFiles.map(({ file, relations }) => (
                 <p key={file.path} className="truncate font-mono" title={file.path}>
+                  <span className="mr-1.5 not-italic text-muted-foreground">[{relations.join(" / ")}]</span>
                   {file.path}
                 </p>
               ))

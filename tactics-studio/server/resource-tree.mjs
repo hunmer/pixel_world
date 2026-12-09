@@ -649,6 +649,20 @@ export function registerResourceTreeRoutes(
 		return value
 	}
 
+	// reveal 专属 query path 校验：额外允许空字符串（= 资源根目录本身，树根节点 path 为 ""）。
+	const requireRevealQueryPath = (request, response) => {
+		const value = request.query.path
+		if (Array.isArray(value)) {
+			response.status(400).json({ error: "path 参数必须是单个字符串。", field: "path" })
+			return null
+		}
+		if (typeof value !== "string" || (value !== "" && !isSafeRelativePath(value))) {
+			response.status(400).json({ error: "path 必须是合法的相对路径。", field: "path" })
+			return null
+		}
+		return value
+	}
+
 	// body path 校验（folder/text/move/rename/meta 共用）：返回虚拟路径或 null（已响应）。
 	const requireBodyPath = (request, response, field = "path") => {
 		const value = isPlainObject(request.body) ? request.body[field] : undefined
@@ -935,7 +949,7 @@ export function registerResourceTreeRoutes(
 		requireProject,
 		permit(authorize.write),
 		(request, response) => {
-			const virtualPath = requireQueryPath(request, response)
+			const virtualPath = requireRevealQueryPath(request, response)
 			if (virtualPath === null) return
 			const { relPath, physicalRoot } = resolveVirtual(virtualPath, request.params.projectId)
 			const physical = join(physicalRoot, relPath)
