@@ -1,7 +1,7 @@
 // 素材工作区：统一资源管理器入口页。官方预置资源（official/）与用户资源在同一棵
 // 目录树里管理（新建文件夹 / 上传 / 重命名 / 移动 / 删除 / 文本在线编辑），
 // 实现全部在 ResourceManager；本组件只保留页面标题与主体挂载。
-import { ResourceManager } from "./ResourceManager"
+import { ResourceManager } from "./resource-manager"
 
 export interface AssetWorkspaceProps {
   /** 当前游戏档案 ID（UUID）。 */
