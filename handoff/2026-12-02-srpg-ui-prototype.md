@@ -16,7 +16,7 @@
 
 请直接阅读对应源码与规范文档，不要凭记忆重写结构：
 
-- **HTML 原型工程根目录**：[srpg-ui-prototype/](../srpg-ui-prototype/)
+- **HTML 原型**：[srpg-ui-prototype/](../srpg-ui-prototype/)。HTTP 预览时从仓库根提供静态文件，再访问 `/srpg-ui-prototype/`。
   - 页面骨架与内联十色 `<feColorMatrix>` 滤镜：[index.html](../srpg-ui-prototype/index.html)
   - 十色变量、九宫格边框、按钮切图与通用组件样式：[theme.css](../srpg-ui-prototype/css/theme.css)
   - 八大界面布局（含全幅战场底部对称预测栏、无框贴边对话、极坐标星盘技能树）与过渡动画：[screens.css](../srpg-ui-prototype/css/screens.css)
@@ -24,13 +24,13 @@
   - 敌我立绘与头像渲染及朝向翻转映射：[portraits.js](../srpg-ui-prototype/js/portraits.js)
   - 全流程状态机与键鼠快捷键逻辑：[app.js](../srpg-ui-prototype/js/app.js)
 - **已入库实体美术资源**：
-  - UI 控件与图标（137 张纯白透明通道 PNG）：[srpg-ui-prototype/assets/ui/](../srpg-ui-prototype/assets/ui/)
-  - 敌我角色透明半身立绘与圆形头像（9 角色 × 2 = 18 张 PNG）：[srpg-ui-prototype/assets/portraits/](../srpg-ui-prototype/assets/portraits/)
+  - UI 控件与图标（137 张纯白透明通道 PNG）：[assets/ui/](../game/srpg-ui-prototype/assets/ui/)
+  - 敌我角色透明半身立绘与圆形头像（9 角色 × 2 = 18 张 PNG）：[assets/portraits/](../game/srpg-ui-prototype/assets/portraits/)
 - **上游美术源与生图画布**：
   - 原始 UI 素材库：`/Users/Zhuanz/Documents/game-asset-canvas/configs/workspaces/ws-mwqjsy3d-6x4g/素材库/UI`
   - LibTV 补充素材画布：`https://www.liblib.tv/canvas?projectId=1549042359f3453995a06a80f45623ee`（含节点：`UI风格参考`、`战棋补充图标3x3`、`战棋角色半身立绘6人组`、`战棋敌军半身立绘3人组`）
 - **仓库内设计规范与既有 Godot UI 基线**：
-  - [story/00_design_pillars.md](../story/00_design_pillars.md)、[story/10_ui_ux.md](../story/10_ui_ux.md)、[ui/README.md](../ui/README.md)
+  - [story/00_design_pillars.md](../story/00_design_pillars.md)、[story/10_ui_ux.md](../story/10_ui_ux.md)、[ui/README.md](../game/ui/README.md)
 - **Git 提交基线**：`e7141b3`（`feat: 添加战棋(SRPG)全流程UI交互原型与美术资源`，新增 161 个文件，尚未 `git push`）。
 
 ---

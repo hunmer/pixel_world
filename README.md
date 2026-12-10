@@ -181,11 +181,13 @@ Water, shore waves, weather, and flying animals favor batched drawing or limited
 
 ## Running the Project
 
-Pixel World requires **Godot 4.6+**. Open `project.godot` in Godot and run the main scene, or execute this command in the project directory:
+Pixel World requires **Godot 4.6+**. Open [game/project.godot](game/project.godot) in Godot or run the following command from the repository root.
 
 ```bash
-godot --path .
+godot --path game
 ```
+
+Godot scans `game/` for resources. The archive web app, source art, and documentation live outside that directory. To serve the SRPG web prototype over HTTP, serve the repository root and open `/srpg-ui-prototype/` so the browser can load the shared artwork from `game/`.
 
 ## Controls
 

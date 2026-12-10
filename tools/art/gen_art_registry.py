@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""gen_art_registry.py — 生成 assets/art/character_art_registry.json：角色 → 三视图立绘路径，与 voice_registry.json 配套。"""
+"""gen_art_registry.py — 生成 game/assets/character_art_registry.json：角色 → 三视图立绘路径，与 voice_registry.json 配套。"""
 import os, json, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(HERE, "..", "..")
-UNITS = os.path.join(ROOT, "assets", "units")
+GAME_ROOT = os.path.join(HERE, "..", "..", "game")
+UNITS = os.path.join(GAME_ROOT, "assets", "units")
 
 # key -> (中文名, 最终采用图, 备选/历史版本)
 CHARS = {
@@ -49,7 +49,7 @@ for key, (name, main, alts) in CHARS.items():
 		"alt": [f"res://assets/units/{a}" for a in alts if os.path.exists(os.path.join(UNITS, a))],
 	}
 
-out = os.path.join(ROOT, "assets", "character_art_registry.json")
+out = os.path.join(GAME_ROOT, "assets", "character_art_registry.json")
 with open(out, "w", encoding="utf-8") as f:
 	json.dump(registry, f, ensure_ascii=False, indent=2)
 print(out, "| characters:", len(registry["characters"]))

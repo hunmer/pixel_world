@@ -5,50 +5,26 @@
 ## 顶层结构
 
 ```
-pixel_world/  (本机 /Users/Zhuanz/Documents/pixel_world；历史路径 G:/ → E:/)
-├── project.godot          引擎配置（主场景 scenes/Campaign.tscn〔2026-11-18 改〕、9 autoload、input、Jolt、gl_compatibility）
-├── main.gd                世界引擎装配层（2280 行；能力在 scripts/world/ 20 模块）★
-├── main.tscn              世界根场景（Node2D "Main" + 子节点 "DebugConsoleCommands"）
-├── icon.svg(.import)      项目图标
-├── README.md / README.zh-CN.md   项目说明（双语，含截图）
-├── AGENTS.md              agent 工作约束（MCP 按会话激活、场景路由表、runtime_assert_*）
-├── DESIGN.md              ★ UI 设计规范单一事实来源（token 体系 + 六薄容器 + 禁忌 + 验收）
-├── ASSET_LICENSE.md / LICENSE / .editorconfig / .gitignore / .gitattributes
-│
-├── scripts/               ★ 全部项目 GDScript（206 .gd，见下）
-├── ui/                    ★ 共享 UI 组件库（27 个 Pixel* @tool 控件 + ComponentTheme + README）
-├── scenes/                15 个 .tscn：Battle / Campaign★ / CharacterMovementTest★ / DialogueDemo /
-│                          Game / HomeEntry / ImmersiveStage★ / Isometric3DTest / LoadingScreen /
-│                          MapEditor / PixelFxGallery / SkillList / SkillTest / Title / UIComponentGallery
-├── tests/                 122 .gd（盘上 119 个 *_contract.gd〔manifest 录入 110〕+ gdtest 试点 3）
-│                          + 5 .tscn（探针/集成）+ fixtures/（模块扩展夹具 + battle_scenarios/ JSON + simulations/）
-├── config/                JSON 配置（生态 + 表现层 + sunlight.json + startup.cfg 调试启动配置）
-├── data/                  战棋 JSON：professions/skills/items + equipment.json★ + campaign.json★
-│                          + shop.json★ + battlefields/(8) + dialogue/(demo_intro)
-├── docs/                  campaign_loop★ / building_assets★ / character_movement_test★ /
-│                          battle_automation / test_automation / startup_config / user_assets /
-│                          gameplay_gap / roadmap / testing_baseline
-│                          + feature_map.json/.html（功能依赖图谱）+ screenshots/
-├── rules/                 4 篇 agent 规则文档（godot-tools-map、mcp-debugging、autoplay-hosting、skill-item-system）
-├── story/                 19 篇设计 bible（目标态：13 职业/27 技能/25 道具；当前 data/ 仅 8/8/8 + campaign 6 关）
-├── handoff/               3 篇专题交接：isometric-rotation / game-sfx-system / immersive-battle-presentation
-├── plans/                 验证计划与拆分报告（split_report_2026-11-15 等）
-├── tools/                 run_contracts.py(+单测) / run_simulations.gd / autosim_* / battle_cli.gd /
-│                          build_blocks_manifest.mjs(+test) / prepare_building_demo.gd★ /
-│                          prepare_house_demo.gd★ + python 素材切片 + art/audio 生成脚本
-├── shaders/               6 个仓库自有 .gdshader（+encounter_warp）
-├── addons/                6 个 vendored 插件：breakpoint_mcp / panku_console / at-icons / pixelfx / gdtest / godot_autosim
-├── assets/                素材：audio(bgm/sfx/ambience/voice) / bg / markers / ui / units / video /
-│                          buildings/{medieval_watchtower,spacious_house}/recipe.json★ /
-│                          ui/items(8)★ / ui/equipment(11)★ / characters/free_character_pack/
-│                          (002..021 共 20 PNG+manifest.json★) / character_art_registry.json /
-│                          pixelfx_export /（ui/tmp/ 切片中转，可清）
-├── tiles/           世界像素素材：terrain/animals(24)/plants(39)/trees(25)/decorations/
-│                          generated(增量 icon 产物)/heroes(24)
-├── music/ sound_effect/   .mp3 ×8
-├── .tmp/                  跨机调试工作目录（16+，含 recovered 恢复现场；不入 feature_map）
-└── .godot/                引擎生成（gitignore；改码后须删 .godot/editor）
+pixel_world/
+├── game/                    Godot 工程根（res://）
+│   ├── project.godot       引擎配置，默认入口 scenes/Campaign.tscn
+│   ├── export_presets.cfg  Windows 玩家导出预设
+│   ├── main.gd / main.tscn 世界装配与入口
+│   ├── scripts/ / scenes/ / ui/ / shaders/ / addons/
+│   ├── config/ / data/      运行时配置与战棋数据
+│   ├── assets/ / tiles/ / music/ / sound_effect/
+│   ├── srpg-ui-prototype/assets/  游戏与网页共用的 UI 贴图和立绘
+│   ├── tests/ / tools/     Godot 契约、夹具与 GDScript 命令行工具
+│   └── .godot/             Godot 自动生成的本地缓存
+├── game-archive/           档案工作室网页、服务端与种子素材
+├── srpg-ui-prototype/      HTML 原型、样式与脚本
+├── tools/                  Python / Node / Shell 工具与契约 runner
+├── gen/ / tiles/           美术生成原稿和中间产物
+├── docs/ / story/ / rules/ / claude/ / handoff/ / plans/
+└── .tmp/ / tmp/            本地报告、构建与调试产物
 ```
+
+下文的 Godot 源码路径相对于 `game/`。
 
 ## `scripts/` 详细地图
 

@@ -11,6 +11,7 @@ environment-skip 语义、summary 产物、空格路径、CLI 用法错误。
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import signal
@@ -21,11 +22,10 @@ import tempfile
 import textwrap
 import time
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parent
-REPO_ROOT = TOOLS_DIR.parent
 sys.path.insert(0, str(TOOLS_DIR))
 
 import run_contracts as rc  # noqa: E402
@@ -37,6 +37,12 @@ FAKE_GODOT = textwrap.dedent("""\
 	#!/usr/bin/env python3
 	import os, subprocess, sys, time
 	mode = os.environ.get("FAKE_MODE", "pass")
+	if mode == "project_root":
+		from pathlib import Path
+		assert Path.cwd() == Path(os.environ["EXPECTED_GAME_ROOT"]).resolve()
+		assert Path(sys.argv[sys.argv.index("--path") + 1], "project.godot").is_file()
+		print("[OK] fake godot found project.godot")
+		sys.exit(0)
 	if mode == "pass":
 		print("[OK] fake godot pass")
 		sys.exit(0)
@@ -132,12 +138,15 @@ class SelectionTests(unittest.TestCase):
 			(repo / "tests" / "alpha_contract.gd").write_text(
 				'const F = preload("res://scripts/foo.gd")\n')
 			(repo / "scripts" / "foo.gd").write_text(
-				'const B = preload("res://scripts/bar.gd")\n')
+				'const B = preload("uid://ba7")\n')
 			(repo / "scripts" / "bar.gd").write_text("extends RefCounted\n")
+			(repo / "scripts" / "bar.gd.uid").write_text("uid://ba7\n")
 			(repo / "docs" / "note.md").write_text("x\n")
-			sel = rc.select_by_changed(self.contracts, ["scripts/bar.gd"], repo=repo)
-			self.assertEqual(sel.names, ["alpha"])  # 闭包：bar <- foo <- alpha
-			sel2 = rc.select_by_changed(self.contracts, ["docs/note.md"], repo=repo)
+			for prefix in ("", "res://", "game/"):
+				with self.subTest(prefix=prefix):
+					sel = rc.select_by_changed(self.contracts, [f"{prefix}scripts/bar.gd"], game_root=repo)
+					self.assertEqual(sel.names, ["alpha"])  # 闭包：bar <- foo <- alpha
+			sel2 = rc.select_by_changed(self.contracts, ["docs/note.md"], game_root=repo)
 			self.assertEqual(sel2.names, [])       # 非源码路径 → 无映射不选
 
 	def test_changed_unmapped_source_conservative_all(self):
@@ -147,7 +156,7 @@ class SelectionTests(unittest.TestCase):
 			(repo / "scripts").mkdir()
 			(repo / "tests" / "alpha_contract.gd").write_text("extends SceneTree\n")
 			(repo / "scripts" / "lonely.gd").write_text("extends RefCounted\n")
-			sel = rc.select_by_changed(self.contracts, ["scripts/lonely.gd"], repo=repo)
+			sel = rc.select_by_changed(self.contracts, ["game/scripts/lonely.gd"], game_root=repo)
 			self.assertEqual(sel.names, ["alpha", "beta", "gamma"])  # 保守全选
 			self.assertIn("保守全选", sel.reasons["alpha"])
 
@@ -156,7 +165,7 @@ class SelectionTests(unittest.TestCase):
 			repo = Path(td)
 			(repo / "tests").mkdir()
 			(repo / "tests" / "alpha_contract.gd").write_text("extends SceneTree\n")
-			sel = rc.select_by_changed(self.contracts, ["tests/alpha_contract.gd"], repo=repo)
+			sel = rc.select_by_changed(self.contracts, ["tests/alpha_contract.gd"], game_root=repo)
 			self.assertEqual(sel.names, ["alpha"])
 
 
@@ -386,15 +395,60 @@ class CliTests(unittest.TestCase):
 				rc.main(["--test", "ecology_resolver", "--dry-run", "--out", td]), 0)
 
 	def test_manifest_coverage_check(self):
-		raw, contracts = rc.load_manifest()
-		warnings = rc.check_manifest_coverage(contracts)
-		self.assertEqual(warnings, [], f"manifest 与盘上不一致: {warnings}")
-		self.assertEqual(len(contracts), 80)  # 78 原有 + ecology_logic_bench + simulation（B 链）
+		with tempfile.TemporaryDirectory() as td:
+			game_root = Path(td) / "game"
+			tests = game_root / "tests"
+			tests.mkdir(parents=True)
+			(tests / "extra_contract.gd").touch()
+			warnings = rc.check_manifest_coverage([make_contract("missing")], game_root)
+			self.assertCountEqual(warnings, [
+				"盘上存在但 manifest 缺少: extra_contract.gd（请补录）",
+				"manifest 声明但文件不存在: missing_contract.gd（请清理）",
+			])
 
 	def test_manifest_all_paths_exist(self):
 		raw, contracts = rc.load_manifest()
-		missing = [c.path for c in contracts if not (rc.REPO_ROOT / c.path[6:]).is_file()]
+		self.assertTrue(contracts)
+		missing = [c.path for c in contracts if not (rc.GAME_ROOT / c.path[6:]).is_file()]
 		self.assertEqual(missing, [])
+
+	def test_changed_git_paths_and_execution_use_split_roots(self):
+		with tempfile.TemporaryDirectory() as td:
+			repo = Path(td)
+			game_root = repo / "game"
+			(game_root / "tests").mkdir(parents=True)
+			(game_root / "scripts").mkdir()
+			(repo / "scripts").mkdir()
+			(game_root / "project.godot").touch()
+			contracts = [make_contract("alpha"), make_contract("beta")]
+			(game_root / "tests" / "contract_manifest.json").write_text(json.dumps({
+				"contracts": [{"name": c.name, "path": c.path.removeprefix("res://"), "group": c.group}
+							  for c in contracts],
+			}))
+			(game_root / "tests" / "alpha_contract.gd").write_text('preload("res://scripts/测试 slot.gd")\n')
+			(game_root / "tests" / "beta_contract.gd").touch()
+			(game_root / "scripts" / "测试 slot.gd").touch()
+			subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+			subprocess.run(["git", "add", "game"], cwd=repo, check=True)
+			subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+						"-c", "commit.gpgsign=false", "commit", "-qm", "Initial"], cwd=repo, check=True)
+			(game_root / "scripts" / "测试 slot.gd").write_text("extends RefCounted\n")
+			(repo / "scripts" / "outside.gd").touch()
+			# 自动选择验证带空格及 Unicode 的 git 路径，实际运行验证预热与契约 cwd。
+			self.assertCountEqual(rc.git_changed_files(repo), ["game/scripts/测试 slot.gd", "scripts/outside.gd"])
+			dry_run = io.StringIO()
+			with redirect_stdout(dry_run):
+				self.assertEqual(rc.main(["--repo", td, "--changed", "--dry-run"]), 0)
+			self.assertIn("scripts/outside.gd -> Godot 工程外", dry_run.getvalue())
+			self.assertIn("game/scripts/测试 slot.gd -> 1 个契约", dry_run.getvalue())
+			fake = make_fake_godot(repo)
+			out = repo / "out"
+			with patched_env(FAKE_MODE="project_root", EXPECTED_GAME_ROOT=str(game_root)):
+				self.assertEqual(rc.main(["--repo", td, "--changed",
+										"--godot", str(fake), "--out", str(out)]), 0)
+			summary = json.loads((out / "summary.json").read_text())
+			self.assertEqual(summary["summary"]["pass"], 1)
+			self.assertEqual(summary["meta"]["game_root"], str(game_root.resolve()))
 
 
 class GdTestBackendTests(unittest.TestCase):

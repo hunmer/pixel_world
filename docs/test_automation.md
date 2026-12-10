@@ -10,7 +10,7 @@
 
 | 目的 | 旧（legacy，仍然可用） | 新（默认入口） |
 | --- | --- | --- |
-| 跑单个契约 | `godot --headless --path . --script res://tests/x_contract.gd` | `python3 tools/run_contracts.py --test x` |
+| 跑单个契约 | `godot --headless --path game --script res://tests/x_contract.gd` | `python3 tools/run_contracts.py --test x` |
 | 全量基线 | `tools/run_contract_baseline.sh <out>` | `tools/run_contract_baseline.sh <out>`（内部已改为调 runner，`--all --run-env-skip --jobs 1`，输出格式兼容） |
 | 按组/标签 | 无 | `--group ecology` / `--group pure` |
 | 只跑受影响 | 人工判断 | `--changed`（无参=自动取 git 变更；见 §3.5） |
@@ -18,8 +18,7 @@
 | 并发 | 无（串行） | `--jobs 1-4`（仅 parallel_safe 并发，见 §3.4） |
 | 机器可读报告 | 自行解析 tsv | `summary.tsv`（旧 4 列）/ `summary.json` / `--junit` |
 
-legacy 命令保留原因：单契约调试时它仍是最短路径；`--script` 模式行为与 runner 的
-native 后端完全一致（runner 就是包装该命令）。
+命令从仓库根目录执行。契约清单位于 `game/tests/contract_manifest.json`，Godot 从 `game/` 解析 `res://`。
 
 ### 3.2 全参数
 
@@ -127,7 +126,7 @@ executor-error；**2** = 用法错误（无选择、jobs 越界、未知名/组�
 
 1. runner 是纯新增包装层：`git checkout -- tools/run_contract_baseline.sh` 恢复原
    35 行串行脚本（它不依赖 run_contracts.py），或直接继续用
-   `godot --headless --path . --script res://tests/x_contract.gd` 逐个跑。
+   `godot --headless --path game --script res://tests/x_contract.gd` 逐个跑。
 2. 删除（或忽略）`tools/run_contracts.py`、`tools/test_run_contracts.py`、
    `tests/contract_manifest.json` 不影响任何现有契约——契约文件本身零改动
    （`git diff HEAD -- tests/terrain_sampler_contract.gd` 为空）。

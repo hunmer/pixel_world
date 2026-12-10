@@ -20,7 +20,7 @@ description: "pixel_world 的调试与验证流程：优先代码测试（契约
 
 **代码测试 → 函数 / API 驱动 + 自动断言 → 必要的模拟输入。** 能由前一层覆盖，就不升级到后一层；缺入口时优先补最小可复用的测试或流程接口。
 
-默认测试入口：`python3 tools/run_contracts.py --test <name>`；单契约可用 `godot --headless --path . --script res://tests/<name>_contract.gd`。战斗复现可用 `tools/battle_cli.gd`，批量模拟用 `tools/run_simulations.gd`，参数见 `docs/test_automation.md` 与 `docs/battle_automation.md`。只选改动相关测试；`--changed` 先 `--dry-run`，若回退到全选则检查原因并缩小范围。环境不可执行不代表测试通过，应记录具体阻碍。
+从仓库根目录运行 `python3 tools/run_contracts.py --test <name>`；单契约可用 `godot --headless --path game --script res://tests/<name>_contract.gd`。战斗复现可用 `res://tools/battle_cli.gd`，批量模拟用 `res://tools/run_simulations.gd`，参数见 `docs/test_automation.md` 与 `docs/battle_automation.md`。只选改动相关测试；`--changed` 先 `--dry-run`，若回退到全选则检查原因并缩小范围。环境不可执行不代表测试通过，应记录具体阻碍。
 
 ## 1. 仅需要 MCP 时按会话激活
 

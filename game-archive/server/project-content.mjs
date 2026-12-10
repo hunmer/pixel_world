@@ -24,8 +24,8 @@
 // 错误定位：所有校验返回 {ok, errors: [{path, message}]}，path 形如
 // "equipment[2].allowed_professions[0]" / "characters.registry.characters.hero.file"。
 import { readFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
-import { dirname, join } from "node:path"
+import { join } from "node:path"
+import { GAME_ROOT } from "../game-paths.mjs"
 
 export const TABLE_ORDER = ["professions", "skills", "items", "equipment", "shop", "characters"]
 
@@ -101,18 +101,13 @@ function posixJoin(base, relative) {
 
 // ---- 内置表 ----------------------------------------------------------------
 
-// 仓库根定位：本文件位于 <repo>/game-archive/server/，内置表在 <repo>/。
-export function builtinRepoRoot() {
-	return dirname(dirname(dirname(fileURLToPath(import.meta.url))))
-}
-
 // 读六张内置表（Godot 端 res://data/*.json + res://assets/character_art_registry.json）。
 // characters 以注入形态返回 {registry, pack_dir: ""}（file 为相对名，仅作缺省回退参照，
 // 不回填进发布快照）。读取/解析失败返回 {error, path}。
-export function loadBuiltinTables(repoRoot = builtinRepoRoot()) {
+export function loadBuiltinTables(gameRoot = GAME_ROOT) {
 	const tables = {}
 	for (const [table, relative] of Object.entries(BUILTIN_FILES)) {
-		const path = join(repoRoot, relative)
+		const path = join(gameRoot, relative)
 		let parsed
 		try {
 			parsed = JSON.parse(readFileSync(path, "utf8"))

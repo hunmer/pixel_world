@@ -1,14 +1,14 @@
 # AGENTS.md
 
-> 只记硬约束与索引；详细流程见 `rules/`、`claude/`。Godot 工程根 = 本文件目录（含 `project.godot`）。
+> 只记硬约束与索引；详细流程见 `rules/`、`claude/`。Godot 工程根为仓库的 `game/`（含 `game/project.godot`），`res://` 从该目录解析。仓库命令默认从本文件所在目录执行。
 
 ## 项目
 
-- Godot 4.7（GL Compatibility）/ Node2D 单体 2D 等距生态世界，内嵌回合制战棋；主入口 `res://scenes/Game.tscn`，世界场景 `res://main.tscn`，运行 `godot --path .`。
+- Godot 4.7（GL Compatibility）/ Node2D 单体 2D 等距生态世界，内嵌回合制战棋；主入口 `res://scenes/Campaign.tscn`，世界场景 `res://main.tscn`，运行 `godot --path game`。
 - 世界引擎集中在 `main.gd`。**不要往 `main.gd` 加分支**：新 biome / noise / surface / minimap 色 / weather tag 走 biome 模块 + `config/ecology/`。
 - 确定性契约：内容 ID、`stream_key`、legacy `placement_seed`；文件路径和显示名绝不能当随机种子。
 - 运行态验证先确认已加载新代码；若出现编辑器旧脚本缓存问题，再清理 `.godot/editor` 并重启编辑器，纯 headless / 文档改动无需此步骤；tab 缩进，文件名 `snake_case.gd`。
-- 测试优先 `python3 tools/run_contracts.py --test <name>`，单契约可用 `godot --headless --path . --script res://tests/<name>_contract.gd`；`res://scenes/SkillTest.tscn` 为历史场景自测入口，自动验收限制见 `rules/skill-item-system.md`。
+- 测试优先 `python3 tools/run_contracts.py --test <name>`，单契约可用 `godot --headless --path game --script res://tests/<name>_contract.gd`；`res://scenes/SkillTest.tscn` 为历史场景自测入口，自动验收限制见 `rules/skill-item-system.md`。
 
 ## Godot MCP（按会话激活，不是常驻）
 

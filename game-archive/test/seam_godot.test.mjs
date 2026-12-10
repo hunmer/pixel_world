@@ -8,13 +8,11 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { GAME_ROOT } from '../game-paths.mjs';
 import { createApp } from '../server/app.mjs';
 import { moveUnit, setTerrain } from '../shared/battlefield.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const BATTLEFIELDS_DIR = path.join(REPO_ROOT, 'data', 'battlefields');
+const BATTLEFIELDS_DIR = path.join(GAME_ROOT, 'data', 'battlefields');
 const CONTRACT_SCRIPT = 'res://tests/game_archive_battlefield_contract.gd';
 const SEAM_TIMEOUT_MS = 180_000;
 
@@ -33,12 +31,12 @@ function runGodotSeam(godot, script, args, homeDir) {
 			godot,
 			[
 				'--headless',
-				'--path', REPO_ROOT,
+				'--path', GAME_ROOT,
 				'--script', script,
 				'--', ...args,
 			],
 			{
-				cwd: REPO_ROOT,
+				cwd: GAME_ROOT,
 				env: { ...process.env, HOME: homeDir },
 			},
 		);
@@ -198,9 +196,9 @@ test('game-archive 战役发布 → Godot 安装同图不同目标的两关', as
 		const second = await jsonRequest(`${projectUrl}/levels`, 'POST', 201, {
 			document: { mapId: map.id, mapRevision: map.revision, name: '坚守战', victory: { type: 'defend_turns', turns: 3 } },
 		});
-		const professions = JSON.parse(await readFile(path.join(REPO_ROOT, 'data/professions.json'), 'utf8'));
+		const professions = JSON.parse(await readFile(path.join(GAME_ROOT, 'data/professions.json'), 'utf8'));
 		professions.professions.find(({ id }) => id === 'swordsman').name = '工作室剑士';
-		const skills = JSON.parse(await readFile(path.join(REPO_ROOT, 'data/skills.json'), 'utf8'));
+		const skills = JSON.parse(await readFile(path.join(GAME_ROOT, 'data/skills.json'), 'utf8'));
 		const heal = skills.skills.find(({ id }) => id === 'heal');
 		Object.assign(heal, { power: 8, mpCost: 7, cooldown: 2 });
 		const release = await jsonRequest(`${projectUrl}/campaign-releases`, 'POST', 201, {
@@ -222,7 +220,7 @@ test('game-archive 战役发布 → Godot 安装同图不同目标的两关', as
 			}));
 		}
 		professions.professions.find(({ id }) => id === 'swordsman').name = '另一项目剑士';
-		const otherSkills = JSON.parse(await readFile(path.join(REPO_ROOT, 'data/skills.json'), 'utf8'));
+		const otherSkills = JSON.parse(await readFile(path.join(GAME_ROOT, 'data/skills.json'), 'utf8'));
 		const otherHeal = otherSkills.skills.find(({ id }) => id === 'heal');
 		Object.assign(otherHeal, { power: 12, mpCost: 4, cooldown: 1 });
 		const otherRelease = await jsonRequest(`${otherUrl}/campaign-releases`, 'POST', 201, {

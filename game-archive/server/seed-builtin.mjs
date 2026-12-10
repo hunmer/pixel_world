@@ -133,7 +133,7 @@ function sha256Of(bytes) {
 /**
  * 经 HTTP 走生产路由播种（逐项核对，可恢复）。参数：
  *   baseUrl      服务基址（如 http://127.0.0.1:4318）
- *   gameRoot     游戏仓库根（读取 data/ 战场与战役 JSON 文档）
+ *   gameRoot     Godot 工程根（读取 data/ 战场与战役 JSON 文档）
  *   contentRoot  建筑、角色素材字节根；默认服务端 seed/content
  *   includePlaceables  是否播种地皮和植物；仅无真实游戏贴图的隔离 fixture 设 false
  *   fetchImpl    可选 fetch 注入（默认全局）

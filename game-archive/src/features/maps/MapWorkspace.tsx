@@ -31,7 +31,7 @@ import {
   type ConfirmConfig,
   type GenerateInput,
 } from "./dialogs"
-import professions from "../../../../data/professions.json"
+import professions from "../../../../game/data/professions.json"
 import { movementRange } from "./movementRange.mjs"
 import { Map3DView } from "./Map3DView"
 import { MapGridView } from "./MapGridView"

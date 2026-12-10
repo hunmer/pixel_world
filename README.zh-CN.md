@@ -181,11 +181,13 @@ World Seed
 
 ## 运行
 
-需要 **Godot 4.6+**。用 Godot 打开 `project.godot` 并运行主场景，或在项目目录执行：
+需要 **Godot 4.6+**。用 Godot 打开 [game/project.godot](game/project.godot)，或在仓库根目录运行以下命令。
 
 ```bash
-godot --path .
+godot --path game
 ```
+
+Godot 在 `game/` 下扫描资源。档案工作室网页、素材原稿和文档位于工程目录之外。若通过 HTTP 预览战棋网页原型，请以仓库根目录作为静态服务根目录，再打开 `/srpg-ui-prototype/`，以便网页访问 `game/` 下的共享素材。
 
 ## 操作
 

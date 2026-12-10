@@ -46,7 +46,7 @@ window.SRPGApp = (function () {
   const ADBLOCK_SAFE_DATA_URIS = window.__TOOLTIP_DATA_URIS__ || {};
 
   function resolveAssetSrc(fn) {
-    return ADBLOCK_SAFE_DATA_URIS[fn] || `./assets/ui/${fn}`;
+    return ADBLOCK_SAFE_DATA_URIS[fn] || `../game/srpg-ui-prototype/assets/ui/${fn}`;
   }
 
   function replayAnim(el, cls) {
@@ -153,12 +153,12 @@ window.SRPGApp = (function () {
       dialogResolver = resolve;
       openModal(`
         <div class="dialog-frame ${tone}">
-          <img src="./assets/ui/${icon}" class="dialog-icon ${iconTint}" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/${icon}" class="dialog-icon ${iconTint}" alt="" />
           <div class="dialog-head">
             <h3 class="dialog-title">${title}</h3>
             ${o.subtitle ? `<p class="dialog-subtitle">${o.subtitle}</p>` : ""}
           </div>
-          <img src="./assets/ui/divider_04.png" class="ui-divider ${frameTint}" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/divider_04.png" class="ui-divider ${frameTint}" alt="" />
           <div class="dialog-message">${message}</div>
           <div class="dialog-actions">${buttonsHtml}</div>
         </div>`);
@@ -184,15 +184,15 @@ window.SRPGApp = (function () {
     openModal(`
       <div class="panel-header">
         <div class="panel-title">
-          <img src="./assets/ui/icon_hourglass.png" class="ui-icon tint-gold" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_hourglass.png" class="ui-icon tint-gold" alt="" />
           <span>战地编年史 · 读取存档</span>
         </div>
         <button class="badge-pill" onclick="SRPGApp.closeModal()">
           <span>关闭</span>
-          <img src="./assets/ui/icon_close.png" class="inline-icon tint-parchment" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_close.png" class="inline-icon tint-parchment" alt="" />
         </button>
       </div>
-      <img src="./assets/ui/divider_03.png" class="ui-divider tint-gold" alt="" />
+      <img src="../game/srpg-ui-prototype/assets/ui/divider_03.png" class="ui-divider tint-gold" alt="" />
       <div style="display:flex;flex-direction:column;gap:10px;margin:10px 0;">
         <div class="armory-item-card" onclick="SRPGApp.closeModal();SRPGApp.switchScreen('battle');">
           <div>
@@ -230,10 +230,10 @@ window.SRPGApp = (function () {
         return `
           <div class="chapter-node ${isSel ? "active" : ""}" style="left:${ch.x}%;top:${ch.y}%;"
                onclick="SRPGApp.selectChapter('${ch.id}')">
-            ${isSel ? `<img src="./assets/ui/banner_10.png" class="node-banner-pointer tint-gold-glow" alt="" />` : ""}
+            ${isSel ? `<img src="../game/srpg-ui-prototype/assets/ui/banner_10.png" class="node-banner-pointer tint-gold-glow" alt="" />` : ""}
             <div class="node-ring">
-              <img src="./assets/ui/ring_02.png" class="ring-bg ${ringTint}" alt="" />
-              <img src="./assets/ui/${ch.icon}" class="node-icon ${isSel ? "tint-gold" : ch.status === "locked" ? "tint-muted" : "tint-bone"}" alt="" />
+              <img src="../game/srpg-ui-prototype/assets/ui/ring_02.png" class="ring-bg ${ringTint}" alt="" />
+              <img src="../game/srpg-ui-prototype/assets/ui/${ch.icon}" class="node-icon ${isSel ? "tint-gold" : ch.status === "locked" ? "tint-muted" : "tint-bone"}" alt="" />
             </div>
             <div class="node-label">${ch.num} · ${ch.name}</div>
           </div>
@@ -248,13 +248,13 @@ window.SRPGApp = (function () {
       <div class="ui-frame-layer ui-frame-01 tint-gold"></div>
       <div class="${animateBrief ? "anim-card-switch" : ""}">
         <div style="display:flex;align-items:center;gap:12px;">
-          <img src="./assets/ui/${ch.banner}" class="tint-gold" style="width:42px;height:58px;object-fit:contain;" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/${ch.banner}" class="tint-gold" style="width:42px;height:58px;object-fit:contain;" alt="" />
           <div>
             <div style="font-size:0.76rem;color:var(--dark-gold);letter-spacing:0.15em;">${ch.num} · ${ch.region}</div>
             <h2 style="font-size:1.35rem;color:var(--bone-white);">${ch.name}</h2>
           </div>
         </div>
-        <img src="./assets/ui/divider_05.png" class="ui-divider tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/divider_05.png" class="ui-divider tint-gold" alt="" />
         <p style="font-size:0.88rem;line-height:1.65;color:var(--parchment);margin-bottom:10px;">${ch.summary}</p>
 
         <div class="brief-kv-grid">
@@ -278,7 +278,7 @@ window.SRPGApp = (function () {
 
         <div style="padding:9px 12px;background:rgba(26,26,36,0.72);border:1px solid var(--parchment-12);font-size:0.82rem;margin-top:6px;">
           <div style="color:var(--dark-gold);font-weight:700;margin-bottom:3px;">
-            <img src="./assets/ui/icon_skull_emblem.png" class="tint-red" style="width:15px;height:15px;vertical-align:-2px;" alt="" />
+            <img src="../game/srpg-ui-prototype/assets/ui/icon_skull_emblem.png" class="tint-red" style="width:15px;height:15px;vertical-align:-2px;" alt="" />
             守关统帅：${ch.boss}
           </div>
           <div style="color:var(--parchment-70);">地形情报：${ch.terrainNote}</div>
@@ -289,7 +289,7 @@ window.SRPGApp = (function () {
         <button class="cta-plaque-btn" ${locked ? "disabled" : ""}
                 onclick="SRPGApp.enterPrepFromMap('${ch.id}')">
           <span class="plaque-skin"></span>
-          <img src="./assets/ui/${locked ? "icon_lock.png" : "icon_helmet.png"}" class="${locked ? "tint-parchment" : "tint-gold"}" style="width:18px;height:18px;object-fit:contain;" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/${locked ? "icon_lock.png" : "icon_helmet.png"}" class="${locked ? "tint-parchment" : "tint-gold"}" style="width:18px;height:18px;object-fit:contain;" alt="" />
           <span>${locked ? "需先攻克前置章节" : "前往战前整备 ▸"}</span>
         </button>
         ${
@@ -348,7 +348,7 @@ window.SRPGApp = (function () {
             <div style="display:flex;align-items:center;gap:10px;">
               <div class="ring-avatar" style="width:42px;height:42px;">
                 <div class="avatar-inner">${SRPGPortraits.renderSVG(u.portrait, 36)}</div>
-                <img src="./assets/ui/ring_04.png" class="ring-frame ${u.deployed ? "tint-gold" : "tint-muted"}" alt="" />
+                <img src="../game/srpg-ui-prototype/assets/ui/ring_04.png" class="ring-frame ${u.deployed ? "tint-gold" : "tint-muted"}" alt="" />
               </div>
               <div>
                 <div style="font-weight:700;color:var(--bone-white);font-size:0.92rem;">${u.name} <span style="font-size:0.75rem;color:var(--parchment-70);">Lv.${u.lv}</span></div>
@@ -358,7 +358,7 @@ window.SRPGApp = (function () {
             <button class="deploy-check-btn ${justToggled ? "just-toggled" : ""}"
                     onclick="event.stopPropagation();SRPGApp.toggleDeployUnit('${u.id}')"
                     title="切换出击或待命">
-              <img src="./assets/ui/${u.deployed ? "checkbox_checked.png" : "checkbox_unchecked.png"}"
+              <img src="../game/srpg-ui-prototype/assets/ui/${u.deployed ? "checkbox_checked.png" : "checkbox_unchecked.png"}"
                    class="${u.deployed ? "tint-gold" : "tint-muted"}" alt="" />
             </button>
           </div>
@@ -379,7 +379,7 @@ window.SRPGApp = (function () {
     const maxMpPool = deployedUnits.reduce((acc, x) => acc + x.maxMp, 0);
     document.getElementById("prep-mp-footer").innerHTML = `
       <div style="display:flex;align-items:center;gap:12px;">
-        <img src="./assets/ui/icon_crystal.png" class="tint-blue" style="width:20px;height:20px;" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/icon_crystal.png" class="tint-blue" style="width:20px;height:20px;" alt="" />
         <span style="font-size:0.86rem;color:var(--bone-white);">
           <strong>出击小队法力池：</strong>可用 MP <strong style="color:var(--ley-blue);font-family:var(--font-display);">${totalMp} / ${maxMpPool}</strong>
           （元素魔法可营地恢复；神级源脉卷轴将消耗源井与生命上限）
@@ -414,7 +414,7 @@ window.SRPGApp = (function () {
                   <div style="display:flex;align-items:center;gap:10px;">
                     <div class="slot-box" style="width:52px;height:52px;">
                       ${SRPGPortraits.renderSVG(du.portrait, 44)}
-                      <img src="./assets/ui/square_frame_02.png" class="slot-frame tint-gold" alt="" />
+                      <img src="../game/srpg-ui-prototype/assets/ui/square_frame_02.png" class="slot-frame tint-gold" alt="" />
                     </div>
                     <div>
                       <div style="font-weight:700;color:var(--bone-white);">${du.name}</div>
@@ -456,8 +456,8 @@ window.SRPGApp = (function () {
                 <div class="equip-slot-card ${state.selectedEquipSlot === s.key ? "active" : ""}"
                      onclick="SRPGApp.selectEquipSlot('${s.key}')">
                   <div class="slot-box" style="width:50px;height:50px;">
-                    <img src="./assets/ui/${s.item.icon}" class="tint-gold" style="width:26px;height:26px;object-fit:contain;" alt="" />
-                    <img src="./assets/ui/${s.frame}" class="slot-frame tint-gold" alt="" />
+                    <img src="../game/srpg-ui-prototype/assets/ui/${s.item.icon}" class="tint-gold" style="width:26px;height:26px;object-fit:contain;" alt="" />
+                    <img src="../game/srpg-ui-prototype/assets/ui/${s.frame}" class="slot-frame tint-gold" alt="" />
                   </div>
                   <div>
                     <div style="font-size:0.72rem;color:var(--dark-gold);">${s.label}</div>
@@ -488,12 +488,12 @@ window.SRPGApp = (function () {
                     <div style="width:100%;">
                       <div style="display:flex;align-items:center;justify-content:space-between;">
                         <div style="display:flex;align-items:center;gap:7px;font-weight:700;color:var(--bone-white);font-size:0.92rem;">
-                          <img src="./assets/ui/${cand.icon}" class="tint-gold" style="width:16px;height:16px;object-fit:contain;" alt="" />
+                          <img src="../game/srpg-ui-prototype/assets/ui/${cand.icon}" class="tint-gold" style="width:16px;height:16px;object-fit:contain;" alt="" />
                           <span>${cand.name}</span>
                         </div>
                         ${
                           isEq
-                            ? `<span class="badge-pill green"><img src="./assets/ui/icon_check.png" class="inline-icon tint-bone" alt=""/>装备中</span>`
+                            ? `<span class="badge-pill green"><img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="inline-icon tint-bone" alt=""/>装备中</span>`
                             : ""
                         }
                       </div>
@@ -533,7 +533,7 @@ window.SRPGApp = (function () {
                        onclick="${isSacred ? `SRPGApp.previewSacredScrollWarning('${sk.id}')` : ""}">
                     <div>
                       <div style="display:flex;align-items:center;gap:8px;">
-                        ${sk.recommended ? `<img src="./assets/ui/sparkle_02.png" class="tint-gold" style="width:14px;height:18px;" alt="" />` : ""}
+                        ${sk.recommended ? `<img src="../game/srpg-ui-prototype/assets/ui/sparkle_02.png" class="tint-gold" style="width:14px;height:18px;" alt="" />` : ""}
                         <strong style="color:${isSacred ? "var(--crystal-violet)" : "var(--bone-white)"};font-size:0.95rem;">${sk.name}</strong>
                         <span class="badge-pill ${isSacred ? "violet" : ""}">${sk.element}</span>
                         ${noMp ? `<span class="badge-pill red">MP 不足</span>` : ""}
@@ -568,8 +568,8 @@ window.SRPGApp = (function () {
                 ${i > 0 ? `<div style="font-family:var(--font-display);font-size:1.4rem;color:var(--dark-gold);">━━▸</div>` : ""}
                 <div class="promo-node-card ${node.current ? "current" : ""} ${node.target ? "target" : ""}"
                      onclick="SRPGApp.tryPromotePreview('${u.id}', '${node.name}', '${node.req}', '${node.bonus}')">
-                  <img src="./assets/ui/corner_02.png" class="corner-ornament tl tint-gold" style="width:26px;height:26px;" alt="" />
-                  <img src="./assets/ui/corner_02.png" class="corner-ornament br tint-gold" style="width:26px;height:26px;" alt="" />
+                  <img src="../game/srpg-ui-prototype/assets/ui/corner_02.png" class="corner-ornament tl tint-gold" style="width:26px;height:26px;" alt="" />
+                  <img src="../game/srpg-ui-prototype/assets/ui/corner_02.png" class="corner-ornament br tint-gold" style="width:26px;height:26px;" alt="" />
                   <div style="font-size:0.72rem;color:var(--dark-gold);margin-bottom:4px;">${node.tier}</div>
                   <div style="font-size:1.1rem;font-weight:800;color:var(--bone-white);margin-bottom:6px;">${node.name}</div>
                   <div style="font-size:0.76rem;color:var(--ley-blue);margin-bottom:6px;">${node.req}</div>
@@ -598,8 +598,8 @@ window.SRPGApp = (function () {
                 <div class="armory-item-card">
                   <div style="display:flex;align-items:center;gap:12px;">
                     <div class="slot-box" style="width:48px;height:48px;flex-shrink:0;">
-                      <img src="./assets/ui/${it.icon}" class="${it.rarity === "唯一" ? "tint-violet" : "tint-gold"}" style="width:24px;height:24px;" alt="" />
-                      <img src="./assets/ui/square_frame_06.png" class="slot-frame tint-parchment" alt="" />
+                      <img src="../game/srpg-ui-prototype/assets/ui/${it.icon}" class="${it.rarity === "唯一" ? "tint-violet" : "tint-gold"}" style="width:24px;height:24px;" alt="" />
+                      <img src="../game/srpg-ui-prototype/assets/ui/square_frame_06.png" class="slot-frame tint-parchment" alt="" />
                     </div>
                     <div>
                       <div style="font-weight:700;color:var(--bone-white);font-size:0.9rem;">${it.name} <span style="color:var(--dark-gold);font-size:0.78rem;">${it.stock}</span></div>
@@ -627,16 +627,16 @@ window.SRPGApp = (function () {
       <div class="ui-frame-layer ui-frame-08 tint-gold"></div>
       <div class="${animate ? "anim-card-switch" : ""}">
         <div class="hero-card-vertical" style="max-height:220px;">
-          <img src="./assets/ui/magic_circle_04.png" class="card-magic-bg tint-gold" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/magic_circle_04.png" class="card-magic-bg tint-gold" alt="" />
           <div class="card-portrait-art">${SRPGPortraits.renderSVG(u.portrait, 155)}</div>
-          <img src="./assets/ui/frame_vertical_05.png" class="card-frame-img tint-gold" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/frame_vertical_05.png" class="card-frame-img tint-gold" alt="" />
         </div>
 
         <div style="text-align:center;margin-top:8px;">
           <div style="font-size:0.74rem;color:var(--dark-gold);">${u.roleTag}</div>
           <div style="font-size:1.18rem;font-weight:800;color:var(--bone-white);">${u.name} · ${u.className} <span style="font-family:var(--font-display);font-size:0.9rem;">Lv.${u.lv}</span></div>
         </div>
-        <img src="./assets/ui/divider_08.png" class="ui-divider tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/divider_08.png" class="ui-divider tint-gold" alt="" />
 
         <div style="display:flex;flex-direction:column;gap:6px;">
           <div class="stat-bar-wrap">
@@ -706,14 +706,14 @@ window.SRPGApp = (function () {
     openModal(`
       <div class="panel-header">
         <div class="panel-title">
-          <img src="./assets/ui/icon_scroll.png" class="ui-icon tint-violet" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_scroll.png" class="ui-icon tint-violet" alt="" />
           <span>神级秘法施放确认</span>
         </div>
         <button class="badge-pill" onclick="SRPGApp.closeModal()">
-          <img src="./assets/ui/icon_close.png" class="inline-icon tint-parchment" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_close.png" class="inline-icon tint-parchment" alt="" />
         </button>
       </div>
-      <img src="./assets/ui/divider_05.png" class="ui-divider tint-violet" alt="" />
+      <img src="../game/srpg-ui-prototype/assets/ui/divider_05.png" class="ui-divider tint-violet" alt="" />
       <p style="font-size:0.9rem;line-height:1.7;color:var(--bone-white);margin-bottom:10px;">
         即将预备发动 <strong>${sk.name}</strong>：
       </p>
@@ -729,9 +729,9 @@ window.SRPGApp = (function () {
   function tryPromotePreview(unitId, targetName, req, bonus) {
     openModal(`
       <div style="text-align:center;">
-        <img src="./assets/ui/magic_circle_07.png" class="tint-gold-glow" style="width:92px;height:92px;animation:slowSpin 22s linear infinite;" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/magic_circle_07.png" class="tint-gold-glow" style="width:92px;height:92px;animation:slowSpin 22s linear infinite;" alt="" />
         <h3 style="font-size:1.25rem;color:var(--bone-white);margin-top:6px;">转职圣坛 · 【${targetName}】</h3>
-        <img src="./assets/ui/divider_03.png" class="ui-divider tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/divider_03.png" class="ui-divider tint-gold" alt="" />
         <p style="font-size:0.88rem;color:var(--parchment);margin-bottom:8px;">晋升条件：<strong style="color:var(--ley-blue);">${req}</strong></p>
         <p style="font-size:0.88rem;color:var(--emerald);margin-bottom:16px;">属性跃升：${bonus}</p>
         <button class="cta-plaque-btn" onclick="SRPGApp.closeModal()"><span class="plaque-skin"></span>确认</button>
@@ -853,7 +853,7 @@ window.SRPGApp = (function () {
           <div class="turn-token ${isCurr ? "active" : ""}" onclick="SRPGApp.onClickTurnToken('${u.uid}')" title="${u.name} (HP ${u.hp}/${u.maxHp})">
             <div class="ring-avatar" style="width:${sz}px;height:${sz}px;">
               <div class="avatar-inner">${SRPGPortraits.renderAvatar(u.portrait, innerSz)}</div>
-              <img src="./assets/ui/${u.team === "ally" ? "ring_02.png" : "ring_08.png"}" class="ring-frame ${ringTint}" alt="" />
+              <img src="../game/srpg-ui-prototype/assets/ui/${u.team === "ally" ? "ring_02.png" : "ring_08.png"}" class="ring-frame ${ringTint}" alt="" />
             </div>
             <span class="token-hp-pip"><i style="width:${hpRatio}%;background:${pipCol};"></i></span>
           </div>
@@ -919,12 +919,12 @@ window.SRPGApp = (function () {
             ${tKey !== "P" ? `<span class="terrain-tag">${tMeta.name.slice(-2)}</span>` : ""}
             ${
               isSelectedTile
-                ? `<img src="./assets/ui/square_frame_08.png" class="tile-cursor-reticle ${isTargetEnemyTile ? "tint-red" : "tint-gold-glow"}" alt="" />`
+                ? `<img src="../game/srpg-ui-prototype/assets/ui/square_frame_08.png" class="tile-cursor-reticle ${isTargetEnemyTile ? "tint-red" : "tint-gold-glow"}" alt="" />`
                 : ""
             }
             ${
               showMagicCircle
-                ? `<img src="./assets/ui/magic_circle_05.png" class="tile-magic-circle tint-violet" alt="" />`
+                ? `<img src="../game/srpg-ui-prototype/assets/ui/magic_circle_05.png" class="tile-magic-circle tint-violet" alt="" />`
                 : ""
             }
             ${unitHTML}
@@ -960,8 +960,8 @@ window.SRPGApp = (function () {
               onclick="SRPGApp.executeCombatRound()">
         <span class="blade-skin"></span>
         <span class="cmd-left">
-          <img src="./assets/ui/sparkle_02.png" class="tint-gold" style="width:13px;height:16px;" alt="" />
-          <img src="./assets/ui/icon_swords.png" class="tint-gold" style="width:17px;height:17px;" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/sparkle_02.png" class="tint-gold" style="width:13px;height:16px;" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_swords.png" class="tint-gold" style="width:17px;height:17px;" alt="" />
           <span>攻击交锋</span>
         </span>
         <span class="cmd-meta">推荐 <kbd class="kbd-tag">A</kbd></span>
@@ -971,7 +971,7 @@ window.SRPGApp = (function () {
               onclick="SRPGApp.toggleSubpicker('skill')">
         <span class="blade-skin"></span>
         <span class="cmd-left">
-          <img src="./assets/ui/icon_flame.png" class="tint-blue" style="width:17px;height:17px;" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_flame.png" class="tint-blue" style="width:17px;height:17px;" alt="" />
           <span>战技 / 魔法</span>
         </span>
         <span class="cmd-meta">MP ${selUnit.mp} <kbd class="kbd-tag">S</kbd></span>
@@ -981,7 +981,7 @@ window.SRPGApp = (function () {
               onclick="SRPGApp.toggleSubpicker('item')">
         <span class="blade-skin"></span>
         <span class="cmd-left">
-          <img src="./assets/ui/icon_potion.png" class="tint-emerald" style="width:17px;height:17px;" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_potion.png" class="tint-emerald" style="width:17px;height:17px;" alt="" />
           <span>随身物品</span>
         </span>
         <span class="cmd-meta">药剂 <kbd class="kbd-tag">I</kbd></span>
@@ -991,7 +991,7 @@ window.SRPGApp = (function () {
               onclick="SRPGApp.waitCurrentUnit()">
         <span class="blade-skin"></span>
         <span class="cmd-left">
-          <img src="./assets/ui/icon_shield.png" class="tint-parchment" style="width:17px;height:17px;" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_shield.png" class="tint-parchment" style="width:17px;height:17px;" alt="" />
           <span>原地待命</span>
         </span>
         <span class="cmd-meta"><kbd class="kbd-tag">W</kbd></span>
@@ -1002,7 +1002,7 @@ window.SRPGApp = (function () {
           ? `<button class="cmd-blade-btn" onclick="SRPGApp.undoUnitMove()">
                <span class="blade-skin"></span>
                <span class="cmd-left">
-                 <img src="./assets/ui/icon_close.png" class="tint-amber" style="width:15px;height:15px;" alt="" />
+                 <img src="../game/srpg-ui-prototype/assets/ui/icon_close.png" class="tint-amber" style="width:15px;height:15px;" alt="" />
                  <span>撤销移动</span>
                </span>
                <span class="cmd-meta"><kbd class="kbd-tag">Esc</kbd></span>
@@ -1031,7 +1031,7 @@ window.SRPGApp = (function () {
             <span style="font-weight:700;color:var(--bone-white);">选择战技 · ${selUnit.name}</span>
             <span class="badge-pill blue">MP ${selUnit.mp}/${selUnit.maxMp}</span>
           </div>
-          <img src="./assets/ui/divider_01.png" class="ui-divider tint-gold" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/divider_01.png" class="ui-divider tint-gold" alt="" />
           ${skList
             .map((sk) => {
               const noMp = sk.mpCost > selUnit.mp;
@@ -1041,9 +1041,9 @@ window.SRPGApp = (function () {
                      onclick="${noMp ? "" : `SRPGApp.selectBattleSkill('${sk.id}')`}">
                   <div>
                     <div style="font-weight:700;color:var(--bone-white);font-size:0.88rem;display:flex;align-items:center;gap:6px;">
-                      ${sk.recommended ? `<img src="./assets/ui/sparkle_02.png" class="tint-gold" style="width:12px;height:15px;" alt=""/>` : ""}
+                      ${sk.recommended ? `<img src="../game/srpg-ui-prototype/assets/ui/sparkle_02.png" class="tint-gold" style="width:12px;height:15px;" alt=""/>` : ""}
                       <span>${sk.name}</span>
-                      ${isSel ? `<span class="badge-pill green"><img src="./assets/ui/icon_check.png" class="inline-icon tint-bone" alt=""/>已选</span>` : ""}
+                      ${isSel ? `<span class="badge-pill green"><img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="inline-icon tint-bone" alt=""/>已选</span>` : ""}
                     </div>
                     <div style="font-size:0.74rem;color:var(--parchment-70);">射程 ${sk.range} · 威力 ${sk.power} · ${sk.element}</div>
                   </div>
@@ -1063,10 +1063,10 @@ window.SRPGApp = (function () {
           <div class="panel-header">
             <span style="font-weight:700;color:var(--bone-white);">随身补给品 · ${selUnit.name}</span>
             <button class="badge-pill" onclick="SRPGApp.toggleSubpicker(null)">
-              <img src="./assets/ui/icon_close.png" class="inline-icon tint-parchment" alt="" />
+              <img src="../game/srpg-ui-prototype/assets/ui/icon_close.png" class="inline-icon tint-parchment" alt="" />
             </button>
           </div>
-          <img src="./assets/ui/divider_01.png" class="ui-divider tint-gold" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/divider_01.png" class="ui-divider tint-gold" alt="" />
           <div class="skill-row-item recommended" onclick="SRPGApp.usePotionOnSelf('hp')">
             <div>
               <div style="font-weight:700;color:var(--bone-white);">生命药剂 (2/3)</div>
@@ -1127,7 +1127,7 @@ window.SRPGApp = (function () {
       const allyFlip = SRPGPortraits.shouldFlipForSide(selUnit.portrait, "left") ? "flip-x" : "";
       hud.innerHTML = `
         <div class="fe-bust-wrap left">
-          <img src="./assets/ui/magic_circle_02.png" class="fe-bust-wheel tint-gold" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/magic_circle_02.png" class="fe-bust-wheel tint-gold" alt="" />
           <div class="fe-bust-img-holder ${allyFlip}">${SRPGPortraits.renderBust(selUnit.portrait, 265)}</div>
         </div>
         <div style="z-index:5;padding-bottom:28px;text-align:center;">
@@ -1158,12 +1158,12 @@ window.SRPGApp = (function () {
 
     hud.innerHTML = `
       <div class="fe-bust-wrap left ${animate ? "fe-bust-enter-left" : ""}">
-        <img src="./assets/ui/magic_circle_02.png" class="fe-bust-wheel tint-blue" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/magic_circle_02.png" class="fe-bust-wheel tint-blue" alt="" />
         <div class="fe-bust-img-holder ${allyFlip}">${SRPGPortraits.renderBust(selUnit.portrait, 268)}</div>
       </div>
 
       <div class="fe-bust-wrap right ${animate ? "fe-bust-enter-right" : ""}">
-        <img src="./assets/ui/magic_circle_01.png" class="fe-bust-wheel tint-red" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/magic_circle_01.png" class="fe-bust-wheel tint-red" alt="" />
         <div class="fe-bust-img-holder ${enemyFlip}">${SRPGPortraits.renderBust(targetEnemy.portrait, 268)}</div>
       </div>
 
@@ -1179,11 +1179,11 @@ window.SRPGApp = (function () {
           <div class="fe-unit-name">${selUnit.name}</div>
           <div class="fe-unit-cls">${selUnit.cls} · Lv.${selUnit.lv} (攻${selUnit.atk} 防${selUnit.def} 敏${selUnit.agility})</div>
           <div class="fe-equip-bar" onclick="SRPGApp.toggleSubpicker('skill')">
-            <span><img src="./assets/ui/icon_flame.png" class="inline-icon tint-blue" alt="" /> ${fc.activeSk ? fc.activeSk.name : "战技：未启用 (点击选择)"}</span>
+            <span><img src="../game/srpg-ui-prototype/assets/ui/icon_flame.png" class="inline-icon tint-blue" alt="" /> ${fc.activeSk ? fc.activeSk.name : "战技：未启用 (点击选择)"}</span>
             <span style="font-size:0.70rem;color:var(--dark-gold);">切换</span>
           </div>
           <div class="fe-equip-bar" onclick="${state.activeSkillId ? "SRPGApp.clearActiveSkill()" : ""}">
-            <span><img src="./assets/ui/${allyWIcon}" class="inline-icon tint-gold" alt="" /> ${selUnit.weapon}</span>
+            <span><img src="../game/srpg-ui-prototype/assets/ui/${allyWIcon}" class="inline-icon tint-gold" alt="" /> ${selUnit.weapon}</span>
             <span style="font-size:0.72rem;color:var(--emerald);">${fc.triAdvantage.includes("克 ") ? "▲ 克制" : ""}</span>
           </div>
         </div>
@@ -1256,7 +1256,7 @@ window.SRPGApp = (function () {
           </div>
           <div class="fe-equip-bar">
             <span style="font-size:0.72rem;color:var(--blood-red);">射程 ${targetEnemy.rangeMin}-${targetEnemy.rangeMax}</span>
-            <span><img src="./assets/ui/${enemyWIcon}" class="inline-icon tint-red" alt="" /> ${targetEnemy.weapon}</span>
+            <span><img src="../game/srpg-ui-prototype/assets/ui/${enemyWIcon}" class="inline-icon tint-red" alt="" /> ${targetEnemy.weapon}</span>
           </div>
         </div>
       </div>
@@ -1476,7 +1476,7 @@ window.SRPGApp = (function () {
             对话 ${state.dialogueIdx + 1} / ${SRPGData.dialogueLines.length}
           </span>
         </div>
-        <img src="./assets/ui/divider_01.png" class="ui-divider tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/divider_01.png" class="ui-divider tint-gold" alt="" />
         <p style="font-size:1.02rem;line-height:1.8;color:var(--parchment);padding:4px 6px;">${line.text}</p>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
@@ -1532,17 +1532,17 @@ window.SRPGApp = (function () {
     if (state.resultsMode === "victory") {
       box.innerHTML = `
         <div class="ui-frame-layer ui-frame-01 tint-gold"></div>
-        <img src="./assets/ui/corner_04.png" class="corner-ornament tl tint-gold" alt="" />
-        <img src="./assets/ui/corner_04.png" class="corner-ornament tr tint-gold" alt="" />
-        <img src="./assets/ui/corner_04.png" class="corner-ornament bl tint-gold" alt="" />
-        <img src="./assets/ui/corner_04.png" class="corner-ornament br tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/corner_04.png" class="corner-ornament tl tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/corner_04.png" class="corner-ornament tr tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/corner_04.png" class="corner-ornament bl tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/corner_04.png" class="corner-ornament br tint-gold" alt="" />
 
         <div class="${animate ? "anim-content-switch" : ""}">
           <div style="text-align:center;">
-            <img src="./assets/ui/icon_trophy.png" class="tint-gold-glow" style="width:46px;height:46px;" alt="" />
+            <img src="../game/srpg-ui-prototype/assets/ui/icon_trophy.png" class="tint-gold-glow" style="width:46px;height:46px;" alt="" />
             <div style="font-family:var(--font-display);font-size:0.8rem;letter-spacing:0.3em;color:var(--dark-gold);">VICTORY ACHIEVED · 第 5 回合攻克</div>
             <h2 style="font-size:2rem;color:var(--bone-white);letter-spacing:0.25em;margin-top:2px;">战 役 大 捷</h2>
-            <img src="./assets/ui/divider_12.png" class="ui-divider ornate tint-gold" style="max-width:420px;margin:4px auto 12px;" alt="" />
+            <img src="../game/srpg-ui-prototype/assets/ui/divider_12.png" class="ui-divider ornate tint-gold" style="max-width:420px;margin:4px auto 12px;" alt="" />
           </div>
 
           <div style="font-weight:700;color:var(--bone-white);margin-bottom:6px;">参战队列经验与属性成长</div>
@@ -1550,7 +1550,7 @@ window.SRPGApp = (function () {
             <div class="armory-item-card" style="border-color:var(--dark-gold);">
               <div style="width:100%;">
                 <div style="display:flex;justify-content:space-between;">
-                  <strong style="color:var(--bone-white);">凯尔 [剑士] · MVP <img src="./assets/ui/icon_crown.png" class="tint-gold" style="width:14px;height:14px;" alt=""/></strong>
+                  <strong style="color:var(--bone-white);">凯尔 [剑士] · MVP <img src="../game/srpg-ui-prototype/assets/ui/icon_crown.png" class="tint-gold" style="width:14px;height:14px;" alt=""/></strong>
                   <span class="badge-pill green">Lv.5 → Lv.6 UP!</span>
                 </div>
                 <div style="font-size:0.78rem;color:var(--emerald);margin:4px 0;">成长点亮：HP +1 · 力量 +1 · 敏捷 +1</div>
@@ -1596,7 +1596,7 @@ window.SRPGApp = (function () {
             <div style="padding:10px 12px;background:rgba(26,26,36,0.75);border-left:2px solid var(--dark-gold);font-size:0.84rem;">
               <strong style="color:var(--bone-white);">战利品缴获：</strong><br/>
               · 破甲重枪 ×1 · 源脉灵药 ×1 · 军费 350 G<br/>
-              · <span style="color:var(--emerald);"><img src="./assets/ui/icon_check.png" class="inline-icon tint-emerald" alt=""/> 本关全员生还（零阵亡）</span>
+              · <span style="color:var(--emerald);"><img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="inline-icon tint-emerald" alt=""/> 本关全员生还（零阵亡）</span>
             </div>
             <div style="padding:10px 12px;background:rgba(26,26,36,0.75);border-left:2px solid var(--ley-blue);font-size:0.84rem;">
               <strong style="color:var(--bone-white);">下一章预告：第四章「灰潮之下」</strong><br/>
@@ -1614,10 +1614,10 @@ window.SRPGApp = (function () {
       box.innerHTML = `
         <div class="ui-frame-layer ui-frame-01 tint-red"></div>
         <div class="${animate ? "anim-content-switch" : ""}" style="text-align:center;padding:12px 10px;">
-          <img src="./assets/ui/icon_skull.png" class="tint-red" style="width:52px;height:52px;" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_skull.png" class="tint-red" style="width:52px;height:52px;" alt="" />
           <div style="font-family:var(--font-display);font-size:0.8rem;letter-spacing:0.32em;color:var(--blood-red);margin-top:6px;">DEFEAT · 战线崩溃</div>
           <h2 style="font-size:2.1rem;color:var(--bone-white);letter-spacing:0.28em;margin-top:4px;">全 军 覆 没</h2>
-          <img src="./assets/ui/divider_07.png" class="ui-divider tint-red" style="max-width:380px;margin:8px auto 14px;" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/divider_07.png" class="ui-divider tint-red" style="max-width:380px;margin:8px auto 14px;" alt="" />
 
           <p style="font-size:0.98rem;color:var(--parchment);max-width:520px;margin:0 auto 18px;line-height:1.8;">
             主将凯尔倒在了碎月关冰冷的石阶之上，苍脊山脉的防线随之陷落。<br/>
@@ -1625,7 +1625,7 @@ window.SRPGApp = (function () {
           </p>
 
           <div style="display:inline-block;padding:10px 18px;background:rgba(64,140,255,0.12);border:1px solid var(--ley-blue-35);font-size:0.84rem;color:var(--bone-white);margin-bottom:20px;">
-            <img src="./assets/ui/icon_hourglass.png" class="tint-blue" style="width:15px;height:15px;vertical-align:-2px;" alt="" />
+            <img src="../game/srpg-ui-prototype/assets/ui/icon_hourglass.png" class="tint-blue" style="width:15px;height:15px;vertical-align:-2px;" alt="" />
             最近自动存档点：<strong>第三章 · 回合 #3 初（2 分钟前）</strong>
           </div>
 
@@ -1658,7 +1658,7 @@ window.SRPGApp = (function () {
     if (btnEl) {
       btnEl.classList.add("blue");
       const txt = btnEl.textContent;
-      btnEl.innerHTML = `<img src="./assets/ui/icon_check.png" class="inline-icon tint-bone" alt="" />${txt}`;
+      btnEl.innerHTML = `<img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="inline-icon tint-bone" alt="" />${txt}`;
     }
   }
 
@@ -1667,7 +1667,7 @@ window.SRPGApp = (function () {
     document.body.classList.toggle("colorblind-patterns", state.colorblindPatterns);
     const box = document.getElementById("cb-toggle-box");
     const img = box.querySelector("img");
-    img.src = `./assets/ui/${state.colorblindPatterns ? "checkbox_checked.png" : "checkbox_unchecked.png"}`;
+    img.src = `../game/srpg-ui-prototype/assets/ui/${state.colorblindPatterns ? "checkbox_checked.png" : "checkbox_unchecked.png"}`;
     img.className = state.colorblindPatterns ? "tint-gold" : "tint-muted";
     replayAnim(box, "just-toggled");
   }
@@ -1680,9 +1680,9 @@ window.SRPGApp = (function () {
 
     const icClassic = document.getElementById("perm-icon-classic");
     const icCasual = document.getElementById("perm-icon-casual");
-    icClassic.src = `./assets/ui/${isClassic ? "checkbox_checked.png" : "checkbox_unchecked.png"}`;
+    icClassic.src = `../game/srpg-ui-prototype/assets/ui/${isClassic ? "checkbox_checked.png" : "checkbox_unchecked.png"}`;
     icClassic.className = isClassic ? "tint-gold" : "tint-muted";
-    icCasual.src = `./assets/ui/${!isClassic ? "checkbox_checked.png" : "checkbox_unchecked.png"}`;
+    icCasual.src = `../game/srpg-ui-prototype/assets/ui/${!isClassic ? "checkbox_checked.png" : "checkbox_unchecked.png"}`;
     icCasual.className = !isClassic ? "tint-gold" : "tint-muted";
 
     replayAnim((isClassic ? icClassic : icCasual).parentElement, "just-toggled");
@@ -1738,20 +1738,20 @@ window.SRPGApp = (function () {
     openModal(`
       <div class="panel-header">
         <div class="panel-title">
-          <img src="./assets/ui/icon_crystal.png" class="ui-icon tint-gold" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_crystal.png" class="ui-icon tint-gold" alt="" />
           <span>素材检视 · ${filename}</span>
         </div>
         <button class="badge-pill" onclick="SRPGApp.closeModal()">
           <span>关闭</span>
-          <img src="./assets/ui/icon_close.png" class="inline-icon tint-parchment" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/icon_close.png" class="inline-icon tint-parchment" alt="" />
         </button>
       </div>
-      <img src="./assets/ui/divider_03.png" class="ui-divider tint-gold" alt="" />
+      <img src="../game/srpg-ui-prototype/assets/ui/divider_03.png" class="ui-divider tint-gold" alt="" />
       <div style="display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(26,26,36,0.9);border:1px solid var(--parchment-12);margin-bottom:12px;">
         <img src="${resolveAssetSrc(filename)}" class="${state.uikitTint}" style="max-width:260px;max-height:160px;object-fit:contain;" alt="" />
       </div>
       <div style="font-size:0.82rem;line-height:1.65;color:var(--parchment);">
-        <div>· 引用路径：<code style="color:var(--dark-gold);">./assets/ui/${filename}</code></div>
+        <div>· 引用路径：<code style="color:var(--dark-gold);">../game/srpg-ui-prototype/assets/ui/${filename}</code></div>
         <div>· 滤镜类名：<code style="color:var(--ley-blue);">class="${state.uikitTint}"</code></div>
       </div>
     `);
@@ -1885,7 +1885,7 @@ window.SRPGApp = (function () {
              ondblclick="SRPGApp.unlockSelectedSkillNode('${n.id}')">
             ${selHalo}
             ${ringMarkup}
-            <image href="./assets/ui/${n.icon}" x="${-iconSz / 2}" y="${-iconSz / 2}"
+            <image href="../game/srpg-ui-prototype/assets/ui/${n.icon}" x="${-iconSz / 2}" y="${-iconSz / 2}"
                    width="${iconSz}" height="${iconSz}"
                    style="filter:${iconFilter};opacity:${iconOpacity};pointer-events:none;" />
           </g>
@@ -1919,7 +1919,7 @@ window.SRPGApp = (function () {
         <p class="st-detail-desc">${sel.desc}</p>
         ${
           sel.status === "unlocked"
-            ? `<span class="badge-pill green"><img src="./assets/ui/icon_check.png" class="inline-icon tint-bone" alt=""/>已领悟该星盘节点</span>`
+            ? `<span class="badge-pill green"><img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="inline-icon tint-bone" alt=""/>已领悟该星盘节点</span>`
             : sel.status === "available"
             ? `<button class="cta-plaque-btn" style="min-height:42px;padding:8px 26px;font-size:0.9rem;"
                        ${canUnlock ? "" : "disabled"}
@@ -1927,7 +1927,7 @@ window.SRPGApp = (function () {
                  <span class="plaque-skin"></span>
                  <span>${canUnlock ? `领悟技能 (-${sel.cost}点)` : "技能点不足"} <kbd class="kbd-tag">Y</kbd></span>
                </button>`
-            : `<span class="badge-pill"><img src="./assets/ui/icon_lock.png" class="inline-icon tint-muted" alt=""/>需先点亮前置相邻节点</span>`
+            : `<span class="badge-pill"><img src="../game/srpg-ui-prototype/assets/ui/icon_lock.png" class="inline-icon tint-muted" alt=""/>需先点亮前置相邻节点</span>`
         }
       </div>
     `;
@@ -1939,7 +1939,7 @@ window.SRPGApp = (function () {
         return `
           <button class="badge-pill ${active ? "blue" : ""}" style="padding:4px 10px;"
                   onclick="SRPGApp.switchSkillTreeHero('${hid}')">
-            <img src="./assets/portraits/${hid}_head.png" style="width:22px;height:22px;border-radius:50%;object-fit:cover;" alt="" />
+            <img src="../game/srpg-ui-prototype/assets/portraits/${hid}_head.png" style="width:22px;height:22px;border-radius:50%;object-fit:cover;" alt="" />
             <span>${hero.name} · ${hero.className}</span>
           </button>
         `;
@@ -2410,7 +2410,7 @@ window.SRPGApp = (function () {
     }).join("");
     const card = document.getElementById("lu-stats-card");
     card.innerHTML = `
-      <img src="./assets/ui/icon_crystal.png" class="ui-icon tint-gold lu-stats-icon" alt="" />
+      <img src="../game/srpg-ui-prototype/assets/ui/icon_crystal.png" class="ui-icon tint-gold lu-stats-icon" alt="" />
       <div class="lu-stats-head"><span>属性</span><small>STATS</small></div>
       <div class="lu-stats-grid">${html}</div>
       <div class="lu-exp-row">
@@ -2431,7 +2431,7 @@ window.SRPGApp = (function () {
     // 立绘 + 对话头像
     document.getElementById("lu-figure").innerHTML = SRPGPortraits.renderBust(u.portrait, 640);
     document.getElementById("lu-figure").classList.toggle("is-flipped", SRPGPortraits.shouldFlipForSide(u.portrait, "right"));
-    document.getElementById("lu-dialog-portrait").innerHTML = `<img src="./assets/portraits/${u.portrait}_head.png" alt="" />`;
+    document.getElementById("lu-dialog-portrait").innerHTML = `<img src="../game/srpg-ui-prototype/assets/portraits/${u.portrait}_head.png" alt="" />`;
 
     // 台词（打字机）
     const line = document.getElementById("lu-dialog-line");
@@ -2496,10 +2496,10 @@ window.SRPGApp = (function () {
     }).join("");
     openModal(`
       <div class="panel-header">
-        <div class="panel-title"><img src="./assets/ui/icon_scroll.png" class="ui-icon tint-gold" alt="" /><span>战斗记录 · 本回合成长</span></div>
+        <div class="panel-title"><img src="../game/srpg-ui-prototype/assets/ui/icon_scroll.png" class="ui-icon tint-gold" alt="" /><span>战斗记录 · 本回合成长</span></div>
         <button class="badge-pill" onclick="SRPGApp.closeModal()">✕</button>
       </div>
-      <img src="./assets/ui/divider_04.png" class="ui-divider tint-gold" alt="" />
+      <img src="../game/srpg-ui-prototype/assets/ui/divider_04.png" class="ui-divider tint-gold" alt="" />
       <ul class="lu-log-list">${rows}</ul>
       <div class="dialog-actions" style="margin-top:14px;">
         <button class="cta-plaque-btn secondary" onclick="SRPGApp.closeModal()"><span class="plaque-skin"></span>返回 ◂</button>
@@ -2515,7 +2515,7 @@ window.SRPGApp = (function () {
     const el = document.createElement("div");
     el.style.setProperty("--loot-delay", `${index * 0.22}s`);
     const count = entry.count > 1 ? ` × ${entry.count}` : "";
-    const icon = entry.kind === "note" ? "" : `<span class="loot-bar-icon ${entry.tint || "tint-gold"}"><img src="./assets/ui/${entry.icon}" alt="" /></span>`;
+    const icon = entry.kind === "note" ? "" : `<span class="loot-bar-icon ${entry.tint || "tint-gold"}"><img src="../game/srpg-ui-prototype/assets/ui/${entry.icon}" alt="" /></span>`;
     el.className = `loot-bar kind-${entry.kind || "item"}`;
     el.innerHTML = `
       ${entry.label === "" ? "" : `<span class="loot-bar-label">${entry.label || "获得了"}</span>`}
@@ -2557,20 +2557,20 @@ window.SRPGApp = (function () {
     };
     const html = `
       <div class="guide-frame" style="--guide-accent:${p.accent};">
-        <img src="./assets/ui/corner_02.png" class="corner-ornament tl tint-gold" alt="" />
-        <img src="./assets/ui/corner_02.png" class="corner-ornament tr tint-gold" alt="" />
-        <img src="./assets/ui/corner_02.png" class="corner-ornament bl tint-gold" alt="" />
-        <img src="./assets/ui/corner_02.png" class="corner-ornament br tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/corner_02.png" class="corner-ornament tl tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/corner_02.png" class="corner-ornament tr tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/corner_02.png" class="corner-ornament bl tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/corner_02.png" class="corner-ornament br tint-gold" alt="" />
         <h2 class="guide-title">${p.title}</h2>
         <p class="guide-title-en">${p.en}</p>
-        <img src="./assets/ui/divider_04.png" class="ui-divider guide-divider tint-gold" alt="" />
+        <img src="../game/srpg-ui-prototype/assets/ui/divider_04.png" class="ui-divider guide-divider tint-gold" alt="" />
         <figure class="guide-figure">
           <div class="guide-figure-inner">
             ${SRPGPortraits.renderBust(p.image, 300)}
-            <img src="./assets/ui/magic_circle_05.png" class="guide-figure-bg" alt="" />
+            <img src="../game/srpg-ui-prototype/assets/ui/magic_circle_05.png" class="guide-figure-bg" alt="" />
           </div>
           <figcaption class="guide-caption">
-            <img src="./assets/ui/ring_03.png" class="guide-emblem tint-gold" alt="" />
+            <img src="../game/srpg-ui-prototype/assets/ui/ring_03.png" class="guide-emblem tint-gold" alt="" />
             <span>${p.caption}</span>
           </figcaption>
         </figure>
@@ -2855,7 +2855,7 @@ window.SRPGApp = (function () {
         'onclick="SRPGApp.selectRosterUnit(' + i + ')" onmouseenter="SRPGApp.selectRosterUnit(' + i + ', true)" title="' + u.name + ' · ' + u.className + '">' +
         '<span class="roster-cell-frame"></span>' +
         SRPGPortraits.renderAvatar(u.portrait, 96) +
-        (active ? '<img src="./assets/ui/icon_check.png" class="roster-cell-check tint-gold" alt="" />' : "") +
+        (active ? '<img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="roster-cell-check tint-gold" alt="" />' : "") +
         (u.deployed ? "" : '<span class="roster-cell-bench">候补</span>') +
       '</button>';
     }).join("");
@@ -2879,7 +2879,7 @@ window.SRPGApp = (function () {
       host.innerHTML =
         '<h3 class="roster-sec-head">' + head + '</h3>' +
         '<div class="roster-sec-body">' +
-          '<span class="roster-sec-icon"><img src="./assets/ui/' + icon + '" class="tint-parchment" alt="" /></span>' +
+          '<span class="roster-sec-icon"><img src="../game/srpg-ui-prototype/assets/ui/' + icon + '" class="tint-parchment" alt="" /></span>' +
           '<div class="roster-sec-text"><b>' + name + '</b>' +
             (s && s.mpCost !== undefined ? '<small>MP ' + s.mpCost + ' · 射程 ' + s.range + ' · 威力 ' + s.power + '</small>' : "") +
             '<p>' + desc + '</p>' +
@@ -2897,7 +2897,7 @@ window.SRPGApp = (function () {
       ultHost.innerHTML =
         '<h3 class="roster-sec-head">绝技 <small>ULTIMATE ART</small></h3>' +
         '<div class="roster-sec-body">' +
-          '<span class="roster-sec-icon"><img src="./assets/ui/icon_lock.png" class="tint-parchment" alt="" /></span>' +
+          '<span class="roster-sec-icon"><img src="../game/srpg-ui-prototype/assets/ui/icon_lock.png" class="tint-parchment" alt="" /></span>' +
           '<div class="roster-sec-text"><b>' + (nextTier ? nextTier.name + " · 觉醒绝技" : "尚未习得") + '</b>' +
             '<small>' + (nextTier ? nextTier.req : "") + '</small>' +
             '<p>' + (nextTier ? "晋升为「" + nextTier.name + "」后解锁：" + nextTier.bonus : "") + '</p>' +
@@ -2980,9 +2980,9 @@ window.SRPGApp = (function () {
       icon: "icon_helmet.png",
       tone: "info",
       message: `<ul class="diff-rules">
-          <li><img src="./assets/ui/icon_check.png" class="inline-icon tint-gold" alt="" /><b>${u.className}</b> Lv.${u.lv} · ${u.roleTag}</li>
-          <li><img src="./assets/ui/icon_check.png" class="inline-icon tint-gold" alt="" /><b>武器</b> ${equipName(u.weaponId)} · ${u.weaponLabel}</li>
-          <li><img src="./assets/ui/icon_check.png" class="inline-icon tint-gold" alt="" /><b>技能</b> ${u.skills.map((id) => SRPGData.skillsDB[id].name).join(" / ")}</li>
+          <li><img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="inline-icon tint-gold" alt="" /><b>${u.className}</b> Lv.${u.lv} · ${u.roleTag}</li>
+          <li><img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="inline-icon tint-gold" alt="" /><b>武器</b> ${equipName(u.weaponId)} · ${u.weaponLabel}</li>
+          <li><img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="inline-icon tint-gold" alt="" /><b>技能</b> ${u.skills.map((id) => SRPGData.skillsDB[id].name).join(" / ")}</li>
         </ul>`,
       buttons: [
         { label: "◂ 再看看", value: "back", kind: "secondary", key: "B" },
@@ -2999,15 +2999,15 @@ window.SRPGApp = (function () {
     const u = rosterUnit();
     const rows = (u.promoPath || []).map(function (p) {
       return '<li class="' + (p.current ? "is-current" : "") + (p.target ? " is-target" : "") + '">' +
-        '<img src="./assets/ui/' + (p.current ? "icon_check.png" : p.target ? "icon_trophy.png" : "icon_lock.png") + '" class="inline-icon tint-gold" alt="" />' +
+        '<img src="../game/srpg-ui-prototype/assets/ui/' + (p.current ? "icon_check.png" : p.target ? "icon_trophy.png" : "icon_lock.png") + '" class="inline-icon tint-gold" alt="" />' +
         '<b>' + p.name + '</b><small>' + p.tier + '</small><span>' + (p.current ? "当前阶 · " + p.bonus : p.target ? "目标阶 · " + p.bonus : "未解锁 · " + p.req) + '</span>' +
       '</li>';
     }).join("");
     openModal(
       '<div class="ui-frame-layer ui-frame-07 tint-gold"></div>' +
-      '<div class="panel-header"><div class="panel-title"><img src="./assets/ui/icon_crystal.png" class="ui-icon tint-gold" alt="" /><span>成长路线 · ' + u.name + '</span></div>' +
+      '<div class="panel-header"><div class="panel-title"><img src="../game/srpg-ui-prototype/assets/ui/icon_crystal.png" class="ui-icon tint-gold" alt="" /><span>成长路线 · ' + u.name + '</span></div>' +
         '<button class="badge-pill" onclick="SRPGApp.closeModal()">✕</button></div>' +
-      '<div class="ui-divider img-divider"><img src="./assets/ui/divider_04.png" class="tint-gold" alt="" /></div>' +
+      '<div class="ui-divider img-divider"><img src="../game/srpg-ui-prototype/assets/ui/divider_04.png" class="tint-gold" alt="" /></div>' +
       '<ul class="roster-growth-list">' + rows + '</ul>' +
       '<div class="diff-confirm-actions">' +
         '<button class="cta-plaque-btn" onclick="SRPGApp.closeModal()"><span class="plaque-skin"></span>返回 ◂</button>' +
@@ -3073,7 +3073,7 @@ window.SRPGApp = (function () {
       const disabled = !!it.soldOut;
       return '<button class="shop-row ' + (sel ? "active" : "") + (disabled ? " soldout" : "") + '" data-shop-id="' + it.id + '" ' + (disabled ? "disabled" : "") +
         ' onclick="SRPGApp.selectShopItem(' + i + ')" onmouseenter="SRPGApp.selectShopItem(' + i + ', true)">' +
-        '<span class="shop-row-icon ' + shopRarityTint(it) + '"><img src="./assets/ui/' + it.icon + '" alt="" /></span>' +
+        '<span class="shop-row-icon ' + shopRarityTint(it) + '"><img src="../game/srpg-ui-prototype/assets/ui/' + it.icon + '" alt="" /></span>' +
         '<span class="shop-row-name"><b>' + it.name + '</b>' + (it.new ? '<em class="shop-row-new">NEW</em>' : '') + '</span>' +
         '<span class="shop-row-dots"></span>' +
         '<span class="shop-row-price">' + (disabled ? "售罄" : it.price + ' <small>G</small>') + '</span>' +
@@ -3100,15 +3100,15 @@ window.SRPGApp = (function () {
     cmds.innerHTML =
       '<button class="cmd-blade-btn" onclick="SRPGApp.buyShopItem()">' +
         '<span class="blade-skin"></span>' +
-        '<span class="cmd-left"><img src="./assets/ui/icon_check.png" class="tint-gold" style="width:18px;height:18px;" alt="" /><span>购买 BUY</span></span>' +
+        '<span class="cmd-left"><img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="tint-gold" style="width:18px;height:18px;" alt="" /><span>购买 BUY</span></span>' +
       '</button>' +
       '<button class="cmd-blade-btn" onclick="SRPGApp.sellShopItem()">' +
         '<span class="blade-skin"></span>' +
-        '<span class="cmd-left"><img src="./assets/ui/icon_crystal.png" class="tint-blue" style="width:18px;height:18px;" alt="" /><span>卖出 SELL</span></span>' +
+        '<span class="cmd-left"><img src="../game/srpg-ui-prototype/assets/ui/icon_crystal.png" class="tint-blue" style="width:18px;height:18px;" alt="" /><span>卖出 SELL</span></span>' +
       '</button>' +
       '<button class="cmd-blade-btn" onclick="SRPGApp.switchScreen(\'title\')">' +
         '<span class="blade-skin"></span>' +
-        '<span class="cmd-left"><img src="./assets/ui/icon_close.png" class="tint-parchment" style="width:18px;height:18px;" alt="" /><span>离开 EXIT</span></span>' +
+        '<span class="cmd-left"><img src="../game/srpg-ui-prototype/assets/ui/icon_close.png" class="tint-parchment" style="width:18px;height:18px;" alt="" /><span>离开 EXIT</span></span>' +
       '</button>';
   }
 
@@ -3187,7 +3187,7 @@ window.SRPGApp = (function () {
     host.classList.add("has-item");
     host.innerHTML =
       '<div class="ui-frame-layer ui-frame-05 tint-gold"></div>' +
-      '<div class="shop-ins-icon ' + shopRarityTint(it) + '"><img src="./assets/ui/' + it.icon + '" alt="" /></div>' +
+      '<div class="shop-ins-icon ' + shopRarityTint(it) + '"><img src="../game/srpg-ui-prototype/assets/ui/' + it.icon + '" alt="" /></div>' +
       '<div class="shop-ins-info">' +
         '<div class="shop-ins-head"><b>' + it.name + '</b>' + (it.rarity ? '<span class="badge-pill">' + it.rarity + '</span>' : '') + '</div>' +
         '<p class="shop-ins-effect">' + it.effect + '</p>' +
@@ -3245,7 +3245,7 @@ window.SRPGApp = (function () {
       ["敌军成长", rules.enemyLevel],
       ["悔棋限制", rules.undo]
     ]
-      .map(([k, v]) => `<li><img src="./assets/ui/icon_check.png" class="inline-icon ${cls}" alt="" />${k}<b>${v}</b></li>`)
+      .map(([k, v]) => `<li><img src="../game/srpg-ui-prototype/assets/ui/icon_check.png" class="inline-icon ${cls}" alt="" />${k}<b>${v}</b></li>`)
       .join("");
   }
 
@@ -3265,13 +3265,13 @@ window.SRPGApp = (function () {
         const tint = difficultyEmblemTints(active, d);
         return `
           <button class="diff-card${active ? " active" : ""}" data-diff="${d.id}" data-accent="${d.accent}" aria-pressed="${active}" style="animation-delay:${animate ? i * 0.05 : 0}s" onclick="SRPGApp.selectDifficulty('${d.id}')" onmouseenter="SRPGApp.previewDifficulty('${d.id}')">
-            <img src="./assets/ui/sparkle_02.png" class="diff-ribbon-star ${d.accentTint}" alt="" />
+            <img src="../game/srpg-ui-prototype/assets/ui/sparkle_02.png" class="diff-ribbon-star ${d.accentTint}" alt="" />
             <span class="diff-ribbon"><span class="diff-ribbon-text">${difficultyRibbonText(d, active)}</span></span>
             <span class="diff-card-name"><b>${d.name}</b><i>${d.en}</i></span>
             <span class="diff-emblem"><span class="diff-emblem-inner">
-              <img src="./assets/ui/${d.ring}" class="diff-emblem-ring ${tint.ring}" alt="" />
-              <img src="./assets/ui/${d.circle}" class="diff-emblem-circle ${tint.circle}" alt="" />
-              <img src="./assets/ui/${d.icon}" class="diff-emblem-icon ${tint.icon}" alt="" />
+              <img src="../game/srpg-ui-prototype/assets/ui/${d.ring}" class="diff-emblem-ring ${tint.ring}" alt="" />
+              <img src="../game/srpg-ui-prototype/assets/ui/${d.circle}" class="diff-emblem-circle ${tint.circle}" alt="" />
+              <img src="../game/srpg-ui-prototype/assets/ui/${d.icon}" class="diff-emblem-icon ${tint.icon}" alt="" />
             </span></span>
           </button>`;
       })
@@ -3327,7 +3327,7 @@ window.SRPGApp = (function () {
       <div class="diff-meters">${meters}</div>
       <div class="diff-desc${animate ? " anim-content-switch" : ""}">
         <div class="diff-desc-head">
-          <img src="./assets/ui/${d.icon}" class="diff-desc-icon ${d.accentTint}" alt="" />
+          <img src="../game/srpg-ui-prototype/assets/ui/${d.icon}" class="diff-desc-icon ${d.accentTint}" alt="" />
           <h3>${d.name}<small>${d.en}</small></h3>
           ${badge}
         </div>
@@ -3356,10 +3356,10 @@ window.SRPGApp = (function () {
     const d = getDifficulty();
     openModal(`
       <div class="panel-header">
-        <div class="panel-title"><img src="./assets/ui/${d.icon}" class="ui-icon tint-gold" alt="" /><span>难度已锁定 · ${d.name} ${d.en}</span></div>
+        <div class="panel-title"><img src="../game/srpg-ui-prototype/assets/ui/${d.icon}" class="ui-icon tint-gold" alt="" /><span>难度已锁定 · ${d.name} ${d.en}</span></div>
         <button class="badge-pill" onclick="SRPGApp.closeModal()">✕</button>
       </div>
-      <img src="./assets/ui/divider_01.png" class="ui-divider tint-gold" alt="" />
+      <img src="../game/srpg-ui-prototype/assets/ui/divider_01.png" class="ui-divider tint-gold" alt="" />
       <div class="diff-confirm-summary">
         <p>${d.tagline}</p>
         <ul class="diff-rules">${difficultyRuleItems(getEffectiveRules(d))}</ul>
@@ -3391,7 +3391,7 @@ window.SRPGApp = (function () {
         <div class="panel-title"><img src="${resolveAssetSrc("icon_settings.png")}" class="ui-icon tint-gold" alt="" /><span>自定义规则 · 基于「${d.name}」</span></div>
         <button class="badge-pill" onclick="SRPGApp.closeModal()">✕</button>
       </div>
-      <img src="./assets/ui/divider_02.png" class="ui-divider tint-gold" alt="" />
+      <img src="../game/srpg-ui-prototype/assets/ui/divider_02.png" class="ui-divider tint-gold" alt="" />
       ${groupsHtml}
       <div class="diff-confirm-actions">
         <button class="cta-plaque-btn secondary" onclick="SRPGApp.resetDifficultyOverrides()"><span class="plaque-skin"></span>恢复预设</button>

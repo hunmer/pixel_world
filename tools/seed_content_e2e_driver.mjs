@@ -7,6 +7,7 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
+const GAME_ROOT = path.join(REPO_ROOT, 'game');
 const workDir = await mkdtemp(path.join(tmpdir(), 'pw-seed-e2e-'));
 const contentRoot = path.join(REPO_ROOT, 'game-archive', 'server', 'seed', 'content');
 const mediaManifest = JSON.parse(await readFile(path.join(contentRoot, 'media_manifest.json'), 'utf8'));
@@ -26,7 +27,7 @@ function startServer() {
 			STUDIO_ACCESS: 'local',
 			STUDIO_SEED_BUILTIN: '1',
 			STUDIO_SEED_CONTENT: contentRoot,
-			STUDIO_GAME_ROOT: REPO_ROOT,
+			STUDIO_GAME_ROOT: GAME_ROOT,
 		},
 		stdio: ['ignore', 'pipe', 'pipe'],
 	});
@@ -102,10 +103,10 @@ async function checkPlaceables(base, id) {
 	check(library.assets.filter((entry) => entry.kind === 'terrain').length === 11, '11 built-in terrain assets');
 	check(library.assets.filter((entry) => entry.kind === 'plant').length === 68, '68 built-in plant assets');
 	for (const [assetId, source] of [
-		['terrain_plain', 'game-archive/server/seed/terrain/plain.png'],
-		['plant_trees_pine_tree', 'tiles/trees/pine_tree.png'],
+		['terrain_plain', path.join(REPO_ROOT, 'game-archive/server/seed/terrain/plain.png')],
+		['plant_trees_pine_tree', path.join(GAME_ROOT, 'tiles/trees/pine_tree.png')],
 	]) {
-		const bytes = await readFile(path.join(REPO_ROOT, source));
+		const bytes = await readFile(source);
 		const response = await fetch(`${url}/${assetId}/blob`);
 		check(response.ok && Buffer.from(await response.arrayBuffer()).equals(bytes), `asset blob bytes: ${assetId}`);
 	}

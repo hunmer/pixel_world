@@ -3,9 +3,9 @@
 """slice_ui_sheet.py — 把 AI 生成的透明 UI 图集切成单张小图。
 
 用法:
-    python tools/slice_ui_sheet.py assets/ui/gen/element_icons.png -o assets/ui/icons/element
-    python tools/slice_ui_sheet.py assets/ui/gen/xxx.png -o out_dir --grid 2x4   # 强制等分网格
-    python tools/slice_ui_sheet.py assets/ui/gen/ -o assets/ui/icons             # 整个目录批量
+    python tools/slice_ui_sheet.py game/assets/ui/gen/element_icons.png -o game/assets/ui/icons/element
+    python tools/slice_ui_sheet.py game/assets/ui/gen/xxx.png -o out_dir --grid 2x4   # 强制等分网格
+    python tools/slice_ui_sheet.py game/assets/ui/gen/ -o game/assets/ui/icons       # 整个目录批量
 
 逻辑:
     自动模式(默认): 对 alpha 通道做连通域分析, 每个不透明连通块视为一张图标;

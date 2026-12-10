@@ -7,7 +7,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import builtinSkills from "../../../../data/skills.json"
+import builtinSkills from "../../../../game/data/skills.json"
 
 type Skill = (typeof builtinSkills.skills)[number]
 type EditableSkillFields = Pick<Skill, "name" | "mpCost" | "cooldown" | "power">

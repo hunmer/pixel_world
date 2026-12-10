@@ -5,7 +5,7 @@
 ## 引擎入口
 
 - `project.godot`：`run/main_scene = "res://scenes/Campaign.tscn"`（**2026-11-18 起**，此前为 Game.tscn）；`config/features = PackedStringArray("4.7", "GL Compatibility")`；窗口 1280×800；物理 `Jolt Physics`；输入映射含 `confirm` / `cancel` / `end_turn`。
-- 运行：`godot --path .`（本机 `/Applications/Godot.app/Contents/MacOS/Godot`，实测 4.7.1；Windows 历史路径 `D:/Godot/Godot_v4.7.2-stable_win64.exe`，console 版 stdout 全缓冲——管道无输出 ≠ 没输出）。
+- 从仓库根运行 `godot --path game`。本文中的游戏文件路径相对于 `game/`。本机 Godot 可执行文件为 `/Applications/Godot.app/Contents/MacOS/Godot`。
 - **9 个 autoload**（`project.godot [autoload]`，按注册顺序）：
 
 | # | 名称 | 脚本 | 职责 |

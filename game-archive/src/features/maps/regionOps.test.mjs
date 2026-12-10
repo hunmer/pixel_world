@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
+import { join } from "node:path"
+import { GAME_ROOT } from "../../../game-paths.mjs"
 import { BattlefieldError, ensureBlockLayout, inspectBattlefield, terrainGrid } from "../../../shared/battlefield.mjs"
 import {
   applyHeightStroke,
@@ -28,8 +30,7 @@ import {
 //     不可站地形上的单位丢弃计数（droppedUnits），不再整笔拒绝；
 //   * 不可变累积：抛错时输入 document 完好；输入 deepFreeze 不被 mutate。
 
-const fixtureUrl = (name) => new URL(`../../../../data/battlefields/${name}.json`, import.meta.url)
-const readFixture = (name) => JSON.parse(readFileSync(fixtureUrl(name), "utf8"))
+const readFixture = (name) => JSON.parse(readFileSync(join(GAME_ROOT, "data", "battlefields", `${name}.json`), "utf8"))
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)

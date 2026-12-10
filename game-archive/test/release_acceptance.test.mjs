@@ -1,7 +1,7 @@
 // release_acceptance.test.mjs — 正式 Windows 包（EXE/PCK）发行验收驱动。
 // 前置：正式包已按 export_presets.cfg 的 "Windows Player" 预设导出到
 //   .tmp/export/win_player/pixel_world_player.{exe,pck}
-//   （可重跑：& "D:/Godot/Godot_v4.7.2-stable_win64_console.exe" --headless --path <repo> --export-release "Windows Player"）
+//   （可重跑：& "D:/Godot/Godot_v4.7.2-stable_win64_console.exe" --headless --path <repo>/game --export-release "Windows Player"）
 // 消费入口（显式二选一，缺产物直接失败；npm test 默认扫描不消费 .tmp 包）：
 //   - npm run test:release（包目录 = .tmp/export/win_player）
 //   - RA_PACKAGE_DIR=<包目录> node --test game-archive/test/release_acceptance.test.mjs
@@ -25,12 +25,10 @@ import { mkdtemp, writeFile, readFile, copyFile, mkdir, rm } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { GAME_ROOT, REPO_ROOT } from '../game-paths.mjs';
 import { createApp } from '../server/app.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const PROBE_SRC = path.join(REPO_ROOT, 'tests', 'release_acceptance_probe.gd');
+const PROBE_SRC = path.join(GAME_ROOT, 'tests', 'release_acceptance_probe.gd');
 // 包目录两条显式路径：RA_PACKAGE_DIR=<目录>，或 npm run test:release 走默认导出目录。
 // 其余入口（含 npm test 全量扫描）一律不消费 .tmp 正式包——陈旧产物不可信。
 const PACK_DIR = process.env.RA_PACKAGE_DIR
@@ -119,7 +117,7 @@ async function publishCampaigns(workDir) {
 	const server = createApp({ database: path.join(workDir, 'projects.json') }).listen(0, '127.0.0.1');
 	await once(server, 'listening');
 	const base = `http://127.0.0.1:${server.address().port}`;
-	const professions = JSON.parse(await readFile(path.join(REPO_ROOT, 'data', 'professions.json'), 'utf8'));
+	const professions = JSON.parse(await readFile(path.join(GAME_ROOT, 'data', 'professions.json'), 'utf8'));
 
 	async function publish(name, mapDocument, levelsSpec, swordsmanName) {
 		const { project } = await jsonRequest(`${base}/api/v1/projects`, 'POST', 201, { name });
@@ -230,7 +228,7 @@ function assertNoProbeFailures(stdout) {
 	assert.deepStrictEqual(failLines, [], `探针存在失败断言:\n${failLines.join('\n')}`);
 }
 
-const EXPORT_HINT = '先导出正式 Windows 包：& "D:/Godot/Godot_v4.7.2-stable_win64_console.exe" --headless --path <repo> --export-release "Windows Player"（产物 .tmp/export/win_player/）';
+const EXPORT_HINT = '先导出正式 Windows 包：& "D:/Godot/Godot_v4.7.2-stable_win64_console.exe" --headless --path <repo>/game --export-release "Windows Player"（产物 .tmp/export/win_player/）';
 
 /** 正式包门卫：只在两条显式路径消费 .tmp 正式包——npm run test:release
  * （默认导出目录）或 RA_PACKAGE_DIR=<目录>；此时缺必要产物直接失败。

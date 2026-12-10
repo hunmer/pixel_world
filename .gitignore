@@ -4,6 +4,10 @@
 /builds/
 /build/
 /exports/
+/game/android/
+/game/builds/
+/game/build/
+/game/exports/
 
 # Local editor settings
 .idea/

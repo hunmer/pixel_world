@@ -31,6 +31,7 @@ import sys
 import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GAME_ROOT = os.path.join(REPO, "game")
 SEED_CONTENT_DIR = os.path.join(REPO, "game-archive", "server", "seed", "content")
 MEDIA_MANIFEST = "media_manifest.json"
 MEDIA_EXTENSIONS = {".png", ".webp", ".jpg", ".jpeg", ".mp3", ".wav", ".ogg"}
@@ -201,7 +202,7 @@ def build_seed_pack(godot: str, dist_dir: str, keep_stage: bool) -> str:
 def build_main_pack(godot: str, dist_dir: str) -> str:
     final = os.path.join(dist_dir, "pixel_world_player.pck")
     # --export-pack 需要显式 .pck 输出路径（预设的 export_path 是 .exe，仅用于整包导出）。
-    res = run([godot, "--headless", "--path", REPO, "--export-pack", "Windows Player", final])
+    res = run([godot, "--headless", "--path", GAME_ROOT, "--export-pack", "Windows Player", final])
     if res.returncode != 0:
         sys.exit("main pack export failed (exit %d)" % res.returncode)
     if not os.path.isfile(final):

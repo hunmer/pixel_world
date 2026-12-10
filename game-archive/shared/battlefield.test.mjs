@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
+import { join } from "node:path"
+import { GAME_ROOT } from "../game-paths.mjs"
 import {
   BattlefieldError,
   DEFAULT_LEGEND,
@@ -25,8 +27,7 @@ import {
 //   * 落点/胜利条件校验与 Godot battlefield_loader.gd 同口径；
 //   * 对任意 JSON 输入安全处理（只抛 BattlefieldError，绝不抛原生 TypeError）。
 
-const fixtureUrl = (name) => new URL(`../../data/battlefields/${name}.json`, import.meta.url)
-const readFixture = (name) => JSON.parse(readFileSync(fixtureUrl(name), "utf8"))
+const readFixture = (name) => JSON.parse(readFileSync(join(GAME_ROOT, "data", "battlefields", `${name}.json`), "utf8"))
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)

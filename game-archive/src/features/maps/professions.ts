@@ -1,4 +1,4 @@
-import professionsRaw from "../../../../data/professions.json?raw"
+import professionsRaw from "../../../../game/data/professions.json?raw"
 
 export interface Profession {
   id: string

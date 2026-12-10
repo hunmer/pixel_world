@@ -126,37 +126,37 @@ button, input, select {
 
 .ui-frame-01 {
   border-width: 30px;
-  border-image-source: url("../assets/ui/frame_01.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/frame_01.png");
   border-image-slice: 115;
   border-image-repeat: stretch;
 }
 .ui-frame-02 {
   border-width: 22px;
-  border-image-source: url("../assets/ui/frame_02.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/frame_02.png");
   border-image-slice: 90;
   border-image-repeat: stretch;
 }
 .ui-frame-04 {
   border-width: 20px;
-  border-image-source: url("../assets/ui/frame_04.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/frame_04.png");
   border-image-slice: 85;
   border-image-repeat: stretch;
 }
 .ui-frame-05 {
   border-width: 20px;
-  border-image-source: url("../assets/ui/frame_05.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/frame_05.png");
   border-image-slice: 88;
   border-image-repeat: stretch;
 }
 .ui-frame-07 {
   border-width: 20px;
-  border-image-source: url("../assets/ui/frame_07.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/frame_07.png");
   border-image-slice: 85;
   border-image-repeat: stretch;
 }
 .ui-frame-08 {
   border-width: 20px;
-  border-image-source: url("../assets/ui/frame_08.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/frame_08.png");
   border-image-slice: 85;
   border-image-repeat: stretch;
 }
@@ -236,7 +236,7 @@ button, input, select {
   pointer-events: none;
   border-style: solid;
   border-width: 11px 44px 11px 8px;
-  border-image-source: url("../assets/ui/button_02.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/button_02.png");
   border-image-slice: 24 95 24 20;
   border-image-repeat: stretch;
   filter: url(#tint-parchment);
@@ -320,7 +320,7 @@ button, input, select {
   pointer-events: none;
   border-style: solid;
   border-width: 12px 40px;
-  border-image-source: url("../assets/ui/button_09.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/button_09.png");
   border-image-slice: 24 85 24 85;
   border-image-repeat: stretch;
   filter: url(#tint-dark-gold);
@@ -372,7 +372,7 @@ button, input, select {
 }
 
 .cta-plaque-btn.secondary .plaque-skin {
-  border-image-source: url("../assets/ui/button_13.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/button_13.png");
   border-width: 12px 24px;
   border-image-slice: 24 55 24 55;
   filter: url(#tint-parchment);
@@ -427,7 +427,7 @@ button, input, select {
   pointer-events: none;
   border-style: solid;
   border-width: 11px 24px;
-  border-image-source: url("../assets/ui/button_20.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/button_20.png");
   border-image-slice: 24 52 24 52;
   border-image-repeat: stretch;
   filter: url(#tint-parchment);
@@ -451,7 +451,7 @@ button, input, select {
 }
 
 .plaque-tab.active .tab-skin {
-  border-image-source: url("../assets/ui/button_18.png");
+  border-image-source: url("../../game/srpg-ui-prototype/assets/ui/button_18.png");
   filter: url(#tint-dark-gold);
   opacity: 1;
 }

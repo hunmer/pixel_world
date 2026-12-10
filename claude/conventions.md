@@ -4,15 +4,17 @@
 
 ## 运行与启动
 
+以下命令从仓库根目录执行。Godot 工程目录为 `game/`，`res://` 路径相对于该目录。
+
 ```bash
 # 打开并运行主场景（要求 Godot 4.6+，本项目用 4.7.2）
-godot --path .
+godot --path game
 # 本机（macOS，不在 PATH）：
-/Applications/Godot.app/Contents/MacOS/Godot --path /Users/Zhuanz/Documents/pixel_world
-# Windows 历史路径：D:/Godot/Godot_v4.7.2-stable_win64.exe --path E:/pixel_world
+/Applications/Godot.app/Contents/MacOS/Godot --path /Users/Zhuanz/Documents/pixel_world/game
+# Windows 示例：D:/Godot/Godot_v4.7.2-stable_win64.exe --path E:/pixel_world/game
 
 # headless 跑某个契约测试（extends SceneTree 类型，运行后自动退出；legacy 单契约命令，仍可用）
-godot --headless --path . --script res://tests/terrain_generation_contract.gd
+godot --headless --path game --script res://tests/terrain_generation_contract.gd
 
 # 统一契约 runner（默认入口；--test/--group/--changed/--jobs/--dry-run 等，
 # 五种状态 pass/fail/timeout/environment-skip/executor-error，详见 docs/test_automation.md §3）
@@ -20,14 +22,14 @@ python3 tools/run_contracts.py --test terrain_generation --no-warmup
 python3 tools/run_contracts.py --changed --dry-run      # 只跑受影响（git 变更 → 影响闭包）
 
 # 从命令行带参运行场景（CmdArgs 解析 --key / --key=value / --no-key）
-godot -d --path . res://main.tscn --seed=42
+godot -d --path game res://main.tscn --seed=42
 
 # 无头跑一场战斗（自动化 CLI，退出码 0–4）
-godot --headless --path . --script res://tools/battle_cli.gd -- \
+godot --headless --path game --script res://tools/battle_cli.gd -- \
   --scenario res://tests/fixtures/battle_scenarios/quick_duel.json --out user://tmp/battle_out
 
 # 显式进某个战场 / 重置战旗档案（Game.tscn 会话路由消费）
-godot --path . -- --battlefield=plains_skirmish --reset-battle
+godot --path game -- --battlefield=plains_skirmish --reset-battle
 ```
 
 - **主场景**：`res://scenes/Campaign.tscn`（**冒险模式**：存档选择 → 营地 → 关卡）。旧入口 `res://scenes/Game.tscn` 保留为**开发用途**（战旗会话路由：自动续玩最近战旗）；世界场景 `res://main.tscn` 由 Game 列表进入，或被 `config/startup.cfg`（`auto_open_last_scene`）直跳。`docs/campaign_loop.md` 是冒险模式权威文档。
@@ -43,10 +45,10 @@ godot --path . -- --battlefield=plains_skirmish --reset-battle
 ## 测试
 
 - **契约本体无第三方框架依赖，入口已统一**。默认入口是 `tools/run_contracts.py`
-  （`tests/contract_manifest.json` 驱动 **110 项** = 105 契约默认跑 + 5 environment-skip 声明；
+  （`game/tests/contract_manifest.json` 驱动；
   `--test/--group/--changed/--all/--jobs 1-4/--dry-run/--junit` 等，
   状态 `pass/fail/timeout/environment-skip/executor-error`，手册见 `docs/test_automation.md` §3）；
-  legacy 单契约命令 `godot --headless --path . --script res://tests/x_contract.gd` 仍保留。
+  legacy 单契约命令 `godot --headless --path game --script res://tests/x_contract.gd` 仍保留。
   测试形态：
   1. `tests/*_contract.gd`（**105 个默认跑**）：`extends SceneTree`，在 `_initialize` → `call_deferred("_run")` 中跑断言，失败用 `push_error` + `quit(1)`。**地形生成测试用固化的 SHA-256 快照检测回归**（改了确定性会挂）。
   2. `scripts/tests/*.gd`：`extends Node`，`_ready` 里自跑 `_ok/_pass/_fail/_print_summary`（仿 `debug_test.gd` 框架）。

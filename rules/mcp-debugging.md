@@ -14,7 +14,7 @@
 ## 2. 代码测试路径
 
 - 默认单契约：`python3 tools/run_contracts.py --test <name>`。
-- 直接 headless：`godot --headless --path . --script res://tests/<name>_contract.gd`。
+- 从仓库根目录直接运行：`godot --headless --path game --script res://tests/<name>_contract.gd`。
 - 战斗复现 / 回归：`tools/battle_cli.gd`；批量模拟：`tools/run_simulations.gd`，参数见 `docs/battle_automation.md` 与 `docs/test_automation.md`。
 - 只选改动相关测试；`--changed` 先用 `--dry-run` 检查，映射失败回退到全选时缩小范围。
 - 以目标断言、退出码、结构化报告验收。超时、环境跳过或执行失败均不算该项验证通过，不能只凭 OK 日志判断。

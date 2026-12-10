@@ -2,7 +2,7 @@
 # gen_turnarounds.sh — 用 Lib Image 2.6 Pro 批量生成剩余 7 角色三视图（成人比例约束版）
 set -u
 export PATH="/Users/Zhuanz/.libtv:$PATH"
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../game" || exit 1
 BASE=assets/units
 
 STYLE="IMPORTANT proportions: semi-realistic anime adult, realistic adult head-to-body ratio (about 1:7.5), long limbs, adult body structure. STRICTLY NOT chibi, NOT super-deformed, NOT big-head style, no oversized round child eyes. Clean lineart, flat cel shading with hard shadow edges, consistent identical design across all three views, professional anime production reference sheet, plain white background."

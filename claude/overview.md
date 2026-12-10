@@ -67,7 +67,7 @@ scenes/Campaign.tscn（project.godot 主场景）
 
 ## 仓库边界
 
-- **项目位置**：`/Users/Zhuanz/Documents/pixel_world`（macOS；历史路径 G:/ → E:/ → 本机）。Godot 可执行文件 `/Applications/Godot.app/Contents/MacOS/Godot`（本机实测 4.7.1；Windows 历史路径 `D:/Godot/Godot_v4.7.2-stable_win64.exe`）。项目跨机同步开发（E:\pixel_world 亦有产出）。
+- **项目位置**：仓库为 `/Users/Zhuanz/Documents/pixel_world`，Godot 工程为仓库的 `game/` 子目录。本文游戏路径相对于 `game/`，文档和宿主命令相对于仓库根。Godot 可执行文件 `/Applications/Godot.app/Contents/MacOS/Godot`（本机实测 4.7.1；Windows 历史路径 `D:/Godot/Godot_v4.7.2-stable_win64.exe`）。
 - **源项目引用**：战棋代码迁移自外部 phaserjs 项目（不在本仓库）。
 - **文档分区**：`claude/`（本索引详情）、`rules/`（agent 规则 4 篇）、`story/`（目标态设计 bible）、`handoff/`（专题交接存档 3 篇）、`docs/`（campaign_loop / building_assets / battle_automation / test_automation / startup_config / user_assets / gameplay_gap / roadmap / feature_map.json+.html / plans/ 等）、`plans/`（开发计划存档）、根 `DESIGN.md`（UI 设计规范唯一事实来源）。
 - **不属于本仓库的内容**：`.godot/`（引擎生成物）、`/builds/`、`/exports/`、`/android/`、`.tmp/`（跨机调试工作目录，含 recovered 恢复现场）。

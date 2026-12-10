@@ -9,12 +9,12 @@
     python3 tools/run_contracts.py --all --run-env-skip --junit
 
 设计要点：
-- 仅标准库；契约元数据来自 tests/contract_manifest.json（S1.1）。
+- 仅标准库；契约元数据来自 game/tests/contract_manifest.json（S1.1）。
 - 状态枚举：pass / fail / timeout / environment-skip / executor-error。
 - 并发只作用于 manifest 标记 parallel_safe=true 的契约（--jobs 1-4）；
   unsafe 契约在并发阶段之后严格串行执行。
 - 每个契约独立进程组（os.setsid），超时 killpg(SIGKILL)，不留子进程。
-- 默认先跑一次 `godot --headless --path . --import` 预热导入缓存（--no-warmup 关闭）。
+- 默认在 game/ 内跑一次 `godot --headless --path . --import` 预热导入缓存（--no-warmup 关闭）。
 - --fast-fps / --disable-render-loop 仅作用于 fast_flag_safe=true 白名单，
   其余契约照常执行并在结果里注明未加速（禁止暗中改变计时/渲染语义）。
 - environment-skip 项默认不执行、直接标记（保持可见）；--run-env-skip 才真正跑，
@@ -43,7 +43,9 @@ from pathlib import Path
 from typing import Callable, Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-MANIFEST_PATH = REPO_ROOT / "tests" / "contract_manifest.json"
+GAME_ROOT = REPO_ROOT / "game"
+MANIFEST_RELATIVE_PATH = Path("tests/contract_manifest.json")
+MANIFEST_PATH = GAME_ROOT / MANIFEST_RELATIVE_PATH
 DEFAULT_GODOT = os.environ.get("GODOT", "/Applications/Godot.app/Contents/MacOS/Godot")
 DEFAULT_TIMEOUT = int(os.environ.get("CONTRACT_TIMEOUT", "900"))
 # 状态枚举（勿改顺序，summary 报告按此统计）
@@ -57,7 +59,7 @@ SOURCE_ROOTS = (
 	"scripts/", "tests/", "ui/", "scenes/", "config/", "data/", "addons/", "tools/",
 	"main.gd", "project.godot",
 )
-RES_REF_RE = re.compile(r"res://[^\"'\s)\],]+")
+RES_REF_RE = re.compile(r'''"(res://[^"\r\n]+)"|'(res://[^'\r\n]+)'|(res://[^"'\s)\],]+)''')
 
 
 # ---------------------------------------------------------------------------
@@ -104,9 +106,9 @@ def load_manifest(path: Path = MANIFEST_PATH) -> tuple[dict, list[Contract]]:
 	return raw, contracts
 
 
-def check_manifest_coverage(contracts: list[Contract]) -> list[str]:
+def check_manifest_coverage(contracts: list[Contract], game_root: Path = GAME_ROOT) -> list[str]:
 	"""盘上 tests/*_contract.gd 与 manifest 的差异告警（不致命）。"""
-	on_disk = sorted(p.name[: -len("_contract.gd")] for p in (REPO_ROOT / "tests").glob("*_contract.gd"))
+	on_disk = sorted(p.name[: -len("_contract.gd")] for p in (game_root / "tests").glob("*_contract.gd"))
 	in_manifest = sorted(c.name for c in contracts)
 	warnings = []
 	for extra in set(on_disk) - set(in_manifest):
@@ -124,6 +126,7 @@ def check_manifest_coverage(contracts: list[Contract]) -> list[str]:
 class Selection:
 	names: list
 	reasons: dict = field(default_factory=dict)  # name -> 选中理由（供打印）
+	notes: list[str] = field(default_factory=list)
 
 
 def select_by_names(contracts: list[Contract], wanted: list[str]) -> Selection:
@@ -157,40 +160,34 @@ def git_changed_files(repo: Path) -> list[str]:
 	"""工作树相对 git 的改动文件（已跟踪改动 + 未跟踪新增），失败抛 RuntimeError。"""
 	try:
 		tracked = subprocess.run(
-			["git", "diff", "--name-only", "HEAD"], cwd=repo,
-			capture_output=True, text=True, check=True,
-		).stdout.splitlines()
+			["git", "diff", "--name-only", "--no-renames", "-z", "HEAD"], cwd=repo,
+			capture_output=True, check=True,
+		).stdout
 		untracked = subprocess.run(
-			["git", "ls-files", "--others", "--exclude-standard"], cwd=repo,
-			capture_output=True, text=True, check=True,
-		).stdout.splitlines()
+			["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=repo,
+			capture_output=True, check=True,
+		).stdout
 	except (subprocess.CalledProcessError, FileNotFoundError) as exc:
 		raise RuntimeError(f"git 变更查询失败: {exc}") from exc
-	seen, out = set(), []
-	for rel in tracked + untracked:
-		rel = rel.strip()
-		if rel and rel not in seen:
-			seen.add(rel)
-			out.append(rel)
-	return out
+	return list(dict.fromkeys(os.fsdecode(rel) for rel in (tracked + untracked).split(b"\0") if rel))
 
 
-def build_reference_graph(repo: Path) -> dict[str, set[str]]:
-	"""全仓 res:// 引用图：文件 → 其引用的仓库内文件集合（含 uid:// 解析）。"""
-	repo = repo.resolve()  # macOS /var -> /private/var symlink 归一
+def build_reference_graph(game_root: Path) -> dict[str, set[str]]:
+	"""Godot 工程 res:// 引用图，键和值均相对于 game/（含 uid:// 解析）。"""
+	game_root = game_root.resolve()  # macOS /var -> /private/var symlink 归一
 	uid_to_path = {}
-	for uid_file in repo.rglob("*.uid"):
+	for uid_file in game_root.rglob("*.uid"):
 		try:
 			uid = uid_file.read_text(encoding="utf-8").strip()
 		except OSError:
 			continue
 		if uid.startswith("uid://"):
-			uid_to_path[uid] = uid_file.with_suffix("").as_posix()
+			uid_to_path[uid] = uid_file.with_suffix("").relative_to(game_root).as_posix()
 	graph: dict[str, set[str]] = {}
 	scan_roots = ["scripts", "tests", "ui", "scenes", "config", "data", "addons", "tools"]
-	scan_files = [repo / "main.gd", repo / "project.godot"]
+	scan_files = [game_root / "main.gd", game_root / "project.godot"]
 	for root in scan_roots:
-		base = repo / root
+		base = game_root / root
 		if not base.is_dir():
 			continue
 		for pattern in ("*.gd", "*.tscn", "*.json", "*.cfg", "*.tres"):
@@ -202,16 +199,17 @@ def build_reference_graph(repo: Path) -> dict[str, set[str]]:
 			content = f.read_text(encoding="utf-8", errors="ignore")
 		except OSError:
 			continue
-		rel = f.relative_to(repo).as_posix()
+		rel = f.relative_to(game_root).as_posix()
 		refs = set()
-		for ref in RES_REF_RE.findall(content):
+		for double_quoted, single_quoted, unquoted in RES_REF_RE.findall(content):
+			ref = double_quoted or single_quoted or unquoted
 			rel_ref = ref[len("res://"):]
-			target = (repo / rel_ref).resolve()
-			if target.is_file():
-				refs.add(target.relative_to(repo).as_posix())
+			target = (game_root / rel_ref).resolve()
+			if target.is_relative_to(game_root) and target.is_file():
+				refs.add(target.relative_to(game_root).as_posix())
 		for m in re.finditer(r"uid://[A-Za-z0-9]+", content):
 			rel_ref = uid_to_path.get(m.group(0))
-			if rel_ref and (repo / rel_ref).is_file():
+			if rel_ref and (game_root / rel_ref).is_file():
 				refs.add(rel_ref)
 		graph[rel] = refs
 	return graph
@@ -233,7 +231,8 @@ def tests_reaching(graph: dict[str, set[str]], test_files: list[str]) -> dict[st
 
 
 def select_by_changed(
-	contracts: list[Contract], changed: list[str], repo: Path = REPO_ROOT,
+	contracts: list[Contract], changed: list[str], game_root: Path = GAME_ROOT,
+	*, git_paths: bool = False,
 ) -> Selection:
 	"""--changed 影响分析：改动文件 → 受影响契约。
 
@@ -243,32 +242,37 @@ def select_by_changed(
 	- 源码根之外（docs/、claude/、.codegraph/ 等）→ 无契约映射，不选。
 	"""
 	test_files = [c.path[len("res://"):] for c in contracts]
-	graph = build_reference_graph(repo)
+	graph = build_reference_graph(game_root)
 	reach = tests_reaching(graph, test_files)
 	name_by_file = {c.path[len("res://"):]: c.name for c in contracts}
 	reasons: dict[str, str] = {}
 	selected: list[str] = []
 	conservative = False
 	log_lines: list[str] = []
-	for rel in changed:
-		rel = rel.strip()
+	for path in changed:
+		rel = path.replace("\\", "/") if os.name == "nt" else path
 		if not rel:
 			continue
-		if rel.startswith("res://"):
+		if rel.startswith("game/"):
+			rel = rel[len("game/"):]
+		elif git_paths:
+			log_lines.append(f"  {path} -> Godot 工程外，无契约映射")
+			continue
+		elif rel.startswith("res://"):
 			rel = rel[len("res://"):]
 		abs_hit = [tf for tf in test_files if rel in reach[tf]]
 		if abs_hit:
 			for tf in abs_hit:
 				reasons[name_by_file[tf]] = f"受 {rel} 影响（引用闭包命中）"
 			selected.extend(name_by_file[tf] for tf in abs_hit)
-			log_lines.append(f"  {rel} -> {len(abs_hit)} 个契约")
+			log_lines.append(f"  {path} -> {len(abs_hit)} 个契约")
 			continue
 		in_source_roots = any(rel == s or rel.startswith(s) for s in SOURCE_ROOTS)
 		if in_source_roots:
 			conservative = True
-			log_lines.append(f"  {rel} -> 源码文件但无契约引用 → 保守全选")
+			log_lines.append(f"  {path} -> 源码文件但无契约引用 → 保守全选")
 		else:
-			log_lines.append(f"  {rel} -> 非源码路径，无契约映射")
+			log_lines.append(f"  {path} -> 非源码路径，无契约映射")
 	if conservative:
 		all_names = [c.name for c in contracts]
 		reasons = {c.name: "保守全选（存在未映射的源码改动）" for c in contracts}
@@ -276,9 +280,7 @@ def select_by_changed(
 	# 保持 manifest 顺序，去重
 	ordered = [c.name for c in contracts if c.name in set(selected)]
 	reasons = {n: reasons.get(n, "changed 选择") for n in ordered}
-	sel = Selection(names=ordered, reasons=reasons)
-	sel_notes = "\n".join(log_lines)  # noqa: F841 — 供调用方打印
-	return sel
+	return Selection(names=ordered, reasons=reasons, notes=log_lines)
 
 
 # ---------------------------------------------------------------------------
@@ -381,7 +383,7 @@ def run_contract(
 	try:
 		proc = subprocess.Popen(
 			command,
-			cwd=str(cwd or REPO_ROOT),
+			cwd=str(cwd or GAME_ROOT),
 			stdout=subprocess.PIPE,
 			stderr=subprocess.STDOUT,
 			text=True,
@@ -435,7 +437,7 @@ def run_warmup_import(godot: str, cwd: Optional[Path] = None, timeout: float = 3
 	proc = None
 	try:
 		proc = subprocess.Popen(
-			argv, cwd=str(cwd or REPO_ROOT), stdout=subprocess.PIPE,
+			argv, cwd=str(cwd or GAME_ROOT), stdout=subprocess.PIPE,
 			stderr=subprocess.STDOUT, text=True, start_new_session=os.name != "nt",
 		)
 		out, _ = proc.communicate(timeout=timeout)
@@ -469,6 +471,7 @@ def execute_selection(
 	contracts: list[Contract],
 	selection: Selection,
 	args,
+	game_root: Path = GAME_ROOT,
 ) -> tuple[list[RunResult], list[str]]:
 	"""执行选中契约：阶段一并发 parallel_safe，阶段二串行 unsafe。返回 (结果, 头部日志行)。"""
 	by_name = {c.name: c for c in contracts}
@@ -491,12 +494,12 @@ def execute_selection(
 	runner_kwargs = dict(
 		godot=args.godot, timeout=args.timeout, out_dir=Path(args.out),
 		fast_fps=args.fast_fps, disable_render_loop=args.disable_render_loop,
-		verbose=args.verbose, backend=args.backend, gdtest_exe=args.gdtest,
+		verbose=args.verbose, backend=args.backend, gdtest_exe=args.gdtest, cwd=game_root,
 	)
 
 	results: list[RunResult] = []
 	if to_run and not args.no_warmup:
-		ok, msg = run_warmup_import(args.godot)
+		ok, msg = run_warmup_import(args.godot, cwd=game_root)
 		header.append(msg)
 		if not ok:
 			results.append(RunResult(
@@ -622,12 +625,12 @@ def print_result_line(r: RunResult) -> None:
 def build_arg_parser() -> argparse.ArgumentParser:
 	p = argparse.ArgumentParser(
 		prog="run_contracts.py",
-		description="pixel_world 契约测试统一运行器（元数据见 tests/contract_manifest.json）",
+		description="pixel_world 契约测试统一运行器（元数据见 game/tests/contract_manifest.json）",
 		formatter_class=argparse.RawDescriptionHelpFormatter,
 	)
 	p.add_argument("--test", nargs="+", metavar="NAME", help="按契约名选择（--list 查看）")
 	p.add_argument("--group", nargs="+", metavar="GROUP|TAG", help="按 group 或 tag 选择")
-	p.add_argument("--changed", nargs="*", metavar="FILE", help="按改动文件选择；无参数时自动取 git 工作树变更")
+	p.add_argument("--changed", nargs="*", metavar="FILE", help="按改动文件选择（game/、res:// 或工程相对路径）；无参数时取 git 工作树变更")
 	p.add_argument("--all", action="store_true", help="选择全部契约")
 	p.add_argument("--list", nargs="?", const="", metavar="子串", default=None,
 				   help="列出契约（可带子串过滤）后退出；与其他选择 flag 互斥")
@@ -647,7 +650,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 	p.add_argument("--gdtest", default=os.environ.get("GDTEST", "gdtest"), metavar="路径",
 				   help="gdtest 可执行文件（--backend gdtest 时用；默认 GDTEST 环境变量或 PATH 上的 gdtest）")
 	p.add_argument("--godot", default=DEFAULT_GODOT, metavar="路径", help="godot 可执行文件（默认 GODOT 环境变量或官方 .app 路径）")
-	p.add_argument("--repo", default=str(REPO_ROOT), metavar="目录", help="项目根（默认脚本所在仓库根）")
+	p.add_argument("--repo", default=str(REPO_ROOT), metavar="目录", help="包含 game/ 的仓库根（默认脚本所在仓库）")
 	return p
 
 
@@ -662,7 +665,7 @@ def do_list(contracts: list[Contract], pattern: str) -> int:
 	return 0
 
 
-def resolve_selection(args, contracts: list[Contract]) -> tuple[Selection, list[str]]:
+def resolve_selection(args, contracts: list[Contract], game_root: Path) -> tuple[Selection, list[str]]:
 	notes: list[str] = []
 	flags = [
 		("test", args.test),
@@ -685,12 +688,12 @@ def resolve_selection(args, contracts: list[Contract]) -> tuple[Selection, list[
 		sels.append(select_by_group(contracts, args.group))
 	if args.changed is not None:
 		changed = args.changed
-		if not changed:
+		git_paths = not changed
+		if git_paths:
 			changed = git_changed_files(Path(args.repo))
 			notes.append(f"--changed 无参数，git 工作树变更 {len(changed)} 个文件:")
-			for f in changed:
-				notes.append(f"  {f}")
-		sel = select_by_changed(contracts, changed, repo=Path(args.repo))
+		sel = select_by_changed(contracts, changed, game_root, git_paths=git_paths)
+		notes.extend(sel.notes)
 		sels.append(sel)
 	if args.all:
 		sels.append(Selection([c.name for c in contracts], {c.name: "--all" for c in contracts}))
@@ -704,6 +707,12 @@ def resolve_selection(args, contracts: list[Contract]) -> tuple[Selection, list[
 
 def main(argv: Optional[list[str]] = None) -> int:
 	args = build_arg_parser().parse_args(argv)
+	game_root = Path(args.repo).resolve() / "game"
+	# 子进程的 cwd 是 game/；显式相对可执行路径仍以调用方 cwd 解析。
+	for option in ("godot", "gdtest"):
+		program = getattr(args, option)
+		if os.path.dirname(program):
+			setattr(args, option, os.path.abspath(program))
 	if not 1 <= args.jobs <= 4:
 		print("用法错误: --jobs 必须在 1-4 之间", file=sys.stderr)
 		return 2
@@ -715,31 +724,32 @@ def main(argv: Optional[list[str]] = None) -> int:
 			  file=sys.stderr)
 		return 2
 	try:
-		raw, contracts = load_manifest()
+		_, contracts = load_manifest(game_root / MANIFEST_RELATIVE_PATH)
 	except (FileNotFoundError, json.JSONDecodeError, KeyError) as exc:
 		print(f"manifest 错误: {exc}", file=sys.stderr)
 		return 2
-	for w in check_manifest_coverage(contracts):
+	for w in check_manifest_coverage(contracts, game_root):
 		print(f"警告: {w}", file=sys.stderr)
 
 	if args.list is not None:
 		return do_list(contracts, args.list)
 
 	try:
-		selection, notes = resolve_selection(args, contracts)
+		selection, notes = resolve_selection(args, contracts, game_root)
 	except ValueError as exc:
 		print(f"用法错误: {exc}", file=sys.stderr)
 		return 2
 	except RuntimeError as exc:
 		print(f"执行错误: {exc}", file=sys.stderr)
 		return 1
+	for note in notes:
+		print(note)
 	if not selection.names:
 		print("选择为空：没有任何契约被选中（--changed 的路径全部无契约映射？）")
 		return 0
-	for note in notes:
-		print(note)
 	print(f"选中 {len(selection.names)} 个契约，jobs={args.jobs}, timeout={args.timeout}s, godot={args.godot}")
 	if args.dry_run:
+		print(f"Godot 工程及命令工作目录: {game_root}")
 		for n in selection.names:
 			c = next(x for x in contracts if x.name == n)
 			if args.backend == "gdtest" and c.gdtest_file:
@@ -759,7 +769,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 	out_dir = Path(args.out)
 	out_dir.mkdir(parents=True, exist_ok=True)
 	started = time.monotonic()
-	results, header = execute_selection(contracts, selection, args)
+	results, header = execute_selection(contracts, selection, args, game_root)
 	total_seconds = time.monotonic() - started
 	for line in header:
 		print(line)
@@ -769,6 +779,8 @@ def main(argv: Optional[list[str]] = None) -> int:
 	counts = {s: sum(1 for r in results if r.status == s) for s in STATUSES}
 	meta = {
 		"godot": args.godot,
+		"game_root": str(game_root),
+		"selection_notes": notes,
 		"jobs": args.jobs,
 		"timeout": args.timeout,
 		"backend": args.backend,

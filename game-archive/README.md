@@ -39,14 +39,14 @@ npm run dev
 
 ## 编辑战场并进入游戏
 
-1. 新建或选择一个游戏档案，打开「战旗地图编辑器」，导入 `data/battlefields/arena_1v1.json`。也可以导入自己的 Godot 战场 JSON。平台会创建一份独立草稿。
+1. 新建或选择一个游戏档案，打开「战旗地图编辑器」，导入 `game/data/battlefields/arena_1v1.json`。也可以导入自己的 Godot 战场 JSON。平台会创建一份独立草稿。
 2. 在俯视或等距画布上绘制地形、放置或移动单位，以及调整关卡目标。坐标从 `(0, 0)` 开始，`x` 向右、`y` 向下。带显式 `block_layout` 的地图支持编辑高度和单位，地形类型由布局生成。
 3. 保存后刷新页面，URL 中的 `project` 与 `map` 参数会打开该档案的已保存草稿。URL 即路由：`view` 参数记录当前工作区（总览为默认，不在 URL 中出现），浏览器的后退/前进可在工作区与地图草稿之间导航；离开有未保存修改的地图时会先弹确认。发生版本冲突时，可以重新加载服务器版本或将当前编辑另存为新草稿。「导出文件」会先保存未提交的编辑，再下载服务器上最近保存的战场 JSON。
 4. 将导出的 JSON 放入 Godot 的 `user://battlefields/`。可以从 Godot 编辑器的「项目 → 打开用户数据文件夹」找到 `user://`，缺少 `battlefields` 时新建该子目录。给导出文件取一个唯一文件名，例如 `studio_arena_review.json`，避免同名内置文件优先显示。
 5. 在仓库根目录用显式战场入口启动，`--battlefield` 填实际文件名，并确认游戏打开的是导出的地图。
 
    ```bash
-   godot --path . res://scenes/Game.tscn -- --battlefield=studio_arena_review.json
+   godot --path game res://scenes/Game.tscn -- --battlefield=studio_arena_review.json
    ```
 
    macOS 上如果 `godot` 不在 `PATH`，可用 `/Applications/Godot.app/Contents/MacOS/Godot`。也可以直接运行世界场景，按 `O` 在战场列表中选择导出的地图。
@@ -111,7 +111,7 @@ python3 tools/run_contracts.py --test battlefields --out "$(mktemp -d)"
 安装与本机 Godot 版本一致的 Windows 导出模板，在仓库根目录执行下列命令。发布验收使用临时服务、独立客户端数据目录和导出的正式包。
 
 ```bash
-godot --headless --path . --export-release "Windows Player"
+godot --headless --path game --export-release "Windows Player"
 GODOT=/path/to/godot npm --prefix game-archive run test:release
 # 或显式指定包目录（缺产物直接失败）：
 RA_PACKAGE_DIR=/path/to/pack GODOT=/path/to/godot node --test game-archive/test/release_acceptance.test.mjs

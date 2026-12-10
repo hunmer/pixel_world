@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen_voice_registry.py — 生成 assets/audio/voice/voice_registry.json 映射表。
+"""gen_voice_registry.py — 生成 game/assets/audio/voice/voice_registry.json 映射表。
 内容：8 角色 × 7 表情 → cut/ 独立文件路径 + 整段源文件 + 音色示例。"""
 import os, json, subprocess
 
@@ -45,7 +45,7 @@ for c, cn in CHARS.items():
                                   "line_ja": EMOTION_JA[e], "duration_s": dur(p)}
     registry["characters"][c] = entry
 
-out = os.path.join(ROOT, "assets", "audio", "voice", "voice_registry.json")
+out = os.path.join(ROOT, "game", "assets", "audio", "voice", "voice_registry.json")
 with open(out, "w", encoding="utf-8") as f:
     json.dump(registry, f, ensure_ascii=False, indent=2)
 total = sum(len(v["voices"]) for v in registry["characters"].values())

@@ -4,6 +4,7 @@ import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { createApp } from "./app.mjs"
 import { seedBuiltinContent } from "./seed-builtin.mjs"
+import { GAME_ROOT } from "../game-paths.mjs"
 
 // 旧检出经 Git 更新后，本机数据可能留在旧平台目录。优先使用显式配置，
 // 其次使用新目录现有数据库。回退旧数据库时，相关数据目录也一并沿用。
@@ -16,7 +17,7 @@ const database = process.env.STUDIO_DATABASE
     : defaultDatabase
 const gameRoot = process.env.STUDIO_GAME_ROOT
   ? resolve(process.env.STUDIO_GAME_ROOT)
-  : fileURLToPath(new URL("../..", import.meta.url))
+  : GAME_ROOT
 // 种子内容根（建筑/角色图集字节源）：默认服务端 seed/content，可注入覆盖。
 const seedContentRoot = process.env.STUDIO_SEED_CONTENT
   ? resolve(process.env.STUDIO_SEED_CONTENT)

@@ -31,6 +31,7 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const repoRoot = resolve(dirname(dirname(fileURLToPath(import.meta.url))))
+const gameRoot = join(repoRoot, "game")
 const serverEntry = join(repoRoot, "game-archive", "server", "index.mjs")
 const probeScript = "res://tools/studio_live_probe.gd"
 const FIXED_PROJECT_ID = "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
@@ -45,6 +46,9 @@ const args = process.argv.slice(2)
 let godotBin = process.env.GODOT_BIN || ""
 for (let i = 0; i < args.length; i += 1) {
 	if (args[i] === "--godot" && args[i + 1]) godotBin = args[i + 1]
+}
+if (godotBin.includes("/") || (process.platform === "win32" && godotBin.includes("\\"))) {
+	godotBin = resolve(godotBin)
 }
 const timeoutMs = Number(process.env.STUDIO_DRIVER_TIMEOUT_MS || 240000)
 
@@ -125,8 +129,8 @@ async function fileExists(path) {
 /// 嵌套 Godot 探针：独立进程（模拟重启后的客户端），仅原位读取磁盘。
 /// extraEnv 注入等待/状态文件（运行中会话保护验证）。
 function startProbe(syncRoot, phase, extraEnv = {}) {
-	const child = spawn(godotBin, ["--headless", "--path", repoRoot, "--script", probeScript], {
-		cwd: repoRoot,
+	const child = spawn(godotBin, ["--headless", "--path", gameRoot, "--script", probeScript], {
+		cwd: gameRoot,
 		env: { ...process.env, STUDIO_SYNC_ROOT: syncRoot, ...extraEnv },
 		stdio: ["ignore", "pipe", "pipe"],
 	})
@@ -165,7 +169,7 @@ async function main() {
 		env: {
 			...process.env,
 			STUDIO_DATABASE: database,
-			STUDIO_GAME_ROOT: repoRoot,
+			STUDIO_GAME_ROOT: gameRoot,
 			STUDIO_PORT: String(port),
 		},
 		stdio: ["ignore", "pipe", "pipe"],

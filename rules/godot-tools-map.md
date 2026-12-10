@@ -119,7 +119,7 @@
 | 移动/改名文件 | bash（`git mv` / `mv`） |
 | 读资源 / 改资源 / 工程设置 | 直接编辑 `.tres` / `project.godot`（read/edit/write） |
 | Git 状态 / diff / commit | bash `git` |
-| headless 脚本 | bash `godot --headless --path . --script res://tests/<name>_contract.gd` |
+| headless 脚本 | 仓库根目录执行 `godot --headless --path game --script res://tests/<name>_contract.gd` |
 
 > `godot_*`（`godot_run_project` / `godot_launch_editor` / `godot_export` / `godot_import` / `godot_version` / `godot_stop`）走 CLI 通道，依赖 `GODOT_BIN`；本项目未配置，且它们也在 ❌ 组内。图形运行态调试走 `dbg_launch`（编辑器桥接）；本地 headless 测试不依赖 MCP CLI 通道。
 

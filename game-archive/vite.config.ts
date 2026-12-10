@@ -51,7 +51,8 @@ export default defineConfig({
     fs: {
       allow: [
         fileURLToPath(new URL("./", import.meta.url)),
-        fileURLToPath(new URL("../data/professions.json", import.meta.url)),
+        fileURLToPath(new URL("../game/data/professions.json", import.meta.url)),
+        fileURLToPath(new URL("../game/data/skills.json", import.meta.url)),
       ],
     },
     proxy: { "/api": `http://127.0.0.1:${process.env.STUDIO_PORT ?? 4318}` },

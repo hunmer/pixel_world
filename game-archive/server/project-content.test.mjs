@@ -2,16 +2,17 @@
 // 覆盖：内置六表恒通过（契约锚，镜像 Godot 校验锚）、缺表回退归一化、
 // 同 ID 不同值覆盖、坏跨表引用定位（equipment→professions、shop→items、
 // class_defaults）、角色图集受控相对路径与发布清单可定位、fail-fast 与
-// 枚举白名单、顶层未知键拒绝、自定义 repoRoot 的内置表加载失败定位。
+// 枚举白名单、顶层未知键拒绝、自定义 gameRoot 的内置表加载失败定位。
 import assert from "node:assert/strict"
 import { mkdtemp, writeFile, mkdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
+import { existsSync } from "node:fs"
+import { GAME_ROOT } from "../game-paths.mjs"
 
 import {
 	TABLE_ORDER,
-	builtinRepoRoot,
 	isControlledRelativePath,
 	loadBuiltinTables,
 	normalizeSnapshot,
@@ -109,9 +110,8 @@ test("内置六表可加载且全部通过镜像校验（契约锚）", () => {
 	assert.ok(Object.keys(BUILTIN.characters.registry.characters).length > 0)
 })
 
-test("builtinRepoRoot 定位仓库根（内置表真实可读）", () => {
-	const root = builtinRepoRoot()
-	assert.ok(root.endsWith("pixel_world") || root.replace(/\\/g, "/").endsWith("pixel_world"))
+test("GAME_ROOT 定位同仓库 Godot 工程（内置表真实可读）", () => {
+	assert.ok(existsSync(join(GAME_ROOT, "project.godot")))
 })
 
 // ---- normalizeSnapshot：缺表回退 -------------------------------------------
@@ -359,7 +359,7 @@ test("同 ID 不同值的项目快照整体通过（A/B 同名剧本语义）", 
 
 // ---- 内置表加载失败定位 ------------------------------------------------------
 
-test("loadBuiltinTables 自定义 repoRoot 缺文件时返回可定位错误", async () => {
+test("loadBuiltinTables 自定义 gameRoot 缺文件时返回可定位错误", async () => {
 	const root = await mkdtemp(join(tmpdir(), "pc-content-"))
 	await mkdir(join(root, "data"), { recursive: true })
 	await mkdir(join(root, "assets"), { recursive: true })

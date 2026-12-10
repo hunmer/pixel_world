@@ -18,12 +18,12 @@ window.SRPGPortraits = (function () {
 
   function renderAvatar(key, size = 48) {
     const safeKey = key in FACES_LEFT ? key : "kyle";
-    return `<img src="./assets/portraits/${safeKey}_head.png" style="width:${size}px;height:${size}px;object-fit:cover;display:block;" alt="" />`;
+    return `<img src="../game/srpg-ui-prototype/assets/portraits/${safeKey}_head.png" style="width:${size}px;height:${size}px;object-fit:cover;display:block;" alt="" />`;
   }
 
   function renderBust(key, size = 260) {
     const safeKey = key in FACES_LEFT ? key : "kyle";
-    return `<img src="./assets/portraits/${safeKey}_bust.png" style="height:${size}px;width:auto;max-width:none;object-fit:contain;object-position:bottom center;display:block;" alt="" />`;
+    return `<img src="../game/srpg-ui-prototype/assets/portraits/${safeKey}_bust.png" style="height:${size}px;width:auto;max-width:none;object-fit:contain;object-position:bottom center;display:block;" alt="" />`;
   }
 
   function renderSVG(key, size = 100) {

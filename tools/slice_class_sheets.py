@@ -18,11 +18,11 @@
            躺倒/奔跑等姿态格不缩放（只重新锚定），详见 README。
 
 用法:
-    python tools/slice_class_sheets.py slice --sheet assets/ui/gen/actions_A.png --grid 4x5 \
+    python tools/slice_class_sheets.py slice --sheet game/assets/ui/gen/actions_A.png --grid 4x5 \
         --rows archer,assassin,berserker,knight --cols attack,hurt,run,downed,potion \
-        --kind actions --out-root assets/ui/gen/split --canvas 288 --manifest assets/ui/gen/split/manifest.json
-    python tools/slice_class_sheets.py merge --manifest assets/ui/gen/split/manifest.json \
-        --out-root assets/ui/gen/split --canvas 288 \
+        --kind actions --out-root game/assets/ui/gen/split --canvas 288 --manifest game/assets/ui/gen/split/manifest.json
+    python tools/slice_class_sheets.py merge --manifest game/assets/ui/gen/split/manifest.json \
+        --out-root game/assets/ui/gen/split --canvas 288 \
         --order front,side,back,attack,hurt,run,downed,potion --prune
 
 退出码: 0=全部通过; 1=空格/越界/跨格污染/缺格等失败。不写源图，只读。
