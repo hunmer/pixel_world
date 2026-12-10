@@ -2,8 +2,10 @@
 // MapListStateView = 列表态（标题 + 打开/刷新/导入/新建动作 + 地图列表 + 新建/
 // 导入对话框）；MapErrorStateView = 文档解析失败态（错误详情 + 返回列表/总览）。
 // 编辑态（页头 + 画布 + 工具栏 + 右栏 Tabs）见 MapWorkspace。
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { ImportDialog, NewMapDialog } from "./dialogs"
+import { ImportDialog, MapBundleDialog, NewMapDialog } from "./dialogs"
+import type { MapBundle } from "./mapBundle.mjs"
 import { MapListPanel } from "./MapListPanel"
 import type { MapMeta, SharedFailure } from "./types"
 import type { NewMapInput } from "./useMapEditor"
@@ -23,6 +25,7 @@ export interface MapListStateViewProps {
   showImport: boolean
   onCloseImport: () => void
   onImportJson: (text: string, name: string) => Promise<boolean>
+  onImportBundle: (bundle: MapBundle) => Promise<void>
   onExitToOverview: () => void
 }
 
@@ -41,8 +44,10 @@ export function MapListStateView({
   showImport,
   onCloseImport,
   onImportJson,
+  onImportBundle,
   onExitToOverview,
 }: MapListStateViewProps) {
+  const [showBundleImport, setShowBundleImport] = useState(false)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
@@ -57,6 +62,7 @@ export function MapListStateView({
             <Button id="map-back" variant="outline" onClick={onExitToOverview}>返回总览</Button>
             <Button variant="outline" onClick={onRefresh}>刷新</Button>
             <Button variant="outline" onClick={onImport}>导入 JSON</Button>
+            <Button variant="outline" onClick={() => setShowBundleImport(true)}>导入地图包</Button>
             <Button onClick={onNew}>新建地图</Button>
           </div>
         </div>
@@ -72,6 +78,7 @@ export function MapListStateView({
         />
         {showNew && <NewMapDialog onClose={onCloseNew} onCreate={onCreateNewMap} />}
         {showImport && <ImportDialog onClose={onCloseImport} onImport={onImportJson} />}
+        {showBundleImport && <MapBundleDialog onClose={() => setShowBundleImport(false)} onImport={onImportBundle} />}
       </div>
     </div>
   )

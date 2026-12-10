@@ -29,6 +29,7 @@ export function putAsset(
   projectId: string,
   assetId: string,
   descriptor: AssetDescriptor,
+  options?: { createOnly?: boolean },
 ): Promise<{ asset: AssetDescriptor; library: AssetLibrary }>
 export function deleteAsset(
   projectId: string,
@@ -38,7 +39,7 @@ export function uploadAssetBlob(
   projectId: string,
   assetId: string,
   bytes: ArrayBuffer,
-  options: { contentType: string; sha256?: string },
+  options: { contentType: string; sha256?: string; previousSha256?: string },
 ): Promise<{ asset: AssetDescriptor; format: string }>
 export function assetBlobUrl(projectId: string, assetId: string, sha256?: string): string
 export function assetThumbnailUrl(projectId: string, assetId: string, sha256?: string): string

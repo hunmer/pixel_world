@@ -821,6 +821,10 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       const error = validateAssetDescriptor(descriptor)
       if (error) return response.status(400).json(error)
 
+      if (request.get("if-none-match") === "*" &&
+          readLibrary(assetsRoot, request.params.projectId).assets.some((asset) => asset.id === descriptor.id)) {
+        return response.status(412).json(fail("素材已存在，请刷新后重试。", "id"))
+      }
       const normalized = normalizeDescriptor(descriptor)
       const { created, library } = upsertAsset(assetsRoot, request.params.projectId, normalized)
       rebuildLive(request.params.projectId)
@@ -869,6 +873,10 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       const contentType = (request.get("content-type") ?? "").split(";")[0].trim().toLowerCase()
       const isTextUpload = TEXT_TYPES.includes(contentType)
       const asset = library.assets[index]
+      const previousSha256 = request.get("x-asset-previous-sha256")
+      if (previousSha256 !== undefined && previousSha256 !== (asset.sha256 || "")) {
+        return response.status(412).json(fail("素材字节已被更新，请刷新后重试。", "sha256"))
+      }
       if (isTextUpload && asset.kind !== "text") {
         return response.status(415).json({
           error: "文本 Content-Type 只能上传到 text 素材",

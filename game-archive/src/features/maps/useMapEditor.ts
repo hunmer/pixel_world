@@ -4,6 +4,7 @@ import { defaultProfessionId, listProfessions } from "./professions"
 import { toSharedFailure, tryInspectEditor, type BattlefieldDocument, type InspectOutcome } from "./shared"
 import type { MapMeta, MapRecord } from "./types"
 import { useFeedback } from "./feedback"
+import { syncMapBundleAssets, type MapBundle } from "./mapBundle.mjs"
 
 export type EditOperation = (document: BattlefieldDocument) => BattlefieldDocument
 
@@ -255,6 +256,14 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     }
   }
 
+  async function importBundle(bundle: MapBundle): Promise<void> {
+    const { uploaded, reused } = await syncMapBundleAssets(projectId, bundle.assets)
+    const created = await createMap(projectId, bundle.document)
+    adopt(created)
+    await refreshMaps()
+    feedback.notify("success", "已导入地图包。", `新增素材 ${uploaded} 项，复用 ${reused} 项`)
+  }
+
   async function createNewMap(input: NewMapInput): Promise<boolean> {
     try {
       const created = await createMap(projectId, starterDocument(input))
@@ -335,6 +344,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     save,
     saveAs,
     importJson,
+    importBundle,
     createNewMap,
     reloadFromServer,
     downloadExport,

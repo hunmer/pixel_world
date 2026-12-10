@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { prepareMapBundle, zipBundleFiles, type MapBundle } from "./mapBundle.mjs"
 import type { NewMapInput, ConflictState } from "./useMapEditor"
 
 function useOpener() {
@@ -263,6 +264,89 @@ export function ImportDialog({
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
             <Button type="submit" disabled={busy}>{busy ? "导入中…" : "导入并打开"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function MapBundleDialog({ onClose, onImport }: {
+  onClose: () => void
+  onImport: (bundle: MapBundle) => Promise<void>
+}) {
+  const [opener] = useOpener()
+  const [source, setSource] = useState<{ zip: File } | { folder: File[] } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const zipInput = useRef<HTMLInputElement>(null)
+  const folderInput = useRef<HTMLInputElement>(null)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || !source) return
+    setBusy(true)
+    setError("")
+    try {
+      const files = "zip" in source
+        ? await zipBundleFiles(source.zip)
+        : source.folder.map((file) => ({
+            path: file.webkitRelativePath,
+            size: file.size,
+            read: async () => new Uint8Array(await file.arrayBuffer()),
+          }))
+      await onImport(await prepareMapBundle(files))
+      onClose()
+    } catch (failure) {
+      const message = failure instanceof Error ? failure.message : "无法导入地图包。"
+      const path = failure instanceof Error && "path" in failure ? failure.path : null
+      setError(typeof path === "string" && path ? `${message}（${path}）` : message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const selected = source && ("zip" in source
+    ? source.zip.name
+    : source.folder[0].webkitRelativePath.split("/")[0])
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
+      <DialogContent showCloseButton={!busy} onCloseAutoFocus={returnFocus(opener)}>
+        <DialogHeader>
+          <DialogTitle>导入地图包</DialogTitle>
+          <DialogDescription>
+            选择含有 manifest.json 的单地图 ZIP 或文件夹。导入会创建地图草稿，并同步引用的建筑和方块到当前档案的素材库。
+          </DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-4" onSubmit={submit}>
+          <div className="grid gap-2">
+            <Label htmlFor="map-bundle-zip">ZIP 文件</Label>
+            <Input ref={zipInput} id="map-bundle-zip"
+              type="file" accept=".zip,application/zip" disabled={busy}
+              onChange={(event) => {
+                const zip = event.currentTarget.files?.[0]
+                if (zip && folderInput.current) folderInput.current.value = ""
+                setSource(zip ? { zip } : null)
+                setError("")
+              }} />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="map-bundle-folder">地图文件夹</Label>
+            <Input ref={folderInput} id="map-bundle-folder"
+              type="file" multiple {...{ webkitdirectory: "" }} disabled={busy}
+              onChange={(event) => {
+                const folder = Array.from(event.currentTarget.files ?? [])
+                if (folder.length && zipInput.current) zipInput.current.value = ""
+                setSource(folder.length ? { folder } : null)
+                setError("")
+              }} />
+          </div>
+          {selected && <p className="break-all text-sm text-muted-foreground">已选择 {selected}</p>}
+          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+            <Button type="submit" disabled={!source || busy}>{busy ? "导入中…" : "导入并打开"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

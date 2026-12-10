@@ -389,6 +389,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         showImport={showImport}
         onCloseImport={() => setShowImport(false)}
         onImportJson={editor.importJson}
+        onImportBundle={async (bundle) => {
+          try {
+            await editor.importBundle(bundle)
+          } finally {
+            reloadAssets()
+          }
+        }}
         onExitToOverview={exitToOverview}
       />
     )

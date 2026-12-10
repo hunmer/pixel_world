@@ -92,10 +92,12 @@ export async function getAsset(projectId, assetId) {
 }
 
 /** 创建或整体替换描述符（按稳定 ID upsert）：不存在返回 201，存在返回 200。 */
-export async function putAsset(projectId, assetId, descriptor) {
+export async function putAsset(projectId, assetId, descriptor, options = {}) {
+  const headers = { "Content-Type": "application/json" }
+  if (options.createOnly) headers["If-None-Match"] = "*"
   return requestJson(assetsPath(projectId, assetId), {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(descriptor),
   })
 }
@@ -110,6 +112,7 @@ export async function deleteAsset(projectId, assetId) {
 export async function uploadAssetBlob(projectId, assetId, bytes, options) {
   const headers = { "Content-Type": options.contentType }
   if (options.sha256) headers["X-Asset-SHA256"] = options.sha256
+  if (options.previousSha256 !== undefined) headers["X-Asset-Previous-SHA256"] = options.previousSha256
   return requestJson(`${assetsPath(projectId, assetId)}/blob`, {
     method: "POST",
     headers,

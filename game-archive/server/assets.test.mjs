@@ -170,6 +170,35 @@ test("素材建档、上传字节、读回与磁盘布局", async () => {
   }
 })
 
+test("地图包条件写入拦截并发建档和字节覆盖", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "地图素材")
+    const url = studio.base + assetPath(project.id, terrainDescriptor.id)
+    const createOnly = (descriptor) => fetch(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "If-None-Match": "*" },
+      body: JSON.stringify(descriptor),
+    })
+    const uploadPending = (bytes) => fetch(`${url}/blob`, {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-Previous-SHA256": "" },
+      body: bytes,
+    })
+    assert.equal((await createOnly(terrainDescriptor)).status, 201)
+    assert.equal((await createOnly({ ...terrainDescriptor, name: "覆盖" })).status, 412)
+    const first = makePng(32, 32)
+    assert.equal((await uploadPending(first)).status, 200)
+    assert.equal((await uploadPending(makePng(64, 64))).status, 412)
+    const response = await fetch(`${url}/blob`, { method: "HEAD" })
+    assert.equal(response.headers.get("etag"), `"${sha256(first)}"`)
+    const { asset } = await (await fetch(url)).json()
+    assert.equal(asset.name, terrainDescriptor.name)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
 test("跨项目同 ID 互不可见且字节不串", async () => {
   const studio = await startStudio()
   try {
