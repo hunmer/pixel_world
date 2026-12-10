@@ -2,84 +2,95 @@
 name: battlefield-from-image
 description: >-
   End-to-end pipeline that turns a generated 4K isometric tactical map PNG (from iso-tactical-map)
-  into a Godot-playable BattlefieldLoader JSON (data/battlefields/<id>.json) complete with
-  extracted transparent RGBA buildings, 1x4 clockwise 90-degree four-direction building sprite
-  sheets (2048x512 in assets/buildings/), archived 128x128 terrain tile overrides (assets/tiles/),
-  3D elevation block_layout, and automated Godot headless validation. Use when the user asks to
-  extract buildings from a tactical map image, generate 4-direction building sheets from a map,
-  convert a map image into a playable battlefield JSON, or run the full map-to-JSON pipeline.
+  into a self-contained per-map bundle folder (<bundle-root>/<map_id>/) holding the 4K map, all
+  used terrain tiles, extracted transparent RGBA buildings, 1x4 clockwise 90-degree four-direction
+  building sheets, and the Godot-playable BattlefieldLoader JSON, with optional sync into game/
+  and automated Godot headless validation. Use when the user asks to extract buildings from a
+  tactical map image, generate 4-direction building sheets from a map, convert a map image into a
+  playable battlefield JSON, or package a map and its assets into a per-map folder.
 ---
 
 # Battlefield from Tactical Map Image (`libtv` + Godot)
 
 Converts a 4K isometric tactical map image (generated via `iso-tactical-map` + `terrain-tile-3x3`)
-into a **verified, directly playable Godot battlefield** (`data/battlefields/<id>.json`) with
-extracted buildings, 4-direction rotation sheets, per-cell custom tile overrides, and 3D height.
+into a **self-contained per-map folder** (`<bundle-root>/<map_id>/`) containing the map images,
+every terrain tile used, extracted buildings + 4-direction sheets, and the **BattlefieldLoader JSON**,
+plus one-flag sync & headless verification into `game/`.
 
-All commands run from the project root with:
+All commands run from the repo root with:
 ```bash
 S=".agents/skills/battlefield-from-image/scripts"
+MAP_ID="ch01_silver_tear_ford"
+BUNDLE="tmp/tactical_maps/$MAP_ID"
+```
+
+## Per-Map Bundle Layout (`tmp/tactical_maps/<map_id>/`)
+
+```text
+<map_id>/
+├── spec.json                              # 地图配置快照
+├── <map_id>.json                          # 战场 JSON（与 game/data/battlefields/<map_id>.json 同构）
+├── manifest.json                          # 本地图全部产出文件清单
+├── map/                                   # 4K 地图、1080p 预览、100% 裁切、网格底图、坐标核对图
+├── tiles/                                 # 方块参考表 + 本地图用到的全部 128x128 RGBA 地块
+└── buildings/
+    ├── buildings_grid_raw.png             # 2x3/3x3 建筑提取原图
+    ├── extracted_preview.png              # 建筑透明抠图验收图
+    ├── extracted/<name>.png               # 独立透明建筑单图
+    ├── sheets_2048x512/<prefix>_<name>_sheet.png  # 引擎标准 2048x512 四面图
+    └── rotations/                         # 4K 四面原图、dir0..3 单帧与总览验收图
 ```
 
 ## Full 4-Stage Pipeline
 
-### Stage 0 — Prerequisites
-- A 4K floating-island isometric tactical map PNG (from `iso-tactical-map`, dark navy background, zero clipping, zero plants/UI).
-- A map spec JSON cloned from [templates/map_spec_example.json](./templates/map_spec_example.json).
-- `libtv` logged in and `.libtv/project.json` present in the project root.
-
 ### Stage 1 — Extract Buildings to Transparent RGBA (`extract_buildings.py`)
-Uses **General Image 3** (`modeType=image2image`, `4K`, `thinking=HIGH`, `ratio=3:2` for 2×3 or `1:1` for 2×2 / 3×3) to extract up to 9 structures from the map onto a pure `#FFFFFF` background, then splits cells and strips both outer white background and enclosed white holes (windows, rope railings, palisade gaps) with 1px halo defringe.
+Uses **General Image 3** (`modeType=image2image`, `4K`, `thinking=HIGH`, `ratio=3:2` for 2×3 or `1:1` for 2×2 / 3×3) to extract up to 9 structures from the map onto pure `#FFFFFF` background, splits cells, and strips both outer white background and enclosed white holes (windows, rope railings, palisade gaps).
 
 ```bash
 python3 "$S/extract_buildings.py" \
-  --spec tmp/tactical_maps/map02/spec.json \
-  --out-dir tmp/tactical_maps/map02/buildings
+  --spec "$BUNDLE/spec.json" \
+  --out-dir "$BUNDLE/buildings"
 ```
-- **Verify**: view `tmp/tactical_maps/map02/buildings/extracted_preview.png` (dark checkerboard) to confirm crisp outlines and zero white halo.
-- Pass `--map-node <nodeKey>` if the 4K map is already uploaded to LibTV; pass `--skip-generate` to re-run only the alpha cutout/splitting.
+- **Verify**: view `$BUNDLE/buildings/extracted_preview.png`.
 
 ### Stage 2 — Generate 1×4 Four-Direction Building Sheets (`gen_building_rotations.py`)
-Sequentially uploads & creates one **General Image 3** (`ratio=4:1`, `4K`, `thinking=HIGH`) node per building (avoiding LibTV group races), runs all nodes in parallel, strips white background, splits `dir0`–`dir3` individual frames, and repacks into Godot-standard **`2048×512`** (`4 × 512×512`, `four_directions`) sheets at `assets/buildings/<prefix>_<name>/sheet.png`.
+Sequentially uploads & creates one **General Image 3** (`ratio=4:1`, `4K`, `thinking=HIGH`) node per building, runs all nodes in parallel, strips white background, splits `dir0`–`dir3` individual frames, and repacks into **`2048×512`** (`4 × 512×512`, `four_directions`) sheets.
 
 ```bash
 python3 "$S/gen_building_rotations.py" \
-  --spec tmp/tactical_maps/map02/spec.json \
-  --extracted-dir tmp/tactical_maps/map02/buildings/extracted \
-  --out-dir tmp/tactical_maps/map02/buildings/rotations \
-  --archive-dir assets/buildings
+  --spec "$BUNDLE/spec.json" \
+  --extracted-dir "$BUNDLE/buildings/extracted" \
+  --out-dir "$BUNDLE/buildings/rotations" \
+  --archive-dir "$BUNDLE/buildings/sheets_2048x512"
 ```
-- **Verify**: view `rotations_overview.png` (dark checkerboard) to confirm true 3D clockwise 90° rotation (no mirrored frames, doorways/breaches rotate accurately).
-- If a single building needs regeneration, tighten its `rotation_views` in `spec.json` and pass `--only <building_name>`.
+- **Verify**: view `$BUNDLE/buildings/rotations/rotations_overview.png` to confirm true 3D clockwise 90° rotation. Pass `--only <building_name>` to selectively regenerate any single building.
 
 ### Stage 3 — Sample Isometric Grid Coordinates (`sample_grid.py`)
-Detects the floating-island diamond bounds in the 4K PNG, draws a labeled `(x, y)` coordinate grid aligned to Godot's `yaw=45°` isometric convention (`(0,0)` at top corner, `x` down-right, `y` down-left), and prints per-cell color heuristics (`w`/`g`/`E`/`S`/`d`/`.`).
+Detects the floating-island diamond bounds in the 4K PNG, renders a labeled `(x, y)` coordinate grid aligned to Godot's `yaw=45°` isometric convention (`(0,0)` at top corner, `x` down-right, `y` down-left), and prints per-cell color heuristics.
 
 ```bash
 python3 "$S/sample_grid.py" \
-  --image tmp/tactical_maps/map02/map_4k.png \
+  --image "$BUNDLE/map/${MAP_ID}_4k.png" \
   --cols 16 --rows 10 \
-  --out tmp/tactical_maps/map02/grid_labeled_16x10.png
+  --out "$BUNDLE/map/grid_labeled_16x10.png"
 ```
-- **Verify**: view `grid_labeled_16x10.png` and fill `rows`, `elevated_cells`, `tile_zones`, `buildings`, `playerUnits`, `enemyUnits`, and `reinforcements` in `spec.json`.
 
-### Stage 4 — Build & Headless-Validate Battlefield JSON (`build_battlefield_json.py`)
-Archives `128×128` terrain tiles into `assets/tiles/<prefix>/`, registers all `user_assets` with real `sha256`/`bytes`/`width`/`height`, builds `block_layout` + `tile_overrides` + `buildings`, writes `data/battlefields/<id>.json`, and runs **Godot Headless `BattlefieldLoader.load_battlefield()`** to confirm `ok=true`.
+### Stage 4 — Bundle All Assets + Build & Headless-Validate Battlefield JSON (`build_battlefield_json.py`)
+Packages map images, all used `128×128` terrain tiles, `2048×512` building sheets, `<map_id>.json`, and `manifest.json` into `<bundle-root>/<map_id>/`. Pass `--sync-game --verify` to also sync into `game/` (`game/assets/tiles/`, `game/assets/buildings/`, `game/data/battlefields/`) and run **Godot Headless `BattlefieldLoader.load_battlefield()`** validation.
 
 ```bash
 python3 "$S/build_battlefield_json.py" \
-  --spec tmp/tactical_maps/map02/spec.json \
-  --out data/battlefields/ch02_trade_road_pass.json \
-  --verify
+  --spec "$BUNDLE/spec.json" \
+  --bundle-root tmp/tactical_maps \
+  --sync-game --verify
 ```
 
 ---
 
 ## Critical Engine & Pipeline Gotchas
 
-1. **Walkable bridges MUST NOT be placed in `buildings`**: `BuildingLayout.blocking_cells()` marks all `occupied_cells` of a non-interior building as impassable. Keep impassable structures (watchtowers, ruins, palisades, barricades) in `buildings`, and render walkable bridges/causeways as `plain` cells with custom `tile_overrides` (while still archiving their 4-direction sheets in `assets/buildings/` for editor/prop use).
-2. **`General Image 3` has no `background=transparent` flag**: Always prompt for pure `#FFFFFF` background with dark pixel outlines and zero ground shadows, then remove both outer background and enclosed white holes (`white_thresh=236`, `chroma_max=16`) + 1px neutral halo defringe.
-3. **LibTV URL extraction**: Always read `info["data"]["url"][0]` (not recursive URL search, which can grab `params.imageList[0].url` input refs).
-4. **LibTV parallel batching**: Always upload & `node create` sequentially inside a group before running `--run` in parallel threads, or group membership can race.
-5. **Unit & building placement rules**: `BattlefieldLoader` rejects any JSON where units or reinforcements overlap each other, overlap a building's rotated footprint, or stand on `water`/`wall`. Always run `--verify` so Godot validates every rule before finishing.
-6. **Valid profession IDs** (`data/professions.json`): `swordsman`, `knight`, `archer`, `mage`, `berserker`, `assassin`, `lancer`, `priest`, `recruitKnight`, `soldier`, `pegasusKnight`, `bishop`.
+1. **Godot project root is `game/`**: `build_battlefield_json.py` auto-detects `game/project.godot` (override with `--godot-root`). All `res://` paths in `<map_id>.json` resolve relative to `game/`.
+2. **Walkable bridges MUST NOT be placed in `buildings`**: `BuildingLayout.blocking_cells()` marks all `occupied_cells` of a non-interior building as impassable. Keep impassable structures (watchtowers, ruins, palisades, barricades) in `buildings`, and render walkable bridges/causeways as `plain` cells with custom `tile_overrides`.
+3. **`General Image 3` has no `background=transparent` flag**: Prompt for pure `#FFFFFF` background with dark pixel outlines and zero ground shadows, then remove outer background + enclosed white holes (`white_thresh=236`, `chroma_max=16`) + 1px neutral halo defringe.
+4. **LibTV URL extraction & parallel batching**: Always read `info["data"]["url"][0]` (not recursive URL search) and run `upload` + `node create` sequentially before parallel `--run`.
+5. **Valid profession IDs** (`game/data/professions.json`): `swordsman`, `knight`, `archer`, `mage`, `berserker`, `assassin`, `lancer`, `priest`, `recruitKnight`, `soldier`, `pegasusKnight`, `bishop`.

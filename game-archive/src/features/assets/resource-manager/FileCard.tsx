@@ -55,7 +55,7 @@ export function FileCard({
   playingUrl: string | null
   /** 列表视图音频试听切换。 */
   onToggleAudioPreview: (file: ResourceFileNode, src: string) => void
-  /** 双击与右键"打开"共用（图片/视频进查看器，文本进编辑器）。 */
+  /** 双击与右键"打开"共用（图片/视频进查看器，文本进只读预览对话框）。 */
   onOpenFile: (file: ResourceFileNode) => void
   /** 单击/右键选中。 */
   onSelect: (path: string) => void
@@ -76,7 +76,7 @@ export function FileCard({
     file.mime.startsWith("image/") ||
     file.mime.startsWith("audio/") ||
     file.mime.startsWith("video/")
-  // 双击与右键菜单“打开”共用：图片/视频进全屏查看器，文本进编辑器。
+  // 双击与右键菜单“打开”共用：图片/视频进全屏查看器，文本进只读预览对话框。
   const canOpen =
     file.mime.startsWith("image/") || file.mime.startsWith("video/") || isTextMime(file.mime)
   const openFile = () => onOpenFile(file)
@@ -94,7 +94,7 @@ export function FileCard({
               file.mime.startsWith("image/") || file.mime.startsWith("video/")
                 ? "单击选中；双击全屏查看"
                 : isTextMime(file.mime)
-                  ? "单击选中；双击打开文本编辑器"
+                  ? "单击选中；双击预览文本内容"
                   : file.path
             }
             className={cn(

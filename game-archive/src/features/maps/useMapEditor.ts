@@ -7,6 +7,9 @@ import { useFeedback } from "./feedback"
 
 export type EditOperation = (document: BattlefieldDocument) => BattlefieldDocument
 
+/** applyEdit 的调用形状：一次带标签的整笔编辑（false = 命令被拒/校验失败，不入撤销栈）。 */
+export type ApplyEdit = (label: string, operation: EditOperation) => boolean
+
 export interface NewMapInput {
   name: string
   width: number

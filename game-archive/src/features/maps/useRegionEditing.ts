@@ -1,0 +1,396 @@
+// useRegionEditing.ts — 区域与笔刷编辑：
+// · 笔刷/区域状态：strokeKeys=拖动中的笔刷格子键；band=橡皮筋（anchor→current）；
+//   regionRect=已定区域；clipboard=区域快照；pasteArmed=下一次网格点击为粘贴
+//   落点，pasteCell=粘贴模式下的悬停格（只做落点预览）。
+// · 笔刷在松开指针时整笔提交（一次拖动 = 一条撤销记录）：地形笔刷与高度笔
+//   刷逐格复用共享命令，任一格失败即整笔回滚（applyEdit 捕获后提示，不落盘
+//   不入撤销栈）；高度笔刷先把隐式地图升级为显式 block_layout
+//   （applyHeightStroke），再逐格 ±1 并截断到 0..16。
+// · 区域预设与贴图覆盖：预设按地图 id 隔离存 localStorage，不进地图文档
+//   （内置地图导出形状零变化）；应用预设复用粘贴链路（点击落点 + 整笔撤销）。
+//   贴图覆盖走 setTileOverride，与地形类型/通行完全独立。
+// · 区域编辑五件套：复制（五层快照：地形/高度/覆盖/植物/单位）/ 剪切 / 清空
+//   （paintOps clearRegion，建筑不动）/ 体积填充 / 条件替换之外的区域级命令。
+//   粘贴丢弃单位计数在 useCellActivation 的粘贴分支提示。
+// · 区域移动工具：方向键整块平移（同 Godot region move）；区域随内容平移；
+//   不可驻留落点的单位丢弃并提示；越界整笔拒绝（applyEdit 捕获）。
+import { useCallback, useEffect, useRef, useState } from "react"
+import { clearRegion, fillRegion } from "./paintOps.mjs"
+import { loadPresets, removePreset, savePresets, upsertPreset, type RegionPreset } from "./presetStore.mjs"
+import {
+  applyHeightStroke,
+  applyRegionMove,
+  applyTerrainStroke,
+  cellKey,
+  normalizeRect,
+  parseCellKey,
+  rectCellKeys,
+  snapshotRegion,
+} from "./regionOps.mjs"
+import type { Rect, RegionSnapshot } from "./regionOps.mjs"
+import { standLevelAt } from "./isoProjection.mjs"
+import { eraseScenery, setTileOverride } from "./shared"
+import type { NotifyFn } from "./feedback"
+import type { BattlefieldDocument } from "./shared"
+import type { ApplyEdit } from "./useMapEditor"
+import { isTypingTarget, type BlockLayoutLike } from "./workspaceTools"
+import type { EditorTool, UnitView } from "./types"
+
+export interface RegionEditingOptions {
+  /** 当前工具：笔刷开笔判定 + 区域移动工具的方向键监听 + 提交分支选择。 */
+  tool: EditorTool
+  /** 目标格拾取（胜利条件）期间冻结笔刷/框选。 */
+  seizePicking: boolean
+  /** 打开的地图 id（预设隔离域）；变化时重置区域瞬态并重载该地图预设。 */
+  mapId: string | undefined
+  document: BattlefieldDocument | null
+  inspectGrid: string[][]
+  units: UnitView[]
+  blockLayout: BlockLayoutLike | undefined
+  selectedTerrain: string
+  markTerrainUsed: (terrainId: string) => void
+  buildingFootprints: Record<string, { w: number; h: number }>
+  applyEdit: ApplyEdit
+  notify: NotifyFn
+}
+
+export function useRegionEditing({
+  tool,
+  seizePicking,
+  mapId,
+  document,
+  inspectGrid,
+  units,
+  blockLayout,
+  selectedTerrain,
+  markTerrainUsed,
+  buildingFootprints,
+  applyEdit,
+  notify,
+}: RegionEditingOptions) {
+  const [strokeKeys, setStrokeKeys] = useState<string[] | null>(null)
+  const activeStroke = useRef<string[] | null>(null)
+  const updateStroke = useCallback((keys: string[] | null) => {
+    activeStroke.current = keys
+    setStrokeKeys(keys)
+  }, [])
+  const [band, setBand] = useState<{ anchor: { x: number; y: number }; current: { x: number; y: number } } | null>(null)
+  const [regionRect, setRegionRect] = useState<Rect | null>(null)
+  const [clipboard, setClipboard] = useState<RegionSnapshot | null>(null)
+  const [pasteArmed, setPasteArmed] = useState(false)
+  const [pasteCell, setPasteCell] = useState<{ x: number; y: number } | null>(null)
+
+  // 区域预设：按地图 id 隔离存 localStorage，不进地图文档（导出形状零变化）。
+  const [presets, setPresets] = useState<RegionPreset[]>([])
+
+  // 打开的地图变化时重置区域瞬态，并载入该地图的区域预设。
+  useEffect(() => {
+    updateStroke(null)
+    setBand(null)
+    setRegionRect(null)
+    setPasteArmed(false)
+    setPasteCell(null)
+    setPresets(
+      typeof window !== "undefined" && mapId
+        ? loadPresets(window.localStorage, mapId)
+        : [],
+    )
+  }, [mapId, updateStroke])
+
+  // 笔刷/橡皮筋在松开指针时整笔提交：一次拖动 = 一条撤销记录。
+  // 地形笔刷与高度笔刷都逐格复用共享命令，任一格失败（越界/未知地形）
+  // 即整笔回滚（applyEdit 捕获后提示，不落盘不入撤销栈）。高度笔刷会把
+  // 隐式地图先升级为显式 block_layout（ensureBlockLayout），再逐格 ±1 并
+  // 截断到 0..16。
+  useEffect(() => {
+    function onPointerUp(event: PointerEvent) {
+      if (!event.isPrimary || event.button !== 0) return
+      const keys = activeStroke.current
+      if (keys) {
+        updateStroke(null)
+        if (tool === "erase") {
+          applyEdit("擦除建筑和植物", (doc) => eraseScenery(doc, keys, buildingFootprints))
+        } else if (tool === "height-raise" || tool === "height-lower") {
+          const delta = tool === "height-raise" ? 1 : -1
+          applyEdit(
+            `笔刷${delta > 0 ? "升高" : "降低"}高度（${keys.length} 格）`,
+            (doc) => applyHeightStroke(doc, keys, delta),
+          )
+        } else {
+          if (applyEdit(`笔刷绘制地形（${keys.length} 格）`, (doc) => applyTerrainStroke(doc, keys, selectedTerrain))) {
+            markTerrainUsed(selectedTerrain)
+          }
+        }
+      }
+      if (band) {
+        if (band.current.x !== band.anchor.x || band.current.y !== band.anchor.y) {
+          setRegionRect(normalizeRect(band.anchor, band.current))
+        }
+        setBand(null)
+      }
+    }
+    function onPointerCancel(event: PointerEvent) {
+      if (!event.isPrimary) return
+      updateStroke(null)
+      setBand(null)
+    }
+    window.addEventListener("pointerup", onPointerUp)
+    window.addEventListener("pointercancel", onPointerCancel)
+    return () => {
+      window.removeEventListener("pointerup", onPointerUp)
+      window.removeEventListener("pointercancel", onPointerCancel)
+    }
+  }, [band, selectedTerrain, tool, applyEdit, markTerrainUsed, updateStroke, buildingFootprints])
+
+  // 网格指针流程（配合两种画布的拖动抑制 click）：
+  // pointerdown 开启一笔；pointerenter 累积笔刷/推进橡皮筋/更新粘贴悬停。
+  // 高度笔刷对 block_layout 地图同样可用（高度编辑正是为它服务）。
+  const handlePointerDownCell = useCallback(
+    (x: number, y: number) => {
+      if (pasteArmed || seizePicking) return
+      if (tool === "terrain" || tool === "height-raise" || tool === "height-lower" || tool === "erase") {
+        updateStroke([cellKey(x, y)])
+        return
+      }
+      if (tool === "select") {
+        setBand({ anchor: { x, y }, current: { x, y } })
+      }
+    },
+    [pasteArmed, tool, seizePicking, updateStroke],
+  )
+
+  const handlePointerEnterCell = useCallback(
+    (x: number, y: number, dragging: boolean) => {
+      if (pasteArmed) {
+        setPasteCell({ x, y })
+        return
+      }
+      const keys = activeStroke.current
+      if (dragging && keys) {
+        const key = cellKey(x, y)
+        if (!keys.includes(key)) updateStroke([...keys, key])
+        return
+      }
+      if (dragging && band) {
+        setBand({ ...band, current: { x, y } })
+        return
+      }
+    },
+    [pasteArmed, band, updateStroke],
+  )
+
+  const savePresetFromRegion = useCallback(
+    (name: string) => {
+      const trimmed = name.trim()
+      if (!regionRect || !mapId || !trimmed) return
+      const snapshot = snapshotRegion({
+        grid: inspectGrid,
+        units,
+        rect: regionRect,
+        standLevels: (x, y) => standLevelAt(inspectGrid, blockLayout, x, y),
+        document: document as BattlefieldDocument,
+      })
+      const preset: RegionPreset = {
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        name: trimmed,
+        createdAt: new Date().toISOString(),
+        snapshot,
+      }
+      const next = upsertPreset(presets, preset)
+      if (typeof window !== "undefined" && savePresets(window.localStorage, mapId, next)) {
+        setPresets(next)
+        notify("success", `预设「${trimmed}」已保存（${snapshot.width}×${snapshot.height}，含 ${snapshot.units.length} 个单位）。`)
+      } else {
+        notify("error", "预设保存失败：本地存储不可用。")
+      }
+    },
+    [regionRect, mapId, document, inspectGrid, units, blockLayout, presets, notify],
+  )
+
+  const applyPreset = useCallback(
+    (preset: RegionPreset) => {
+      setClipboard(preset.snapshot)
+      setPasteArmed(true)
+      notify("info", `预设「${preset.name}」已装载：点击网格选择落点（Esc 取消）。`)
+    },
+    [notify],
+  )
+
+  const removePresetById = useCallback(
+    (id: string) => {
+      if (!mapId) return
+      const next = removePreset(presets, id)
+      if (typeof window !== "undefined") savePresets(window.localStorage, mapId, next)
+      setPresets(next)
+    },
+    [presets, mapId],
+  )
+
+  const renamePresetById = useCallback(
+    (id: string, name: string) => {
+      const trimmed = name.trim()
+      if (!mapId || !trimmed) return
+      const target = presets.find((preset) => preset.id === id)
+      if (!target || target.name === trimmed) return
+      const next = upsertPreset(presets, { ...target, name: trimmed })
+      if (typeof window !== "undefined") savePresets(window.localStorage, mapId, next)
+      setPresets(next)
+    },
+    [presets, mapId],
+  )
+
+  const applyRegionOverride = useCallback(
+    (assetId: string) => {
+      if (!regionRect) return
+      const trimmed = assetId.trim()
+      if (!trimmed) return
+      const keys = rectCellKeys(regionRect)
+      applyEdit(`区域贴图覆盖（${keys.length} 格）`, (doc) => {
+        let next = doc
+        for (const key of keys) {
+          const { x, y } = parseCellKey(key)
+          if (Number.isNaN(x) || Number.isNaN(y)) continue
+          next = setTileOverride(next, x, y, trimmed)
+        }
+        return next
+      })
+    },
+    [regionRect, applyEdit],
+  )
+
+  const clearRegionOverride = useCallback(() => {
+    if (!regionRect) return
+    const keys = rectCellKeys(regionRect)
+    applyEdit(`清除区域贴图（${keys.length} 格）`, (doc) => {
+      let next = doc
+      for (const key of keys) {
+        const { x, y } = parseCellKey(key)
+        if (Number.isNaN(x) || Number.isNaN(y)) continue
+        next = setTileOverride(next, x, y, null)
+      }
+      return next
+    })
+  }, [regionRect, applyEdit])
+
+  // —— 区域编辑五件套：复制（五层快照）/ 剪切 / 清空 / 体积填充 ——
+  // 复制与剪切共用五层快照（地形/高度/覆盖/植物/单位）；粘贴丢弃单位计数在
+  // useCellActivation 的粘贴分支提示。清空走 paintOps clearRegion（建筑不动）。
+  const snapshotCurrentRegion = useCallback(() => {
+    if (!regionRect) return null
+    return snapshotRegion({
+      grid: inspectGrid,
+      units,
+      rect: regionRect,
+      standLevels: (x, y) => standLevelAt(inspectGrid, blockLayout, x, y),
+      document: document as BattlefieldDocument,
+    })
+  }, [regionRect, inspectGrid, units, blockLayout, document])
+
+  const copyRegion = useCallback(() => {
+    const snapshot = snapshotCurrentRegion()
+    if (!snapshot) return
+    setClipboard(snapshot)
+    notify("success", `已复制 ${snapshot.width}×${snapshot.height} 区域，含 ${snapshot.units.length} 个单位。`)
+  }, [snapshotCurrentRegion, notify])
+
+  const cutRegion = useCallback(() => {
+    const snapshot = snapshotCurrentRegion()
+    if (!snapshot) return
+    setClipboard(snapshot)
+    applyEdit(`剪切区域（${snapshot.width}×${snapshot.height}）`, (doc) =>
+      clearRegion(doc as BattlefieldDocument, regionRect as Rect).document as BattlefieldDocument,
+    )
+    notify("success", `已剪切 ${snapshot.width}×${snapshot.height} 区域（含 ${snapshot.units.length} 个单位）。`)
+  }, [snapshotCurrentRegion, applyEdit, regionRect, notify])
+
+  const clearRegionContent = useCallback(() => {
+    if (!regionRect) return
+    const applied = applyEdit(
+      `清空区域（${rectCellKeys(regionRect).length} 格）`,
+      (doc) => clearRegion(doc as BattlefieldDocument, regionRect as Rect).document as BattlefieldDocument,
+    )
+    if (applied) {
+      notify("success", "已清空区域：地形回平原、高度回默认、清除贴图覆盖并移除单位与植物。")
+    }
+  }, [regionRect, applyEdit, notify])
+
+  const applyVolumeFill = useCallback(
+    (zLow: number, zHigh: number) => {
+      if (!regionRect) return
+      applyEdit(
+        zLow === zHigh ? `区域填充（z=${zLow}）` : `区域体积填充（z ${zLow}..${zHigh}）`,
+        (doc) =>
+          fillRegion(doc as BattlefieldDocument, regionRect as Rect, {
+            kind: "terrain",
+            id: selectedTerrain,
+            zLow,
+            zHigh,
+          }).document as BattlefieldDocument,
+      )
+    },
+    [regionRect, selectedTerrain, applyEdit],
+  )
+
+  // 区域移动工具：方向键整块平移（同 Godot region move）。区域随内容平移；
+  // 不可驻留落点的单位丢弃并提示；越界整笔拒绝（applyEdit 捕获）。
+  useEffect(() => {
+    if (tool !== "move" || !regionRect) return
+    const deltas: Record<string, [number, number]> = {
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (isTypingTarget(event.target)) return
+      const delta = deltas[event.key]
+      if (!delta) return
+      event.preventDefault()
+      const [dx, dy] = delta
+      let dropped = 0
+      const applied = applyEdit(`移动区域（${dx >= 0 ? "+" : ""}${dx},${dy >= 0 ? "+" : ""}${dy}）`, (doc) => {
+        const result = applyRegionMove(doc as BattlefieldDocument, regionRect as Rect, dx, dy)
+        dropped = result.droppedUnits
+        return result.document as BattlefieldDocument
+      })
+      if (applied) {
+        setRegionRect((rect) => (rect ? { ...rect, x: rect.x + dx, y: rect.y + dy } : rect))
+        if (dropped > 0) notify("warning", `区域移动已丢弃 ${dropped} 个单位（落点不可驻留）。`)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [tool, regionRect, applyEdit, notify])
+
+  return {
+    // 笔刷/区域状态与 setter（装配层画布 props / 跨工具清理用）。
+    strokeKeys,
+    updateStroke,
+    band,
+    setBand,
+    regionRect,
+    setRegionRect,
+    clipboard,
+    setClipboard,
+    pasteArmed,
+    setPasteArmed,
+    pasteCell,
+    setPasteCell,
+    // 网格指针流程。
+    handlePointerDownCell,
+    handlePointerEnterCell,
+    // 区域预设。
+    presets,
+    savePresetFromRegion,
+    applyPreset,
+    removePresetById,
+    renamePresetById,
+    // 区域命令。
+    copyRegion,
+    cutRegion,
+    clearRegionContent,
+    applyVolumeFill,
+    applyRegionOverride,
+    clearRegionOverride,
+  }
+}

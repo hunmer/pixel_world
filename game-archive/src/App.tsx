@@ -1,7 +1,7 @@
 // App.tsx — 工作室根组件。
-// 职责：档案加载 / 切换 / 新建编辑、工作区路由与地图退出守卫的总装配。
+// 职责：档案加载 / 切换 / 新建编辑、工作区路由与工作区退出守卫（地图 / 故事分支）的总装配。
 // 渲染分支拆分：总览仪表盘在 HomeDashboard；设置页在 SettingsWorkspace；
-// 工作区视图（地图 / 素材 / 关卡）在 WorkspaceView——共用外壳 StudioShell 与顶栏 WorkspaceHeader。
+// 工作区视图（地图 / 素材 / 关卡 / 故事分支）在 WorkspaceView——共用外壳 StudioShell 与顶栏 WorkspaceHeader。
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { HomeDashboard } from "./features/home/HomeDashboard"
 import type { NavKey } from "./features/home/StudioShell"
@@ -21,8 +21,9 @@ export function App() {
   const [editor, setEditor] = useState<"create" | Project | null>(null)
   // 总览内的次级面板（设置 = 协作 + 版本历史合并页）：不是路由视图，只存在本地状态。
   const [panel, setPanel] = useState<StudioPanel>("home")
-  // MapWorkspace 注册的退出守卫：脏地图时由它弹确认，确认后才真正切换视图。
-  const mapExitGuard = useRef<((next: string) => void) | null>(null)
+  // 工作区注册的退出守卫（MapWorkspace 脏地图 / StoryWorkspace 脏连线）：
+  // 由它弹确认，确认后才真正切换视图。
+  const workspaceExitGuard = useRef<((next: string) => void) | null>(null)
   // 守卫确认后要跳转的目标路由；取消时随对话框关闭被下次导航覆盖。
   const pendingRoute = useRef<StudioRoute | null>(null)
 
@@ -44,13 +45,14 @@ export function App() {
   const selected = projects.find(({ id }) => id === route.projectId) ?? projects[0]
 
   // 路由级导航守卫：离开地图视图（切视图或切档案）交给 MapWorkspace 的退出守卫，
-  // 脏地图先弹确认；navigate/popstate 触发的跳转都会先经过这里。
+  // 离开故事分支视图交给 StoryWorkspace 的退出守卫，脏连线先弹确认；
+  // navigate/popstate 触发的跳转都会先经过这里。
   useEffect(() => {
     return registerGuard((next, current) => {
-      if (current.view !== "maps" || !mapExitGuard.current) return true
+      if ((current.view !== "maps" && current.view !== "story") || !workspaceExitGuard.current) return true
       pendingRoute.current = next
-      // MapWorkspace 守卫协议：目标为视图名；切档案用 __project__ 哨兵。
-      mapExitGuard.current(current.projectId === next.projectId ? next.view : "__project__")
+      // 守卫协议：目标为视图名；切档案用 __project__ 哨兵。
+      workspaceExitGuard.current(current.projectId === next.projectId ? next.view : "__project__")
       return false
     })
   }, [registerGuard])
@@ -143,8 +145,8 @@ export function App() {
     navigate: handleNavigate,
     switchView,
     exitMapEditor: () =>
-      mapExitGuard.current
-        ? mapExitGuard.current("maps")
+      workspaceExitGuard.current
+        ? workspaceExitGuard.current("maps")
         : navigate({ view: "maps" }, { force: true }),
   })
 
@@ -183,7 +185,7 @@ export function App() {
         onNavigate={handleNavigate}
         onExit={exitToOverview}
         onExitTo={completeGuardedNavigation}
-        registerExitGuard={(guard) => { mapExitGuard.current = guard }}
+        registerExitGuard={(guard) => { workspaceExitGuard.current = guard }}
       />
     )
   } else {

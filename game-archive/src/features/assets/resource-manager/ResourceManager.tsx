@@ -10,6 +10,7 @@ import { DetailSidebar } from "./DetailSidebar"
 import { DirBreadcrumb } from "./DirBreadcrumb"
 import { DirTreeSidebar } from "./DirTreeSidebar"
 import { FileCard } from "./FileCard"
+import { MarkdownPreviewDialog } from "./MarkdownPreviewDialog"
 import { ResourceToolbar } from "./ResourceToolbar"
 import { ResourceManagerDialogs } from "./ResourceManagerDialogs"
 import { TextEditorPanel } from "./TextEditorPanel"
@@ -77,12 +78,16 @@ export function ResourceManager({
     [projectId, rm.visibleFiles],
   )
 
-  // 双击与右键菜单“打开”共用：图片/视频进全屏查看器，文本进编辑器。
+  // 双击/右键打开的文本文件只读预览（MarkdownPreviewDialog）；null = 关闭。
+  const [previewFile, setPreviewFile] = useState<ResourceFileNode | null>(null)
+
+  // 双击与右键菜单“打开”共用：图片/视频进全屏查看器，文本进只读预览对话框
+  // （编辑入口在预览对话框与详情面板里，转入 TextEditorPanel）。
   function handleOpenFile(file: ResourceFileNode) {
     if (file.mime.startsWith("image/") || file.mime.startsWith("video/")) {
       openFullscreenViewer(file)
     } else if (isTextMime(file.mime)) {
-      rm.openEditor(file)
+      setPreviewFile(file)
     }
   }
 
@@ -151,6 +156,17 @@ export function ResourceManager({
 
       {/* 对话框们 */}
       <ResourceManagerDialogs rm={rm} projectId={projectId} />
+      {previewFile && (
+        <MarkdownPreviewDialog
+          projectId={projectId}
+          file={previewFile}
+          onClose={() => setPreviewFile(null)}
+          onEdit={(file) => {
+            setPreviewFile(null)
+            rm.openEditor(file)
+          }}
+        />
+      )}
     </div>
   )
 }

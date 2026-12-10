@@ -4,6 +4,7 @@
 //   ?project=<档案ID>&view=maps                              → 地图工作区（列表）
 //   ?project=<档案ID>&view=maps&map=<草稿ID>                 → 地图工作区（打开草稿）
 //   ?project=<档案ID>&view=assets|campaigns                  → 素材/关卡工作区
+//   ?project=<档案ID>&view=story                             → 故事分支工作区（ReactFlow 连线）
 //   ?project=<档案ID>&view=assets&path=folder1/folder2       → 素材工作区（资源目录深链）
 //   ?project=<档案ID>&view=asset-editor                      → 素材编辑工作区（未选择）
 //   ?project=<档案ID>&view=asset-editor&asset=<素材ID>       → 素材编辑工作区（打开素材）
@@ -13,7 +14,7 @@
 // asset 仅在 asset-editor 视图保留、path 仅在 assets 视图保留、plugin 仅在 plugin
 // 视图保留；overview 为默认视图，序列化时省略 view 参数。
 
-export const ROUTE_VIEWS = ["overview", "maps", "assets", "campaigns", "asset-editor", "plugin"]
+export const ROUTE_VIEWS = ["overview", "maps", "assets", "campaigns", "story", "asset-editor", "plugin"]
 export const DEFAULT_VIEW = "overview"
 
 function param(value) {

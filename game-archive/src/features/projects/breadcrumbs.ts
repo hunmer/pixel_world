@@ -37,6 +37,8 @@ export function buildWorkspaceBreadcrumbs(
       return [home, { label: "素材" }]
     case "campaigns":
       return [home, { label: "关卡" }]
+    case "story":
+      return [home, { label: "故事分支" }]
     default:
       return [home]
   }

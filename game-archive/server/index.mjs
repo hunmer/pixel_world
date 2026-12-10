@@ -18,6 +18,10 @@ const database = process.env.STUDIO_DATABASE
 const gameRoot = process.env.STUDIO_GAME_ROOT
   ? resolve(process.env.STUDIO_GAME_ROOT)
   : GAME_ROOT
+// 故事源目录（story/captions，只读）：默认 Godot 仓库内 story/captions，可注入覆盖。
+const storyRoot = process.env.STUDIO_STORY_ROOT
+  ? resolve(process.env.STUDIO_STORY_ROOT)
+  : undefined
 // 种子内容根（建筑/角色图集字节源）：默认服务端 seed/content，可注入覆盖。
 const seedContentRoot = process.env.STUDIO_SEED_CONTENT
   ? resolve(process.env.STUDIO_SEED_CONTENT)
@@ -26,6 +30,7 @@ const app = createApp({
   database,
   webRoot: fileURLToPath(new URL("../dist", import.meta.url)),
   mapsRoot: process.env.STUDIO_MAPS_ROOT ? resolve(process.env.STUDIO_MAPS_ROOT) : undefined,
+  storyRoot,
   releasesRoot: process.env.STUDIO_RELEASES_ROOT ? resolve(process.env.STUDIO_RELEASES_ROOT) : undefined,
   assetsRoot: process.env.STUDIO_ASSETS_ROOT ? resolve(process.env.STUDIO_ASSETS_ROOT) : undefined,
   // 外部编辑器插件根：STUDIO_PLUGINS_ROOT 覆盖；默认 <database 同级>/plugins/

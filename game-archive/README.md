@@ -51,6 +51,14 @@ npm run dev
 
    macOS 上如果 `godot` 不在 `PATH`，可用 `/Applications/Godot.app/Contents/MacOS/Godot`。也可以直接运行世界场景，按 `O` 在战场列表中选择导出的地图。
 
+## 故事分支连线
+
+1. 选中游戏档案后打开「故事分支」工作区（左侧导航或总览入口）。画布用 ReactFlow 渲染章节数据：每个幕是一个节点，节点颜色区分主线（灰）、A 路线（蓝）、B 路线（红）三条泳道。
+2. 只读的派生连线直接来自章节数据：灰色竖直连线是幕次顺序（同一章 `scenes` 数组先后），琥珀色连线是选项 `next_scene` 分支，紫色虚线是 `effects.next_chapter` 跨章路线。这三类连线不可删除——它们反映源数据，改章节 JSON 后刷新页面即更新。
+3. 数据里没有的章间主线（例如 ch12a→ch13a 的路线延续、通往 ch16 结局的链路）可以手绘：从节点右侧（或底部）的连接点拖到目标节点的左侧（或顶部）即生成绿色自定义连线。点按连线可编辑标签或删除，拖动节点可调整布局。修改后「保存连线」写入档案，`revision` 乐观锁与地图草稿同语义，冲突时提示重新加载。
+4. 故事源默认读取仓库 `story/captions/*.json`（服务端每次请求实时读盘），可用 `STUDIO_STORY_ROOT` 指向其他目录后重启开发服务。每个档案的连线文档（节点坐标 + 自定义连线）保存在 `<projectId>/story.json`，互不影响。
+
+## 发布并安装战役
 ## 发布并安装战役
 
 1. 在地图页保存草稿，并在战役页选择要发布的关卡。发布会固化战役关卡及项目内容快照；重复发布相同内容会返回已有版本。
@@ -133,6 +141,8 @@ node cli/index.mjs describe maps.save
 node cli/index.mjs projects.create --json '{"name":"示例档案"}'
 node cli/index.mjs maps.list --project-id "$PROJECT_ID"
 node cli/index.mjs maps.save --project-id "$PROJECT_ID" --map-id "$MAP_ID" --json-file update.json
+node cli/index.mjs story.get --project-id "$PROJECT_ID"
+node cli/index.mjs story.save --project-id "$PROJECT_ID" --json-file story-layout.json
 node cli/index.mjs assets.list --project-id "$PROJECT_ID" --query kind=building --query limit=20
 node cli/index.mjs assets.upload --project-id "$PROJECT_ID" --asset-id cabin --input cabin.png --content-type image/png
 node cli/index.mjs catalog.package --project-id "$PROJECT_ID" --version 1 --output release.zip
@@ -150,6 +160,8 @@ npm run test:cli
 档案 API 为 `GET /api/v1/projects`、`POST /api/v1/projects` 和 `PATCH /api/v1/projects/:id`。
 
 地图草稿 API 位于 `/api/v1/projects/:projectId/maps`。`GET /` 列出草稿，`POST /` 用 `{document}` 创建草稿，`GET /:mapId` 读取草稿，`PUT /:mapId` 用 `{revision, document}` 保存，`GET /:mapId/export` 下载已保存的战场 JSON。保存时用 `revision` 检查并发更新，过期申请返回 `409` 和服务器当前修订号。
+
+故事分支 API 为 `GET /api/v1/projects/:projectId/story`（返回 `{revision, updatedAt, document, source}`；`source.chapters` 是 story/captions 章节数据的归一化视图，`source.derivedEdges` 是派生连线，`source.root` 是源目录）和 `PUT /api/v1/projects/:projectId/story`（`{revision, document}`，`document = {positions, edges}`，`positions` 键与 `edges` 的 `from`/`to` 必须是源数据里存在的幕 id）。从未保存过的档案 `GET` 返回 `revision: 0` 的虚拟信封，首次保存携带 `revision: 0` 创建。
 
 ### 素材生成任务
 

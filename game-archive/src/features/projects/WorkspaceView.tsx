@@ -1,4 +1,4 @@
-// WorkspaceView.tsx — 工作区路由视图：按 view 装配地图 / 素材 / 素材编辑 / 关卡 / 插件工作区。
+// WorkspaceView.tsx — 工作区路由视图：按 view 装配地图 / 素材 / 素材编辑 / 关卡 / 故事分支 / 插件工作区。
 // 外壳（StudioShell + StudioNav + 顶栏 + 面包屑）由本组件渲染；导航与守卫通道由 App 注入。
 // 地图与插件视图都经插件注册表装配（view=maps → 内置 srpg-map「战旗地图编辑器」；
 // view=plugin → 外部沙箱插件）：本文件不再直接 import MapWorkspace。
@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { AssetEditorWorkspace } from "@/features/assets/AssetEditorWorkspace"
 import { AssetWorkspace } from "@/features/assets/AssetWorkspace"
 import { CampaignWorkspace } from "@/features/campaigns/CampaignWorkspace"
+import { StoryWorkspace } from "@/features/story/StoryWorkspace"
 import { StudioNav, StudioShell, type NavKey, type StudioBreadcrumb } from "@/features/home/StudioShell"
 import { buildPluginBreadcrumbs } from "./breadcrumbs"
 import { PluginWorkspace } from "@/plugins/PluginWorkspace"
@@ -38,9 +39,9 @@ interface WorkspaceViewProps {
   onNavigate: (key: NavKey) => void
   /** MapWorkspace「返回总览」：已确认通道，直达总览不过守卫。 */
   onExit: () => void
-  /** MapWorkspace 退出守卫确认后的放行通道（回列表 / 切视图 / 切档案）。 */
+  /** 工作区（MapWorkspace / StoryWorkspace）退出守卫确认后的放行通道（回列表 / 切视图 / 切档案）。 */
   onExitTo: (target: string) => void
-  /** 注册 / 注销 MapWorkspace 的退出守卫（脏地图确认）。 */
+  /** 注册 / 注销工作区的退出守卫（脏地图 / 脏故事连线确认）。 */
   registerExitGuard: (guard: ((next: string) => void) | null) => void
 }
 
@@ -71,6 +72,13 @@ export function WorkspaceView({ selected, view, mapId, pluginId, assetId, assetP
         />
       ) : view === "campaigns" ? (
         <CampaignWorkspace key={selected.id} project={selected} onExit={onExit} />
+      ) : view === "story" ? (
+        <StoryWorkspace
+          key={selected.id}
+          project={selected}
+          onExitTo={onExitTo}
+          registerExitGuard={registerExitGuard}
+        />
       ) : view === "asset-editor" ? (
         <AssetEditorWorkspace key={selected.id} projectId={selected.id} assetId={assetId} />
       ) : (

@@ -1,0 +1,271 @@
+// MapEditorPanels.tsx — 编辑态右栏 Tabs 装配：单位 / 区域（方块替换 + 区域
+// 五件套与预设）/ 批量 / 素材 / 胜利条件五页签。各页签的具体实现已有独立
+// 面板组件（UnitsPanel/ReplacePanel/RegionPanel/BatchPanel/AssetBrushPanel/
+// VictoryPanel），这里只做装配与 applyEdit 包装（整笔撤销）。切离「区域」
+// 页签时退出吸管模式（保留 brush 取色）。
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { applyTerrainStroke, rectCellKeys } from "./regionOps.mjs"
+import type { Rect, RegionSnapshot } from "./regionOps.mjs"
+import type { RegionPreset } from "./presetStore.mjs"
+import { removeBuilding, removeProp, removeUnit, setUnitMeta, setVictory } from "./shared"
+import { terrainMeta } from "./terrain"
+import { AssetBrushPanel, type AssetLibraryEntry } from "./AssetBrushPanel"
+import { BatchPanel } from "./BatchPanel"
+import type { BlockOption, MapBlock } from "./BlockSelector"
+import { RegionPanel } from "./RegionPanel"
+import { ReplacePanel, type ReplaceSlot } from "./ReplacePanel"
+import { UnitsPanel } from "./UnitsPanel"
+import { VictoryPanel } from "./VictoryPanel"
+import type { ApplyEdit } from "./useMapEditor"
+import type { DocumentBuildingRef, DocumentPropRef } from "./useDocumentProjections"
+import type { BattlefieldDocument, BatchCommand } from "./shared"
+import type { EditorTool, UnitSelection, UnitSide, UnitView, VictoryView } from "./types"
+import type { UnitPortraits } from "./unitPortraits"
+
+export interface MapEditorPanelsProps {
+  editorTab: string
+  onTabChange: (tab: string) => void
+  tool: EditorTool
+  applyEdit: ApplyEdit
+  units: UnitView[]
+  portraits: UnitPortraits
+  selection: UnitSelection | null
+  onSelectUnit: (unit: UnitView) => void
+  placeSide: UnitSide
+  onPlaceSideChange: (side: UnitSide) => void
+  placeClassId: string
+  onPlaceClassIdChange: (classId: string) => void
+  regionRect: Rect | null
+  selectedTerrain: string
+  markTerrainUsed: (terrainId: string) => void
+  clipboard: RegionSnapshot | null
+  pasteArmed: boolean
+  presets: RegionPreset[]
+  blockOptions: BlockOption[]
+  replaceSource: MapBlock
+  replaceTarget: MapBlock
+  replacePicking: ReplaceSlot | null
+  onReplaceBlockChange: (slot: ReplaceSlot, block: MapBlock) => void
+  onToggleReplacePick: (slot: ReplaceSlot) => void
+  onApplyReplace: () => void
+  onCopyRegion: () => void
+  onCutRegion: () => void
+  onClearRegionContent: () => void
+  onVolumeFill: (zLow: number, zHigh: number) => void
+  onTogglePaste: () => void
+  onClearRegionSelection: () => void
+  onSavePreset: (name: string) => void
+  onApplyPreset: (preset: RegionPreset) => void
+  onRenamePreset: (id: string, name: string) => void
+  onRemovePreset: (id: string) => void
+  onApplyOverride: (assetId: string) => void
+  onClearOverride: () => void
+  document: BattlefieldDocument
+  revision: number
+  assetIds: string[]
+  onApplyBatch: (commands: BatchCommand[], label: string) => void
+  projectId: string
+  assets: AssetLibraryEntry[]
+  assetsLoading: boolean
+  assetsError: string | null
+  onRetryAssets: () => void
+  activeKind: string
+  onKindChange: (kind: string) => void
+  selectedAssetId: string | null
+  onSelectAsset: (id: string | null) => void
+  rotation: 0 | 1 | 2 | 3
+  onRotationChange: (rotation: 0 | 1 | 2 | 3) => void
+  docProps: DocumentPropRef[]
+  docBuildings: DocumentBuildingRef[]
+  docOverrideCount: number
+  docUnitAssetCount: number
+  victory: VictoryView | null
+  bosses: UnitView[]
+  seizing: boolean
+  onToggleSeize: () => void
+  onRequestSwitchFromBoss: () => void
+}
+
+export function MapEditorPanels(props: MapEditorPanelsProps) {
+  const {
+    editorTab,
+    onTabChange,
+    tool,
+    applyEdit,
+    units,
+    portraits,
+    selection,
+    onSelectUnit,
+    placeSide,
+    onPlaceSideChange,
+    placeClassId,
+    onPlaceClassIdChange,
+    regionRect,
+    selectedTerrain,
+    markTerrainUsed,
+    clipboard,
+    pasteArmed,
+    presets,
+    blockOptions,
+    replaceSource,
+    replaceTarget,
+    replacePicking,
+    onReplaceBlockChange,
+    onToggleReplacePick,
+    onApplyReplace,
+    onCopyRegion,
+    onCutRegion,
+    onClearRegionContent,
+    onVolumeFill,
+    onTogglePaste,
+    onClearRegionSelection,
+    onSavePreset,
+    onApplyPreset,
+    onRenamePreset,
+    onRemovePreset,
+    onApplyOverride,
+    onClearOverride,
+    document,
+    revision,
+    assetIds,
+    onApplyBatch,
+    projectId,
+    assets,
+    assetsLoading,
+    assetsError,
+    onRetryAssets,
+    activeKind,
+    onKindChange,
+    selectedAssetId,
+    onSelectAsset,
+    rotation,
+    onRotationChange,
+    docProps,
+    docBuildings,
+    docOverrideCount,
+    docUnitAssetCount,
+    victory,
+    bosses,
+    seizing,
+    onToggleSeize,
+    onRequestSwitchFromBoss,
+  } = props
+
+  return (
+    <Tabs value={editorTab} onValueChange={onTabChange} className="min-h-0 lg:flex-1">
+      <TabsList className="grid w-full grid-cols-5" aria-label="编辑面板">
+        <TabsTrigger value="units">单位</TabsTrigger>
+        <TabsTrigger value="region">区域</TabsTrigger>
+        <TabsTrigger value="batch">批量</TabsTrigger>
+        <TabsTrigger value="asset">素材</TabsTrigger>
+        <TabsTrigger value="victory">胜利</TabsTrigger>
+      </TabsList>
+      <TabsContent value="units" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+      <UnitsPanel
+        tool={tool}
+        units={units}
+        portraits={portraits}
+        selection={selection}
+        placeSide={placeSide}
+        onPlaceSideChange={onPlaceSideChange}
+        placeClassId={placeClassId}
+        onPlaceClassIdChange={onPlaceClassIdChange}
+        onSelectUnit={onSelectUnit}
+        onEditUnitMeta={(side, index, meta) =>
+          applyEdit("编辑单位属性", (doc) => setUnitMeta(doc, side, index, meta))
+        }
+        onRemoveUnit={(side, index) => applyEdit("删除单位", (doc) => removeUnit(doc, side, index))}
+      />
+      </TabsContent>
+      <TabsContent value="region" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+       <ReplacePanel
+        rect={regionRect}
+        options={blockOptions}
+        source={replaceSource}
+        target={replaceTarget}
+        picking={replacePicking}
+        onChange={onReplaceBlockChange}
+        onTogglePick={onToggleReplacePick}
+        onApply={onApplyReplace}
+       />
+       <RegionPanel
+        rect={regionRect}
+        terrainLabel={terrainMeta(selectedTerrain)?.label ?? selectedTerrain}
+        clipboard={clipboard}
+        pasteArmed={pasteArmed}
+        presets={presets}
+        onFill={() => {
+          if (!regionRect) return
+          const keys = rectCellKeys(regionRect)
+          applyEdit(`区域填充（${keys.length} 格）`, (doc) => applyTerrainStroke(doc, keys, selectedTerrain))
+          markTerrainUsed(selectedTerrain)
+        }}
+        onCopy={onCopyRegion}
+        onCut={onCutRegion}
+        onClearRegion={onClearRegionContent}
+        onVolumeFill={onVolumeFill}
+        onTogglePaste={onTogglePaste}
+        onClear={onClearRegionSelection}
+        onSavePreset={onSavePreset}
+        onApplyPreset={onApplyPreset}
+        onRenamePreset={onRenamePreset}
+        onRemovePreset={onRemovePreset}
+        onApplyOverride={onApplyOverride}
+        onClearOverride={onClearOverride}
+       />
+      </TabsContent>
+      <TabsContent value="batch" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+      <BatchPanel
+        document={document as never}
+        revision={revision}
+        selection={regionRect}
+        assetIds={assetIds}
+        onApply={onApplyBatch}
+      />
+      </TabsContent>
+      <TabsContent value="asset" className="flex min-h-0 flex-col gap-4 text-sm">
+      <AssetBrushPanel
+        projectId={projectId}
+        assets={assets}
+        loading={assetsLoading}
+        error={assetsError}
+        onRetry={onRetryAssets}
+        activeKind={activeKind}
+        onKindChange={onKindChange}
+        selectedId={selectedAssetId}
+        onSelect={onSelectAsset}
+        rotation={rotation}
+        onRotationChange={onRotationChange}
+        placeSide={placeSide}
+        onPlaceSideChange={onPlaceSideChange}
+        placeClassId={placeClassId}
+        onPlaceClassIdChange={onPlaceClassIdChange}
+        docProps={docProps}
+        docBuildings={docBuildings}
+        docOverrideCount={docOverrideCount}
+        docUnitAssetCount={docUnitAssetCount}
+        onRemoveProp={(index) => applyEdit(`删除植物 #${index + 1}`, (doc) => removeProp(doc, index))}
+        onRemoveBuilding={(instanceId) =>
+          applyEdit(`删除建筑 ${instanceId}`, (doc) => removeBuilding(doc, instanceId))
+        }
+      />
+      </TabsContent>
+      <TabsContent value="victory" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+        {victory ? (
+          <VictoryPanel
+            victory={victory}
+            bosses={bosses}
+            seizing={seizing}
+            onToggleSeize={onToggleSeize}
+            onChange={(next) => applyEdit("更新胜利条件", (doc) => setVictory(doc, next))}
+            onRequestSwitchFromBoss={onRequestSwitchFromBoss}
+          />
+        ) : (
+          <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground" role="note">
+            当前关卡未设置胜利条件；切到其他工具在「胜利条件」区添加。
+          </p>
+        )}
+      </TabsContent>
+    </Tabs>
+  )
+}

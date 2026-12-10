@@ -1,0 +1,54 @@
+// workspaceTools.ts — 地图工作区的工具规格与纯工具函数：TOOLS 定义（画布左
+// 侧工具栏 / 快捷键 / 提示语共用一份）、快捷键监听用的文本输入判定、显式
+// block_layout 的最小读取形状。不持有状态，供装配层与各功能 hook 复用。
+import {
+	ArrowDownFromLine,
+	ArrowUpToLine,
+	Eraser,
+	Mountain,
+	MousePointer2,
+	Move,
+	PaintBucket,
+	Package,
+	Pipette,
+	UserPlus,
+	type LucideIcon,
+} from "lucide-react"
+import type { BattlefieldDocument } from "./shared"
+import type { EditorTool } from "./types"
+
+export interface ToolSpec {
+  value: EditorTool
+  label: string
+  hint: string
+  icon: LucideIcon
+  shortcut: string
+}
+
+export const TOOLS: ToolSpec[] = [
+  { value: "select", label: "1 选择 / 移动", hint: "点选单位，再点空格移动位置；从任意格按住拖动可框选区域（区域跨工具保留，Esc 清除）。", icon: MousePointer2, shortcut: "1" },
+  { value: "terrain", label: "2 地形绘制", hint: "点击或按住拖动绘制所选地形，保留格子高度。一次拖动只记一步撤销。", icon: Mountain, shortcut: "2" },
+  { value: "fill", label: "3 洪水填充", hint: "点击格子把同地形四连通区域整片填充为调色板所选地形（填充格会清除贴图覆盖）；可撤销。", icon: PaintBucket, shortcut: "3" },
+  { value: "place", label: "4 放置单位", hint: "选择阵营与职业，点击网格空位放置新单位。", icon: UserPlus, shortcut: "4" },
+  { value: "pick", label: "6 取色", hint: "点击格子吸取贴图覆盖、植物素材或地形，成功后返回上一个工具。", icon: Pipette, shortcut: "6" },
+  { value: "height-raise", label: "7 升高高度", hint: "点击或按住拖动把格子高度层 +1（隐式地图将升级为显式 block_layout）；一次拖动只记一步撤销。", icon: ArrowUpToLine, shortcut: "7" },
+  { value: "height-lower", label: "8 降低高度", hint: "点击或按住拖动把格子高度层 -1（高度范围 0..16，到界自动截断）；一次拖动只记一步撤销。", icon: ArrowDownFromLine, shortcut: "8" },
+  { value: "erase", label: "E 橡皮擦", hint: "点击或拖过植物、建筑及其占地即可擦除。每笔可撤销。", icon: Eraser, shortcut: "e" },
+  { value: "asset", label: "9 素材摆放", hint: "从项目素材库选择地皮/植物/建筑/角色，点击画布应用引用；建筑按所选朝向占旋转后占地（T 键旋转）。", icon: Package, shortcut: "9" },
+  { value: "move", label: "0 区域移动", hint: "先用选择工具框选区域，切到本工具后用方向键把区域内容整块平移；碰撞/越界整笔拒绝，落点不可驻留的单位会被丢弃并提示。", icon: Move, shortcut: "0" },
+]
+
+// 快捷键监听里忽略文本输入控件，避免打字触发工具切换。
+export function isTypingTarget(target: unknown): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const tag = target.tagName
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT"
+}
+
+// 显式 block_layout 的最小形状（供等距投影/高度命令读取）。
+export type BlockLayoutLike = { default_z?: number; cells?: Array<{ x: number; y: number; z: number }> }
+
+export function readBlockLayout(source: unknown): BlockLayoutLike | undefined {
+  return (source as BattlefieldDocument & { block_layout?: unknown })?.block_layout as BlockLayoutLike | undefined
+}

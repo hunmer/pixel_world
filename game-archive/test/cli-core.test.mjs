@@ -13,6 +13,7 @@ const maps = `${project}/maps`
 const mapDetail = `${maps}/:mapId`
 const levels = `${project}/levels`
 const levelDetail = `${levels}/:levelId`
+const story = `${project}/story`
 const catalog = "/api/v1/catalog"
 const release = `${catalog}/:projectId/releases/:version`
 
@@ -29,6 +30,40 @@ async function fixtureDirectory(t) {
   t.after(() => rm(directory, { recursive: true, force: true }))
   return directory
 }
+
+// 故事源夹具：两章三幕 + 一条选项分支（choice → next_scene）与跨章路线（next_chapter）。
+const storyChapters = [
+  {
+    chapter_id: "ch01",
+    chapter_title: "第一章 · 起点",
+    stage_name: "border",
+    scenes: [
+      { id: "ch01_pre_battle", title: "第一幕 · 开战", trigger: "pre_battle", lines: [] },
+      { id: "ch01_post_battle", title: "第二幕 · 战后", trigger: "post_battle", lines: [] },
+    ],
+  },
+  {
+    chapter_id: "ch02",
+    chapter_title: "第二章 · 分岔",
+    stage_name: "keep",
+    scenes: [
+      {
+        id: "ch02_pre_battle",
+        title: "第一幕 · 抉择",
+        trigger: "pre_battle",
+        lines: [{}],
+        choices: [{ id: "choice_a", label: "放行", next_scene: "ch02_branch_a", effects: { next_chapter: "ch03" } }],
+      },
+      { id: "ch02_branch_a", title: "分支 · 放行", trigger: "branch_a", lines: [] },
+    ],
+  },
+  {
+    chapter_id: "ch03",
+    chapter_title: "第三章 · 归途",
+    stage_name: "road",
+    scenes: [{ id: "ch03_pre_battle", title: "第一幕 · 归途", trigger: "pre_battle", lines: [] }],
+  },
+]
 
 after(() => assertCliCoverage("core"))
 
@@ -173,6 +208,49 @@ test("CLI saves map and level revisions, publishes a campaign, and downloads imm
       assert.deepEqual(bytes, Buffer.from(files[path]))
     }
   }, { access: "local" })
+})
+
+test("CLI reads the story branch graph and saves connection revisions", async (t) => {
+  const storyRoot = join(await fixtureDirectory(t), "story")
+  await mkdir(storyRoot, { recursive: true })
+  for (const [index, chapter] of storyChapters.entries()) {
+    await writeFile(join(storyRoot, `ch${String(index + 1).padStart(2, "0")}.json`), JSON.stringify(chapter))
+  }
+  await withCliServer(t, async ({ call }) => {
+    const { project: created } = await call("POST", projects, { json: { name: "故事战役" }, status: 201 })
+    const params = { projectId: created.id }
+
+    // 首读：虚拟信封（revision 0）+ 源章节与派生连线（顺序 / 选项 / 路线）。
+    const first = await call("GET", story, { params })
+    assert.equal(first.revision, 0)
+    assert.deepEqual(first.document, { positions: {}, edges: [] })
+    assert.deepEqual(first.source.chapters.map(({ id }) => id), ["ch01", "ch02", "ch03"])
+    const kinds = first.source.derivedEdges.map(({ kind }) => kind).sort()
+    assert.deepEqual([...new Set(kinds)], ["choice", "route", "sequence"])
+
+    // 首存（revision 0 → 1）：节点坐标 + 手绘跨章连线（补数据里没有的章间主线）。
+    const document = {
+      positions: { ch01_pre_battle: { x: 0, y: 40 }, ch02_branch_a: { x: 320, y: 160 } },
+      edges: [{ id: "e1", from: "ch02_branch_a", to: "ch03_pre_battle", label: "路线延续" }],
+    }
+    const saved = await call("PUT", story, { params, json: { revision: first.revision, document } })
+    assert.equal(saved.revision, 1)
+    assert.deepEqual(saved.document, document)
+
+    const reread = await call("GET", story, { params })
+    assert.equal(reread.revision, 1)
+    assert.deepEqual(reread.document, document)
+
+    // 修订自增与 409 乐观锁。
+    const updated = await call("PUT", story, { params, json: { revision: 1, document: { ...document, edges: [] } } })
+    assert.equal(updated.revision, 2)
+    const stale = await call("PUT", story, { params, json: { revision: 1, document: { edges: [] } }, status: 409 })
+    assert.equal(stale.revision, 2)
+
+    // 校验失败：手绘连线指向不存在的幕。
+    const invalid = await call("PUT", story, { params, json: { revision: 2, document: { edges: [{ id: "e9", from: "ghost", to: "ch01_pre_battle" }] } }, status: 400 })
+    assert.equal(invalid.path, "document.edges[0].from")
+  }, { access: "local", storyRoot })
 })
 
 test("CLI lists built-in stages and downloads a fixture preview image", async (t) => {

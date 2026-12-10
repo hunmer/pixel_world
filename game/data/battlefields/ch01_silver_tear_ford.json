@@ -1,7 +1,7 @@
 {
 	"id": "ch01_silver_tear_ford",
 	"name": "第一章 · 银泪河东渡口",
-	"description": "16×10 银泪河东渡口撤退掩护战（由4K体素地图提取生成）：西岸焦土望楼与焚毁谷仓、中央浑浊银泪河与石桥/木栈道双咽喉、东岸桥头木栅工事与阶梯高地。坚守6回合掩护难民渡河。",
+	"description": "16×10 银泪河东渡口撤退掩护战：西岸焦土望楼与焚毁谷仓、中央浑浊银泪河与石桥/木栈道双咽喉、东岸桥头木栅工事与阶梯高地。",
 	"hosting": false,
 	"victory": {
 		"type": "defend_turns",
@@ -854,7 +854,7 @@
 			"asset_id": "ch01_scorched_grass"
 		},
 		"3,0": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"4,0": {
 			"asset_id": "ch01_silver_river"
@@ -863,7 +863,7 @@
 			"asset_id": "ch01_silver_river"
 		},
 		"6,0": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"7,0": {
 			"asset_id": "ch01_grass_slope"
@@ -902,16 +902,16 @@
 			"asset_id": "ch01_scorched_grass"
 		},
 		"3,1": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"4,1": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"5,1": {
 			"asset_id": "ch01_silver_river"
 		},
 		"6,1": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"7,1": {
 			"asset_id": "ch01_grass_slope"
@@ -932,7 +932,7 @@
 			"asset_id": "ch01_grass_slope"
 		},
 		"13,1": {
-			"asset_id": "ch01_forest_grass"
+			"asset_id": "ch01_grass_slope"
 		},
 		"14,1": {
 			"asset_id": "ch01_grass_slope"
@@ -950,10 +950,10 @@
 			"asset_id": "ch01_scorched_grass"
 		},
 		"3,2": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"4,2": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"5,2": {
 			"asset_id": "ch01_silver_river"
@@ -989,7 +989,7 @@
 			"asset_id": "ch01_rocky_slope"
 		},
 		"0,3": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"1,3": {
 			"asset_id": "ch01_scorched_grass"
@@ -1001,7 +1001,7 @@
 			"asset_id": "ch01_scorched_grass"
 		},
 		"4,3": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"5,3": {
 			"asset_id": "ch01_silver_river"
@@ -1010,7 +1010,7 @@
 			"asset_id": "ch01_silver_river"
 		},
 		"7,3": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"8,3": {
 			"asset_id": "ch01_grass_slope"
@@ -1037,10 +1037,10 @@
 			"asset_id": "ch01_rocky_slope"
 		},
 		"0,4": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"1,4": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"2,4": {
 			"asset_id": "ch01_scorched_grass"
@@ -1052,7 +1052,7 @@
 			"asset_id": "ch01_scorched_grass"
 		},
 		"5,4": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_rutted_ford_mud"
 		},
 		"6,4": {
 			"asset_id": "ch01_bridge_stone"
@@ -1064,7 +1064,7 @@
 			"asset_id": "ch01_bridge_stone"
 		},
 		"9,4": {
-			"asset_id": "ch01_palisade_dirt"
+			"asset_id": "ch01_dirt_road"
 		},
 		"10,4": {
 			"asset_id": "ch01_dirt_road"
@@ -1085,13 +1085,13 @@
 			"asset_id": "ch01_rocky_slope"
 		},
 		"0,5": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"1,5": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"2,5": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"3,5": {
 			"asset_id": "ch01_rutted_ford_mud"
@@ -1103,10 +1103,10 @@
 			"asset_id": "ch01_scorched_grass"
 		},
 		"6,5": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"7,5": {
-			"asset_id": "ch01_turbid_water"
+			"asset_id": "ch01_silver_river"
 		},
 		"8,5": {
 			"asset_id": "ch01_silver_river"
@@ -1133,10 +1133,10 @@
 			"asset_id": "ch01_rocky_slope"
 		},
 		"0,6": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"1,6": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"2,6": {
 			"asset_id": "ch01_rutted_ford_mud"
@@ -1154,7 +1154,7 @@
 			"asset_id": "ch01_scorched_grass"
 		},
 		"7,6": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"8,6": {
 			"asset_id": "ch01_silver_river"
@@ -1163,7 +1163,7 @@
 			"asset_id": "ch01_silver_river"
 		},
 		"10,6": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"11,6": {
 			"asset_id": "ch01_dirt_road"
@@ -1202,10 +1202,10 @@
 			"asset_id": "ch01_scorched_grass"
 		},
 		"7,7": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"8,7": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"9,7": {
 			"asset_id": "ch01_silver_river"
@@ -1301,10 +1301,10 @@
 			"asset_id": "ch01_ember_sand"
 		},
 		"8,9": {
-			"asset_id": "ch01_ash_mud"
+			"asset_id": "ch01_scorched_grass"
 		},
 		"9,9": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"10,9": {
 			"asset_id": "ch01_silver_river"
@@ -1313,7 +1313,7 @@
 			"asset_id": "ch01_silver_river"
 		},
 		"12,9": {
-			"asset_id": "ch01_pebble_shallows"
+			"asset_id": "ch01_silver_river"
 		},
 		"13,9": {
 			"asset_id": "ch01_grass_slope"
@@ -1444,58 +1444,6 @@
 			"y": 8
 		}
 	],
-	"reinforcements": [
-		{
-			"turn": 2,
-			"units": [
-				{
-					"class": "lancer",
-					"name": "帝国增援游骑",
-					"level": 2
-				},
-				{
-					"class": "archer",
-					"name": "帝国增援弓手",
-					"level": 1
-				}
-			],
-			"positions": [
-				{
-					"x": 2,
-					"y": 8
-				},
-				{
-					"x": 1,
-					"y": 9
-				}
-			]
-		},
-		{
-			"turn": 4,
-			"units": [
-				{
-					"class": "knight",
-					"name": "帝国精锐重骑",
-					"level": 2
-				},
-				{
-					"class": "swordsman",
-					"name": "帝国先锋剑士",
-					"level": 2
-				}
-			],
-			"positions": [
-				{
-					"x": 2,
-					"y": 3
-				},
-				{
-					"x": 3,
-					"y": 7
-				}
-			]
-		}
-	],
 	"user_assets": {
 		"ch01_watchtower_ruin": {
 			"id": "ch01_watchtower_ruin",
@@ -1520,7 +1468,7 @@
 					"w": 2,
 					"h": 2
 				},
-				"ground_width_px": 278.82,
+				"ground_width_px": 240.0,
 				"pivot": {
 					"x": 0.5,
 					"y": 0.84
@@ -1552,7 +1500,7 @@
 					"w": 2,
 					"h": 2
 				},
-				"ground_width_px": 331.2,
+				"ground_width_px": 240.0,
 				"pivot": {
 					"x": 0.5,
 					"y": 0.84
@@ -1584,7 +1532,7 @@
 					"w": 3,
 					"h": 1
 				},
-				"ground_width_px": 331.2,
+				"ground_width_px": 240.0,
 				"pivot": {
 					"x": 0.5,
 					"y": 0.84
@@ -1616,7 +1564,7 @@
 					"w": 3,
 					"h": 1
 				},
-				"ground_width_px": 331.2,
+				"ground_width_px": 240.0,
 				"pivot": {
 					"x": 0.5,
 					"y": 0.84
@@ -1648,7 +1596,7 @@
 					"w": 2,
 					"h": 1
 				},
-				"ground_width_px": 331.2,
+				"ground_width_px": 240.0,
 				"pivot": {
 					"x": 0.5,
 					"y": 0.84
@@ -1680,7 +1628,7 @@
 					"w": 2,
 					"h": 1
 				},
-				"ground_width_px": 331.2,
+				"ground_width_px": 240.0,
 				"pivot": {
 					"x": 0.5,
 					"y": 0.84
@@ -1701,35 +1649,6 @@
 			"saved": true,
 			"tags": [
 				"grass"
-			],
-			"render": {
-				"mode": "full",
-				"crop": null,
-				"footprint": {
-					"w": 1,
-					"h": 1
-				},
-				"ground_width_px": 0.0,
-				"pivot": {
-					"x": 0.5,
-					"y": 1.0
-				},
-				"scale": 1.0
-			}
-		},
-		"ch01_forest_grass": {
-			"id": "ch01_forest_grass",
-			"name": "森林草皮",
-			"kind": "terrain",
-			"image": "res://assets/tiles/ch01/ch01_forest_grass.png",
-			"width": 128,
-			"height": 128,
-			"bytes": 16194,
-			"sha256": "08d5e8ee359a027e94cba1f97dde009ca9a6c4a48c53cb20979cb4b96b37ca5e",
-			"saved": true,
-			"tags": [
-				"grass",
-				"forest"
 			],
 			"render": {
 				"mode": "full",
@@ -1887,90 +1806,6 @@
 				"scale": 1.0
 			}
 		},
-		"ch01_turbid_water": {
-			"id": "ch01_turbid_water",
-			"name": "灰绿浑海",
-			"kind": "terrain",
-			"image": "res://assets/tiles/ch01/ch01_turbid_water.png",
-			"width": 128,
-			"height": 128,
-			"bytes": 15622,
-			"sha256": "d20ff3d59870f3b74124f35e39cb4be6e2628ffcc3831030e918c11c855fe1fc",
-			"saved": true,
-			"tags": [
-				"water"
-			],
-			"render": {
-				"mode": "full",
-				"crop": null,
-				"footprint": {
-					"w": 1,
-					"h": 1
-				},
-				"ground_width_px": 0.0,
-				"pivot": {
-					"x": 0.5,
-					"y": 1.0
-				},
-				"scale": 1.0
-			}
-		},
-		"ch01_pebble_shallows": {
-			"id": "ch01_pebble_shallows",
-			"name": "浅滩卵石水",
-			"kind": "terrain",
-			"image": "res://assets/tiles/ch01/ch01_pebble_shallows.png",
-			"width": 128,
-			"height": 128,
-			"bytes": 16282,
-			"sha256": "58257ea3b663beb13532a6f11eee2976cd7bdb46105c430f61ccfdbc752cd185",
-			"saved": true,
-			"tags": [
-				"water"
-			],
-			"render": {
-				"mode": "full",
-				"crop": null,
-				"footprint": {
-					"w": 1,
-					"h": 1
-				},
-				"ground_width_px": 0.0,
-				"pivot": {
-					"x": 0.5,
-					"y": 1.0
-				},
-				"scale": 1.0
-			}
-		},
-		"ch01_mud_bank": {
-			"id": "ch01_mud_bank",
-			"name": "暗湿泥滩",
-			"kind": "terrain",
-			"image": "res://assets/tiles/ch01/ch01_mud_bank.png",
-			"width": 128,
-			"height": 128,
-			"bytes": 13425,
-			"sha256": "548da8669cd32ae6f6caef0260569344816b8152f7e320072367ab047249d7ca",
-			"saved": true,
-			"tags": [
-				"mud"
-			],
-			"render": {
-				"mode": "full",
-				"crop": null,
-				"footprint": {
-					"w": 1,
-					"h": 1
-				},
-				"ground_width_px": 0.0,
-				"pivot": {
-					"x": 0.5,
-					"y": 1.0
-				},
-				"scale": 1.0
-			}
-		},
 		"ch01_bridge_stone": {
 			"id": "ch01_bridge_stone",
 			"name": "沾灰石桥拱砖",
@@ -2057,35 +1892,6 @@
 				"scale": 1.0
 			}
 		},
-		"ch01_ash_mud": {
-			"id": "ch01_ash_mud",
-			"name": "焦土灰烬泥地",
-			"kind": "terrain",
-			"image": "res://assets/tiles/ch01/ch01_ash_mud.png",
-			"width": 128,
-			"height": 128,
-			"bytes": 18051,
-			"sha256": "4cea521cb9e4a71ce4a8ca67543707e6d08d266c9777b5046541c3ab360c62d1",
-			"saved": true,
-			"tags": [
-				"scorched",
-				"ash"
-			],
-			"render": {
-				"mode": "full",
-				"crop": null,
-				"footprint": {
-					"w": 1,
-					"h": 1
-				},
-				"ground_width_px": 0.0,
-				"pivot": {
-					"x": 0.5,
-					"y": 1.0
-				},
-				"scale": 1.0
-			}
-		},
 		"ch01_ember_sand": {
 			"id": "ch01_ember_sand",
 			"name": "余烬黑砂",
@@ -2099,63 +1905,6 @@
 			"tags": [
 				"scorched",
 				"ember"
-			],
-			"render": {
-				"mode": "full",
-				"crop": null,
-				"footprint": {
-					"w": 1,
-					"h": 1
-				},
-				"ground_width_px": 0.0,
-				"pivot": {
-					"x": 0.5,
-					"y": 1.0
-				},
-				"scale": 1.0
-			}
-		},
-		"ch01_charred_timber": {
-			"id": "ch01_charred_timber",
-			"name": "烟熏焦黑木梁",
-			"kind": "terrain",
-			"image": "res://assets/tiles/ch01/ch01_charred_timber.png",
-			"width": 128,
-			"height": 128,
-			"bytes": 17950,
-			"sha256": "3c8ecae7c4a093ea2b62f19c9c003220ea157a3cc52a2aea391505975c6a1a9d",
-			"saved": true,
-			"tags": [
-				"wood",
-				"scorched"
-			],
-			"render": {
-				"mode": "full",
-				"crop": null,
-				"footprint": {
-					"w": 1,
-					"h": 1
-				},
-				"ground_width_px": 0.0,
-				"pivot": {
-					"x": 0.5,
-					"y": 1.0
-				},
-				"scale": 1.0
-			}
-		},
-		"ch01_watchtower_brick": {
-			"id": "ch01_watchtower_brick",
-			"name": "熏黑裂纹望楼石",
-			"kind": "terrain",
-			"image": "res://assets/tiles/ch01/ch01_watchtower_brick.png",
-			"width": 128,
-			"height": 128,
-			"bytes": 18772,
-			"sha256": "c4e547af33f6464cf45c27556aa916472513efd55b9f9e9b377e9bdd50cd68e5",
-			"saved": true,
-			"tags": [
-				"stone"
 			],
 			"render": {
 				"mode": "full",
@@ -2200,5 +1949,57 @@
 				"scale": 1.0
 			}
 		}
-	}
+	},
+	"reinforcements": [
+		{
+			"turn": 2,
+			"units": [
+				{
+					"class": "lancer",
+					"name": "帝国增援游骑",
+					"level": 2
+				},
+				{
+					"class": "archer",
+					"name": "帝国增援弓手",
+					"level": 1
+				}
+			],
+			"positions": [
+				{
+					"x": 2,
+					"y": 8
+				},
+				{
+					"x": 1,
+					"y": 9
+				}
+			]
+		},
+		{
+			"turn": 4,
+			"units": [
+				{
+					"class": "knight",
+					"name": "帝国精锐重骑",
+					"level": 2
+				},
+				{
+					"class": "swordsman",
+					"name": "帝国先锋剑士",
+					"level": 2
+				}
+			],
+			"positions": [
+				{
+					"x": 2,
+					"y": 3
+				},
+				{
+					"x": 3,
+					"y": 7
+				}
+			]
+		}
+	]
 }

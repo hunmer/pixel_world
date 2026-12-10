@@ -14,6 +14,9 @@ interface FeedbackApi {
   notify: (kind: FeedbackKind, message: string, detail?: string) => void
 }
 
+/** 通知回调的最小类型（供拆分出的各功能 hook 声明依赖）。 */
+export type NotifyFn = (kind: FeedbackKind, message: string, detail?: string) => void
+
 const FeedbackContext = createContext<FeedbackApi | null>(null)
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {

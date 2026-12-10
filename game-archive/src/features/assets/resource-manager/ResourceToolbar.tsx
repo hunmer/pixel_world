@@ -1,4 +1,5 @@
-// ResourceToolbar.tsx — 内容区工具栏：上传（隐藏 file input）/ 新建文件夹 / 新建
+// ResourceToolbar.tsx — 内容区工具栏：上传（隐藏 file input）/ 上传文件夹
+// （隐藏 webkitdirectory input，保留目录层级）/ 新建文件夹 / 新建
 // 文本 / 重命名 / 移动 / 删除（后三项目标 = opsTarget）/ 刷新 / 筛选与显示选项
 // Popover / 列表·瀑布流视图切换 / 全局搜索框。上传与文件操作直接委托
 // useResourceManager；视图切换走 props 回调。
@@ -9,6 +10,7 @@ import {
   FilePlus2,
   FolderInput,
   FolderPlus,
+  FolderUp,
   LayoutGrid,
   List,
   Pencil,
@@ -36,6 +38,7 @@ export function ResourceToolbar({
   columns: ColumnsPref
 }) {
   const uploadInputRef = useRef<HTMLInputElement | null>(null)
+  const uploadFolderInputRef = useRef<HTMLInputElement | null>(null)
   const listView = view === "list"
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -50,6 +53,19 @@ export function ResourceToolbar({
           })
         }}
       />
+      <input
+        ref={uploadFolderInputRef}
+        type="file"
+        multiple
+        hidden
+        // webkitdirectory 非标准属性，React 类型未收录，展开注入（同 PluginManagerDialog）。
+        {...{ webkitdirectory: "" }}
+        onChange={(event) => {
+          void rm.handleUploadFolder(event.target.files, () => {
+            if (uploadFolderInputRef.current) uploadFolderInputRef.current.value = ""
+          })
+        }}
+      />
       <Button
         type="button"
         size="sm"
@@ -59,6 +75,17 @@ export function ResourceToolbar({
         onClick={() => uploadInputRef.current?.click()}
       >
         <Upload aria-hidden />
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={rm.uploading}
+        title={rm.uploading ? "上传中…" : "上传文件夹（在当前目录保留目录结构）"}
+        aria-label={rm.uploading ? "上传中" : "上传文件夹"}
+        onClick={() => uploadFolderInputRef.current?.click()}
+      >
+        <FolderUp aria-hidden />
       </Button>
       <Button
         type="button"

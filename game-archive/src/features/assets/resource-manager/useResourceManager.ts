@@ -34,6 +34,9 @@ import {
 
 type LoadResult = "ok" | "missing" | "error"
 
+/** 文件夹上传时跳过的系统噪声文件（资源管理器元数据，绝非有意上传的素材）。 */
+const OS_NOISE_FILES = new Set([".DS_Store", "Thumbs.db", "desktop.ini"])
+
 export interface ResourceManagerOptions {
   /** URL 深链目录（外部 → 内部：挂载恢复 / 浏览器后退前进时应用）。 */
   path?: string
@@ -475,6 +478,35 @@ export function useResourceManager(projectId: string, options?: ResourceManagerO
     await reload()
   }
 
+  // —— 上传文件夹（webkitdirectory 选目录：按 webkitRelativePath 保留相对层级，
+  // 含所选顶层夹名，逐个上传到当前目录；服务端 atomicWriteFile 自动创建缺失的
+  // 父目录并登记索引，目录树刷新后即出现，无需先逐层 createFolder。浏览器限制：
+  // 空目录不会出现在 FileList 里，无法上传。结束后回调 clearInput 清空 input）——
+  async function handleUploadFolder(fileList: FileList | null, clearInput: () => void) {
+    if (!fileList || fileList.length === 0) return
+    setUploading(true)
+    setUploadError("")
+    const failures: string[] = []
+    for (const file of Array.from(fileList)) {
+      if (OS_NOISE_FILES.has(file.name)) continue
+      // webkitRelativePath 形如 "myFolder/sub/a.png"（正斜杠、真实文件名）；个别
+      // 浏览器或拖拽场景下为空串，退化为按文件名平铺上传。
+      const relPath = file.webkitRelativePath || file.name
+      try {
+        const bytes = await file.arrayBuffer()
+        const mime = file.type || "application/octet-stream"
+        const meta = await probeMediaMeta(file)
+        await uploadResourceFile(projectId, joinPath(dirPathRef.current, relPath), bytes, mime, meta)
+      } catch (error) {
+        failures.push(`${relPath}：${errorText(error)}`)
+      }
+    }
+    clearInput()
+    setUploading(false)
+    if (failures.length > 0) setUploadError(`部分文件上传失败 —— ${failures.join("；")}`)
+    await reload()
+  }
+
   // —— 对话框提交（成功后由对话框自行关闭；这里负责 API + 刷新 + 状态归位）——
   async function submitNewFolder(dirPath: string, name: string) {
     await createFolder(projectId, joinPath(dirPath, name))
@@ -595,6 +627,7 @@ export function useResourceManager(projectId: string, options?: ResourceManagerO
     uploading,
     uploadError,
     handleUploadFiles,
+    handleUploadFolder,
   }
 }
 

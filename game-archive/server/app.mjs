@@ -3,6 +3,7 @@ import { resolve } from "node:path"
 import express from "express"
 import { defaultMapsRoot, registerMapRoutes } from "./maps.mjs"
 import { registerLevelRoutes } from "./levels.mjs"
+import { registerStoryRoutes } from "./story.mjs"
 import { defaultReleasesRoot, registerReleaseRoutes } from "./releases.mjs"
 import { defaultAssetsRoot, registerAssetRoutes } from "./assets.mjs"
 import { registerStageRoutes } from "./stages.mjs"
@@ -36,6 +37,7 @@ export function createApp({
 	database,
 	webRoot,
 	mapsRoot,
+	storyRoot,
 	releasesRoot,
 	assetsRoot,
 	resourcesRoot,
@@ -118,6 +120,15 @@ export function createApp({
     projectExists,
     authorize,
     live,
+  })
+
+  // 故事分支路由同样在 16KB 解析器之前：连线档案负载走独立上限（见 story.mjs）。
+  // 源目录（story/captions）默认指向 Godot 仓库，可注入覆盖（测试 / STUDIO_STORY_ROOT）。
+  registerStoryRoutes(app, {
+    mapsRoot: mapsDirectory,
+    projectExists,
+    authorize,
+    ...(storyRoot ? { storyRoot } : {}),
   })
 
   // 内置演出背景目录/预览图：只读公开端点（白名单单源 shared/stages.mjs）。

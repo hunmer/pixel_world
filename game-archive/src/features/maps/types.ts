@@ -34,6 +34,12 @@ export interface UnitView {
   isBoss: boolean
 }
 
+/** 网格/单位列表里定位一个单位的坐标（阵营 + 列表序号）。 */
+export interface UnitSelection {
+  side: UnitSide
+  index: number
+}
+
 export interface VictoryView {
   type: string
   turns?: number

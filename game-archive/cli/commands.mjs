@@ -1,6 +1,7 @@
 const project = "/projects/:projectId"
 const maps = `${project}/maps`
 const levels = `${project}/levels`
+const story = `${project}/story`
 const assets = `${project}/assets`
 const asset = `${assets}/:assetId`
 const generations = `${assets}/generations`
@@ -37,6 +38,8 @@ export const coreCommands = [
   command("levels.create", "POST", levels, json),
   command("levels.get", "GET", `${levels}/:levelId`),
   command("levels.save", "PUT", `${levels}/:levelId`, json),
+  command("story.get", "GET", story),
+  command("story.save", "PUT", story, json),
   command("stages.list", "GET", "/stages"),
   command("stages.image", "GET", "/stages/:id/image", download),
   command("releases.publish", "POST", `${project}/campaign-releases`, json),

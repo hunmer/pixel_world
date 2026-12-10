@@ -1,0 +1,672 @@
+// StoryWorkspace.tsx — 故事分支工作区：ReactFlow 画布浏览章节幕次与派生连线（顺序/选项/路线），
+// 手绘自定义连线（保存到 story 文档，revision 乐观锁），节点布局可拖拽保存。
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  Background,
+  ConnectionLineType,
+  Controls,
+  Handle,
+  MarkerType,
+  MiniMap,
+  Panel,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  useEdgesState,
+  useNodesState,
+  useReactFlow,
+  type Connection,
+  type Edge,
+  type EdgeMouseHandler,
+  type Node,
+  type NodeProps,
+  type OnConnect,
+  type OnEdgesDelete,
+  type OnNodeDrag,
+} from "@xyflow/react"
+import "@xyflow/react/dist/style.css"
+import { GitBranch, RefreshCw, Save, Undo2, Workflow } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { cn } from "@/lib/utils"
+import { ConfirmDialog, type ConfirmConfig } from "@/features/maps/dialogs"
+import type { Project } from "../projects/types"
+import {
+  StoryApiError,
+  emptyStoryDocument,
+  getStory,
+  saveStory,
+  type StoryChapter,
+  type StoryDerivedEdge,
+  type StoryEdgeDraft,
+  type StoryEnvelope,
+  type StoryPosition,
+} from "./api"
+
+/* ------------------------------------------------------------------ */
+/* 布局常量与工具                                                       */
+/* ------------------------------------------------------------------ */
+
+const COLUMN_WIDTH = 380
+const ROW_HEIGHT = 132
+const LANE_OFFSET = 1500
+const LABEL_LIMIT = 16
+
+type Lane = "main" | "a" | "b"
+
+function chapterLane(chapterId: string): Lane {
+  if (chapterId.endsWith("a")) return "a"
+  if (chapterId.endsWith("b")) return "b"
+  return "main"
+}
+
+const LANE_STYLE: Record<Lane, { border: string; badge: string; minimap: string }> = {
+  main: { border: "border-slate-300", badge: "bg-slate-100 text-slate-600", minimap: "#94a3b8" },
+  a: { border: "border-sky-300", badge: "bg-sky-100 text-sky-700", minimap: "#38bdf8" },
+  b: { border: "border-rose-300", badge: "bg-rose-100 text-rose-700", minimap: "#fb7185" },
+}
+
+/** 默认布局：主线章节在中间泳道，A/B 路线章节分别上浮/下沉，章内幕次自上而下。 */
+function buildDefaultPositions(chapters: StoryChapter[]): Record<string, StoryPosition> {
+  const counters: Record<Lane, number> = { main: 0, a: 0, b: 0 }
+  const positions: Record<string, StoryPosition> = {}
+  for (const chapter of chapters) {
+    const lane = chapterLane(chapter.id)
+    const column = counters[lane]
+    counters[lane] += 1
+    const baseY = lane === "a" ? -LANE_OFFSET : lane === "b" ? LANE_OFFSET : 0
+    chapter.scenes.forEach((scene, index) => {
+      positions[scene.id] = { x: column * COLUMN_WIDTH, y: baseY + index * ROW_HEIGHT }
+    })
+  }
+  return positions
+}
+
+function truncateLabel(label: string): string {
+  return label.length > LABEL_LIMIT ? `${label.slice(0, LABEL_LIMIT)}…` : label
+}
+
+/* ------------------------------------------------------------------ */
+/* ReactFlow 节点 / 边                                                  */
+/* ------------------------------------------------------------------ */
+
+export interface SceneNodeData extends Record<string, unknown> {
+  chapterId: string
+  chapterTitle: string
+  sceneIndex: number
+  title: string
+  trigger: string | null
+  lineCount: number
+  choiceCount: number
+  lane: Lane
+}
+
+type SceneNodeType = Node<SceneNodeData, "scene">
+
+function SceneNode({ data, selected }: NodeProps<SceneNodeType>) {
+  const lane = LANE_STYLE[data.lane]
+  return (
+    <div
+      className={cn(
+        "w-56 rounded-xl border-2 bg-white px-3 py-2 shadow-sm",
+        lane.border,
+        selected && "shadow-md ring-2 ring-indigo-400/60",
+      )}
+    >
+      <Handle type="target" position={Position.Top} id="top" className="!h-2.5 !w-2.5 !bg-slate-400" />
+      <Handle type="target" position={Position.Left} id="left" className="!h-2.5 !w-2.5 !bg-amber-400" />
+      <div className="flex items-center justify-between gap-2">
+        <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-medium", lane.badge)}>{data.chapterId}</span>
+        <span className="text-[10px] text-slate-400">幕 {data.sceneIndex + 1}</span>
+      </div>
+      <div className="mt-1 line-clamp-2 text-xs font-medium leading-relaxed text-slate-800">{data.title}</div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px]">
+        {data.trigger && (
+          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">{data.trigger}</span>
+        )}
+        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">{data.lineCount} 台词</span>
+        {data.choiceCount > 0 && (
+          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">{data.choiceCount} 选项</span>
+        )}
+      </div>
+      <Handle type="source" position={Position.Bottom} id="bottom" className="!h-2.5 !w-2.5 !bg-slate-400" />
+      <Handle type="source" position={Position.Right} id="right" className="!h-2.5 !w-2.5 !bg-emerald-500" />
+    </div>
+  )
+}
+
+const EDGE_COLOR: Record<string, string> = {
+  sequence: "#94a3b8",
+  choice: "#f59e0b",
+  route: "#8b5cf6",
+  manual: "#10b981",
+}
+
+function arrow(color: string) {
+  return { type: MarkerType.ArrowClosed, color, width: 16, height: 16 }
+}
+
+/** 派生连线：数据说话（幕次顺序 / 选项 next_scene / 路线 next_chapter），只读不可删。 */
+function toFlowEdge(edge: StoryDerivedEdge): Edge {
+  const vertical = edge.kind === "sequence"
+  const color = EDGE_COLOR[edge.kind] ?? "#94a3b8"
+  return {
+    id: edge.id,
+    source: edge.from,
+    target: edge.to,
+    type: "smoothstep",
+    sourceHandle: vertical ? "bottom" : "right",
+    targetHandle: vertical ? "top" : "left",
+    deletable: false,
+    selectable: false,
+    markerEnd: arrow(color),
+    style: { stroke: color, strokeWidth: edge.kind === "sequence" ? 1.5 : 2, strokeDasharray: edge.kind === "route" ? "6 4" : undefined },
+    label: edge.label ? truncateLabel(edge.label) : undefined,
+    labelShowBg: true,
+    labelBgStyle: { fill: "white", fillOpacity: 0.85 },
+    labelStyle: { fontSize: 10, fill: "#475569" },
+  }
+}
+
+/** 自定义连线：保存在文档里的手绘连线，可删可改标签。 */
+function toManualFlowEdge(draft: StoryEdgeDraft): Edge {
+  const color = EDGE_COLOR.manual
+  return {
+    id: draft.id,
+    source: draft.from,
+    target: draft.to,
+    type: "smoothstep",
+    sourceHandle: "right",
+    targetHandle: "left",
+    deletable: true,
+    markerEnd: arrow(color),
+    style: { stroke: color, strokeWidth: 2.5 },
+    label: draft.label ? truncateLabel(draft.label) : undefined,
+    labelShowBg: true,
+    labelBgStyle: { fill: "white", fillOpacity: 0.9 },
+    labelStyle: { fontSize: 10, fill: "#047857", fontWeight: 600 },
+    data: { kind: "manual" },
+  }
+}
+
+function buildSceneNodes(chapters: StoryChapter[], positions: Record<string, StoryPosition>): SceneNodeType[] {
+  const defaults = buildDefaultPositions(chapters)
+  return chapters.flatMap((chapter) =>
+    chapter.scenes.map((scene, index) => {
+      const position = positions[scene.id] ?? defaults[scene.id]
+      const data: SceneNodeData = {
+        chapterId: chapter.id,
+        chapterTitle: chapter.title ?? chapter.id,
+        sceneIndex: index,
+        title: scene.title ?? scene.id,
+        trigger: scene.trigger,
+        lineCount: scene.lineCount,
+        choiceCount: scene.choices.length,
+        lane: chapterLane(chapter.id),
+      }
+      return { id: scene.id, type: "scene" as const, position: position ?? { x: 0, y: 0 }, data }
+    }),
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* 画布（ReactFlowProvider 内层，拿到 fitView 等 API）                   */
+/* ------------------------------------------------------------------ */
+
+interface CanvasApi {
+  focusChapter: (chapterId: string) => void
+  fit: () => void
+}
+
+function StoryCanvas({
+  sceneNodes,
+  flowEdges,
+  onConnect,
+  onEdgesDelete,
+  onNodeDragStop,
+  onEdgeClick,
+  onReady,
+}: {
+  sceneNodes: SceneNodeType[]
+  flowEdges: Edge[]
+  onConnect: OnConnect
+  onEdgesDelete: OnEdgesDelete<Edge>
+  onNodeDragStop: OnNodeDrag<SceneNodeType>
+  onEdgeClick: EdgeMouseHandler<Edge>
+  onReady: (api: CanvasApi) => void
+}) {
+  const nodeTypes = useMemo(() => ({ scene: SceneNode }), [])
+  const [nodes, setNodes, onNodesChange] = useNodesState<SceneNodeType>([])
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([])
+  const { fitView } = useReactFlow()
+  const nodesRef = useRef(nodes)
+  nodesRef.current = nodes
+
+  useEffect(() => { setNodes(sceneNodes) }, [sceneNodes, setNodes])
+  useEffect(() => { setEdges(flowEdges) }, [flowEdges, setEdges])
+
+  const focusChapter = useCallback(
+    (chapterId: string) => {
+      const ids = nodesRef.current
+        .filter((node) => node.data.chapterId === chapterId)
+        .map((node) => ({ id: node.id }))
+      if (!ids.length) return
+      void fitView({ nodes: ids, duration: 600, padding: 0.25, maxZoom: 0.9 })
+    },
+    [fitView],
+  )
+
+  useEffect(() => {
+    onReady({
+      focusChapter,
+      fit: () => void fitView({ duration: 500, padding: 0.12 }),
+    })
+  }, [focusChapter, fitView, onReady])
+
+  return (
+    <ReactFlow
+      nodes={nodes}
+      nodeTypes={nodeTypes}
+      edges={edges}
+      onNodesChange={onNodesChange}
+      onEdgesChange={onEdgesChange}
+      onConnect={onConnect}
+      onEdgesDelete={onEdgesDelete}
+      onNodeDragStop={onNodeDragStop}
+      onEdgeClick={onEdgeClick}
+      connectionLineType={ConnectionLineType.SmoothStep}
+      deleteKeyCode={["Backspace", "Delete"]}
+      minZoom={0.05}
+      maxZoom={2}
+      fitView
+      fitViewOptions={{ padding: 0.12, maxZoom: 0.7 }}
+      proOptions={{ hideAttribution: true }}
+    >
+      <Background gap={26} size={1} />
+      <Controls showInteractive={false} />
+      <MiniMap
+        pannable
+        zoomable
+        nodeColor={(node) => LANE_STYLE[(node.data as SceneNodeData | undefined)?.lane ?? "main"].minimap}
+      />
+      <Panel position="top-left" className="rounded-lg border bg-white/90 px-3 py-2 text-[11px] shadow-sm backdrop-blur">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-500">
+          {[
+            { color: EDGE_COLOR.sequence, label: "幕次顺序" },
+            { color: EDGE_COLOR.choice, label: "选项分支" },
+            { color: EDGE_COLOR.route, label: "跨章路线" },
+            { color: EDGE_COLOR.manual, label: "自定义连线" },
+          ].map((item) => (
+            <span key={item.label} className="flex items-center gap-1.5">
+              <span className="h-2 w-4 rounded-full" style={{ background: item.color }} />
+              {item.label}
+            </span>
+          ))}
+        </div>
+      </Panel>
+    </ReactFlow>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* 工作区主体                                                           */
+/* ------------------------------------------------------------------ */
+
+function emptyEnvelope(): StoryEnvelope {
+  return { revision: 0, updatedAt: null, document: emptyStoryDocument(), source: { root: "", chapters: [], derivedEdges: [] } }
+}
+
+export function StoryWorkspace({
+  project,
+  onExitTo,
+  registerExitGuard,
+}: {
+  project: Project
+  /** 退出守卫确认后的放行通道（切视图 / 切档案）。 */
+  onExitTo: (target: string) => void
+  /** 注册 / 注销退出守卫（脏连线确认）。 */
+  registerExitGuard: (guard: ((next: string) => void) | null) => void
+}) {
+  const [envelope, setEnvelope] = useState<StoryEnvelope>(emptyEnvelope())
+  const [positions, setPositions] = useState<Record<string, StoryPosition>>({})
+  const [manualEdges, setManualEdges] = useState<StoryEdgeDraft[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saveErrorPath, setSaveErrorPath] = useState<string | null>(null)
+  const [conflictRevision, setConflictRevision] = useState<number | null>(null)
+  const [confirm, setConfirm] = useState<ConfirmConfig | null>(null)
+  const [edgeEditor, setEdgeEditor] = useState<{ id: string; label: string } | null>(null)
+  const [edgeEditorError, setEdgeEditorError] = useState<string | null>(null)
+  const canvasApiRef = useRef<CanvasApi | null>(null)
+
+  const document = envelope.document
+  const savedSnapshot = useMemo(() => JSON.stringify(document), [document])
+  const currentSnapshot = useMemo(() => JSON.stringify({ positions, edges: manualEdges }), [positions, manualEdges])
+  const dirty = currentSnapshot !== savedSnapshot
+  const dirtyRef = useRef(dirty)
+  dirtyRef.current = dirty
+
+  const applyEnvelope = useCallback((next: StoryEnvelope) => {
+    setEnvelope(next)
+    setPositions({ ...(next.document.positions ?? {}) })
+    setManualEdges([...(next.document.edges ?? [])])
+    setSaveError(null)
+    setSaveErrorPath(null)
+    setConflictRevision(null)
+  }, [])
+
+  const reload = useCallback(async () => {
+    setLoading(true)
+    try {
+      const fresh = await getStory(project.id)
+      applyEnvelope(fresh)
+      setError(null)
+    } catch (cause) {
+      setError(cause instanceof StoryApiError ? cause.message : "读取故事数据失败，请稍后重试。")
+    } finally {
+      setLoading(false)
+    }
+  }, [applyEnvelope, project.id])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  // 退出守卫协议：脏连线（布局或手绘连线）未保存时弹确认。
+  useEffect(() => {
+    const guard = (target: string) => {
+      if (!dirtyRef.current) {
+        onExitTo(target)
+        return
+      }
+      setConfirm({
+        title: "放弃未保存的故事连线？",
+        description: "画布布局或自定义连线尚未保存，离开将丢失本次修改。",
+        confirmLabel: "放弃修改",
+        destructive: true,
+        onConfirm: () => onExitTo(target),
+      })
+    }
+    registerExitGuard?.(guard)
+    return () => registerExitGuard?.(null)
+  })
+
+  const sceneNodes = useMemo(
+    () => buildSceneNodes(envelope.source.chapters, positions),
+    [envelope.source.chapters, positions],
+  )
+  const flowEdges = useMemo(
+    () => [...envelope.source.derivedEdges.map(toFlowEdge), ...manualEdges.map(toManualFlowEdge)],
+    [envelope.source.derivedEdges, manualEdges],
+  )
+
+  const stats = useMemo(() => {
+    const sceneCount = envelope.source.chapters.reduce((sum, chapter) => sum + chapter.scenes.length, 0)
+    return {
+      chapterCount: envelope.source.chapters.length,
+      sceneCount,
+      derivedCount: envelope.source.derivedEdges.length,
+      manualCount: manualEdges.length,
+    }
+  }, [envelope.source, manualEdges])
+
+  const handleConnect = useCallback((connection: Connection) => {
+    const { source, target } = connection
+    if (!source || !target || source === target) return
+    setManualEdges((prev) => {
+      if (prev.some((edge) => edge.from === source && edge.to === target)) {
+        setNotice("这条连线已存在，请在画布上选中后编辑。")
+        return prev
+      }
+      const id = `c-${Date.now().toString(36)}-${prev.length + 1}`
+      return [...prev, { id, from: source, to: target }]
+    })
+  }, [])
+
+  const handleEdgesDelete = useCallback((edges: Edge[]) => {
+    const ids = new Set(edges.map((edge) => edge.id))
+    setManualEdges((prev) => prev.filter((edge) => !ids.has(edge.id)))
+  }, [])
+
+  const handleNodeDragStop = useCallback<OnNodeDrag<SceneNodeType>>((_event, node) => {
+    setPositions((prev) => ({ ...prev, [node.id]: { x: node.position.x, y: node.position.y } }))
+  }, [])
+
+  const handleEdgeClick = useCallback<EdgeMouseHandler<Edge>>(
+    (_event, edge) => {
+      const draft = manualEdges.find((item) => item.id === edge.id)
+      if (draft) {
+        setEdgeEditor({ id: draft.id, label: draft.label ?? "" })
+        setEdgeEditorError(null)
+      }
+    },
+    [manualEdges],
+  )
+
+  // 顶部提示自动消退。
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 3200)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  const save = useCallback(async () => {
+    setSaving(true)
+    try {
+      const next = await saveStory(project.id, envelope.revision, { positions, edges: manualEdges })
+      applyEnvelope(next)
+    } catch (cause) {
+      if (cause instanceof StoryApiError) {
+        setSaveError(cause.message)
+        setSaveErrorPath(cause.path ?? null)
+        if (cause.status === 409 && typeof cause.revision === "number") {
+          setConflictRevision(cause.revision)
+          setSaveErrorPath(null)
+        }
+      } else {
+        setSaveError("保存失败，请稍后重试。")
+      }
+    } finally {
+      setSaving(false)
+    }
+  }, [applyEnvelope, envelope.revision, manualEdges, positions, project.id])
+
+  const handleReady = useCallback((api: CanvasApi) => {
+    canvasApiRef.current = api
+  }, [])
+
+  const chapters = envelope.source.chapters
+  const emptySource = !loading && chapters.length === 0
+
+  return (
+    <div className="flex h-full flex-col bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <GitBranch className="h-4 w-4 text-violet-500" />
+            <h1 className="text-sm font-semibold text-slate-900">故事分支</h1>
+            <Badge variant="secondary" className="font-normal">
+              {stats.chapterCount} 章 · {stats.sceneCount} 幕 · {stats.derivedCount} 派生连线 · {stats.manualCount} 自定义
+            </Badge>
+            {envelope.revision > 0 && (
+              <span className="text-[11px] text-slate-400">v{envelope.revision}</span>
+            )}
+            {dirty && <span className="text-[11px] font-medium text-amber-600">未保存</span>}
+          </div>
+          <div className="mt-1 line-clamp-1 text-[11px] text-slate-400">
+            数据源：{envelope.source.root || "story/captions"}（服务端实时读盘）
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {chapters.length > 0 && (
+            <div className="w-56">
+              <Select onValueChange={(value) => canvasApiRef.current?.focusChapter(value)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="定位章节" />
+                </SelectTrigger>
+                <SelectContent>
+                  {chapters.map((chapter) => (
+                    <SelectItem key={chapter.id} value={chapter.id}>
+                      {chapter.id} · {truncateLabel(chapter.title ?? chapter.id)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loading || saving || !dirty}
+            onClick={() => applyEnvelope(envelope)}
+          >
+            <Undo2 className="h-4 w-4" />
+            撤销修改
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loading || saving || chapters.length === 0}
+            onClick={() => setPositions(buildDefaultPositions(chapters))}
+          >
+            <Workflow className="h-4 w-4" />
+            自动重排
+          </Button>
+          <Button size="sm" disabled={loading || saving || !dirty} onClick={() => void save()}>
+            <Save className="h-4 w-4" />
+            {saving ? "保存中…" : "保存连线"}
+          </Button>
+        </div>
+      </div>
+
+      {(error || saveError || notice) && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-2 px-5 py-2 text-xs",
+            saveError ? "bg-rose-50 text-rose-700" : error ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700",
+          )}
+        >
+          <span>
+            {error ?? saveError ?? notice}
+            {saveErrorPath && <span className="ml-1 text-rose-400">（{saveErrorPath}）</span>}
+            {conflictRevision !== null && <span className="ml-1">最新版本 v{conflictRevision}。</span>}
+          </span>
+          <div className="flex items-center gap-2">
+            {conflictRevision !== null && (
+              <Button variant="outline" size="sm" onClick={() => void reload()}>
+                <RefreshCw className="h-4 w-4" />
+                放弃本地，重新加载
+              </Button>
+            )}
+            {error && !conflictRevision && (
+              <Button variant="outline" size="sm" onClick={() => void reload()}>
+                重试
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="relative flex-1">
+        {loading ? (
+          <div className="flex h-full items-center justify-center text-xs text-slate-400">正在读取故事数据…</div>
+        ) : emptySource ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+            <GitBranch className="h-8 w-8 text-slate-300" />
+            <p className="text-sm font-medium text-slate-600">未读取到章节数据</p>
+            <p className="max-w-md text-xs leading-relaxed text-slate-400">
+              故事源目录中没有 chapter JSON 文件。默认读取仓库 story/captions 目录，也可以用
+              STUDIO_STORY_ROOT 环境变量指定其它目录后重启开发服务。
+            </p>
+          </div>
+        ) : (
+          <ReactFlowProvider>
+            <div className="h-full w-full">
+              <StoryCanvas
+                sceneNodes={sceneNodes}
+                flowEdges={flowEdges}
+                onConnect={handleConnect}
+                onEdgesDelete={handleEdgesDelete}
+                onNodeDragStop={handleNodeDragStop}
+                onEdgeClick={handleEdgeClick}
+                onReady={handleReady}
+              />
+            </div>
+          </ReactFlowProvider>
+        )}
+      </div>
+
+      {/* 自定义连线：标签编辑 / 删除 */}
+      <Dialog open={edgeEditor !== null} onOpenChange={(open) => { if (!open) setEdgeEditor(null) }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>编辑自定义连线</DialogTitle>
+            <DialogDescription>为这条手绘连线补充标签（例如「路线 A 延续」），留空则不显示。</DialogDescription>
+          </DialogHeader>
+          {edgeEditor && (
+            <div className="grid gap-2">
+              <Label htmlFor="story-edge-label">标签</Label>
+              <Input
+                id="story-edge-label"
+                value={edgeEditor.label}
+                maxLength={80}
+                onChange={(event) => {
+                  setEdgeEditor({ ...edgeEditor, label: event.target.value })
+                  setEdgeEditorError(null)
+                }}
+              />
+              {edgeEditorError && <p className="text-xs text-rose-500">{edgeEditorError}</p>}
+              <p className="text-[11px] text-slate-400">
+                {edgeEditor.id}（{edgeEditor.label.length}/80）
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (!edgeEditor) return
+                setManualEdges((prev) => prev.filter((edge) => edge.id !== edgeEditor.id))
+                setEdgeEditor(null)
+              }}
+            >
+              删除连线
+            </Button>
+            <Button
+              onClick={() => {
+                if (!edgeEditor) return
+                const label = edgeEditor.label.trim()
+                if (label.length > 80) {
+                  setEdgeEditorError("标签不能超过 80 个字符。")
+                  return
+                }
+                setManualEdges((prev) =>
+                  prev.map((edge) => (edge.id === edgeEditor.id ? { ...edge, label: label || undefined } : edge)),
+                )
+                setEdgeEditor(null)
+              }}
+            >
+              保存标签
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 未保存退出确认（与 MapWorkspace 同协议） */}
+      {confirm && <ConfirmDialog config={confirm} onClose={() => setConfirm(null)} />}
+    </div>
+  )
+}

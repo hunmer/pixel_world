@@ -45,6 +45,7 @@ test("向后兼容：无 view 时 map 参数推导 maps 视图（历史 ?project
 test("view 参数：合法视图直读，非法视图回退（有 map 归 maps，有 asset 归 asset-editor，有 plugin 归 plugin，否则总览）", () => {
   assert.equal(parseRoute("?view=assets").view, "assets")
   assert.equal(parseRoute("?view=campaigns").view, "campaigns")
+  assert.equal(parseRoute("?view=story").view, "story")
   assert.equal(parseRoute("?view=asset-editor").view, "asset-editor")
   assert.equal(parseRoute("?view=plugin").view, "plugin")
   assert.equal(parseRoute("?view=bogus").view, "overview")
@@ -122,6 +123,7 @@ test("序列化：overview 省略 view，参数顺序 project → view → map �
   assert.equal(serializeRoute({ view: "maps", projectId: "p1" }), "?project=p1&view=maps")
   assert.equal(serializeRoute({ view: "maps", projectId: "p1", mapId: "m1" }), "?project=p1&view=maps&map=m1")
   assert.equal(serializeRoute({ view: "campaigns", projectId: "p1" }), "?project=p1&view=campaigns")
+  assert.equal(serializeRoute({ view: "story", projectId: "p1" }), "?project=p1&view=story")
   assert.equal(serializeRoute({ view: "asset-editor", projectId: "p1" }), "?project=p1&view=asset-editor")
   assert.equal(serializeRoute({ view: "asset-editor", projectId: "p1", assetId: "a1" }), "?project=p1&view=asset-editor&asset=a1")
   assert.equal(serializeRoute({ view: "assets" }), "?view=assets")
@@ -181,6 +183,7 @@ test("解析 ↔ 序列化往返稳定（含历史、插件与非法输入）", 
     "?asset=a1",
     "?plugin=tile-painter",
     "?project=p1&view=asset-editor&asset=a1",
+    "?project=p1&view=story",
     "?project=p1&view=plugin&plugin=tile-painter",
     "?project=p1&view=bogus&map=m1",
     "?project=p1&view=bogus&asset=a1",
@@ -220,6 +223,19 @@ test("switchesWorkspace：视图或档案变化才需守卫；仅地图/素材/�
 })
 
 test("ROUTE_VIEWS 与 DEFAULT_VIEW 契约", () => {
-  assert.deepEqual(ROUTE_VIEWS, ["overview", "maps", "assets", "campaigns", "asset-editor", "plugin"])
+  assert.deepEqual(ROUTE_VIEWS, ["overview", "maps", "assets", "campaigns", "story", "asset-editor", "plugin"])
   assert.equal(DEFAULT_VIEW, "overview")
+})
+
+test("story 视图：无深链参数，切换视图/档案需过守卫", () => {
+  assert.deepEqual(parseRoute("?project=p1&view=story"), {
+    view: "story",
+    projectId: "p1",
+    mapId: null,
+    assetId: null,
+    path: null,
+    pluginId: null,
+  })
+  assert.equal(switchesWorkspace({ view: "campaigns" }, { view: "story" }), true)
+  assert.equal(switchesWorkspace({ view: "story" }, { view: "overview" }), true)
 })
