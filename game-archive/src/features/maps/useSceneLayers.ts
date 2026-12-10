@@ -1,7 +1,7 @@
 // useSceneLayers.ts — 画布场景层：把文档的植物/建筑引用与素材库投影成两种
 // 画布（3D / 俯视）共用的摆放数据 —— 3D 画布的建筑占地（含旋转展宽，与移动
 // 预览/等距画布同一换算，assetId/rotation 供真实贴图摆放）、植物引用，以及
-// 真实贴图来源（plant / building 素材的 blob URL + render 元数据）。
+// 真实贴图来源（素材的 blob URL + render 元数据）。
 import { useMemo } from "react"
 import { assetBlobUrl } from "../assets/api"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
@@ -14,6 +14,7 @@ export interface SceneLayersOptions {
   docProps: DocumentPropRef[]
   docBuildings: DocumentBuildingRef[]
   buildingFootprints: Record<string, { w: number; h: number }>
+  assetUrl?: (entry: AssetLibraryEntry) => string
 }
 
 export interface SceneLayers {
@@ -22,7 +23,7 @@ export interface SceneLayers {
   sceneAssetSources: Map<string, SceneAssetSource>
 }
 
-export function useSceneLayers({ projectId, assetLibrary, docProps, docBuildings, buildingFootprints }: SceneLayersOptions): SceneLayers {
+export function useSceneLayers({ projectId, assetLibrary, docProps, docBuildings, buildingFootprints, assetUrl }: SceneLayersOptions): SceneLayers {
   // 3D 画布的建筑占地（含旋转展宽，与移动预览/等距画布同一换算）；assetId/rotation 供真实贴图摆放。
   const sceneBuildings = useMemo(() => {
     return docBuildings.map(({ x, y, asset_id, rotation }) => {
@@ -36,19 +37,19 @@ export function useSceneLayers({ projectId, assetLibrary, docProps, docBuildings
     () => docProps.map(({ x, y, asset_id }) => ({ x, y, assetId: asset_id })),
     [docProps],
   )
-  // 3D 视图的真实贴图来源：plant / building 素材（有内容哈希）的 blob URL + render 元数据。
+  // 3D 视图的真实贴图来源：地块、植物和建筑。
   const sceneAssetSources = useMemo(() => {
     const map = new Map<string, SceneAssetSource>()
     for (const entry of assetLibrary ?? []) {
-      if (entry.kind !== "plant" && entry.kind !== "building") continue
+      if (entry.kind !== "terrain" && entry.kind !== "plant" && entry.kind !== "building") continue
       if (!entry.sha256) continue
       map.set(entry.id, {
-        url: assetBlobUrl(projectId, entry.id, entry.sha256),
+        url: assetUrl ? assetUrl(entry) : assetBlobUrl(projectId, entry.id, entry.sha256),
         render: entry.render ?? null,
       })
     }
     return map
-  }, [assetLibrary, projectId])
+  }, [assetLibrary, projectId, assetUrl])
 
   return { sceneBuildings, sceneProps, sceneAssetSources }
 }

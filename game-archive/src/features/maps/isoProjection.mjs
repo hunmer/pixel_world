@@ -17,6 +17,10 @@ export const ISO = Object.freeze({
   PICK_MAX_LEVEL: 16,
 })
 
+// The 3D editor uses unit-width grid cells. Their projected diamond width is √2.
+export const CAMERA_PITCH_3D = Math.PI / 6
+export const LEVEL_HEIGHT_3D = Math.SQRT2 * ISO.LEVEL_H / (ISO.TILE_W * Math.cos(CAMERA_PITCH_3D))
+
 /** 格中心投影（对照 iso_coords.gd to_screen）：((x-y)*16, (x+y)*8 - level*10)。 */
 export function toScreen(x, y, level) {
   return { x: (x - y) * (ISO.TILE_W / 2), y: (x + y) * (ISO.TILE_H / 2) - level * ISO.LEVEL_H }

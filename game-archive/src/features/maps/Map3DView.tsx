@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import * as THREE from "three"
 import { studioFetch } from "../../studioFetch.mjs"
-import { standLevelAt } from "./isoProjection.mjs"
+import { CAMERA_PITCH_3D as PITCH, LEVEL_HEIGHT_3D as LEVEL, standLevelAt } from "./isoProjection.mjs"
 import { rectContains } from "./regionOps.mjs"
 import type { Rect } from "./regionOps.mjs"
 import {
@@ -29,13 +29,10 @@ import { TERRAIN_COLOR_UNKNOWN, terrainMeta } from "./terrain"
 import atlasLayout from "./terrain-atlas.json"
 import atlasUrl from "./terrain-atlas.png"
 import { addTerrainAtlasFaces, configureTerrainAtlasTexture, createTerrainMaterial, TERRAIN_DATA_ATTRIBUTE } from "./terrainMaterial"
+import { loadTerrainFaces } from "./terrainOverrides"
 import type { UnitSide, UnitView } from "./types"
 import { unitKey, unitSideColor, type UnitPortraits } from "./unitPortraits"
 
-// Godot 契约换算：LEVEL_H=10 / TILE_W=32 → 一层高度 = 10/32 个格宽。
-const LEVEL = 10 / 32
-const MIN_COLUMN = 0.14
-const PITCH = Math.PI / 6 // 建筑四向素材的地基按 yaw 45° / pitch 30° 标定。
 const YAW = Math.PI / 4
 const CAMERA_DISTANCE = 60
 const ZOOM_MIN = 0.5
@@ -58,6 +55,7 @@ interface BuildingView {
 interface Map3DViewProps {
   grid: string[][]
   blockLayout: { default_z?: number; cells?: Array<{ x: number; y: number; z: number }> } | undefined
+  tileOverrides: ReadonlyMap<string, string>
   quadrant: 0 | 1 | 2 | 3
   units: UnitView[]
   portraits: UnitPortraits
@@ -83,6 +81,8 @@ interface Map3DViewProps {
   buildings: BuildingView[]
   // 素材贴图来源（assetId → blob URL + render 元数据）；缺省时全部回退几何色块。
   assetSources?: ReadonlyMap<string, SceneAssetSource>
+  /** 地图包自审：在所需纹理和实体都已绘制后捕获画布。 */
+  onPreviewCapture?: (result: Blob | Error) => void
 }
 
 interface SceneBundle {
@@ -92,6 +92,8 @@ interface SceneBundle {
   world: THREE.Group
   terrain: THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshBasicMaterial> | null
   terrainMaterial: THREE.MeshBasicMaterial
+  terrainOverrides: Parameters<typeof createTerrainMaterial>[1]
+  terrainOverrideSlots: Map<string, number>
   overlay: THREE.InstancedMesh | null
   overlayCapacity: number
   trees: THREE.Group
@@ -110,6 +112,29 @@ interface SceneBundle {
   panOffset: THREE.Vector3
   /** 已装配的素材贴图（assetId → 纹理/材质/逐帧几何/元数据）。 */
   sprites: Map<string, SpriteVisual>
+}
+
+function framePreview(bundle: SceneBundle, terrain: NonNullable<SceneBundle["terrain"]>) {
+  const { scene, camera, renderer, trees, buildingsGroup, unitsGroup } = bundle
+  scene.updateMatrixWorld(true)
+  camera.updateMatrixWorld(true)
+  terrain.computeBoundingBox()
+  const bounds = terrain.boundingBox!.clone().applyMatrix4(
+    new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, terrain.matrixWorld),
+  )
+  for (const node of [...trees.children, ...buildingsGroup.children, ...unitsGroup.children]) {
+    const worldBounds = new THREE.Box3().setFromObject(node)
+    bounds.union(worldBounds.applyMatrix4(camera.matrixWorldInverse))
+  }
+  const center = bounds.getCenter(new THREE.Vector3())
+  const size = bounds.getSize(new THREE.Vector3())
+  const aspect = renderer.domElement.width / renderer.domElement.height
+  const halfH = Math.max(size.y / 2 + 0.8, (size.x / 2 + 0.8) / aspect)
+  camera.left = center.x - halfH * aspect
+  camera.right = center.x + halfH * aspect
+  camera.top = center.y + halfH
+  camera.bottom = center.y - halfH
+  camera.updateProjectionMatrix()
 }
 
 /** 已装配的素材 sprite：纹理 + 材质 + 逐帧 UV 几何 + 摆放元数据。 */
@@ -282,6 +307,7 @@ function createBakedBoxGeometry(): THREE.BoxGeometry {
 export function Map3DView({
   grid,
   blockLayout,
+  tileOverrides,
   quadrant,
   units,
   portraits,
@@ -304,6 +330,7 @@ export function Map3DView({
   propsList,
   buildings,
   assetSources,
+  onPreviewCapture,
 }: Map3DViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const bundleRef = useRef<SceneBundle | null>(null)
@@ -323,6 +350,9 @@ export function Map3DView({
   gridRef.current = grid
   const blockRef = useRef(blockLayout)
   blockRef.current = blockLayout
+  const overridesRef = useRef(tileOverrides)
+  overridesRef.current = tileOverrides
+  const terrainFacesCache = useRef(new WeakMap<SceneAssetSource, Promise<ImageData | null>>())
   const movementRef = useRef({ costs: movementCosts, path: movementPath })
   movementRef.current = { costs: movementCosts, path: movementPath }
   const cellListRef = useRef<Array<{ x: number; y: number }>>([])
@@ -344,12 +374,9 @@ export function Map3DView({
 
   const pathKey = useMemo(() => (movementPath ? [...movementPath].sort().join("|") : ""), [movementPath])
 
-  /** 隐式与显式布局使用同一柱顶高度，首次编辑转换布局时柱顶不跳动。 */
-  const columnHeight = useCallback(
-    (x: number, y: number): number => {
-      const level = standLevelAt(gridRef.current, blockRef.current, x, y)
-      return Math.max(MIN_COLUMN, level * LEVEL)
-    },
+  /** 显式布局的 z 指向方块顶面，z=0 仍有完整一层厚度。 */
+  const columnTop = useCallback(
+    (x: number, y: number) => standLevelAt(gridRef.current, blockRef.current, x, y) * LEVEL,
     [],
   )
 
@@ -366,7 +393,11 @@ export function Map3DView({
       const key = cellKeyOf(cell.x, cell.y)
       const onPath = path?.has(key)
       const reachable = costs?.has(key)
-      const textured = bundle.terrainMaterial.map !== null && data.getX(index) > 0
+      const assetId = overridesRef.current.get(key)
+      const slot = assetId === undefined ? undefined : bundle.terrainOverrideSlots.get(assetId)
+      const row = slot === undefined ? TERRAIN_ATLAS_ROWS.get(localGrid[cell.y]?.[cell.x]) ?? 0 : -1 - slot
+      data.setX(index, row)
+      const textured = bundle.terrainMaterial.map !== null && row !== 0
       const color = onPath ? "#1e40af" : reachable ? "#7dd3fc" : textured ? "#fff" :
         terrainMeta(localGrid[cell.y]?.[cell.x])?.color ?? TERRAIN_COLOR_UNKNOWN
       terrain.setColorAt(index, tint.set(color))
@@ -389,6 +420,7 @@ export function Map3DView({
     } catch (error) {
       console.error("WebGL 初始化失败", error)
       setWebglFailed(true)
+      onPreviewCapture?.(new Error("无法创建 WebGL 上下文。"))
       return
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
@@ -413,7 +445,8 @@ export function Map3DView({
     roofGeo.rotateY(Math.PI / 4)
     roofGeo.translate(0, 0.5, 0)
 
-    const terrainMaterial = createTerrainMaterial(atlasLayout)
+    const terrainOverrides = { texture: { value: null as THREE.Texture | null }, size: { value: new THREE.Vector2(1, 1) } }
+    const terrainMaterial = createTerrainMaterial(atlasLayout, terrainOverrides)
     const overlayMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
@@ -455,6 +488,8 @@ export function Map3DView({
       world,
       terrain: null,
       terrainMaterial,
+      terrainOverrides,
+      terrainOverrideSlots: new Map(),
       overlay: null,
       overlayCapacity: 0,
       trees,
@@ -493,7 +528,7 @@ export function Map3DView({
       terrainMaterial.map = texture
       terrainMaterial.needsUpdate = true
       applyMovementColors()
-    })
+    }, undefined, () => onPreviewCapture?.(new Error("无法加载内置地形图集。")))
 
     function applyCameraTransform() {
       camera.position.copy(basePosition).add(panOffset)
@@ -601,6 +636,7 @@ export function Map3DView({
       window.removeEventListener("pointercancel", onCancel)
       disposed = true
       atlasTexture?.dispose()
+      terrainOverrides.texture.value?.dispose()
       if (bundle.terrain) {
         world.remove(bundle.terrain)
         bundle.terrain.geometry.dispose()
@@ -645,19 +681,20 @@ export function Map3DView({
     const dummy = new THREE.Object3D()
     const cellList: Array<{ x: number; y: number }> = []
     const topList: number[] = []
+    const bottom = blockLayout ? -LEVEL : 0
     for (let y = 0; y < rows; y += 1) {
       for (let x = 0; x < cols; x += 1) {
         const index = cellList.length
-        const height = columnHeight(x, y)
-        const row = TERRAIN_ATLAS_ROWS.get(grid[y][x]) ?? 0
-        materialData.setXYZ(index, row, 0, Math.max(1, height / LEVEL))
-        dummy.position.set(x + 0.5 - cols / 2, 0, y + 0.5 - rows / 2)
+        const top = columnTop(x, y)
+        const height = top - bottom
+        materialData.setZ(index, height / LEVEL)
+        dummy.position.set(x + 0.5 - cols / 2, bottom, y + 0.5 - rows / 2)
         dummy.scale.set(1, height, 1)
         dummy.rotation.set(0, 0, 0)
         dummy.updateMatrix()
         terrain.setMatrixAt(index, dummy.matrix)
         cellList.push({ x, y })
-        topList.push(height)
+        topList.push(top)
       }
     }
     terrain.instanceMatrix.needsUpdate = true
@@ -682,12 +719,68 @@ export function Map3DView({
       bundle.world.add(overlay)
     }
     applyMovementColors()
-  }, [grid, blockLayout, hasGrid, rows, cols, columnHeight, applyMovementColors])
+  }, [grid, blockLayout, hasGrid, rows, cols, columnTop, applyMovementColors])
 
-  // —— 移动着色（路径键稳定化，避免悬停 Set 新身份触发重刷）——
+  // —— 移动着色与地块画笔；保留原实例几何及拾取 ——
   useEffect(() => {
     applyMovementColors()
-  }, [applyMovementColors, movementCosts, pathKey])
+  }, [applyMovementColors, movementCosts, pathKey, tileOverrides])
+
+  const terrainOverrideIds = useMemo(() => JSON.stringify([...new Set(tileOverrides.values())].sort()), [tileOverrides])
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !assetSources) return
+    let cancelled = false
+    const size = atlasLayout.tileSize
+    const stripWidth = size * atlasLayout.columns
+    const columns = Math.min(16, Math.floor(bundle.renderer.capabilities.maxTextureSize / stripWidth))
+    if (columns < 1) return
+    const capacity = columns * Math.floor(bundle.renderer.capabilities.maxTextureSize / size)
+    const sources = (JSON.parse(terrainOverrideIds) as string[]).flatMap((id) => {
+      const source = assetSources.get(id)
+      return source ? [{ id, source }] : []
+    }).slice(0, capacity)
+    void Promise.all(sources.map(async ({ id, source }) => {
+      let pending = terrainFacesCache.current.get(source)
+      if (!pending) {
+        pending = loadTerrainFaces(source, size)
+        terrainFacesCache.current.set(source, pending)
+      }
+      try {
+        const faces = await pending
+        return faces ? [{ id, faces }] : []
+      } catch (error) {
+        terrainFacesCache.current.delete(source)
+        console.warn(`[Map3DView] 方块贴图加载失败：${id}`, error)
+        return []
+      }
+    })).then((images) => {
+      if (cancelled || bundleRef.current !== bundle) return
+      const tiles = images.flat()
+      bundle.terrainOverrides.texture.value?.dispose()
+      bundle.terrainOverrides.texture.value = null
+      bundle.terrainOverrideSlots.clear()
+      if (tiles.length > 0) {
+        const canvas = document.createElement("canvas")
+        const slotsPerRow = Math.min(columns, tiles.length)
+        canvas.width = slotsPerRow * stripWidth
+        canvas.height = Math.ceil(tiles.length / slotsPerRow) * size
+        const context = canvas.getContext("2d")
+        if (context) {
+          tiles.forEach(({ id, faces }, slot) => {
+            context.putImageData(faces, (slot % slotsPerRow) * stripWidth, Math.floor(slot / slotsPerRow) * size)
+            bundle.terrainOverrideSlots.set(id, slot)
+          })
+          const texture = new THREE.CanvasTexture(canvas)
+          configureTerrainAtlasTexture(texture)
+          bundle.terrainOverrides.texture.value = texture
+          bundle.terrainOverrides.size.value.set(canvas.width, canvas.height)
+        }
+      }
+      applyMovementColors()
+    })
+    return () => { cancelled = true }
+  }, [hasGrid, assetSources, terrainOverrideIds, applyMovementColors])
 
   // —— 素材贴图装配（assetId → 纹理/材质/逐帧几何；失败静默回退几何色块）——
   const neededSpriteIds = useMemo(() => {
@@ -804,7 +897,7 @@ export function Map3DView({
     const spriteYaw = Math.PI / 4 - worldYaw
     for (const prop of propsList) {
       if (prop.x < 0 || prop.x >= cols || prop.y < 0 || prop.y >= rows) continue
-      const top = columnHeight(prop.x, prop.y)
+      const top = columnTop(prop.x, prop.y)
       const visual = prop.assetId ? bundle.sprites.get(prop.assetId) : undefined
       if (visual) {
         const placement = billboardPlacement(toLayoutInput(visual, 0), PITCH_COS, contentWidthPxOf(visual))
@@ -824,7 +917,7 @@ export function Map3DView({
       tree.position.set(prop.x + 0.5 - cols / 2, top + 0.02, prop.y + 0.5 - rows / 2)
       bundle.trees.add(tree)
     }
-  }, [propsList, grid, blockLayout, hasGrid, rows, cols, columnHeight, quadrant, spriteTick, assetSources])
+  }, [propsList, grid, blockLayout, hasGrid, rows, cols, columnTop, quadrant, spriteTick, assetSources])
 
   const drawBuilding = useCallback((
     bundle: SceneBundle,
@@ -837,10 +930,10 @@ export function Map3DView({
     let base = Infinity
     for (let dy = 0; dy < depth; dy += 1) {
       for (let dx = 0; dx < width; dx += 1) {
-        base = Math.min(base, columnHeight(building.x + dx, building.y + dy))
+        base = Math.min(base, columnTop(building.x + dx, building.y + dy))
       }
     }
-    if (!Number.isFinite(base)) base = MIN_COLUMN
+    if (!Number.isFinite(base)) base = 0
     const visual = building.assetId ? bundle.sprites.get(building.assetId) : undefined
     if (visual && visual.frames === 4) {
       // 四朝向帧：quadrant 补偿旋转（对齐 Godot frame_for_direction）。
@@ -877,7 +970,7 @@ export function Map3DView({
     roof.scale.set((width / 2) * 1.12, 0.4, (depth / 2) * 1.12)
     roof.position.set(walls.position.x, base + 0.55, walls.position.z)
     group.add(roof)
-  }, [cols, rows, columnHeight, quadrant])
+  }, [cols, rows, columnTop, quadrant])
 
   useEffect(() => {
     const bundle = bundleRef.current
@@ -929,7 +1022,7 @@ export function Map3DView({
       portrait.center.set(0.5, 0)
       portrait.scale.setScalar(unit.isBoss ? 0.9 : 0.78)
       portrait.userData.cell = { x: unit.x, y: unit.y }
-      const top = columnHeight(unit.x, unit.y)
+      const top = columnTop(unit.x, unit.y)
       portrait.position.set(unit.x + 0.5 - cols / 2, top + 0.06, unit.y + 0.5 - rows / 2)
       bundle.unitsGroup.add(portrait)
       if (selection && selection.side === unit.side && selection.index === unit.index) {
@@ -948,14 +1041,14 @@ export function Map3DView({
     if (targetCell && targetCell[0] >= 0 && targetCell[0] < cols && targetCell[1] >= 0 && targetCell[1] < rows) {
       bundle.marker.position.set(
         targetCell[0] + 0.5 - cols / 2,
-        columnHeight(targetCell[0], targetCell[1]) + 0.6,
+        columnTop(targetCell[0], targetCell[1]) + 0.6,
         targetCell[1] + 0.5 - rows / 2,
       )
       bundle.marker.visible = true
     } else {
       bundle.marker.visible = false
     }
-  }, [units, portraits, selection, targetCell, grid, blockLayout, hasGrid, rows, cols, columnHeight])
+  }, [units, portraits, selection, targetCell, grid, blockLayout, hasGrid, rows, cols, columnTop])
 
   // —— 象限旋转：旋转世界组（相机固定，烘焙明暗不漂移）——
   useEffect(() => {
@@ -963,6 +1056,39 @@ export function Map3DView({
     if (!bundle) return
     bundle.world.rotation.y = (quadrant * Math.PI) / 2
   }, [quadrant, hasGrid])
+
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!onPreviewCapture || !bundle) return
+    const terrainIds = new Set(tileOverrides.values())
+    const spriteIds = neededSpriteIds ? neededSpriteIds.split("|") : []
+    const started = performance.now()
+    let frame = requestAnimationFrame(capture)
+    function capture() {
+      if (!bundle) return
+      const missing = [...terrainIds].filter((id) => !bundle.terrainOverrideSlots.has(id))
+      missing.push(...spriteIds.filter((id) => !bundle.sprites.has(id)))
+      if (bundle.terrain && bundle.terrainMaterial.map && missing.length === 0) {
+        // 等场景实体 effect 用已加载的贴图替换回退网格，再读取 WebGL 帧。
+        const buildingsReady = bundle.buildingsGroup.children.length === buildings.length &&
+          bundle.buildingsGroup.children.every((child) => child.userData.visual)
+        const propsReady = bundle.trees.children.length === propsList.length &&
+          bundle.trees.children.every((child) => child.userData.visual)
+        if (buildingsReady && propsReady) {
+          framePreview(bundle, bundle.terrain)
+          bundle.renderer.render(bundle.scene, bundle.camera)
+          bundle.renderer.domElement.toBlob((png) => onPreviewCapture?.(png ?? new Error("无法编码地图 PNG。")))
+          return
+        }
+      }
+      if (performance.now() - started >= 15_000) {
+        onPreviewCapture?.(new Error(missing.length ? `预览素材未加载：${missing.join("、")}` : "预览场景未能绘制全部摆放。"))
+        return
+      }
+      frame = requestAnimationFrame(capture)
+    }
+    return () => cancelAnimationFrame(frame)
+  }, [onPreviewCapture, hasGrid, tileOverrides, neededSpriteIds, buildings, propsList])
 
   /** 指针 → 文档格。选取头像和擦除素材可直接命中可见贴图。 */
   const cellFromPointer = useCallback(
@@ -1133,6 +1259,7 @@ export function Map3DView({
         role="img"
         aria-label="战场 3D 等距视图"
         className="relative h-[420px] w-full select-none overflow-hidden rounded-lg md:h-[480px] lg:min-h-0 lg:flex-1"
+        style={onPreviewCapture ? { width: "100%", height: "100%" } : undefined}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

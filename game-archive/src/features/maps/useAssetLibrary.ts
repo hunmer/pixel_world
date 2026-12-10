@@ -9,7 +9,7 @@ import { AssetApiError, listAssets } from "../assets/api"
 import { effectiveRender, type AssetDescriptor } from "../assets/descriptor.mjs"
 
 // 项目素材库条目（server library.json 的描述符）→ 面板需要的最小形状。
-function toAssetEntry(raw: Record<string, unknown>): AssetLibraryEntry {
+export function toAssetEntry(raw: Record<string, unknown>): AssetLibraryEntry {
   const descriptor = raw as unknown as AssetDescriptor
   const render = effectiveRender(descriptor)
   const avatarSha = descriptor.profile?.avatar?.sha256
@@ -22,6 +22,7 @@ function toAssetEntry(raw: Record<string, unknown>): AssetLibraryEntry {
     bytes: typeof raw.bytes === "number" && Number.isFinite(raw.bytes) ? raw.bytes : undefined,
     footprint: render.footprint,
     render: {
+      crop: render.mode === "crop" ? render.crop : null,
       pivot: render.pivot,
       pivotSpace: render.pivotSpace,
       footprint: render.footprint,

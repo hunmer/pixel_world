@@ -85,6 +85,14 @@ python3 "$S/build_battlefield_json.py" \
   --sync-game --verify
 ```
 
+### Stage 5 — Render and Review the Built Map
+
+```bash
+npm --prefix game-archive run render:map -- "$BUNDLE"
+```
+
+Open `map/rendered.png` and compare it with the source image. Check the tile thickness and heights, building footprints, rotations and offsets, and usable bridge crossings. The preview renders the bundle JSON and its local assets with the editor's 3D canvas. Unit coordinates appear as side markers. Review the JSON report's `unplacedAssets` for bundled art with no placement, then update `spec.json`, rebuild, and render again as needed. Reruns replace `map/rendered.png`. Use `--quadrant 1` to inspect another angle and `--out <path.png>` to keep it in a separate file. The command needs the installed `game-archive` dependencies and Chrome or Chromium (`CHROME_BIN` can point to the executable).
+
 ---
 
 ## Critical Engine & Pipeline Gotchas

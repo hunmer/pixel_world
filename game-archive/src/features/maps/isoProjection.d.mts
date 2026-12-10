@@ -19,6 +19,8 @@ export const ISO: Readonly<{
   TOP_CENTER_OFFSET: readonly [number, number]
   PICK_MAX_LEVEL: number
 }>
+export const CAMERA_PITCH_3D: number
+export const LEVEL_HEIGHT_3D: number
 
 export function toScreen(x: number, y: number, level: number): ScreenPoint
 export function toCell(sx: number, sy: number): CellPosition

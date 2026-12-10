@@ -3,7 +3,9 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {
+  CAMERA_PITCH_3D,
   ISO,
+  LEVEL_HEIGHT_3D,
   toScreen,
   toCell,
   standLevelAt,
@@ -22,6 +24,11 @@ const PLAIN_2X2 = [
   ["plain", "plain"],
   ["plain", "plain"],
 ]
+
+test("3D 正交相机下每 32 像素的菱形宽对应 10 像素侧壁厚度", () => {
+  const projectedHeight = LEVEL_HEIGHT_3D * Math.cos(CAMERA_PITCH_3D)
+  assert.ok(Math.abs(projectedHeight / Math.SQRT2 - 10 / 32) < 1e-12)
+})
 
 test("常量对照 Godot（iso_coords/isometric_column_batch/block_layout）", () => {
   assert.equal(ISO.TILE_W, 32)

@@ -480,6 +480,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                 <Map3DView
                   grid={inspect.grid}
                   blockLayout={blockLayout}
+                  tileOverrides={docTileOverrides}
                   quadrant={quadrant}
                   units={units}
                   portraits={portraits}
