@@ -4,6 +4,7 @@
 import { cn } from "@/lib/utils"
 import { TERRAIN_META } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
+import { TERRAIN_SLOT_KEYS } from "./workspaceTools"
 
 interface RecentTerrainPaletteProps {
   /** 按最近使用排序的地形 id（最靠前 = 最近使用），由 MapWorkspace 维护。 */
@@ -17,15 +18,17 @@ interface RecentTerrainPaletteProps {
 export function RecentTerrainPalette({ order, selected, onSelect, onStartDrawing, disabled }: RecentTerrainPaletteProps) {
   return (
     <div role="radiogroup" aria-label="历史方块" className="flex flex-wrap gap-1.5">
-      {order.map((id) => {
+      {order.map((id, index) => {
         const meta = TERRAIN_META[id]
         const isSelected = id === selected
+        const shortcut = TERRAIN_SLOT_KEYS[index]
         return (
           <button
             key={id}
             type="button"
             role="radio"
             aria-checked={isSelected}
+            aria-keyshortcuts={shortcut ? `Control+${shortcut}` : undefined}
             disabled={disabled}
             onClick={() => onSelect(id)}
             onDoubleClick={() => onStartDrawing(id)}
@@ -39,6 +42,11 @@ export function RecentTerrainPalette({ order, selected, onSelect, onStartDrawing
             {meta && !meta.standable && (
               <span aria-hidden className="absolute right-0.5 top-0.5 text-[10px] leading-none text-destructive">
                 ✕
+              </span>
+            )}
+            {shortcut && (
+              <span aria-hidden className="absolute bottom-0 right-0 rounded-tl-sm bg-card px-0.5 font-mono text-[9px] leading-none text-foreground">
+                {shortcut === "Shift+1" ? "⇧1" : shortcut}
               </span>
             )}
             <span className="sr-only">{meta?.label ?? id}</span>

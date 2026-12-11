@@ -73,6 +73,7 @@ export function useRegionEditing({
 }: RegionEditingOptions) {
   const [strokeKeys, setStrokeKeys] = useState<string[] | null>(null)
   const activeStroke = useRef<string[] | null>(null)
+  const strokeTerrain = useRef(selectedTerrain)
   const updateStroke = useCallback((keys: string[] | null) => {
     activeStroke.current = keys
     setStrokeKeys(keys)
@@ -120,8 +121,9 @@ export function useRegionEditing({
             (doc) => applyHeightStroke(doc, keys, delta),
           )
         } else {
-          if (applyEdit(`笔刷绘制地形（${keys.length} 格）`, (doc) => applyTerrainStroke(doc, keys, selectedTerrain))) {
-            markTerrainUsed(selectedTerrain)
+          const terrainId = strokeTerrain.current
+          if (applyEdit(`笔刷绘制地形（${keys.length} 格）`, (doc) => applyTerrainStroke(doc, keys, terrainId))) {
+            markTerrainUsed(terrainId)
           }
         }
       }
@@ -152,6 +154,7 @@ export function useRegionEditing({
     (x: number, y: number) => {
       if (pasteArmed || seizePicking) return
       if (tool === "terrain" || tool === "height-raise" || tool === "height-lower" || tool === "erase") {
+        strokeTerrain.current = selectedTerrain
         updateStroke([cellKey(x, y)])
         return
       }
@@ -159,7 +162,7 @@ export function useRegionEditing({
         setBand({ anchor: { x, y }, current: { x, y } })
       }
     },
-    [pasteArmed, tool, seizePicking, updateStroke],
+    [pasteArmed, tool, seizePicking, selectedTerrain, updateStroke],
   )
 
   const handlePointerEnterCell = useCallback(

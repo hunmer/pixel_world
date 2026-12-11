@@ -4,6 +4,7 @@
 // 定位），越出地图边界的格自动裁剪。参数改动实时反映在 z 场色块预览上。
 import { useMemo, useRef, useState } from "react"
 import { Mountain } from "lucide-react"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
@@ -200,64 +201,66 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 					</div>
 				)}
 
-				{levels.length > 0 && (
-					<div className="grid gap-2">
-						<div className="flex flex-wrap items-center justify-between gap-2">
-							<h3 className="text-xs font-medium">方块配置</h3>
-							<label className="flex cursor-pointer items-center gap-2 text-xs">
-								<input
-									type="checkbox"
-									role="switch"
-									checked={randomPlacement}
-									onChange={(event) => setRandomPlacement(event.target.checked)}
-									className="size-4 accent-primary"
+				<Accordion type="single" collapsible className="rounded-md border px-3">
+					<AccordionItem value="blocks">
+						<AccordionTrigger className="items-center py-2.5 text-xs">方块配置</AccordionTrigger>
+						<AccordionContent className="grid gap-2 pb-3">
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<label className="flex cursor-pointer items-center gap-2 text-xs">
+									<input
+										type="checkbox"
+										role="switch"
+										checked={randomPlacement}
+										onChange={(event) => setRandomPlacement(event.target.checked)}
+										className="size-4 accent-primary"
+									/>
+									随机放置
+								</label>
+							</div>
+							{randomPlacement ? (
+								<>
+									<p className="text-xs text-muted-foreground">每格从候选方块中随机选一个。</p>
+									{candidates.map(({ key, block }, index) => (
+										<div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+											<BlockSelector
+												label={`候选方块 ${index + 1}`}
+												options={blockOptions}
+												value={block ?? defaultBlock}
+												onChange={(selected) => setCandidates((previous) => previous.map((candidate) =>
+													candidate.key === key ? { key, block: selected } : candidate,
+												))}
+											/>
+											<Button
+												type="button"
+												size="sm"
+												variant="ghost"
+												disabled={candidates.length === 1}
+												aria-label={`移除候选方块 ${index + 1}`}
+												onClick={() => setCandidates((previous) => previous.filter((candidate) => candidate.key !== key))}
+											>
+												移除
+											</Button>
+										</div>
+									))}
+									<Button type="button" size="sm" variant="outline" onClick={() => {
+										const key = nextCandidateKey.current++
+										setCandidates((previous) => [...previous, { key }])
+									}}>
+										添加候选方块
+									</Button>
+								</>
+							) : levels.map((z) => (
+								<BlockSelector
+									key={z}
+									label={`相对高度 +${z} 的方块`}
+									options={blockOptions}
+									value={blocks[z]}
+									onChange={(block) => setBlockOverrides((previous) => ({ ...previous, [z]: block }))}
 								/>
-								随机放置
-							</label>
-						</div>
-						{randomPlacement ? (
-							<>
-								<p className="text-xs text-muted-foreground">每格从候选方块中随机选一个。</p>
-								{candidates.map(({ key, block }, index) => (
-									<div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
-										<BlockSelector
-											label={`候选方块 ${index + 1}`}
-											options={blockOptions}
-											value={block ?? defaultBlock}
-											onChange={(selected) => setCandidates((previous) => previous.map((candidate) =>
-												candidate.key === key ? { key, block: selected } : candidate,
-											))}
-										/>
-										<Button
-											type="button"
-											size="sm"
-											variant="ghost"
-											disabled={candidates.length === 1}
-											aria-label={`移除候选方块 ${index + 1}`}
-											onClick={() => setCandidates((previous) => previous.filter((candidate) => candidate.key !== key))}
-										>
-											移除
-										</Button>
-									</div>
-								))}
-								<Button type="button" size="sm" variant="outline" onClick={() => {
-									const key = nextCandidateKey.current++
-									setCandidates((previous) => [...previous, { key }])
-								}}>
-									添加候选方块
-								</Button>
-							</>
-						) : levels.map((z) => (
-							<BlockSelector
-								key={z}
-								label={`相对高度 +${z} 的方块`}
-								options={blockOptions}
-								value={blocks[z]}
-								onChange={(block) => setBlockOverrides((previous) => ({ ...previous, [z]: block }))}
-							/>
-						))}
-					</div>
-				)}
+							))}
+						</AccordionContent>
+					</AccordionItem>
+				</Accordion>
 
 				<Button
 					size="sm"

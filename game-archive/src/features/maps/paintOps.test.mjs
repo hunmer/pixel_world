@@ -12,6 +12,7 @@ import {
   writeCells,
 } from "./paintOps.mjs"
 import { BIOMES, MAP_GENERATION_MAX_CELLS, generateBattlefieldDocument } from "./biomes/generate.mjs"
+import { standLevelAt } from "./isoProjection.mjs"
 
 // paintOps.test.mjs — 笔刷/生成/替换/清空/调尺寸内核的契约测试。
 // 验收对应 scripts/editor/map_editor_paint_ops.gd + battlefield_doc.gd
@@ -85,15 +86,30 @@ const bigDraft = {
 // 群系生成
 // ---------------------------------------------------------------------------
 
-test("群系生成：同群系和尺寸得到同一战场，每个群系有自己的主要地形", () => {
-  for (const [biome, glyph] of Object.entries({ temperate: "g", desert: "s", snow: "S" })) {
-    const options = { biome, width: 12, height: 9 }
-    const generated = generateBattlefieldDocument(options)
-    assert.deepEqual(generated, generateBattlefieldDocument(options))
-    const tiles = [...generated.rows.join("")]
-    assert.ok(tiles.filter((tile) => tile === glyph).length > tiles.length / 3)
-    assert.ok(new Set(tiles).size > 1, `${biome} 需要起伏或地形变化`)
-    assert.equal(generated.playerUnits, undefined)
+test("群系生成：材质符合群系，独立高度形成连续坡面", () => {
+  for (const [biome, palette] of Object.entries({ temperate: ".gw", desert: "s", snow: "S" })) {
+    for (const [width, height] of [[12, 9], [64, 48]]) {
+      const options = { biome, width, height }
+      const doc = generateBattlefieldDocument(options)
+      assert.deepEqual(doc, generateBattlefieldDocument(options))
+      assert.equal(doc.playerUnits, undefined)
+      const { grid } = terrainGrid(doc)
+      const levels = new Set()
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const glyph = doc.rows[y][x]
+          assert.ok(palette.includes(glyph), `${biome} 含有不对应的地形 ${glyph}`)
+          const z = standLevelAt(grid, doc.block_layout, x, y)
+          levels.add(z)
+          if (glyph === "w") assert.equal(z, 1, "湖泊水面保持同一层")
+          if (x) assert.ok(Math.abs(z - standLevelAt(grid, doc.block_layout, x - 1, y)) <= 1)
+          if (y) assert.ok(Math.abs(z - standLevelAt(grid, doc.block_layout, x, y - 1)) <= 1)
+        }
+      }
+      assert.ok(levels.size >= 4, `${biome} 应有多个高程层`)
+      assert.ok(doc.rows.some((row) => row.includes(palette[0])))
+      if (biome === "temperate") assert.ok(doc.rows.some((row) => row.includes("ww")), "温带有成片水域")
+    }
   }
 })
 
@@ -110,11 +126,12 @@ test("群系生成：战场尺寸精确，双方放置后可通过归档校验",
       }
     }
     const doc = generateBattlefieldDocument({ biome, width: 12, height: 9 })
+    const land = doc.rows.flatMap((row, y) => [...row].flatMap((glyph, x) => glyph === "w" ? [] : [{ x, y }]))
     assert.doesNotThrow(() => inspectBattlefield({
       ...doc,
       name: biome,
-      playerUnits: [{ class: "swordsman", x: 0, y: 0 }],
-      enemyUnits: [{ class: "berserker", x: 11, y: 8 }],
+      playerUnits: [{ class: "swordsman", ...land[0] }],
+      enemyUnits: [{ class: "berserker", ...land.at(-1) }],
     }))
   }
 })

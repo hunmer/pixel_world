@@ -31,6 +31,7 @@ interface MapGridViewProps {
   onPointerEnterCell?: (x: number, y: number, dragging: boolean) => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域（对齐 Godot 编辑器），拖动中经 bandRect 高亮。
   onRegionSelect?: (rect: Rect) => void
+  isTerrainShortcutHeld?: () => boolean
   onClearRegionSelection?: () => void
 }
 
@@ -60,6 +61,7 @@ export function MapGridView({
   onPointerDownCell,
   onPointerEnterCell,
   onRegionSelect,
+  isTerrainShortcutHeld,
   onClearRegionSelection,
 }: MapGridViewProps) {
   const [focused, setFocused] = useState<CellPosition>({ x: 0, y: 0 })
@@ -141,7 +143,7 @@ export function MapGridView({
   function handlePointerDown(event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) {
     if (!event.isPrimary || event.button !== 0) return
     suppressClickRef.current = false
-    if (event.ctrlKey || event.metaKey) {
+    if ((event.ctrlKey && !isTerrainShortcutHeld?.()) || event.metaKey) {
       regionDragStartRef.current = { x, y }
       regionDragRef.current = { x, y, width: 1, height: 1 }
       setRegionDrag(regionDragRef.current)

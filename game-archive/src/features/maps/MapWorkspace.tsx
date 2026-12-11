@@ -386,8 +386,19 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   }
 
   // —— 全局快捷键 / 退出守卫 ——
-  useWorkspaceShortcuts({
+  const isTerrainShortcutHeld = useWorkspaceShortcuts({
     workspaceRef,
+    mapId,
+    recentTerrainOrder,
+    selectTerrainShortcut: (terrainId) => {
+      selectRecentTerrain(terrainId)
+      return () => {
+        selectPaletteTerrain(selectedTerrain)
+        setPreferAssetBlock(preferAssetBlock)
+        placement.setAssetKind(placement.assetKind)
+        placement.setSelectedAssetId(placement.selectedAssetId)
+      }
+    },
     showNew,
     showImport,
     showSaveAs,
@@ -620,6 +631,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                     setSelectedMapItem(null)
                     setRegionRect(rect)
                   }}
+                  isTerrainShortcutHeld={isTerrainShortcutHeld}
                   onClearRegionSelection={clearRegionSelection}
                   propsList={sceneProps}
                   buildings={sceneBuildings}
@@ -650,6 +662,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                     setSelectedMapItem(null)
                     setRegionRect(rect)
                   }}
+                  isTerrainShortcutHeld={isTerrainShortcutHeld}
                   onClearRegionSelection={clearRegionSelection}
                 />
               )}

@@ -62,10 +62,11 @@ static func validate(raw: Variant, width: int, height: int) -> String:
 	return "" if bool(result.get("ok", false)) else String(result.get("error", ""))
 
 
-static func z_at(layout: Dictionary, cell: Vector2i) -> int:
+static func z_at(layout: Dictionary, cell: Vector2i, width: int = 0) -> int:
 	var default_z := int(layout.get("default_z", DEFAULT_Z))
 	var cells: Array = layout.get("cells", [])
-	var index := cell.y * maxi(1, int(layout.get("width", 0))) + cell.x
+	var row_width := width if width > 0 else int(layout.get("width", 0))
+	var index := cell.y * maxi(1, row_width) + cell.x
 	if index >= 0 and index < cells.size():
 		var indexed: Variant = cells[index]
 		if indexed is Dictionary and int(indexed.get("x", -1)) == cell.x and int(indexed.get("y", -1)) == cell.y:

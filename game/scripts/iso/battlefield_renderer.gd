@@ -241,7 +241,7 @@ func has_explicit_block_layout() -> bool:
 
 
 func cell_z(cell: Vector2i) -> int:
-	return BlockLayoutScript.z_at(_block_layout, cell) if has_explicit_block_layout() else 0
+	return BlockLayoutScript.z_at(_block_layout, cell, grid.width if grid != null else 0) if has_explicit_block_layout() else 0
 
 
 ## 单格设置自定义植物（不重建，随下一次 refresh_cell 生效）；

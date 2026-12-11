@@ -81,6 +81,7 @@ interface Map3DViewProps {
   onPointerEnterCell?: (x: number, y: number, dragging: boolean) => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域；滚轮缩放、中/右键或空格+左键拖拽平移。
   onRegionSelect?: (rect: Rect) => void
+  isTerrainShortcutHeld?: () => boolean
   onClearRegionSelection?: () => void
   onRotate?: (direction: "counterclockwise" | "clockwise" | "reset") => void
   // 场景实体：植物与建筑（占地已含旋转展宽；assetId 命中素材贴图时用真实 billboard）。
@@ -415,6 +416,7 @@ export function Map3DView({
   onPointerDownCell,
   onPointerEnterCell,
   onRegionSelect,
+  isTerrainShortcutHeld,
   onClearRegionSelection,
   onRotate,
   propsList,
@@ -1472,8 +1474,9 @@ export function Map3DView({
     if (event.button !== 0) return
     state.suppressClick = false
     state.downBuildingId = null
-    const cell = cellFromPointer(event.clientX, event.clientY, !event.ctrlKey && !event.metaKey)
-    if (event.ctrlKey || event.metaKey) {
+    const regionModifier = (event.ctrlKey && !isTerrainShortcutHeld?.()) || event.metaKey
+    const cell = cellFromPointer(event.clientX, event.clientY, !regionModifier)
+    if (regionModifier) {
       state.regionStart = cell
       if (cell) {
         state.regionRect = { x: cell.x, y: cell.y, width: 1, height: 1 }
@@ -1530,7 +1533,8 @@ export function Map3DView({
       bundle.camera.lookAt(bundle.panOffset)
       return
     }
-    const includeEntities = !state.regionStart && !event.ctrlKey && !event.metaKey
+    const regionModifier = (event.ctrlKey && !isTerrainShortcutHeld?.()) || event.metaKey
+    const includeEntities = !state.regionStart && !regionModifier
     if (bundle) {
       updateBuildingHover(bundle, includeEntities ? buildingFromPointer(bundle, event.clientX, event.clientY) : null)
     }

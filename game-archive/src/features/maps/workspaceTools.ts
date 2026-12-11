@@ -38,6 +38,8 @@ export const TOOLS: ToolSpec[] = [
   { value: "move", label: "0 区域移动", hint: "先用选择工具框选区域，切到本工具后用方向键把区域内容整块平移；碰撞/越界整笔拒绝，落点不可驻留的单位会被丢弃并提示。", icon: Move, shortcut: "0" },
 ]
 
+export const TERRAIN_SLOT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Shift+1"] as const
+
 // 快捷键监听里忽略文本输入控件，避免打字触发工具切换。
 export function isTypingTarget(target: unknown): boolean {
   if (!(target instanceof HTMLElement)) return false
