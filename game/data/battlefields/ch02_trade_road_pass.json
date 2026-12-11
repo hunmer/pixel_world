@@ -1347,6 +1347,13 @@
 			"rotation": 0
 		},
 		{
+			"instance_id": "ch02_crates_north",
+			"asset_id": "ch02_supply_crate_stack",
+			"x": 3,
+			"y": 5,
+			"rotation": 0
+		},
+		{
 			"instance_id": "ch02_cart_south",
 			"asset_id": "ch02_broken_caravan_cart",
 			"x": 4,
@@ -1357,7 +1364,14 @@
 			"instance_id": "ch02_crates_south",
 			"asset_id": "ch02_supply_crate_stack",
 			"x": 6,
-			"y": 8,
+			"y": 7,
+			"rotation": 0
+		},
+		{
+			"instance_id": "ch02_bridge_mid",
+			"asset_id": "ch02_stone_arch_bridge",
+			"x": 9,
+			"y": 3,
 			"rotation": 0
 		}
 	],
@@ -1401,8 +1415,8 @@
 			"class": "knight",
 			"name": "老将盾卫",
 			"level": 4,
-			"x": 10,
-			"y": 5
+			"x": 12,
+			"y": 4
 		}
 	],
 	"enemyUnits": [
@@ -1457,8 +1471,8 @@
 			"image": "res://assets/buildings/ch02_greystone_gate_ruin/sheet.png",
 			"width": 2048,
 			"height": 512,
-			"bytes": 623603,
-			"sha256": "3539c44f833cc6aea4f882478af21dbb238967a89cdc02000e0ad9de7a44be84",
+			"bytes": 623614,
+			"sha256": "2329df1298fefd44ecc0e1b7bede8df946e8c39d3813e4171313097c04e602df",
 			"saved": true,
 			"tags": [
 				"ch02",
@@ -1490,8 +1504,8 @@
 			"image": "res://assets/buildings/ch02_broken_caravan_cart/sheet.png",
 			"width": 2048,
 			"height": 512,
-			"bytes": 531423,
-			"sha256": "80c3d08e3a48b8b4f85cab69441272055780267c3073629a6f91180fa9d0168a",
+			"bytes": 522856,
+			"sha256": "ad7131676d2acf7b8f7bdad09d21b932f0cbea9f47fd4cbae3c02a4bcc1ce308",
 			"saved": true,
 			"tags": [
 				"ch02",
@@ -1523,8 +1537,8 @@
 			"image": "res://assets/buildings/ch02_supply_crate_stack/sheet.png",
 			"width": 2048,
 			"height": 512,
-			"bytes": 635939,
-			"sha256": "f033b019c2cbea37278bd3ffb4971cc60aa009c1e49cee81d093282358ccb601",
+			"bytes": 635797,
+			"sha256": "889795373b00e5a9fe0f7413da3cd4166d7fce04e664bcf20f80a19b92090652",
 			"saved": true,
 			"tags": [
 				"ch02",
@@ -1556,8 +1570,8 @@
 			"image": "res://assets/buildings/ch02_stone_arch_bridge/sheet.png",
 			"width": 2048,
 			"height": 512,
-			"bytes": 667652,
-			"sha256": "e4302fb05795d176efc9cba4bc83ee78975d7e4235b865da0a25161d63f6b10c",
+			"bytes": 349626,
+			"sha256": "a8285aa0f90db17abe7e2247632e84f7398c87f0e1631a66ca4dd72cd035e336",
 			"saved": true,
 			"tags": [
 				"ch02",
@@ -1570,15 +1584,26 @@
 				"direction_mode": "four_directions",
 				"footprint": {
 					"w": 3,
-					"h": 2
+					"h": 4
 				},
-				"ground_width_px": 440.0,
+				"ground_width_px": 450.0,
 				"pivot": {
 					"x": 0.5,
-					"y": 0.84
+					"y": 0.74
 				},
 				"pivot_space": "frame",
-				"scale": 1.0
+				"scale": 0.8,
+				"interior": {
+					"enabled": true,
+					"rows": [
+						"###",
+						"D.D",
+						"D.D",
+						"###"
+					],
+					"reveal_zoom": 3.9,
+					"hide_zoom": 3.8
+				}
 			}
 		},
 		"ch02_mud_rut": {

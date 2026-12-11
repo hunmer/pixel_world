@@ -228,6 +228,7 @@ def main() -> None:
                 "pivot": b.get("pivot", {"x": 0.5, "y": 0.84}),
                 "pivot_space": "frame",
                 "scale": float(b.get("scale", 1.0)),
+                **({"interior": b["interior"]} if b.get("interior") else {}),
             },
         }
 
@@ -332,15 +333,18 @@ def main() -> None:
         copy_if_exists(bundle_json, game_json_path)
         print(f"SYNCED game JSON: {game_json_path}")
 
+    def norm_p(p: str | None) -> str | None:
+        return p.replace("\\", "/") if isinstance(p, str) else p
+
     manifest = {
         "map_id": map_id,
         "name": spec["name"],
-        "bundle_dir": bundle_dir,
-        "battlefield_json": bundle_json,
-        "game_synced_json": game_json_path if args.sync_game else None,
-        "map_files": sorted(map_files),
-        "tile_files": sorted(bundled_tiles),
-        "building_sheets_2048x512": sorted(bundled_buildings),
+        "bundle_dir": norm_p(bundle_dir),
+        "battlefield_json": norm_p(bundle_json),
+        "game_synced_json": norm_p(game_json_path) if args.sync_game else None,
+        "map_files": sorted(norm_p(p) for p in map_files),
+        "tile_files": sorted(norm_p(p) for p in bundled_tiles),
+        "building_sheets_2048x512": sorted(norm_p(p) for p in bundled_buildings),
     }
     manifest_path = os.path.join(bundle_dir, "manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as f:
