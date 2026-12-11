@@ -59,15 +59,25 @@ def remove_white_bg_clean(cell_im: Image.Image, white_thresh: int = 236, chroma_
 
 
 def _measure_base_center(frame: Image.Image) -> tuple[float, float, int]:
-    """Measure opaque bounding width and isometric base-diamond geometric center (cx, cy)."""
+    """Measure opaque base footprint width and isometric base-diamond center (cx, cy).
+    Samples the lower half of the sprite so overhanging roofs/eaves do not skew base y."""
     arr = np.array(frame.convert("RGBA"))
     ys, xs = np.where(arr[:, :, 3] > 8)
     if len(xs) == 0:
         return frame.width * 0.5, frame.height * 0.72, 240
-    min_x, max_x = int(xs.min()), int(xs.max())
-    ly = int(ys[xs <= min_x + 6].max())
-    ry = int(ys[xs >= max_x - 6].max())
-    return (min_x + max_x) * 0.5, (ly + ry) * 0.5, max_x - min_x + 1
+    min_y, max_y = int(ys.min()), int(ys.max())
+    full_h = max(1, max_y - min_y + 1)
+    # Use lower 45% of silhouette for base corner detection (avoids overhanging roofs/eaves)
+    base_mask = ys >= (max_y - int(full_h * 0.45))
+    bxs, bys = xs[base_mask], ys[base_mask]
+    min_x, max_x = int(bxs.min()), int(bxs.max())
+    ly = int(bys[bxs <= min_x + 6].max())
+    ry = int(bys[bxs >= max_x - 6].max())
+    w = max_x - min_x + 1
+    cy = (ly + ry) * 0.5
+    # Sanity clamp: base center must lie below sprite vertical midpoint
+    cy = max(cy, max_y - w * 0.28)
+    return (min_x + max_x) * 0.5, cy, w
 
 
 def repack_godot_sheet(clean_sheet: Image.Image, dst_path: str, ccw_quadrant: bool = True) -> dict:
