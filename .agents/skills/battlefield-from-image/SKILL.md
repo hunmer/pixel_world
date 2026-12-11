@@ -85,20 +85,29 @@ python3 "$S/build_battlefield_json.py" \
   --sync-game --verify
 ```
 
-### Stage 5 — Render and Review the Built Map
+### Stage 5 — Render, Semantic Blockout Diff, and Review the Built Map
 
 ```bash
+# 1. Full textured 3D preview (quadrant 0 & 1)
 npm --prefix game-archive run render:map -- "$BUNDLE"
+npm --prefix game-archive run render:map -- "$BUNDLE" --quadrant 1 --out "$BUNDLE/map/rendered_q1.png"
+
+# 2. Flat-color semantic comparison (General Image 3 ground truth vs 3D flat-color model)
+python3 "$S/semantic_compare.py" --bundle "$BUNDLE"
+# Reuse existing source_semantic.png after editing spec.json:
+python3 "$S/semantic_compare.py" --bundle "$BUNDLE" --skip-generate
+# Auto-sample 1:1 grid (e.g. 28x20 / 32x20) from source_semantic.png:
+python3 "$S/semantic_compare.py" --bundle "$BUNDLE" --skip-generate --extract-grid --cols 28 --rows 20
 ```
 
-Open `map/rendered.png` and compare it with the source image. Check the tile thickness and heights, building footprints, rotations and offsets, and usable bridge crossings. The preview renders the bundle JSON and its local assets with the editor's 3D canvas. Unit coordinates appear as side markers. Review the JSON report's `unplacedAssets` for bundled art with no placement, then update `spec.json`, rebuild, and render again as needed. Reruns replace `map/rendered.png`. Use `--quadrant 1` to inspect another angle and `--out <path.png>` to keep it in a separate file. The command needs the installed `game-archive` dependencies and Chrome or Chromium (`CHROME_BIN` can point to the executable).
+Open `map/rendered.png` and `map/semantic_compare.png` and compare them with the source image. Check the tile thickness and heights (water blocks automatically drop by half a level for shoreline depth parallax), seamless tile continuity (`seamless_tile.py` runs automatically in Stage 4 unless `--raw-tiles` is passed), building footprints, CCW 4-dir rotations, auto-calibrated base pivots (`calibration.json`), and usable bridge crossings (`interior` enabled bridges keep rails blocking while bridge deck `D...D` stays walkable). Review the JSON report's `unplacedAssets`, then update `spec.json`, rebuild, and render again as needed. The render command needs installed `game-archive` dependencies and Chrome or Chromium (`CHROME_BIN` can point to the executable).
 
 ---
 
 ## Critical Engine & Pipeline Gotchas
 
 1. **Godot project root is `game/`**: `build_battlefield_json.py` auto-detects `game/project.godot` (override with `--godot-root`). All `res://` paths in `<map_id>.json` resolve relative to `game/`.
-2. **Walkable bridges MUST NOT be placed in `buildings`**: `BuildingLayout.blocking_cells()` marks all `occupied_cells` of a non-interior building as impassable. Keep impassable structures (watchtowers, ruins, palisades, barricades) in `buildings`, and render walkable bridges/causeways as `plain` cells with custom `tile_overrides`.
+2. **Walkable bridges**: Either render as `plain` + `tile_overrides` without placing in `buildings`, OR place the 3D bridge entity in `buildings` with `render.interior` (`enabled: true`, side rails `#`, walkable deck `D...D`, `reveal_zoom: 3.9`, `hide_zoom: 3.8`, uniform ground `z` across its footprint) so the bridge renders physically while units walk across it.
 3. **`General Image 3` has no `background=transparent` flag**: Prompt for pure `#FFFFFF` background with dark pixel outlines and zero ground shadows, then remove outer background + enclosed white holes (`white_thresh=236`, `chroma_max=16`) + 1px neutral halo defringe.
 4. **LibTV URL extraction & parallel batching**: Always read `info["data"]["url"][0]` (not recursive URL search) and run `upload` + `node create` sequentially before parallel `--run`.
 5. **Valid profession IDs** (`game/data/professions.json`): `swordsman`, `knight`, `archer`, `mage`, `berserker`, `assassin`, `lancer`, `priest`, `recruitKnight`, `soldier`, `pegasusKnight`, `bishop`.

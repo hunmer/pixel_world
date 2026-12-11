@@ -15,6 +15,7 @@ import json
 import os
 import subprocess
 import urllib.request
+import numpy as np
 from PIL import Image, ImageDraw
 
 PALETTE_LEGEND = [
@@ -48,12 +49,131 @@ def ensure_group(group_name: str) -> str:
     return json.loads(run_cli(["libtv", "group", "create", group_name]))["groupNodeKey"]
 
 
+def extract_grid_from_semantic(
+    sem_path: str,
+    cols: int,
+    rows_n: int,
+    road_asset_id: str = "",
+    mud_asset_id: str = "",
+) -> dict:
+    """Sample a General Image 3 flat-color semantic image onto a cols x rows isometric grid,
+    masking out building colors and filling underlying terrain via BFS from adjacent ground."""
+    arr = np.array(Image.open(sem_path).convert("RGB"))
+    H, W, _ = arr.shape
+    bg = arr[20, 20].astype(np.int32)
+    mask = np.abs(arr.astype(np.int32) - bg).sum(axis=2) > 35
+    ys, xs = np.where(mask)
+    top = np.array([float(xs[np.argmin(ys)]), float(ys[np.argmin(ys)])])
+    left = np.array([float(xs[np.argmin(xs)]), float(ys[np.argmin(xs)])])
+    right = np.array([float(xs[np.argmax(xs)]), float(ys[np.argmax(xs)])])
+    v_col, v_row = right - top, left - top
+
+    terrain_colors = {
+        "g": np.array([82, 196, 26]),
+        "f": np.array([27, 94, 32]),
+        "p": np.array([245, 199, 110]),
+        "R": np.array([203, 213, 225]),
+        "M": np.array([146, 64, 14]),
+        "r": np.array([100, 116, 139]),
+        "w": np.array([14, 165, 233]),
+    }
+    bldg_colors = [
+        np.array([239, 68, 68]),
+        np.array([249, 115, 22]),
+        np.array([168, 85, 247]),
+        np.array([236, 72, 153]),
+        np.array([20, 184, 166]),
+    ]
+
+    raw_cls = [[None] * cols for _ in range(rows_n)]
+    bldg_cells: list[list[int]] = []
+    for y in range(rows_n):
+        for x in range(cols):
+            pt = top + v_col * ((x + 0.5) / cols) + v_row * ((y + 0.5) / rows_n)
+            px, py = int(round(pt[0])), int(round(pt[1]))
+            patch = arr[max(0, py - 5):min(H, py + 6), max(0, px - 8):min(W, px + 9)].reshape(-1, 3)
+            med = np.median(patch, axis=0)
+            best_t, best_td = None, 1e9
+            for k, col in terrain_colors.items():
+                d = float(np.linalg.norm(med - col))
+                if d < best_td:
+                    best_t, best_td = k, d
+            best_bd = min(float(np.linalg.norm(med - bc)) for bc in bldg_colors)
+            if best_bd + 8 < best_td:
+                raw_cls[y][x] = "B"
+                bldg_cells.append([x, y])
+            else:
+                raw_cls[y][x] = best_t
+
+    grid_cls = [row[:] for row in raw_cls]
+    for _ in range(8):
+        changed = False
+        nxt = [row[:] for row in grid_cls]
+        for y in range(rows_n):
+            for x in range(cols):
+                if grid_cls[y][x] != "B":
+                    continue
+                counts: dict[str, int] = {}
+                for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < rows_n and 0 <= nx < cols and grid_cls[ny][nx] != "B":
+                        v = grid_cls[ny][nx]
+                        counts[v] = counts.get(v, 0) + 1
+                if counts:
+                    nxt[y][x] = max(counts.items(), key=lambda kv: kv[1])[0]
+                    changed = True
+        grid_cls = nxt
+        if not changed:
+            break
+
+    rows_str: list[str] = []
+    road_cells: list[list[int]] = []
+    mud_cells: list[list[int]] = []
+    for y in range(rows_n):
+        chars = []
+        for x in range(cols):
+            c = grid_cls[y][x]
+            if c == "R":
+                chars.append(".")
+                road_cells.append([x, y])
+            elif c == "M":
+                chars.append(".")
+                mud_cells.append([x, y])
+            elif c == "p":
+                chars.append(".")
+            elif c in ("g", "f", "r", "w"):
+                chars.append(c)
+            else:
+                chars.append(".")
+        rows_str.append("".join(chars))
+
+    tile_zones = []
+    if road_cells and road_asset_id:
+        tile_zones.append({"asset_id": road_asset_id, "cells": road_cells})
+    if mud_cells and mud_asset_id:
+        tile_zones.append({"asset_id": mud_asset_id, "cells": mud_cells})
+
+    return {
+        "cols": cols,
+        "rows_count": rows_n,
+        "rows": rows_str,
+        "road_cells": road_cells,
+        "mud_cells": mud_cells,
+        "building_footprint_cells": bldg_cells,
+        "tile_zones": tile_zones,
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Generate General Image 3 semantic flat-color map & compare with 3D flat-color render.")
     ap.add_argument("--bundle", required=True, help="Per-map bundle folder (e.g. tmp/tactical_maps/ch03_pine_wind_village)")
     ap.add_argument("--map-node", default="", help="Optional existing LibTV nodeKey for the source 4K map")
     ap.add_argument("--resolution", default="2K", choices=["2K", "4K"])
     ap.add_argument("--skip-generate", action="store_true", help="Reuse existing map/source_semantic.png")
+    ap.add_argument("--extract-grid", action="store_true", help="Sample source_semantic.png into cols x rows terrain JSON (map/extracted_grid.json)")
+    ap.add_argument("--cols", type=int, default=0, help="Target grid cols for --extract-grid (defaults to spec.json rows width)")
+    ap.add_argument("--rows", type=int, default=0, help="Target grid rows for --extract-grid (defaults to spec.json rows height)")
+    ap.add_argument("--write-spec", action="store_true", help="With --extract-grid, also write sampled rows/tile_zones directly into spec.json")
     args = ap.parse_args()
 
     bundle = os.path.abspath(args.bundle)
@@ -99,6 +219,27 @@ def main() -> None:
         url = info["data"]["url"][0]
         urllib.request.urlretrieve(url, src_sem_path)
         print(f"SAVED {src_sem_path}")
+
+    if args.extract_grid:
+        spec_rows = spec.get("rows", [])
+        cols = args.cols or (len(spec_rows[0]) if spec_rows else 28)
+        rows_n = args.rows or (len(spec_rows) if spec_rows else 20)
+        tile_ids = [t["id"] for t in spec.get("tile_defs", [])]
+        road_id = next((tid for tid in tile_ids if "flagstone" in tid or "gravel_road" in tid), "")
+        mud_id = next((tid for tid in tile_ids if "mud_rut" in tid or "wet_mud" in tid), "")
+        extracted = extract_grid_from_semantic(src_sem_path, cols, rows_n, road_asset_id=road_id, mud_asset_id=mud_id)
+        ext_path = os.path.join(map_dir, "extracted_grid.json")
+        with open(ext_path, "w", encoding="utf-8") as ef:
+            json.dump(extracted, ef, ensure_ascii=False, indent=2)
+        print(f"EXTRACTED_GRID {ext_path} ({cols}x{rows_n}, road={len(extracted['road_cells'])}, mud={len(extracted['mud_cells'])}, bldg_cells={len(extracted['building_footprint_cells'])})")
+        if args.write_spec:
+            spec["rows"] = extracted["rows"]
+            if extracted["tile_zones"]:
+                spec["tile_zones"] = extracted["tile_zones"]
+            with open(spec_path, "w", encoding="utf-8") as sf:
+                json.dump(spec, sf, ensure_ascii=False, indent=2)
+            print(f"UPDATED_SPEC {spec_path}")
+        return
 
     # Render 3D flat-color model from the bundle JSON
     npm_cmd = ["npm.cmd" if os.name == "nt" else "npm", "--prefix", "game-archive", "run", "render:map", "--", bundle, "--flat-color", "--out", ren_flat_path]
