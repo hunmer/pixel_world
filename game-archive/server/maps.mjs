@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs"
+import { mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import express from "express"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
@@ -11,6 +11,7 @@ import { renderMapThumbnail } from "./mapThumbnail.mjs"
 //   POST /api/v1/projects/:projectId/maps               → 201 { id, revision, updatedAt, document }
 //   GET  /api/v1/projects/:projectId/maps/:mapId        → { id, revision, updatedAt, document }
 //   PUT  /api/v1/projects/:projectId/maps/:mapId        → 200 同上 / 409 { error, revision } / 400 { error, path }
+//   DELETE /api/v1/projects/:projectId/maps/:mapId      → 204 / 404
 //   GET  /api/v1/projects/:projectId/maps/:mapId/export → attachment，最近保存修订的原文档 JSON
 // thumbnail 为等距缩略图 data URI（列表专用，保存时生成；旧信封列表时懒补全回写）。
 
@@ -237,6 +238,18 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     saveEnvelope(path, next)
     rebuildLive(request.params.projectId)
     response.json({ id: next.id, revision: next.revision, updatedAt, document: body.document })
+  })
+
+  // 删除草稿：unlink 前已由 requireMap 校验 UUID + 信封存在（无路径穿越面）。
+  // 已发布版本走 blob 快照（releases.mjs），不依赖草稿文件，删除不影响。
+  app.delete("/api/v1/projects/:projectId/maps/:mapId", (request, response) => {
+    if (!requireProject(request, response)) return
+    if (!authorize.write(request, response, request.params.projectId)) return
+    const found = requireMap(request, response)
+    if (!found) return
+    unlinkSync(found.path)
+    rebuildLive(request.params.projectId)
+    response.status(204).end()
   })
 
   app.get("/api/v1/projects/:projectId/maps/:mapId/export", (request, response) => {

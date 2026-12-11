@@ -387,6 +387,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     return (
       <MapListStateView
         projectName={project.name}
+        projectId={project.id}
         mapsCountLabel={mapsCountLabel}
         maps={editor.maps}
         mapsError={editor.mapsError}
@@ -408,6 +409,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           }
         }}
         onExitToOverview={exitToOverview}
+        onUpdateMapName={editor.renameMap}
+        onDeleteMap={editor.removeMap}
       />
     )
   }

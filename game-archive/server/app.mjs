@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { resolve } from "node:path"
 import express from "express"
 import { defaultMapsRoot, registerMapRoutes } from "./maps.mjs"
+import { defaultSeedTerrainRoot, registerMapBundleSeedRoute } from "./map-bundle-seed.mjs"
 import { registerLevelRoutes } from "./levels.mjs"
 import { registerStoryRoutes } from "./story.mjs"
 import { defaultReleasesRoot, registerReleaseRoutes } from "./releases.mjs"
@@ -43,6 +44,7 @@ export function createApp({
 	resourcesRoot,
 	pluginsRoot,
 	seedContentRoot,
+	seedTerrainRoot = defaultSeedTerrainRoot,
 	access,
 	generator,
 }) {
@@ -131,8 +133,16 @@ export function createApp({
     ...(storyRoot ? { storyRoot } : {}),
   })
 
-  // 内置演出背景目录/预览图：只读公开端点（白名单单源 shared/stages.mjs）。
   const builtinContentRoot = seedContentRoot ?? defaultMediaContentRoot()
+  // 地图包图片使用独立原始负载上限，先于全局 JSON 解析器注册。
+  registerMapBundleSeedRoute(app, {
+    contentRoot: builtinContentRoot,
+    terrainRoot: seedTerrainRoot,
+    projectExists,
+    authorize,
+  })
+
+  // 内置演出背景目录/预览图：只读公开端点（白名单单源 shared/stages.mjs）。
   registerStageRoutes(app, { contentRoot: builtinContentRoot })
 
   // 内置媒体目录（只读浏览/预览）：仅固定档案，数据源 seed content 的

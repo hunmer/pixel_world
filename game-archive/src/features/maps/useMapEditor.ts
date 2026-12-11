@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react"
-import { ApiError, createMap, exportMapBlob, getMap, listMaps, updateMap } from "./api"
+import { ApiError, createMap, deleteMap, exportMapBlob, getMap, listMaps, updateMap } from "./api"
 import { defaultProfessionId, listProfessions } from "./professions"
 import { toSharedFailure, tryInspectEditor, type BattlefieldDocument, type InspectOutcome } from "./shared"
 import type { MapMeta, MapRecord } from "./types"
 import { useFeedback } from "./feedback"
-import { syncMapBundleAssets, type MapBundle } from "./mapBundle.mjs"
+import { syncMapBundleAssets, syncMapBundleSeedFiles, type MapBundle } from "./mapBundle.mjs"
 
 export type EditOperation = (document: BattlefieldDocument) => BattlefieldDocument
 
@@ -258,6 +258,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
 
   async function importBundle(bundle: MapBundle): Promise<void> {
     const { uploaded, reused } = await syncMapBundleAssets(projectId, bundle.assets)
+    await syncMapBundleSeedFiles(projectId, bundle.seedFiles)
     const created = await createMap(projectId, bundle.document)
     adopt(created)
     await refreshMaps()
@@ -273,6 +274,39 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
       return true
     } catch (error) {
       notifyApiError("创建失败：", error)
+      return false
+    }
+  }
+
+  // —— 列表态基础属性编辑（record === null 时调用；编辑态改名走 saveAs 另存） ——
+
+  /** 重命名：拉取当前文档仅改 name 字段整体保存（乐观锁，一次新修订；revision 冲突返回 false 并提示）。 */
+  async function renameMap(mapId: string, name: string): Promise<boolean> {
+    try {
+      const current = await getMap(projectId, mapId)
+      const updated = await updateMap(projectId, current.id, current.revision, withName(current.document as BattlefieldDocument, name))
+      void refreshMaps()
+      feedback.notify("success", `已重命名地图为「${name}」。`, `当前修订 ${updated.revision}`)
+      return true
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        feedback.notify("error", "重命名失败：地图已被更新，请关闭对话框重试。")
+      } else {
+        notifyApiError("重命名失败：", error)
+      }
+      return false
+    }
+  }
+
+  /** 删除草稿：服务器删信封后刷新列表；列表内不再含该 id。 */
+  async function removeMap(mapId: string): Promise<boolean> {
+    try {
+      await deleteMap(projectId, mapId)
+      await refreshMaps()
+      feedback.notify("success", "已删除地图。")
+      return true
+    } catch (error) {
+      notifyApiError("删除失败：", error)
       return false
     }
   }
@@ -346,6 +380,8 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     importJson,
     importBundle,
     createNewMap,
+    renameMap,
+    removeMap,
     reloadFromServer,
     downloadExport,
   }

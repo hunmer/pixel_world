@@ -58,13 +58,13 @@ Located in `.agents/skills/iso-tactical-map/assets/`:
 ## Usage
 
 Requires `libtv` logged in and `.libtv/project.json` in the project root. Run from the project root.
-Write generation and review outputs to `tactical_maps/`, the Git-ignored local workspace for drafts,
-previews, grid references, raw sheets, and intermediate processing files.
-
-After validating a playable map, publish only the final battlefield JSON to `game/data/battlefields/`,
-its terrain textures to `game/assets/tiles/`, and its final building sheets to `game/assets/buildings/`.
-Track those published files in Git. For a standalone map image, track it at its delivery location only
-when the image itself is an approved deliverable.
+Keep generated maps and all derived files under `tactical_maps/`, including final battlefield JSON,
+terrain textures, building sheets, and preview renders. For a playable map, follow
+[`battlefield-from-image`](../battlefield-from-image/SKILL.md) to assemble the local bundle and
+verify it in the game-archive frontend. Import the accepted bundle through game-archive and
+publish a release there for Godot to download. Keep Godot's `game/assets/` and `game/data/battlefields/`
+out of the generation and preview workflow. The local workspace is Git-ignored. If a final artifact
+is approved for Git, add its exact path explicitly and leave the working files ignored.
 
 ### 1. Generate a map with a bundled grid base
 

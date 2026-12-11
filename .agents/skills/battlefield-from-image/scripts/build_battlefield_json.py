@@ -7,27 +7,20 @@
   - spec.json    : snapshot of the build spec
   - manifest.json: complete file list of all bundle artifacts
 
-Optionally (--sync-game) syncs tiles, 2048x512 building sheets, and <map_id>.json into the
-Godot project root (auto-detects game/project.godot or ./project.godot) and runs Godot
-headless BattlefieldLoader validation (--verify).
+The bundle is consumed by the game-archive web preview and map bundle importer.
 
 Example:
   python3 .agents/skills/battlefield-from-image/scripts/build_battlefield_json.py \
-    --spec tactical_maps/ch01_silver_tear_ford/spec.json \
-    --bundle-root tactical_maps \
-    --sync-game --verify
+    --spec tactical_maps/ch01_silver_tear_ford/spec.json
 """
 from __future__ import annotations
 
 import argparse
-import glob
 import hashlib
 import json
 import os
 import shutil
-import subprocess
 import sys
-import tempfile
 import numpy as np
 from PIL import Image
 
@@ -60,14 +53,6 @@ def file_sha256(path: str) -> str:
     return h.hexdigest()
 
 
-def detect_godot_root(explicit: str = "") -> str:
-    if explicit:
-        return explicit
-    if os.path.exists(os.path.join("game", "project.godot")):
-        return "game"
-    return "."
-
-
 def detect_diamond(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     bg = arr[20, 20].astype(np.int32)
     mask = np.abs(arr.astype(np.int32) - bg).sum(axis=2) > 35
@@ -76,51 +61,6 @@ def detect_diamond(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]
     left = np.array([float(xs[np.argmin(xs)]), float(ys[np.argmin(xs)])])
     right = np.array([float(xs[np.argmax(xs)]), float(ys[np.argmax(xs)])])
     return top, right - top, left - top
-
-
-def find_godot_bin() -> str:
-    env_bin = os.environ.get("GODOT_BIN", "")
-    if env_bin and os.path.exists(env_bin):
-        return env_bin
-    in_path = shutil.which("godot")
-    if in_path:
-        return in_path
-    mac_bins = sorted(glob.glob("/Applications/Godot*.app/Contents/MacOS/Godot*"))
-    if mac_bins:
-        return mac_bins[0]
-    raise RuntimeError("Could not find Godot binary. Set GODOT_BIN or install Godot in /Applications.")
-
-
-def verify_with_godot(godot_root: str, res_rel_path: str) -> None:
-    godot = find_godot_bin()
-    res_path = "res://" + res_rel_path.replace("\\", "/").lstrip("/")
-    gd = (
-        "extends SceneTree\n"
-        "func _init() -> void:\n"
-        f'\tvar res: Dictionary = BattlefieldLoader.load_battlefield("{res_path}")\n'
-        '\tif not bool(res.get("ok", false)):\n'
-        '\t\tprinterr("VALIDATION FAILED: ", res.get("error", "unknown"))\n'
-        "\t\tquit(1)\n"
-        "\t\treturn\n"
-        '\tvar ch: Dictionary = res["chapter"]\n'
-        '\tprint("GODOT_OK id=", ch["id"], " size=", ch["width"], "x", ch["height"], '
-        '" players=", (ch["playerUnits"] as Array).size(), '
-        '" enemies=", (ch["enemyUnits"] as Array).size(), '
-        '" buildings=", (ch.get("buildings", []) as Array).size(), '
-        '" tiles=", (ch.get("tile_overrides", {}) as Dictionary).size())\n'
-        "\tquit(0)\n"
-    )
-    with tempfile.NamedTemporaryFile("w", suffix=".gd", delete=False, encoding="utf-8") as tf:
-        tf.write(gd)
-        tmp_gd = tf.name
-    try:
-        proc = subprocess.run([godot, "--headless", "--path", godot_root, "--script", tmp_gd], capture_output=True, text=True)
-        print(proc.stdout.strip())
-        if proc.returncode != 0:
-            raise RuntimeError(f"Godot validation failed ({proc.returncode}):\n{proc.stderr}\n{proc.stdout}")
-    finally:
-        if os.path.exists(tmp_gd):
-            os.remove(tmp_gd)
 
 
 def copy_if_exists(src: str, dst: str) -> str | None:
@@ -136,23 +76,19 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Bundle map, tiles, buildings, and BattlefieldLoader JSON into <bundle-root>/<map_id>/.")
     ap.add_argument("--spec", required=True, help="Path to map spec JSON")
     ap.add_argument("--bundle-root", default="tactical_maps", help="Parent folder; outputs go into <bundle-root>/<map_id>/")
-    ap.add_argument("--godot-root", default="", help="Godot project root (auto-detects game/ if game/project.godot exists)")
-    ap.add_argument("--sync-game", action="store_true", help="Also sync tiles, 2048x512 building sheets, and JSON into Godot project")
-    ap.add_argument("--verify", action="store_true", help="Run Godot headless BattlefieldLoader validation (implies --sync-game)")
     ap.add_argument("--raw-tiles", action="store_true", help="Disable seamless cube tiling normalization and resize raw tile PNGs directly")
     args = ap.parse_args()
 
-    if args.verify:
-        args.sync_game = True
-
-    with open(args.spec, encoding="utf-8") as f:
+    with open(args.spec, encoding="utf-8-sig") as f:
         spec = json.load(f)
 
     map_id = spec["id"]
     prefix = spec.get("asset_prefix", map_id)
-    godot_root = detect_godot_root(args.godot_root)
 
     bundle_dir = os.path.join(args.bundle_root, map_id)
+    def bundle_path(path: str) -> str:
+        return os.path.relpath(path, bundle_dir).replace("\\", "/")
+
     map_dir = os.path.join(bundle_dir, "map")
     tiles_dir = os.path.join(bundle_dir, "tiles")
     bldg_dir = os.path.join(bundle_dir, "buildings")
@@ -190,7 +126,7 @@ def main() -> None:
     bundled_tiles: list[str] = []
     bundled_buildings: list[str] = []
 
-    # 1. Collect & register 4-direction building sheets (2048x512) into bundle + optional game/assets/buildings/
+    # 1. Collect & register 4-direction building sheets (2048x512) into the bundle
     cal_map: dict = {}
     cal_file = os.path.join(bldg_dir, "rotations", "calibration.json")
     if os.path.exists(cal_file):
@@ -207,8 +143,6 @@ def main() -> None:
             b.get("sheet_source", ""),
             os.path.join(bldg_sheets_dir, f"{aid}_sheet.png"),
             os.path.join(bldg_sheets_dir, aid, "sheet.png"),
-            os.path.join(godot_root, "assets", "buildings", aid, "sheet.png"),
-            os.path.join("assets", "buildings", aid, "sheet.png"),
         ]
         src_sheet = next((c for c in candidates if c and os.path.exists(c)), "")
         if not src_sheet:
@@ -218,17 +152,13 @@ def main() -> None:
         copy_if_exists(src_sheet, bundle_sheet)
         bundled_buildings.append(bundle_sheet)
 
-        sheet_rel = f"assets/buildings/{aid}/sheet.png"
-        if args.sync_game:
-            copy_if_exists(bundle_sheet, os.path.join(godot_root, sheet_rel))
-
         im = Image.open(bundle_sheet)
         fw, fh = int(b["footprint"]["w"]), int(b["footprint"]["h"])
         user_assets[aid] = {
             "id": aid,
             "name": b["cn_name"],
             "kind": "building",
-            "image": f"res://{sheet_rel}",
+            "image": bundle_path(bundle_sheet),
             "width": im.width,
             "height": im.height,
             "bytes": os.path.getsize(bundle_sheet),
@@ -248,7 +178,7 @@ def main() -> None:
             },
         }
 
-    # 2. Collect & normalize 128x128 terrain tiles into bundle/tiles/ + optional game/assets/tiles/<prefix>/
+    # 2. Collect & normalize 128x128 terrain tiles into bundle/tiles/
     for t in spec.get("tile_defs", []):
         tid = t["id"]
         src = t["source"]
@@ -260,15 +190,11 @@ def main() -> None:
         im.save(bundle_tile)
         bundled_tiles.append(bundle_tile)
 
-        tile_rel = f"assets/tiles/{prefix}/{tid}.png"
-        if args.sync_game:
-            copy_if_exists(bundle_tile, os.path.join(godot_root, tile_rel))
-
         user_assets[tid] = {
             "id": tid,
             "name": t["cn_name"],
             "kind": "terrain",
-            "image": f"res://{tile_rel}",
+            "image": bundle_path(bundle_tile),
             "width": 128,
             "height": 128,
             "bytes": os.path.getsize(bundle_tile),
@@ -346,32 +272,18 @@ def main() -> None:
         json.dump(battlefield, f, ensure_ascii=False, indent="\t")
     print(f"WROTE bundle JSON: {bundle_json} ({os.path.getsize(bundle_json)} bytes)")
 
-    game_json_rel = f"data/battlefields/{map_id}.json"
-    game_json_path = os.path.join(godot_root, game_json_rel)
-    if args.sync_game:
-        copy_if_exists(bundle_json, game_json_path)
-        print(f"SYNCED game JSON: {game_json_path}")
-
-    def norm_p(p: str | None) -> str | None:
-        return p.replace("\\", "/") if isinstance(p, str) else p
-
     manifest = {
         "map_id": map_id,
         "name": spec["name"],
-        "bundle_dir": norm_p(bundle_dir),
-        "battlefield_json": norm_p(bundle_json),
-        "game_synced_json": norm_p(game_json_path) if args.sync_game else None,
-        "map_files": sorted(norm_p(p) for p in map_files),
-        "tile_files": sorted(norm_p(p) for p in bundled_tiles),
-        "building_sheets_2048x512": sorted(norm_p(p) for p in bundled_buildings),
+        "battlefield_json": bundle_path(bundle_json),
+        "map_files": sorted(bundle_path(p) for p in map_files),
+        "tile_files": sorted(bundle_path(p) for p in bundled_tiles),
+        "building_sheets_2048x512": sorted(bundle_path(p) for p in bundled_buildings),
     }
     manifest_path = os.path.join(bundle_dir, "manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
     print(f"WROTE manifest: {manifest_path}")
-
-    if args.verify:
-        verify_with_godot(godot_root, game_json_rel)
 
 
 if __name__ == "__main__":

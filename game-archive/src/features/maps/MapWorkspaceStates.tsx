@@ -4,7 +4,7 @@
 // 编辑态（页头 + 画布 + 工具栏 + 右栏 Tabs）见 MapWorkspace。
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { ImportDialog, MapBundleDialog, NewMapDialog } from "./dialogs"
+import { EditMapDialog, ImportDialog, MapBundleDialog, NewMapDialog } from "./dialogs"
 import type { MapBundle } from "./mapBundle.mjs"
 import { MapListPanel } from "./MapListPanel"
 import type { MapMeta, SharedFailure } from "./types"
@@ -12,6 +12,7 @@ import type { NewMapInput } from "./useMapEditor"
 
 export interface MapListStateViewProps {
   projectName: string
+  projectId: string
   mapsCountLabel: string
   maps: MapMeta[] | null
   mapsError: string
@@ -27,10 +28,13 @@ export interface MapListStateViewProps {
   onImportJson: (text: string, name: string) => Promise<boolean>
   onImportBundle: (bundle: MapBundle) => Promise<void>
   onExitToOverview: () => void
+  onUpdateMapName: (mapId: string, name: string) => Promise<boolean>
+  onDeleteMap: (mapId: string) => Promise<boolean>
 }
 
 export function MapListStateView({
   projectName,
+  projectId,
   mapsCountLabel,
   maps,
   mapsError,
@@ -46,8 +50,13 @@ export function MapListStateView({
   onImportJson,
   onImportBundle,
   onExitToOverview,
+  onUpdateMapName,
+  onDeleteMap,
 }: MapListStateViewProps) {
   const [showBundleImport, setShowBundleImport] = useState(false)
+  // 编辑基础属性对话框的目标地图快照；renameMap 内部会重新 GET 最新修订（乐观锁），
+  // 列表刷新产生的旧快照不影响保存。
+  const [editingMap, setEditingMap] = useState<MapMeta | null>(null)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
@@ -75,10 +84,20 @@ export function MapListStateView({
           onOpen={onOpen}
           onNew={onNew}
           onImport={onImport}
+          onEditMap={setEditingMap}
         />
         {showNew && <NewMapDialog onClose={onCloseNew} onCreate={onCreateNewMap} />}
         {showImport && <ImportDialog onClose={onCloseImport} onImport={onImportJson} />}
         {showBundleImport && <MapBundleDialog onClose={() => setShowBundleImport(false)} onImport={onImportBundle} />}
+        {editingMap && (
+          <EditMapDialog
+            projectId={projectId}
+            map={editingMap}
+            onClose={() => setEditingMap(null)}
+            onSave={(name) => onUpdateMapName(editingMap.id, name)}
+            onDelete={() => onDeleteMap(editingMap.id)}
+          />
+        )}
       </div>
     </div>
   )

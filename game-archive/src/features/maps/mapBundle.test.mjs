@@ -1,9 +1,14 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
+import { once } from "node:events"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { zipSync } from "fflate"
+import { createApp } from "../../../server/app.mjs"
 import { encodeRgbaPng } from "../../../server/thumbnails.mjs"
-import { prepareMapBundle, syncMapBundleAssets, zipBundleFiles } from "./mapBundle.mjs"
+import { prepareMapBundle, syncMapBundleAssets, syncMapBundleSeedFiles, zipBundleFiles } from "./mapBundle.mjs"
 
 const root = "tmp/tactical_maps/crossing/"
 const towerPath = "buildings/sheets_2048x512/tower_sheet.png"
@@ -88,4 +93,52 @@ test("素材同步复用相同字节并阻止同 ID 覆盖", async (t) => {
   existing = [{ ...river.descriptor, sha256: "a".repeat(64) }]
   await assert.rejects(syncMapBundleAssets("p", assets), /同 ID 素材：river/)
   assert.equal(writes.length, 2)
+})
+
+test("ZIP 和文件夹导入保留原型图并将三类 PNG 写入服务端种子目录", async (t) => {
+  const { document, entries } = fixture()
+  const referencePath = "map/crossing_4k.png"
+  const reference = png(10, 6)
+  const manifest = JSON.parse(entries["manifest.json"])
+  entries["manifest.json"] = json({ ...manifest, map_files: [root + referencePath] })
+  entries[referencePath] = reference
+  const directory = await mkdtemp(join(tmpdir(), "game-archive-bundle-"))
+  const seedContentRoot = join(directory, "seed", "content")
+  const seedTerrainRoot = join(directory, "seed", "terrain")
+  const server = createApp({ database: join(directory, "projects.json"), seedContentRoot, seedTerrainRoot })
+    .listen(0, "127.0.0.1")
+  t.after(async () => {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
+    await rm(directory, { force: true, recursive: true })
+  })
+  await once(server, "listening")
+  const base = `http://127.0.0.1:${server.address().port}`
+  const response = await fetch(`${base}/api/v1/projects`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "渡口档案" }),
+  })
+  assert.equal(response.status, 201)
+  const { project } = await response.json()
+  const nativeFetch = globalThis.fetch
+  t.mock.method(globalThis, "fetch", (path, options) => nativeFetch(base + path, options))
+
+  const zip = await zipBundleFiles(new Blob([zipSync(entries)]))
+  for (const files of [zip, folder(entries)]) {
+    const bundle = await prepareMapBundle(files)
+    assert.deepEqual(bundle.document, document)
+    await syncMapBundleAssets(project.id, bundle.assets)
+    await syncMapBundleSeedFiles(project.id, bundle.seedFiles)
+  }
+  assert.deepEqual(await readFile(join(seedContentRoot, "buildings", "tower", "sheet.png")), entries[towerPath])
+  assert.deepEqual(await readFile(join(seedTerrainRoot, "river.png")), entries[tilePath])
+  const savedReference = join(seedTerrainRoot, "maps", "crossing", "crossing_4k.png")
+  assert.deepEqual(await readFile(savedReference), reference)
+  await assert.rejects(syncMapBundleSeedFiles(project.id, [
+    { kind: "reference", id: "crossing", file: "crossing_4k.png", bytes: png(12, 6) },
+  ]), /已有内容不同的文件/)
+  assert.deepEqual(await readFile(savedReference), reference)
+  await assert.rejects(syncMapBundleSeedFiles(project.id, [
+    { kind: "building", id: "../outside", file: "sheet.png", bytes: reference },
+  ]), /素材名称无效/)
+  delete entries[referencePath]
+  await assert.rejects(prepareMapBundle(folder(entries)), /地图包缺少文件.*crossing_4k\.png/)
 })

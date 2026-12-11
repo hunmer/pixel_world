@@ -7,8 +7,7 @@ Example:
   python3 .agents/skills/battlefield-from-image/scripts/gen_building_rotations.py \
     --spec tactical_maps/map02/spec.json \
     --extracted-dir tactical_maps/map02/buildings/extracted \
-    --out-dir tactical_maps/map02/buildings/rotations \
-    --archive-dir assets/buildings
+    --out-dir tactical_maps/map02/buildings/rotations
 """
 from __future__ import annotations
 
@@ -131,13 +130,17 @@ def main() -> None:
     ap.add_argument("--spec", required=True, help="Path to battlefield spec JSON")
     ap.add_argument("--extracted-dir", required=True, help="Directory with extracted single building PNGs")
     ap.add_argument("--out-dir", required=True, help="Working output directory for raw sheets, frames, and overview")
-    ap.add_argument("--archive-dir", default="assets/buildings", help="Project buildings archive directory")
+    ap.add_argument("--archive-dir", help="Bundle sheet directory (default: sheets_2048x512 beside --out-dir)")
     ap.add_argument("--resolution", default="4K", choices=["2K", "4K"])
     ap.add_argument("--only", default="", help="Comma-separated building names to regenerate selectively")
     ap.add_argument("--keep-cw", action="store_true", help="Keep raw CW frame order instead of remapping to engine CCW quadrant order")
     args = ap.parse_args()
 
-    with open(args.spec, encoding="utf-8") as f:
+    archive_dir = args.archive_dir
+    if archive_dir is None:
+        archive_dir = os.path.join(os.path.dirname(os.path.normpath(args.out_dir)), "sheets_2048x512")
+
+    with open(args.spec, encoding="utf-8-sig") as f:
         spec = json.load(f)
 
     prefix = spec.get("asset_prefix", spec["id"])
@@ -202,7 +205,7 @@ def main() -> None:
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, max(1, len(jobs)))) as ex:
         results = list(ex.map(run_one, jobs))
 
-    # 3. Cutout, split frames, repack to assets/buildings/<prefix>_<name>/sheet.png, and build overview
+    # 3. Remove the background, split frames, pack bundle sheets, and build an overview
     overview_rows = []
     cal_path = os.path.join(args.out_dir, "calibration.json")
     calibration: dict = {}
@@ -232,15 +235,15 @@ def main() -> None:
             f_im.alpha_composite(cell, (pad, pad))
             f_im.save(os.path.join(bdir, f"{name}_dir{d}.png"))
 
-        if args.archive_dir:
-            dst = os.path.join(args.archive_dir, f"{prefix}_{name}", "sheet.png")
+        if archive_dir:
+            dst = os.path.join(archive_dir, f"{prefix}_{name}", "sheet.png")
             cal = repack_godot_sheet(clean_sheet, dst, ccw_quadrant=not args.keep_cw)
-            flat_dst = os.path.join(args.archive_dir, f"{prefix}_{name}_sheet.png")
+            flat_dst = os.path.join(archive_dir, f"{prefix}_{name}_sheet.png")
             Image.open(dst).save(flat_dst)
             calibration[f"{prefix}_{name}"] = cal
             print(f"ARCHIVED {dst} (ground_width_px={cal['ground_width_px']}, pivot={cal['pivot']})")
 
-        overview_rows.append((name, Image.open(flat_dst) if args.archive_dir else clean_sheet))
+        overview_rows.append((name, Image.open(flat_dst) if archive_dir else clean_sheet))
 
     if calibration:
         with open(cal_path, "w", encoding="utf-8") as cf:

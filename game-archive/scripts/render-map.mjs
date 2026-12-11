@@ -51,7 +51,7 @@ async function readBundle(folder) {
     if (!entry.isFile() || entry.name.startsWith("._")) continue
     const fullPath = join(entry.parentPath, entry.name)
     const path = relative(folder, fullPath).split(sep).join("/")
-    if (!path.endsWith(".json") && !/(?:^|\/)(?:tiles|sheets_2048x512)\/[^/]+\.png$/.test(path)) continue
+    if (!path.endsWith(".json") && !/(?:^|\/)(?:map|tiles|sheets_2048x512)\/[^/]+\.png$/.test(path)) continue
     files.push({ path, size: (await stat(fullPath)).size, read: () => readFile(fullPath) })
   }
   return prepareMapBundle(files)

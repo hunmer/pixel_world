@@ -4,8 +4,8 @@ description: >-
   End-to-end pipeline that turns a generated 4K isometric tactical map PNG (from iso-tactical-map)
   into a self-contained per-map bundle folder (<bundle-root>/<map_id>/) holding the 4K map, all
   used terrain tiles, extracted transparent RGBA buildings, 1x4 clockwise 90-degree four-direction
-  building sheets, and the Godot-playable BattlefieldLoader JSON, with optional sync into game/
-  and automated Godot headless validation. Use when the user asks to extract buildings from a
+  building sheets, and BattlefieldLoader-compatible JSON for game-archive import and web preview.
+  Use when the user asks to extract buildings from a
   tactical map image, generate 4-direction building sheets from a map, convert a map image into a
   playable battlefield JSON, or package a map and its assets into a per-map folder.
 ---
@@ -14,8 +14,8 @@ description: >-
 
 Converts a 4K isometric tactical map image (generated via `iso-tactical-map` + `terrain-tile-3x3`)
 into a **self-contained per-map folder** (`<bundle-root>/<map_id>/`) containing the map images,
-every terrain tile used, extracted buildings + 4-direction sheets, and the **BattlefieldLoader JSON**,
-plus one-flag sync & headless verification into `game/`.
+every terrain tile used, extracted buildings + 4-direction sheets, and the **BattlefieldLoader JSON**
+for game-archive preview, import, and publication.
 
 All commands run from the repo root with:
 ```bash
@@ -29,7 +29,7 @@ BUNDLE="tactical_maps/$MAP_ID"
 ```text
 <map_id>/
 ├── spec.json                              # 地图配置快照
-├── <map_id>.json                          # 战场 JSON（与 game/data/battlefields/<map_id>.json 同构）
+├── <map_id>.json                          # 战场 JSON，供 game-archive 导入
 ├── manifest.json                          # 本地图全部产出文件清单
 ├── map/                                   # 4K 地图、1080p 预览、100% 裁切、网格底图、坐标核对图
 ├── tiles/                                 # 方块参考表 + 本地图用到的全部 128x128 RGBA 地块
@@ -41,7 +41,7 @@ BUNDLE="tactical_maps/$MAP_ID"
     └── rotations/                         # 4K 四面原图、dir0..3 单帧与总览验收图
 ```
 
-## Full 4-Stage Pipeline
+## Pipeline
 
 ### Stage 1 — Extract Buildings to Transparent RGBA (`extract_buildings.py`)
 Uses **General Image 3** (`modeType=image2image`, `4K`, `thinking=HIGH`, `ratio=3:2` for 2×3 or `1:1` for 2×2 / 3×3) to extract up to 9 structures from the map onto pure `#FFFFFF` background, splits cells, and strips both outer white background and enclosed white holes (windows, rope railings, palisade gaps).
@@ -75,14 +75,13 @@ python3 "$S/sample_grid.py" \
   --out "$BUNDLE/map/grid_labeled_16x10.png"
 ```
 
-### Stage 4 — Bundle All Assets + Build & Headless-Validate Battlefield JSON (`build_battlefield_json.py`)
-Packages map images, all used `128×128` terrain tiles, `2048×512` building sheets, `<map_id>.json`, and `manifest.json` into `<bundle-root>/<map_id>/`. Pass `--sync-game --verify` to also sync into `game/` (`game/assets/tiles/`, `game/assets/buildings/`, `game/data/battlefields/`) and run **Godot Headless `BattlefieldLoader.load_battlefield()`** validation.
+### Stage 4 — Build the Local Battlefield Bundle (`build_battlefield_json.py`)
+Packages map images, all used `128×128` terrain tiles, `2048×512` building sheets, `<map_id>.json`, and `manifest.json` into `<bundle-root>/<map_id>/`. The manifest and asset descriptors use bundle-relative paths. Keep these outputs under `tactical_maps/` for preview and import.
 
 ```bash
 python3 "$S/build_battlefield_json.py" \
   --spec "$BUNDLE/spec.json" \
-  --bundle-root tactical_maps \
-  --sync-game --verify
+  --bundle-root tactical_maps
 ```
 
 ### Stage 5 — Render, Semantic Blockout Diff, and Review the Built Map
@@ -102,11 +101,13 @@ python3 "$S/semantic_compare.py" --bundle "$BUNDLE" --skip-generate --extract-gr
 
 Open `map/rendered.png` and `map/semantic_compare.png` and compare them with the source image. Check the tile thickness and heights (water blocks automatically drop by half a level for shoreline depth parallax), seamless tile continuity (`seamless_tile.py` runs automatically in Stage 4 unless `--raw-tiles` is passed), building footprints, CCW 4-dir rotations, auto-calibrated base pivots (`calibration.json`), and usable bridge crossings (`interior` enabled bridges keep rails blocking while bridge deck `D...D` stays walkable). Review the JSON report's `unplacedAssets`, then update `spec.json`, rebuild, and render again as needed. The render command needs installed `game-archive` dependencies and Chrome or Chromium (`CHROME_BIN` can point to the executable).
 
----
+### Stage 6 — Import and Publish in Game Archive
+
+In the game-archive map list, choose **导入地图包** and select the reviewed `tactical_maps/<map_id>/` folder. The importer reads the manifest, validates the battlefield and image bytes, and creates a map draft with its textures in the project asset library. Link the draft to a campaign level and publish through game-archive. Godot downloads and installs that published release through the Studio project screen.
 
 ## Critical Engine & Pipeline Gotchas
 
-1. **Godot project root is `game/`**: `build_battlefield_json.py` auto-detects `game/project.godot` (override with `--godot-root`). All `res://` paths in `<map_id>.json` resolve relative to `game/`.
+1. **Keep `tactical_maps/` as the local workspace**: preview and import directly from the bundle. The map's custom images travel in the game-archive release; keep the Godot project's built-in asset and battlefield directories out of this workflow.
 2. **Walkable bridges**: Either render as `plain` + `tile_overrides` without placing in `buildings`, OR place the 3D bridge entity in `buildings` with `render.interior` (`enabled: true`, side rails `#`, walkable deck `D...D`, `reveal_zoom: 3.9`, `hide_zoom: 3.8`, uniform ground `z` across its footprint) so the bridge renders physically while units walk across it.
 3. **`General Image 3` has no `background=transparent` flag**: Prompt for pure `#FFFFFF` background with dark pixel outlines and zero ground shadows, then remove outer background + enclosed white holes (`white_thresh=236`, `chroma_max=16`) + 1px neutral halo defringe.
 4. **LibTV URL extraction & parallel batching**: Always read `info["data"]["url"][0]` (not recursive URL search) and run `upload` + `node create` sequentially before parallel `--run`.

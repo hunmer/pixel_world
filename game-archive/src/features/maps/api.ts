@@ -93,6 +93,11 @@ export async function updateMap(
   })
 }
 
+/** 删除草稿（基础属性编辑入口用）；204 无响应体。 */
+export async function deleteMap(projectId: string, mapId: string): Promise<void> {
+  await requestJson<void>(mapsPath(projectId, mapId), { method: "DELETE" })
+}
+
 export async function exportMapBlob(projectId: string, mapId: string): Promise<{ blob: Blob; filename: string }> {
   let response: Response
   try {

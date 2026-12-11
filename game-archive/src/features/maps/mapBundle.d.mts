@@ -10,7 +10,10 @@ export interface MapBundleFile {
 export interface MapBundle {
   document: BattlefieldDocument
   assets: { descriptor: AssetDescriptor; bytes: Uint8Array<ArrayBuffer> }[]
+  seedFiles: { kind: "building" | "terrain" | "reference"; id: string; file: string; bytes: Uint8Array<ArrayBuffer> }[]
 }
+
+export function syncMapBundleSeedFiles(projectId: string, files: MapBundle["seedFiles"]): Promise<void>
 
 export function zipBundleFiles(file: Blob): Promise<MapBundleFile[]>
 export function prepareMapBundle(files: MapBundleFile[]): Promise<MapBundle>

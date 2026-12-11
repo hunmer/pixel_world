@@ -6,7 +6,7 @@ import { studioFetch } from "../../studioFetch.mjs"
 
 const MAX_JSON_BYTES = 2 * 1024 * 1024
 const MAX_BUNDLE_BYTES = 256 * 1024 * 1024
-const PNG_SIGNATURE = "89504e470d0a1a0a"
+const PNG_HEADER = "89504e470d0a1a0a0000000d49484452"
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -34,7 +34,7 @@ export async function zipBundleFiles(file) {
       filter({ name, originalSize }) {
         if (name.startsWith("__MACOSX/") || name.split("/").at(-1).startsWith("._")) return false
         const json = name.endsWith(".json")
-        if (!json && !/(?:^|\/)(?:tiles|sheets_2048x512)\/[^/]+\.png$/.test(name)) return false
+        if (!json && !/(?:^|\/)(?:map|tiles|sheets_2048x512)\/[^/]+\.png$/.test(name)) return false
         safePath(name)
         if (paths.has(name)) throw new Error(`地图 ZIP 中存在重复路径：${name}`)
         paths.add(name)
@@ -136,29 +136,41 @@ export async function prepareMapBundle(files) {
     }
   }
 
-  const assets = []
-  let totalAssetBytes = 0
-  for (const [id, kind] of references) {
-    const source = pathsById.get(id)
-    const snapshot = snapshots[id]
-    if (source?.kind !== kind || snapshot?.kind !== kind || snapshot.id !== id) {
-      throw new Error(`地图包缺少 ${kind} 素材或有效描述符：${id}`)
-    }
-    const bytes = await read(source.path, MAX_IMAGE_BYTES)
-    totalAssetBytes += bytes.byteLength
-    if (totalAssetBytes > MAX_BUNDLE_BYTES) throw new Error("地图包引用的图片合计超过 256 MiB。")
-    if (bytes.byteLength < 24 || hex(bytes.subarray(0, 8)) !== PNG_SIGNATURE ||
-        new TextDecoder().decode(bytes.subarray(12, 16)) !== "IHDR") {
-      throw new Error(`地图包素材不是有效的 PNG：${source.path}`)
+  const seedFiles = []
+  let totalImageBytes = 0
+  async function readPng(path) {
+    const bytes = await read(path, MAX_IMAGE_BYTES)
+    totalImageBytes += bytes.byteLength
+    if (totalImageBytes > MAX_BUNDLE_BYTES) throw new Error("地图包引用的图片合计超过 256 MiB。")
+    if (bytes.byteLength < 33 || hex(bytes.subarray(0, 16)) !== PNG_HEADER) {
+      throw new Error(`地图包图片不是有效的 PNG：${path}`)
     }
     const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
     const width = header.getUint32(16)
     const height = header.getUint32(20)
+    if (!width || !height) throw new Error(`地图包图片尺寸无效：${path}`)
+    return { bytes, width, height }
+  }
+
+  for (const [id, kind] of references) {
+    const snapshot = snapshots[id]
+    if (pathsById.get(id)?.kind !== kind || snapshot?.kind !== kind || snapshot.id !== id) {
+      throw new Error(`地图包缺少 ${kind} 素材或有效描述符：${id}`)
+    }
+  }
+
+  const assets = []
+  for (const id of new Set([...references.keys(), ...pathsById.keys()])) {
+    const { path, kind } = pathsById.get(id)
+    const { bytes, width, height } = await readPng(path)
+    seedFiles.push({ kind, id, file: kind === "building" ? "sheet.png" : "tile.png", bytes })
+    if (!references.has(id)) continue
+    const snapshot = snapshots[id]
     const sha256 = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)))
-    if (!width || !height || (snapshot.sha256 && snapshot.sha256 !== sha256) ||
+    if ((snapshot.sha256 && snapshot.sha256 !== sha256) ||
         (snapshot.bytes && snapshot.bytes !== bytes.byteLength) ||
         (snapshot.width && snapshot.width !== width) || (snapshot.height && snapshot.height !== height)) {
-      throw new Error(`地图包素材的校验和、字节数或尺寸与描述符不符：${source.path}`)
+      throw new Error(`地图包素材的校验和、字节数或尺寸与描述符不符：${path}`)
     }
     const descriptor = { ...snapshot, width, height, bytes: bytes.byteLength, sha256 }
     const failure = validateAssetDescriptor(descriptor)
@@ -166,7 +178,37 @@ export async function prepareMapBundle(files) {
     assets.push({ descriptor, bytes })
   }
 
-  return { document, assets }
+  const mapFiles = manifest.map_files ?? []
+  if (!Array.isArray(mapFiles)) throw new Error("地图包清单的 map_files 必须是数组。")
+  const names = new Set()
+  for (const entry of mapFiles) {
+    const path = relativePath(entry)
+    const file = path.slice("map/".length)
+    if (!/^map\/[^/]+\.png$/.test(path) || names.has(file.toLowerCase())) {
+      throw new Error(`地图包清单的原型图路径无效或重复：${entry}`)
+    }
+    names.add(file.toLowerCase())
+    const { bytes } = await readPng(root + path)
+    seedFiles.push({ kind: "reference", id: manifest.map_id, file, bytes })
+  }
+
+  return { document, assets, seedFiles }
+}
+
+export async function syncMapBundleSeedFiles(projectId, files) {
+  const base = `/api/v1/projects/${encodeURIComponent(projectId)}/map-bundle-seed`
+  for (const { kind, id, file, bytes } of files) {
+    const path = [kind, id, file].map(encodeURIComponent).join("/")
+    const response = await studioFetch(`${base}/${path}`, {
+      method: "PUT",
+      headers: { "Content-Type": "image/png" },
+      body: bytes,
+    })
+    if (!response.ok) {
+      const detail = await response.json().catch(() => null)
+      throw new Error(detail?.error ?? `无法保存地图包图片 ${id}/${file}（HTTP ${response.status}）。`)
+    }
+  }
 }
 
 export async function syncMapBundleAssets(projectId, assets) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { LayoutGrid, List, Map as MapIcon } from "lucide-react"
+import { LayoutGrid, List, Map as MapIcon, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { MapMeta } from "./types"
 
@@ -25,6 +25,7 @@ interface MapListPanelProps {
   onOpen: (mapId: string) => void
   onNew: () => void
   onImport: () => void
+  onEditMap: (map: MapMeta) => void
 }
 
 // 缩略图：data URI 直渲；缺失或解码失败回退占位图标。
@@ -77,7 +78,27 @@ function viewToggleClass(active: boolean): string {
   ].join(" ")
 }
 
-export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImport }: MapListPanelProps) {
+// 行/卡片悬浮编辑按钮：与「打开地图」的主体 button 平级（HTML 禁止 button 嵌套），
+// 由 li 上的 group/item 命名组控制悬浮显隐——不与网格卡片内部缩略图的匿名 group
+// （hover 放大）互相干扰。位置类由两种视图分别传入。
+function EditMapButton({ map, onEditMap, className }: { map: MapMeta; onEditMap: (map: MapMeta) => void; className: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={`编辑「${map.name}」的属性`}
+      title="编辑属性"
+      onClick={() => onEditMap(map)}
+      className={
+        "absolute z-10 grid size-7 place-items-center rounded-md border bg-card text-muted-foreground opacity-0 shadow-sm transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-focus-visible/item:opacity-100 group-hover/item:opacity-100 " +
+        className
+      }
+    >
+      <Pencil className="size-4" />
+    </button>
+  )
+}
+
+export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImport, onEditMap }: MapListPanelProps) {
   const [view, setView] = useState<MapViewMode>(loadViewMode)
 
   useEffect(() => {
@@ -128,11 +149,11 @@ export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImpo
         {maps !== null && maps.length > 0 && view === "list" && (
           <ul className="divide-y">
             {maps.map((map) => (
-              <li key={map.id}>
+              <li key={map.id} className="group/item relative">
                 <button
                   type="button"
                   onClick={() => onOpen(map.id)}
-                  className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  className="flex w-full items-center gap-3 rounded-md px-2 py-2 pr-10 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
                   <MapThumbnail map={map} variant="row" />
                   <span className="min-w-0 flex-1">
@@ -143,6 +164,7 @@ export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImpo
                     {dateFormat.format(new Date(map.updatedAt))}
                   </span>
                 </button>
+                <EditMapButton map={map} onEditMap={onEditMap} className="right-1.5 top-1/2 -translate-y-1/2" />
               </li>
             ))}
           </ul>
@@ -150,7 +172,7 @@ export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImpo
         {maps !== null && maps.length > 0 && view === "grid" && (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
             {maps.map((map) => (
-              <li key={map.id}>
+              <li key={map.id} className="group/item relative">
                 <button
                   type="button"
                   onClick={() => onOpen(map.id)}
@@ -164,6 +186,7 @@ export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImpo
                     </span>
                   </span>
                 </button>
+                <EditMapButton map={map} onEditMap={onEditMap} className="right-1.5 top-1.5" />
               </li>
             ))}
           </ul>
