@@ -9,12 +9,9 @@
 // 交互：左键绘制、Ctrl 拖拽复制建筑、Ctrl/⌘ 框选、滚轮缩放及平移；Q/E/R 控制旋转。
 
 import { useRef } from "react"
-import { Pipette } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { LEVEL_HEIGHT_3D as LEVEL, standLevelAt } from "./isoProjection.mjs"
-import { RegionCornerHandles } from "./RegionCornerHandles"
-import { terrainMeta } from "./terrain"
-import { PITCH_COS, PITCH_SIN, YAW } from "./map3d/geometry"
+import { Map3DCoordinateLayer } from "./map3d/Map3DCoordinateLayer"
+import { Map3DRegionHandles } from "./map3d/Map3DRegionHandles"
+import { Map3DStatusBar } from "./map3d/Map3DStatusBar"
 import type { Map3DViewProps, SceneBundle } from "./map3d/types"
 import { useMap3DEntities, useMap3DSpriteAssets } from "./map3d/useMap3DEntities"
 import { useMap3DInteraction } from "./map3d/useMap3DInteraction"
@@ -150,128 +147,33 @@ export function Map3DView({
         onContextMenu={(event) => event.preventDefault()}
       >
         {regionRect && regionResize?.interactive && (
-          <div ref={regionHandlesRef} className="pointer-events-none absolute inset-0 z-20">
-            <RegionCornerHandles
-              key={regionResize.selectionId}
-              rect={regionRect}
-              resize={regionResize}
-              cols={cols}
-              rows={rows}
-              getProjection={() => {
-                const camera = bundleRef.current?.camera
-                const width = containerRef.current?.clientWidth ?? 0
-                const pixelsPerUnit = camera && width ? width * camera.zoom / (camera.right - camera.left) : 20
-                const turn = quadrant * Math.PI / 2 - YAW
-                const cos = Math.cos(turn) * pixelsPerUnit
-                const sin = Math.sin(turn) * pixelsPerUnit
-                return {
-                  xAxis: { x: cos, y: -sin * PITCH_SIN },
-                  depthAxis: { x: sin, y: cos * PITCH_SIN },
-                  pixelsPerLevel: pixelsPerUnit * LEVEL * PITCH_COS,
-                }
-              }}
-            />
-          </div>
+          <Map3DRegionHandles
+            handlesRef={regionHandlesRef}
+            containerRef={containerRef}
+            bundleRef={bundleRef}
+            rect={regionRect}
+            resize={regionResize}
+            cols={cols}
+            rows={rows}
+            quadrant={quadrant}
+          />
         )}
-        <div
-          ref={coordinateLayerRef}
-          aria-hidden={!showCoordinates}
-          hidden={!showCoordinates}
-          className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
-        >
-          {showCoordinates && (
-            <>
-              {Array.from({ length: cols }, (_, x) => (
-                <span
-                  key={`x-near-${x}`}
-                  data-axis="x"
-                  data-edge="near"
-                  data-index={x}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
-                >
-                  X{x + 1}
-                </span>
-              ))}
-              {Array.from({ length: cols }, (_, x) => (
-                <span
-                  key={`x-far-${x}`}
-                  data-axis="x"
-                  data-edge="far"
-                  data-index={x}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
-                >
-                  X{x + 1}
-                </span>
-              ))}
-              {Array.from({ length: rows }, (_, y) => (
-                <span
-                  key={`y-near-${y}`}
-                  data-axis="y"
-                  data-edge="near"
-                  data-index={y}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
-                >
-                  Y{y + 1}
-                </span>
-              ))}
-              {Array.from({ length: rows }, (_, y) => (
-                <span
-                  key={`y-far-${y}`}
-                  data-axis="y"
-                  data-edge="far"
-                  data-index={y}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
-                >
-                  Y{y + 1}
-                </span>
-              ))}
-            </>
-          )}
-        </div>
+        <Map3DCoordinateLayer layerRef={coordinateLayerRef} showCoordinates={showCoordinates} cols={cols} rows={rows} />
       </div>
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-live="off">
-          <span>旋转角度 {quadrant * 90}°</span>
-          <span>面积 {cols} × {rows} 格（{rows * cols} 格²）</span>
-          <span>方块数 {rows * cols}</span>
-          {regionRect && regionResize && (
-            <span>选区 {regionRect.width}×{regionRect.height} · Z {regionResize.low}–{regionResize.high}</span>
-          )}
-          {hovered && (
-            <span>
-              第{hovered.y + 1}行 第{hovered.x + 1}列 · {terrainMeta(grid[hovered.y][hovered.x])?.label ?? "未知地形"} · 高度层 {standLevelAt(grid, blockLayout, hovered.x, hovered.y)}
-            </span>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {onToggleBlockPicking && (
-            <Button
-              type="button"
-              size="icon-xs"
-              variant={blockPicking ? "secondary" : "ghost"}
-              aria-label="吸取方块"
-              aria-pressed={blockPicking}
-              aria-keyshortcuts="Alt"
-              title="吸取方块（Alt）"
-              onClick={onToggleBlockPicking}
-            >
-              <Pipette aria-hidden />
-            </Button>
-          )}
-          <span className="font-mono text-xs text-muted-foreground">
-            {zoomPct}%
-            {zoomPct !== 100 && (
-              <button
-                type="button"
-                className="ml-1 rounded-sm text-xs underline decoration-dotted"
-                onClick={resetView}
-              >
-                重置
-              </button>
-            )}
-          </span>
-        </div>
-      </div>
+      <Map3DStatusBar
+        quadrant={quadrant}
+        cols={cols}
+        rows={rows}
+        grid={grid}
+        blockLayout={blockLayout}
+        regionRect={regionRect}
+        regionResize={regionResize}
+        hovered={hovered}
+        blockPicking={blockPicking}
+        onToggleBlockPicking={onToggleBlockPicking}
+        zoomPct={zoomPct}
+        resetView={resetView}
+      />
     </div>
   )
 }
