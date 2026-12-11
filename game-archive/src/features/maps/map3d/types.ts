@@ -5,7 +5,6 @@ import type { Rect } from "../regionOps.mjs"
 import type { RegionResize } from "../regionResize"
 import type { PixelBounds, SceneAssetRenderMeta, SceneAssetSource } from "../sceneBillboard.mjs"
 import type { createTerrainMaterial } from "../terrainMaterial"
-import type { TileLayerStacks } from "../tileLayerPreview"
 import type { CanvasBuildingFootprint, UnitSide, UnitView } from "../types"
 import type { UnitPortraits } from "../unitPortraits"
 
@@ -16,15 +15,12 @@ export interface BuildingView extends CanvasBuildingFootprint {
   rotation?: number
   /** 建筑实例缩放；同时影响有效占地。 */
   scale?: number
-  opacity?: number
 }
 
 export interface Map3DViewProps {
   grid: string[][]
   blockLayout: { default_z?: number; cells?: Array<{ x: number; y: number; z: number }> } | undefined
   tileOverrides: ReadonlyMap<string, string>
-  /** Bottom-to-top previews. When supplied, cells without stacks use the base terrain. */
-  tileLayerStacks?: TileLayerStacks
   quadrant: 0 | 1 | 2 | 3
   showCoordinates?: boolean
   units: UnitView[]
@@ -59,7 +55,7 @@ export interface Map3DViewProps {
   onClearRegionSelection?: () => void
   onRotate?: (direction: "counterclockwise" | "clockwise" | "reset") => void
   // 场景实体：植物与建筑（占地已含旋转展宽；assetId 命中素材贴图时用真实 billboard）。
-  propsList: Array<{ x: number; y: number; assetId?: string; opacity?: number }>
+  propsList: Array<{ x: number; y: number; assetId?: string }>
   buildings: BuildingView[]
   // 素材贴图来源（assetId → blob URL + render 元数据）；缺省时全部回退几何色块。
   assetSources?: ReadonlyMap<string, SceneAssetSource>

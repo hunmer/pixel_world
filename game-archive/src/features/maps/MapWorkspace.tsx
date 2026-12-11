@@ -38,7 +38,6 @@ import { useAssetPlacement } from "./useAssetPlacement"
 import { useTerrainPalette } from "./useTerrainPalette"
 import { useDocumentProjections } from "./useDocumentProjections"
 import { useSceneLayers } from "./useSceneLayers"
-import { addSceneLayer, deleteSceneLayer, mergeSceneLayerDown, nextSceneLayerId, readSceneLayers, setSceneLayerOpacity } from "../../../shared/sceneLayers.mjs"
 import { useMovementPreview } from "./useMovementPreview"
 import { useRegionEditing } from "./useRegionEditing"
 import { useReplaceBlocks } from "./useReplaceBlocks"
@@ -140,10 +139,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   // —— 文档投影（单位/胜利条件/引用统计）与头像 ——
   const document = editor.document
-  const layers = useMemo(() => document ? readSceneLayers(document).map((layer) => ({
-    id: layer.id, name: layer.name, opacity: layer.opacity,
-    tileCount: Object.keys(layer.tiles).length, plantCount: layer.plants.length, buildingCount: layer.buildings.length,
-  })) : [], [document])
   const inspect = editor.inspect
   const projections = useDocumentProjections(document)
   const { units, bosses, victory, docProps, docBuildings, docTileOverrides, blockLayout } =
@@ -210,12 +205,11 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const rotatedView = rotationActive && rotationPreview?.ok ? rotationPreview : null
   const previewProjections = useDocumentProjections(rotatedView?.document ?? null)
   const canvasProjections = rotatedView ? previewProjections : projections
-  const { sceneBuildings, sceneProps, sceneAssetSources, tileLayerStacks } = useSceneLayers({
+  const { sceneBuildings, sceneProps, sceneAssetSources } = useSceneLayers({
     projectId: project.id,
     assetLibrary,
     docProps: canvasProjections.docProps,
     docBuildings: canvasProjections.docBuildings,
-    document: rotatedView?.document ?? document,
     buildingFootprints: placement.buildingFootprints,
   })
   const movementPreview = useMovementPreview({
@@ -694,7 +688,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   grid={rotatedView?.grid ?? inspect.grid}
                   blockLayout={canvasProjections.blockLayout}
                   tileOverrides={canvasProjections.docTileOverrides}
-                  tileLayerStacks={tileLayerStacks}
                   quadrant={quadrant}
                   showCoordinates={showCoordinates}
                   onRotate={(direction) => {
@@ -745,8 +738,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               ) : (
                 <MapGridView
                   grid={rotatedView?.grid ?? inspect.grid}
-                  tileLayerStacks={tileLayerStacks}
-                  assetSources={sceneAssetSources}
                   units={canvasProjections.units}
                   portraits={portraits}
                   selection={selection}
@@ -791,13 +782,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
         <MapEditorPanels
           editorTab={editorTab}
-          sceneLayers={{
-            layers,
-            onAdd: (name) => applyEdit("新增图层", (doc) => addSceneLayer(doc, nextSceneLayerId(doc), name)),
-            onDelete: (id) => applyEdit("删除图层", (doc) => deleteSceneLayer(doc, id)),
-            onMergeDown: (id) => applyEdit("向下合并图层", (doc) => mergeSceneLayerDown(doc, id)),
-            onOpacityChange: (id, opacity) => applyEdit("调整图层透明度", (doc) => setSceneLayerOpacity(doc, id, opacity)),
-          }}
           footerActions={
             <>
               <Button size="sm" variant="outline" onClick={() => setShowGenerate(true)}>按群系生成…</Button>

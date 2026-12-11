@@ -10,8 +10,6 @@ import { fileURLToPath } from "node:url"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
 import { compileLevel } from "./levels.mjs"
-import { addSceneLayer, deleteSceneLayer, editSceneLayers, setSceneLayerOpacity } from "../shared/sceneLayers.mjs"
-import { setTileOverride } from "../shared/battlefield.mjs"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -107,28 +105,48 @@ function rawRequest(base, path, method = "GET", body) {
   })
 }
 
-test("场景图层随草稿保存和导出，关卡编译只保留展开的地图", async () => {
+test("已保存的旧图层地图只保留展开后的方块、植物和建筑", async () => {
   const studio = await startStudio()
   try {
     const projectId = await createProject(studio.base)
-    const layered = addSceneLayer(setTileOverride(rowsDocument, 1, 1, "moss"), "top", "上层")
-    const painted = editSceneLayers(layered, (doc) => setTileOverride(doc, 1, 1, "road"))
-    const created = await createMap(studio.base, projectId, setSceneLayerOpacity(painted, "top", 0.3))
-    const path = mapsPath(projectId, `/${created.id}`)
-    const detail = await (await request(studio.base, "GET", path)).json()
-    const exported = await (await request(studio.base, "GET", `${path}/export`)).json()
-    assert.deepEqual(exported, detail.document)
-    assert.equal(exported.editor_scene_layers[1].opacity, 0.3)
-    const compiled = compileLevel(exported, {})
-    assert.equal(Object.hasOwn(compiled, "editor_scene_layers"), false)
-    assert.equal(compiled.tile_overrides["1,1"].asset_id, "road")
+    const plain = {
+      ...rowsDocument,
+      tile_overrides: { "1,1": { asset_id: "road" } },
+      props: [{ x: 1, y: 0, asset_id: "tree" }],
+      buildings: [{ x: 2, y: 2, asset_id: "house", instance_id: "b1", rotation: 0 }],
+    }
+    const old = {
+      ...plain,
+      editor_scene_layers: [{ id: "old", tiles: { "1,1": { asset_id: "hidden" } } }],
+      editor_scene_placement_layer: "old",
+    }
+    const id = randomUUID()
+    const path = mapsPath(projectId, `/${id}`)
+    const directory = join(studio.directory, "projects", projectId, "maps")
+    const file = join(directory, `${id}.json`)
+    await mkdir(directory, { recursive: true })
+    const envelope = { id, revision: 1, updatedAt: new Date().toISOString(), document: old }
+    await writeFile(file, JSON.stringify(envelope))
 
-    const deleted = deleteSceneLayer(detail.document, "top")
-    const response = await request(studio.base, "PUT", path, { document: deleted, revision: detail.revision })
+    const detail = await request(studio.base, "GET", path)
+    assert.equal(detail.status, 200)
+    assert.deepEqual((await detail.json()).document, plain)
+    const exported = await request(studio.base, "GET", `${path}/export`)
+    assert.deepEqual(await exported.json(), plain)
+    assert.deepEqual(compileLevel(old, {}), plain)
+    assert.deepEqual(JSON.parse(await readFile(file, "utf8")), envelope)
+
+    const imported = await createMap(studio.base, projectId, old)
+    assert.deepEqual(imported.document, plain)
+
+    const { tile_overrides: _removed, ...edited } = plain
+    const response = await request(studio.base, "PUT", path, {
+      revision: 1,
+      document: { ...edited, editor_scene_layers: old.editor_scene_layers },
+    })
     assert.equal(response.status, 200)
-    const { document } = await response.json()
-    assert.equal(document.tile_overrides["1,1"].asset_id, "moss")
-    assert.deepEqual(document.rows, rowsDocument.rows)
+    assert.deepEqual((await response.json()).document, edited)
+    assert.deepEqual(JSON.parse(await readFile(file, "utf8")).document, edited)
   } finally {
     await studio.cleanup()
   }

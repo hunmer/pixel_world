@@ -27,45 +27,6 @@ const WORLD_VIEW = new THREE.Vector3(
 )
 const WORLD_RIGHT = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW))
 
-function setPreviewOpacity(material: THREE.Material, opacity: number): THREE.Material {
-  if (opacity < 1) {
-    material.transparent = true
-    material.opacity = opacity
-    material.alphaTest *= opacity
-    material.depthWrite = false
-    material.forceSinglePass = true
-    // Keep the mesh available for raycasts, even when it contributes no pixels.
-    material.colorWrite = opacity > 0
-  }
-  return material
-}
-
-function sceneryMaterials() {
-  const variants = new Map<THREE.Material, Map<number, THREE.Material>>()
-  const owned = new Set<THREE.Material>()
-  return {
-    forOpacity(material: THREE.Material, opacity = 1) {
-      if (opacity >= 1) return material
-      let byOpacity = variants.get(material)
-      if (!byOpacity) variants.set(material, byOpacity = new Map())
-      let variant = byOpacity.get(opacity)
-      if (!variant) {
-        variant = setPreviewOpacity(material.clone(), opacity)
-        byOpacity.set(opacity, variant)
-        owned.add(variant)
-      }
-      return variant
-    },
-    own(material: THREE.Material, opacity = 1) {
-      owned.add(material)
-      return setPreviewOpacity(material, opacity)
-    },
-    dispose() {
-      for (const material of owned) material.dispose()
-    },
-  }
-}
-
 /** 纯色块对比模式下的建筑语义色与盒高。 */
 function flatBuildingStyle(assetId: string | undefined): { color: string; height: number } {
   const aid = (assetId ?? "").toLowerCase()
@@ -187,7 +148,6 @@ export function useMap3DEntities(
     const bundle = bundleRef.current
     if (!bundle || !hasGrid) return
     bundle.trees.clear()
-    const materials = sceneryMaterials()
     // billboard 世界向量随象限补偿（world 组旋转 quadrant*π/2，面片在组内反向对齐相机）。
     const worldYaw = (quadrant * Math.PI) / 2
     const rightLocal = WORLD_RIGHT.clone().applyAxisAngle(UP_AXIS, -worldYaw)
@@ -198,7 +158,7 @@ export function useMap3DEntities(
       const visual = prop.assetId ? bundle.sprites.get(prop.assetId) : undefined
       if (visual) {
         const placement = billboardPlacement(toLayoutInput(visual, 0), PITCH_COS, contentWidthPxOf(visual))
-        const sprite = new THREE.Mesh(visual.geometries[0], materials.forOpacity(visual.material, prop.opacity))
+        const sprite = new THREE.Mesh(visual.geometries[0], visual.material)
         sprite.userData = { cell: prop, visual }
         sprite.scale.set(placement.worldW, placement.worldH, 1)
         sprite.rotation.y = spriteYaw
@@ -209,20 +169,18 @@ export function useMap3DEntities(
         bundle.trees.add(sprite)
         continue
       }
-      const tree = new THREE.Mesh(bundle.treeGeo, materials.forOpacity(bundle.materials[2], prop.opacity))
+      const tree = new THREE.Mesh(bundle.treeGeo, bundle.materials[2])
       tree.userData.cell = prop
       tree.position.set(prop.x + 0.5 - cols / 2, top + 0.02, prop.y + 0.5 - rows / 2)
       bundle.trees.add(tree)
     }
-    return () => materials.dispose()
   }, [propsList, grid, blockLayout, hasGrid, rows, cols, columnTop, quadrant, spriteTick, assetSources])
 
   const drawBuilding = useCallback((
     bundle: SceneBundle,
     group: THREE.Group,
     building: BuildingView,
-    materialFor: (material: THREE.Material) => THREE.Material,
-    ownMaterial: (material: THREE.Material) => THREE.Material,
+    materialFor: (material: THREE.Material) => THREE.Material = (material) => material,
   ) => {
     const width = Math.max(1, building.w)
     const depth = Math.max(1, building.h)
@@ -235,7 +193,7 @@ export function useMap3DEntities(
     if (!Number.isFinite(base)) base = 0
     if (flatColor) {
       const style = flatBuildingStyle(building.assetId)
-      const mat = ownMaterial(new THREE.MeshBasicMaterial({ color: style.color, vertexColors: true }))
+      const mat = materialFor(new THREE.MeshBasicMaterial({ color: style.color, vertexColors: true }))
       const box = new THREE.Mesh(bundle.bakedBox, mat)
       box.userData = { cell: building, flatBlock: true }
       box.scale.set(width - 0.06, style.height, depth - 0.06)
@@ -292,13 +250,7 @@ export function useMap3DEntities(
     if (!bundle || !hasGrid) return
     clearBuildingHover(bundle)
     bundle.buildingsGroup.clear()
-    const materials = sceneryMaterials()
-    for (const building of buildings) {
-      drawBuilding(bundle, bundle.buildingsGroup, building,
-        (material) => materials.forOpacity(material, building.opacity),
-        (material) => materials.own(material, building.opacity))
-    }
-    return () => materials.dispose()
+    for (const building of buildings) drawBuilding(bundle, bundle.buildingsGroup, building)
   }, [buildings, grid, blockLayout, hasGrid, drawBuilding, spriteTick])
 
   useEffect(() => {
@@ -307,14 +259,20 @@ export function useMap3DEntities(
     const previewBuilding = buildingDragPreview ?? (buildingBrush && hovered ? { ...buildingBrush, ...hovered } : null)
     if (!previewBuilding || previewBuilding.x + previewBuilding.w > cols || previewBuilding.y + previewBuilding.h > rows) return
     const preview = new THREE.Group()
-    const materials = sceneryMaterials()
-    drawBuilding(bundle, preview, previewBuilding,
-      (material) => materials.forOpacity(material, 0.45),
-      (material) => materials.own(material, 0.45))
+    const materials: THREE.Material[] = []
+    drawBuilding(bundle, preview, previewBuilding, (material) => {
+      const ghost = material.clone()
+      ghost.transparent = true
+      ghost.opacity = 0.45
+      ghost.alphaTest *= ghost.opacity
+      ghost.depthWrite = false
+      materials.push(ghost)
+      return ghost
+    })
     bundle.world.add(preview)
     return () => {
       bundle.world.remove(preview)
-      materials.dispose()
+      for (const material of materials) material.dispose()
     }
   }, [buildingDragPreview, buildingBrush, hovered, grid, blockLayout, hasGrid, cols, rows, drawBuilding, spriteTick])
 

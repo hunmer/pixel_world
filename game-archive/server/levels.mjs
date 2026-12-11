@@ -3,10 +3,10 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 
 import { dirname, join } from "node:path"
 import express from "express"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
-import { withoutSceneLayerMetadata } from "../shared/sceneLayers.mjs"
 import { validateDialogue } from "../shared/dialogue.mjs"
 import { validateStageBackdrop } from "../shared/stages.mjs"
 import { mapPath } from "./maps.mjs"
+import { stripRetiredMapMetadata } from "./legacy-map-document.mjs"
 
 // levels.mjs — P4 关卡记录 API：关卡引用地图，覆盖单位 / 目标 / 增援 / 对话 / 奖励。
 // 传输接口（与 Lead 约定，勿改）：
@@ -216,7 +216,7 @@ export function validateRewardsStructure(rewards, where) {
 // 覆盖语义：units 的 side、victory、defeat、reinforcements「出现即整体替换」；
 // dialogues / unlock 声明式保留；关卡元数据（mapId / mapRevision / rewards）不进战场文档。
 export function compileLevel(mapDocument, levelDocument) {
-  const compiled = withoutSceneLayerMetadata(mapDocument)
+  const compiled = { ...stripRetiredMapMetadata(mapDocument) }
   if (levelDocument.name !== undefined) compiled.name = levelDocument.name
   if (levelDocument.units !== undefined) {
     for (const side of KNOWN_UNITS_KEYS) {

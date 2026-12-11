@@ -24,7 +24,6 @@ export function Map3DView({
   grid,
   blockLayout,
   tileOverrides,
-  tileLayerStacks,
   quadrant,
   showCoordinates = false,
   units,
@@ -76,7 +75,7 @@ export function Map3DView({
 
   const dimensions = { rows, cols, hasGrid }
 
-  const terrain = useMap3DTerrainState(bundleRef, { grid, blockLayout, tileOverrides, tileLayerStacks, movementCosts, movementPath, flatColor })
+  const terrain = useMap3DTerrainState(bundleRef, { grid, blockLayout, tileOverrides, movementCosts, movementPath, flatColor })
   const { gridRef, cellListRef, topListRef, columnTop, surfaceTop, applyMovementColors } = terrain
   const {
     hovered, zoomPct, regionDrag, copyPreview, spacePan, isPanning, edgePan, interactionRef,
@@ -95,7 +94,7 @@ export function Map3DView({
     showCoordinates, hasGrid, fixedPreviewCamera, applyMovementColors, setZoomPct, onPreviewCapture, onRelease, onCancel,
   })
   useMap3DRegionBox(bundleRef, { ...dimensions, regionRect, regionResize })
-  useMap3DTerrain(bundleRef, terrain, { ...dimensions, grid, blockLayout, tileOverrides, tileLayerStacks, assetSources, movementCosts, movementPath })
+  useMap3DTerrain(bundleRef, terrain, { ...dimensions, grid, blockLayout, tileOverrides, assetSources, movementCosts, movementPath })
   const { neededSpriteIds, spriteTick } = useMap3DSpriteAssets(bundleRef, { hasGrid, propsList, buildings, buildingBrush, assetSources })
   useMap3DOverlays(bundleRef, topListRef, {
     ...dimensions, hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys, bandRect, regionRect, pasteRect, grid, blockLayout,
@@ -106,7 +105,7 @@ export function Map3DView({
     buildingDragPreview: copyPreview ?? buildingMovePreview,
   })
   useMap3DPreviewCapture(bundleRef, topListRef, {
-    ...dimensions, onPreviewCapture, previewCaptureOptions, tileOverrides, tileLayerStacks, buildings, propsList, blockLayout,
+    ...dimensions, onPreviewCapture, previewCaptureOptions, tileOverrides, buildings, propsList, blockLayout,
     neededSpriteIds, fixedPreviewCamera, surfaceTop, flatColor,
   })
 

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFile
 import { dirname, join } from "node:path"
 import express from "express"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
-import { normalizeSceneLayerWrite } from "../shared/sceneLayers.mjs"
+import { stripRetiredMapMetadata } from "./legacy-map-document.mjs"
 import { renderMapThumbnail } from "./mapThumbnail.mjs"
 
 // maps.mjs — P1.2 地图草稿 API：按档案分目录的草稿存储与路由。
@@ -104,13 +104,12 @@ function ensureThumbnail(mapsRoot, projectId, envelope) {
 }
 
 // 结构校验委托 shared/battlefield.mjs：BattlefieldError 映射为 400 { error, path }。
-function inspectDocument(input, previous) {
+function inspectDocument(document) {
   try {
-    const document = normalizeSceneLayerWrite(input, previous)
     inspectBattlefield(document)
-    return { document }
+    return null
   } catch (error) {
-    if (error instanceof BattlefieldError) return { failure: { error: error.message, path: error.path } }
+    if (error instanceof BattlefieldError) return { error: error.message, path: error.path }
     throw error
   }
 }
@@ -185,7 +184,8 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
   app.post("/api/v1/projects/:projectId/maps", parseMapBody, (request, response) => {
     if (!requireProject(request, response)) return
     if (!authorize.write(request, response, request.params.projectId)) return
-    const { document, failure } = inspectDocument(isPlainObject(request.body) ? request.body.document : undefined)
+    const document = isPlainObject(request.body) ? stripRetiredMapMetadata(request.body.document) : undefined
+    const failure = inspectDocument(document)
     if (failure) return response.status(400).json(failure)
 
     const projectId = request.params.projectId
@@ -210,7 +210,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     const found = requireMap(request, response)
     if (!found) return
     const { envelope } = found
-    response.json({ id: envelope.id, revision: envelope.revision, updatedAt: envelope.updatedAt, document: envelope.document })
+    response.json({ id: envelope.id, revision: envelope.revision, updatedAt: envelope.updatedAt, document: stripRetiredMapMetadata(envelope.document) })
   })
 
   app.put("/api/v1/projects/:projectId/maps/:mapId", parseMapBody, (request, response) => {
@@ -224,7 +224,8 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     if (!Number.isInteger(body.revision) || body.revision < 1) {
       return response.status(400).json({ error: "revision 必须是不小于 1 的整数。", path: "revision" })
     }
-    const { document, failure } = inspectDocument(body.document, envelope.document)
+    const document = stripRetiredMapMetadata(body.document)
+    const failure = inspectDocument(document)
     if (failure) return response.status(400).json(failure)
     if (body.revision !== envelope.revision) {
       return response.status(409).json({ error: "草稿已被更新，请刷新后重试。", revision: envelope.revision })
@@ -266,6 +267,6 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     const { envelope } = found
     response.setHeader("Content-Type", "application/json; charset=utf-8")
     response.setHeader("Content-Disposition", contentDisposition(exportFileName(envelope.document, envelope.id)))
-    response.send(JSON.stringify(envelope.document, null, "\t") + "\n")
+    response.send(JSON.stringify(stripRetiredMapMetadata(envelope.document), null, "\t") + "\n")
   })
 }

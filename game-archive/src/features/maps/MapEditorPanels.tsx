@@ -20,7 +20,6 @@ import { ReplacePanel, type ReplaceSlot } from "./ReplacePanel"
 import { UnitsPanel } from "./UnitsPanel"
 import { VictoryPanel } from "./VictoryPanel"
 import { SelectedPanel, type SelectedMapItem } from "./SelectedPanel"
-import { SceneLayerPanel, type SceneLayerPanelProps } from "./SceneLayerPanel"
 import type { ApplyEdit } from "./useMapEditor"
 import type { DocumentBuildingRef, DocumentPropRef } from "./useDocumentProjections"
 import type { BattlefieldDocument, BatchCommand } from "./shared"
@@ -28,8 +27,6 @@ import type { EditorTool, UnitSelection, UnitSide, UnitView, VictoryView } from 
 import type { UnitPortraits } from "./unitPortraits"
 
 export interface MapEditorPanelsProps {
-  /** Scene layers are ordered bottom-to-top; old maps use the compatibility layer. */
-  sceneLayers: SceneLayerPanelProps
   editorTab: string
   footerActions: ReactNode
   onTabChange: (tab: string) => void
@@ -109,7 +106,6 @@ export interface MapEditorPanelsProps {
 
 export function MapEditorPanels(props: MapEditorPanelsProps) {
   const {
-    sceneLayers,
     editorTab,
     footerActions,
     onTabChange,
@@ -204,7 +200,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
 
   return (
     <Tabs value={editorTab} onValueChange={onTabChange} className="min-h-0 lg:flex-1">
-      <TabsList className="grid w-full shrink-0 grid-cols-8" aria-label="编辑面板">
+      <TabsList className="grid w-full shrink-0 grid-cols-7" aria-label="编辑面板">
         <TabsTrigger value="units">单位</TabsTrigger>
         <TabsTrigger value="region">区域</TabsTrigger>
         <TabsTrigger value="preset">预设</TabsTrigger>
@@ -212,7 +208,6 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
         <TabsTrigger value="asset">素材</TabsTrigger>
         <TabsTrigger value="selected">选中</TabsTrigger>
         <TabsTrigger value="victory">胜利</TabsTrigger>
-        <TabsTrigger value="layers">图层</TabsTrigger>
       </TabsList>
       <TabsContent value="units" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
       <UnitsPanel
@@ -230,9 +225,6 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
         }
         onRemoveUnit={(side, index) => applyEdit("删除单位", (doc) => removeUnit(doc, side, index))}
       />
-      </TabsContent>
-      <TabsContent value="layers" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-        <SceneLayerPanel {...sceneLayers} />
       </TabsContent>
       <TabsContent value="region" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
        <ReplacePanel
