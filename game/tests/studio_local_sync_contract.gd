@@ -337,7 +337,8 @@ func _test_root_resolution() -> void:
 	OS.set_environment(LocalSyncScript.SYNC_ROOT_ENV, "")
 	var fallback := LocalSyncScript.default_root()
 	_expect(fallback.is_empty() or fallback.ends_with("tactics-studio/.local")
-		or fallback.ends_with("game-archive/.local"), "清空环境变量后回到仓库默认根（或无根）")
+		or fallback.ends_with("game-archive/.local") or fallback.ends_with("game-archive/server_data"),
+		"清空环境变量后回到仓库默认根（或无根）")
 	_expect(LocalSyncScript.FIXED_PROJECT_ID == PID, "固定档案 UUID 与服务器种子契约一致")
 	_expect(LocalSyncScript.DEFAULT_BASE_URL == "http://127.0.0.1:4318", "默认本机服务地址")
 
@@ -366,12 +367,13 @@ func _test_root_resolution() -> void:
 
 	# ---- 真实接线（仓库默认根改名前后都成立）：按盘上事实自校准 ----
 	var old_default := LocalSyncScript.legacy_default_root()
-	var current_default := ArchivePaths.source_path(".local")
+	var current_default := ArchivePaths.source_path("server_data")
+	var prior_default := ArchivePaths.source_path(".local")
 	var remapped_real := LocalSyncScript.remap_legacy_root(old_default)
 	if DirAccess.dir_exists_absolute(old_default):
 		_expect(remapped_real == old_default, "真实根：旧默认根仍存在时原样返回（改名前）")
 	else:
-		_expect(remapped_real == old_default or remapped_real == current_default,
+		_expect(remapped_real == old_default or remapped_real == current_default or remapped_real == prior_default,
 			"真实根：旧默认根消失后改写为新根（新根可用时）")
 
 

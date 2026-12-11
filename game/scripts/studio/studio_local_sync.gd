@@ -20,8 +20,8 @@
 ## 旧会话不断供；盘占用由人工清理整个 releases/<pid>/live/ 目录承担，服务器自愈重建。
 ##
 ## 目录解析优先级：显式路径（地址栏以 / 开头）> 环境变量 STUDIO_SYNC_ROOT >
-## 同仓库默认 game-archive/.local（存在才可用，导出包需显式配置；
-## 目录由 tactics-studio 改名而来，旧默认根的数据回退与历史存档路径兼容
+## 同仓库默认 game-archive/server_data（存在才可用，导出包需显式配置；
+## 旧默认根的数据回退与历史存档路径兼容
 ## 见 default_root()/remap_legacy_root()）。
 class_name StudioLocalSync
 extends RefCounted
@@ -36,6 +36,7 @@ const FIXED_PROJECT_ID := "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
 const FIXED_PROJECT_NAME := "内置战棋内容"
 const DEFAULT_BASE_URL := "http://127.0.0.1:4318"
 const SYNC_ROOT_ENV := "STUDIO_SYNC_ROOT"
+const DATA_DIRECTORY := "server_data"
 ## 实时视图版本名（与 server/live-sync.mjs 的 LIVE_VERSION 同一契约）。
 const LIVE_VERSION := "live"
 
@@ -56,21 +57,19 @@ func _init(p_root := "") -> void:
 # 根目录解析
 # ============================================================
 
-## 默认本地同步根：环境变量 > 同仓库 game-archive/.local。仅当新根还没有数据
-## （projects.json）而旧 tactics-studio/.local 仍有数据时回退旧数据根——兼容
-## 目录改名前就保有本机数据的历史检出（改名后两者是同一份内容，新根优先）。
+## 优先使用环境变量和新默认根，旧检出可沿用原有数据库。
 static func default_root() -> String:
 	var override := OS.get_environment(SYNC_ROOT_ENV).strip_edges()
 	if not override.is_empty():
 		return override
-	var repo := ArchivePaths.source_path(".local")
+	var repo := ArchivePaths.source_path(DATA_DIRECTORY)
 	if repo.is_empty():
 		return ""
 	if FileAccess.file_exists(repo.path_join("projects.json")):
 		return repo
-	var legacy := legacy_default_root()
-	if FileAccess.file_exists(legacy.path_join("projects.json")):
-		return legacy
+	for legacy: String in [ArchivePaths.source_path(".local"), legacy_default_root()]:
+		if FileAccess.file_exists(legacy.path_join("projects.json")):
+			return legacy
 	if DirAccess.dir_exists_absolute(repo):
 		return repo
 	return ""
@@ -83,13 +82,20 @@ static func legacy_default_root() -> String:
 
 
 ## 目录改名兼容：历史存档（如 chapter.studio_blob_root）里的旧仓库默认根绝对
-## 路径（tactics-studio/.local/…）在改名后失效。仅当原路径已消失、确实指向旧
+## 路径在改名后失效。仅当原路径已消失、确实指向旧
 ## 默认根（含正好等于旧根本身，无末尾斜杠），且改写后的新路径当前存在时才回
 ## 写；自定义同步根、仍存在的路径与新侧不存在的目标一律原样返回——不用一个
 ## 不存在的路径去覆盖原配置。
 static func remap_legacy_root(path: String) -> String:
-	return remap_path_to_current_root(path, legacy_default_root(),
-			ArchivePaths.source_path(".local"))
+	var current := ArchivePaths.source_path(DATA_DIRECTORY)
+	var previous := ArchivePaths.source_path(".local")
+	var remapped := remap_path_to_current_root(path, previous, current)
+	if remapped != path:
+		return remapped
+	remapped = remap_path_to_current_root(path, legacy_default_root(), current)
+	if remapped != path:
+		return remapped
+	return remap_path_to_current_root(path, legacy_default_root(), previous)
 
 
 ## remap_legacy_root 的纯逻辑核（拆出便于契约注入任意根测试）：path 已消失且
@@ -317,7 +323,7 @@ func _attach_asset_roots(chapter: Dictionary, m: Dictionary) -> void:
 
 func _require_root() -> String:
 	if root.is_empty():
-		return "本地同步目录未配置（默认同仓库 game-archive/.local；可用环境变量 %s 或在地址栏输入绝对路径）。" % SYNC_ROOT_ENV
+		return "本地同步目录未配置（默认同仓库 game-archive/server_data；可用环境变量 %s 或在地址栏输入绝对路径）。" % SYNC_ROOT_ENV
 	if not DirAccess.dir_exists_absolute(root):
 		return "本地同步目录不存在：%s" % root
 	return ""

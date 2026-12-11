@@ -8,13 +8,12 @@ import { GAME_ROOT } from "../game-paths.mjs"
 
 // 旧检出经 Git 更新后，本机数据可能留在旧平台目录。优先使用显式配置，
 // 其次使用新目录现有数据库。回退旧数据库时，相关数据目录也一并沿用。
-const defaultDatabase = fileURLToPath(new URL("../.local/projects.json", import.meta.url))
+const defaultDatabase = fileURLToPath(new URL("../server_data/projects.json", import.meta.url))
+const previousDatabase = fileURLToPath(new URL("../.local/projects.json", import.meta.url))
 const legacyDatabase = fileURLToPath(new URL("../../tactics-studio/.local/projects.json", import.meta.url))
 const database = process.env.STUDIO_DATABASE
   ? resolve(process.env.STUDIO_DATABASE)
-  : !existsSync(defaultDatabase) && existsSync(legacyDatabase)
-    ? legacyDatabase
-    : defaultDatabase
+  : [defaultDatabase, previousDatabase, legacyDatabase].find((path) => existsSync(path)) ?? defaultDatabase
 const gameRoot = process.env.STUDIO_GAME_ROOT
   ? resolve(process.env.STUDIO_GAME_ROOT)
   : GAME_ROOT

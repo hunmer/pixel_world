@@ -53,8 +53,8 @@ func _ready() -> void:
 
 ## 启动时的本地目录接通（静默：无本地数据是常态，不弹错误不写偏好不动地址栏）。
 ## 根目录优先级：上次显式本地同步写入的 local/root（目录仍存在；旧默认根随
-## 目录改名消失时经 default_root 回退到 game-archive/.local）> 默认根
-## （环境变量 STUDIO_SYNC_ROOT > 同仓库 game-archive/.local）。读取失败仅保留
+## 目录改名消失时经 default_root 回退到 game-archive/server_data）> 默认根
+## （环境变量 STUDIO_SYNC_ROOT > 同仓库 game-archive/server_data）。读取失败仅保留
 ## 占位文案，用户仍可点「本地同步」手动重试。
 func _load_startup_local() -> void:
 	var root := str(_preferences.get_value("local", "root", ""))

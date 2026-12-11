@@ -1,0 +1,40 @@
+{
+	"schemaVersion": 1,
+	"projectId": "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a",
+	"version": "live",
+	"draftRevision": 1,
+	"record": {
+		"kind": "live",
+		"mapId": "d6807915-b9fc-475d-85cc-2dbb07905d30",
+		"draftRevision": 1
+	},
+	"requires": [
+		"battlefield.b2.v1",
+		"builtin.content.v1",
+		"user_assets.v1"
+	],
+	"entry": {
+		"kind": "battlefield",
+		"path": "maps/entry.json"
+	},
+	"files": [
+		{
+			"path": "maps/entry.json",
+			"sha256": "a9e3702c46ba54a198ef1dcaa1c06ca1ae4f52e29ff1a7699ff1f24fdc215cc7",
+			"size": 7439,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "assets/library.json",
+			"sha256": "9b3339c546c96a03029fda69538e28c0c62c57c9b19a0bc19511f4949ccd0dae",
+			"size": 777,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "blobs/3a/3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377",
+			"sha256": "3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377",
+			"size": 699172,
+			"mediaType": "application/octet-stream"
+		}
+	]
+}

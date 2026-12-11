@@ -1,0 +1,58 @@
+{
+	"projectId": "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a",
+	"nextVersion": 3,
+	"recommendedVersion": "2",
+	"releases": {
+		"1": {
+			"kind": "campaign",
+			"levelsKey": "1cff4685-aaf1-41b0-a987-d7a6854498f2@lvl1@762dd2cf-b98a-4780-9fd6-a0a1260e3dd5@1|d6f2ecc9-dffb-42da-baf9-fac6ee7545ce@lvl1@9adba00d-bb39-453c-81a4-adacb867f716@1|5d295390-7dee-4d97-89f2-3e503bfdba7d@lvl1@802ae19d-9b53-4a65-a55d-259040d07141@1|10ee8d29-38a2-4af4-b60c-1fe7666935fd@lvl1@fad49495-dfe6-48f2-bd39-c9e5ba292f1b@1|f58d9454-7ce8-4647-960a-4302be33d4f1@lvl1@5f317339-d92a-4088-adfe-f68fe2f63880@1|779e1fea-c521-4319-a6b5-5575aeb6c673@lvl1@e5624868-41c6-4d89-8b04-74ba1614ecb0@1",
+			"levels": [
+				{
+					"levelId": "1cff4685-aaf1-41b0-a987-d7a6854498f2",
+					"levelRevision": 1,
+					"mapId": "762dd2cf-b98a-4780-9fd6-a0a1260e3dd5",
+					"mapRevision": 1
+				},
+				{
+					"levelId": "d6f2ecc9-dffb-42da-baf9-fac6ee7545ce",
+					"levelRevision": 1,
+					"mapId": "9adba00d-bb39-453c-81a4-adacb867f716",
+					"mapRevision": 1
+				},
+				{
+					"levelId": "5d295390-7dee-4d97-89f2-3e503bfdba7d",
+					"levelRevision": 1,
+					"mapId": "802ae19d-9b53-4a65-a55d-259040d07141",
+					"mapRevision": 1
+				},
+				{
+					"levelId": "10ee8d29-38a2-4af4-b60c-1fe7666935fd",
+					"levelRevision": 1,
+					"mapId": "fad49495-dfe6-48f2-bd39-c9e5ba292f1b",
+					"mapRevision": 1
+				},
+				{
+					"levelId": "f58d9454-7ce8-4647-960a-4302be33d4f1",
+					"levelRevision": 1,
+					"mapId": "5f317339-d92a-4088-adfe-f68fe2f63880",
+					"mapRevision": 1
+				},
+				{
+					"levelId": "779e1fea-c521-4319-a6b5-5575aeb6c673",
+					"levelRevision": 1,
+					"mapId": "e5624868-41c6-4d89-8b04-74ba1614ecb0",
+					"mapRevision": 1
+				}
+			],
+			"createdAt": "2026-12-07T15:01:15.285Z",
+			"depsFingerprint": "",
+			"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
+		},
+		"2": {
+			"mapId": "d6807915-b9fc-475d-85cc-2dbb07905d30",
+			"draftRevision": 1,
+			"createdAt": "2026-12-07T15:01:15.290Z",
+			"depsFingerprint": "9a606c43ac510f34c9cdf6ef1daa9e0aed0d9978223be1aad34914653953fb6e"
+		}
+	}
+}
