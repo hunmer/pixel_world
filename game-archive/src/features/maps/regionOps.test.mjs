@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { join } from "node:path"
 import { GAME_ROOT } from "../../../game-paths.mjs"
-import { BattlefieldError, ensureBlockLayout, inspectBattlefield, terrainGrid } from "../../../shared/battlefield.mjs"
+import { BattlefieldError, blockLayoutLevelAt, ensureBlockLayout, inspectBattlefield, terrainGrid } from "../../../shared/battlefield.mjs"
 import {
   applyHeightStroke,
   applyRegionMove,
   applyRegionPaste,
+  applyRegionRotation,
   applyTerrainStroke,
   cellKey,
   dedupeCellKeys,
@@ -618,4 +619,74 @@ test("applyRegionMove：零偏移 no-op；源/目标越界整笔抛错", () => {
     "区域越界",
   )
   assert.deepEqual(draft, JSON.parse(JSON.stringify(mapDraft)), "抛错时输入完好")
+})
+
+test("applyRegionRotation：矩形顺时针旋转，地形、层高、覆盖、单位和景物一起旋转", () => {
+  const draft = deepFreeze({
+    rows: [".pfm..", ".wgv..", "......", "......"],
+    block_layout: { version: 1, default_z: 2, cells: [{ x: 3, y: 0, z: 5 }] },
+    tile_overrides: { "3,0": { asset_id: "road" }, "1,2": { asset_id: "old" } },
+    props: [{ x: 1, y: 1, texture: "res://tree.png" }, { x: 2, y: 1, asset_id: "fern" }],
+    buildings: [{ instance_id: "hall", asset_id: "hall", x: 1, y: 0, rotation: 0, scale: 0.75 }],
+    playerUnits: [{ x: 3, y: 1, class: "swordsman", asset_id: "hero" }],
+    enemyUnits: [{ x: 5, y: 3, class: "berserker" }],
+  })
+  const source = { x: 1, y: 0, width: 3, height: 2 }
+  const footprints = { hall: { w: 2, h: 1 } }
+  const { document, rect } = applyRegionRotation(draft, source, 1, footprints)
+  assert.deepEqual(rect, { x: 1, y: 0, width: 2, height: 3 })
+  assert.deepEqual(terrainGrid(document).grid.slice(0, 3).map((row) => row.slice(1, 4)), [
+    ["water", "plain", "plain"],
+    ["grass", "forest", "plain"],
+    ["village", "mountain", "plain"],
+  ])
+  assert.equal(blockLayoutLevelAt(document.block_layout, 2, 2), 5)
+  assert.equal(blockLayoutLevelAt(document.block_layout, 3, 0), 2)
+  assert.deepEqual(document.tile_overrides, { "2,2": { asset_id: "road" } })
+  assert.deepEqual(document.props, [
+    { x: 1, y: 0, texture: "res://tree.png" }, { x: 1, y: 1, asset_id: "fern" },
+  ])
+  assert.deepEqual(document.buildings, [{ ...draft.buildings[0], x: 2, y: 0, rotation: 1 }])
+  assert.deepEqual(document.playerUnits, [{ ...draft.playerUnits[0], x: 1, y: 2 }])
+  assert.strictEqual(document.enemyUnits[0], draft.enemyUnits[0])
+
+  const counterClockwise = applyRegionRotation(draft, source, -1, footprints)
+  assert.deepEqual(counterClockwise.rect, rect)
+  assert.deepEqual(counterClockwise.document.buildings, [{ ...draft.buildings[0], x: 1, y: 1, rotation: 3 }])
+  assert.deepEqual(counterClockwise.document.playerUnits, [{ ...draft.playerUnits[0], x: 2, y: 0 }])
+  assert.strictEqual(applyRegionRotation(draft, source, 4, footprints).document, draft)
+})
+
+test("applyRegionRotation：越界、跨选区建筑和目标外部单位均整笔拒绝", () => {
+  const draft = deepFreeze({ rows: [".....", ".....", ".....", "....."] })
+  assertBattlefieldError(
+    () => applyRegionRotation(draft, { x: 4, y: 0, width: 1, height: 2 }, 1),
+    "region", "超出地图边界",
+  )
+  const rect = { x: 1, y: 0, width: 3, height: 2 }
+  const withBuilding = deepFreeze({
+    ...draft,
+    buildings: [{ instance_id: "crossing", asset_id: "hall", x: 0, y: 0, rotation: 0 }],
+  })
+  assertBattlefieldError(
+    () => applyRegionRotation(withBuilding, rect, 1, { hall: { w: 2, h: 1 } }),
+    "buildings.instance_id", "跨越选区",
+  )
+  const withUnit = deepFreeze({ ...draft, playerUnits: [{ class: "swordsman", x: 2, y: 2 }] })
+  assertBattlefieldError(() => applyRegionRotation(withUnit, rect, 1), "playerUnits", "选区外的单位")
+})
+
+test("applyRegionRotation：保留自定义图例、双字段优先级和字符串矩阵空格", () => {
+  const source = { x: 0, y: 0, width: 2, height: 1 }
+  const rows = deepFreeze({ rows: ["fm", "ww"], map: [["plain"]], legend: { ".": "water", p: "water" } })
+  const rotatedRows = applyRegionRotation(rows, source, 1).document
+  assert.deepEqual(terrainGrid(rotatedRows).grid, [["forest", "plain"], ["mountain", "water"]])
+  assert.equal(rotatedRows.rows[0][0], "f")
+  assert.equal(rotatedRows.legend[rotatedRows.rows[0][1]], "plain")
+  assert.strictEqual(rotatedRows.map, rows.map)
+
+  const matrix = deepFreeze({ map: [" forest  mountain ", ["water", "water"]] })
+  assert.deepEqual(applyRegionRotation(matrix, source, 1).document.map, [
+    " forest  plain ", ["mountain", "water"],
+  ])
 })

@@ -1,5 +1,5 @@
 // useWorkspaceShortcuts.ts — 全局快捷键（对齐 Godot map_editor_shortcuts.gd）：
-// 工具数字键 1–9/0、保存、撤销/重做、复制/剪切/装载粘贴、建筑旋转 T、生成 G、帮助 ?。
+// 工具切换（含区域移动 M）、保存、撤销/重做、复制/剪切/装载粘贴、建筑旋转 T、生成 G、帮助 ?。
 // 保存可在编辑器输入控件内触发，其他快捷键跳过输入控件。区域移动的方向键监听在
 // useRegionEditing（只有区域移动工具激活时挂载），Esc 在 MapWorkspace 装配层。
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react"

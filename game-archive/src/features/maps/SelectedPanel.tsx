@@ -71,10 +71,10 @@ export function SelectedPanel({
           <dt className="text-muted-foreground">实例</dt><dd>{building.instance_id}</dd>
           <dt className="text-muted-foreground">位置</dt><dd>X{building.x + 1} / Y{building.y + 1}</dd>
           <dt className="text-muted-foreground">角度</dt><dd>{ROTATION_LABELS[building.rotation % 4]}</dd>
-        <dt className="text-muted-foreground">缩放</dt><dd>×{scale.toFixed(2)}</dd>
-        <dt className="text-muted-foreground">占地</dt>
-        <dd>{footprintWidth}×{footprintHeight}</dd>
-      </dl>
+          <dt className="text-muted-foreground">缩放</dt><dd>×{scale.toFixed(2)}</dd>
+          <dt className="text-muted-foreground">占地</dt>
+          <dd>{footprintWidth}×{footprintHeight}</dd>
+        </dl>
         <label className="grid gap-1 text-xs">
           <span className="flex items-center justify-between">
             <span className="text-muted-foreground">建筑缩放比例</span>

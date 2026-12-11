@@ -14,13 +14,14 @@
 //   粘贴丢弃单位计数在 useCellActivation 的粘贴分支提示。
 // · 区域移动工具：拖动选区或用方向键整块平移；区域随内容平移；
 //   不可驻留落点的单位丢弃并提示；越界整笔拒绝（applyEdit 捕获）。
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { clearRegion, fillRegion } from "./paintOps.mjs"
 import { SHAPE_PRESETS, applyShapePreset, type ShapePresetParams, type ShapePresetPlacement } from "./shapePresets.mjs"
 import { loadPresets, removePreset, savePresets, upsertPreset, type RegionPreset } from "./presetStore.mjs"
 import {
   applyHeightStroke,
   applyRegionMove,
+  applyRegionRotation,
   applyTerrainStroke,
   brushCellKeys,
   normalizeRect,
@@ -28,17 +29,22 @@ import {
   rectCellKeys,
   rectContains,
   rectWithinGrid,
+  rotatedRegionRect,
   snapshotRegion,
 } from "./regionOps.mjs"
 import type { Rect, RegionSnapshot } from "./regionOps.mjs"
 import { standLevelAt } from "./isoProjection.mjs"
-import { eraseScenery, setTileOverride } from "./shared"
+import { eraseScenery, setTileOverride, toSharedFailure, tryInspectEditor } from "./shared"
 import type { NotifyFn } from "./feedback"
 import type { BattlefieldDocument } from "./shared"
 import type { ApplyEdit } from "./useMapEditor"
 import { isTypingTarget, type BlockLayoutLike } from "./workspaceTools"
 import { clampRegionZ, resizeRegionHeight, type RegionHeights, type RegionResize } from "./regionResize"
 import type { EditorTool, UnitView } from "./types"
+
+type RegionRotationPreview =
+  | { ok: true; rect: Rect; document: BattlefieldDocument; grid: string[][] }
+  | { ok: false; rect: Rect; error: string }
 
 export interface RegionEditingOptions {
   workspaceRef: RefObject<HTMLElement | null>
@@ -91,6 +97,7 @@ export function useRegionEditing({
   const [clipboard, setClipboard] = useState<RegionSnapshot | null>(null)
   const [pasteArmed, setPasteArmed] = useState(false)
   const [pasteCell, setPasteCell] = useState<{ x: number; y: number } | null>(null)
+  const [rotationTurns, setRotationTurns] = useState(0)
   const moveDrag = useRef<{ x: number; y: number; target: Rect | null } | null>(null)
   const [moveTarget, setMoveTarget] = useState<Rect | null>(null)
   const clearMoveTarget = useCallback(() => {
@@ -119,6 +126,35 @@ export function useRegionEditing({
     selectionId: regionSelectionId,
     ...regionHeights,
     onResize: resizeRegion,
+  }
+
+  const clearRotation = useCallback(() => setRotationTurns(0), [])
+  useEffect(clearRotation, [clearRotation, document, regionRect, tool, pasteArmed, seizePicking])
+
+  const rotationPreview = useMemo<RegionRotationPreview | null>(() => {
+    if (!document || !regionRect || rotationTurns === 0 || pasteArmed || seizePicking) return null
+    try {
+      const result = applyRegionRotation(document, regionRect, rotationTurns, buildingFootprints)
+      const inspected = tryInspectEditor(result.document)
+      return inspected.ok
+        ? { ok: true, rect: result.rect, document: result.document, grid: inspected.grid }
+        : { ok: false, rect: result.rect, error: inspected.failure.message }
+    } catch (error) {
+      return { ok: false, rect: rotatedRegionRect(regionRect, rotationTurns), error: toSharedFailure(error).message }
+    }
+  }, [document, regionRect, rotationTurns, buildingFootprints, pasteArmed, seizePicking])
+
+  function turnRegion(direction: -1 | 1) {
+    if (!regionRect || pasteArmed || seizePicking) return
+    setRotationTurns((turns) => (turns + direction + 4) % 4)
+  }
+
+  function applyRotation() {
+    if (!rotationPreview?.ok) return
+    if (applyEdit(`旋转区域（${rotationTurns * 90}°）`, () => rotationPreview.document)) {
+      clearRotation()
+      setRegionRect(rotationPreview.rect)
+    }
   }
 
   const moveRegion = useCallback((dx: number, dy: number) => {
@@ -450,7 +486,7 @@ export function useRegionEditing({
 
   // Shift+上下调整选区高度；区域移动工具的普通方向键整块平移。
   useEffect(() => {
-    if ((tool !== "select" && tool !== "move") || !regionRect || pasteArmed || seizePicking) return
+    if ((tool !== "select" && tool !== "move") || !regionRect || pasteArmed || seizePicking || rotationTurns !== 0) return
     const deltas: Record<string, [number, number]> = {
       ArrowUp: [0, -1],
       ArrowDown: [0, 1],
@@ -479,7 +515,7 @@ export function useRegionEditing({
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [workspaceRef, tool, regionRect, pasteArmed, seizePicking, moveRegion])
+  }, [workspaceRef, tool, regionRect, pasteArmed, seizePicking, rotationTurns, moveRegion])
 
   const movePreview = moveTarget && {
     rect: moveTarget,
@@ -496,6 +532,11 @@ export function useRegionEditing({
     setRegionRect,
     selectRegion,
     regionResize,
+    rotationTurns,
+    rotationPreview,
+    turnRegion,
+    applyRotation,
+    clearRotation,
     clipboard,
     setClipboard,
     pasteArmed,

@@ -44,6 +44,10 @@ export interface MapEditorPanelsProps {
   onPlaceClassIdChange: (classId: string) => void
   regionRect: Rect | null
   regionResize: RegionResize
+  rotationTurns: number
+  rotationError: string | null
+  onTurnRegion: (direction: -1 | 1) => void
+  onApplyRotation: () => void
   selectedTerrain: string
   markTerrainUsed: (terrainId: string) => void
   clipboard: RegionSnapshot | null
@@ -236,6 +240,10 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
        <RegionPanel
         rect={regionRect}
         resize={props.regionResize}
+        rotationTurns={props.rotationTurns}
+        rotationError={props.rotationError}
+        onTurn={props.onTurnRegion}
+        onApplyRotation={props.onApplyRotation}
         cols={grid[0]?.length ?? 0}
         rows={grid.length}
         terrainLabel={terrainMeta(selectedTerrain)?.label ?? selectedTerrain}

@@ -386,18 +386,25 @@ function moveRegionProps(document, source, target, dx, dy) {
   return props.length ? { ...document, props } : stripField(document, "props")
 }
 
-function moveRegionBuildings(document, source, dx, dy, footprints) {
+function transformRegionBuildings(document, source, footprints, transform, rotationTarget) {
   if (!Array.isArray(document.buildings)) return document
   const moved = new Map()
   const stationary = []
   for (const building of document.buildings) {
-    if (!isPlainObject(building) || !Number.isInteger(building.x) || !Number.isInteger(building.y) ||
-        !rectContains(source, building.x, building.y) ||
-        !buildingOccupiedCells(building, footprints).every(([x, y]) => rectContains(source, x, y))) {
+    if (!isPlainObject(building) || !Number.isInteger(building.x) || !Number.isInteger(building.y)) {
       stationary.push(building)
       continue
     }
-    moved.set(building, { ...building, x: building.x + dx, y: building.y + dy })
+    const occupied = buildingOccupiedCells(building, footprints)
+    if (occupied.length > 0 && occupied.every(([x, y]) => rectContains(source, x, y))) {
+      moved.set(building, transform(building, occupied))
+    } else {
+      if (rotationTarget && occupied.some(([x, y]) =>
+        rectContains(source, x, y) || rectContains(rotationTarget, x, y))) {
+        throw new BattlefieldError(`建筑 ${building.instance_id} 的占地跨越选区或与旋转目标重叠`, "buildings.instance_id")
+      }
+      stationary.push(building)
+    }
   }
   if (moved.size === 0) return document
 
@@ -410,6 +417,7 @@ function moveRegionBuildings(document, source, dx, dy, footprints) {
       x: building.x,
       y: building.y,
       rotation: building.rotation,
+      scale: building.scale,
     }, { footprints })
   }
   return { ...document, buildings: document.buildings.map((building) => moved.get(building) ?? building) }
@@ -463,6 +471,127 @@ export function applyRegionMove(document, rect, dx, dy, footprints) {
   })
   const cleared = clearRegion(document, rect, { includeProps: false })
   const pasted = applyRegionPaste(cleared.document, snapshot, target.x, target.y, { includeProps: false })
-  const withBuildings = moveRegionBuildings(pasted.document, rect, dx, dy, footprints)
+  const withBuildings = transformRegionBuildings(pasted.document, rect, footprints, (building) => ({
+    ...building, x: building.x + dx, y: building.y + dy,
+  }))
   return { document: moveRegionProps(withBuildings, rect, target, dx, dy), droppedUnits: pasted.droppedUnits, moved: true }
+}
+
+/** 奇数个四分之一圈会交换宽高，左上角仍是目标锚点。 */
+export function rotatedRegionRect(rect, turns) {
+  return turns % 2 === 0 ? rect : { ...rect, width: rect.height, height: rect.width }
+}
+
+function rotateRegionCell(rect, turns, x, y) {
+  const dx = x - rect.x
+  const dy = y - rect.y
+  switch (turns) {
+    case 1: return { x: rect.x + rect.height - 1 - dy, y: rect.y + dx }
+    case 2: return { x: rect.x + rect.width - 1 - dx, y: rect.y + rect.height - 1 - dy }
+    default: return { x: rect.x + dy, y: rect.y + rect.width - 1 - dx }
+  }
+}
+
+function rotateRegionTerrain(document, shape, source, target, rotate) {
+  const sourceCells = rectCells(source)
+  const vacated = sourceCells.filter(({ x, y }) => !rectContains(target, x, y))
+  const isRows = shape.shape === "rows"
+  const needsPlain = vacated.find(({ x, y }) => shape.grid[y][x] !== "plain")
+  // 复用单格命令解析「平原」字形，包括用户把默认字形重新映射的情况。
+  const prepared = isRows && needsPlain
+    ? setTerrain(document, needsPlain.x, needsPlain.y, "plain", { allowWithBlockLayout: true })
+    : document
+  const plain = isRows && needsPlain ? prepared.rows[needsPlain.y][needsPlain.x] : "plain"
+  const base = ensureBlockLayout(prepared)
+  const layout = base.block_layout
+  const clearZ = document.block_layout
+    ? Math.min(BLOCK_LAYOUT_MAX_Z, Math.max(BLOCK_LAYOUT_MIN_Z, layout.default_z ?? 0))
+    : terrainStandLevel("plain")
+  const rows = new Map()
+  const heights = new Map()
+  const originalOverrides = document.tile_overrides
+  const overrides = { ...originalOverrides }
+  function write(x, y, terrain, z) {
+    if (!Number.isInteger(z) || z < BLOCK_LAYOUT_MIN_Z || z > BLOCK_LAYOUT_MAX_Z) {
+      throw new BattlefieldError(`block_layout.z 必须在 ${BLOCK_LAYOUT_MIN_Z}..${BLOCK_LAYOUT_MAX_Z}`, "block_layout.z")
+    }
+    if (terrain !== undefined) {
+      if (!rows.has(y)) rows.set(y, new Map())
+      rows.get(y).set(x, terrain)
+    }
+    heights.set(cellKey(x, y), { x, y, z })
+  }
+  for (const { x, y } of rectCells(target)) delete overrides[cellKey(x, y)]
+  for (const { x, y } of vacated) {
+    delete overrides[cellKey(x, y)]
+    write(x, y, shape.grid[y][x] === "plain" ? undefined : plain, clearZ)
+  }
+  for (const { x, y } of sourceCells) {
+    const next = rotate(x, y)
+    const terrain = isRows ? document.rows[y][x] : shape.grid[y][x]
+    write(next.x, next.y, terrain, standLevelAt(shape.grid, document.block_layout, x, y))
+    const entry = originalOverrides?.[cellKey(x, y)]
+    if (entry !== undefined) overrides[cellKey(next.x, next.y)] = entry
+  }
+
+  const field = isRows ? "rows" : "map"
+  const nextRows = base[field].slice()
+  for (const [y, changes] of rows) {
+    const row = nextRows[y]
+    if (isRows || Array.isArray(row)) {
+      const tokens = isRows ? row.split("") : row.slice()
+      for (const [x, terrain] of changes) tokens[x] = terrain
+      nextRows[y] = isRows ? tokens.join("") : tokens
+    } else {
+      let x = 0
+      nextRows[y] = row.replace(/[^ ]+/g, (token) => changes.get(x++) ?? token)
+    }
+  }
+  const cells = layout.cells.map((entry) => {
+    const key = cellKey(entry?.x, entry?.y)
+    const moved = heights.get(key)
+    if (!moved) return entry
+    heights.delete(key)
+    return entry.z === moved.z ? entry : { ...entry, z: moved.z }
+  })
+  const next = { ...base, [field]: nextRows, block_layout: { ...layout, cells: cells.concat([...heights.values()]) } }
+  if (!isPlainObject(originalOverrides)) return next
+  return Object.keys(overrides).length ? { ...next, tile_overrides: overrides } : stripField(next, "tile_overrides")
+}
+
+/** 以左上角为锚整体旋转选区，返回可用于预览或一次提交的完整文档。 */
+export function applyRegionRotation(document, rect, quarterTurns, footprints) {
+  if (!Number.isInteger(quarterTurns)) throw new BattlefieldError("旋转角度必须是 90° 的倍数", "region")
+  const turns = ((quarterTurns % 4) + 4) % 4
+  if (turns === 0) return { document, rect }
+  const shape = terrainGrid(document)
+  const target = rotatedRegionRect(rect, turns)
+  if (!Number.isInteger(rect.width) || !Number.isInteger(rect.height) || rect.width < 1 || rect.height < 1 ||
+      !rectWithinGrid(rect, shape.width, shape.height) || !rectWithinGrid(target, shape.width, shape.height)) {
+    throw new BattlefieldError("旋转后的区域超出地图边界", "region")
+  }
+  const rotate = (x, y) => rotateRegionCell(rect, turns, x, y)
+  let next = rotateRegionTerrain(document, shape, rect, target, rotate)
+  for (const field of [...SIDES, "props"]) {
+    if (!Array.isArray(document[field])) continue
+    next = { ...next, [field]: document[field].map((entry) => {
+      if (!isPlainObject(entry) || !Number.isInteger(entry.x) || !Number.isInteger(entry.y)) return entry
+      if (rectContains(rect, entry.x, entry.y)) return { ...entry, ...rotate(entry.x, entry.y) }
+      if (rectContains(target, entry.x, entry.y)) {
+        const label = field === "props" ? "植物" : "单位"
+        throw new BattlefieldError(`旋转目标有选区外的${label}（${entry.x + 1} 列，${entry.y + 1} 行）`, field)
+      }
+      return entry
+    }) }
+  }
+  next = transformRegionBuildings(next, rect, footprints, (building, occupied) => {
+    const cells = occupied.map(([x, y]) => rotate(x, y))
+    return {
+      ...building,
+      x: Math.min(...cells.map((cell) => cell.x)),
+      y: Math.min(...cells.map((cell) => cell.y)),
+      rotation: ((building.rotation ?? 0) + turns) % 4,
+    }
+  }, target)
+  return { document: next, rect: target }
 }

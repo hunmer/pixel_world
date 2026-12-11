@@ -1,16 +1,21 @@
 import { useState } from "react"
-import { Bookmark, Image as ImageIcon } from "lucide-react"
+import { Bookmark, Image as ImageIcon, RotateCcw, RotateCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { BLOCK_LAYOUT_MAX_Z, BLOCK_LAYOUT_MIN_Z } from "../../../shared/battlefield.mjs"
 import type { Rect, RegionSnapshot } from "./regionOps.mjs"
+import { rotatedRegionRect } from "./regionOps.mjs"
 import type { RegionPreset } from "./presetStore.mjs"
 import { REGION_CORNERS, resizeRegionFootprint, type RegionResize } from "./regionResize"
 
 interface RegionPanelProps {
   rect: Rect | null
   resize: RegionResize
+  rotationTurns: number
+  rotationError: string | null
+  onTurn: (direction: -1 | 1) => void
+  onApplyRotation: () => void
   cols: number
   rows: number
   terrainLabel: string
@@ -163,6 +168,10 @@ function RegionBounds({ rect, resize, cols, rows }: { rect: Rect; resize: Region
 export function RegionPanel({
   rect,
   resize,
+  rotationTurns,
+  rotationError,
+  onTurn,
+  onApplyRotation,
   cols,
   rows,
   terrainLabel,
@@ -187,6 +196,8 @@ export function RegionPanel({
   const [overrideAssetId, setOverrideAssetId] = useState("")
   const [renameId, setRenameId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState("")
+  const rotationRect = rect && rotationTurns !== 0 ? rotatedRegionRect(rect, rotationTurns) : null
+  const rotationLabel = rotationTurns === 3 ? "逆时针 90°" : rotationTurns === 1 ? "顺时针 90°" : "180°"
 
   if (!rect && !clipboard && !pasteArmed && presets.length === 0) return null
   return (
@@ -202,6 +213,28 @@ export function RegionPanel({
           <p className="text-xs text-muted-foreground">未选择区域：在「选择 / 移动」工具下按住拖动框选。</p>
         )}
         {rect && <RegionBounds key={resize.selectionId} rect={rect} resize={resize} cols={cols} rows={rows} />}
+        {rect && (
+          <fieldset className="space-y-2 rounded-md border px-2 pb-2">
+            <legend className="px-1 text-xs font-medium">旋转选区</legend>
+            <div className="flex flex-wrap gap-1.5">
+              <Button type="button" size="sm" variant="outline" disabled={pasteArmed} onClick={() => onTurn(-1)}>
+                <RotateCcw aria-hidden />逆时针
+              </Button>
+              <Button type="button" size="sm" variant="outline" disabled={pasteArmed} onClick={() => onTurn(1)}>
+                <RotateCw aria-hidden />顺时针
+              </Button>
+              <Button type="button" size="sm" disabled={pasteArmed || !rotationRect || !!rotationError} onClick={onApplyRotation}>
+                应用旋转
+              </Button>
+            </div>
+            {rotationRect && (
+              <p className="text-xs text-muted-foreground" role="status">
+                预览 {rotationLabel} · {rotationRect.width}×{rotationRect.height}
+              </p>
+            )}
+            {rotationError && <p className="text-xs text-destructive" role="alert">{rotationError}</p>}
+          </fieldset>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"

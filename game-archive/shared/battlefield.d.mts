@@ -157,7 +157,7 @@ export interface BuildingFootprint {
 export function scaledBuildingFootprint(footprint: Partial<BuildingFootprint> | undefined, scale?: number): BuildingFootprint
 
 export function buildingOccupiedCells(
-  entry: { asset_id: string; x: number; y: number; rotation?: number },
+  entry: { asset_id: string; x: number; y: number; rotation?: number; scale?: number },
   footprints?: Record<string, BuildingFootprint>,
 ): Array<[number, number]>
 

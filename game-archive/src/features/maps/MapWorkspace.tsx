@@ -173,6 +173,11 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setRegionRect,
     selectRegion,
     regionResize,
+    rotationTurns,
+    rotationPreview,
+    turnRegion,
+    applyRotation,
+    clearRotation,
     clipboard,
     pasteArmed,
     setPasteArmed,
@@ -196,11 +201,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     applyRegionOverride,
     clearRegionOverride,
   } = region
+  const rotationActive = editorTab === "region" && rotationPreview !== null
+  const rotatedView = rotationActive && rotationPreview?.ok ? rotationPreview : null
+  const previewProjections = useDocumentProjections(rotatedView?.document ?? null)
+  const canvasProjections = rotatedView ? previewProjections : projections
   const { sceneBuildings, sceneProps, sceneAssetSources } = useSceneLayers({
     projectId: project.id,
     assetLibrary,
-    docProps,
-    docBuildings,
+    docProps: canvasProjections.docProps,
+    docBuildings: canvasProjections.docBuildings,
     buildingFootprints: placement.buildingFootprints,
   })
   const movementPreview = useMovementPreview({
@@ -281,12 +290,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   })
 
   const activateCanvasCell = useCallback((x: number, y: number, fromKeyboard?: boolean) => {
+    if (rotationActive) return
     if (tool === "select" && !movementActive && !seizePicking && !pasteArmed) {
       const unitAtCell = units.some((unit) => unit.x === x && unit.y === y)
       setSelectedMapItem(selection || unitAtCell ? null : { kind: "cell", x, y })
     }
     activateCell(x, y, fromKeyboard)
-  }, [activateCell, movementActive, pasteArmed, seizePicking, selection, tool, units])
+  }, [activateCell, rotationActive, movementActive, pasteArmed, seizePicking, selection, tool, units])
 
   const applyBatchCommands = useCallback(
     (commands: BatchCommand[], label: string) => {
@@ -505,6 +515,11 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setPicking(null)
   }, [mapId])
 
+  // 建筑命中后无论来自单击、双击还是键盘路径，都把右栏切到可用的详情面板。
+  useEffect(() => {
+    if (selectedMapItem?.kind === "building") setEditorTab("selected")
+  }, [selectedMapItem])
+
   // 切换工具时清掉未完成的笔刷/橡皮筋；已定区域跨工具保留（Godot 语义：
   // 选区供替换/移动/填充等工具复用，Esc 或「清除选择」才丢弃）。
   useEffect(() => {
@@ -518,6 +533,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     if (!picking && !seizePicking && !selection && !pasteArmed && !regionRect) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !event.defaultPrevented && !isTypingTarget(event.target)) {
+        if (rotationActive) {
+          clearRotation()
+          return
+        }
         if (picking) {
           setPicking(null)
           return
@@ -530,7 +549,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [picking, seizePicking, selection, pasteArmed, regionRect])
+  }, [picking, seizePicking, selection, pasteArmed, regionRect, rotationActive, clearRotation])
 
   const clearRegionSelection = useCallback(() => {
     setRegionRect(null)
@@ -597,9 +616,18 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const undoLabel = editor.undoCount > 0 ? `撤销（${editor.undoCount}）` : "撤销"
   const redoLabel = editor.redoCount > 0 ? `重做（${editor.redoCount}）` : "重做"
   const brushPreviewSize = !movementActive && !pasteArmed && !seizePicking ? activeBrushSize : 1
+  const canvasRegion = rotatedView?.rect ?? regionRect
+  const targetPreview = rotationActive && rotationPreview && !rotationPreview.ok
+    ? { rect: rotationPreview.rect, valid: false }
+    : movePreview ?? pasteRect
+  const canvasActivate = !rotationActive && movementActive ? chooseMovementCell : activateCanvasCell
+  const canvasPointerDown = rotationActive || movementActive ? undefined : handlePointerDownCell
+  const canvasPointerEnter = rotationActive ? undefined
+    : movementActive ? (x: number, y: number) => setMovementTarget({ x, y }) : handlePointerEnterCell
+  const canvasSelectBuilding = !rotationActive && canSelectBuilding ? selectMapBuilding : undefined
   const resizeHandles = {
     ...regionResize,
-    interactive: (tool === "select" || tool === "move") && !movementActive && !pasteArmed && !seizePicking,
+    interactive: !rotationActive && (tool === "select" || tool === "move") && !movementActive && !pasteArmed && !seizePicking,
   }
 
   return (
@@ -650,9 +678,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
             <div className="min-h-0 min-w-0 flex-1">
               {viewMode === "3d" ? (
                 <Map3DView
-                  grid={inspect.grid}
-                  blockLayout={blockLayout}
-                  tileOverrides={docTileOverrides}
+                  grid={rotatedView?.grid ?? inspect.grid}
+                  blockLayout={canvasProjections.blockLayout}
+                  tileOverrides={canvasProjections.docTileOverrides}
                   quadrant={quadrant}
                   showCoordinates={showCoordinates}
                   onRotate={(direction) => {
@@ -664,31 +692,31 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                       ((current + (direction === "clockwise" ? 1 : 3)) % 4) as 0 | 1 | 2 | 3,
                     )
                   }}
-                  units={units}
+                  units={canvasProjections.units}
                   portraits={portraits}
                   pickPortraits={tool === "select" && !seizePicking && !pasteArmed}
                   blockPicking={picking === "brush"}
                   onToggleBlockPicking={picking === "brush" ? cancelBlockPicking : startBlockPicking}
                   selection={selection}
                   targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
-                  onActivate={movementActive ? chooseMovementCell : activateCanvasCell}
-                  onSelectBuilding={canSelectBuilding ? selectMapBuilding : undefined}
-                  onCopyBuilding={canSelectBuilding ? copyBuilding : undefined}
-                  movementCosts={movementPreview.movement?.costs}
-                  movementPath={movementPath}
+                  onActivate={canvasActivate}
+                  onSelectBuilding={canvasSelectBuilding}
+                  onCopyBuilding={!rotationActive && canSelectBuilding ? copyBuilding : undefined}
+                  movementCosts={rotationActive ? undefined : movementPreview.movement?.costs}
+                  movementPath={rotationActive ? undefined : movementPath}
                   strokeKeys={strokeKeys}
-                  brushPreviewSize={brushPreviewSize}
+                  brushPreviewSize={rotationActive ? 1 : brushPreviewSize}
                   bandRect={bandRect}
-                  regionRect={regionRect}
+                  regionRect={canvasRegion}
                   regionResize={resizeHandles}
-                  pasteRect={movePreview ?? pasteRect}
-                  buildingBrush={buildingBrush}
-                  plantBrush={plantBrush}
+                  pasteRect={targetPreview}
+                  buildingBrush={rotationActive ? null : buildingBrush}
+                  plantBrush={!rotationActive && plantBrush}
                   pickScenery={tool === "erase" && !seizePicking && !pasteArmed}
-                  onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
-                  onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
+                  onPointerDownCell={canvasPointerDown}
+                  onPointerEnterCell={canvasPointerEnter}
                   onPointerLeaveCell={clearMoveTarget}
-                  onRegionSelect={(rect) => {
+                  onRegionSelect={rotationActive ? undefined : (rect) => {
                     setSelectedMapItem(null)
                     selectRegion(rect)
                   }}
@@ -700,30 +728,30 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                 />
               ) : (
                 <MapGridView
-                  grid={inspect.grid}
-                  units={units}
+                  grid={rotatedView?.grid ?? inspect.grid}
+                  units={canvasProjections.units}
                   portraits={portraits}
                   selection={selection}
                   targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
                   showCoordinates={showCoordinates}
-                  onActivate={movementActive ? chooseMovementCell : activateCanvasCell}
-                  onSelectBuilding={canSelectBuilding ? selectMapBuilding : undefined}
-                  movementCosts={movementPreview.movement?.costs}
-                  movementPath={movementPath}
+                  onActivate={canvasActivate}
+                  onSelectBuilding={canvasSelectBuilding}
+                  movementCosts={rotationActive ? undefined : movementPreview.movement?.costs}
+                  movementPath={rotationActive ? undefined : movementPath}
                   strokeKeys={strokeKeys}
-                  brushPreviewSize={brushPreviewSize}
+                  brushPreviewSize={rotationActive ? 1 : brushPreviewSize}
                   bandRect={bandRect}
-                  regionRect={regionRect}
+                  regionRect={canvasRegion}
                   regionResize={resizeHandles}
-                  pasteRect={movePreview ?? pasteRect}
-                  moveRegionWithArrows={tool === "move" && regionRect !== null && !pasteArmed && !seizePicking}
-                  placementFootprint={placementFootprint}
+                  pasteRect={targetPreview}
+                  moveRegionWithArrows={!rotationActive && tool === "move" && regionRect !== null && !pasteArmed && !seizePicking}
+                  placementFootprint={rotationActive ? null : placementFootprint}
                   plants={sceneProps}
                   buildings={sceneBuildings}
-                  onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
-                  onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
+                  onPointerDownCell={canvasPointerDown}
+                  onPointerEnterCell={canvasPointerEnter}
                   onPointerLeaveCell={clearMoveTarget}
-                  onRegionSelect={(rect) => {
+                  onRegionSelect={rotationActive ? undefined : (rect) => {
                     setSelectedMapItem(null)
                     selectRegion(rect)
                   }}
@@ -756,7 +784,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           }
           onTabChange={(tab) => {
             setEditorTab(tab)
-            if (tab !== "region") setPicking((mode) => (mode === "brush" ? mode : null))
+            if (tab !== "region") {
+              clearRotation()
+              setPicking((mode) => (mode === "brush" ? mode : null))
+            }
           }}
           tool={tool}
           applyEdit={applyEdit}
@@ -772,6 +803,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onPlaceClassIdChange={setPlaceClassId}
           regionRect={regionRect}
           regionResize={regionResize}
+          rotationTurns={rotationTurns}
+          rotationError={rotationPreview && !rotationPreview.ok ? rotationPreview.error : null}
+          onTurnRegion={turnRegion}
+          onApplyRotation={applyRotation}
           selectedTerrain={selectedTerrain}
           markTerrainUsed={markTerrainUsed}
           clipboard={clipboard}

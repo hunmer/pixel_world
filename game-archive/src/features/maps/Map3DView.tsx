@@ -1851,8 +1851,12 @@ export function Map3DView({
           }
         }}
         onDoubleClick={(event) => {
-          event.preventDefault()
-          interactionRef.current.regionStart = null
+           event.preventDefault()
+           const building = bundleRef.current
+             ? buildingFromPointer(bundleRef.current, event.clientX, event.clientY)
+             : null
+           if (building?.instanceId) onSelectBuildingRef.current?.(building.instanceId)
+           interactionRef.current.regionStart = null
           interactionRef.current.regionRect = null
           setRegionDrag(null)
           onClearRegionSelection?.()

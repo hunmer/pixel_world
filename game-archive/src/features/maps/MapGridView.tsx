@@ -326,7 +326,7 @@ export function MapGridView({
                   title={movementCosts?.has(key) ? `${label}，移动消耗 ${movementCosts.get(key)}` : label}
                   onPointerDown={(event) => handlePointerDown(event, x, y)}
                   onPointerEnter={(event) => handlePointerEnter(event, x, y)}
-                  onClick={(event) => {
+                   onClick={(event) => {
                     const fromKeyboard = event.detail === 0
                     if (!fromKeyboard && suppressClickRef.current) {
                       suppressClickRef.current = false
@@ -338,9 +338,17 @@ export function MapGridView({
                       y >= candidate.y && y < candidate.y + candidate.h,
                     )
                     if (building?.instanceId && onSelectBuilding) onSelectBuilding(building.instanceId)
-                    else onActivate(x, y, fromKeyboard)
-                  }}
-                  className={cn(
+                     else onActivate(x, y, fromKeyboard)
+                   }}
+                   onDoubleClick={(event) => {
+                     event.preventDefault()
+                     const building = buildings?.find((candidate) =>
+                       x >= candidate.x && x < candidate.x + candidate.w &&
+                       y >= candidate.y && y < candidate.y + candidate.h,
+                     )
+                     if (building?.instanceId && onSelectBuilding) onSelectBuilding(building.instanceId)
+                   }}
+                   className={cn(
                     "relative aspect-square w-full rounded-[2px] text-[11px] font-semibold leading-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
                     isTarget && "ring-2 ring-primary ring-offset-1",
                     inBand && "ring-2 ring-primary/40",

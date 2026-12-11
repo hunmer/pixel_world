@@ -124,3 +124,7 @@ export function isRegionPasteValid(
 export function applyRegionMove(
   document: object, rect: Rect, dx: number, dy: number, footprints?: Record<string, BuildingFootprint>,
 ): RegionMoveResult
+export function rotatedRegionRect(rect: Rect, turns: number): Rect
+export function applyRegionRotation(
+  document: object, rect: Rect, quarterTurns: number, footprints?: Record<string, BuildingFootprint>,
+): { document: object; rect: Rect }
