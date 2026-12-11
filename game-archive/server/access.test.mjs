@@ -158,6 +158,14 @@ test("账号模式权限矩阵：作者/协作者/匿名 × 写入/预览/协作
     assert.equal(invited.status, 200)
     assert.deepEqual((await invited.json()).collaborators, [bob.id])
 
+    const storageUrl = `/api/v1/projects/${project.id}/storage`
+    assert.equal((await request(studio.base, "GET", storageUrl)).status, 401)
+    assert.equal((await request(studio.base, "GET", storageUrl, undefined, bob.token)).status, 403)
+    const storage = await request(studio.base, "GET", storageUrl, undefined, alice.token)
+    assert.equal(storage.status, 200)
+    assert.equal(storage.headers.get("cache-control"), "no-store")
+    assert.equal((await storage.json()).database, join(studio.directory, "projects.json"))
+
     const bobSees = await request(studio.base, "GET", `/api/v1/projects/${project.id}/maps`, undefined, bob.token)
     assert.equal(bobSees.status, 200)
     assert.equal((await bobSees.json()).maps.length, 1)

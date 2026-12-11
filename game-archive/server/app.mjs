@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { resolve } from "node:path"
+import { dirname, resolve } from "node:path"
 import express from "express"
 import { defaultMapsRoot, registerMapRoutes } from "./maps.mjs"
 import { defaultSeedTerrainRoot, registerMapBundleSeedRoute } from "./map-bundle-seed.mjs"
@@ -213,6 +213,23 @@ export function createApp({
   app.get("/api/v1/projects", (_request, response) => {
     const projects = store.read().projects
     response.json({ projects: projects.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) })
+  })
+
+  app.get("/api/v1/projects/:id/storage", (request, response) => {
+    const { id } = request.params
+    if (!projectExists(id)) return response.status(404).json({ error: "找不到游戏档案。" })
+    if (!guard.requireOwner(request, response, id)) return
+
+    const databasePath = resolve(database)
+    response.set("Cache-Control", "no-store").json({
+      dataRoot: dirname(databasePath),
+      database: databasePath,
+      maps: resolve(mapsDirectory, id, "maps"),
+      levels: resolve(mapsDirectory, id, "levels"),
+      assets: resolve(assetsDirectory),
+      resources: resolve(resourcesDirectory, id),
+      releases: resolve(releaseDirectory, id),
+    })
   })
 
   app.post("/api/v1/projects", (request, response) => {

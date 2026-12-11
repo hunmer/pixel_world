@@ -99,18 +99,19 @@ test("generateBattlefieldDocument：同 seed + 同尺寸 → 同地图；异 see
   assert.equal(a.playerUnits, undefined, "生成不带单位（调用方提示补员，Godot 同口径）")
 })
 
-test("generateBattlefieldDocument：行字符全部落在默认图例；尺寸夹取 4..40", () => {
+test("generateBattlefieldDocument：行字符全部落在默认图例，生成结果与请求尺寸一致", () => {
   const doc = generateBattlefieldDocument({ seed: "glyphs", width: 24, height: 20 })
   const glyphSet = new Set(".fmwFv#sSgr")
   for (const row of doc.rows) {
     for (const ch of row) assert.ok(glyphSet.has(ch), `非法字形: ${ch}`)
   }
-  const clampedLow = generateBattlefieldDocument({ seed: "clamp", width: 1, height: 2 })
-  assert.equal(clampedLow.width, MAP_MIN_SIZE)
-  assert.equal(clampedLow.height, MAP_MIN_SIZE)
-  const clampedHigh = generateBattlefieldDocument({ seed: "clamp", width: 999, height: 999 })
-  assert.equal(clampedHigh.width, MAP_MAX_SIZE)
-  assert.equal(clampedHigh.height, MAP_MAX_SIZE)
+  for (const [width, height] of [[1, 1], [1, 2], [64, 48]]) {
+    const generated = generateBattlefieldDocument({ seed: "size", width, height })
+    assert.equal(generated.width, width)
+    assert.equal(generated.height, height)
+    assert.equal(generated.rows.length, height)
+    for (const row of generated.rows) assert.equal(row.length, width)
+  }
 })
 
 test("generateBattlefieldDocument：多样性抽样——不同 seed 各自稳定且互不相同", () => {

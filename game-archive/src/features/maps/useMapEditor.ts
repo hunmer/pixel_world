@@ -58,6 +58,7 @@ function starterDocument({ name, width, height }: NewMapInput): BattlefieldDocum
     id: slugify(name),
     name,
     rows: Array.from({ length: height }, () => ".".repeat(width)),
+    block_layout: { version: 1, default_z: 0, cells: [] },
     playerUnits: [{ classId: defaultProfessionId(), x: 1, y: midY }],
     enemyUnits: [{ classId: enemyClass, x: Math.max(1, width - 2), y: (midY + 1) % height }],
   } as unknown as BattlefieldDocument

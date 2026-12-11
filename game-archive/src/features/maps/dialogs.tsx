@@ -58,11 +58,11 @@ export function GenerateDialog({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const parsedWidth = Number.parseInt(width, 10)
-    const parsedHeight = Number.parseInt(height, 10)
+    const parsedWidth = Number(width)
+    const parsedHeight = Number(height)
     if (!seed.trim()) return setError("请填写生成种子（可点击「随机」）。")
-    if (!Number.isFinite(parsedWidth) || parsedWidth < 4 || parsedWidth > 40) return setError("宽度需为 4–40 之间的整数。")
-    if (!Number.isFinite(parsedHeight) || parsedHeight < 4 || parsedHeight > 40) return setError("高度需为 4–40 之间的整数。")
+    if (!Number.isSafeInteger(parsedWidth) || parsedWidth < 1) return setError("宽度需为正整数。")
+    if (!Number.isSafeInteger(parsedHeight) || parsedHeight < 1) return setError("高度需为正整数。")
     setError("")
     onGenerate({ seed: seed.trim(), width: parsedWidth, height: parsedHeight })
     onClose()
@@ -103,11 +103,11 @@ export function GenerateDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
               <Label htmlFor="generate-width">宽度（格）</Label>
-              <Input id="generate-width" type="number" min={4} max={40} value={width} onChange={(event) => setWidth(event.target.value)} />
+              <Input id="generate-width" type="number" min={1} value={width} onChange={(event) => setWidth(event.target.value)} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="generate-height">高度（格）</Label>
-              <Input id="generate-height" type="number" min={4} max={40} value={height} onChange={(event) => setHeight(event.target.value)} />
+              <Input id="generate-height" type="number" min={1} value={height} onChange={(event) => setHeight(event.target.value)} />
             </div>
           </div>
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}

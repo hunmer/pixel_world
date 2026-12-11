@@ -72,10 +72,13 @@ function randiRange(next, lo, hi) {
   return lo + Math.floor(next() * (hi - lo + 1))
 }
 
-function clampSize(value, fallback) {
+function normalizeSize(value, fallback) {
   const n = Math.trunc(Number(value))
-  if (!Number.isFinite(n)) return fallback
-  return Math.min(MAP_MAX_SIZE, Math.max(MAP_MIN_SIZE, n))
+  return Number.isFinite(n) ? Math.max(1, n) : fallback
+}
+
+function clampSize(value, fallback) {
+  return Math.min(MAP_MAX_SIZE, Math.max(MAP_MIN_SIZE, normalizeSize(value, fallback)))
 }
 
 function clampZ(value) {
@@ -151,8 +154,8 @@ function buildingCells(entry, footprints) {
  * 不带单位（Godot generate 同款：单位清空，由调用方提示补员）。
  */
 export function generateBattlefieldDocument({ seed = "", width = MAP_DEFAULT_WIDTH, height = MAP_DEFAULT_HEIGHT } = {}) {
-  const w = clampSize(width, MAP_DEFAULT_WIDTH)
-  const h = clampSize(height, MAP_DEFAULT_HEIGHT)
+  const w = normalizeSize(width, MAP_DEFAULT_WIDTH)
+  const h = normalizeSize(height, MAP_DEFAULT_HEIGHT)
   const next = mulberry32(hashSeed(String(seed)))
   const grid = []
   for (let y = 0; y < h; y += 1) grid.push(new Array(w).fill("plain"))
@@ -160,8 +163,8 @@ export function generateBattlefieldDocument({ seed = "", width = MAP_DEFAULT_WID
 
   const waterBlobs = randiRange(next, 2, 3)
   for (let i = 0; i < waterBlobs; i += 1) {
-    let cx = randiRange(next, 1, w - 2)
-    let cy = randiRange(next, 1, h - 2)
+    let cx = w > 2 ? randiRange(next, 1, w - 2) : randiRange(next, 0, w - 1)
+    let cy = h > 2 ? randiRange(next, 1, h - 2) : randiRange(next, 0, h - 1)
     const steps = randiRange(next, 4, 8)
     for (let j = 0; j < steps; j += 1) {
       if (inb(cx, cy)) grid[cy][cx] = "water"

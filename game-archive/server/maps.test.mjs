@@ -463,6 +463,18 @@ test("入口支持 STUDIO_DATABASE 与 STUDIO_MAPS_ROOT", async () => {
     const stored = JSON.parse(await readFile(join(mapsRoot, projectId, "maps", `${id}.json`), "utf8"))
     assert.equal(stored.revision, 1)
     await assert.rejects(readFile(join(directory, "db", "projects", projectId, "maps", `${id}.json`), "utf8"))
+
+    const storage = await fetch(`${base}/api/v1/projects/${projectId}/storage`)
+    assert.equal(storage.status, 200)
+    assert.deepEqual(await storage.json(), {
+      dataRoot: join(directory, "db"),
+      database,
+      maps: join(mapsRoot, projectId, "maps"),
+      levels: join(mapsRoot, projectId, "levels"),
+      assets: join(directory, "db", "assets"),
+      resources: join(directory, "db", "resources", projectId),
+      releases: join(directory, "db", "releases", projectId),
+    })
   } finally {
     child.kill("SIGTERM")
     await new Promise((resolve) => {

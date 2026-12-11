@@ -2,7 +2,7 @@
 // 独立于总览仪表盘渲染，不复用总览布局；无档案时展示引导新建的空态。
 // 展示模式偏好（APP 圆角卡片 / 网站全屏）在本页切换，StudioShell 消费生效。
 import { Loader2, Monitor, Plus, ScanSearch, Settings, Smartphone, type LucideIcon } from "lucide-react"
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { StudioNav, StudioShell, type NavKey, type StudioBreadcrumb } from "@/features/home/StudioShell"
 import { scanAllMedia, type ScanAllMediaResult } from "@/features/assets/resourceApi.mjs"
@@ -10,12 +10,69 @@ import { Collaborators } from "@/features/releases/Collaborators"
 import { ReleaseHistory } from "@/features/releases/ReleaseHistory"
 import { useDisplayMode, type DisplayMode } from "@/lib/displayMode"
 import { cn } from "@/lib/utils"
+import { api } from "./api"
 import type { Project } from "./types"
 
 const DISPLAY_MODE_OPTIONS: { value: DisplayMode; label: string; description: string; icon: LucideIcon }[] = [
   { value: "app", label: "APP 模式", description: "圆角边框卡片居中展示，带投影描边", icon: Smartphone },
   { value: "web", label: "网站模式", description: "界面填满整个视口，无卡片边框", icon: Monitor },
 ]
+
+const STORAGE_LOCATIONS = [
+  ["dataRoot", "数据根目录"],
+  ["database", "档案索引"],
+  ["maps", "地图草稿"],
+  ["levels", "关卡草稿"],
+  ["assets", "素材库"],
+  ["resources", "档案资源"],
+  ["releases", "版本发布"],
+] as const
+
+type StorageLocations = Record<(typeof STORAGE_LOCATIONS)[number][0], string>
+
+function StorageLocationsSection({ projectId }: { projectId: string }) {
+  const headingId = useId()
+  const [locations, setLocations] = useState<StorageLocations | null>(null)
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api<StorageLocations>(`/${encodeURIComponent(projectId)}/storage`, { signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) setLocations(result)
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(error instanceof Error ? error.message : "无法读取数据位置。")
+        }
+      })
+    return () => controller.abort()
+  }, [projectId])
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="rounded-[26px] border border-slate-100/80 bg-card p-5 shadow-card sm:p-6"
+    >
+      <h2 id={headingId} className="text-[15px] font-bold text-ink">数据存储位置</h2>
+      <p className="mt-1 text-[12.5px] text-slate-400">当前档案在服务端使用的文件和目录。</p>
+      {locations ? (
+        <dl className="mt-3 divide-y divide-slate-200/70 dark:divide-white/10">
+          {STORAGE_LOCATIONS.map(([key, label]) => (
+            <div key={key} className="grid gap-1 py-2.5 text-[12.5px] sm:grid-cols-[6rem_minmax(0,1fr)] sm:items-baseline sm:gap-3">
+              <dt className="font-medium text-ink">{label}</dt>
+              <dd><code className="select-all [overflow-wrap:anywhere]">{locations[key]}</code></dd>
+            </div>
+          ))}
+        </dl>
+      ) : error ? (
+        <p role="alert" className="mt-3 text-[12.5px] text-destructive">{error}</p>
+      ) : (
+        <p role="status" className="mt-3 text-[12.5px] text-slate-400">正在读取数据位置…</p>
+      )}
+    </section>
+  )
+}
 
 interface SettingsWorkspaceProps {
   selected: Project | undefined
@@ -73,6 +130,7 @@ export function SettingsWorkspace({ selected, header, breadcrumbs, onNavigate, o
           </header>
           <div className="scroll-area min-h-0 flex-1 px-5 pb-10 sm:px-8">
             <div className="flex flex-col gap-7">
+          <StorageLocationsSection key={selected.id} projectId={selected.id} />
           <section
             aria-labelledby="display-mode-heading"
             className="rounded-[26px] border border-slate-100/80 bg-card p-5 shadow-card sm:p-6"
