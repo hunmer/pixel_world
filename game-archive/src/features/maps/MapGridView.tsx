@@ -14,7 +14,9 @@ interface MapGridViewProps {
   portraits: UnitPortraits
   selection: { side: UnitSide; index: number } | null
   targetCell: [number, number] | null
+  showCoordinates?: boolean
   onActivate: (x: number, y: number, fromKeyboard?: boolean) => void
+  onSelectBuilding?: (instanceId: string) => void
   // 笔刷/区域扩展（可选，缺省保持纯点击行为）：
   strokeKeys?: readonly string[] | null
   bandRect?: Rect | null
@@ -22,7 +24,7 @@ interface MapGridViewProps {
   pasteRect?: { rect: Rect; valid: boolean } | null
   placementFootprint?: { w: number; h: number } | null
   plants?: ReadonlyArray<CellPosition>
-  buildings?: ReadonlyArray<CellPosition & { w: number; h: number }>
+  buildings?: ReadonlyArray<CellPosition & { w: number; h: number; instanceId?: string }>
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
@@ -43,7 +45,9 @@ export function MapGridView({
   portraits,
   selection,
   targetCell,
+  showCoordinates = false,
   onActivate,
+  onSelectBuilding,
   strokeKeys = null,
   bandRect = null,
   regionRect = null,
@@ -240,11 +244,30 @@ export function MapGridView({
         aria-rowcount={rows}
         aria-colcount={cols}
         className="inline-grid gap-px rounded-[4px] bg-border"
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(22px, 44px))` }}
+        style={{
+          gridTemplateColumns: showCoordinates
+            ? `24px repeat(${cols}, minmax(22px, 44px))`
+            : `repeat(${cols}, minmax(22px, 44px))`,
+        }}
         onKeyDown={handleKeyDown}
       >
+        {showCoordinates && (
+          <>
+            <div aria-hidden />
+            {Array.from({ length: cols }, (_, x) => (
+              <div key={`column-${x}`} aria-hidden className="grid place-items-center text-[10px] font-medium text-muted-foreground">
+                {x + 1}
+              </div>
+            ))}
+          </>
+        )}
         {grid.map((row, y) => (
           <div role="row" key={y} className="contents">
+            {showCoordinates && (
+              <div aria-hidden className="grid place-items-center text-[10px] font-medium text-muted-foreground">
+                {y + 1}
+              </div>
+            )}
             {row.map((cell, x) => {
               const key = `${x},${y}`
               const unit = unitByCell.get(key)
@@ -285,7 +308,12 @@ export function MapGridView({
                       return
                     }
                     setFocused({ x, y })
-                    onActivate(x, y, fromKeyboard)
+                    const building = buildings?.find((candidate) =>
+                      x >= candidate.x && x < candidate.x + candidate.w &&
+                      y >= candidate.y && y < candidate.y + candidate.h,
+                    )
+                    if (building?.instanceId && onSelectBuilding) onSelectBuilding(building.instanceId)
+                    else onActivate(x, y, fromKeyboard)
                   }}
                   className={cn(
                     "relative aspect-square w-full rounded-[2px] text-[11px] font-semibold leading-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",

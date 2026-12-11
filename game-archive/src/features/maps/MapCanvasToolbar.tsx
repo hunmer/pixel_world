@@ -1,7 +1,6 @@
-// MapCanvasToolbar.tsx — 画布左缘竖排工具条：3D/俯视切换、四象限旋转（仅 3D）、
-// 移动预览开关（仅 select 工具）、撤销/重做。撤销/重做的点击提示与计数由
-// MapWorkspace 传入。
-import { Box, Footprints, Map as MapIcon, Redo2, RotateCw, Undo2 } from "lucide-react"
+// MapCanvasToolbar.tsx — 画布左缘竖排工具条：3D/俯视切换、旋转、长宽坐标与移动预览开关、撤销/重做。
+// 撤销/重做的点击提示与计数由 MapWorkspace 传入。
+import { Box, Footprints, Map as MapIcon, Redo2, RotateCw, Ruler, Undo2 } from "lucide-react"
 import type { Dispatch, SetStateAction } from "react"
 
 export interface MapCanvasToolbarProps {
@@ -9,6 +8,8 @@ export interface MapCanvasToolbarProps {
   setViewMode: Dispatch<SetStateAction<"top" | "3d">>
   quadrant: 0 | 1 | 2 | 3
   setQuadrant: Dispatch<SetStateAction<0 | 1 | 2 | 3>>
+  showCoordinates: boolean
+  onToggleCoordinates: () => void
   showMovement: boolean
   movementAvailable: boolean
   onToggleMovement: () => void
@@ -25,6 +26,8 @@ export function MapCanvasToolbar({
   setViewMode,
   quadrant,
   setQuadrant,
+  showCoordinates,
+  onToggleCoordinates,
   showMovement,
   movementAvailable,
   onToggleMovement,
@@ -55,6 +58,20 @@ export function MapCanvasToolbar({
         className="grid size-9 shrink-0 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40"
       >
         <RotateCw className="size-4" aria-hidden />
+      </button>
+      <button
+        type="button"
+        title={showCoordinates ? "隐藏地图坐标" : "显示地图坐标"}
+        aria-label={showCoordinates ? "隐藏地图长宽坐标" : "显示地图长宽坐标"}
+        aria-pressed={showCoordinates}
+        onClick={onToggleCoordinates}
+        className={`grid size-9 shrink-0 place-items-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+          showCoordinates
+            ? "border-primary bg-accent text-primary"
+            : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+        }`}
+      >
+        <Ruler className="size-4" aria-hidden />
       </button>
       <div aria-hidden className="mx-auto h-px w-6 bg-border" />
       <button

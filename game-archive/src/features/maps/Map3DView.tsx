@@ -46,6 +46,7 @@ interface BuildingView {
   y: number
   w: number
   h: number
+  instanceId?: string
   /** 素材库建筑 ID（缺省/无贴图时回退色块体块）。 */
   assetId?: string
   /** 摆放朝向 0-3（帧选择：posmod(quadrant - rotation, 4)）。 */
@@ -57,12 +58,14 @@ interface Map3DViewProps {
   blockLayout: { default_z?: number; cells?: Array<{ x: number; y: number; z: number }> } | undefined
   tileOverrides: ReadonlyMap<string, string>
   quadrant: 0 | 1 | 2 | 3
+  showCoordinates?: boolean
   units: UnitView[]
   portraits: UnitPortraits
   pickPortraits: boolean
   selection: { side: UnitSide; index: number } | null
   targetCell: [number, number] | null
   onActivate: (x: number, y: number) => void
+  onSelectBuilding?: (instanceId: string) => void
   strokeKeys?: readonly string[] | null
   bandRect?: Rect | null
   regionRect?: Rect | null
@@ -390,12 +393,14 @@ export function Map3DView({
   blockLayout,
   tileOverrides,
   quadrant,
+  showCoordinates = false,
   units,
   portraits,
   pickPortraits,
   selection,
   targetCell,
   onActivate,
+  onSelectBuilding,
   strokeKeys = null,
   bandRect = null,
   regionRect = null,
@@ -419,6 +424,7 @@ export function Map3DView({
 }: Map3DViewProps) {
   const fixedPreviewCamera = Boolean(previewCaptureOptions?.region || previewCaptureOptions?.crop)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const coordinateLayerRef = useRef<HTMLDivElement | null>(null)
   const bundleRef = useRef<SceneBundle | null>(null)
   const [webglFailed, setWebglFailed] = useState(false)
   const [hovered, setHovered] = useState<{ x: number; y: number } | null>(null)
@@ -449,6 +455,7 @@ export function Map3DView({
     dragging: false,
     suppressClick: false,
     downCell: null as { x: number; y: number } | null,
+    downBuildingId: null as string | null,
     downPoint: null as { x: number; y: number } | null,
     lastCellKey: null as string | null,
     regionStart: null as { x: number; y: number } | null,
@@ -457,8 +464,12 @@ export function Map3DView({
   })
   const onActivateRef = useRef(onActivate)
   onActivateRef.current = onActivate
+  const onSelectBuildingRef = useRef(onSelectBuilding)
+  onSelectBuildingRef.current = onSelectBuilding
   const onRegionSelectRef = useRef(onRegionSelect)
   onRegionSelectRef.current = onRegionSelect
+  const showCoordinatesRef = useRef(showCoordinates)
+  showCoordinatesRef.current = showCoordinates
 
   const pathKey = useMemo(() => (movementPath ? [...movementPath].sort().join("|") : ""), [movementPath])
 
@@ -726,11 +737,13 @@ export function Map3DView({
       }
       if (state.dragging) {
         if (!state.suppressClick && state.downCell) {
-          onActivateRef.current(state.downCell.x, state.downCell.y)
+          if (state.downBuildingId) onSelectBuildingRef.current?.(state.downBuildingId)
+          else onActivateRef.current(state.downCell.x, state.downCell.y)
         }
         state.dragging = false
         state.suppressClick = false
         state.downCell = null
+        state.downBuildingId = null
         state.downPoint = null
         state.lastCellKey = null
       }
@@ -743,6 +756,7 @@ export function Map3DView({
       state.dragging = false
       state.suppressClick = false
       state.downCell = null
+      state.downBuildingId = null
       state.downPoint = null
       state.lastCellKey = null
       state.pan = null
@@ -753,9 +767,37 @@ export function Map3DView({
     window.addEventListener("pointercancel", onCancel)
 
     let frame = 0
+    const coordinatePoint = new THREE.Vector3()
     function loop() {
       frame = requestAnimationFrame(loop)
       marker.rotation.y += 0.02
+      const coordinateLayer = coordinateLayerRef.current
+      if (showCoordinatesRef.current && coordinateLayer) {
+        const canvasWidth = mount.clientWidth
+        const canvasHeight = mount.clientHeight
+        const currentGrid = gridRef.current
+        const gridRows = currentGrid.length
+        const gridCols = gridRows > 0 ? currentGrid[0].length : 0
+        world.updateMatrixWorld(true)
+        camera.updateMatrixWorld(true)
+        for (const element of coordinateLayer.children) {
+          if (!(element instanceof HTMLElement)) continue
+          const index = Number(element.dataset.index)
+          if (!Number.isInteger(index)) continue
+          if (element.dataset.axis === "x") {
+            coordinatePoint.set(index + 0.5 - gridCols / 2, topListRef.current[index] ?? 0, -gridRows / 2 - 0.65)
+          } else {
+            coordinatePoint.set(-gridCols / 2 - 0.65, topListRef.current[index * gridCols] ?? 0, index + 0.5 - gridRows / 2)
+          }
+          coordinatePoint.applyMatrix4(world.matrixWorld).project(camera)
+          const visible = coordinatePoint.z >= -1 && coordinatePoint.z <= 1
+          element.hidden = !visible
+          if (visible) {
+            element.style.left = `${((coordinatePoint.x + 1) / 2) * canvasWidth}px`
+            element.style.top = `${((1 - coordinatePoint.y) / 2) * canvasHeight}px`
+          }
+        }
+      }
       renderer.render(scene, camera)
     }
     frame = requestAnimationFrame(loop)
@@ -1370,6 +1412,7 @@ export function Map3DView({
     }
     if (event.button !== 0) return
     state.suppressClick = false
+    state.downBuildingId = null
     const cell = cellFromPointer(event.clientX, event.clientY, !event.ctrlKey && !event.metaKey)
     if (event.ctrlKey || event.metaKey) {
       state.regionStart = cell
@@ -1381,6 +1424,10 @@ export function Map3DView({
     }
     if (!cell) return
     state.downCell = cell
+    const clickedBuilding = bundle && onSelectBuildingRef.current
+      ? buildingFromPointer(bundle, event.clientX, event.clientY)
+      : null
+    state.downBuildingId = clickedBuilding?.instanceId ?? null
     state.downPoint = { x: event.clientX, y: event.clientY }
     state.lastCellKey = cellKeyOf(cell.x, cell.y)
     state.dragging = true
@@ -1514,7 +1561,39 @@ export function Map3DView({
           onClearRegionSelection?.()
         }}
         onContextMenu={(event) => event.preventDefault()}
-      />
+      >
+        <div
+          ref={coordinateLayerRef}
+          aria-hidden={!showCoordinates}
+          hidden={!showCoordinates}
+          className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+        >
+          {showCoordinates && (
+            <>
+              {Array.from({ length: cols }, (_, x) => (
+                <span
+                  key={`x-${x}`}
+                  data-axis="x"
+                  data-index={x}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
+                >
+                  X{x + 1}
+                </span>
+              ))}
+              {Array.from({ length: rows }, (_, y) => (
+                <span
+                  key={`y-${y}`}
+                  data-axis="y"
+                  data-index={y}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
+                >
+                  Y{y + 1}
+                </span>
+              ))}
+            </>
+          )}
+        </div>
+      </div>
       <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-live="off">
           <span>旋转角度 {quadrant * 90}°</span>

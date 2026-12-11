@@ -1,5 +1,5 @@
 // MapEditorPanels.tsx — 编辑态右栏 Tabs 装配：单位 / 区域（方块替换 + 区域
-// 五件套与预设）/ 批量 / 素材 / 胜利条件五页签。各页签的具体实现已有独立
+// 五件套与预设）/ 批量 / 素材 / 选中 / 胜利条件六页签。各页签的具体实现已有独立
 // 面板组件（UnitsPanel/ReplacePanel/RegionPanel/BatchPanel/AssetBrushPanel/
 // VictoryPanel），这里只做装配与 applyEdit 包装（整笔撤销）。切离「区域」
 // 页签时退出吸管模式（保留 brush 取色）。
@@ -16,6 +16,7 @@ import { RegionPanel } from "./RegionPanel"
 import { ReplacePanel, type ReplaceSlot } from "./ReplacePanel"
 import { UnitsPanel } from "./UnitsPanel"
 import { VictoryPanel } from "./VictoryPanel"
+import { SelectedPanel, type SelectedMapItem } from "./SelectedPanel"
 import type { ApplyEdit } from "./useMapEditor"
 import type { DocumentBuildingRef, DocumentPropRef } from "./useDocumentProjections"
 import type { BattlefieldDocument, BatchCommand } from "./shared"
@@ -30,6 +31,8 @@ export interface MapEditorPanelsProps {
   units: UnitView[]
   portraits: UnitPortraits
   selection: UnitSelection | null
+  selectedMapItem: SelectedMapItem | null
+  grid: string[][]
   onSelectUnit: (unit: UnitView) => void
   placeSide: UnitSide
   onPlaceSideChange: (side: UnitSide) => void
@@ -75,10 +78,12 @@ export interface MapEditorPanelsProps {
   onSelectAsset: (id: string | null) => void
   rotation: 0 | 1 | 2 | 3
   onRotationChange: (rotation: 0 | 1 | 2 | 3) => void
+  onSelectedBuildingRotationChange: (rotation: 0 | 1 | 2 | 3) => void
+  onDeleteSelected: () => void
   docProps: DocumentPropRef[]
   docBuildings: DocumentBuildingRef[]
-  docOverrideCount: number
-  docUnitAssetCount: number
+  /** 地皮覆盖明细（cellKey → asset_id），「已使用」页签的聚合数据源。 */
+  docTileOverrides: Map<string, string>
   victory: VictoryView | null
   bosses: UnitView[]
   seizing: boolean
@@ -95,6 +100,8 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     units,
     portraits,
     selection,
+    selectedMapItem,
+    grid,
     onSelectUnit,
     placeSide,
     onPlaceSideChange,
@@ -140,10 +147,11 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     onSelectAsset,
     rotation,
     onRotationChange,
+    onSelectedBuildingRotationChange,
+    onDeleteSelected,
     docProps,
     docBuildings,
-    docOverrideCount,
-    docUnitAssetCount,
+    docTileOverrides,
     victory,
     bosses,
     seizing,
@@ -151,13 +159,35 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     onRequestSwitchFromBoss,
   } = props
 
+  const selectedBuilding = selectedMapItem?.kind === "building"
+    ? docBuildings.find((building) => building.instance_id === selectedMapItem.instanceId) ?? null
+    : null
+  const selectedBuildingAsset = selectedBuilding
+    ? assets.find((asset) => asset.id === selectedBuilding.asset_id) ?? null
+    : null
+  const selectedCell = selectedMapItem?.kind === "cell"
+    ? (() => {
+        const terrainId = grid[selectedMapItem.y]?.[selectedMapItem.x]
+        if (terrainId === undefined) return null
+        const tileAssetId = docTileOverrides.get(`${selectedMapItem.x},${selectedMapItem.y}`)
+        return {
+          x: selectedMapItem.x,
+          y: selectedMapItem.y,
+          terrainId,
+          terrainName: terrainMeta(terrainId)?.label ?? terrainId,
+          tileAsset: tileAssetId ? assets.find((asset) => asset.id === tileAssetId) ?? null : null,
+        }
+      })()
+    : null
+
   return (
     <Tabs value={editorTab} onValueChange={onTabChange} className="min-h-0 lg:flex-1">
-      <TabsList className="grid w-full grid-cols-5" aria-label="编辑面板">
+      <TabsList className="grid w-full grid-cols-6" aria-label="编辑面板">
         <TabsTrigger value="units">单位</TabsTrigger>
         <TabsTrigger value="region">区域</TabsTrigger>
         <TabsTrigger value="batch">批量</TabsTrigger>
         <TabsTrigger value="asset">素材</TabsTrigger>
+        <TabsTrigger value="selected">选中</TabsTrigger>
         <TabsTrigger value="victory">胜利</TabsTrigger>
       </TabsList>
       <TabsContent value="units" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
@@ -242,13 +272,26 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
         onPlaceClassIdChange={onPlaceClassIdChange}
         docProps={docProps}
         docBuildings={docBuildings}
-        docOverrideCount={docOverrideCount}
-        docUnitAssetCount={docUnitAssetCount}
+        docTileOverrides={docTileOverrides}
+        unitAssetIds={units.flatMap((unit) =>
+          typeof unit.assetId === "string" && unit.assetId.length > 0 ? [unit.assetId] : [],
+        )}
         onRemoveProp={(index) => applyEdit(`删除植物 #${index + 1}`, (doc) => removeProp(doc, index))}
         onRemoveBuilding={(instanceId) =>
           applyEdit(`删除建筑 ${instanceId}`, (doc) => removeBuilding(doc, instanceId))
         }
       />
+      </TabsContent>
+      <TabsContent value="selected" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+        <SelectedPanel
+          projectId={projectId}
+          selection={selectedMapItem}
+          building={selectedBuilding}
+          buildingAsset={selectedBuildingAsset}
+          cell={selectedCell}
+          onBuildingRotationChange={onSelectedBuildingRotationChange}
+          onDelete={onDeleteSelected}
+        />
       </TabsContent>
       <TabsContent value="victory" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
         {victory ? (

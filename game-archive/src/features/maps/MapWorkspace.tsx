@@ -24,8 +24,8 @@ import { MapGridView } from "./MapGridView"
 import { RecentTerrainPalette } from "./RecentTerrainPalette"
 import { useUnitPortraits } from "./unitPortraits"
 import { normalizeRect, rectWithinGrid } from "./regionOps.mjs"
-import { generateBattlefieldDocument } from "./paintOps.mjs"
-import { applyAiBatch, setVictory, type BattlefieldDocument, type BatchCommand } from "./shared"
+import { generateBattlefieldDocument, clearRegion } from "./paintOps.mjs"
+import { applyAiBatch, placeBuilding, removeBuilding, setVictory, type BattlefieldDocument, type BatchCommand } from "./shared"
 import { documentName } from "./documentView"
 import { defaultProfessionId } from "./professions"
 import { useMapEditor } from "./useMapEditor"
@@ -47,6 +47,7 @@ import { MapEditorHeader } from "./MapEditorHeader"
 import { MapCanvasToolbar } from "./MapCanvasToolbar"
 import { MapEditorToolRail } from "./MapEditorToolRail"
 import { MapEditorPanels } from "./MapEditorPanels"
+import type { SelectedMapItem } from "./SelectedPanel"
 import { HelpOverlay } from "./HelpOverlay"
 import type { Project } from "@/features/projects/types"
 import type { ReplaceSlot } from "./ReplacePanel"
@@ -82,6 +83,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   // —— 单位选择 / 放置参数 / 目标格拾取 ——
   const [selection, setSelection] = useState<UnitSelection | null>(null)
+  const [selectedMapItem, setSelectedMapItem] = useState<SelectedMapItem | null>(null)
   const [placeSide, setPlaceSide] = useState<UnitSide>("playerUnits")
   const [placeClassId, setPlaceClassId] = useState(defaultProfessionId())
   const [seizePicking, setSeizePicking] = useState(false)
@@ -98,6 +100,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // —— 视图状态：3D / 俯视（3D 本身就是等距视图，支持四象限旋转，对照 Godot 视角规则）。——
   const [viewMode, setViewMode] = useState<"top" | "3d">("3d")
   const [quadrant, setQuadrant] = useState<0 | 1 | 2 | 3>(0)
+  const [showCoordinates, setShowCoordinates] = useState(false)
 
   // —— 素材库 / 素材摆放 / 地形画笔（历史方块） ——
   const { assetLibrary, assetsLoading, assetsError, reloadAssets } = useAssetLibrary(project.id)
@@ -117,7 +120,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const document = editor.document
   const inspect = editor.inspect
   const projections = useDocumentProjections(document)
-  const { units, bosses, victory, docProps, docBuildings, docTileOverrides, docOverrideCount, docUnitAssetCount, blockLayout } =
+  const { units, bosses, victory, docProps, docBuildings, docTileOverrides, blockLayout } =
     projections
   const portraits = useUnitPortraits(project.id, assetLibrary, units)
   // 钩子/回调里可安全使用的网格与布局（render 段的窄化不影响这里）。
@@ -196,7 +199,23 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setPicking,
   })
 
-  // 素材摆放笔刷：建筑（含旋转展宽占地）/ 植物（1×1）。两种画布共用。
+  const activateCanvasCell = useCallback((x: number, y: number, fromKeyboard?: boolean) => {
+    if (tool === "select" && !movementActive && !seizePicking && !pasteArmed) {
+      const unitAtCell = units.some((unit) => unit.x === x && unit.y === y)
+      setSelectedMapItem(selection || unitAtCell ? null : { kind: "cell", x, y })
+    }
+    activateCell(x, y, fromKeyboard)
+  }, [activateCell, movementActive, pasteArmed, seizePicking, selection, tool, units])
+
+  const selectMapBuilding = useCallback((instanceId: string) => {
+    setSelectedMapItem({ kind: "building", instanceId })
+    setSelection(null)
+    setEditorTab("selected")
+  }, [])
+
+  const canSelectBuilding = tool === "select" && !movementActive && !seizePicking && !pasteArmed
+
+  // 素材摆放笔刷：建筑（含旋转展宽）/ 植物（1×1）。两种画布共用。
   const buildingBrush = useMemo(() => {
     if (tool !== "asset" || movementActive || pasteArmed || seizePicking || placement.selectedAsset?.kind !== "building") return null
     const { w, h } = placement.buildingFootprints[placement.selectedAsset.id] ?? { w: 1, h: 1 }
@@ -297,6 +316,48 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     if (label) notify("info", `已重做：${label}`)
   }, [editor, notify])
 
+  const rotateSelectedBuilding = useCallback((rotation: 0 | 1 | 2 | 3) => {
+    if (selectedMapItem?.kind !== "building") return
+    const building = docBuildings.find((item) => item.instance_id === selectedMapItem.instanceId)
+    if (!building || building.rotation === rotation) return
+    applyEdit(`旋转建筑 ${building.instance_id}`, (doc) => placeBuilding(
+      removeBuilding(doc, building.instance_id),
+      {
+        instanceId: building.instance_id,
+        assetId: building.asset_id,
+        x: building.x,
+        y: building.y,
+        rotation,
+      },
+      { footprints: placement.buildingFootprints },
+    ) as BattlefieldDocument)
+  }, [applyEdit, docBuildings, placement.buildingFootprints, selectedMapItem])
+
+  const deleteSelectedMapContent = useCallback(() => {
+    if (selectedMapItem?.kind === "building") {
+      const exists = docBuildings.some((building) => building.instance_id === selectedMapItem.instanceId)
+      if (exists) {
+        if (applyEdit(`删除建筑 ${selectedMapItem.instanceId}`, (doc) => removeBuilding(doc, selectedMapItem.instanceId) as BattlefieldDocument)) {
+          setSelectedMapItem(null)
+        }
+      } else {
+        setSelectedMapItem(null)
+      }
+      return
+    }
+    if (selectedMapItem?.kind === "cell") {
+      const rect = { x: selectedMapItem.x, y: selectedMapItem.y, width: 1, height: 1 }
+      applyEdit("删除方块", (doc) => clearRegion(doc, rect).document as BattlefieldDocument)
+      setSelectedMapItem(null)
+      return
+    }
+    if (regionRect) {
+      clearRegionContent()
+      setRegionRect(null)
+      setPasteArmed(false)
+    }
+  }, [applyEdit, clearRegionContent, docBuildings, regionRect, selectedMapItem, setPasteArmed, setRegionRect])
+
   // 素材面板选中素材：切到素材工具并清理吸管/粘贴等跨工具瞬态。
   function selectPlacementAsset(id: string | null) {
     placement.setSelectedAssetId(id)
@@ -325,6 +386,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setTool,
     setEditorTab,
     setBuildingRotation: placement.setBuildingRotation,
+    deleteSelection: deleteSelectedMapContent,
     setShowGenerate,
     setShowHelp,
   })
@@ -350,6 +412,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // 打开的地图变化时重置选择/放置等瞬态状态（区域/素材摆放部分在各自 hook 内重置）。
   useEffect(() => {
     setSelection(null)
+    setSelectedMapItem(null)
     setSeizePicking(false)
     setPicking(null)
   }, [mapId])
@@ -484,6 +547,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               setViewMode={setViewMode}
               quadrant={quadrant}
               setQuadrant={setQuadrant}
+              showCoordinates={showCoordinates}
+              onToggleCoordinates={() => setShowCoordinates((visible) => !visible)}
               showMovement={showMovement}
               movementAvailable={tool === "select"}
               onToggleMovement={toggleMovement}
@@ -501,6 +566,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   blockLayout={blockLayout}
                   tileOverrides={docTileOverrides}
                   quadrant={quadrant}
+                  showCoordinates={showCoordinates}
                   onRotate={(direction) => {
                     if (direction === "reset") {
                       setQuadrant(0)
@@ -515,7 +581,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   pickPortraits={tool === "select" && !seizePicking && !pasteArmed}
                   selection={selection}
                   targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
-                  onActivate={movementActive ? chooseMovementCell : activateCell}
+                  onActivate={movementActive ? chooseMovementCell : activateCanvasCell}
+                  onSelectBuilding={canSelectBuilding ? selectMapBuilding : undefined}
                   movementCosts={movementPreview.movement?.costs}
                   movementPath={movementPath}
                   strokeKeys={strokeKeys}
@@ -527,7 +594,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   pickScenery={tool === "erase" && !seizePicking && !pasteArmed}
                   onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
                   onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
-                  onRegionSelect={setRegionRect}
+                  onRegionSelect={(rect) => {
+                    setSelectedMapItem(null)
+                    setRegionRect(rect)
+                  }}
                   onClearRegionSelection={clearRegionSelection}
                   propsList={sceneProps}
                   buildings={sceneBuildings}
@@ -540,7 +610,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   portraits={portraits}
                   selection={selection}
                   targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
-                  onActivate={movementActive ? chooseMovementCell : activateCell}
+                  showCoordinates={showCoordinates}
+                  onActivate={movementActive ? chooseMovementCell : activateCanvasCell}
+                  onSelectBuilding={canSelectBuilding ? selectMapBuilding : undefined}
                   movementCosts={movementPreview.movement?.costs}
                   movementPath={movementPath}
                   strokeKeys={strokeKeys}
@@ -552,7 +624,10 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   buildings={sceneBuildings}
                   onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
                   onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
-                  onRegionSelect={setRegionRect}
+                  onRegionSelect={(rect) => {
+                    setSelectedMapItem(null)
+                    setRegionRect(rect)
+                  }}
                   onClearRegionSelection={clearRegionSelection}
                 />
               )}
@@ -573,6 +648,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           units={units}
           portraits={portraits}
           selection={selection}
+          selectedMapItem={selectedMapItem}
+          grid={inspect.grid}
           onSelectUnit={setSelection}
           placeSide={placeSide}
           onPlaceSideChange={setPlaceSide}
@@ -618,10 +695,11 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onSelectAsset={selectPlacementAsset}
           rotation={placement.buildingRotation}
           onRotationChange={placement.setBuildingRotation}
+          onSelectedBuildingRotationChange={rotateSelectedBuilding}
+          onDeleteSelected={deleteSelectedMapContent}
           docProps={docProps}
           docBuildings={docBuildings}
-          docOverrideCount={docOverrideCount}
-          docUnitAssetCount={docUnitAssetCount}
+          docTileOverrides={docTileOverrides}
           victory={victory}
           bosses={bosses}
           seizing={seizePicking}

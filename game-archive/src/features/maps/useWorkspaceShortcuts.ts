@@ -26,6 +26,7 @@ export interface WorkspaceShortcutsOptions {
   setTool: (tool: EditorTool) => void
   setEditorTab: Dispatch<SetStateAction<string>>
   setBuildingRotation: Dispatch<SetStateAction<0 | 1 | 2 | 3>>
+  deleteSelection: () => void
   setShowGenerate: Dispatch<SetStateAction<boolean>>
   setShowHelp: Dispatch<SetStateAction<boolean>>
 }
@@ -48,6 +49,7 @@ export function useWorkspaceShortcuts(options: WorkspaceShortcutsOptions) {
     setTool,
     setEditorTab,
     setBuildingRotation,
+    deleteSelection,
     setShowGenerate,
     setShowHelp,
   } = options
@@ -81,6 +83,11 @@ export function useWorkspaceShortcuts(options: WorkspaceShortcutsOptions) {
       if (meta && key === "v" && clipboard) {
         event.preventDefault()
         setPasteArmed(true)
+        return
+      }
+      if (event.key === "Delete") {
+        event.preventDefault()
+        deleteSelection()
         return
       }
       if (meta || event.altKey) return
