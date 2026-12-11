@@ -380,6 +380,11 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [picking, seizePicking, selection, pasteArmed, regionRect])
 
+  const clearRegionSelection = useCallback(() => {
+    setRegionRect(null)
+    setPasteArmed(false)
+  }, [])
+
   // 列表态副标题里的地图计数（原属 MapListPanel 面板 header，面板 header 已移除）。
   const mapsCountLabel = editor.maps ? ` · 共 ${editor.maps.length} 张` : ""
 
@@ -496,6 +501,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   blockLayout={blockLayout}
                   tileOverrides={docTileOverrides}
                   quadrant={quadrant}
+                  onRotate={(direction) => {
+                    if (direction === "reset") {
+                      setQuadrant(0)
+                      return
+                    }
+                    setQuadrant((current) =>
+                      ((current + (direction === "clockwise" ? 1 : 3)) % 4) as 0 | 1 | 2 | 3,
+                    )
+                  }}
                   units={units}
                   portraits={portraits}
                   pickPortraits={tool === "select" && !seizePicking && !pasteArmed}
@@ -514,6 +528,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
                   onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
                   onRegionSelect={setRegionRect}
+                  onClearRegionSelection={clearRegionSelection}
                   propsList={sceneProps}
                   buildings={sceneBuildings}
                   assetSources={sceneAssetSources}
@@ -538,6 +553,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
                   onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
                   onRegionSelect={setRegionRect}
+                  onClearRegionSelection={clearRegionSelection}
                 />
               )}
             </div>
@@ -580,10 +596,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onClearRegionContent={clearRegionContent}
           onVolumeFill={applyVolumeFill}
           onTogglePaste={() => setPasteArmed((value) => !value)}
-          onClearRegionSelection={() => {
-            setRegionRect(null)
-            setPasteArmed(false)
-          }}
+          onClearRegionSelection={clearRegionSelection}
           onSavePreset={savePresetFromRegion}
           onApplyPreset={applyPreset}
           onRenamePreset={renamePresetById}

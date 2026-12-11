@@ -29,6 +29,7 @@ interface MapGridViewProps {
   onPointerEnterCell?: (x: number, y: number, dragging: boolean) => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域（对齐 Godot 编辑器），拖动中经 bandRect 高亮。
   onRegionSelect?: (rect: Rect) => void
+  onClearRegionSelection?: () => void
 }
 
 interface CellPosition {
@@ -55,6 +56,7 @@ export function MapGridView({
   onPointerDownCell,
   onPointerEnterCell,
   onRegionSelect,
+  onClearRegionSelection,
 }: MapGridViewProps) {
   const [focused, setFocused] = useState<CellPosition>({ x: 0, y: 0 })
   const [hovered, setHovered] = useState<CellPosition | null>(null)
@@ -220,7 +222,17 @@ export function MapGridView({
   }
 
   return (
-    <div className="overflow-auto rounded-lg border bg-card p-2 lg:h-full">
+    <div
+      className="overflow-auto rounded-lg border bg-card p-2 lg:h-full"
+      onDoubleClick={(event) => {
+        event.preventDefault()
+        regionDragStartRef.current = null
+        regionDragRef.current = null
+        draggingRef.current = false
+        setRegionDrag(null)
+        onClearRegionSelection?.()
+      }}
+    >
       {regionDrag && <p className="mb-1 px-1 text-xs text-muted-foreground">框选中：{regionDrag.width}×{regionDrag.height}</p>}
       <div
         role="grid"
