@@ -57,8 +57,14 @@ Located in `.agents/skills/iso-tactical-map/assets/`:
 
 ## Usage
 
-Requires `libtv` logged in and `.libtv/project.json` in the project root. Run from project root;
-write outputs to `tactical_maps/`.
+Requires `libtv` logged in and `.libtv/project.json` in the project root. Run from the project root.
+Write generation and review outputs to `tactical_maps/`, the Git-ignored local workspace for drafts,
+previews, grid references, raw sheets, and intermediate processing files.
+
+After validating a playable map, publish only the final battlefield JSON to `game/data/battlefields/`,
+its terrain textures to `game/assets/tiles/`, and its final building sheets to `game/assets/buildings/`.
+Track those published files in Git. For a standalone map image, track it at its delivery location only
+when the image itself is an approved deliverable.
 
 ### 1. Generate a map with a bundled grid base
 

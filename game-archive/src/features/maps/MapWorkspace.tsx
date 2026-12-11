@@ -59,9 +59,11 @@ interface MapWorkspaceProps {
   // 全局工作区导航的退出通道：由 App 提供目标视图切换，脏地图时先过确认。
   onExitTo?: (target: string) => void
   registerExitGuard?: (guard: ((next: string) => void) | null) => void
+  // 编辑态地图名上报（App 层工作区面包屑末项）：进入地图→文档名；列表态/卸载→null。
+  onMapTitle?: (title: string | null) => void
 }
 
-function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerExitGuard }: MapWorkspaceProps) {
+function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerExitGuard, onMapTitle }: MapWorkspaceProps) {
   const { notify } = useFeedback()
   const router = useStudioRouter()
   // 地图打开/关闭用 replace 跳转：草稿深链可刷新恢复，但不打断浏览器后退。
@@ -334,6 +336,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     registerExitGuard,
     setConfirm,
   })
+
+  // —— 工作区面包屑上报（App 层「… / 战旗地图编辑器 / 当前地图」的末项）——
+  // 编辑态上报文档名（另存/导入改名随 document 变化自动更新）；列表态、加载态
+  // 与卸载清理都上报 null，App 侧标题不跨视图残留旧地图名。
+  const mapTitle = editor.record !== null && document !== null ? documentName(document) : null
+  useEffect(() => {
+    onMapTitle?.(mapTitle)
+    return () => onMapTitle?.(null)
+  }, [mapTitle, onMapTitle])
 
   // —— 装配层自身的瞬态重置 / 清理 ——
   // 打开的地图变化时重置选择/放置等瞬态状态（区域/素材摆放部分在各自 hook 内重置）。

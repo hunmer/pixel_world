@@ -20,9 +20,11 @@ interface PluginWorkspaceProps {
   onExitTo?: (target: string) => void
   /** 注册 / 注销退出守卫（脏地图确认）。 */
   registerExitGuard?: (guard: ((next: string) => void) | null) => void
+  /** 编辑态地图名上报（App 层面包屑末项；仅内置插件消费，外部 iframe 无此通道）。 */
+  onMapTitle?: (title: string | null) => void
 }
 
-export function PluginWorkspace({ project, pluginId, mapId, onExit, onExitTo, registerExitGuard }: PluginWorkspaceProps) {
+export function PluginWorkspace({ project, pluginId, mapId, onExit, onExitTo, registerExitGuard, onMapTitle }: PluginWorkspaceProps) {
   const { status, error, reload, resolve, iframeSrc } = usePluginRegistry()
   const descriptor = pluginId !== null ? resolve(pluginId) : null
 
@@ -30,7 +32,7 @@ export function PluginWorkspace({ project, pluginId, mapId, onExit, onExitTo, re
   if (descriptor !== null && descriptor.kind === "builtin" && descriptor.Component) {
     const PluginView = descriptor.Component
     return (
-      <PluginView project={project} mapId={mapId} onExit={onExit} onExitTo={onExitTo} registerExitGuard={registerExitGuard} />
+      <PluginView project={project} mapId={mapId} onExit={onExit} onExitTo={onExitTo} registerExitGuard={registerExitGuard} onMapTitle={onMapTitle} />
     )
   }
 

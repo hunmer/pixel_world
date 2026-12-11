@@ -43,9 +43,11 @@ interface WorkspaceViewProps {
   onExitTo: (target: string) => void
   /** 注册 / 注销工作区的退出守卫（脏地图 / 脏故事连线确认）。 */
   registerExitGuard: (guard: ((next: string) => void) | null) => void
+  /** MapWorkspace 编辑态地图名上报（App 层面包屑末项「… / 战旗地图编辑器 / 当前地图」）：进入地图→文档名；关闭/卸载→null。 */
+  onMapTitle?: (title: string | null) => void
 }
 
-export function WorkspaceView({ selected, view, mapId, pluginId, assetId, assetPath, onAssetPathChange, header, breadcrumbs, onNavigate, onExit, onExitTo, registerExitGuard }: WorkspaceViewProps) {
+export function WorkspaceView({ selected, view, mapId, pluginId, assetId, assetPath, onAssetPathChange, header, breadcrumbs, onNavigate, onExit, onExitTo, registerExitGuard, onMapTitle }: WorkspaceViewProps) {
   const { resolve } = usePluginRegistry()
   // 插件视图面包屑：末项名称来自注册表（外部插件 label），其余视图沿用 App 传入的面包屑。
   const effectiveBreadcrumbs =
@@ -69,6 +71,7 @@ export function WorkspaceView({ selected, view, mapId, pluginId, assetId, assetP
           onExit={onExit}
           onExitTo={onExitTo}
           registerExitGuard={registerExitGuard}
+          onMapTitle={onMapTitle}
         />
       ) : view === "campaigns" ? (
         <CampaignWorkspace key={selected.id} project={selected} onExit={onExit} />

@@ -17,6 +17,8 @@ export interface BuiltinPluginViewProps {
   onExitTo?: (target: string) => void
   /** 注册 / 注销退出守卫（脏地图确认）。 */
   registerExitGuard?: (guard: ((next: string) => void) | null) => void
+  /** 编辑态地图名上报（App 层面包屑末项）：进入地图→文档名；关闭/卸载→null。 */
+  onMapTitle?: (title: string | null) => void
 }
 
 /** 内置插件视图组件（由 viewRegistry 适配层提供）。 */

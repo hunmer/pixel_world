@@ -16,6 +16,9 @@
 # Local scratch files
 /tmp/
 
+# Tactical map generation and review workspace
+/tactical_maps/
+
 # OS metadata
 .DS_Store
 Thumbs.db

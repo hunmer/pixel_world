@@ -14,6 +14,8 @@ export interface BreadcrumbActions {
   switchView: (view: RouteView) => void
   /** 地图编辑态回列表：有守卫走守卫确认，无守卫 force 直跳。 */
   exitMapEditor: () => void
+  /** 地图编辑态当前地图名（MapWorkspace 上报）；未上报（加载中/深链恢复）时末项回退「地图编辑」。 */
+  mapTitle?: string | null
 }
 
 export function buildWorkspaceBreadcrumbs(
@@ -25,10 +27,13 @@ export function buildWorkspaceBreadcrumbs(
   if (panel === "settings") return [home, { label: "设置" }]
   switch (route.view) {
     case "maps":
+      // 编辑态三级：末项为当前地图（不可点，位置随另存/改名自动更新），
+      // 第二项点击回列表（走退出守卫）；列表态两级，末项为当前位置。
       return route.mapId
         ? [
             home,
             { label: MAPS_VIEW_PLUGIN_LABEL, onClick: actions.exitMapEditor },
+            { label: actions.mapTitle ?? "地图编辑" },
           ]
         : [home, { label: MAPS_VIEW_PLUGIN_LABEL }]
     case "asset-editor":

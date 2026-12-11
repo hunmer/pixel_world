@@ -19,6 +19,9 @@ import { useStudioRouter, type RouteView, type StudioRoute } from "./router/stud
 export function App() {
   const { route, navigate, registerGuard } = useStudioRouter()
   const [editor, setEditor] = useState<"create" | Project | null>(null)
+  // MapWorkspace 上报的当前地图名（编辑态工作区面包屑末项「… / 战旗地图编辑器 / 当前地图」）；
+  // 列表态 / 关闭地图 / 工作区卸载时上报 null。
+  const [mapTitle, setMapTitle] = useState<string | null>(null)
   // 总览内的次级面板（设置 = 协作 + 版本历史合并页）：不是路由视图，只存在本地状态。
   const [panel, setPanel] = useState<StudioPanel>("home")
   // 工作区注册的退出守卫（MapWorkspace 脏地图 / StoryWorkspace 脏连线）：
@@ -148,6 +151,7 @@ export function App() {
       workspaceExitGuard.current
         ? workspaceExitGuard.current("maps")
         : navigate({ view: "maps" }, { force: true }),
+    mapTitle,
   })
 
   const dialog = editor && (
@@ -186,6 +190,7 @@ export function App() {
         onExit={exitToOverview}
         onExitTo={completeGuardedNavigation}
         registerExitGuard={(guard) => { workspaceExitGuard.current = guard }}
+        onMapTitle={setMapTitle}
       />
     )
   } else {

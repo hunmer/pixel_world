@@ -9,7 +9,7 @@ export const MAPS_VIEW_PLUGIN_ID = "srpg-map"
 export const MAPS_VIEW_PLUGIN_LABEL = "战旗地图编辑器"
 
 /** srpg-map 插件视图：窄接口装配 MapWorkspace，行为与原先直接渲染完全一致。 */
-const srpgMapView: BuiltinPluginView = function SrpgMapView({ project, mapId, onExit, onExitTo, registerExitGuard }) {
+const srpgMapView: BuiltinPluginView = function SrpgMapView({ project, mapId, onExit, onExitTo, registerExitGuard, onMapTitle }) {
   return (
     <MapWorkspace
       project={project}
@@ -17,6 +17,7 @@ const srpgMapView: BuiltinPluginView = function SrpgMapView({ project, mapId, on
       onExit={onExit}
       onExitTo={onExitTo}
       registerExitGuard={registerExitGuard}
+      onMapTitle={onMapTitle}
     />
   )
 }
