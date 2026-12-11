@@ -620,6 +620,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const targetPreview = rotationActive && rotationPreview && !rotationPreview.ok
     ? { rect: rotationPreview.rect, valid: false }
     : movePreview ?? pasteRect
+  const pickBuildingForMove = !rotationActive && tool === "move" && !pasteArmed && !seizePicking
+  const draggedBuilding = pickBuildingForMove && movePreview?.valid && movePreview.buildingId
+    ? sceneBuildings.find((building) => building.instanceId === movePreview.buildingId)
+    : undefined
+  const buildingMovePreview = draggedBuilding && movePreview
+    ? { ...draggedBuilding, x: movePreview.rect.x, y: movePreview.rect.y }
+    : null
   const canvasActivate = !rotationActive && movementActive ? chooseMovementCell : activateCanvasCell
   const canvasPointerDown = rotationActive || movementActive ? undefined : handlePointerDownCell
   const canvasPointerEnter = rotationActive ? undefined
@@ -711,6 +718,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   regionResize={resizeHandles}
                   pasteRect={targetPreview}
                   buildingBrush={rotationActive ? null : buildingBrush}
+                  buildingMovePreview={buildingMovePreview}
+                  pickBuildingForMove={pickBuildingForMove}
                   plantBrush={!rotationActive && plantBrush}
                   pickScenery={tool === "erase" && !seizePicking && !pasteArmed}
                   onPointerDownCell={canvasPointerDown}
@@ -745,6 +754,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   regionResize={resizeHandles}
                   pasteRect={targetPreview}
                   moveRegionWithArrows={!rotationActive && tool === "move" && regionRect !== null && !pasteArmed && !seizePicking}
+                  pickBuildingForMove={pickBuildingForMove}
                   placementFootprint={rotationActive ? null : placementFootprint}
                   plants={sceneProps}
                   buildings={sceneBuildings}

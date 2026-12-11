@@ -15,7 +15,7 @@ import {
 	type LucideIcon,
 } from "lucide-react"
 import type { BattlefieldDocument } from "./shared"
-import type { EditorTool } from "./types"
+import type { CanvasBuildingFootprint, EditorTool } from "./types"
 
 export interface ToolSpec {
   value: EditorTool
@@ -35,10 +35,20 @@ export const TOOLS: ToolSpec[] = [
   { value: "height-lower", label: "8 降低高度", hint: "点击或按住拖动把格子高度层 -1（高度范围 0..16，到界自动截断）；一次拖动只记一步撤销。", icon: ArrowDownFromLine, shortcut: "8" },
   { value: "erase", label: "E 橡皮擦", hint: "点击或拖过植物、建筑及其占地即可擦除。每笔可撤销。", icon: Eraser, shortcut: "e" },
   { value: "asset", label: "9 素材摆放", hint: "从项目素材库选择地皮/植物/建筑/角色，点击画布应用引用；建筑按所选朝向占旋转后占地（T 键旋转）。", icon: Package, shortcut: "9" },
-  { value: "move", label: "M 区域移动", hint: "先用选择工具框选区域，再从选区内拖动或按方向键平移。越界时取消移动。", icon: Move, shortcut: "m" },
+  { value: "move", label: "M 区域移动", hint: "拖动建筑可单独移动。框选后，在选区内拖动或按方向键可平移整块区域。", icon: Move, shortcut: "m" },
 ]
 
 export const TERRAIN_SLOT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Shift+1"] as const
+
+export function buildingContainsCell(building: CanvasBuildingFootprint, x: number, y: number) {
+  return x >= building.x && x < building.x + building.w && y >= building.y && y < building.y + building.h
+}
+
+export function buildingAtCell<T extends CanvasBuildingFootprint>(
+  buildings: ReadonlyArray<T> | undefined, x: number, y: number,
+) {
+  return buildings?.find((building) => buildingContainsCell(building, x, y))
+}
 
 // 快捷键监听里忽略文本输入控件，避免打字触发工具切换。
 export function isTypingTarget(target: unknown): boolean {

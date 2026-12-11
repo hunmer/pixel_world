@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { GAME_ROOT } from "../../../game-paths.mjs"
 import { BattlefieldError, blockLayoutLevelAt, ensureBlockLayout, inspectBattlefield, terrainGrid } from "../../../shared/battlefield.mjs"
 import {
+  applyBuildingMove,
   applyHeightStroke,
   applyRegionMove,
   applyRegionPaste,
@@ -540,6 +541,29 @@ test("applyRegionMove：区域整体平移（五层随行，源区域清空）",
   assert.equal(next.tile_overrides["2,1"].asset_id, "assetF", "覆盖随行（源键 1,0 → 目标 2,1）")
   assert.equal(next.tile_overrides["1,0"], undefined, "源覆盖随移动带走")
   assert.deepEqual(next.props.map((p) => [p.x, p.y, p.asset_id]), [[2, 1, "prop1"]], "植物随行")
+})
+
+test("applyBuildingMove：仅平移指定的旋转缩放建筑，越界和占用冲突整笔拒绝", () => {
+  const draft = deepFreeze({
+    rows: ["......", "......", "......", "......", "......"],
+    buildings: [
+      { instance_id: "hall", asset_id: "hall", x: 0, y: 0, rotation: 1, scale: 1.5 },
+      { instance_id: "hut", asset_id: "hut", x: 3, y: 4, rotation: 0 },
+    ],
+    playerUnits: [{ class: "swordsman", x: 4, y: 2 }],
+    props: [{ asset_id: "fern", x: 0, y: 0 }],
+  })
+  const footprints = { hall: { w: 2, h: 1 } }
+  const moved = applyBuildingMove(draft, "hall", 2, 0, footprints)
+  assert.deepEqual(moved.buildings, [{ ...draft.buildings[0], x: 2 }, draft.buildings[1]])
+  assert.strictEqual(moved.buildings[1], draft.buildings[1])
+  assert.strictEqual(moved.rows, draft.rows)
+  assert.strictEqual(moved.playerUnits, draft.playerUnits)
+  assert.strictEqual(moved.props, draft.props)
+  assert.strictEqual(applyBuildingMove(draft, "hall", 0, 0, footprints), draft)
+  assertBattlefieldError(() => applyBuildingMove(draft, "hall", 5, 0, footprints), "buildings.x", "越界")
+  assertBattlefieldError(() => applyBuildingMove(draft, "hall", 2, 2, footprints), "buildings.instance_id", "既有建筑")
+  assertBattlefieldError(() => applyBuildingMove(draft, "hall", 3, 0, footprints), "buildings.instance_id", "playerUnits")
 })
 
 test("applyRegionMove：完整建筑和两种植物一起平移，保留实例和原始字段", () => {

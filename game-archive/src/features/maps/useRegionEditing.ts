@@ -19,6 +19,7 @@ import { clearRegion, fillRegion } from "./paintOps.mjs"
 import { SHAPE_PRESETS, applyShapePreset, type ShapePresetParams, type ShapePresetPlacement } from "./shapePresets.mjs"
 import { loadPresets, removePreset, savePresets, upsertPreset, type RegionPreset } from "./presetStore.mjs"
 import {
+  applyBuildingMove,
   applyHeightStroke,
   applyRegionMove,
   applyRegionRotation,
@@ -40,11 +41,16 @@ import type { BattlefieldDocument } from "./shared"
 import type { ApplyEdit } from "./useMapEditor"
 import { isTypingTarget, type BlockLayoutLike } from "./workspaceTools"
 import { clampRegionZ, resizeRegionHeight, type RegionHeights, type RegionResize } from "./regionResize"
-import type { EditorTool, UnitView } from "./types"
+import type { CanvasBuildingFootprint, EditorTool, UnitView } from "./types"
 
 type RegionRotationPreview =
   | { ok: true; rect: Rect; document: BattlefieldDocument; grid: string[][] }
   | { ok: false; rect: Rect; error: string }
+
+interface MoveTarget {
+  rect: Rect
+  buildingId?: string
+}
 
 export interface RegionEditingOptions {
   workspaceRef: RefObject<HTMLElement | null>
@@ -98,8 +104,8 @@ export function useRegionEditing({
   const [pasteArmed, setPasteArmed] = useState(false)
   const [pasteCell, setPasteCell] = useState<{ x: number; y: number } | null>(null)
   const [rotationTurns, setRotationTurns] = useState(0)
-  const moveDrag = useRef<{ x: number; y: number; target: Rect | null } | null>(null)
-  const [moveTarget, setMoveTarget] = useState<Rect | null>(null)
+  const moveDrag = useRef<{ x: number; y: number; source: Rect; buildingId?: string; target: Rect | null } | null>(null)
+  const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null)
   const clearMoveTarget = useCallback(() => {
     if (!moveDrag.current?.target) return
     moveDrag.current.target = null
@@ -202,10 +208,15 @@ export function useRegionEditing({
     function onPointerUp(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0) return
       if (moveDrag.current) {
-        const { target } = moveDrag.current
+        const { target, source, buildingId } = moveDrag.current
         cancelMoveDrag()
-        if (tool === "move" && regionRect && target && !pasteArmed && !seizePicking) {
-          moveRegion(target.x - regionRect.x, target.y - regionRect.y)
+        if (tool === "move" && target && !pasteArmed && !seizePicking) {
+          if (buildingId) {
+            applyEdit(`移动建筑 ${buildingId}`, (doc) =>
+              applyBuildingMove(doc, buildingId, target.x, target.y, buildingFootprints))
+          } else {
+            moveRegion(target.x - source.x, target.y - source.y)
+          }
         }
         return
       }
@@ -257,10 +268,17 @@ export function useRegionEditing({
   }, [inspectGrid, updateStroke])
 
   const handlePointerDownCell = useCallback(
-    (x: number, y: number) => {
+    (x: number, y: number, building?: CanvasBuildingFootprint) => {
       if (pasteArmed || seizePicking) return
       if (tool === "move") {
-        if (regionRect && rectContains(regionRect, x, y)) moveDrag.current = { x, y, target: null }
+        if (regionRect && rectContains(regionRect, x, y)) {
+          moveDrag.current = { x, y, source: regionRect, target: null }
+        } else if (building?.instanceId) {
+          moveDrag.current = {
+            x, y, buildingId: building.instanceId, target: null,
+            source: { x: building.x, y: building.y, width: building.w, height: building.h },
+          }
+        }
         return
       }
       if (tool === "terrain" || tool === "height-raise" || tool === "height-lower" || tool === "erase") {
@@ -283,10 +301,11 @@ export function useRegionEditing({
         return
       }
       const drag = moveDrag.current
-      if (dragging && drag && regionRect) {
-        const target = { ...regionRect, x: regionRect.x + x - drag.x, y: regionRect.y + y - drag.y }
+      if (dragging && drag) {
+        const { source } = drag
+        const target = { ...source, x: source.x + x - drag.x, y: source.y + y - drag.y }
         drag.target = target
-        setMoveTarget(target)
+        setMoveTarget({ rect: target, buildingId: drag.buildingId })
         return
       }
       const keys = activeStroke.current
@@ -299,7 +318,7 @@ export function useRegionEditing({
         return
       }
     },
-    [pasteArmed, regionRect, band, addStrokeCells],
+    [pasteArmed, band, addStrokeCells],
   )
 
   const savePresetFromRegion = useCallback(
@@ -517,10 +536,19 @@ export function useRegionEditing({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [workspaceRef, tool, regionRect, pasteArmed, seizePicking, rotationTurns, moveRegion])
 
-  const movePreview = moveTarget && {
-    rect: moveTarget,
-    valid: rectWithinGrid(moveTarget, inspectGrid[0]?.length ?? 0, inspectGrid.length),
-  }
+  const movePreview = useMemo(() => {
+    if (!moveTarget) return null
+    const { rect, buildingId } = moveTarget
+    let valid = rectWithinGrid(rect, inspectGrid[0]?.length ?? 0, inspectGrid.length)
+    if (valid && buildingId && document) {
+      try {
+        applyBuildingMove(document, buildingId, rect.x, rect.y, buildingFootprints)
+      } catch {
+        valid = false
+      }
+    }
+    return { ...moveTarget, valid }
+  }, [moveTarget, inspectGrid, document, buildingFootprints])
 
   return {
     // 笔刷/区域状态与 setter（装配层画布 props / 跨工具清理用）。

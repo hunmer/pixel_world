@@ -7,8 +7,9 @@ import { RegionCornerHandles } from "./RegionCornerHandles"
 import type { RegionResize } from "./regionResize"
 import { terrainMeta } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
-import type { UnitSide, UnitView } from "./types"
+import type { CanvasBuildingFootprint, UnitSide, UnitView } from "./types"
 import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
+import { buildingAtCell } from "./workspaceTools"
 
 interface MapGridViewProps {
   grid: string[][]
@@ -27,12 +28,13 @@ interface MapGridViewProps {
   regionResize?: RegionResize
   pasteRect?: { rect: Rect; valid: boolean } | null
   moveRegionWithArrows?: boolean
+  pickBuildingForMove?: boolean
   placementFootprint?: { w: number; h: number } | null
   plants?: ReadonlyArray<CellPosition>
-  buildings?: ReadonlyArray<CellPosition & { w: number; h: number; instanceId?: string }>
+  buildings?: ReadonlyArray<CanvasBuildingFootprint>
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
-  onPointerDownCell?: (x: number, y: number) => void
+  onPointerDownCell?: (x: number, y: number, building?: CanvasBuildingFootprint) => void
   onPointerEnterCell?: (x: number, y: number, dragging: boolean) => void
   onPointerLeaveCell?: () => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域（对齐 Godot 编辑器），拖动中经 bandRect 高亮。
@@ -62,6 +64,7 @@ export function MapGridView({
   regionResize,
   pasteRect = null,
   moveRegionWithArrows = false,
+  pickBuildingForMove = false,
   placementFootprint = null,
   plants,
   buildings,
@@ -164,7 +167,7 @@ export function MapGridView({
     }
     lastCellRef.current = `${x},${y}`
     draggingRef.current = true
-    onPointerDownCell?.(x, y)
+    onPointerDownCell?.(x, y, pickBuildingForMove ? buildingAtCell(buildings, x, y) : undefined)
   }
 
   function handlePointerEnter(event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) {
@@ -333,19 +336,13 @@ export function MapGridView({
                       return
                     }
                     setFocused({ x, y })
-                    const building = buildings?.find((candidate) =>
-                      x >= candidate.x && x < candidate.x + candidate.w &&
-                      y >= candidate.y && y < candidate.y + candidate.h,
-                    )
+                    const building = buildingAtCell(buildings, x, y)
                     if (building?.instanceId && onSelectBuilding) onSelectBuilding(building.instanceId)
                      else onActivate(x, y, fromKeyboard)
                    }}
                    onDoubleClick={(event) => {
                      event.preventDefault()
-                     const building = buildings?.find((candidate) =>
-                       x >= candidate.x && x < candidate.x + candidate.w &&
-                       y >= candidate.y && y < candidate.y + candidate.h,
-                     )
+                     const building = buildingAtCell(buildings, x, y)
                      if (building?.instanceId && onSelectBuilding) onSelectBuilding(building.instanceId)
                    }}
                    className={cn(

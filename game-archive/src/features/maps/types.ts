@@ -34,6 +34,14 @@ export interface UnitView {
   isBoss: boolean
 }
 
+export interface CanvasBuildingFootprint {
+  instanceId?: string
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 /** 网格/单位列表里定位一个单位的坐标（阵营 + 列表序号）。 */
 export interface UnitSelection {
   side: UnitSide

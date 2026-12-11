@@ -407,7 +407,10 @@ function transformRegionBuildings(document, source, footprints, transform, rotat
     }
   }
   if (moved.size === 0) return document
+  return applyBuildingTransforms(document, moved, stationary, footprints)
+}
 
+function applyBuildingTransforms(document, moved, stationary, footprints) {
   // 所有待移动建筑先离开占位，再验证新位置，允许源区和目标区重叠。
   let checked = { ...document, buildings: stationary }
   for (const building of moved.values()) {
@@ -421,6 +424,16 @@ function transformRegionBuildings(document, source, footprints, transform, rotat
     }, { footprints })
   }
   return { ...document, buildings: document.buildings.map((building) => moved.get(building) ?? building) }
+}
+
+/** 仅平移指定建筑，保留实例的其他字段，并用摆放规则校验目标占地。 */
+export function applyBuildingMove(document, instanceId, x, y, footprints) {
+  const buildings = Array.isArray(document.buildings) ? document.buildings : []
+  const building = buildings.find((item) => isPlainObject(item) && item.instance_id === instanceId)
+  if (!building) throw new BattlefieldError(`建筑不存在: "${instanceId}"`, "buildings.instance_id")
+  if (building.x === x && building.y === y) return document
+  return applyBuildingTransforms(document, new Map([[building, { ...building, x, y }]]),
+    buildings.filter((item) => item !== building), footprints)
 }
 
 /**
