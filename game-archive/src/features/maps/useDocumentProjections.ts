@@ -21,6 +21,7 @@ export interface DocumentBuildingRef {
   x: number
   y: number
   rotation: number
+  scale?: number
 }
 
 export interface DocumentProjections {

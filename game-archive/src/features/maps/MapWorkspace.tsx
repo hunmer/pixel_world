@@ -357,6 +357,25 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         x: building.x,
         y: building.y,
         rotation,
+        scale: building.scale,
+      },
+      { footprints: placement.buildingFootprints },
+    ) as BattlefieldDocument)
+  }, [applyEdit, docBuildings, placement.buildingFootprints, selectedMapItem])
+
+  const scaleSelectedBuilding = useCallback((scale: number) => {
+    if (selectedMapItem?.kind !== "building") return
+    const building = docBuildings.find((item) => item.instance_id === selectedMapItem.instanceId)
+    if (!building || building.scale === scale || !Number.isFinite(scale)) return
+    applyEdit(`缩放建筑 ${building.instance_id}`, (doc) => placeBuilding(
+      removeBuilding(doc, building.instance_id),
+      {
+        instanceId: building.instance_id,
+        assetId: building.asset_id,
+        x: building.x,
+        y: building.y,
+        rotation: building.rotation,
+        scale,
       },
       { footprints: placement.buildingFootprints },
     ) as BattlefieldDocument)
@@ -796,6 +815,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           rotation={placement.buildingRotation}
           onRotationChange={placement.setBuildingRotation}
           onSelectedBuildingRotationChange={rotateSelectedBuilding}
+          onSelectedBuildingScaleChange={scaleSelectedBuilding}
           onDeleteSelected={deleteSelectedMapContent}
           docProps={docProps}
           docBuildings={docBuildings}

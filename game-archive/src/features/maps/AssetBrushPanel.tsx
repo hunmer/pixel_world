@@ -65,7 +65,7 @@ export interface AssetBrushPanelProps {
   placeClassId: string
   onPlaceClassIdChange: (classId: string) => void
   docProps: { x: number; y: number; asset_id: string }[]
-  docBuildings: { instance_id: string; asset_id: string; x: number; y: number; rotation: number }[]
+  docBuildings: { instance_id: string; asset_id: string; x: number; y: number; rotation: number; scale?: number }[]
   /** 地皮覆盖明细（cellKey → asset_id），「已使用」页签的聚合数据源。 */
   docTileOverrides: Map<string, string>
   /** 带角色素材引用的单位 asset_id 清单，「已使用」页签的聚合数据源。 */

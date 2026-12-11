@@ -153,6 +153,14 @@ export interface BuildingFootprint {
   h: number
 }
 
+/** 返回建筑实例按比例取整后的未旋转占地。 */
+export function scaledBuildingFootprint(footprint: Partial<BuildingFootprint> | undefined, scale?: number): BuildingFootprint
+
+export function buildingOccupiedCells(
+  entry: { asset_id: string; x: number; y: number; rotation?: number },
+  footprints?: Record<string, BuildingFootprint>,
+): Array<[number, number]>
+
 /** 摆放建筑入参（instance_id 省缺时自动生成 b1/b2…）。 */
 export interface BuildingEntryInput {
   instanceId?: string
@@ -160,6 +168,8 @@ export interface BuildingEntryInput {
   x: number
   y: number
   rotation?: number
+  /** 实例缩放比例；省缺为 1，范围 0.5..4。 */
+  scale?: number
 }
 
 export interface PlaceBuildingOptions {

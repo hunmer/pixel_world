@@ -126,7 +126,7 @@ export function useRegionEditing({
     let dropped = 0
     let selectionOnly = false
     const applied = applyEdit(`移动区域（${dx},${dy}）`, (doc) => {
-      const result = applyRegionMove(doc, regionRect, dx, dy)
+      const result = applyRegionMove(doc, regionRect, dx, dy, buildingFootprints)
       dropped = result.droppedUnits
       selectionOnly = result.moved && result.document === doc
       return result.document
@@ -135,7 +135,7 @@ export function useRegionEditing({
       setRegionRect({ ...regionRect, x: regionRect.x + dx, y: regionRect.y + dy })
       if (dropped > 0) notify("warning", `区域移动已丢弃 ${dropped} 个单位（落点不可驻留）。`)
     }
-  }, [regionRect, applyEdit, notify])
+  }, [regionRect, applyEdit, notify, buildingFootprints])
 
   useEffect(cancelMoveDrag, [cancelMoveDrag, mapId, tool, regionRect, pasteArmed, seizePicking])
 

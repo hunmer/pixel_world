@@ -87,6 +87,7 @@ export interface MapEditorPanelsProps {
   rotation: 0 | 1 | 2 | 3
   onRotationChange: (rotation: 0 | 1 | 2 | 3) => void
   onSelectedBuildingRotationChange: (rotation: 0 | 1 | 2 | 3) => void
+  onSelectedBuildingScaleChange: (scale: number) => void
   onDeleteSelected: () => void
   docProps: DocumentPropRef[]
   docBuildings: DocumentBuildingRef[]
@@ -160,6 +161,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     rotation,
     onRotationChange,
     onSelectedBuildingRotationChange,
+    onSelectedBuildingScaleChange,
     onDeleteSelected,
     docProps,
     docBuildings,
@@ -315,6 +317,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
           buildingAsset={selectedBuildingAsset}
           cell={selectedCell}
           onBuildingRotationChange={onSelectedBuildingRotationChange}
+          onBuildingScaleChange={onSelectedBuildingScaleChange}
           onDelete={onDeleteSelected}
         />
       </TabsContent>

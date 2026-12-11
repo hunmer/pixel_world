@@ -1,5 +1,7 @@
 // regionOps.d.mts — regionOps.mjs 的类型声明（模式同 shared/battlefield.d.mts）。
 
+import type { BuildingFootprint } from "../../../shared/battlefield.mjs"
+
 export type RegionUnitSide = "playerUnits" | "enemyUnits"
 
 export interface Rect {
@@ -118,5 +120,7 @@ export function isRegionPasteValid(
   targetX: number,
   targetY: number,
 ): boolean
-/** 区域移动：源/目标都预检后「清空源 + 粘贴目标」，五层随行。 */
-export function applyRegionMove(document: object, rect: Rect, dx: number, dy: number): RegionMoveResult
+/** 区域移动：标准区域层、原始植物记录和完整落在源区内的建筑一起平移。 */
+export function applyRegionMove(
+  document: object, rect: Rect, dx: number, dy: number, footprints?: Record<string, BuildingFootprint>,
+): RegionMoveResult

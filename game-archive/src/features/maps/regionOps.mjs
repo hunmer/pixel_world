@@ -3,16 +3,17 @@
 // 失败（调用方 useMapEditor.applyEdit 捕获后不落盘、不入撤销栈），因此
 // 「一次拖动一条撤销、越界不部分落盘」由共享命令的原子语义保证。
 // 粘贴/移动的实体语义移植自 scripts/editor/region_clipboard.gd（write 的
-// 目标旧实体先删、单位落不可站地形丢弃计数）；快照五层（terrain/z/覆盖/
-// 植物/单位）也与其 payload 同构，字段名用 TS 侧驼峰。
+// 目标旧实体先删、单位落不可站地形丢弃计数）；区域移动另处理原始植物条目和完整建筑。
 
 import {
   BattlefieldError,
   BLOCK_LAYOUT_MAX_Z,
   BLOCK_LAYOUT_MIN_Z,
   TERRAIN_STAND_LEVELS,
+  buildingOccupiedCells,
   ensureBlockLayout,
   isStandableTerrain,
+  placeBuilding,
   placeProp,
   setBlockHeight,
   setTerrain,
@@ -364,14 +365,63 @@ export function isRegionPasteValid(document, snapshot, targetX, targetY) {
   )
 }
 
+function moveRegionProps(document, source, target, dx, dy) {
+  if (!Array.isArray(document.props)) return document
+  let changed = false
+  const props = []
+  for (const prop of document.props) {
+    if (!isPlainObject(prop) || !Number.isInteger(prop.x) || !Number.isInteger(prop.y)) {
+      props.push(prop)
+    } else if (rectContains(source, prop.x, prop.y)) {
+      // 直接平移原始记录，素材引用和旧版 texture 植物都保留。
+      props.push({ ...prop, x: prop.x + dx, y: prop.y + dy })
+      changed = true
+    } else if (rectContains(target, prop.x, prop.y)) {
+      changed = true
+    } else {
+      props.push(prop)
+    }
+  }
+  if (!changed) return document
+  return props.length ? { ...document, props } : stripField(document, "props")
+}
+
+function moveRegionBuildings(document, source, dx, dy, footprints) {
+  if (!Array.isArray(document.buildings)) return document
+  const moved = new Map()
+  const stationary = []
+  for (const building of document.buildings) {
+    if (!isPlainObject(building) || !Number.isInteger(building.x) || !Number.isInteger(building.y) ||
+        !rectContains(source, building.x, building.y) ||
+        !buildingOccupiedCells(building, footprints).every(([x, y]) => rectContains(source, x, y))) {
+      stationary.push(building)
+      continue
+    }
+    moved.set(building, { ...building, x: building.x + dx, y: building.y + dy })
+  }
+  if (moved.size === 0) return document
+
+  // 所有待移动建筑先离开占位，再验证新位置，允许源区和目标区重叠。
+  let checked = { ...document, buildings: stationary }
+  for (const building of moved.values()) {
+    checked = placeBuilding(checked, {
+      instanceId: building.instance_id,
+      assetId: building.asset_id,
+      x: building.x,
+      y: building.y,
+      rotation: building.rotation,
+    }, { footprints })
+  }
+  return { ...document, buildings: document.buildings.map((building) => moved.get(building) ?? building) }
+}
+
 /**
- * 区域移动（region_clipboard.gd move 同构）：源区域整体平移 (dx,dy)——
- * 先全量预检（源/目标都完整界内），再「清空源 + 粘贴到目标」，一步原子。
- * 五层内容（地形/高度/覆盖/植物/单位）全部随行；不可站人地形上的单位
- * 丢弃并计数（与粘贴同口径）。dx=dy=0 为 no-op（moved: false）。
+ * 区域移动：平移地形、高度、覆盖、植物、单位和完整落在源区的建筑。
+ * 源/目标必须界内，建筑目标占用必须合法；不可站地形上的单位丢弃并计数。
+ * dx=dy=0 为 no-op（moved: false）。
  * 返回 { document, droppedUnits, moved }。
  */
-export function applyRegionMove(document, rect, dx, dy) {
+export function applyRegionMove(document, rect, dx, dy, footprints) {
   const shape = terrainGrid(document)
   if (dx === 0 && dy === 0) return { document, droppedUnits: 0, moved: false }
   if (!Number.isInteger(dx) || !Number.isInteger(dy)) {
@@ -411,7 +461,8 @@ export function applyRegionMove(document, rect, dx, dy) {
     standLevels: zAt,
     document,
   })
-  const cleared = clearRegion(document, rect)
-  const pasted = applyRegionPaste(cleared.document, snapshot, target.x, target.y)
-  return { document: pasted.document, droppedUnits: pasted.droppedUnits, moved: true }
+  const cleared = clearRegion(document, rect, { includeProps: false })
+  const pasted = applyRegionPaste(cleared.document, snapshot, target.x, target.y, { includeProps: false })
+  const withBuildings = moveRegionBuildings(pasted.document, rect, dx, dy, footprints)
+  return { document: moveRegionProps(withBuildings, rect, target, dx, dy), droppedUnits: pasted.droppedUnits, moved: true }
 }

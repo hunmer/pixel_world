@@ -12,7 +12,7 @@ import * as THREE from "three"
 import { Pipette } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { studioFetch } from "../../studioFetch.mjs"
-import { BLOCK_LAYOUT_MAX_Z } from "../../../shared/battlefield.mjs"
+import { BLOCK_LAYOUT_MAX_Z, scaledBuildingFootprint } from "../../../shared/battlefield.mjs"
 import { CAMERA_PITCH_3D as PITCH, LEVEL_HEIGHT_3D as LEVEL, standLevelAt } from "./isoProjection.mjs"
 import { preparePreviewCanvas, type PreviewCaptureOptions } from "./mapPreviewCapture"
 import { brushRect, rectContains } from "./regionOps.mjs"
@@ -57,6 +57,8 @@ interface BuildingView {
   assetId?: string
   /** 摆放朝向 0-3（帧选择：posmod(quadrant - rotation, 4)）。 */
   rotation?: number
+  /** 建筑实例缩放；同时影响有效占地。 */
+  scale?: number
 }
 
 interface Map3DViewProps {
@@ -1301,7 +1303,13 @@ export function Map3DView({
     if (visual && visual.frames === 4) {
       // 四朝向帧：quadrant 补偿旋转（对齐 Godot frame_for_direction）。
       const frame = frameForDirection(quadrant, building.rotation ?? 0)
-      const placement = billboardPlacement(toLayoutInput(visual, frame), PITCH_COS, contentWidthPxOf(visual))
+      const buildingScale = building.scale ?? 1
+      const render = {
+        ...visual.render,
+        scale: (visual.render?.scale ?? 1) * buildingScale,
+        footprint: scaledBuildingFootprint(visual.render?.footprint ?? undefined, buildingScale),
+      }
+      const placement = billboardPlacement(toLayoutInput({ ...visual, render }, frame), PITCH_COS, contentWidthPxOf(visual))
       const anchor = new THREE.Vector3(
         building.x + width / 2 - cols / 2,
         base,

@@ -11,12 +11,14 @@ import {
   inspectBattlefield,
   isStandableTerrain,
   moveUnit,
+  placeBuilding,
   placeUnit,
   removeUnit,
   setTerrain,
   setUnitMeta,
   setVictory,
   terrainGrid,
+  scaledBuildingFootprint,
 } from "./battlefield.mjs"
 
 // battlefield.test.mjs — shared/battlefield.mjs 的契约测试。
@@ -57,6 +59,27 @@ test("擦除植物与旋转建筑的任意占地格，保留地形、单位和�
     assert.equal(next[key], document[key])
   }
   assert.equal(eraseScenery(next, ["3,2"], footprints).props, undefined)
+})
+
+test("建筑缩放按比例向上取整，并参与重叠、越界和擦除校验", () => {
+  assert.deepEqual(scaledBuildingFootprint({ w: 2, h: 3 }, 1.5), { w: 3, h: 5 })
+  const base = { rows: ["......", "......", "......", "......"], playerUnits: [], enemyUnits: [] }
+  const footprints = { hall: { w: 2, h: 1 } }
+  const placed = placeBuilding(base, {
+    instanceId: "hall-1", assetId: "hall", x: 1, y: 1, rotation: 0, scale: 1.5,
+  }, { footprints })
+  assert.deepEqual(placed.buildings[0], {
+    instance_id: "hall-1", asset_id: "hall", x: 1, y: 1, rotation: 0, scale: 1.5,
+  })
+  assert.throws(
+    () => placeBuilding(placed, { instanceId: "hall-2", assetId: "hall", x: 3, y: 1, rotation: 0 }, { footprints }),
+    /占用重叠/,
+  )
+  assert.throws(
+    () => placeBuilding(base, { instanceId: "hall-2", assetId: "hall", x: 4, y: 1, rotation: 0, scale: 2 }, { footprints }),
+    /占用越界/,
+  )
+  assert.equal(eraseScenery(placed, ["3,2"], footprints).buildings, undefined)
 })
 
 // 抛错断言：类型、path 精确相等、消息包含全部片段。

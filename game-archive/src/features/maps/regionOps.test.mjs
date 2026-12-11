@@ -541,6 +541,58 @@ test("applyRegionMove：区域整体平移（五层随行，源区域清空）",
   assert.deepEqual(next.props.map((p) => [p.x, p.y, p.asset_id]), [[2, 1, "prop1"]], "植物随行")
 })
 
+test("applyRegionMove：完整建筑和两种植物一起平移，保留实例和原始字段", () => {
+  const draft = deepFreeze({
+    id: "move_scenery",
+    rows: ["......", "......", "......", "......"],
+    buildings: [
+      { instance_id: "tower", asset_id: "tower", x: 0, y: 0, rotation: 1 },
+      { instance_id: "partial", asset_id: "tower", x: 2, y: 0, rotation: 0 },
+      { instance_id: "hut", asset_id: "hut", x: 1, y: 1, rotation: 3 },
+    ],
+    props: [
+      { x: 0, y: 1, texture: "res://tree.png" },
+      { x: 2, y: 1, asset_id: "fern" },
+      { x: 3, y: 2, asset_id: "old_target_prop" },
+      { x: 5, y: 3, asset_id: "outside" },
+    ],
+  })
+  const next = applyRegionMove(draft, { x: 0, y: 0, width: 3, height: 2 }, 1, 1, {
+    tower: { w: 2, h: 1 },
+  }).document
+
+  assert.deepEqual(next.buildings, [
+    { ...draft.buildings[0], x: 1, y: 1 },
+    draft.buildings[1],
+    { ...draft.buildings[2], x: 2, y: 2 },
+  ])
+  assert.strictEqual(next.buildings[1], draft.buildings[1], "只选中部分占地的建筑不移动")
+  assert.deepEqual(next.props, [
+    { x: 1, y: 2, texture: "res://tree.png" },
+    { x: 3, y: 2, asset_id: "fern" },
+    draft.props[3],
+  ])
+})
+
+test("applyRegionMove：旋转后的建筑与目标建筑重叠时整笔拒绝", () => {
+  const draft = deepFreeze({
+    id: "blocked_scenery",
+    rows: ["....", "....", "...."],
+    buildings: [
+      { instance_id: "tower", asset_id: "tower", x: 0, y: 0, rotation: 1 },
+      { instance_id: "blocker", asset_id: "hut", x: 1, y: 2, rotation: 0 },
+    ],
+    props: [{ x: 1, y: 0, texture: "res://tree.png" }],
+  })
+  assertBattlefieldError(
+    () => applyRegionMove(draft, { x: 0, y: 0, width: 2, height: 2 }, 1, 1, { tower: { w: 2, h: 1 } }),
+    "buildings.instance_id",
+    "占用重叠",
+  )
+  assert.deepEqual(draft.props, [{ x: 1, y: 0, texture: "res://tree.png" }])
+  assert.equal(draft.buildings[0].x, 0)
+})
+
 test("applyRegionMove：单位移到不可站地形 → 丢弃计数", () => {
   const frozen = deepFreeze(JSON.parse(JSON.stringify(mapDraft)))
   // 敌方 (0,1) 在源 (0,0)-(1,1) 内；移 (+1,+1) → 落 (1,2) = 快照地形 (0,1) = 水

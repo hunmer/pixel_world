@@ -124,6 +124,16 @@ const VICTORY_TYPES = "rout/defend_turns/seize/defeat_boss"
 const VICTORY_KNOWN_FIELDS = new Set(["type", "turns", "cell"])
 const GLYPH_FALLBACK = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
+/** 返回建筑实例按比例取整后的未旋转占地。 */
+export function scaledBuildingFootprint(footprint, scale = 1) {
+  const source = footprint || { w: 1, h: 1 }
+  const factor = typeof scale === "number" && Number.isFinite(scale) ? scale : 1
+  return {
+    w: Math.max(1, Math.ceil((typeof source.w === "number" ? source.w : 1) * factor)),
+    h: Math.max(1, Math.ceil((typeof source.h === "number" ? source.h : 1) * factor)),
+  }
+}
+
 /**
  * 结构校验入口：与 Godot battlefield_loader.gd 同口径的 Web 侧判定。
  * 抛 BattlefieldError（server 映射 400 { error, path }）。成功返回：
@@ -342,12 +352,14 @@ export function removeProp(document, index) {
 
 /**
  * 建筑占用格（网页侧镜像 Godot BuildingLayout.occupied_cells 的派生规则）：
- * footprint 缺省 1×1；奇数 rotation 宽高互换。纯派生，不裁界不查重叠。
+ * footprint 缺省 1×1；实例 scale 会按比例向上取整；奇数 rotation 宽高互换。
+ * 纯派生，不裁界不查重叠。
  */
-function buildingOccupiedCells(entry, footprints) {
+export function buildingOccupiedCells(entry, footprints) {
   const footprint = (footprints && footprints[entry.asset_id]) || { w: 1, h: 1 }
-  const w = entry.rotation % 2 === 1 ? footprint.h : footprint.w
-  const h = entry.rotation % 2 === 1 ? footprint.w : footprint.h
+  const { w: baseW, h: baseH } = scaledBuildingFootprint(footprint, entry.scale)
+  const w = entry.rotation % 2 === 1 ? baseH : baseW
+  const h = entry.rotation % 2 === 1 ? baseW : baseH
   const cells = []
   for (let dy = 0; dy < h; dy++) {
     for (let dx = 0; dx < w; dx++) cells.push([entry.x + dx, entry.y + dy])
@@ -407,6 +419,10 @@ export function placeBuilding(document, entry, options = {}) {
   if (!isJsonInt(rotation) || rotation < 0 || rotation > 3) {
     throw fail("rotation 必须是 0..3 的整数（四方向）", "buildings.rotation")
   }
+  const scale = entry.scale === undefined ? 1 : entry.scale
+  if (typeof scale !== "number" || !Number.isFinite(scale) || scale < 0.5 || scale > 4) {
+    throw fail("scale 必须是 0.5..4 的有限数值", "buildings.scale")
+  }
   const footprints = isPlainObject(options.footprints) ? options.footprints : {}
   const buildings = Array.isArray(document.buildings) ? document.buildings : []
   let instanceId = entry.instanceId
@@ -424,13 +440,14 @@ export function placeBuilding(document, entry, options = {}) {
   const terrain = parseTerrain(document)
   const units = parseUnits(document, terrain, { strict: false })
   const normalized = { instance_id: instanceId, asset_id: assetId, x, y, rotation }
+  if (scale !== 1) normalized.scale = scale
   const cells = buildingOccupiedCells(normalized, footprints)
   const seenCells = new Set()
   for (const item of buildings) {
     if (!isPlainObject(item) || !nonEmptyString(item.asset_id)) continue
     const itemRotation = Number.isInteger(item.rotation) ? item.rotation : 0
     for (const [cx, cy] of buildingOccupiedCells(
-      { asset_id: item.asset_id, x: item.x, y: item.y, rotation: itemRotation },
+      { asset_id: item.asset_id, x: item.x, y: item.y, rotation: itemRotation, scale: item.scale },
       footprints,
     )) {
       seenCells.add(`${cx},${cy}`)
@@ -1029,6 +1046,9 @@ function inspectPreserved(document) {
       seen.add(entry.instance_id)
       if (!isJsonInt(entry.x) || !isJsonInt(entry.y) || !isJsonInt(entry.rotation)) {
         throw fail(`buildings 第 ${i + 1} 项的 x/y/rotation 必须是整数（占地与朝向校验由 Godot 执行）`, `buildings[${i}]`)
+      }
+      if (entry.scale !== undefined && (typeof entry.scale !== "number" || !Number.isFinite(entry.scale) || entry.scale < 0.5 || entry.scale > 4)) {
+        throw fail(`buildings 第 ${i + 1} 项的 scale 必须是 0.5..4 的有限数值`, `buildings[${i}].scale`)
       }
     }
   }
