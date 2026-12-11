@@ -1,7 +1,7 @@
 {
 	"id": "ch03_pine_wind_village",
 	"name": "第三章 · 东境 · 松风村",
-	"description": "14×10 东境松风村防卫战：西侧松林高坡、清冽山溪与村口单孔石拱桥、中央夯土广场与四座山村木质民宅、东侧宽阔石板官道与黑布铁笼囚车。",
+	"description": "28×20（1:1 原图尺寸）东境松风村防卫战：西侧松林高坡、下沉半格山溪与村口单孔石拱桥、中央开阔夯土广场与四座山村木质民宅、东侧宽阔石板官道与黑布铁笼囚车。",
 	"hosting": false,
 	"victory": {
 		"type": "defeat_boss"
@@ -25,16 +25,26 @@
 		"r": "rocky"
 	},
 	"rows": [
-		"ffrg..gggggg..",
-		"ffgg..gg..gg..",
-		"g.g........gg.",
-		"g.g........ggg",
-		"wwg........ggg",
-		"gww.........gg",
-		"fgww........gg",
-		"fgg...g.....gg",
-		"ffggwwg..gggfr",
-		"frgg.wwgggggfr"
+		"ffffrrrffffffggggggrgggg....",
+		"fffrrrrgg....ggggggrrgg.....",
+		"fffrfrrgg...fffggggrrg......",
+		"ffffffr......ffgg..r......gg",
+		"ffffffffff....f..........ggg",
+		"ffffggffff..............rrgg",
+		"fgggggffff..............rrgg",
+		"ffrrggfffff.............rrgg",
+		"ffwwrrf.ff..............gggg",
+		"ffwwwr..................gggg",
+		"ffwwwwr.................gggg",
+		"fgrwwwwr..............f...gg",
+		"rrgrwwwwr............ff...gg",
+		"ggfgrwwwwww..........fff..gg",
+		"fggfgrw.........ff...fff..gf",
+		"ffgfggf........fff....ggggrr",
+		"ffgfggggwwwrrr.ffff...ggggrr",
+		"ffffggg.gfwwwr.fgff...ggfgfr",
+		"ffrrf...gfwwwwrfgggg.ggggfff",
+		"ffrrr...ggfwwwwwgg...gfrffff"
 	],
 	"block_layout": {
 		"version": 1,
@@ -58,17 +68,17 @@
 			{
 				"x": 3,
 				"y": 0,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 4,
 				"y": 0,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 5,
 				"y": 0,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 6,
@@ -107,6 +117,76 @@
 			},
 			{
 				"x": 13,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 0,
+				"z": 0
+			},
+			{
+				"x": 27,
 				"y": 0,
 				"z": 0
 			},
@@ -123,17 +203,17 @@
 			{
 				"x": 2,
 				"y": 1,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 3,
 				"y": 1,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 4,
 				"y": 1,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 5,
@@ -177,28 +257,98 @@
 			},
 			{
 				"x": 13,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 1,
+				"z": 0
+			},
+			{
+				"x": 27,
 				"y": 1,
 				"z": 0
 			},
 			{
 				"x": 0,
 				"y": 2,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 1,
 				"y": 2,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 2,
 				"y": 2,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 3,
 				"y": 2,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 4,
@@ -247,23 +397,93 @@
 			},
 			{
 				"x": 13,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 2,
+				"z": 0
+			},
+			{
+				"x": 27,
 				"y": 2,
 				"z": 0
 			},
 			{
 				"x": 0,
 				"y": 3,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 1,
 				"y": 3,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 2,
 				"y": 3,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 3,
@@ -317,18 +537,88 @@
 			},
 			{
 				"x": 13,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 3,
+				"z": 0
+			},
+			{
+				"x": 27,
 				"y": 3,
 				"z": 0
 			},
 			{
 				"x": 0,
 				"y": 4,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 1,
 				"y": 4,
-				"z": 0
+				"z": 1
 			},
 			{
 				"x": 2,
@@ -387,6 +677,76 @@
 			},
 			{
 				"x": 13,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 4,
+				"z": 0
+			},
+			{
+				"x": 27,
 				"y": 4,
 				"z": 0
 			},
@@ -461,9 +821,79 @@
 				"z": 0
 			},
 			{
+				"x": 14,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 5,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 5,
+				"z": 0
+			},
+			{
 				"x": 0,
 				"y": 6,
-				"z": 1
+				"z": 0
 			},
 			{
 				"x": 1,
@@ -531,14 +961,84 @@
 				"z": 0
 			},
 			{
+				"x": 14,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 6,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 6,
+				"z": 0
+			},
+			{
 				"x": 0,
 				"y": 7,
-				"z": 1
+				"z": 0
 			},
 			{
 				"x": 1,
 				"y": 7,
-				"z": 1
+				"z": 0
 			},
 			{
 				"x": 2,
@@ -601,14 +1101,84 @@
 				"z": 0
 			},
 			{
+				"x": 14,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 7,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 7,
+				"z": 0
+			},
+			{
 				"x": 0,
 				"y": 8,
-				"z": 1
+				"z": 0
 			},
 			{
 				"x": 1,
 				"y": 8,
-				"z": 1
+				"z": 0
 			},
 			{
 				"x": 2,
@@ -663,22 +1233,92 @@
 			{
 				"x": 12,
 				"y": 8,
-				"z": 1
+				"z": 0
 			},
 			{
 				"x": 13,
 				"y": 8,
-				"z": 1
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 8,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 8,
+				"z": 0
 			},
 			{
 				"x": 0,
 				"y": 9,
-				"z": 1
+				"z": 0
 			},
 			{
 				"x": 1,
 				"y": 9,
-				"z": 1
+				"z": 0
 			},
 			{
 				"x": 2,
@@ -733,11 +1373,1481 @@
 			{
 				"x": 12,
 				"y": 9,
-				"z": 1
+				"z": 0
 			},
 			{
 				"x": 13,
 				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 9,
+				"z": 0
+			},
+			{
+				"x": 0,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 1,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 2,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 3,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 4,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 5,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 10,
+				"z": 0
+			},
+			{
+				"x": 0,
+				"y": 11,
+				"z": 1
+			},
+			{
+				"x": 1,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 2,
+				"y": 11,
+				"z": 1
+			},
+			{
+				"x": 3,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 4,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 5,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 11,
+				"z": 0
+			},
+			{
+				"x": 0,
+				"y": 12,
+				"z": 1
+			},
+			{
+				"x": 1,
+				"y": 12,
+				"z": 1
+			},
+			{
+				"x": 2,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 3,
+				"y": 12,
+				"z": 1
+			},
+			{
+				"x": 4,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 5,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 12,
+				"z": 0
+			},
+			{
+				"x": 0,
+				"y": 13,
+				"z": 1
+			},
+			{
+				"x": 1,
+				"y": 13,
+				"z": 1
+			},
+			{
+				"x": 2,
+				"y": 13,
+				"z": 1
+			},
+			{
+				"x": 3,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 4,
+				"y": 13,
+				"z": 1
+			},
+			{
+				"x": 5,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 13,
+				"z": 0
+			},
+			{
+				"x": 0,
+				"y": 14,
+				"z": 1
+			},
+			{
+				"x": 1,
+				"y": 14,
+				"z": 1
+			},
+			{
+				"x": 2,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 3,
+				"y": 14,
+				"z": 1
+			},
+			{
+				"x": 4,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 5,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 14,
+				"z": 0
+			},
+			{
+				"x": 0,
+				"y": 15,
+				"z": 1
+			},
+			{
+				"x": 1,
+				"y": 15,
+				"z": 1
+			},
+			{
+				"x": 2,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 3,
+				"y": 15,
+				"z": 1
+			},
+			{
+				"x": 4,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 5,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 25,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 26,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 27,
+				"y": 15,
+				"z": 0
+			},
+			{
+				"x": 0,
+				"y": 16,
+				"z": 1
+			},
+			{
+				"x": 1,
+				"y": 16,
+				"z": 1
+			},
+			{
+				"x": 2,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 3,
+				"y": 16,
+				"z": 1
+			},
+			{
+				"x": 4,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 5,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 16,
+				"z": 0
+			},
+			{
+				"x": 24,
+				"y": 16,
+				"z": 1
+			},
+			{
+				"x": 25,
+				"y": 16,
+				"z": 1
+			},
+			{
+				"x": 26,
+				"y": 16,
+				"z": 1
+			},
+			{
+				"x": 27,
+				"y": 16,
+				"z": 1
+			},
+			{
+				"x": 0,
+				"y": 17,
+				"z": 1
+			},
+			{
+				"x": 1,
+				"y": 17,
+				"z": 1
+			},
+			{
+				"x": 2,
+				"y": 17,
+				"z": 1
+			},
+			{
+				"x": 3,
+				"y": 17,
+				"z": 1
+			},
+			{
+				"x": 4,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 5,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 17,
+				"z": 0
+			},
+			{
+				"x": 23,
+				"y": 17,
+				"z": 1
+			},
+			{
+				"x": 24,
+				"y": 17,
+				"z": 1
+			},
+			{
+				"x": 25,
+				"y": 17,
+				"z": 1
+			},
+			{
+				"x": 26,
+				"y": 17,
+				"z": 1
+			},
+			{
+				"x": 27,
+				"y": 17,
+				"z": 1
+			},
+			{
+				"x": 0,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 1,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 2,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 3,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 4,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 5,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 18,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 23,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 24,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 25,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 26,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 27,
+				"y": 18,
+				"z": 1
+			},
+			{
+				"x": 0,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 1,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 2,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 3,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 4,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 5,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 6,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 7,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 8,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 9,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 10,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 11,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 12,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 13,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 14,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 15,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 16,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 17,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 18,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 19,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 20,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 21,
+				"y": 19,
+				"z": 0
+			},
+			{
+				"x": 22,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 23,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 24,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 25,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 26,
+				"y": 19,
+				"z": 1
+			},
+			{
+				"x": 27,
+				"y": 19,
 				"z": 1
 			}
 		]
@@ -750,39 +2860,81 @@
 			"asset_id": "ch03_pine_needles"
 		},
 		"2,0": {
-			"asset_id": "ch03_rocky_slope"
+			"asset_id": "ch03_pine_needles"
 		},
 		"3,0": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"4,0": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"5,0": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"6,0": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"7,0": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"8,0": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"9,0": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"10,0": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"11,0": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"12,0": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_pine_needles"
 		},
 		"13,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"14,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"15,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"16,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"17,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"18,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"19,0": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"20,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"21,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"22,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"23,0": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"24,0": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"25,0": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"26,0": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"27,0": {
 			"asset_id": "ch03_flagstone_road"
 		},
 		"0,1": {
@@ -792,196 +2944,364 @@
 			"asset_id": "ch03_pine_needles"
 		},
 		"2,1": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_pine_needles"
 		},
 		"3,1": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"4,1": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"5,1": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"6,1": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"7,1": {
 			"asset_id": "ch03_grass_soil"
 		},
 		"8,1": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"9,1": {
 			"asset_id": "ch03_rammed_earth"
 		},
 		"10,1": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"11,1": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"12,1": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"13,1": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"14,1": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"15,1": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"16,1": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"17,1": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"18,1": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"19,1": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"20,1": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"21,1": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"22,1": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"23,1": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"24,1": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"25,1": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"26,1": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"27,1": {
 			"asset_id": "ch03_flagstone_road"
 		},
 		"0,2": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"1,2": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"2,2": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_pine_needles"
 		},
 		"3,2": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"4,2": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"5,2": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"6,2": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"7,2": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"8,2": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"9,2": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"10,2": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"11,2": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"12,2": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"13,2": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
-		"0,3": {
+		"14,2": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"15,2": {
 			"asset_id": "ch03_grass_soil"
 		},
+		"16,2": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"17,2": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"18,2": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"19,2": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"20,2": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"21,2": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"22,2": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"23,2": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"24,2": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"25,2": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"26,2": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"27,2": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"0,3": {
+			"asset_id": "ch03_pine_needles"
+		},
 		"1,3": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"2,3": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_pine_needles"
 		},
 		"3,3": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"4,3": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"5,3": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"6,3": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"7,3": {
 			"asset_id": "ch03_rammed_earth"
 		},
 		"8,3": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"9,3": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"10,3": {
 			"asset_id": "ch03_rammed_earth"
 		},
 		"11,3": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"12,3": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"13,3": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"14,3": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"15,3": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"16,3": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"17,3": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"18,3": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,3": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"20,3": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,3": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"22,3": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"23,3": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"24,3": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"25,3": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"26,3": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,3": {
 			"asset_id": "ch03_grass_soil"
 		},
 		"0,4": {
-			"asset_id": "ch03_deep_stream"
+			"asset_id": "ch03_pine_needles"
 		},
 		"1,4": {
-			"asset_id": "ch03_shallow_water"
+			"asset_id": "ch03_pine_needles"
 		},
 		"2,4": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_pine_needles"
 		},
 		"3,4": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"4,4": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"5,4": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"6,4": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"7,4": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_pine_needles"
 		},
 		"8,4": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_pine_needles"
 		},
 		"9,4": {
-			"asset_id": "ch03_gravel_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"10,4": {
 			"asset_id": "ch03_rammed_earth"
 		},
 		"11,4": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"12,4": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"13,4": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"14,4": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"15,4": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"16,4": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"17,4": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"18,4": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,4": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,4": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,4": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"22,4": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"23,4": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"24,4": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"25,4": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"26,4": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,4": {
 			"asset_id": "ch03_grass_soil"
 		},
 		"0,5": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"1,5": {
-			"asset_id": "ch03_deep_stream"
+			"asset_id": "ch03_pine_needles"
 		},
 		"2,5": {
-			"asset_id": "ch03_shallow_water"
+			"asset_id": "ch03_pine_needles"
 		},
 		"3,5": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"4,5": {
-			"asset_id": "ch03_gravel_soil"
+			"asset_id": "ch03_grass_soil"
 		},
 		"5,5": {
-			"asset_id": "ch03_gravel_soil"
+			"asset_id": "ch03_grass_soil"
 		},
 		"6,5": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_pine_needles"
 		},
 		"7,5": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_pine_needles"
 		},
 		"8,5": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"9,5": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"10,5": {
 			"asset_id": "ch03_rammed_earth"
@@ -990,10 +3310,52 @@
 			"asset_id": "ch03_rammed_earth"
 		},
 		"12,5": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"13,5": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_rammed_earth"
+		},
+		"14,5": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,5": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"16,5": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"17,5": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"18,5": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,5": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,5": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"21,5": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"22,5": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"23,5": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"24,5": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"25,5": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"26,5": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,5": {
+			"asset_id": "ch03_grass_soil"
 		},
 		"0,6": {
 			"asset_id": "ch03_pine_needles"
@@ -1002,28 +3364,28 @@
 			"asset_id": "ch03_grass_soil"
 		},
 		"2,6": {
-			"asset_id": "ch03_deep_stream"
+			"asset_id": "ch03_grass_soil"
 		},
 		"3,6": {
-			"asset_id": "ch03_shallow_water"
+			"asset_id": "ch03_grass_soil"
 		},
 		"4,6": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"5,6": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_grass_soil"
 		},
 		"6,6": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_pine_needles"
 		},
 		"7,6": {
-			"asset_id": "ch03_gravel_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"8,6": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"9,6": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"10,6": {
 			"asset_id": "ch03_rammed_earth"
@@ -1032,52 +3394,136 @@
 			"asset_id": "ch03_rammed_earth"
 		},
 		"12,6": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"13,6": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_rammed_earth"
+		},
+		"14,6": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,6": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"16,6": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"17,6": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"18,6": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,6": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"20,6": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"21,6": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"22,6": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"23,6": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"24,6": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"25,6": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"26,6": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,6": {
+			"asset_id": "ch03_grass_soil"
 		},
 		"0,7": {
 			"asset_id": "ch03_pine_needles"
 		},
 		"1,7": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"2,7": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"3,7": {
-			"asset_id": "ch03_bridge_cobble"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"4,7": {
-			"asset_id": "ch03_bridge_cobble"
-		},
-		"5,7": {
-			"asset_id": "ch03_bridge_cobble"
-		},
-		"6,7": {
 			"asset_id": "ch03_grass_soil"
 		},
+		"5,7": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"6,7": {
+			"asset_id": "ch03_pine_needles"
+		},
 		"7,7": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"8,7": {
-			"asset_id": "ch03_gravel_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"9,7": {
-			"asset_id": "ch03_gravel_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"10,7": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_pine_needles"
 		},
 		"11,7": {
 			"asset_id": "ch03_rammed_earth"
 		},
 		"12,7": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"13,7": {
-			"asset_id": "ch03_sparse_grass"
+			"asset_id": "ch03_rammed_earth"
+		},
+		"14,7": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,7": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"16,7": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"17,7": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"18,7": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"19,7": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"20,7": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"21,7": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"22,7": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"23,7": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"24,7": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"25,7": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"26,7": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,7": {
+			"asset_id": "ch03_grass_soil"
 		},
 		"0,8": {
 			"asset_id": "ch03_pine_needles"
@@ -1086,160 +3532,1091 @@
 			"asset_id": "ch03_pine_needles"
 		},
 		"2,8": {
-			"asset_id": "ch03_dry_earth"
-		},
-		"3,8": {
-			"asset_id": "ch03_grass_soil"
-		},
-		"4,8": {
 			"asset_id": "ch03_shallow_water"
 		},
+		"3,8": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"4,8": {
+			"asset_id": "ch03_rocky_slope"
+		},
 		"5,8": {
-			"asset_id": "ch03_deep_stream"
+			"asset_id": "ch03_rocky_slope"
 		},
 		"6,8": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_pine_needles"
 		},
 		"7,8": {
 			"asset_id": "ch03_rammed_earth"
 		},
 		"8,8": {
-			"asset_id": "ch03_rammed_earth"
-		},
-		"9,8": {
-			"asset_id": "ch03_grass_soil"
-		},
-		"10,8": {
-			"asset_id": "ch03_grass_soil"
-		},
-		"11,8": {
-			"asset_id": "ch03_grass_soil"
-		},
-		"12,8": {
 			"asset_id": "ch03_pine_needles"
 		},
+		"9,8": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"10,8": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"11,8": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"12,8": {
+			"asset_id": "ch03_rammed_earth"
+		},
 		"13,8": {
-			"asset_id": "ch03_rocky_slope"
+			"asset_id": "ch03_rammed_earth"
+		},
+		"14,8": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,8": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"16,8": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"17,8": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"18,8": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"19,8": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"20,8": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"21,8": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"22,8": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"23,8": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"24,8": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"25,8": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"26,8": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,8": {
+			"asset_id": "ch03_grass_soil"
 		},
 		"0,9": {
 			"asset_id": "ch03_pine_needles"
 		},
 		"1,9": {
-			"asset_id": "ch03_rocky_slope"
-		},
-		"2,9": {
-			"asset_id": "ch03_grass_soil"
-		},
-		"3,9": {
-			"asset_id": "ch03_dry_earth"
-		},
-		"4,9": {
-			"asset_id": "ch03_sparse_grass"
-		},
-		"5,9": {
-			"asset_id": "ch03_shallow_water"
-		},
-		"6,9": {
-			"asset_id": "ch03_deep_stream"
-		},
-		"7,9": {
-			"asset_id": "ch03_grass_soil"
-		},
-		"8,9": {
-			"asset_id": "ch03_grass_soil"
-		},
-		"9,9": {
-			"asset_id": "ch03_grass_soil"
-		},
-		"10,9": {
-			"asset_id": "ch03_sparse_grass"
-		},
-		"11,9": {
-			"asset_id": "ch03_sparse_grass"
-		},
-		"12,9": {
 			"asset_id": "ch03_pine_needles"
 		},
-		"13,9": {
+		"2,9": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"3,9": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"4,9": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"5,9": {
 			"asset_id": "ch03_rocky_slope"
+		},
+		"6,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"7,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"8,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"9,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"10,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"11,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"12,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"13,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"14,9": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"15,9": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"16,9": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"17,9": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"18,9": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"19,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"22,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"23,9": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"24,9": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"25,9": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"26,9": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,9": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"0,10": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"1,10": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"2,10": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"3,10": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"4,10": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"5,10": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"6,10": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"7,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"8,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"9,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"10,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"11,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"12,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"13,10": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"14,10": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"15,10": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"16,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"17,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"18,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"22,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"23,10": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"24,10": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"25,10": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"26,10": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,10": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"0,11": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"1,11": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"2,11": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"3,11": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"4,11": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"5,11": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"6,11": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"7,11": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"8,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"9,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"10,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"11,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"12,11": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"13,11": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"14,11": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"15,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"16,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"17,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"18,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"22,11": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"23,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"24,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"25,11": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"26,11": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,11": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"0,12": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"1,12": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"2,12": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"3,12": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"4,12": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"5,12": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"6,12": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"7,12": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"8,12": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"9,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"10,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"11,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"12,12": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"13,12": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"14,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"16,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"17,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"18,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,12": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"22,12": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"23,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"24,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"25,12": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"26,12": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,12": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"0,13": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"1,13": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"2,13": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"3,13": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"4,13": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"5,13": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"6,13": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"7,13": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"8,13": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"9,13": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"10,13": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"11,13": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"12,13": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"13,13": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"14,13": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,13": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"16,13": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"17,13": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"18,13": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,13": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,13": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,13": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"22,13": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"23,13": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"24,13": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"25,13": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"26,13": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,13": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"0,14": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"1,14": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"2,14": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"3,14": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"4,14": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"5,14": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"6,14": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"7,14": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"8,14": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"9,14": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"10,14": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"11,14": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"12,14": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"13,14": {
+			"asset_id": "ch03_flagstone_road"
+		},
+		"14,14": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,14": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"16,14": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"17,14": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"18,14": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,14": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,14": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,14": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"22,14": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"23,14": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"24,14": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"25,14": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"26,14": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"27,14": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"0,15": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"1,15": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"2,15": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"3,15": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"4,15": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"5,15": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"6,15": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"7,15": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"8,15": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"9,15": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"10,15": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"11,15": {
+			"asset_id": "ch03_bridge_cobble"
+		},
+		"12,15": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"13,15": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"14,15": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,15": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"16,15": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"17,15": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"18,15": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,15": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,15": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,15": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"22,15": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"23,15": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"24,15": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"25,15": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"26,15": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"27,15": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"0,16": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"1,16": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"2,16": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"3,16": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"4,16": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"5,16": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"6,16": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"7,16": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"8,16": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"9,16": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"10,16": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"11,16": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"12,16": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"13,16": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"14,16": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,16": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"16,16": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"17,16": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"18,16": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"19,16": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,16": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,16": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"22,16": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"23,16": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"24,16": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"25,16": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"26,16": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"27,16": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"0,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"1,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"2,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"3,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"4,17": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"5,17": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"6,17": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"7,17": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"8,17": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"9,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"10,17": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"11,17": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"12,17": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"13,17": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"14,17": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"15,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"16,17": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"17,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"18,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"19,17": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,17": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,17": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"22,17": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"23,17": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"24,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"25,17": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"26,17": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"27,17": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"0,18": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"1,18": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"2,18": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"3,18": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"4,18": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"5,18": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"6,18": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"7,18": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"8,18": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"9,18": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"10,18": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"11,18": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"12,18": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"13,18": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"14,18": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"15,18": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"16,18": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"17,18": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"18,18": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"19,18": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"20,18": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,18": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"22,18": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"23,18": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"24,18": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"25,18": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"26,18": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"27,18": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"0,19": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"1,19": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"2,19": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"3,19": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"4,19": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"5,19": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"6,19": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"7,19": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"8,19": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"9,19": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"10,19": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"11,19": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"12,19": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"13,19": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"14,19": {
+			"asset_id": "ch03_deep_stream"
+		},
+		"15,19": {
+			"asset_id": "ch03_shallow_water"
+		},
+		"16,19": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"17,19": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"18,19": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"19,19": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"20,19": {
+			"asset_id": "ch03_rammed_earth"
+		},
+		"21,19": {
+			"asset_id": "ch03_grass_soil"
+		},
+		"22,19": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"23,19": {
+			"asset_id": "ch03_rocky_slope"
+		},
+		"24,19": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"25,19": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"26,19": {
+			"asset_id": "ch03_pine_needles"
+		},
+		"27,19": {
+			"asset_id": "ch03_pine_needles"
 		}
 	},
 	"buildings": [
 		{
 			"instance_id": "ch03_cedar_north",
 			"asset_id": "ch03_cedar_cottage",
-			"x": 3,
-			"y": 1,
+			"x": 6,
+			"y": 3,
 			"rotation": 0
 		},
 		{
 			"instance_id": "ch03_slate_north",
 			"asset_id": "ch03_slate_cottage",
-			"x": 6,
-			"y": 0,
+			"x": 12,
+			"y": 1,
 			"rotation": 0
 		},
 		{
 			"instance_id": "ch03_cedar_south",
 			"asset_id": "ch03_cedar_cottage",
-			"x": 7,
-			"y": 7,
+			"x": 15,
+			"y": 14,
 			"rotation": 0
 		},
 		{
 			"instance_id": "ch03_slate_south",
 			"asset_id": "ch03_slate_cottage",
-			"x": 10,
-			"y": 5,
+			"x": 20,
+			"y": 11,
 			"rotation": 0
 		},
 		{
 			"instance_id": "ch03_bridge_west",
 			"asset_id": "ch03_village_stone_bridge",
-			"x": 3,
-			"y": 6,
+			"x": 7,
+			"y": 13,
 			"rotation": 0
 		},
 		{
 			"instance_id": "ch03_cage_north",
 			"asset_id": "ch03_iron_cage_wagon",
-			"x": 9,
+			"x": 18,
 			"y": 0,
 			"rotation": 0
 		},
 		{
 			"instance_id": "ch03_cage_south",
 			"asset_id": "ch03_iron_cage_wagon",
-			"x": 11,
-			"y": 3,
+			"x": 23,
+			"y": 5,
 			"rotation": 0
 		},
 		{
 			"instance_id": "ch03_crates_north",
 			"asset_id": "ch03_plaza_grain_crates",
-			"x": 4,
-			"y": 4,
+			"x": 8,
+			"y": 9,
 			"rotation": 0
 		},
 		{
 			"instance_id": "ch03_crates_south",
 			"asset_id": "ch03_plaza_grain_crates",
-			"x": 6,
-			"y": 8,
+			"x": 12,
+			"y": 15,
 			"rotation": 0
 		},
 		{
-			"instance_id": "ch03_wall_north",
+			"instance_id": "ch03_wall_nw",
 			"asset_id": "ch03_low_fieldstone_wall",
 			"x": 8,
-			"y": 1,
+			"y": 7,
+			"rotation": 0
+		},
+		{
+			"instance_id": "ch03_wall_ne",
+			"asset_id": "ch03_low_fieldstone_wall",
+			"x": 16,
+			"y": 2,
 			"rotation": 1
 		},
 		{
-			"instance_id": "ch03_wall_east",
+			"instance_id": "ch03_wall_se",
 			"asset_id": "ch03_low_fieldstone_wall",
-			"x": 10,
-			"y": 4,
+			"x": 21,
+			"y": 9,
 			"rotation": 0
 		}
 	],
@@ -1248,50 +4625,50 @@
 			"class": "swordsman",
 			"name": "主角",
 			"level": 4,
-			"x": 2,
-			"y": 7
+			"x": 5,
+			"y": 15
 		},
 		{
 			"class": "swordsman",
 			"name": "主角挚友",
 			"level": 4,
-			"x": 2,
-			"y": 8
+			"x": 5,
+			"y": 16
 		},
 		{
 			"class": "knight",
 			"name": "骑士团副官",
 			"level": 4,
-			"x": 3,
-			"y": 9
+			"x": 6,
+			"y": 16
 		},
 		{
 			"class": "knight",
 			"name": "老将盾卫",
 			"level": 5,
-			"x": 6,
-			"y": 6
+			"x": 13,
+			"y": 12
 		},
 		{
 			"class": "archer",
 			"name": "佣兵弓手",
 			"level": 3,
-			"x": 1,
-			"y": 6
+			"x": 4,
+			"y": 14
 		},
 		{
 			"class": "priest",
 			"name": "随军司祭",
 			"level": 3,
-			"x": 2,
-			"y": 9
+			"x": 5,
+			"y": 17
 		},
 		{
 			"class": "pegasusKnight",
 			"name": "天马斥候",
 			"level": 3,
-			"x": 1,
-			"y": 3
+			"x": 3,
+			"y": 6
 		}
 	],
 	"enemyUnits": [
@@ -1299,51 +4676,51 @@
 			"class": "knight",
 			"name": "年轻圣裁骑士",
 			"level": 5,
-			"x": 12,
-			"y": 1,
+			"x": 25,
+			"y": 2,
 			"is_boss": true
 		},
 		{
 			"class": "lancer",
 			"name": "圣裁小队长",
 			"level": 4,
-			"x": 9,
-			"y": 3
+			"x": 19,
+			"y": 6
 		},
 		{
 			"class": "lancer",
 			"name": "圣裁枪兵甲",
 			"level": 3,
-			"x": 8,
-			"y": 4
+			"x": 17,
+			"y": 8
 		},
 		{
 			"class": "lancer",
 			"name": "圣裁枪兵乙",
 			"level": 3,
-			"x": 8,
-			"y": 5
+			"x": 17,
+			"y": 10
 		},
 		{
 			"class": "lancer",
 			"name": "圣裁轻骑",
 			"level": 3,
-			"x": 11,
-			"y": 1
+			"x": 23,
+			"y": 3
 		},
 		{
 			"class": "mage",
 			"name": "圣裁光法",
 			"level": 3,
-			"x": 10,
-			"y": 2
+			"x": 21,
+			"y": 5
 		},
 		{
 			"class": "archer",
 			"name": "圣裁弓手",
 			"level": 3,
-			"x": 9,
-			"y": 5
+			"x": 19,
+			"y": 10
 		}
 	],
 	"user_assets": {
@@ -1367,8 +4744,8 @@
 				"crop": null,
 				"direction_mode": "four_directions",
 				"footprint": {
-					"w": 2,
-					"h": 2
+					"w": 4,
+					"h": 4
 				},
 				"ground_width_px": 425.0,
 				"pivot": {
@@ -1376,7 +4753,7 @@
 					"y": 0.7109
 				},
 				"pivot_space": "frame",
-				"scale": 0.92
+				"scale": 0.96
 			}
 		},
 		"ch03_slate_cottage": {
@@ -1399,8 +4776,8 @@
 				"crop": null,
 				"direction_mode": "four_directions",
 				"footprint": {
-					"w": 2,
-					"h": 2
+					"w": 4,
+					"h": 4
 				},
 				"ground_width_px": 420.2,
 				"pivot": {
@@ -1408,7 +4785,7 @@
 					"y": 0.7148
 				},
 				"pivot_space": "frame",
-				"scale": 0.92
+				"scale": 0.96
 			}
 		},
 		"ch03_village_stone_bridge": {
@@ -1431,8 +4808,8 @@
 				"crop": null,
 				"direction_mode": "four_directions",
 				"footprint": {
-					"w": 3,
-					"h": 3
+					"w": 5,
+					"h": 4
 				},
 				"ground_width_px": 415.0,
 				"pivot": {
@@ -1440,13 +4817,14 @@
 					"y": 0.6992
 				},
 				"pivot_space": "frame",
-				"scale": 0.78,
+				"scale": 0.92,
 				"interior": {
 					"enabled": true,
 					"rows": [
-						"###",
-						"D.D",
-						"###"
+						"#####",
+						"D...D",
+						"D...D",
+						"#####"
 					],
 					"reveal_zoom": 3.9,
 					"hide_zoom": 3.8
@@ -1473,8 +4851,8 @@
 				"crop": null,
 				"direction_mode": "four_directions",
 				"footprint": {
-					"w": 2,
-					"h": 1
+					"w": 3,
+					"h": 2
 				},
 				"ground_width_px": 432.5,
 				"pivot": {
@@ -1482,7 +4860,7 @@
 					"y": 0.7148
 				},
 				"pivot_space": "frame",
-				"scale": 0.8
+				"scale": 0.88
 			}
 		},
 		"ch03_plaza_grain_crates": {
@@ -1505,8 +4883,8 @@
 				"crop": null,
 				"direction_mode": "four_directions",
 				"footprint": {
-					"w": 1,
-					"h": 1
+					"w": 2,
+					"h": 2
 				},
 				"ground_width_px": 437.0,
 				"pivot": {
@@ -1514,7 +4892,7 @@
 					"y": 0.7109
 				},
 				"pivot_space": "frame",
-				"scale": 0.78
+				"scale": 0.82
 			}
 		},
 		"ch03_low_fieldstone_wall": {
@@ -1537,7 +4915,7 @@
 				"crop": null,
 				"direction_mode": "four_directions",
 				"footprint": {
-					"w": 2,
+					"w": 4,
 					"h": 1
 				},
 				"ground_width_px": 348.5,
@@ -1546,7 +4924,7 @@
 					"y": 0.7773
 				},
 				"pivot_space": "frame",
-				"scale": 0.85
+				"scale": 0.92
 			}
 		},
 		"ch03_pine_needles": {
