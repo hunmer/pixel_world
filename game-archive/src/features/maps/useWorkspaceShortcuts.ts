@@ -2,7 +2,7 @@
 // 工具数字键 1–9/0、撤销/重做、复制/剪切/装载粘贴、建筑旋转 T、生成 G、帮助 ?。
 // 文本输入控件与打开中的对话框内不触发。区域移动的方向键监听在
 // useRegionEditing（只有区域移动工具激活时挂载），Esc 在 MapWorkspace 装配层。
-import { useEffect, type Dispatch, type SetStateAction } from "react"
+import { useEffect, type Dispatch, type RefObject, type SetStateAction } from "react"
 import { TOOLS, isTypingTarget } from "./workspaceTools"
 import type { ConfirmConfig } from "./dialogs"
 import type { Rect, RegionSnapshot } from "./regionOps.mjs"
@@ -10,6 +10,7 @@ import type { ConflictState } from "./useMapEditor"
 import type { EditorTool } from "./types"
 
 export interface WorkspaceShortcutsOptions {
+  workspaceRef: RefObject<HTMLElement | null>
   showNew: boolean
   showImport: boolean
   showSaveAs: boolean
@@ -33,6 +34,7 @@ export interface WorkspaceShortcutsOptions {
 
 export function useWorkspaceShortcuts(options: WorkspaceShortcutsOptions) {
   const {
+    workspaceRef,
     showNew,
     showImport,
     showSaveAs,
@@ -56,6 +58,8 @@ export function useWorkspaceShortcuts(options: WorkspaceShortcutsOptions) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      const workspace = workspaceRef.current
+      if (!workspace || !(event.target instanceof Node) || !workspace.contains(event.target)) return
       if (event.defaultPrevented || isTypingTarget(event.target)) return
       if (showNew || showImport || showSaveAs || showGenerate || confirm !== null || conflict !== null) return
       const key = event.key.toLowerCase()
@@ -87,7 +91,7 @@ export function useWorkspaceShortcuts(options: WorkspaceShortcutsOptions) {
       }
       if (event.key === "Delete") {
         event.preventDefault()
-        deleteSelection()
+        if (!event.repeat) deleteSelection()
         return
       }
       if (meta || event.altKey) return
@@ -116,7 +120,9 @@ export function useWorkspaceShortcuts(options: WorkspaceShortcutsOptions) {
       }
       if (event.key === "?" || event.key === "？") setShowHelp((value) => !value)
     }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [showNew, showImport, showSaveAs, showGenerate, confirm, conflict, regionRect, clipboard, doUndo, doRedo, copyRegion, cutRegion, setTool])
+    const workspace = workspaceRef.current
+    if (!workspace) return
+    workspace.addEventListener("keydown", onKeyDown)
+    return () => workspace.removeEventListener("keydown", onKeyDown)
+  }, [workspaceRef, showNew, showImport, showSaveAs, showGenerate, confirm, conflict, regionRect, clipboard, doUndo, doRedo, copyRegion, cutRegion, setTool])
 }

@@ -246,19 +246,20 @@ export function MapGridView({
         className="inline-grid gap-px rounded-[4px] bg-border"
         style={{
           gridTemplateColumns: showCoordinates
-            ? `24px repeat(${cols}, minmax(22px, 44px))`
+            ? `24px repeat(${cols}, minmax(22px, 44px)) 24px`
             : `repeat(${cols}, minmax(22px, 44px))`,
         }}
         onKeyDown={handleKeyDown}
       >
         {showCoordinates && (
           <>
-            <div aria-hidden />
+            <div aria-hidden className="min-h-6" />
             {Array.from({ length: cols }, (_, x) => (
-              <div key={`column-${x}`} aria-hidden className="grid place-items-center text-[10px] font-medium text-muted-foreground">
+              <div key={`column-top-${x}`} aria-hidden className="grid min-h-6 place-items-center text-[10px] font-medium text-muted-foreground">
                 {x + 1}
               </div>
             ))}
+            <div aria-hidden className="min-h-6" />
           </>
         )}
         {grid.map((row, y) => (
@@ -353,8 +354,24 @@ export function MapGridView({
                 </button>
               )
             })}
+            {showCoordinates && (
+              <div aria-hidden className="grid place-items-center text-[10px] font-medium text-muted-foreground">
+                {y + 1}
+              </div>
+            )}
           </div>
         ))}
+        {showCoordinates && (
+          <>
+            <div aria-hidden className="min-h-6" />
+            {Array.from({ length: cols }, (_, x) => (
+              <div key={`column-bottom-${x}`} aria-hidden className="grid min-h-6 place-items-center text-[10px] font-medium text-muted-foreground">
+                {x + 1}
+              </div>
+            ))}
+            <div aria-hidden className="min-h-6" />
+          </>
+        )}
       </div>
       <p className="mt-1 px-1 text-xs text-muted-foreground" aria-live="off">
         {hovered

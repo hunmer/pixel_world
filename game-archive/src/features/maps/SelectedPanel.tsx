@@ -50,6 +50,10 @@ export function SelectedPanel({
     if (!building) {
       return <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">选中的建筑已不存在。</p>
     }
+    const footprint = buildingAsset?.footprint
+    const isRotated = building.rotation % 2 === 1
+    const footprintWidth = footprint ? (isRotated ? footprint.h : footprint.w) : 1
+    const footprintHeight = footprint ? (isRotated ? footprint.w : footprint.h) : 1
     return (
       <section className="grid content-start gap-3 text-sm" aria-label="选中建筑信息">
         <div className="flex items-center gap-3 rounded-md border p-3">
@@ -64,7 +68,7 @@ export function SelectedPanel({
           <dt className="text-muted-foreground">位置</dt><dd>X{building.x + 1} / Y{building.y + 1}</dd>
           <dt className="text-muted-foreground">角度</dt><dd>{ROTATION_LABELS[building.rotation % 4]}</dd>
           <dt className="text-muted-foreground">占地</dt>
-          <dd>{buildingAsset?.footprint ? `${buildingAsset.footprint.w}×${buildingAsset.footprint.h}` : "1×1"}</dd>
+          <dd>{footprintWidth}×{footprintHeight}</dd>
         </dl>
         <div className="grid grid-cols-4 gap-1" aria-label="建筑角度">
           {ROTATION_LABELS.map((label, rotation) => (

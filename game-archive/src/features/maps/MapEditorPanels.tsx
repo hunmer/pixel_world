@@ -1,8 +1,8 @@
 // MapEditorPanels.tsx — 编辑态右栏 Tabs 装配：单位 / 区域（方块替换 + 区域
-// 五件套与预设）/ 批量 / 素材 / 选中 / 胜利条件六页签。各页签的具体实现已有独立
-// 面板组件（UnitsPanel/ReplacePanel/RegionPanel/BatchPanel/AssetBrushPanel/
-// VictoryPanel），这里只做装配与 applyEdit 包装（整笔撤销）。切离「区域」
-// 页签时退出吸管模式（保留 brush 取色）。
+// 五件套与预设）/ 预设（参数化方块高度场）/ 批量 / 素材 / 选中 / 胜利条件七
+// 页签。各页签的具体实现已有独立面板组件（UnitsPanel/ReplacePanel/RegionPanel/
+// PresetPanel/BatchPanel/AssetBrushPanel/VictoryPanel），这里只做装配与
+// applyEdit 包装（整笔撤销）。切离「区域」页签时退出吸管模式（保留 brush 取色）。
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { applyTerrainStroke, rectCellKeys } from "./regionOps.mjs"
 import type { Rect, RegionSnapshot } from "./regionOps.mjs"
@@ -12,6 +12,7 @@ import { terrainMeta } from "./terrain"
 import { AssetBrushPanel, type AssetLibraryEntry } from "./AssetBrushPanel"
 import { BatchPanel } from "./BatchPanel"
 import type { BlockOption, MapBlock } from "./BlockSelector"
+import { PresetPanel } from "./PresetPanel"
 import { RegionPanel } from "./RegionPanel"
 import { ReplacePanel, type ReplaceSlot } from "./ReplacePanel"
 import { UnitsPanel } from "./UnitsPanel"
@@ -55,6 +56,8 @@ export interface MapEditorPanelsProps {
   onCutRegion: () => void
   onClearRegionContent: () => void
   onVolumeFill: (zLow: number, zHigh: number) => void
+  /** 方块预设：参数化高度场写入选中区域锚点（PresetPanel）。 */
+  onApplyShapePreset: (presetId: string, params: { width: number; height: number; maxZ: number; steepness: number }) => void
   onTogglePaste: () => void
   onClearRegionSelection: () => void
   onSavePreset: (name: string) => void
@@ -124,6 +127,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     onCutRegion,
     onClearRegionContent,
     onVolumeFill,
+    onApplyShapePreset,
     onTogglePaste,
     onClearRegionSelection,
     onSavePreset,
@@ -182,9 +186,10 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
 
   return (
     <Tabs value={editorTab} onValueChange={onTabChange} className="min-h-0 lg:flex-1">
-      <TabsList className="grid w-full grid-cols-6" aria-label="编辑面板">
+      <TabsList className="grid w-full grid-cols-7" aria-label="编辑面板">
         <TabsTrigger value="units">单位</TabsTrigger>
         <TabsTrigger value="region">区域</TabsTrigger>
+        <TabsTrigger value="preset">预设</TabsTrigger>
         <TabsTrigger value="batch">批量</TabsTrigger>
         <TabsTrigger value="asset">素材</TabsTrigger>
         <TabsTrigger value="selected">选中</TabsTrigger>
@@ -243,6 +248,9 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
         onApplyOverride={onApplyOverride}
         onClearOverride={onClearOverride}
        />
+      </TabsContent>
+      <TabsContent value="preset" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+        <PresetPanel regionRect={regionRect} onApplyShapePreset={onApplyShapePreset} />
       </TabsContent>
       <TabsContent value="batch" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
       <BatchPanel

@@ -1,0 +1,141 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { BattlefieldError, TERRAIN_STAND_LEVELS, terrainGrid } from "../../../shared/battlefield.mjs"
+import { generateBattlefieldDocument } from "./paintOps.mjs"
+import { SHAPE_PRESETS, applyShapePreset, generateShapeZ } from "./shapePresets.mjs"
+
+// shapePresets.test.mjs — 参数化方块预设的契约测试：
+//   * generateShapeZ：形状语义（峰心最高/边缘归零/山脊沿长轴/火山口环形内凹/
+//     台阶量化）、参数截断（宽高/maxZ/steepness）、矩形椭圆归一（宽≠高不变形）；
+//   * applyShapePreset：锚点写入 + 地图边界裁剪计数 + 只动高度层（地形/覆盖/
+//     单位不变）+ 不可变（deepFreeze 输入不被 mutate）+ 未知预设抛错。
+
+function isPlainObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function deepFreeze(value) {
+  if (Array.isArray(value)) value.forEach(deepFreeze)
+  else if (isPlainObject(value)) Object.values(value).forEach(deepFreeze)
+  return Object.freeze(value)
+}
+
+function standAt(document, x, y) {
+  const grid = terrainGrid(document).grid
+  const layout = document.block_layout
+  if (layout !== undefined && layout !== null) {
+    const hit = (layout.cells ?? []).find((cell) => cell.x === x && cell.y === y)
+    if (hit) return hit.z
+    return layout.default_z
+  }
+  const terrain = grid[y][x]
+  return TERRAIN_STAND_LEVELS[terrain] ?? 0
+}
+
+test("generateShapeZ：山峰中心最高、边缘归零、陡峭度只影响边坡", () => {
+  const gentle = generateShapeZ("peak", { width: 9, height: 9, maxZ: 6, steepness: 0.5 })
+  const steep = generateShapeZ("peak", { width: 9, height: 9, maxZ: 6, steepness: 4 })
+  assert.equal(gentle.length, 9)
+  assert.equal(gentle[0].length, 9)
+  assert.equal(gentle[4][4], 6, "中心 = maxZ")
+  assert.equal(gentle[4][0], 0, "左右边缘归零")
+  assert.equal(gentle[0][4], 0, "上下边缘归零")
+  assert.ok(steep[4][4] === 6, "陡峭版中心仍为 maxZ")
+  assert.ok(steep[4][2] < gentle[4][2], "更陡 → 同一环带更低")
+  assert.ok(steep[4][2] < steep[4][3], "陡峭版从中心向外单调不升")
+})
+
+test("generateShapeZ：圆丘 / 高原平顶 / 山脊长轴 / 火山口内凹 / 台阶量化", () => {
+  const dome = generateShapeZ("dome", { width: 5, height: 5, maxZ: 4, steepness: 1 })
+  assert.equal(dome[2][2], 4)
+  assert.ok(dome[2][2] >= dome[2][1] && dome[2][1] >= dome[2][0], "圆丘单调不升")
+
+  const mesa = generateShapeZ("mesa", { width: 9, height: 9, maxZ: 4, steepness: 3 })
+  assert.equal(mesa[4][4], 4, "高原中心 = maxZ")
+  assert.equal(mesa[4][3], 4, "顶面平坦（中心邻格同为 maxZ）")
+  assert.equal(mesa[4][0], 0, "边缘归零")
+
+  const ridge = generateShapeZ("ridge", { width: 13, height: 5, maxZ: 5, steepness: 1 })
+  assert.equal(ridge[2][6], 5, "山脊线（长轴中线）= maxZ")
+  assert.equal(ridge[0][6], 0, "短轴边缘归零")
+  assert.ok(ridge[2][6] >= ridge[2][3], "沿长轴不高于脊线（连续衰减）")
+
+  const crater = generateShapeZ("crater", { width: 11, height: 11, maxZ: 5, steepness: 1.8 })
+  const rim = crater[5]
+  const rimPeak = Math.max(...rim)
+  assert.ok(rimPeak === 5, "环顶 = maxZ")
+  assert.ok(crater[5][5] < rimPeak, "中心盆地低于环顶（内凹）")
+  assert.equal(crater[5][0], 0, "外界归零")
+
+  const stair = generateShapeZ("stair", { width: 9, height: 9, maxZ: 6, steepness: 2 })
+  const steps = new Set(stair.flat())
+  assert.ok(steps.size <= 4, "台阶量化：级数有限")
+  assert.ok([...steps].every((z) => z % 2 === 0), "maxZ=6/steepness=2 → 步长 2 的整数倍")
+})
+
+test("generateShapeZ：参数截断与默认回退；宽≠高用椭圆归一不变形", () => {
+  const clamped = generateShapeZ("peak", { width: 999, height: 999, maxZ: 99, steepness: 99 })
+  assert.equal(clamped.length, 40, "宽高截断到 1..40")
+  assert.equal(clamped[0].length, 40)
+  assert.ok(clamped.every((row) => row.every((z) => z <= 16)), "z 截断到 0..16")
+  assert.equal(generateShapeZ("peak", { width: 0, height: -3 }).length, 1, "非法尺寸截到 1")
+
+  const fallback = generateShapeZ("dome")
+  assert.equal(fallback.length, 7, "缺省参数回落预设默认值")
+
+  const rect = generateShapeZ("peak", { width: 12, height: 6, maxZ: 5, steepness: 1.6 })
+  assert.equal(rect[3][2], rect[3][9], "椭圆归一：关于半格中心左右对称（cx=5.5 → 2↔9）")
+  assert.equal(rect[1][6], rect[4][6], "椭圆归一：上下对称（cy=2.5 → 1↔4）")
+  const odd = generateShapeZ("peak", { width: 13, height: 7, maxZ: 5, steepness: 1.6 })
+  assert.equal(odd[3][6], 5, "奇数场中心格 = maxZ（宽≠高不被拉扁）")
+})
+
+test("generateShapeZ：未知预设抛 BattlefieldError", () => {
+  assert.throws(() => generateShapeZ("volcano", {}), BattlefieldError)
+})
+
+test("applyShapePreset：锚点写入高度、越界裁剪计数、只动高度层", () => {
+  const base = generateBattlefieldDocument({ seed: "shape-preset", width: 10, height: 8 })
+  const rect = { x: 2, y: 3, width: 1, height: 1 } // 锚点=左上角，宽高看参数
+  const result = applyShapePreset(base, rect, "peak", { width: 9, height: 9, maxZ: 6, steepness: 1.6 })
+  assert.equal(result.count, 40, "9×9 山峰锚在 (2,3)、地图 10×8：有效 8×5=40 格")
+  assert.equal(result.clipped, 41)
+  assert.equal(standAt(result.document, 2 + 4, 3 + 4), 6, "锚点场中心写入 maxZ")
+  assert.equal(standAt(result.document, 2, 3), 0, "锚点=场左上角（z≈0）")
+  assert.equal(standAt(result.document, 0, 0), standAt(base, 0, 0), "场外高度保持原值")
+
+  // 只动高度层：除 block_layout 外整文档 deepEqual（地形/覆盖/单位/植物等全不变）。
+  const { block_layout: layoutBefore, ...restBefore } = base
+  const { block_layout: layoutAfter, ...restAfter } = result.document
+  assert.deepEqual(restAfter, restBefore)
+  assert.notEqual(layoutAfter, layoutBefore, "block_layout 已建立/更新")
+
+  // 不可变：冻结输入不抛 TypeError（内核不可变累积）。
+  const frozen = deepFreeze(structuredClone(base))
+  const fromFrozen = applyShapePreset(frozen, { x: 0, y: 0, width: 3, height: 3 }, "dome", {
+    width: 3,
+    height: 3,
+    maxZ: 2,
+    steepness: 1,
+  })
+  assert.equal(fromFrozen.count, 9)
+  assert.equal(standAt(fromFrozen.document, 1, 1), 2)
+})
+
+test("applyShapePreset：矩形锚点缺失 / 未知预设抛错", () => {
+  const base = generateBattlefieldDocument({ seed: "shape-preset-2", width: 6, height: 6 })
+  assert.throws(() => applyShapePreset(base, null, "peak"), BattlefieldError)
+  assert.throws(() => applyShapePreset(base, { x: 1, y: 1 }, "canyon"), BattlefieldError)
+})
+
+test("SHAPE_PRESETS：目录字段完整且 id 唯一", () => {
+  const ids = new Set(SHAPE_PRESETS.map((preset) => preset.id))
+  assert.equal(ids.size, SHAPE_PRESETS.length)
+  for (const preset of SHAPE_PRESETS) {
+    assert.equal(typeof preset.label, "string")
+    assert.equal(typeof preset.description, "string")
+    for (const key of ["width", "height", "maxZ", "steepness"]) {
+      assert.equal(typeof preset.params[key], "number", `${preset.id}.${key}`)
+    }
+  }
+})

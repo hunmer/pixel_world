@@ -780,21 +780,52 @@ export function Map3DView({
         const gridCols = gridRows > 0 ? currentGrid[0].length : 0
         world.updateMatrixWorld(true)
         camera.updateMatrixWorld(true)
+        const projectedByEdge = new Map<string, Array<{ index: number; element: HTMLElement; x: number; y: number }>>()
         for (const element of coordinateLayer.children) {
           if (!(element instanceof HTMLElement)) continue
           const index = Number(element.dataset.index)
-          if (!Number.isInteger(index)) continue
-          if (element.dataset.axis === "x") {
-            coordinatePoint.set(index + 0.5 - gridCols / 2, topListRef.current[index] ?? 0, -gridRows / 2 - 0.65)
+          const axis = element.dataset.axis
+          const edge = element.dataset.edge
+          if (!Number.isInteger(index) || (axis !== "x" && axis !== "y") || !edge) continue
+
+          let edgeKey: string
+          if (axis === "x") {
+            const farEdge = edge === "far"
+            const row = farEdge ? gridRows - 1 : 0
+            const z = farEdge ? gridRows / 2 + 0.65 : -gridRows / 2 - 0.65
+            coordinatePoint.set(index + 0.5 - gridCols / 2, topListRef.current[row * gridCols + index] ?? 0, z)
+            edgeKey = `x-${edge}`
           } else {
-            coordinatePoint.set(-gridCols / 2 - 0.65, topListRef.current[index * gridCols] ?? 0, index + 0.5 - gridRows / 2)
+            const farEdge = edge === "far"
+            const col = farEdge ? gridCols - 1 : 0
+            const x = farEdge ? gridCols / 2 + 0.65 : -gridCols / 2 - 0.65
+            coordinatePoint.set(x, topListRef.current[index * gridCols + col] ?? 0, index + 0.5 - gridRows / 2)
+            edgeKey = `y-${edge}`
           }
+
           coordinatePoint.applyMatrix4(world.matrixWorld).project(camera)
           const visible = coordinatePoint.z >= -1 && coordinatePoint.z <= 1
           element.hidden = !visible
           if (visible) {
-            element.style.left = `${((coordinatePoint.x + 1) / 2) * canvasWidth}px`
-            element.style.top = `${((1 - coordinatePoint.y) / 2) * canvasHeight}px`
+            const x = ((coordinatePoint.x + 1) / 2) * canvasWidth
+            const y = ((1 - coordinatePoint.y) / 2) * canvasHeight
+            element.style.left = `${x}px`
+            element.style.top = `${y}px`
+            const entries = projectedByEdge.get(edgeKey) ?? []
+            entries.push({ index, element, x, y })
+            projectedByEdge.set(edgeKey, entries)
+          }
+        }
+        for (const entries of projectedByEdge.values()) {
+          entries.sort((a, b) => a.index - b.index)
+          const widestLabel = entries.reduce((width, entry) => Math.max(width, entry.element.offsetWidth), 0)
+          const minSpacing = Math.max(20, widestLabel + 4)
+          const crowded = entries.some((entry, index) => {
+            const next = entries[index + 1]
+            return next !== undefined && next.index === entry.index + 1 && Math.hypot(next.x - entry.x, next.y - entry.y) < minSpacing
+          })
+          if (crowded) {
+            for (const entry of entries) entry.element.hidden = true
           }
         }
       }
@@ -1572,8 +1603,20 @@ export function Map3DView({
             <>
               {Array.from({ length: cols }, (_, x) => (
                 <span
-                  key={`x-${x}`}
+                  key={`x-near-${x}`}
                   data-axis="x"
+                  data-edge="near"
+                  data-index={x}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
+                >
+                  X{x + 1}
+                </span>
+              ))}
+              {Array.from({ length: cols }, (_, x) => (
+                <span
+                  key={`x-far-${x}`}
+                  data-axis="x"
+                  data-edge="far"
                   data-index={x}
                   className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
                 >
@@ -1582,8 +1625,20 @@ export function Map3DView({
               ))}
               {Array.from({ length: rows }, (_, y) => (
                 <span
-                  key={`y-${y}`}
+                  key={`y-near-${y}`}
                   data-axis="y"
+                  data-edge="near"
+                  data-index={y}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
+                >
+                  Y{y + 1}
+                </span>
+              ))}
+              {Array.from({ length: rows }, (_, y) => (
+                <span
+                  key={`y-far-${y}`}
+                  data-axis="y"
+                  data-edge="far"
                   data-index={y}
                   className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-card/90 px-1 text-[10px] font-medium text-muted-foreground shadow-sm"
                 >

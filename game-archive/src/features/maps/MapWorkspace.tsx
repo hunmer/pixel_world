@@ -7,7 +7,7 @@
 // 画布 + 工具栏 + 右栏 Tabs，见 MapEditorHeader / MapCanvasToolbar /
 // MapEditorToolRail / MapEditorPanels）与对话框层。这里只做装配与跨模块联动，
 // 具体功能实现都在同目录各模块里。
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FeedbackProvider, useFeedback } from "./feedback"
 import {
   ConfirmDialog,
@@ -96,6 +96,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [showHelp, setShowHelp] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmConfig | null>(null)
   const [editorTab, setEditorTab] = useState("units")
+  const workspaceRef = useRef<HTMLDivElement | null>(null)
 
   // —— 视图状态：3D / 俯视（3D 本身就是等距视图，支持四象限旋转，对照 Godot 视角规则）。——
   const [viewMode, setViewMode] = useState<"top" | "3d">("3d")
@@ -128,6 +129,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   // —— 区域与笔刷编辑（含区域预设）/ 画布场景层 / 移动预览 / 方块替换面板 ——
   const region = useRegionEditing({
+    workspaceRef,
     tool,
     seizePicking,
     mapId,
@@ -164,6 +166,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     cutRegion,
     clearRegionContent,
     applyVolumeFill,
+    applyShapePresetToRegion,
     applyRegionOverride,
     clearRegionOverride,
   } = region
@@ -198,14 +201,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     notify,
     setPicking,
   })
-
-  const activateCanvasCell = useCallback((x: number, y: number, fromKeyboard?: boolean) => {
-    if (tool === "select" && !movementActive && !seizePicking && !pasteArmed) {
-      const unitAtCell = units.some((unit) => unit.x === x && unit.y === y)
-      setSelectedMapItem(selection || unitAtCell ? null : { kind: "cell", x, y })
-    }
-    activateCell(x, y, fromKeyboard)
-  }, [activateCell, movementActive, pasteArmed, seizePicking, selection, tool, units])
 
   const selectMapBuilding = useCallback((instanceId: string) => {
     setSelectedMapItem({ kind: "building", instanceId })
@@ -257,6 +252,14 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setSelectedAssetId: placement.setSelectedAssetId,
     setPicking,
   })
+
+  const activateCanvasCell = useCallback((x: number, y: number, fromKeyboard?: boolean) => {
+    if (tool === "select" && !movementActive && !seizePicking && !pasteArmed) {
+      const unitAtCell = units.some((unit) => unit.x === x && unit.y === y)
+      setSelectedMapItem(selection || unitAtCell ? null : { kind: "cell", x, y })
+    }
+    activateCell(x, y, fromKeyboard)
+  }, [activateCell, movementActive, pasteArmed, seizePicking, selection, tool, units])
 
   const applyBatchCommands = useCallback(
     (commands: BatchCommand[], label: string) => {
@@ -347,12 +350,12 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }
     if (selectedMapItem?.kind === "cell") {
       const rect = { x: selectedMapItem.x, y: selectedMapItem.y, width: 1, height: 1 }
-      applyEdit("删除方块", (doc) => clearRegion(doc, rect).document as BattlefieldDocument)
-      setSelectedMapItem(null)
+      if (applyEdit("删除方块", (doc) => clearRegion(doc, rect).document as BattlefieldDocument)) {
+        setSelectedMapItem(null)
+      }
       return
     }
-    if (regionRect) {
-      clearRegionContent()
+    if (regionRect && clearRegionContent()) {
       setRegionRect(null)
       setPasteArmed(false)
     }
@@ -370,6 +373,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   // —— 全局快捷键 / 退出守卫 ——
   useWorkspaceShortcuts({
+    workspaceRef,
     showNew,
     showImport,
     showSaveAs,
@@ -512,7 +516,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   return (
     // 编辑态锁定为视口高度（外层 StudioShell workspace 已是 h-dvh + overflow-hidden）：
     // 页面不滚动，h1/工具行固定，画布 flex-1 自适应、右栏 Tabs 内容区各自内部滚动。
-    <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-5 pt-6 sm:px-9 lg:pt-7">
+    <div ref={workspaceRef} className="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-5 pt-6 sm:px-9 lg:pt-7">
       <MapEditorHeader
         title={documentName(document)}
         dirty={editor.dirty}
@@ -672,6 +676,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onCutRegion={cutRegion}
           onClearRegionContent={clearRegionContent}
           onVolumeFill={applyVolumeFill}
+          onApplyShapePreset={applyShapePresetToRegion}
           onTogglePaste={() => setPasteArmed((value) => !value)}
           onClearRegionSelection={clearRegionSelection}
           onSavePreset={savePresetFromRegion}

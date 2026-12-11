@@ -14,8 +14,9 @@
 //   粘贴丢弃单位计数在 useCellActivation 的粘贴分支提示。
 // · 区域移动工具：方向键整块平移（同 Godot region move）；区域随内容平移；
 //   不可驻留落点的单位丢弃并提示；越界整笔拒绝（applyEdit 捕获）。
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { clearRegion, fillRegion } from "./paintOps.mjs"
+import { SHAPE_PRESETS, applyShapePreset } from "./shapePresets.mjs"
 import { loadPresets, removePreset, savePresets, upsertPreset, type RegionPreset } from "./presetStore.mjs"
 import {
   applyHeightStroke,
@@ -37,6 +38,7 @@ import { isTypingTarget, type BlockLayoutLike } from "./workspaceTools"
 import type { EditorTool, UnitView } from "./types"
 
 export interface RegionEditingOptions {
+  workspaceRef: RefObject<HTMLElement | null>
   /** 当前工具：笔刷开笔判定 + 区域移动工具的方向键监听 + 提交分支选择。 */
   tool: EditorTool
   /** 目标格拾取（胜利条件）期间冻结笔刷/框选。 */
@@ -55,6 +57,7 @@ export interface RegionEditingOptions {
 }
 
 export function useRegionEditing({
+  workspaceRef,
   tool,
   seizePicking,
   mapId,
@@ -304,7 +307,7 @@ export function useRegionEditing({
   }, [snapshotCurrentRegion, applyEdit, regionRect, notify])
 
   const clearRegionContent = useCallback(() => {
-    if (!regionRect) return
+    if (!regionRect) return false
     const applied = applyEdit(
       `清空区域（${rectCellKeys(regionRect).length} 格）`,
       (doc) => clearRegion(doc as BattlefieldDocument, regionRect as Rect).document as BattlefieldDocument,
@@ -312,6 +315,7 @@ export function useRegionEditing({
     if (applied) {
       notify("success", "已清空区域：地形回平原、高度回默认、清除贴图覆盖并移除单位与植物。")
     }
+    return applied
   }, [regionRect, applyEdit, notify])
 
   const applyVolumeFill = useCallback(
@@ -331,6 +335,35 @@ export function useRegionEditing({
     [regionRect, selectedTerrain, applyEdit],
   )
 
+  // 方块预设（参数化高度场）：区域左上角为锚点，宽高独立于区域大小；
+  // 只写高度层（隐式地图自动升级显式 block_layout），越界格由内核裁剪。
+  const applyShapePresetToRegion = useCallback(
+    (presetId: string, params: { width: number; height: number; maxZ: number; steepness: number }) => {
+      if (!regionRect) return
+      const preset = SHAPE_PRESETS.find((item) => item.id === presetId)
+      const label = preset ? preset.label : presetId
+      const outcome = { count: 0, clipped: 0 }
+      const applied = applyEdit(
+        `应用方块预设 ${label}（${params.width}×${params.height}，z≤${params.maxZ}）`,
+        (doc) => {
+          const result = applyShapePreset(doc as BattlefieldDocument, regionRect as Rect, presetId, params)
+          outcome.count = result.count
+          outcome.clipped = result.clipped
+          return result.document as BattlefieldDocument
+        },
+      )
+      if (applied) {
+        notify(
+          "success",
+          `已生成「${label}」：写入 ${outcome.count} 格高度` +
+            (outcome.clipped > 0 ? `（${outcome.clipped} 格越出地图已裁剪）` : "") +
+            "。",
+        )
+      }
+    },
+    [regionRect, applyEdit, notify],
+  )
+
   // 区域移动工具：方向键整块平移（同 Godot region move）。区域随内容平移；
   // 不可驻留落点的单位丢弃并提示；越界整笔拒绝（applyEdit 捕获）。
   useEffect(() => {
@@ -343,6 +376,8 @@ export function useRegionEditing({
     }
     function onKeyDown(event: KeyboardEvent) {
       if (isTypingTarget(event.target)) return
+      const workspace = workspaceRef.current
+      if (!workspace || !(event.target instanceof Node) || !workspace.contains(event.target)) return
       const delta = deltas[event.key]
       if (!delta) return
       event.preventDefault()
@@ -360,7 +395,7 @@ export function useRegionEditing({
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [tool, regionRect, applyEdit, notify])
+  }, [workspaceRef, tool, regionRect, applyEdit, notify])
 
   return {
     // 笔刷/区域状态与 setter（装配层画布 props / 跨工具清理用）。
@@ -390,6 +425,7 @@ export function useRegionEditing({
     cutRegion,
     clearRegionContent,
     applyVolumeFill,
+    applyShapePresetToRegion,
     applyRegionOverride,
     clearRegionOverride,
   }

@@ -1,6 +1,8 @@
 import { useState } from "react"
+import { Bookmark, Image as ImageIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import type { Rect, RegionSnapshot } from "./regionOps.mjs"
 import type { RegionPreset } from "./presetStore.mjs"
 
@@ -27,8 +29,9 @@ interface RegionPanelProps {
 
 // RegionPanel — 区域工具面板：框选区域后填充地形、复制/粘贴区域快照、
 // 存取区域预设（localStorage，不进地图文档）与区域贴图覆盖（tile_overrides，
-// 与地形类型/通行独立）。粘贴以点击格为快照左上角，越界或碰撞由共享命令
-// 整笔拒绝（applyEdit 捕获后提示）。
+// 与地形类型/通行独立）。预设与贴图覆盖收纳为按钮行尾的图标按钮，点击弹
+// Popover 操作。粘贴以点击格为快照左上角，越界或碰撞由共享命令整笔拒绝
+// （applyEdit 捕获后提示）。
 export function RegionPanel({
   rect,
   terrainLabel,
@@ -101,6 +104,143 @@ export function RegionPanel({
           <Button size="sm" variant="ghost" disabled={!rect} onClick={onClear}>
             清除选择
           </Button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button size="sm" variant="outline" title="区域预设" aria-label="区域预设">
+                <Bookmark className="size-4" aria-hidden />
+                预设{presets.length > 0 ? `（${presets.length}）` : ""}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-80">
+              <p className="text-xs font-medium">区域预设</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                把当前选中区域（含高度层与单位）保存为预设，供本地图随时复用；预设保存在浏览器本地，不写入地图文档。
+              </p>
+              <div className="mt-2 flex gap-2">
+                <Input
+                  aria-label="预设名称"
+                  placeholder="预设名称"
+                  value={presetName}
+                  onChange={(event) => setPresetName(event.target.value)}
+                  className="h-8 text-xs"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!rect || presetName.trim() === ""}
+                  onClick={() => {
+                    onSavePreset(presetName)
+                    setPresetName("")
+                  }}
+                >
+                  存为预设
+                </Button>
+              </div>
+              {presets.length > 0 && (
+                <ul className="mt-2 grid max-h-64 gap-1.5 overflow-y-auto">
+                  {presets.map((preset) => (
+                    <li key={preset.id} className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5">
+                      <span className="min-w-0 truncate text-xs">
+                        {preset.name}
+                        <span className="ml-1 text-muted-foreground">
+                          {preset.snapshot.width}×{preset.snapshot.height}·{preset.snapshot.units.length} 单位
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 gap-1">
+                        {renameId === preset.id ? (
+                          <>
+                            <input
+                              autoFocus
+                              value={renameValue}
+                              onChange={(event) => setRenameValue(event.target.value)}
+                              onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                  const trimmed = renameValue.trim()
+                                  if (trimmed !== "") onRenamePreset(preset.id, trimmed)
+                                  setRenameId(null)
+                                } else if (event.key === "Escape") {
+                                  setRenameId(null)
+                                }
+                              }}
+                              aria-label="预设新名称"
+                              className="h-7 w-24 rounded-md border border-input bg-background px-2 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            />
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              disabled={renameValue.trim() === ""}
+                              onClick={() => {
+                                const trimmed = renameValue.trim()
+                                if (trimmed !== "") onRenamePreset(preset.id, trimmed)
+                                setRenameId(null)
+                              }}
+                            >
+                              确认
+                            </Button>
+                          </>
+                        ) : (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => {
+                            setRenameId(preset.id)
+                            setRenameValue(preset.name)
+                          }}
+                        >
+                          改名
+                        </Button>
+                        )}
+                        <Button size="xs" variant="outline" onClick={() => onApplyPreset(preset)}>
+                          应用
+                        </Button>
+                        <Button size="xs" variant="ghost" onClick={() => onRemovePreset(preset.id)}>
+                          删除
+                        </Button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PopoverContent>
+          </Popover>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button size="sm" variant="outline" title="区域贴图覆盖" aria-label="区域贴图覆盖">
+                <ImageIcon className="size-4" aria-hidden />
+                贴图覆盖
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-80">
+              <p className="text-xs font-medium">区域贴图覆盖</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                给选中区域的每格写入 tile_overrides
+                贴图素材 id（如 terra_a）：只改外观，不改地形类型与通行规则；清除会移除这些格的覆盖。
+              </p>
+              <div className="mt-2 flex gap-2">
+                <Input
+                  aria-label="素材 id"
+                  placeholder="asset_id，如 terra_a"
+                  value={overrideAssetId}
+                  onChange={(event) => setOverrideAssetId(event.target.value)}
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div className="mt-2 flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="flex-1"
+                  disabled={!rect || overrideAssetId.trim() === ""}
+                  onClick={() => onApplyOverride(overrideAssetId)}
+                >
+                  应用贴图
+                </Button>
+                <Button size="sm" variant="ghost" className="flex-1" disabled={!rect} onClick={onClearOverride}>
+                  清除
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">体积填充</span>
@@ -142,124 +282,6 @@ export function RegionPanel({
           </p>
         )}
 
-        <div className="border-t pt-3">
-          <p className="text-xs font-medium">区域预设</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            把当前选中区域（含高度层与单位）保存为预设，供本地图随时复用；预设保存在浏览器本地，不写入地图文档。
-          </p>
-          <div className="mt-2 flex gap-2">
-            <Input
-              aria-label="预设名称"
-              placeholder="预设名称"
-              value={presetName}
-              onChange={(event) => setPresetName(event.target.value)}
-              className="h-8 text-xs"
-            />
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!rect || presetName.trim() === ""}
-              onClick={() => {
-                onSavePreset(presetName)
-                setPresetName("")
-              }}
-            >
-              存为预设
-            </Button>
-          </div>
-          {presets.length > 0 && (
-            <ul className="mt-2 grid gap-1.5">
-              {presets.map((preset) => (
-                <li key={preset.id} className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5">
-                  <span className="min-w-0 truncate text-xs">
-                    {preset.name}
-                    <span className="ml-1 text-muted-foreground">
-                      {preset.snapshot.width}×{preset.snapshot.height}·{preset.snapshot.units.length} 单位
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 gap-1">
-                    {renameId === preset.id ? (
-                      <>
-                        <input
-                          autoFocus
-                          value={renameValue}
-                          onChange={(event) => setRenameValue(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter") {
-                              const trimmed = renameValue.trim()
-                              if (trimmed !== "") onRenamePreset(preset.id, trimmed)
-                              setRenameId(null)
-                            } else if (event.key === "Escape") {
-                              setRenameId(null)
-                            }
-                          }}
-                          aria-label="预设新名称"
-                          className="h-7 w-28 rounded-md border border-input bg-background px-2 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        />
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          disabled={renameValue.trim() === ""}
-                          onClick={() => {
-                            const trimmed = renameValue.trim()
-                            if (trimmed !== "") onRenamePreset(preset.id, trimmed)
-                            setRenameId(null)
-                          }}
-                        >
-                          确认
-                        </Button>
-                      </>
-                    ) : (
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => {
-                        setRenameId(preset.id)
-                        setRenameValue(preset.name)
-                      }}
-                    >
-                      改名
-                    </Button>
-                    )}
-                    <Button size="xs" variant="outline" onClick={() => onApplyPreset(preset)}>
-                      应用
-                    </Button>
-                    <Button size="xs" variant="ghost" onClick={() => onRemovePreset(preset.id)}>
-                      删除
-                    </Button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="border-t pt-3">
-          <p className="text-xs font-medium">区域贴图覆盖</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            给选中区域的每格写入 tile_overrides 贴图素材 id（如 terra_a）：只改外观，不改地形类型与通行规则；清除会移除这些格的覆盖。
-          </p>
-          <div className="mt-2 flex gap-2">
-            <Input
-              aria-label="素材 id"
-              placeholder="asset_id，如 terra_a"
-              value={overrideAssetId}
-              onChange={(event) => setOverrideAssetId(event.target.value)}
-              className="h-8 text-xs"
-            />
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!rect || overrideAssetId.trim() === ""}
-              onClick={() => onApplyOverride(overrideAssetId)}
-            >
-              应用贴图
-            </Button>
-            <Button size="sm" variant="ghost" disabled={!rect} onClick={onClearOverride}>
-              清除
-            </Button>
-          </div>
-        </div>
       </div>
     </section>
   )

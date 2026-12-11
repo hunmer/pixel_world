@@ -1,0 +1,172 @@
+// shapePresets.mjs — 参数化方块（高度场）预设：山峰/圆丘/高原/山脊/火山口/台阶。
+// 纯函数内核：generateShapeZ 生成 z 矩阵（面板预览用），applyShapePreset 以
+// 矩形锚点把高度场写入 block_layout。不可变累积、整笔原子（任一步抛错时输入
+// document 保持原引用，调用方 useMapEditor.applyEdit 捕获后不落盘），语义与
+// paintOps.fillRegion 的体积填充一致：只改高度层，不动地形/贴图覆盖/单位。
+// 锚点=矩形左上角；参数宽高独立于矩形大小（矩形只负责定位），越出地图边界
+// 的格自动裁剪。预设本身不落盘、不写入地图文档——参数即所得。
+
+import {
+  BattlefieldError,
+  BLOCK_LAYOUT_MAX_Z,
+  BLOCK_LAYOUT_MIN_Z,
+  ensureBlockLayout,
+  setBlockHeight,
+  terrainGrid,
+} from "../../../shared/battlefield.mjs"
+
+/** 预设宽高上限（与编辑器地图最大尺寸一致）。 */
+export const SHAPE_PRESET_MAX_SIZE = 40
+
+/**
+ * 预设目录。params 为各参数默认值：
+ * · width/height：占地宽高（格）
+ * · maxZ：中心/顶面最大高度层（0..16）
+ * · steepness：陡峭程度（0.4..6）——控制衰减曲线，语义见各形状公式
+ */
+export const SHAPE_PRESETS = [
+  {
+    id: "peak",
+    label: "山峰",
+    description: "锥形尖峰：从中心向四周衰减，陡峭度越大边坡越陡、只在中心隆起。",
+    params: { width: 9, height: 9, maxZ: 6, steepness: 1.6 },
+  },
+  {
+    id: "dome",
+    label: "圆丘",
+    description: "半球缓坡：边缘平缓收拢，适合小土包、丘陵。",
+    params: { width: 7, height: 7, maxZ: 3, steepness: 1 },
+  },
+  {
+    id: "mesa",
+    label: "高原",
+    description: "平顶台地：顶面平坦，陡峭度越大边缘坡越窄（越像孤峰台地）。",
+    params: { width: 11, height: 9, maxZ: 4, steepness: 2 },
+  },
+  {
+    id: "ridge",
+    label: "山脊",
+    description: "沿长轴延伸的棱线，横截面向两侧衰减，适合分水岭、山脊防线。",
+    params: { width: 13, height: 5, maxZ: 5, steepness: 1.4 },
+  },
+  {
+    id: "crater",
+    label: "火山口",
+    description: "环形山：外坡隆起、内壁陡落、盆底缓升；陡峭度控制环宽。",
+    params: { width: 11, height: 11, maxZ: 5, steepness: 1.8 },
+  },
+  {
+    id: "stair",
+    label: "台阶",
+    description: "量化锥形：逐级下降的同心台阶，适合梯田、观礼台；陡峭度越大级数越少。",
+    params: { width: 9, height: 9, maxZ: 6, steepness: 2 },
+  },
+]
+
+function clampNumber(value, lo, hi, fallback) {
+  const num = typeof value === "number" ? value : Number(value)
+  if (!Number.isFinite(num)) return fallback
+  return Math.min(hi, Math.max(lo, num))
+}
+
+function clampInt(value, lo, hi, fallback) {
+  return Math.round(clampNumber(value, lo, hi, fallback))
+}
+
+/** 单格 z 值：r 为归一化径向距离（0=中心，1=矩形边界），矩形场用椭圆归一适配宽高。 */
+function shapeZAt(id, r, alongAxis, { maxZ, steepness }) {
+  let z = 0
+  if (id === "peak") {
+    z = r >= 1 ? 0 : maxZ * (1 - r) ** steepness
+  } else if (id === "dome") {
+    const inner = 1 - r * r
+    z = inner <= 0 ? 0 : maxZ * Math.sqrt(inner)
+  } else if (id === "mesa") {
+    const edge = Math.min(1, Math.max(0.06, 1 / steepness))
+    if (r >= 1) z = 0
+    else if (r <= 1 - edge) z = maxZ
+    else z = (maxZ * (1 - r)) / edge
+  } else if (id === "ridge") {
+    z = alongAxis >= 1 ? 0 : maxZ * (1 - alongAxis) ** steepness
+  } else if (id === "crater") {
+    const ring = Math.min(0.9, Math.max(0.15, 1.2 / steepness))
+    const inner = 1 - ring
+    if (r >= 1) z = 0
+    else if (r >= inner) z = (maxZ * (1 - r)) / (1 - inner)
+    else z = maxZ * (0.55 + (0.25 * r) / inner)
+  } else if (id === "stair") {
+    const t = maxZ * (1 - Math.min(r, 1))
+    const step = Math.max(1, Math.round(maxZ / (1 + steepness)))
+    z = Math.min(maxZ, Math.floor((t + 1e-9) / step) * step)
+  }
+  return Math.min(BLOCK_LAYOUT_MAX_Z, Math.max(BLOCK_LAYOUT_MIN_Z, Math.round(z)))
+}
+
+/**
+ * 生成高度场：返回 z 矩阵（row-major，field[y][x]，已取整并截断到 0..16）。
+ * params 缺省时回落到该预设的默认值；越界参数被截断到合法范围。
+ */
+export function generateShapeZ(presetId, params = {}) {
+  const preset = SHAPE_PRESETS.find((item) => item.id === presetId)
+  if (!preset) throw new BattlefieldError(`未知方块预设：${presetId}`)
+  const width = clampInt(params.width, 1, SHAPE_PRESET_MAX_SIZE, preset.params.width)
+  const height = clampInt(params.height, 1, SHAPE_PRESET_MAX_SIZE, preset.params.height)
+  const maxZ = clampInt(params.maxZ, BLOCK_LAYOUT_MIN_Z, BLOCK_LAYOUT_MAX_Z, preset.params.maxZ)
+  const steepness = clampNumber(params.steepness, 0.4, 6, preset.params.steepness)
+
+  const cx = (width - 1) / 2
+  const cy = (height - 1) / 2
+  // 半轴至少 0.5，宽/高为 1 时中心即全场。
+  const rx = Math.max(cx, 0.5)
+  const ry = Math.max(cy, 0.5)
+
+  const field = []
+  for (let y = 0; y < height; y += 1) {
+    const row = []
+    for (let x = 0; x < width; x += 1) {
+      const dx = x - cx
+      const dy = y - cy
+      const r = Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2)
+      // 山脊沿短轴衰减（rx>=ry 时长轴为 x，衰减量看 |dy|/ry；否则反之）。
+      const alongAxis = rx >= ry ? Math.abs(dy) / ry : Math.abs(dx) / rx
+      row.push(shapeZAt(presetId, r, alongAxis, { maxZ, steepness }))
+    }
+    field.push(row)
+  }
+  return field
+}
+
+/**
+ * 把预设高度场写入文档：以 rect 左上角为锚点，按参数宽高逐格 setBlockHeight
+ * （隐式地图自动升级为显式 block_layout）。越出地图边界的格跳过（clipped 计数）。
+ * 返回 { document, count, clipped }；count=实际写入格数。
+ */
+export function applyShapePreset(document, rect, presetId, params = {}) {
+  if (
+    rect === null ||
+    rect === undefined ||
+    !Number.isInteger(rect.x) ||
+    !Number.isInteger(rect.y)
+  ) {
+    throw new BattlefieldError("应用方块预设需要一个矩形锚点")
+  }
+  const preset = SHAPE_PRESETS.find((item) => item.id === presetId)
+  if (!preset) throw new BattlefieldError(`未知方块预设：${presetId}`)
+
+  const field = generateShapeZ(presetId, params)
+  const height = field.length
+  const width = height > 0 ? field[0].length : 0
+  const shape = terrainGrid(document)
+  let next = ensureBlockLayout(document)
+  let count = 0
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const tx = rect.x + x
+      const ty = rect.y + y
+      if (tx < 0 || ty < 0 || tx >= shape.width || ty >= shape.height) continue
+      next = setBlockHeight(next, tx, ty, field[y][x])
+      count += 1
+    }
+  }
+  return { document: next, count, clipped: width * height - count }
+}
