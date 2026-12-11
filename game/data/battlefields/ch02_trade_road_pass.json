@@ -1613,8 +1613,8 @@
 			"image": "res://assets/tiles/ch02/ch02_mud_rut.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 14736,
-			"sha256": "bc7259d838a68f25abba46e85567617bf225e21e3fb1f69bd08408aad58a48af",
+			"bytes": 10960,
+			"sha256": "36598483221e4eafc5806071fce4ac7e2456a4f4f94c17f6651788e651f30fc2",
 			"saved": true,
 			"tags": [
 				"road",
@@ -1642,8 +1642,8 @@
 			"image": "res://assets/tiles/ch02/ch02_wet_mud.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 15033,
-			"sha256": "3e71a361b0f87e1b8ac1a51ce3166e79d8f1ea90c590f484e848057bd8727d8a",
+			"bytes": 8214,
+			"sha256": "17a8636999548e1619b8a03234d2bb6702cc40fdbac2ce7b6dcb1f13bcac41c5",
 			"saved": true,
 			"tags": [
 				"road",
@@ -1671,8 +1671,8 @@
 			"image": "res://assets/tiles/ch02/ch02_gravel_soil.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 16904,
-			"sha256": "cb578e5bd55cda9de5c09f6219c095c9de6cfb367c83c1b42ac7a2daf6227ad2",
+			"bytes": 11534,
+			"sha256": "428d5551b8b874710e49b10c2929194d3dbd7c58d5c8a284a13b49f5276c0bf0",
 			"saved": true,
 			"tags": [
 				"road",
@@ -1700,8 +1700,8 @@
 			"image": "res://assets/tiles/ch02/ch02_dry_earth.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 15474,
-			"sha256": "1af046d43dcc5e0d7e4f2132a46830c8facb6c7f99de778717ea32934e4596ac",
+			"bytes": 10807,
+			"sha256": "7e0ad1ceed10270f981683fb0b98a1d1a4a74413121f7492980f0269660d15b7",
 			"saved": true,
 			"tags": [
 				"plain",
@@ -1729,8 +1729,8 @@
 			"image": "res://assets/tiles/ch02/ch02_sparse_grass.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 14276,
-			"sha256": "fa82885d5ab49927053ea851d6bbfa02f5c05badfb5291f2987fdd53d4f6680c",
+			"bytes": 10436,
+			"sha256": "5a8679c16abf9b1d370d5d02873dfb40ba93edc95ffb674f24803c46eb092401",
 			"saved": true,
 			"tags": [
 				"grass"
@@ -1757,8 +1757,8 @@
 			"image": "res://assets/tiles/ch02/ch02_pine_needles.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 15708,
-			"sha256": "589f04c76a7f7119ea29a1ef61a0f79da1c78daa52c29f2a97e33384a8ff2358",
+			"bytes": 10885,
+			"sha256": "e6df78a67fbce518fd6c5047f9b5dc6b78de6b94bae3faccb4801a7f66dd0b16",
 			"saved": true,
 			"tags": [
 				"forest",
@@ -1786,8 +1786,8 @@
 			"image": "res://assets/tiles/ch02/ch02_bluegrey_scree.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 16157,
-			"sha256": "1b335899647d5e867e9fc67d8f24c7d7df610e551ecfd01d6d8e1f2dd5a69eb9",
+			"bytes": 10922,
+			"sha256": "299eca693695e188978307c8b1f134bfa7767ca9401aa7e00ac771704becc64e",
 			"saved": true,
 			"tags": [
 				"rocky",
@@ -1815,8 +1815,8 @@
 			"image": "res://assets/tiles/ch02/ch02_dark_crack_rock.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 14136,
-			"sha256": "e05bd395dbd8d7bb65b200e54917103bd103ebf14b36fd722231ae061f09d7f2",
+			"bytes": 10240,
+			"sha256": "29336462354ede701f80705992be5f4476631078b59851376ee21ff6b812fe15",
 			"saved": true,
 			"tags": [
 				"rocky",
@@ -1844,8 +1844,8 @@
 			"image": "res://assets/tiles/ch02/ch02_talus_gravel.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 16437,
-			"sha256": "4bfb1a38a0f68a2955d5b84030f36a61bc63aa9e42cdce47c4b95afcf70a49f8",
+			"bytes": 11061,
+			"sha256": "c9369964c95c03aa51c311db609dfb64e54f1871601eae9075514fabd9553501",
 			"saved": true,
 			"tags": [
 				"rocky",
@@ -1873,8 +1873,8 @@
 			"image": "res://assets/tiles/ch02/ch02_bridge_cobble.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 18092,
-			"sha256": "08dd96cb2a8bf7d32925748cd31a812d95307bf815ada6821c1dca7f3a497778",
+			"bytes": 11739,
+			"sha256": "07ad505fa2d35fb9f886a982b70b3b6a74697376035090c6f2f254aec384ac23",
 			"saved": true,
 			"tags": [
 				"stone",
@@ -1902,8 +1902,8 @@
 			"image": "res://assets/tiles/ch02/ch02_shallow_stream.png",
 			"width": 128,
 			"height": 128,
-			"bytes": 15613,
-			"sha256": "e9b5fc7963c48fe81457749eb028fd62b3e00c0e4636062bd09611cd37ddf909",
+			"bytes": 11213,
+			"sha256": "4161fed09d58dd4635d4ae474fd68d0f88226c55d850f699eefb172cca8b5973",
 			"saved": true,
 			"tags": [
 				"water"

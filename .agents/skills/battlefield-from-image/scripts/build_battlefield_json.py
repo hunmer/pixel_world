@@ -26,9 +26,13 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from seamless_tile import make_seamless_iso_tile
 
 
 DEFAULT_LEGEND = {
@@ -135,6 +139,7 @@ def main() -> None:
     ap.add_argument("--godot-root", default="", help="Godot project root (auto-detects game/ if game/project.godot exists)")
     ap.add_argument("--sync-game", action="store_true", help="Also sync tiles, 2048x512 building sheets, and JSON into Godot project")
     ap.add_argument("--verify", action="store_true", help="Run Godot headless BattlefieldLoader validation (implies --sync-game)")
+    ap.add_argument("--raw-tiles", action="store_true", help="Disable seamless cube tiling normalization and resize raw tile PNGs directly")
     args = ap.parse_args()
 
     if args.verify:
@@ -237,7 +242,10 @@ def main() -> None:
         tid = t["id"]
         src = t["source"]
         bundle_tile = os.path.join(tiles_dir, f"{tid}.png")
-        im = Image.open(src).convert("RGBA").resize((128, 128), Image.LANCZOS)
+        if args.raw_tiles:
+            im = Image.open(src).convert("RGBA").resize((128, 128), Image.LANCZOS)
+        else:
+            im = make_seamless_iso_tile(src, out_size=128)
         im.save(bundle_tile)
         bundled_tiles.append(bundle_tile)
 
