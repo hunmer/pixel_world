@@ -1,30 +1,29 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { BattlefieldError, terrainGrid } from "../../../shared/battlefield.mjs"
+import { BattlefieldError, DEFAULT_LEGEND, inspectBattlefield, terrainGrid } from "../../../shared/battlefield.mjs"
 import {
-  MAP_MAX_SIZE,
   MAP_MIN_SIZE,
   clearRegion,
   fillRegion,
   floodFillAsset,
   floodFillTerrain,
-  generateBattlefieldDocument,
   matchCells,
   resizeDocument,
   writeCells,
 } from "./paintOps.mjs"
+import { BIOMES, MAP_GENERATION_MAX_CELLS, generateBattlefieldDocument } from "./biomes/generate.mjs"
 
 // paintOps.test.mjs — 笔刷/生成/替换/清空/调尺寸内核的契约测试。
 // 验收对应 scripts/editor/map_editor_paint_ops.gd + battlefield_doc.gd
 // generate/resize + region_clipboard.gd clear_rect 的 TS 端口：
-//   * 生成：同 seed + 同尺寸 → 同地图（工具内自洽；跨引擎不要求同图）；
+//   * 生成：按群系与尺寸生成固定战场；
 //   * 洪水填充：四连通按「同地形」（素材版再加「同覆盖」），填充一并清覆盖；
 //   * 体积填充：zLow !== zHigh 时全 footprint 填充 + 顶面找平（zHi）；
 //   * 条件替换：terrain 源只匹配无覆盖格，asset 源按覆盖 id；写入不动高度；
 //   * 清空区域：地形回平原、显式高度回 default_z、删区域内单位/植物，建筑不动；
 //   * 调尺寸：保留左上交集、扩出补平原（自定义图例下修正补格）、建筑整栋取舍、
 //     显式布局重建（交集 z 原样、扩出 default_z）；
-//   * 不可变累积 + deepFreeze 输入不被 mutate；尺寸夹取 4..40。
+//   * 不可变累积 + deepFreeze 输入不被 mutate；调整尺寸下限为 4。
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -83,46 +82,47 @@ const bigDraft = {
 }
 
 // ---------------------------------------------------------------------------
-// 种子生成
+// 群系生成
 // ---------------------------------------------------------------------------
 
-test("generateBattlefieldDocument：同 seed + 同尺寸 → 同地图；异 seed 出图不同", () => {
-  const a = generateBattlefieldDocument({ seed: "alpha", width: 10, height: 8 })
-  const b = generateBattlefieldDocument({ seed: "alpha", width: 10, height: 8 })
-  const c = generateBattlefieldDocument({ seed: "beta", width: 10, height: 8 })
-  assert.deepEqual(a, b)
-  assert.notDeepEqual(a, c)
-  assert.equal(a.width, 10)
-  assert.equal(a.height, 8)
-  assert.equal(a.rows.length, 8)
-  for (const row of a.rows) assert.equal(row.length, 10)
-  assert.equal(a.playerUnits, undefined, "生成不带单位（调用方提示补员，Godot 同口径）")
-})
-
-test("generateBattlefieldDocument：行字符全部落在默认图例，生成结果与请求尺寸一致", () => {
-  const doc = generateBattlefieldDocument({ seed: "glyphs", width: 24, height: 20 })
-  const glyphSet = new Set(".fmwFv#sSgr")
-  for (const row of doc.rows) {
-    for (const ch of row) assert.ok(glyphSet.has(ch), `非法字形: ${ch}`)
-  }
-  for (const [width, height] of [[1, 1], [1, 2], [64, 48]]) {
-    const generated = generateBattlefieldDocument({ seed: "size", width, height })
-    assert.equal(generated.width, width)
-    assert.equal(generated.height, height)
-    assert.equal(generated.rows.length, height)
-    for (const row of generated.rows) assert.equal(row.length, width)
+test("群系生成：同群系和尺寸得到同一战场，每个群系有自己的主要地形", () => {
+  for (const [biome, glyph] of Object.entries({ temperate: "g", desert: "s", snow: "S" })) {
+    const options = { biome, width: 12, height: 9 }
+    const generated = generateBattlefieldDocument(options)
+    assert.deepEqual(generated, generateBattlefieldDocument(options))
+    const tiles = [...generated.rows.join("")]
+    assert.ok(tiles.filter((tile) => tile === glyph).length > tiles.length / 3)
+    assert.ok(new Set(tiles).size > 1, `${biome} 需要起伏或地形变化`)
+    assert.equal(generated.playerUnits, undefined)
   }
 })
 
-test("generateBattlefieldDocument：多样性抽样——不同 seed 各自稳定且互不相同", () => {
-  const seeds = ["s1", "s2", "s3", "s4", "s5"]
-  const maps = seeds.map((seed) => generateBattlefieldDocument({ seed, width: 12, height: 9 }))
-  for (let i = 0; i < maps.length; i += 1) {
-    assert.deepEqual(maps[i], generateBattlefieldDocument({ seed: seeds[i], width: 12, height: 9 }))
-    for (let j = i + 1; j < maps.length; j += 1) {
-      assert.notDeepEqual(maps[i], maps[j], `seed ${seeds[i]} 与 ${seeds[j]} 不应撞图`)
+test("群系生成：战场尺寸精确，双方放置后可通过归档校验", () => {
+  for (const biome of Object.keys(BIOMES)) {
+    for (const [width, height] of [[1, 1], [1, 2], [64, 48]]) {
+      const doc = generateBattlefieldDocument({ biome, width, height })
+      assert.equal(doc.width, width)
+      assert.equal(doc.height, height)
+      assert.equal(doc.rows.length, height)
+      for (const row of doc.rows) {
+        assert.equal(row.length, width)
+        for (const tile of row) assert.ok(Object.hasOwn(DEFAULT_LEGEND, tile))
+      }
     }
+    const doc = generateBattlefieldDocument({ biome, width: 12, height: 9 })
+    assert.doesNotThrow(() => inspectBattlefield({
+      ...doc,
+      name: biome,
+      playerUnits: [{ class: "swordsman", x: 0, y: 0 }],
+      enemyUnits: [{ class: "berserker", x: 11, y: 8 }],
+    }))
   }
+})
+
+test("群系生成：拒绝未知群系和无效尺寸", () => {
+  assertBattlefieldError(() => generateBattlefieldDocument({ biome: "unknown", width: 12, height: 9 }), "biome")
+  assertBattlefieldError(() => generateBattlefieldDocument({ biome: "snow", width: 0, height: 9 }), "width")
+  assertBattlefieldError(() => generateBattlefieldDocument({ biome: "snow", width: MAP_GENERATION_MAX_CELLS, height: 2 }), "size")
 })
 
 // ---------------------------------------------------------------------------
@@ -433,12 +433,12 @@ test("resizeDocument：map-array 形状同样支持（交集切片/扩出补 pla
   assert.equal(next.map[0].length, 4)
 })
 
-test("resizeDocument：尺寸夹取 4..40；block_layout 非对象 → 抛错", () => {
+test("resizeDocument：尺寸下限为 4，支持超过 40 格；block_layout 非对象 → 抛错", () => {
   const tiny = resizeDocument(bigDraft, 1, 2)
   assert.equal(tiny.rows.length, MAP_MIN_SIZE)
-  const huge = resizeDocument(bigDraft, 999, 999)
-  assert.equal(huge.rows.length, MAP_MAX_SIZE)
-  for (const row of huge.rows) assert.equal(row.length, MAP_MAX_SIZE)
+  const large = resizeDocument(bigDraft, 64, 48)
+  assert.equal(large.rows.length, 48)
+  for (const row of large.rows) assert.equal(row.length, 64)
   assertBattlefieldError(
     () => resizeDocument({ ...bigDraft, block_layout: "bad" }, 6, 6),
     "block_layout",

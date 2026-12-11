@@ -4,9 +4,8 @@
 
 ## 项目
 
-- Godot 4.7（GL Compatibility）/ Node2D 单体 2D 等距生态世界，内嵌回合制战棋；主入口 `res://scenes/Campaign.tscn`，世界场景 `res://main.tscn`，运行 `godot --path game`。
-- 世界引擎集中在 `main.gd`。**不要往 `main.gd` 加分支**：新 biome / noise / surface / minimap 色 / weather tag 走 biome 模块 + `config/ecology/`。
-- 确定性契约：内容 ID、`stream_key`、legacy `placement_seed`；文件路径和显示名绝不能当随机种子。
+- Godot 4.7（GL Compatibility）等距回合制战棋。主入口为 `res://scenes/Campaign.tscn`，运行 `godot --path game`。
+- 战场由 `BattlefieldLoader` 加载固定 JSON。群系生成只在归档前端 `game-archive/src/features/maps/biomes/`。
 - 运行态验证先确认已加载新代码；若出现编辑器旧脚本缓存问题，再清理 `.godot/editor` 并重启编辑器，纯 headless / 文档改动无需此步骤；tab 缩进，文件名 `snake_case.gd`。
 - 测试优先 `python3 tools/run_contracts.py --test <name>`，单契约可用 `godot --headless --path game --script res://tests/<name>_contract.gd`；`res://scenes/SkillTest.tscn` 为历史场景自测入口，自动验收限制见 `rules/skill-item-system.md`。
 
@@ -33,8 +32,7 @@
 
 | 改动 | `dbg_launch` 的 `scene` |
 | --- | --- |
-| `main.gd`、世界生态、表现层 | `res://main.tscn` |
-| 战棋（`scripts/scenes/battle.gd`、`scripts/battle/`、`scripts/systems/`、`scripts/core/`、`scripts/iso/`） | 就地战斗从 `res://main.tscn` 用函数 / 流程接口进入 B1（仅验证玩家输入时模拟 P）；无参运行 `res://scenes/Battle.tscn` 会打开单挑示例并启用沉浸式演出，可切换演出背景 |
+| 战棋（`scripts/scenes/battle.gd`、`scripts/battle/`、`scripts/systems/`、`scripts/core/`、`scripts/iso/`） | 无参运行 `res://scenes/Battle.tscn` 会打开单挑示例并启用沉浸式演出，可切换演出背景 |
 | 技能 / 物品系统 | `res://scenes/SkillTest.tscn` |
 | 标题 / 主菜单 | `res://scenes/Title.tscn` |
 | 契约测试 | 不用 scene，headless 命令行跑 |

@@ -34,7 +34,7 @@ func _run() -> void:
 	_test_default_then_commit_then_resume(session, store)
 	_test_isolation_between_battlefields(session, store)
 	_test_reset(session, store)
-	_test_world_latest_resume(session, store)
+	_test_world_latest_fallback(session, store)
 	_test_commit_without_battle(session)
 
 	# 清理临时目录
@@ -68,8 +68,7 @@ func _test_identities(session: Node) -> void:
 	var no_id := {"id": "", "path": "user://battlefields/legacy.json", "file": "legacy.json"}
 	_expect(session.identity_for_battlefield(no_id) == "bf:user/<file>legacy.json",
 		"无 id 旧文件应回退文件名身份，实际 %s" % session.identity_for_battlefield(no_id))
-	_expect(session.identity_for_world_chapter(1234, Vector2i(-5, 7)) == "world:1234/-5/7",
-		"世界战旗身份应为 world:1234/-5/7，实际 %s" % session.identity_for_world_chapter(1234, Vector2i(-5, 7)))
+
 
 
 # ------------------------------------------------------------------
@@ -143,10 +142,9 @@ func _test_isolation_between_battlefields(session: Node, store: RefCounted) -> v
 
 
 # ------------------------------------------------------------------
-# 世界就地战旗：latest 指向 world: 身份时，冷启动直接从档案快照恢复；
-# 世界内按 P（prepare_world_entry）同身份恢复、内容变更给提示。
+# 最近记录来自生态世界时，游戏冷启动回到固定战场。
 # ------------------------------------------------------------------
-func _test_world_latest_resume(session: Node, store: RefCounted) -> void:
+func _test_world_latest_fallback(session: Node, store: RefCounted) -> void:
 	var loaded: Dictionary = Loader.load_battlefield("res://data/battlefields/" + PLAINS + ".json")
 	_expect(bool(loaded.get("ok", false)), "世界用例加载 plains 失败: %s" % str(loaded.get("error", "")))
 	if not bool(loaded.get("ok", false)):
@@ -157,26 +155,10 @@ func _test_world_latest_resume(session: Node, store: RefCounted) -> void:
 	var c: Dictionary = session.commit(chapter,
 		{"turn_number": 4, "phase": &"enemy", "hosting": false, "prefs": {}, "result": &""})
 	_expect(bool(c.get("ok", false)), "世界战旗 commit 应成功: %s" % str(c))
-	# 冷启动：latest 是 world: → 直接恢复（不是回退默认战旗）
 	var cold: Dictionary = session.prepare_entry()
-	_expect(String(cold.get("mode", "")) == "resume",
-		"latest=world 应 resume，实际 %s（notice=%s）" % [str(cold.get("mode")), str(cold.get("notice"))])
-	_expect(String(cold.get("identity", "")) == wid,
-		"恢复身份应为 %s，实际 %s" % [wid, str(cold.get("identity"))])
-	_expect(int((cold.get("state", {}) as Dictionary).get("turn_number", -1)) == 4,
-		"世界恢复 turn_number 应为 4")
-	# 世界内按 P（同身份）：同样恢复；传入内容不同的 chapter → 恢复档案 + 变更提示
-	var again: Dictionary = session.prepare_world_entry(wid, chapter)
-	_expect(String(again.get("mode", "")) == "resume", "世界内再进应 resume，实际 %s" % str(again.get("mode")))
-	var mutated: Dictionary = chapter.duplicate(true)
-	(mutated["playerUnits"] as Array)[0]["hp"] = int((mutated["playerUnits"] as Array)[0]["hp"]) - 1
-	var changed: Dictionary = session.prepare_world_entry(wid, mutated)
-	_expect(String(changed.get("mode", "")) == "resume", "内容变更仍应 resume 档案")
-	_expect(String(changed.get("notice", "")).contains("变更"),
-		"内容变更应有提示，实际 %s" % str(changed.get("notice")))
-	# 新位置（无档案身份）：fresh
-	var fresh: Dictionary = session.prepare_world_entry("world:777/9/9", chapter)
-	_expect(String(fresh.get("mode", "")) == "fresh", "无档案世界身份应 fresh")
+	_expect(String(cold.get("identity", "")) == "bf:res/" + PLAINS,
+		"最近记录来自生态世界时应回退默认固定战场，实际 %s" % str(cold.get("identity")))
+	_expect(String(cold.get("notice", "")).contains("生态世界"), "回退时应提示原因")
 	store.delete_record(wid)
 
 

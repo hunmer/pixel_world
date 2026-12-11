@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { BattlefieldError, TERRAIN_STAND_LEVELS, terrainGrid } from "../../../shared/battlefield.mjs"
-import { generateBattlefieldDocument } from "./paintOps.mjs"
+import { generateBattlefieldDocument } from "./biomes/generate.mjs"
 import { SHAPE_PRESETS, applyShapePreset, generateShapeZ } from "./shapePresets.mjs"
 
 // shapePresets.test.mjs — 参数化方块预设的契约测试：
@@ -95,13 +95,14 @@ test("generateShapeZ：未知预设抛 BattlefieldError", () => {
 })
 
 test("applyShapePreset：锚点写入高度、越界裁剪计数、只动高度层", () => {
-  const base = generateBattlefieldDocument({ seed: "shape-preset", width: 10, height: 8 })
+  const base = generateBattlefieldDocument({ biome: "temperate", width: 10, height: 8 })
   const rect = { x: 2, y: 3, width: 1, height: 1 } // 锚点=左上角，宽高看参数
   const result = applyShapePreset(base, rect, "peak", { width: 9, height: 9, maxZ: 6, steepness: 1.6 })
   assert.equal(result.count, 40, "9×9 山峰锚在 (2,3)、地图 10×8：有效 8×5=40 格")
   assert.equal(result.clipped, 41)
-  assert.equal(standAt(result.document, 2 + 4, 3 + 4), 6, "锚点场中心写入 maxZ")
-  assert.equal(standAt(result.document, 2, 3), 0, "锚点=场左上角（z≈0）")
+  const baseZ = standAt(base, 2, 3)
+  assert.equal(standAt(result.document, 2 + 4, 3 + 4), Math.min(16, baseZ + 6))
+  assert.equal(standAt(result.document, 2, 3), baseZ)
   assert.equal(standAt(result.document, 0, 0), standAt(base, 0, 0), "场外高度保持原值")
 
   // 只动高度层：除 block_layout 外整文档 deepEqual（地形/覆盖/单位/植物等全不变）。
@@ -119,13 +120,58 @@ test("applyShapePreset：锚点写入高度、越界裁剪计数、只动高度�
     steepness: 1,
   })
   assert.equal(fromFrozen.count, 9)
-  assert.equal(standAt(fromFrozen.document, 1, 1), 2)
+  assert.equal(standAt(fromFrozen.document, 1, 1), Math.min(16, standAt(frozen, 0, 0) + 2))
 })
 
 test("applyShapePreset：矩形锚点缺失 / 未知预设抛错", () => {
-  const base = generateBattlefieldDocument({ seed: "shape-preset-2", width: 6, height: 6 })
+  const base = generateBattlefieldDocument({ biome: "temperate", width: 6, height: 6 })
   assert.throws(() => applyShapePreset(base, null, "peak"), BattlefieldError)
   assert.throws(() => applyShapePreset(base, { x: 1, y: 1 }, "canyon"), BattlefieldError)
+})
+
+test("applyShapePreset：按顶面高度应用地形和地皮素材，裁剪后只写入覆盖范围内的格", () => {
+  const base = deepFreeze({
+    rows: [".....", ".....", ".....", "....."],
+    block_layout: { version: 1, default_z: 2, cells: [{ x: 2, y: 1, z: 14 }] },
+    tile_overrides: { "2,1": { asset_id: "old" }, "0,0": { asset_id: "outside" } },
+  })
+  const result = applyShapePreset(base, { x: 2, y: 1, width: 1, height: 1 }, "dome", {
+    width: 5, height: 5, maxZ: 4,
+  }, {
+    0: { kind: "terrain", id: "forest" },
+    4: { kind: "asset", id: "stone" },
+  })
+  assert.equal(result.count, 9)
+  assert.equal(result.clipped, 16)
+  assert.equal(terrainGrid(result.document).grid[1][2], "forest")
+  assert.equal(result.document.tile_overrides["2,1"], undefined)
+  assert.equal(standAt(result.document, 2, 1), 14)
+  assert.equal(standAt(result.document, 4, 3), 16)
+  assert.equal(standAt(result.document, 0, 0), 2)
+  assert.equal(terrainGrid(result.document).grid[3][4], "plain")
+  assert.equal(result.document.tile_overrides["4,3"].asset_id, "stone")
+  assert.equal(result.document.tile_overrides["0,0"].asset_id, "outside")
+  assert.equal(base.tile_overrides["2,1"].asset_id, "old")
+})
+
+test("applyShapePreset：随机候选逐格抽取，越界格不参与抽取", (context) => {
+  const draws = [0.1, 0.9, 0.9, 0.1]
+  const random = context.mock.method(Math, "random", () => draws.shift())
+  const base = deepFreeze({ rows: ["...", "..."] })
+  const result = applyShapePreset(base, { x: 1, y: 0 }, "dome", { width: 3, height: 2, maxZ: 0 }, [
+    { kind: "terrain", id: "forest" },
+    { kind: "asset", id: "stone" },
+  ])
+
+  assert.equal(random.mock.callCount(), 4)
+  assert.equal(result.count, 4)
+  assert.equal(result.clipped, 2)
+  assert.deepEqual(result.document.rows, [".f.", "..f"])
+  assert.deepEqual(result.document.tile_overrides, {
+    "2,0": { asset_id: "stone" },
+    "1,1": { asset_id: "stone" },
+  })
+  assert.equal(standAt(result.document, 2, 1), 2)
 })
 
 test("SHAPE_PRESETS：目录字段完整且 id 唯一", () => {

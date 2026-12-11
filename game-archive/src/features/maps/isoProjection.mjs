@@ -5,7 +5,7 @@
 //   scripts/battle/battlefield_renderer.gd stand_level/visual_top_level/top_center_for/sort_for
 //   scripts/battle/pick_world.gd(2D 分支)  显式=对角线逆序 point-in-polygon；隐式=lvl 递降 + fallback
 //   scripts/core/block_layout.gd          z_at（default_z 兜底）、MIN_Z/MAX_Z
-import { terrainStandLevel } from "../../../shared/battlefield.mjs"
+import { blockLayoutLevelAt, terrainStandLevel } from "../../../shared/battlefield.mjs"
 
 export const ISO = Object.freeze({
   TILE_W: 32,
@@ -36,18 +36,13 @@ export function toCell(sx, sy) {
 
 /**
  * 站立层（单位高度；对照 battlefield_renderer.gd stand_level）：
- * 显式 block_layout 用 z_at（稀疏 cells 线性扫描 + default_z 兜底）；
+ * 显式 block_layout 用稀疏坐标索引，缺格采用 default_z；
  * 隐式用地形默认表；越界 0。
  */
 export function standLevelAt(grid, blockLayout, x, y) {
   if (y < 0 || y >= grid.length || x < 0 || x >= grid[y].length) return 0
   if (blockLayout !== undefined && blockLayout !== null) {
-    const cells = Array.isArray(blockLayout.cells) ? blockLayout.cells : []
-    for (const entry of cells) {
-      if (entry && entry.x === x && entry.y === y) return entry.z
-    }
-    const defaultZ = blockLayout.default_z
-    return typeof defaultZ === "number" ? defaultZ : 0
+    return blockLayoutLevelAt(blockLayout, x, y)
   }
   return terrainStandLevel(grid[y][x])
 }

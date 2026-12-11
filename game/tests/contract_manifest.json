@@ -22,30 +22,23 @@
   },
   "groups": {
     "battle-anim": 1,
-    "ambient": 2,
-    "animals": 4,
-    "battle-logic": 16,
-    "presentation": 7,
-    "battle-3d-editor": 9,
+    "battle-logic": 18,
+    "presentation": 2,
+    "battle-3d-editor": 8,
     "battle-automation": 2,
     "battle-presentation": 10,
     "battle-persistence": 2,
-    "campaign": 5,
-    "biome": 2,
-    "cell": 2,
-    "ecology": 7,
-    "config": 2,
+    "campaign": 6,
+    "config": 1,
     "dialogue": 1,
-    "terrain": 5,
+    "terrain": 1,
     "sfx": 1,
-    "world-3d": 7,
+    "world-3d": 4,
     "fx": 1,
     "ui": 4,
-    "user-assets": 8,
-    "world-camera": 1,
-    "world-battle-bridge": 1,
+    "user-assets": 9,
     "simulation": 1,
-    "game-archive": 6
+    "game-archive": 12
   },
   "contracts": [
     {
@@ -310,67 +303,6 @@
       "evidence": "tests/action_anim_contract.gd L114 frame｜--script headless 模式不加载 autoload，依赖 Sfx 的脚本编译失败后契约不退出而挂起（基线超时清单；tests/action_anim_contract.gd:114 帧等待）｜加速不安全（初始保守，待 A/B）：帧等待动画演出 L114"
     },
     {
-      "name": "ambient_registry",
-      "path": "tests/ambient_registry_contract.gd",
-      "group": "ambient",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/ambient_registry_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "animal_animation_state",
-      "path": "tests/animal_animation_state_contract.gd",
-      "group": "animals",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/animal_animation_state_contract.gd L235 tscn; L238 frame｜加速不安全（初始保守，待 A/B）：动画状态帧序列 L235"
-    },
-    {
-      "name": "animal_behavior_registry",
-      "path": "tests/animal_behavior_registry_contract.gd",
-      "group": "animals",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/animal_behavior_registry_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）",
-      "gdtest": "tests/gdtest/test_animal_behavior_registry.gd"
-    },
-    {
-      "name": "animal_group_distribution",
-      "path": "tests/animal_group_distribution_contract.gd",
-      "group": "animals",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/animal_group_distribution_contract.gd L173 tscn; L176 frame｜加速不安全（初始保守，待 A/B）：场景帧 L176"
-    },
-    {
-      "name": "aquatic_fauna",
-      "path": "tests/aquatic_fauna_contract.gd",
-      "group": "animals",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/aquatic_fauna_contract.gd L25 tscn; L32 frame｜加速不安全（初始保守，待 A/B）：场景帧 L32"
-    },
-    {
       "name": "attack_event",
       "path": "tests/attack_event_contract.gd",
       "group": "battle-logic",
@@ -383,18 +315,6 @@
       "evidence": "tests/attack_event_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
     },
     {
-      "name": "audio_system",
-      "path": "tests/audio_system_contract.gd",
-      "group": "presentation",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/audio_system_contract.gd L29 tscn; L32 frame｜加速不安全（初始保守，待 A/B）：音频帧时序 L29"
-    },
-    {
       "name": "battle_3d",
       "path": "tests/battle_3d_contract.gd",
       "group": "battle-3d-editor",
@@ -404,7 +324,7 @@
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": false,
-      "evidence": "tests/battle_3d_contract.gd L34 tscn; L42 frame｜加速不安全（初始保守，待 A/B）：3D 场景帧 L34"
+      "evidence": "固定战场的 Camera3D、光照、单位表现、拾取和相机旋转"
     },
     {
       "name": "battle_action_chain",
@@ -415,7 +335,7 @@
       ],
       "parallel_safe": true,
       "fast_flag_safe": false,
-      "evidence": "tests/battle_action_chain_contract.gd L131 tscn; L138 frame｜2026-11-17 修复转 pass：断言口径对齐现行呈现链（伤害飘字由 pixelfx 接管——BattleFx.spawn_float_text 跳过 \"-N\" 标签，spawn_damage_fx 每次实际伤害生成 damage-number+health-bar-hit 两节点入同一容器），helper 改为 _expected_float_node_count｜加速不安全（初始保守，待 A/B）：演出帧序列 L138"
+      "evidence": "固定战场的普攻、技能、敌方及托管演出"
     },
     {
       "name": "battle_ai_difficulty",
@@ -463,7 +383,7 @@
       "known_status": "pass",
       "parallel_safe": true,
       "fast_flag_safe": false,
-      "evidence": "tests/battle_movement_contract.gd L74 tscn; L78 frame｜加速不安全（初始保守，待 A/B）：场景帧 L78"
+      "evidence": "固定战场的跨高度移动、镜头和敌方威胁"
     },
     {
       "name": "battle_occluder",
@@ -487,7 +407,7 @@
       ],
       "parallel_safe": true,
       "fast_flag_safe": false,
-      "evidence": "tests/battle_presentation_hooks_contract.gd L229 tscn; L194 frame｜2026-11-17 修复转 pass：①音效断言对齐 battle_sfx 真实素材优先设计（nameplate→ui_select/victory 有素材走 Sfx，未映射 cue 回退程序化波形+缓存，两侧均断言）；②密闭性修复——契约固定关闭 immersive_presentation（本地 user://settings.cfg 开关不再泄入），相机 kick 断言只对传统取景链成立；③附带修 game_sfx.play 未命中 cue 的 Nil→Array 类型化赋值报错｜加速不安全（初始保守，待 A/B）：演出 hook 帧序列 L194"
+      "evidence": "固定战场的击打镜头、音效和结算表现"
     },
     {
       "name": "pincer_marks",
@@ -523,18 +443,6 @@
       "parallel_safe": true,
       "fast_flag_safe": true,
       "evidence": "tests/battle_save_contract.gd L12 user://"
-    },
-    {
-      "name": "battle_screen_pick",
-      "path": "tests/battle_screen_pick_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/battle_screen_pick_contract.gd L11 tscn; L14 frame｜加速不安全（初始保守，待 A/B）：拾取帧 L14"
     },
     {
       "name": "battle_trade",
@@ -598,56 +506,6 @@
       "evidence": "tests/battlefields_contract.gd L9 user://｜并发不安全：loader 双目录扫描受并发写入干扰（tests/battlefields_contract.gd:9）"
     },
     {
-      "name": "biome_modules",
-      "path": "tests/biome_modules_contract.gd",
-      "group": "biome",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/biome_modules_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "bird_renderer",
-      "path": "tests/bird_renderer_contract.gd",
-      "group": "ambient",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/bird_renderer_contract.gd L258 tscn; L253 frame｜加速不安全（初始保守，待 A/B）：renderer 帧序列 L253"
-    },
-    {
-      "name": "cell_state",
-      "path": "tests/cell_state_contract.gd",
-      "group": "cell",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/cell_state_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）",
-      "gdtest": "tests/gdtest/test_cell_state.gd"
-    },
-    {
-      "name": "cell_state_integration",
-      "path": "tests/cell_state_integration_contract.gd",
-      "group": "cell",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/cell_state_integration_contract.gd L16 tscn; L19 frame｜加速不安全（初始保守，待 A/B）：场景帧 L19"
-    },
-    {
       "name": "character_sheet",
       "path": "tests/character_sheet_contract.gd",
       "group": "battle-logic",
@@ -685,67 +543,6 @@
       "evidence": "项目内容上下文（P4 §6.3/§6.4）：内置数据自检锚、prepare 零副作用、快照激活/A→B→A/回内置、坏快照保留旧上下文、shop·equipment·class_defaults 跨表闭环、外部 pack 图加载链；PROJECT_CONTENT_CONTEXT_CONTRACT_OK checks=66"
     },
     {
-      "name": "community_runtime",
-      "path": "tests/community_runtime_contract.gd",
-      "group": "ecology",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/community_runtime_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "community_spawner",
-      "path": "tests/community_spawner_contract.gd",
-      "group": "ecology",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/community_spawner_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "community_state_store",
-      "path": "tests/community_state_store_contract.gd",
-      "group": "ecology",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/community_state_store_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "config_manifest",
-      "path": "tests/config_manifest_contract.gd",
-      "group": "config",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/config_manifest_contract.gd L28 user://"
-    },
-    {
-      "name": "depth_of_field",
-      "path": "tests/depth_of_field_contract.gd",
-      "group": "presentation",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/depth_of_field_contract.gd L18 tscn; L21 frame｜加速不安全（初始保守，待 A/B）：DoF 表现层 L18"
-    },
-    {
       "name": "dialogue_demo",
       "path": "tests/dialogue_demo_contract.gd",
       "group": "dialogue",
@@ -756,56 +553,6 @@
       "parallel_safe": true,
       "fast_flag_safe": false,
       "evidence": "tests/dialogue_demo_contract.gd L52 tscn; L83 frame｜加速不安全（初始保守，待 A/B）：对话场景帧 L52"
-    },
-    {
-      "name": "dynamic_landform",
-      "path": "tests/dynamic_landform_contract.gd",
-      "group": "terrain",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/dynamic_landform_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "ecology_logic_bench",
-      "path": "tests/ecology_logic_bench_contract.gd",
-      "group": "ecology",
-      "tags": [
-        "pure",
-        "bench"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-16 新增（S3.2）：纯逻辑基准，preload tests/benches/ecology_logic_bench.gd；无 tscn/无帧等待/无 user://（tests/ecology_logic_bench_contract.gd 全文件）；实测 1.9s 通过，checksum 双跑一致（3848705273），us_per_resolve≈107-147"
-    },
-    {
-      "name": "ecology_registry",
-      "path": "tests/ecology_registry_contract.gd",
-      "group": "ecology",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/ecology_registry_contract.gd L4 user://"
-    },
-    {
-      "name": "ecology_resolver",
-      "path": "tests/ecology_resolver_contract.gd",
-      "group": "ecology",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/ecology_resolver_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）",
-      "gdtest": "tests/gdtest/test_ecology_resolver.gd"
     },
     {
       "name": "encounter_transition",
@@ -840,28 +587,6 @@
       "parallel_safe": true,
       "fast_flag_safe": true,
       "evidence": "装备接线集成：BattleSaveCodec 装备往返/JSON 序列化/坏装备拒绝 + CampaignSession equip_item/unequip_item 原子性/出征拒绝/落盘往返/坏档双污染拒绝（2026-11-19）"
-    },
-    {
-      "name": "flora_layers",
-      "path": "tests/flora_layers_contract.gd",
-      "group": "ecology",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/flora_layers_contract.gd L102 tscn; L105 frame｜加速不安全（初始保守，待 A/B）：场景帧循环 L102"
-    },
-    {
-      "name": "game_hud",
-      "path": "tests/game_hud_contract.gd",
-      "group": "presentation",
-      "tags": [],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/game_hud_contract.gd L37 frame｜加速不安全（初始保守，待 A/B）：HUD 帧时序 L37"
     },
     {
       "name": "game_session",
@@ -947,7 +672,7 @@
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
-      "evidence": "tests/immersive_stage_contract.gd 2026-11-19 新增并扩展：A 纯布局(参战者含夹击友军/对角站位(0,±5)/HP 重建/按 source 武器的出手模板/反击连击标签)；B B2 序列(整场进舞台+impact 顺序与出手者逐一一致+真实 ActionAnim/相机零写入+代理 HP 逐 impact 推进+敌方先手不换侧+倍速可感知+演出中 skip+死亡+托管 skip+关闭恢复)；C plains 技能链(治疗 HP 回升无敌方参军/buff statuses/aoe 多目标/反击连击夹击合成链出手顺序标签模板/演出中销毁 battle 清理)；D B1 内联战斗舞台路径+世界相机零写入，共 88 断言｜SceneTree 契约 autoload 一律 root.get_node(--script 标识符不可编译)；load_battlefield 返回 {ok,chapter} 包裹字典勿直传"
+      "evidence": "沉浸舞台布局及固定战场接入"
     },
     {
       "name": "isometric_column_projection",
@@ -962,18 +687,6 @@
       "evidence": "tests/isometric_column_projection_contract.gd L128 frame; L127 render api｜加速不安全（初始保守，待 A/B）：queue_redraw 绘制节奏 L127"
     },
     {
-      "name": "isometric_view",
-      "path": "tests/isometric_view_contract.gd",
-      "group": "world-3d",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/isometric_view_contract.gd L45 tscn; L50 frame｜2026-11-17 修复转 pass：根因=HUD 侧栏预留列（reserved_left_px=56/reserved_right_px=360，isometric_camera_3d.gd _reserved_lateral_world 把光轴平移到舞台中心）致焦点渲染偏离窗口中心约 152px，原契约在窗口中心取样必然多格偏移；探针实证 pick(焦点实际渲染位)==pick(舞台中心) 全角度精确，投影/拾取数学无回归。契约改为在 unproject(焦点) 实际渲染位置取样，并新增「焦点渲染在舞台中心 <0.25px」框架断言（强化）｜加速不安全（初始保守，待 A/B）：鼠标拾取投影 L45"
-    },
-    {
       "name": "loading_screen",
       "path": "tests/loading_screen_contract.gd",
       "group": "presentation",
@@ -984,18 +697,6 @@
       "parallel_safe": true,
       "fast_flag_safe": false,
       "evidence": "tests/loading_screen_contract.gd L80 tscn; L55 frame｜加速不安全（初始保守，待 A/B）：加载演出帧 L55"
-    },
-    {
-      "name": "module_extension",
-      "path": "tests/module_extension_contract.gd",
-      "group": "biome",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/module_extension_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
     },
     {
       "name": "pixelfx",
@@ -1034,31 +735,6 @@
       "evidence": "tests/startup_config_contract.gd L5 user://"
     },
     {
-      "name": "streaming_input_latency",
-      "path": "tests/streaming_input_latency_contract.gd",
-      "group": "terrain",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "tests/streaming_input_latency_contract.gd L19 tscn; L24 frame; L35 timing｜并发不安全：延迟计时断言（tests/streaming_input_latency_contract.gd:35），并发会失真｜加速不安全（初始保守，待 A/B）：延迟计时 L35"
-    },
-    {
-      "name": "sunlight_3d",
-      "path": "tests/sunlight_3d_contract.gd",
-      "group": "world-3d",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/sunlight_3d_contract.gd L23 tscn; L26 frame｜加速不安全（初始保守，待 A/B）：阴影 flags 帧依赖 L23"
-    },
-    {
       "name": "sunlight_3d_gl",
       "path": "tests/sunlight_3d_gl_contract.gd",
       "group": "world-3d",
@@ -1070,19 +746,7 @@
       "known_status": "environment-skip",
       "parallel_safe": true,
       "fast_flag_safe": false,
-      "evidence": "tests/sunlight_3d_gl_contract.gd L150 tscn; L84 frame; L107 user://; L34 render api; L127 timing｜契约自身要求非 headless 的 gl_compatibility（tests/sunlight_3d_gl_contract.gd:34 RenderingServer.get_video_adapter_name，headless 下必败）；环境限制非回归｜加速不安全（初始保守，待 A/B）：RenderingServer 帧回读 L84"
-    },
-    {
-      "name": "terrain_generation",
-      "path": "tests/terrain_generation_contract.gd",
-      "group": "terrain",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/terrain_generation_contract.gd L13 tscn; L16 frame｜加速不安全（初始保守，待 A/B）：场景帧 L16"
+      "evidence": "固定方块夹具的真实 GL 阴影像素读回"
     },
     {
       "name": "terrain_material_registry",
@@ -1095,18 +759,6 @@
       "parallel_safe": true,
       "fast_flag_safe": false,
       "evidence": "tests/terrain_material_registry_contract.gd L117 render api｜加速不安全（初始保守，待 A/B）：纹理管线 L117"
-    },
-    {
-      "name": "terrain_sampler",
-      "path": "tests/terrain_sampler_contract.gd",
-      "group": "terrain",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/terrain_sampler_contract.gd L393 tscn; L396 frame｜加速不安全（初始保守，待 A/B）：场景帧 L396"
     },
     {
       "name": "ui",
@@ -1193,59 +845,6 @@
       "evidence": "tests/victory_conditions_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
     },
     {
-      "name": "weather_performance",
-      "path": "tests/weather_performance_contract.gd",
-      "group": "presentation",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "tests/weather_performance_contract.gd L18 tscn; L21 frame; L28 timing｜并发不安全：性能计时断言（tests/weather_performance_contract.gd:28），并发 CPU 争用会失真｜加速不安全（初始保守，待 A/B）：性能计时 L28"
-    },
-    {
-      "name": "world_camera_navigation",
-      "path": "tests/world_camera_navigation_contract.gd",
-      "group": "world-camera",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/world_camera_navigation_contract.gd L56 tscn; L60 frame｜加速不安全（初始保守，待 A/B）：相机帧时序 L60"
-    },
-    {
-      "name": "character_movement_test",
-      "path": "tests/character_movement_test_contract.gd",
-      "group": "world-3d",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-19 继承真实 main.tscn 的 headless 冒烟；移动/阻挡/四角动画/动作/切角色/模态与焦点守卫/入口隔离/InputMap 清理；完整 sheet + Sprite3D 原生 region_rect 验收源区域/帧状态，支撑面契约验收不透明像素世界 Y 不低于脚底；用户不可见根因经真实 Compatibility 同实例 A/B 确认为 foot_offset 局部 Y 符号：-31 全埋入地形、+31 可见；修复前 checks=169 failures=19、修复后 CHARACTER_MOVEMENT_TEST_CONTRACT_OK checks=169；最终代码重新 dbg_launch 后 runtime 8 项断言通过并截图 .tmp/character_movement/offset_fixed_final_live.png；场景帧与音频清理故保守不进 fast/并行"
-    },
-    {
-      "name": "world_map_overlay",
-      "path": "tests/world_map_overlay_contract.gd",
-      "group": "presentation",
-      "tags": [
-        "scene",
-        "render",
-        "known-hang",
-        "autoload-startup"
-      ],
-      "known_status": "environment-skip",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "tests/world_map_overlay_contract.gd L116 tscn; L26 frame; L122 timing｜--script headless 模式不加载 autoload，依赖 Sfx 编译失败挂起（基线超时清单）｜加速不安全（初始保守，待 A/B）：计时 L122"
-    },
-    {
       "name": "skill_list",
       "path": "tests/skill_list_contract.gd",
       "group": "ui",
@@ -1256,18 +855,6 @@
       "parallel_safe": true,
       "fast_flag_safe": false,
       "evidence": "技能图鉴真实场景：8 技能选择、图标与字段同步、键盘焦点、未知技能拒绝、三档视口布局及标题入口接线。"
-    },
-    {
-      "name": "world_terrain_mapping",
-      "path": "tests/world_terrain_mapping_contract.gd",
-      "group": "world-battle-bridge",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/world_terrain_mapping_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
     },
     {
       "name": "simulation",
@@ -1341,7 +928,7 @@
       "known_status": "pass",
       "parallel_safe": false,
       "fast_flag_safe": false,
-      "evidence": "2026-12-02 新 UI 真实接入契约（owner: logic-integration）：真实 CampaignSession（临时目录）从默认 Campaign.tscn 出发按真实按钮 payload 驱动 标题→建档→战略地图（6 关/解锁/胜利条件）→整备（真实名册/装备目录装备+卸下落盘）→兼容商店 ESC 回整备→占位技能树不消费→真实出征快照（战前简报已移除，出击直接进战斗；出征中购买被拒）→B2 全幅 HUD/侧栏默认隐藏/相机零预留/权威预测条/详情卡开合/HUD 待机走真实状态机→放弃出征幂等结算→结算屏→继续→uikit 开关写 Settings；B1 世界内联：相机预留清零+世界 HUD 左右栏隐藏+平移基准按相机预留+退出恢复；预测条权威口径（低防/高防、0 伤害反击、守方速差≥4 不×2、攻方追击×2）；须正常 process_frame"
+      "evidence": "固定战场与冒险、整备、结算和设置流程的集成"
     },
     {
       "name": "game_archive_battlefield",

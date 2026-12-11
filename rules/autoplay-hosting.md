@@ -45,7 +45,7 @@ SceneArgs.battle_args = {
 | **B1 就地**（默认，`Settings.battle_inline_mode=true`） | `main.gd` 实例化 `BattleSystem`，`SceneArgs.battle_args = {chapter, world, hosting}` | 3 秒后 `battle_finished` 信号 → `main.gd` `_exit_battle()`，不切场景 |
 | **B2 切场景** | `change_scene_to_file("res://scenes/Battle.tscn")` | 3 秒后 `change_scene_to_file(return_to_scene)` |
 
-**`scenes/Battle.tscn` 不能无参直启**：它依赖 `SceneArgs.battle_args["chapter"]`。优先 headless 夹具准备完整参数后实例化；需要 B1 集成时再启动 `res://main.tscn`，通过当前战斗入口函数进入，不注入 P 推进流程。
+无参启动 `scenes/Battle.tscn` 会打开固定单挑示例。指定战场的自动验收通过 `BattlefieldLoader` 准备参数后实例化。
 
 ## 托管偏好（每单位，仅本场有效）
 

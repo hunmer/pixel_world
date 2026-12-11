@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { getMap } from "./api"
+import { BIOMES, MAP_GENERATION_MAX_CELLS, type BiomeId } from "./biomes/generate.mjs"
 import { prepareMapBundle, zipBundleFiles, type MapBundle } from "./mapBundle.mjs"
 import { tryInspectEditor, type BattlefieldDocument } from "./shared"
 import type { MapMeta } from "./types"
@@ -38,33 +39,39 @@ export interface ConfirmConfig {
 }
 
 export interface GenerateInput {
-  seed: string
+  biome: BiomeId
   width: number
   height: number
 }
 
 export function GenerateDialog({
+  currentWidth,
+  currentHeight,
   onClose,
   onGenerate,
 }: {
+  currentWidth: number
+  currentHeight: number
   onClose: () => void
   onGenerate: (input: GenerateInput) => void
 }) {
   const [opener] = useOpener()
-  const [seed, setSeed] = useState(() => Date.now().toString(36).slice(-8))
-  const [width, setWidth] = useState("12")
-  const [height, setHeight] = useState("10")
+  const [biome, setBiome] = useState<BiomeId>("temperate")
+  const [width, setWidth] = useState(String(currentWidth))
+  const [height, setHeight] = useState(String(currentHeight))
   const [error, setError] = useState("")
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const parsedWidth = Number(width)
     const parsedHeight = Number(height)
-    if (!seed.trim()) return setError("请填写生成种子（可点击「随机」）。")
     if (!Number.isSafeInteger(parsedWidth) || parsedWidth < 1) return setError("宽度需为正整数。")
     if (!Number.isSafeInteger(parsedHeight) || parsedHeight < 1) return setError("高度需为正整数。")
+    if (parsedWidth * parsedHeight > MAP_GENERATION_MAX_CELLS) {
+      return setError(`生成面积最多为 ${MAP_GENERATION_MAX_CELLS.toLocaleString()} 格。`)
+    }
     setError("")
-    onGenerate({ seed: seed.trim(), width: parsedWidth, height: parsedHeight })
+    onGenerate({ biome, width: parsedWidth, height: parsedHeight })
     onClose()
   }
 
@@ -72,33 +79,22 @@ export function GenerateDialog({
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent showCloseButton onCloseAutoFocus={returnFocus(opener)}>
         <DialogHeader>
-          <DialogTitle>按种子生成地图</DialogTitle>
+          <DialogTitle>按群系生成地图</DialogTitle>
           <DialogDescription>
-            与 Godot 战场编辑器同一算法：地形、高度、贴图覆盖、植物与建筑体积完全由种子决定，
-            同一种子生成同一张地图（可撤销）。生成会替换当前宽高并清空单位、覆盖与建筑，
-            生成后请补充双方单位再保存。
+            生成会替换整张地图并清空单位和摆放物，可撤销。保存前请补充双方单位。
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={submit}>
           <div className="grid gap-2">
-            <Label htmlFor="generate-seed">种子</Label>
-            <div className="grid grid-cols-[1fr_auto] gap-2">
-              <Input
-                id="generate-seed"
-                value={seed}
-                onChange={(event) => setSeed(event.target.value)}
-                required
-                maxLength={60}
-                className="font-mono"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setSeed(Date.now().toString(36).slice(-8))}
-              >
-                随机
-              </Button>
-            </div>
+            <Label htmlFor="generate-biome">地形群系</Label>
+            <select
+              id="generate-biome"
+              value={biome}
+              onChange={(event) => setBiome(event.target.value as BiomeId)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {Object.entries(BIOMES).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+            </select>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
@@ -164,11 +160,11 @@ export function NewMapDialog({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
-    const parsedWidth = Number.parseInt(width, 10)
-    const parsedHeight = Number.parseInt(height, 10)
+    const parsedWidth = Number(width)
+    const parsedHeight = Number(height)
     if (!name.trim()) return setError("请填写地图名称。")
-    if (!Number.isFinite(parsedWidth) || parsedWidth < 3 || parsedWidth > 40) return setError("宽度需为 3–40 之间的整数。")
-    if (!Number.isFinite(parsedHeight) || parsedHeight < 3 || parsedHeight > 40) return setError("高度需为 3–40 之间的整数。")
+    if (!Number.isSafeInteger(parsedWidth) || parsedWidth < 3) return setError("宽度需为至少 3 格的整数。")
+    if (!Number.isSafeInteger(parsedHeight) || parsedHeight < 3) return setError("高度需为至少 3 格的整数。")
     setBusy(true)
     setError("")
     const ok = await onCreate({ name: name.trim(), width: parsedWidth, height: parsedHeight })
@@ -193,11 +189,11 @@ export function NewMapDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
               <Label htmlFor="new-map-width">宽度（格）</Label>
-              <Input id="new-map-width" type="number" min={3} max={40} value={width} onChange={(event) => setWidth(event.target.value)} disabled={busy} />
+              <Input id="new-map-width" type="number" min={3} value={width} onChange={(event) => setWidth(event.target.value)} disabled={busy} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="new-map-height">高度（格）</Label>
-              <Input id="new-map-height" type="number" min={3} max={40} value={height} onChange={(event) => setHeight(event.target.value)} disabled={busy} />
+              <Input id="new-map-height" type="number" min={3} value={height} onChange={(event) => setHeight(event.target.value)} disabled={busy} />
             </div>
           </div>
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}

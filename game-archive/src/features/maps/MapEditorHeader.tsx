@@ -1,5 +1,5 @@
 // MapEditorHeader.tsx — 编辑态页头：地图名（documentName）+ 未保存标记 +
-// 修订号，右侧动作区（种子生成 / 快捷键帮助 / 保存 / 导出文件）。
+// 修订号，右侧动作区（群系生成 / 快捷键帮助 / 保存 / 导出文件）。
 import { Button } from "@/components/ui/button"
 
 export interface MapEditorHeaderProps {
@@ -30,7 +30,7 @@ export function MapEditorHeader({ title, dirty, revision, saving, helpOpen, onTo
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={onOpenGenerate}>
-          种子生成…
+          按群系生成…
         </Button>
         <Button variant="outline" onClick={onToggleHelp} aria-pressed={helpOpen}>
           快捷键 ?

@@ -1,31 +1,19 @@
 // PresetPanel.tsx — 方块预设面板：参数化高度场生成器（山峰/圆丘/高原/山脊/
 // 火山口/台阶）。以当前选中区域的左上角为锚点把高度场写入 block_layout——
-// 只改高度层，不动地形/贴图覆盖/单位；参数宽高独立于区域大小（区域只负责
+// 并按顶面高度或随机候选应用方块；参数宽高独立于区域大小（区域只负责
 // 定位），越出地图边界的格自动裁剪。参数改动实时反映在 z 场色块预览上。
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Mountain } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
-import { SHAPE_PRESETS, generateShapeZ } from "./shapePresets.mjs"
+import { BLOCK_LAYOUT_MAX_Z } from "../../../shared/battlefield.mjs"
+import { BlockSelector, type BlockOption, type MapBlock } from "./BlockSelector"
+import { SHAPE_PRESETS, SHAPE_PRESET_MAX_SIZE, generateShapeZ, type ShapePresetParams, type ShapePresetBlocks, type ShapePresetPlacement } from "./shapePresets.mjs"
 import type { Rect } from "./regionOps.mjs"
 
-interface ShapePresetParams {
-	width: number
-	height: number
-	maxZ: number
-	steepness: number
-}
-
-interface ShapePresetDef {
-	id: string
-	label: string
-	description: string
-	params: ShapePresetParams
-}
-
-const PRESETS = SHAPE_PRESETS as ShapePresetDef[]
-const PRESET_MAX_SIZE = 40
+const PRESETS = SHAPE_PRESETS
+const PRESET_MAX_SIZE = SHAPE_PRESET_MAX_SIZE
 
 /** z→预览色：低=浅棕、高=深岩灰，顶部约 20% 泛白示意雪线。 */
 function zColor(z: number, maxFieldZ: number): string {
@@ -38,16 +26,23 @@ function zColor(z: number, maxFieldZ: number): string {
 export interface PresetPanelProps {
 	/** 选中区域：左上角作为预设锚点；无选中时禁用应用。 */
 	regionRect: Rect | null
-	onApplyShapePreset: (presetId: string, params: ShapePresetParams) => void
+	baseZ: number | null
+	blockOptions: BlockOption[]
+	defaultBlock: MapBlock
+	onApplyShapePreset: (presetId: string, params: ShapePresetParams, placement: ShapePresetPlacement) => void
 }
 
-export function PresetPanel({ regionRect, onApplyShapePreset }: PresetPanelProps) {
+export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onApplyShapePreset }: PresetPanelProps) {
 	const [activeId, setActiveId] = useState(PRESETS[0]?.id ?? "peak")
 	const active = PRESETS.find((preset) => preset.id === activeId) ?? PRESETS[0]
 	const [widthText, setWidthText] = useState(String(active.params.width))
 	const [heightText, setHeightText] = useState(String(active.params.height))
 	const [maxZ, setMaxZ] = useState(active.params.maxZ)
 	const [steepness, setSteepness] = useState(active.params.steepness)
+	const [blockOverrides, setBlockOverrides] = useState<ShapePresetBlocks>({})
+	const [randomPlacement, setRandomPlacement] = useState(false)
+	const [candidates, setCandidates] = useState<Array<{ key: number; block?: MapBlock }>>([{ key: 0 }])
+	const nextCandidateKey = useRef(1)
 
 	const width = Number.parseInt(widthText, 10)
 	const height = Number.parseInt(heightText, 10)
@@ -66,6 +61,11 @@ export function PresetPanel({ regionRect, onApplyShapePreset }: PresetPanelProps
 				: ([] as number[][]),
 		[activeId, sizeValid, width, height, maxZ, steepness],
 	)
+	const levels = useMemo(() => [...new Set(field.flat())].sort((a, b) => a - b), [field])
+	const blocks = Object.fromEntries(levels.map((z) => [z, blockOverrides[z] ?? defaultBlock]))
+	const placement: ShapePresetPlacement = randomPlacement
+		? candidates.map(({ block }) => block ?? defaultBlock)
+		: blocks
 
 	function choosePreset(id: string) {
 		const preset = PRESETS.find((item) => item.id === id)
@@ -91,7 +91,7 @@ export function PresetPanel({ regionRect, onApplyShapePreset }: PresetPanelProps
 				</header>
 				<p className="text-xs text-muted-foreground">
 					参数化高度造型：以<span className="font-medium text-foreground">选中区域的左上角为锚点</span>
-					写入高度层，只改高度、不动地形/覆盖/单位；宽高独立于区域大小，越出地图边界的部分自动裁剪。
+					从锚点当前高度开始填充。宽高独立于选区大小，越出地图边界的部分自动裁剪。
 				</p>
 
 				<div className="grid grid-cols-2 gap-2">
@@ -147,12 +147,14 @@ export function PresetPanel({ regionRect, onApplyShapePreset }: PresetPanelProps
 				)}
 
 				<div className="grid gap-1.5">
-					<span className="text-xs text-muted-foreground">最大高度层 z：{maxZ}</span>
+					<span className="text-xs text-muted-foreground">
+						最大抬升 {maxZ} 层{baseZ !== null && ` · 起始高度 z=${baseZ}`}
+					</span>
 					<Slider
-						aria-label="最大高度层"
+						aria-label="最大抬升层数"
 						value={[maxZ]}
 						min={0}
-						max={16}
+						max={BLOCK_LAYOUT_MAX_Z}
 						step={1}
 						onValueChange={(values) => setMaxZ(values[0] ?? maxZ)}
 					/>
@@ -172,7 +174,7 @@ export function PresetPanel({ regionRect, onApplyShapePreset }: PresetPanelProps
 				{fieldRows > 0 && (
 					<div className="grid gap-1">
 						<span className="text-xs text-muted-foreground">
-							预览（{fieldCols}×{fieldRows}，颜色越深越高、顶部浅色示意雪线；悬停查看 z）
+							预览（{fieldCols}×{fieldRows}，悬停查看高度）
 						</span>
 						<div className="w-fit rounded-md border bg-muted/40 p-1.5">
 							<div
@@ -184,7 +186,7 @@ export function PresetPanel({ regionRect, onApplyShapePreset }: PresetPanelProps
 										<div
 											// biome-ignore lint/suspicious/noArrayIndexKey: 纯静态预览网格，索引即坐标。
 											key={`${x}-${y}`}
-											title={`第${y + 1}行 第${x + 1}列 z=${z}`}
+											title={`第${y + 1}行 第${x + 1}列 · ${baseZ === null ? `相对高度 +${z}` : `z=${Math.min(BLOCK_LAYOUT_MAX_Z, baseZ + z)}`}`}
 											style={{
 												width: cell,
 												height: cell,
@@ -198,10 +200,69 @@ export function PresetPanel({ regionRect, onApplyShapePreset }: PresetPanelProps
 					</div>
 				)}
 
+				{levels.length > 0 && (
+					<div className="grid gap-2">
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<h3 className="text-xs font-medium">方块配置</h3>
+							<label className="flex cursor-pointer items-center gap-2 text-xs">
+								<input
+									type="checkbox"
+									role="switch"
+									checked={randomPlacement}
+									onChange={(event) => setRandomPlacement(event.target.checked)}
+									className="size-4 accent-primary"
+								/>
+								随机放置
+							</label>
+						</div>
+						{randomPlacement ? (
+							<>
+								<p className="text-xs text-muted-foreground">每格从候选方块中随机选一个。</p>
+								{candidates.map(({ key, block }, index) => (
+									<div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+										<BlockSelector
+											label={`候选方块 ${index + 1}`}
+											options={blockOptions}
+											value={block ?? defaultBlock}
+											onChange={(selected) => setCandidates((previous) => previous.map((candidate) =>
+												candidate.key === key ? { key, block: selected } : candidate,
+											))}
+										/>
+										<Button
+											type="button"
+											size="sm"
+											variant="ghost"
+											disabled={candidates.length === 1}
+											aria-label={`移除候选方块 ${index + 1}`}
+											onClick={() => setCandidates((previous) => previous.filter((candidate) => candidate.key !== key))}
+										>
+											移除
+										</Button>
+									</div>
+								))}
+								<Button type="button" size="sm" variant="outline" onClick={() => {
+									const key = nextCandidateKey.current++
+									setCandidates((previous) => [...previous, { key }])
+								}}>
+									添加候选方块
+								</Button>
+							</>
+						) : levels.map((z) => (
+							<BlockSelector
+								key={z}
+								label={`相对高度 +${z} 的方块`}
+								options={blockOptions}
+								value={blocks[z]}
+								onChange={(block) => setBlockOverrides((previous) => ({ ...previous, [z]: block }))}
+							/>
+						))}
+					</div>
+				)}
+
 				<Button
 					size="sm"
 					disabled={!regionRect || !sizeValid}
-					onClick={() => onApplyShapePreset(activeId, { width, height, maxZ, steepness })}
+					onClick={() => onApplyShapePreset(activeId, { width, height, maxZ, steepness }, placement)}
 				>
 					应用「{active.label}」到选中区域
 				</Button>

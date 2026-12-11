@@ -63,7 +63,7 @@ func _run() -> void:
 	settings.call("set_battle_immersive_presentation", false)
 	scene_args.set("battle_args", {
 		"chapter": loaded["chapter"],
-		"return_to": "res://main.tscn",
+		"return_to": "",
 		"hosting": false,
 		"save_identity": "",
 	})
@@ -141,7 +141,7 @@ func _run() -> void:
 	backdrop_chapter["backdrop"] = "pine_clearing"
 	scene_args.set("battle_args", {
 		"chapter": backdrop_chapter,
-		"return_to": "res://main.tscn",
+		"return_to": "",
 		"hosting": false,
 		"save_identity": "",
 	})

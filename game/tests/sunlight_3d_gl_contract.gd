@@ -134,7 +134,6 @@ func _run() -> void:
 	_l1("real-GL cross-height shadow/day-night/performance checks completed; failures=%d" % failures.size())
 	scene.queue_free()
 	await process_frame
-	await _measure_main_world()
 	if failures.is_empty():
 		print("SUNLIGHT_3D_GL_CONTRACT_OK")
 		quit(0)
@@ -144,39 +143,6 @@ func _run() -> void:
 			if OS.has_feature("l3"):
 				breakpoint
 		quit(1)
-
-
-func _measure_main_world() -> void:
-	var world = load("res://main.tscn").instantiate()
-	world.seed = 42
-	root.add_child(world)
-	for _frame in 15:
-		await process_frame
-	world._day_night.set_auto_mode()
-	world._day_night.set_cycle_progress(0.3, true)
-	world._sunlight._process(0.0)
-	var initial_progress: float = world._day_night.get("_cycle_progress")
-	var initial_light_basis: Basis = world._sunlight.sun.global_basis
-	var terrain = world._terrain
-	var initial_chunks: int = terrain.chunk_count()
-	var initial_meshes: int = terrain.mesh_instance_count()
-	var started := Time.get_ticks_usec()
-	for _frame in 90:
-		await process_frame
-	var wall_ms := float(Time.get_ticks_usec() - started) / 1000.0
-	print("SUNLIGHT_GL_WORLD_PERF frames=90 avg_wall_ms=", snappedf(wall_ms / 90.0, 0.001),
-		" draw_calls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
-		" chunks=", terrain.chunk_count(), " mesh_instances=", terrain.mesh_instance_count(),
-		" last_build_ms=", snappedf(terrain._last_build_ms, 0.001),
-		" cycle_delta=", snappedf(float(world._day_night.get("_cycle_progress")) - initial_progress, 0.000001))
-	_expect(float(world._day_night.get("_cycle_progress")) > initial_progress, "真实 GL 自动昼夜时钟没有推进")
-	_expect(not world._sunlight.sun.global_basis.is_equal_approx(initial_light_basis), "真实 GL 自动时钟没有驱动太阳方向")
-	_expect(terrain.chunk_count() == initial_chunks, "静止主世界 90 帧内 chunk 数量无界增长")
-	_expect(terrain.mesh_instance_count() == initial_meshes, "静止主世界 90 帧内 mesh 数量无界增长")
-	_expect(world._sunlight.sun.shadow_enabled, "主世界真实 GL 未启用方向光阴影")
-	world.queue_free()
-	await process_frame
-	await process_frame
 
 
 func _image_pixel(viewport_point: Vector2, image: Image) -> Vector2:

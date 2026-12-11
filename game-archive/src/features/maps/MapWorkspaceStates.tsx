@@ -27,7 +27,6 @@ export interface MapListStateViewProps {
   onCloseImport: () => void
   onImportJson: (text: string, name: string) => Promise<boolean>
   onImportBundle: (bundle: MapBundle) => Promise<void>
-  onExitToOverview: () => void
   onUpdateMapName: (mapId: string, name: string) => Promise<boolean>
   onDeleteMap: (mapId: string) => Promise<boolean>
 }
@@ -49,7 +48,6 @@ export function MapListStateView({
   onCloseImport,
   onImportJson,
   onImportBundle,
-  onExitToOverview,
   onUpdateMapName,
   onDeleteMap,
 }: MapListStateViewProps) {
@@ -68,7 +66,6 @@ export function MapListStateView({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button id="map-back" variant="outline" onClick={onExitToOverview}>返回总览</Button>
             <Button variant="outline" onClick={onRefresh}>刷新</Button>
             <Button variant="outline" onClick={onImport}>导入 JSON</Button>
             <Button variant="outline" onClick={() => setShowBundleImport(true)}>导入地图包</Button>

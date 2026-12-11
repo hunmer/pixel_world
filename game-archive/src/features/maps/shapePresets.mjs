@@ -1,8 +1,8 @@
 // shapePresets.mjs — 参数化方块（高度场）预设：山峰/圆丘/高原/山脊/火山口/台阶。
 // 纯函数内核：generateShapeZ 生成 z 矩阵（面板预览用），applyShapePreset 以
 // 矩形锚点把高度场写入 block_layout。不可变累积、整笔原子（任一步抛错时输入
-// document 保持原引用，调用方 useMapEditor.applyEdit 捕获后不落盘），语义与
-// paintOps.fillRegion 的体积填充一致：只改高度层，不动地形/贴图覆盖/单位。
+// document 保持原引用，调用方 useMapEditor.applyEdit 捕获后不落盘）。
+// 方块按顶面高度指定，或从候选列表逐格抽取，沿用方块替换的地形与贴图覆盖语义。
 // 锚点=矩形左上角；参数宽高独立于矩形大小（矩形只负责定位），越出地图边界
 // 的格自动裁剪。预设本身不落盘、不写入地图文档——参数即所得。
 
@@ -14,8 +14,10 @@ import {
   setBlockHeight,
   terrainGrid,
 } from "../../../shared/battlefield.mjs"
+import { writeCells } from "./paintOps.mjs"
+import { standLevelAt } from "./isoProjection.mjs"
 
-/** 预设宽高上限（与编辑器地图最大尺寸一致）。 */
+/** 形状预设的宽高参数上限。 */
 export const SHAPE_PRESET_MAX_SIZE = 40
 
 /**
@@ -138,10 +140,12 @@ export function generateShapeZ(presetId, params = {}) {
 
 /**
  * 把预设高度场写入文档：以 rect 左上角为锚点，按参数宽高逐格 setBlockHeight
- * （隐式地图自动升级为显式 block_layout）。越出地图边界的格跳过（clipped 计数）。
+ * （隐式地图自动升级为显式 block_layout）。高度以锚点原有的站立层为基准，
+ * 方块按预设相对高度配置或逐格随机选取。
+ * 越出地图边界的格跳过（clipped 计数）。
  * 返回 { document, count, clipped }；count=实际写入格数。
  */
-export function applyShapePreset(document, rect, presetId, params = {}) {
+export function applyShapePreset(document, rect, presetId, params = {}, placement = {}) {
   if (
     rect === null ||
     rect === undefined ||
@@ -157,16 +161,30 @@ export function applyShapePreset(document, rect, presetId, params = {}) {
   const height = field.length
   const width = height > 0 ? field[0].length : 0
   const shape = terrainGrid(document)
+  const baseZ = standLevelAt(shape.grid, document.block_layout, rect.x, rect.y)
   let next = ensureBlockLayout(document)
+  const cellsByBlock = new Map()
+  const candidates = Array.isArray(placement) ? placement : null
   let count = 0
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const tx = rect.x + x
       const ty = rect.y + y
       if (tx < 0 || ty < 0 || tx >= shape.width || ty >= shape.height) continue
-      next = setBlockHeight(next, tx, ty, field[y][x])
+      const z = field[y][x]
+      next = setBlockHeight(next, tx, ty, Math.min(BLOCK_LAYOUT_MAX_Z, baseZ + z))
+      const block = candidates
+        ? candidates[Math.floor(Math.random() * candidates.length)]
+        : placement[z]
+      if (block) {
+        if (!cellsByBlock.has(block)) cellsByBlock.set(block, [])
+        cellsByBlock.get(block).push({ x: tx, y: ty })
+      }
       count += 1
     }
+  }
+  for (const [{ kind, id }, cells] of cellsByBlock) {
+    next = writeCells(next, cells, kind, id).document
   }
   return { document: next, count, clipped: width * height - count }
 }

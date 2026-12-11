@@ -12,7 +12,7 @@ import { terrainMeta } from "./terrain"
 import { AssetBrushPanel, type AssetLibraryEntry } from "./AssetBrushPanel"
 import { BatchPanel } from "./BatchPanel"
 import type { BlockOption, MapBlock } from "./BlockSelector"
-import { PresetPanel } from "./PresetPanel"
+import { PresetPanel, type PresetPanelProps } from "./PresetPanel"
 import { RegionPanel } from "./RegionPanel"
 import { ReplacePanel, type ReplaceSlot } from "./ReplacePanel"
 import { UnitsPanel } from "./UnitsPanel"
@@ -56,8 +56,9 @@ export interface MapEditorPanelsProps {
   onCutRegion: () => void
   onClearRegionContent: () => void
   onVolumeFill: (zLow: number, zHigh: number) => void
-  /** 方块预设：参数化高度场写入选中区域锚点（PresetPanel）。 */
-  onApplyShapePreset: (presetId: string, params: { width: number; height: number; maxZ: number; steepness: number }) => void
+  presetDefaultBlock: MapBlock
+  presetBaseZ: number | null
+  onApplyShapePreset: PresetPanelProps["onApplyShapePreset"]
   onTogglePaste: () => void
   onClearRegionSelection: () => void
   onSavePreset: (name: string) => void
@@ -127,6 +128,8 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     onCutRegion,
     onClearRegionContent,
     onVolumeFill,
+    presetDefaultBlock,
+    presetBaseZ,
     onApplyShapePreset,
     onTogglePaste,
     onClearRegionSelection,
@@ -250,7 +253,13 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
        />
       </TabsContent>
       <TabsContent value="preset" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-        <PresetPanel regionRect={regionRect} onApplyShapePreset={onApplyShapePreset} />
+         <PresetPanel
+           regionRect={regionRect}
+           baseZ={presetBaseZ}
+           blockOptions={blockOptions}
+           defaultBlock={presetDefaultBlock}
+           onApplyShapePreset={onApplyShapePreset}
+         />
       </TabsContent>
       <TabsContent value="batch" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
       <BatchPanel

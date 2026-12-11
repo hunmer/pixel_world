@@ -354,7 +354,7 @@ func _enemy_act(enemy: Dictionary) -> void:
 func _tween_move(us: UnitSprite3D, path: Array) -> void:
 	for cell in path:
 		Sfx.play_step(StringName(grid.tile_at(cell.x, cell.y).get(&"type", &"plain")))
-		var target := us._world_cell_world(cell) if us.is_world_mode() else us._b2_cell_world(cell)
+		var target := us._b2_cell_world(cell)
 		us.face_movement(target)
 		var tw := create_tween()
 		tw.tween_property(us, "global_position", target, 0.15)

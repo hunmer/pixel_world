@@ -1,7 +1,7 @@
 ## iso/unit_sprite.gd — 真实 3D 等距单位立绘、HP 条与头顶文本
 ##
 ## 保留 UnitSprite3D 类名及 setup/update_state/move_along_path/fade_alpha API。
-## 立绘、HP 与 Label3D 均进入深度缓冲，B1/B2 共用 Camera3D 投影。
+## 立绘、HP 与 Label3D 均进入深度缓冲，统一使用 Camera3D 投影。
 ## 角色图集优先于职业默认图集，移动使用三向循环。
 class_name UnitSprite3D
 extends Node3D
@@ -27,12 +27,8 @@ var _attack_preview_phase := 0.0
 var _hp_bar_y_key := ""
 ## 常驻血条默认显示，编辑器中的单位预览可以关闭。
 var _persistent_bar_visible := true
-var _world: Node2D = null
-var _stand_level: int = 0
-var _world_origin: Vector2i = Vector2i.ZERO
-var _visual_pos: Vector3 = Vector3.ZERO
 var _level_fn: Callable = Callable()
-# 沉浸舞台模式：独立 SubViewport 相机（第三初始化路径，B1/B2 之外的纯演出代理）。
+# 沉浸舞台模式：独立 SubViewport 相机（纯演出代理）。
 var _stage_camera: Camera3D = null
 var _stage_visual_facing := Vector3.ZERO
 var _character_id: StringName
@@ -86,20 +82,10 @@ func _enter_tree() -> void:
 	add_to_group("building_occlusion_units")
 
 
-func is_world_mode() -> bool:
-	return _world != null
-
 func setup(p_unit: Dictionary, board: IsoBoard, p_level_fn := Callable()) -> void:
 	unit = p_unit
 	_board = board
 	_level_fn = p_level_fn
-	_build_visual()
-
-func setup_world(p_unit: Dictionary, p_world: Node2D, p_stand_level: int, p_world_origin: Vector2i) -> void:
-	unit = p_unit
-	_world = p_world
-	_stand_level = p_stand_level
-	_world_origin = p_world_origin
 	_build_visual()
 
 ## 沉浸舞台代理初始化：坐标走 IsoProjection.grid_to_world(level 0)，
@@ -109,7 +95,6 @@ func setup_stage(p_unit: Dictionary, p_camera: Camera3D, visual_facing := Vector
 	_stage_camera = p_camera
 	_stage_visual_facing = visual_facing
 	_board = null
-	_world = null
 	_build_visual()
 	if portrait != null:
 		_add_stage_shadow()
@@ -138,15 +123,6 @@ func _b2_cell_world(pos: Vector2i) -> Vector3:
 	if _level_fn.is_valid():
 		lvl = int(_level_fn.call(pos.x, pos.y))
 	return IsoProjection.grid_to_world(pos, float(lvl))
-
-func _world_cell_world(pos: Vector2i) -> Vector3:
-	var world_cell := _world_origin + pos
-	_stand_level = _world.cell_stand_level(world_cell)
-	return IsoProjection.grid_to_world(world_cell, float(_stand_level))
-
-func _apply_render_proxy() -> void:
-	global_position = _world_cell_world(unit[&"position"])
-	_visual_pos = global_position
 
 func setup_placed(placed: Dictionary, board: IsoBoard) -> void:
 	var stats: Dictionary = placed.get(&"stats", {})
@@ -391,8 +367,6 @@ func _track_camera_yaw() -> void:
 func _active_camera() -> Camera3D:
 	if _stage_camera != null and is_instance_valid(_stage_camera):
 		return _stage_camera
-	if is_world_mode() and is_instance_valid(_world):
-		return _world._cam as Camera3D
 	if _board != null:
 		return _board.camera
 	return null
@@ -455,11 +429,7 @@ func get_bar_y() -> float:
 
 
 func update_state() -> void:
-	if is_world_mode():
-		_apply_render_proxy()
-	elif _stage_camera != null:
-		global_position = _b2_cell_world(unit[&"position"])
-	elif _board != null:
+	if _stage_camera != null or _board != null:
 		global_position = _b2_cell_world(unit[&"position"])
 	else:
 		return
@@ -509,11 +479,9 @@ func move_along_path(path: Array, on_done: Callable) -> void:
 		set_pose(CharacterSheet.POSE_RUN)
 	var tween := create_tween()
 	for cell in path:
-		var target := _world_cell_world(cell) if is_world_mode() else _b2_cell_world(cell)
+		var target := _b2_cell_world(cell)
 		tween.tween_callback(func(): face_movement(target))
 		tween.tween_property(self, "global_position", target, 0.18)
-		if is_world_mode():
-			tween.tween_callback(func(): unit[&"position"] = cell)
 	tween.tween_callback(func():
 		if _animator != null or not _studio_frame.is_empty():
 			set_pose(CharacterSheet.POSE_IDLE)

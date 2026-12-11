@@ -3,7 +3,6 @@
 ## 回退恢复单位状态/回合数；增援单位与波次的回滚。
 extends SceneTree
 
-const WorldToChapter = preload("res://scripts/core/world_to_chapter.gd")
 
 var failures := 0
 

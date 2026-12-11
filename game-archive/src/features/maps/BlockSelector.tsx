@@ -34,9 +34,9 @@ interface BlockSelectorProps {
   label: string
   options: BlockOption[]
   value: MapBlock
-  picking: boolean
+  picking?: boolean
   onChange: (value: MapBlock) => void
-  onTogglePick: () => void
+  onTogglePick?: () => void
 }
 
 export function BlockSelector({ label, options, value, picking, onChange, onTogglePick }: BlockSelectorProps) {
@@ -65,7 +65,7 @@ export function BlockSelector({ label, options, value, picking, onChange, onTogg
             <span id={valueId} className="flex-1 truncate">{selected.label}</span>
             <ChevronsUpDown aria-hidden className="size-3 shrink-0 text-muted-foreground" />
           </Combobox.Trigger>
-          <InputGroupAddon>
+          {onTogglePick && <InputGroupAddon>
             <Button
               type="button"
               size="icon-xs"
@@ -77,7 +77,7 @@ export function BlockSelector({ label, options, value, picking, onChange, onTogg
             >
               <Pipette aria-hidden />
             </Button>
-          </InputGroupAddon>
+          </InputGroupAddon>}
         </InputGroup>
         <Combobox.Portal>
           <Combobox.Positioner align="start" sideOffset={4} className="z-50">

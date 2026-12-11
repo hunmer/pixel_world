@@ -1,13 +1,5 @@
-// paintOps.mjs — 地图编辑器笔刷/生成/替换/清空/调尺寸内核。
-// 移植自 scripts/editor/map_editor_paint_ops.gd（洪水填充、区域体积填充、
-// 条件替换）、scripts/editor/battlefield_doc.gd（generate/resize）与
-// scripts/editor/region_clipboard.gd（clear_rect）。全部纯函数
-// （document → 结果对象）：不可变累积、整笔原子，任何一步抛错时输入
-// document 保持原引用（调用方 useMapEditor.applyEdit 捕获后不落盘）。
-// 与 Godot 的两处有意偏差（均在 docs/plans/map_editor_ts_port.md 记录）：
-//   1) 生成 RNG 用 FNV-1a + mulberry32（JS 端确定性）；跨引擎不要求同图，
-//      契约是「同 seed + 同尺寸 → 同地图」（工具内自洽）。
-//   2) 地形匹配按地形 ID 而非图例字符（自定义图例多字形下语义更稳）。
+// paintOps.mjs — 地图编辑器笔刷/替换/清空/调尺寸内核。
+// 编辑操作均为纯函数，地形匹配按地形 ID 处理自定义图例。
 // 编辑器内核统一解锁显式 block_layout 的地形编辑（setTerrain 的
 // allowWithBlockLayout）；高度仍为显式覆盖，两口径不混用。
 
@@ -24,25 +16,8 @@ import {
 } from "../../../shared/battlefield.mjs"
 
 export const MAP_MIN_SIZE = 4
-export const MAP_MAX_SIZE = 40
 export const MAP_DEFAULT_WIDTH = 12
 export const MAP_DEFAULT_HEIGHT = 9
-
-// 地形 → 主图例字符（battlefield_doc.gd TERRAIN_GLYPH 同表）。生成器输出
-// 始终用默认图例（不读文档 legend），与 Godot generate 的 rows 口径一致。
-const TERRAIN_GLYPH = {
-  plain: ".",
-  forest: "f",
-  mountain: "m",
-  water: "w",
-  fort: "F",
-  village: "v",
-  wall: "#",
-  sand: "s",
-  snow: "S",
-  grass: "g",
-  rocky: "r",
-}
 
 const SIDES = ["playerUnits", "enemyUnits"]
 
@@ -50,35 +25,9 @@ const SIDES = ["playerUnits", "enemyUnits"]
 // 内部小工具
 // ---------------------------------------------------------------------------
 
-function hashSeed(seed) {
-  let h = 0x811c9dc5
-  for (let i = 0; i < seed.length; i += 1) {
-    h ^= seed.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return h >>> 0
-}
-
-function mulberry32(a) {
-  return function next() {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-function randiRange(next, lo, hi) {
-  return lo + Math.floor(next() * (hi - lo + 1))
-}
-
 function normalizeSize(value, fallback) {
   const n = Math.trunc(Number(value))
   return Number.isFinite(n) ? Math.max(1, n) : fallback
-}
-
-function clampSize(value, fallback) {
-  return Math.min(MAP_MAX_SIZE, Math.max(MAP_MIN_SIZE, normalizeSize(value, fallback)))
 }
 
 function clampZ(value) {
@@ -140,82 +89,6 @@ function buildingCells(entry, footprints) {
     for (let dx = 0; dx < w; dx += 1) cells.push([entry.x + dx, entry.y + dy])
   }
   return cells
-}
-
-// ---------------------------------------------------------------------------
-// 种子生成（battlefield_doc.gd generate 同构）
-// ---------------------------------------------------------------------------
-
-/**
- * 种子地形生成：同 seed + 同尺寸 → 完全相同的地图（确定性）。
- * 布局策略与 Godot 一致：平原基底 + 2~3 片水域 blob（随机游走扩张）+
- * 2~3 条山脊（随机方向线段）+ 3~5 个森林簇（只长在平原上）+ 1~2 个村庄、
- * 0~2 个要塞（只落在平原上）。输出 { width, height, rows }（默认图例），
- * 不带单位（Godot generate 同款：单位清空，由调用方提示补员）。
- */
-export function generateBattlefieldDocument({ seed = "", width = MAP_DEFAULT_WIDTH, height = MAP_DEFAULT_HEIGHT } = {}) {
-  const w = normalizeSize(width, MAP_DEFAULT_WIDTH)
-  const h = normalizeSize(height, MAP_DEFAULT_HEIGHT)
-  const next = mulberry32(hashSeed(String(seed)))
-  const grid = []
-  for (let y = 0; y < h; y += 1) grid.push(new Array(w).fill("plain"))
-  const inb = (x, y) => x >= 0 && y >= 0 && x < w && y < h
-
-  const waterBlobs = randiRange(next, 2, 3)
-  for (let i = 0; i < waterBlobs; i += 1) {
-    let cx = w > 2 ? randiRange(next, 1, w - 2) : randiRange(next, 0, w - 1)
-    let cy = h > 2 ? randiRange(next, 1, h - 2) : randiRange(next, 0, h - 1)
-    const steps = randiRange(next, 4, 8)
-    for (let j = 0; j < steps; j += 1) {
-      if (inb(cx, cy)) grid[cy][cx] = "water"
-      cx = Math.min(w - 1, Math.max(0, cx + randiRange(next, -1, 1)))
-      cy = Math.min(h - 1, Math.max(0, cy + randiRange(next, -1, 1)))
-    }
-    if (inb(cx, cy)) grid[cy][cx] = "water"
-  }
-
-  const ridges = randiRange(next, 2, 3)
-  for (let i = 0; i < ridges; i += 1) {
-    let x = randiRange(next, 0, w - 1)
-    let y = randiRange(next, 0, h - 1)
-    const len = randiRange(next, 3, 6)
-    const dx = randiRange(next, -1, 1)
-    const dy = dx !== 0 ? 0 : next() > 0.5 ? 1 : -1
-    for (let j = 0; j < len; j += 1) {
-      if (inb(x, y)) grid[y][x] = "mountain"
-      x += dx
-      y += dy
-      if (dx === 0 && dy === 0) break
-    }
-  }
-
-  const forests = randiRange(next, 3, 5)
-  for (let i = 0; i < forests; i += 1) {
-    let fx = randiRange(next, 0, w - 1)
-    let fy = randiRange(next, 0, h - 1)
-    const steps = randiRange(next, 2, 5)
-    for (let j = 0; j < steps; j += 1) {
-      if (inb(fx, fy) && grid[fy][fx] === "plain") grid[fy][fx] = "forest"
-      fx = Math.min(w - 1, Math.max(0, fx + randiRange(next, -1, 1)))
-      fy = Math.min(h - 1, Math.max(0, fy + randiRange(next, -1, 1)))
-    }
-  }
-
-  const villages = randiRange(next, 1, 2)
-  for (let i = 0; i < villages; i += 1) {
-    const vx = randiRange(next, 0, w - 1)
-    const vy = randiRange(next, 0, h - 1)
-    if (grid[vy][vx] === "plain") grid[vy][vx] = "village"
-  }
-  const forts = randiRange(next, 0, 2)
-  for (let i = 0; i < forts; i += 1) {
-    const fx = randiRange(next, 0, w - 1)
-    const fy = randiRange(next, 0, h - 1)
-    if (grid[fy][fx] === "plain") grid[fy][fx] = "fort"
-  }
-
-  const rows = grid.map((row) => row.map((terrainId) => TERRAIN_GLYPH[terrainId] ?? ".").join(""))
-  return { width: w, height: h, rows }
 }
 
 // ---------------------------------------------------------------------------
@@ -467,12 +340,12 @@ export function clearRegion(document, rect, options = {}) {
  * 调整地图尺寸：保留左上交集，扩出区域补平原；越界单位/植物/地块覆盖剔除
  * （缺坐标的异常条目原样保留，交给加载器校验）；建筑整栋保留或剔除（占用格
  * 全部落在新界内才保留，不静默切碎）；显式 block_layout 重建（交集 z 原样、
- * 扩出格 default_z）。尺寸夹取 4..40（Godot MIN_SIZE/MAX_SIZE 同口径）。
+ * 扩出格 default_z）。宽高至少为 MAP_MIN_SIZE。
  * options.footprints：{ [assetId]: {w, h} }（UI 从项目素材库构建，缺失 1×1）。
  */
 export function resizeDocument(document, width, height, options = {}) {
-  const w = clampSize(width, MAP_DEFAULT_WIDTH)
-  const h = clampSize(height, MAP_DEFAULT_HEIGHT)
+  const w = Math.max(MAP_MIN_SIZE, normalizeSize(width, MAP_DEFAULT_WIDTH))
+  const h = Math.max(MAP_MIN_SIZE, normalizeSize(height, MAP_DEFAULT_HEIGHT))
   const shape = terrainGrid(document)
   const oldLayout = document.block_layout
   const layoutIsObject = isLayoutObject(oldLayout)

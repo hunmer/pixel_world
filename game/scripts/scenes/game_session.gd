@@ -1,7 +1,7 @@
 ## game_session.gd — 战棋会话路由（autoload GameSession）
 ## 职责：
 ##   - 统一「进入游戏默认打开什么战旗」的决策：--battlefield 显式 > 最近记录 > 默认 plains_skirmish
-##   - 分战场稳定身份（bf:res|user/id、world:seed/x/y），每个身份一份独立记录
+##   - 分战场稳定身份（bf:res|user/id），每个身份一份独立记录
 ##   - 一次性 --reset-battle 重置（只清目标档案，其余保留；命令行参数天然一次进程一次）
 ##   - 战斗进度提交（battle.gd → commit → codec 组装 → store 原子落盘 + 最近索引）
 ##   - 进程内路由：in_session 标记让 Game 入口在从战斗返回时停在列表，而不是循环自动续玩
@@ -93,13 +93,9 @@ func _decide_entry(fields: Dictionary, reset_target: String) -> Dictionary:
 		notice += "存档无法恢复（%s），新开一局。\n" % String(rr.get("error", ""))
 	elif not bool(loaded.get("missing", false)):
 		notice += "存档损坏（%s）。\n" % String(loaded.get("error", ""))
-	# 新开一局（世界就地战旗没有可重建的 JSON 源：重置后从开局快照重打）
-	var fresh_chapter: Dictionary = chapter
-	if kind == "world" and not fields.get("initial", {}).is_empty():
-		fresh_chapter = fields["initial"]
 	return {
 		"mode": "fresh", "identity": identity, "kind": kind, "source": source,
-		"chapter": fresh_chapter, "state": {}, "initial": fresh_chapter,
+		"chapter": chapter, "state": {}, "initial": chapter,
 		"initial_signature": "", "hosting": hosting, "notice": notice,
 	}
 
@@ -119,42 +115,9 @@ func _resolve_launch() -> Dictionary:
 		if not m2.is_empty():
 			return _fields_from_info(m2)
 		if latest.begins_with("world:"):
-			# 最近进入的是世界就地战旗：没有 JSON 源，档案快照本身就是权威，
-			# 直接按 B2 独立战斗从快照恢复（任务要求打开最后进入的战旗）。
-			var wf := _fields_from_world_identity(latest)
-			if not wf.is_empty():
-				return wf
 			return _default_fields(infos,
-				"最近的世界战旗记录无法读取，已打开默认战旗。\n")
+				"最近记录来自生态世界，已打开默认战场。\n")
 	return _default_fields(infos, "")
-
-
-## 世界就地战旗没有战场 JSON：身份 → 档案快照。返回结构同 _fields_from_info
-## （chapter/state/initial 都来自档案；记录缺失或无法恢复返回 {}）。
-func _fields_from_world_identity(identity: String) -> Dictionary:
-	var loaded: Dictionary = store.load_record(identity)
-	if not loaded.get("ok", false):
-		return {}
-	var rr: Dictionary = BattleSaveCodecScript.restore(loaded["record"])
-	if not rr.get("ok", false):
-		return {}
-	return {
-		"identity": identity, "kind": "world", "source": "world",
-		"name": "生态世界战旗",
-		"hosting": bool(rr["state"].get("hosting", false)),
-		"chapter": rr["chapter"], "state": rr["state"],
-		"initial": rr["initial"],
-		"initial_signature": String(rr.get("signature", "")),
-	}
-
-
-## 世界内按 P 再次进入同一处就地战旗（同身份）：有档案 → 从档案恢复，
-## 无档案 → 用刚构建的 chapter 新开。返回结构同 prepare_entry（mode: resume|fresh）。
-func prepare_world_entry(identity: String, chapter: Dictionary) -> Dictionary:
-	return _decide_entry({
-		"identity": identity, "kind": "world", "source": "world",
-		"name": "生态世界战旗", "hosting": false, "chapter": chapter,
-	}, "")
 
 
 func _default_fields(infos: Array, notice: String) -> Dictionary:
@@ -227,16 +190,6 @@ func identity_for_battlefield(info: Dictionary) -> String:
 
 
 ## 世界就地战旗身份：种子 + 起点（同一世界同一位置 = 同一战旗）。
-func identity_for_world_chapter(seed: int, origin: Vector2i) -> String:
-	return "world:%d/%d/%d" % [seed, origin.x, origin.y]
-
-
-# ============================================================
-# 战斗打开 / 提交
-# ============================================================
-
-## 任何入口（Game 自动续玩 / 生态世界 P / O 键）进入战斗前调用：
-## 登记 _current 并置 in_session。initial_chapter 传「开局时的 chapter」。
 func open_battle(identity: String, kind: String, source: String, initial_chapter: Dictionary) -> void:
 	in_session = true
 	_current = {

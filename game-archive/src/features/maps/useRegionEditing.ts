@@ -16,7 +16,7 @@
 //   不可驻留落点的单位丢弃并提示；越界整笔拒绝（applyEdit 捕获）。
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { clearRegion, fillRegion } from "./paintOps.mjs"
-import { SHAPE_PRESETS, applyShapePreset } from "./shapePresets.mjs"
+import { SHAPE_PRESETS, applyShapePreset, type ShapePresetParams, type ShapePresetPlacement } from "./shapePresets.mjs"
 import { loadPresets, removePreset, savePresets, upsertPreset, type RegionPreset } from "./presetStore.mjs"
 import {
   applyHeightStroke,
@@ -336,17 +336,17 @@ export function useRegionEditing({
   )
 
   // 方块预设（参数化高度场）：区域左上角为锚点，宽高独立于区域大小；
-  // 只写高度层（隐式地图自动升级显式 block_layout），越界格由内核裁剪。
+  // 高度与方块一次提交，越界格由内核裁剪。
   const applyShapePresetToRegion = useCallback(
-    (presetId: string, params: { width: number; height: number; maxZ: number; steepness: number }) => {
+    (presetId: string, params: ShapePresetParams, placement: ShapePresetPlacement) => {
       if (!regionRect) return
       const preset = SHAPE_PRESETS.find((item) => item.id === presetId)
       const label = preset ? preset.label : presetId
       const outcome = { count: 0, clipped: 0 }
       const applied = applyEdit(
-        `应用方块预设 ${label}（${params.width}×${params.height}，z≤${params.maxZ}）`,
+        `应用方块预设 ${label}（${params.width}×${params.height}，最大抬升 ${params.maxZ} 层）`,
         (doc) => {
-          const result = applyShapePreset(doc as BattlefieldDocument, regionRect as Rect, presetId, params)
+          const result = applyShapePreset(doc as BattlefieldDocument, regionRect as Rect, presetId, params, placement)
           outcome.count = result.count
           outcome.clipped = result.clipped
           return result.document as BattlefieldDocument
@@ -355,7 +355,7 @@ export function useRegionEditing({
       if (applied) {
         notify(
           "success",
-          `已生成「${label}」：写入 ${outcome.count} 格高度` +
+          `已生成「${label}」：写入 ${outcome.count} 格高度和方块` +
             (outcome.clipped > 0 ? `（${outcome.clipped} 格越出地图已裁剪）` : "") +
             "。",
         )

@@ -255,7 +255,7 @@ func _test_item_buff_potion() -> void:
 
 func _test_placed_unit_conversion() -> void:
 	# 已删除：PlacedUnit → UnitData 转换测试依赖 LevelToChapter（合成地图适配层）
-	# B2 改造后用 WorldToChapter.world_to_chapter 从真实世界生成 chapter，不再有 PlacedUnit 概念
+	# 战斗按 chapter.playerUnits / enemyUnits 使用单位字典。
 	pass
 
 

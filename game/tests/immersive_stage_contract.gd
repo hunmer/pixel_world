@@ -1,4 +1,4 @@
-## tests/immersive_stage_contract.gd — 独立沉浸舞台契约（布局纯逻辑 + B1/B2 序列/密闭性）
+## tests/immersive_stage_contract.gd — 独立沉浸舞台契约（布局纯逻辑 + 固定战场序列/密闭性）
 ##
 ## 覆盖：
 ##   A. 纯布局：参战者收集（含真实夹击友军/反击方）、阵营对角站位（我方左下/敌方右上，
@@ -15,8 +15,6 @@
 ##   C. B2 技能/多目标/完整链（plains_skirmish）：治疗（HP 回升、无敌方参战）、
 ##      自身 buff（statuses impact）、aoe 多目标伤害、反击/连击/夹击合成链的出手顺序/
 ##      标签/出手模板/逐次 HP、演出中销毁 battle 的退出清理。
-##   D. B1（世界内联战斗）：同样的舞台路径，世界相机零写入；独演期间隐藏战斗侧栏 +
-##      世界 HUD 左栏/右侧栏，结束恢复；演出中退出战斗经 _exit_tree 精确恢复世界侧栏。
 ##   E. 取景自适应：宽/窄/小窗口 × 2/6/10 人，以舞台相机实际投影断言全员（脚/头采样）
 ##      不越出视口、阵营左右分立、人数越多取景越广（zoom 单调）。
 ## 契约跑法：python3 tools/run_contracts.py --test immersive_stage --out <dir>
@@ -26,7 +24,6 @@ extends SceneTree
 const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
 const Layout = preload("res://scripts/battle/immersive_stage_layout.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
-const WorldToChapter = preload("res://scripts/core/world_to_chapter.gd")
 
 const ARENA := "res://data/battlefields/arena_1v1.json"
 const PLAINS := "res://data/battlefields/plains_skirmish.json"
@@ -201,7 +198,7 @@ func _setup_battle(path: String) -> Node:
 	var chapter: Dictionary = loaded.get("chapter", {})
 	root.get_node("SceneArgs").set("battle_args", {
 		"chapter": chapter,
-		"return_to": "res://main.tscn",
+		"return_to": "",
 		"hosting": false,
 		"save_identity": "",
 	})
@@ -329,7 +326,6 @@ func _run() -> void:
 
 	await _run_b2_arena(settings)
 	await _run_b2_plains()
-	await _run_b1_world()
 
 	settings.set("battle_immersive_presentation", immersive_saved)
 	if failures == 0:
@@ -655,102 +651,11 @@ func _run_b2_plains() -> void:
 	# battle 已释放：不再触碰它；本节结束。
 
 
-## D. B1（世界内联战斗）舞台路径。
-func _run_b1_world() -> void:
-	var world = load("res://main.tscn").instantiate()
-	if world.get_script() == null:
-		_expect(false, "main.gd 编译失败，测试不能作为通过依据")
-		return
-	world.seed = 42
-	root.add_child(world)
-	await process_frame
-	var chapter: Dictionary = WorldToChapter.world_to_chapter(
-		world._terrain_sampler, world._player_cell, 4, 42
-	)
-	world._enter_battle_inline(chapter)
-	var battle = world._battle_system
-	if battle == null or not is_instance_valid(battle):
-		_expect(false, "B1 战斗创建失败")
-		world.queue_free()
-		return
-	await battle.battle_ready
-	_expect(battle._immersive_stage != null and battle._immersive_stage.is_enabled(),
-		"B1 也应创建并启用沉浸舞台")
-	battle.battle_ui.set_sidebar_visible(true)
-	# B1 世界 HUD 侧栏（左停靠栏 + 世界右侧栏）与战斗侧栏：独演中全隐藏，结束恢复。
-	var left_rail: CanvasItem = world.get_node_or_null("GameHUD/HUDRoot/LeftRail")
-	var world_side: CanvasItem = world.get_node_or_null("GameHUD/HUDRoot/SidePanel")
-	_expect(left_rail != null and world_side != null, "B1 世界 HUD 侧栏应存在")
-	var b1_sidebar: Control = battle.battle_ui.get_sidebar()
-	var b1_columns_during := {}
-	battle._immersive_stage.presentation_started.connect(func(_event):
-		b1_columns_during["battle"] = b1_sidebar.visible if b1_sidebar != null else null
-		b1_columns_during["rail"] = left_rail.visible
-		b1_columns_during["side"] = world_side.visible)
-	var b1_attacker := _pick(battle, &"player")
-	var b1_defender := _pick(battle, &"enemy")
-	_expect(not b1_attacker.is_empty() and not b1_defender.is_empty(), "B1 缺少测试单位")
-	battle.turn_director.set_pref(b1_attacker.id, &"anim_speed", 8.0)
-	_reset_unit(b1_attacker, 999)
-	_reset_unit(b1_defender, 999)
-	var b1_watcher := StageWatcher.new()
-	b1_watcher.attach(battle._immersive_stage, battle.action_anim)
-	var world_cam: Camera3D = world._cam
-	var b1_cam_before := _camera_state(world_cam)
-	await battle._resolve_combat(b1_attacker, b1_defender, func() -> void: pass)
-	_assert_sequenced(b1_watcher, "⑬B1")
-	var b1_cam_after := _camera_state(world_cam)
-	_expect(b1_cam_before == b1_cam_after, "B1 舞台演出不得写入世界相机")
-	_expect(bool(b1_columns_during.get("battle", true)) == false
-		and bool(b1_columns_during.get("rail", true)) == false
-		and bool(b1_columns_during.get("side", true)) == false,
-		"⑬B1 演出中战斗侧栏+世界左栏/右侧栏都应隐藏")
-	# 全幅布局：世界左栏/右侧栏在战斗期间由 battle 层保持隐藏（退出战斗时 _exit_tree 恢复，见⑭），
-	# 舞台只负责恢复它隐藏过的战斗侧栏。
-	_expect(not left_rail.visible and not world_side.visible and b1_sidebar.visible,
-		"⑬B1 演出结束战斗侧栏应恢复打开，世界左右栏保持全幅隐藏")
-	_expect(battle._stage_hidden_columns.is_empty(), "⑬B1 恢复后隐藏记录应清空")
-
-	# ⑭ B1 演出中退出战斗：cancel 不补发 finished，世界侧栏必须经 _exit_tree 恢复
-	#    （世界 HUD 属于 main，不随战斗释放——漏恢复 = 永久隐藏）。
-	var midexit_started := {}
-	battle._immersive_stage.presentation_started.connect(func(_event):
-		midexit_started["ok"] = true, CONNECT_ONE_SHOT)
-	var midexit_event := {
-		&"kind": &"normal",
-		&"attacker_id": b1_attacker.id,
-		&"primary_target_id": b1_defender.id,
-		&"anim": &"slash",
-		&"hitstop": 0.0,
-		&"impacts": [
-			_impact(String(b1_attacker.id), String(b1_defender.id), true, 5, 999, 994),
-		],
-	}
-	battle._immersive_stage.present(midexit_event, battle._unit_sprites, 0.25, false)
-	var midexit_deadline := Time.get_ticks_msec() + 8000
-	while not midexit_started.has("ok") and Time.get_ticks_msec() < midexit_deadline:
-		await process_frame
-	_expect(bool(midexit_started.get("ok", false)), "⑭退出场景演出应已开始")
-	_expect(not left_rail.visible and not world_side.visible and not b1_sidebar.visible,
-		"⑭演出进行中世界侧栏应处于隐藏态")
-	world._exit_battle(&"contract")
-	await process_frame
-	await process_frame
-	await process_frame
-	_expect(not is_instance_valid(battle), "⑭退出战斗后 battle 应已释放")
-	_expect(left_rail.visible and world_side.visible,
-		"⑭演出中退出战斗：世界左栏/右侧栏必须经 _exit_tree 精确恢复")
-	world.queue_free()
-	await process_frame
-	await process_frame
-
-
-## ————— E. 取景自适应（纯舞台：宽/窄/小窗口 × 2/6/10 人） —————
-
-## 采样常量与舞台实现保持一致（脚/头身位）。
 const FRAME_HALF := 0.35
 const FRAME_HEAD := 1.45
 
+
+## 固定林地背景与演出站位。
 func _run_forest_preview() -> void:
 	var preview: SubViewportContainer = load("res://scenes/ImmersiveStagePreview.tscn").instantiate()
 	root.add_child(preview)

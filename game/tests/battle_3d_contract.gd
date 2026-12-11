@@ -1,7 +1,7 @@
-## tests/battle_3d_contract.gd — B1/B2 真实 Camera3D 战场集成契约
+## tests/battle_3d_contract.gd — 固定战场 真实 Camera3D 战场集成契约
 extends SceneTree
 
-const WorldToChapter = preload("res://scripts/core/world_to_chapter.gd")
+const Loader = preload("res://scripts/core/battlefield_loader.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
 var failures := 0
@@ -50,112 +50,12 @@ func _pixel_matches(pixel: Color, expected: Color) -> bool:
 
 
 func _run() -> void:
-	var world = load("res://main.tscn").instantiate()
-	if world.get_script() == null:
-		_expect(false, "main.gd 编译失败，测试不能作为通过依据")
-		world.queue_free()
+	var loaded := Loader.load_battlefield("res://data/battlefields/plains_skirmish.json")
+	if not loaded.get("ok", false):
+		push_error("固定战场加载失败")
 		quit(1)
 		return
-	world.seed = 42
-	root.add_child(world)
-	await process_frame
-	var chapter: Dictionary = WorldToChapter.world_to_chapter(
-		world._terrain_sampler, world._player_cell, 4, 42
-	)
-	world._enter_battle_inline(chapter)
-	var battle = world._battle_system
-	await process_frame
-	_expect(battle.mode == battle.Mode.ANIMATING, "B1 遭遇演出期间未锁定战斗输入")
-	await battle.battle_ready
-	_expect(battle.battle_ui != null, "BattleUI 初始化失败，开场链无效")
-	if battle.battle_ui == null:
-		world._exit_battle(&"contract")
-		quit(1)
-		return
-	_expect(world._battle_active and world._battle_system != null, "B1 未能进入")
-	_expect(world._cam is Camera3D and world._cam.current, "B1 未复用主世界 Camera3D")
-	_expect(battle._b1_mode and battle.renderer == null, "B1 错误创建了 B2 地形")
-	_expect(battle._sunlight == null, "B1 不应重复创建战斗太阳")
-	_expect(_lighting_counts(world) == Vector2i(1, 1), "B1 主世界应有且只有一组太阳与环境节点")
-	_expect(_lighting_counts(battle) == Vector2i.ZERO, "B1 战斗节点不应持有额外灯光或环境")
-	_expect(not battle._unit_sprites.is_empty(), "B1 没有战棋单位")
-	for sprite in battle._unit_sprites.values():
-		_expect(sprite is Node3D, "B1 单位不是 Node3D")
-		_expect(sprite.get("portrait") is Sprite3D, "B1 单位立绘不是 Sprite3D")
-		_expect_profession_icon(sprite, world._cam)
-		_expect(sprite.get_bar_y() < 0.1, "常驻血条应位于脚底")
-		var original_hp: int = sprite.unit.hp
-		sprite.unit.hp = EquipmentData.capacity_hp(sprite.unit)
-		sprite.update_state()
-		var full_bar: Image = sprite._hp_bar.texture.get_image()
-		var faction_color: Color = sprite.FACTION_COLOR[sprite.unit.faction]
-		_expect(full_bar.get_size() == Vector2i(24, 3), "血条应为 24×3 像素")
-		_expect(_pixel_matches(full_bar.get_pixel(23, 1), faction_color), "满血应填满阵营色")
-		sprite.unit.hp = 1
-		sprite.update_state()
-		var injured_bar: Image = sprite._hp_bar.texture.get_image()
-		_expect(sprite._hp_bar.visible and _pixel_matches(injured_bar.get_pixel(0, 1), faction_color),
-			"剩 1 HP 时仍应显示阵营色")
-		_expect(_pixel_matches(injured_bar.get_pixel(23, 1), Color(0.07, 0.07, 0.07)),
-			"损失的血量应显示为深色")
-		sprite.unit.hp = original_hp
-		sprite.update_state()
-		sprite.set_hovered(true, true)
-		_expect(sprite._hover_marker.visible and sprite._hover_marker.position.y > sprite.get_head_y(), "悬浮指针应出现在头顶")
-		_expect(sprite._hover_marker.get_child(0).mesh != null, "指针必须使用有效模型")
-		_expect(sprite._hover_material.albedo_color == sprite.FACTION_COLOR[&"enemy"], "攻击目标指针应为红色")
-		var body_screen: Vector2 = world._cam.unproject_position(sprite.global_position + Vector3.UP * sprite.get_head_y() * 0.5)
-		_expect(sprite.hit_test_screen(body_screen), "鼠标悬浮角色身体应命中")
-		sprite.set_hovered(false)
-		_expect(not sprite._hover_marker.visible, "移出角色应隐藏指针")
-	var unit: Dictionary = battle.grid.units["u_enemy_0"]
-	var unit_sprite: Node3D = battle._unit_sprites[unit.id]
-	var unit_world_before: Vector3 = unit_sprite.global_position
-	var unit_screen_before: Vector2 = world._cam.unproject_position(unit_world_before)
-	world._cam.snap_to_angle(rad_to_deg(world._cam.yaw_radians) + 90.0)
-	world._cam.advance(1.0)
-	await process_frame
-	_expect(unit_sprite.global_position.is_equal_approx(unit_world_before), "B1 旋转改变了单位逻辑世界位置")
-	_expect(world._cam.unproject_position(unit_world_before).distance_to(unit_screen_before) > 1.0,
-		"B1 旋转没有改变单位屏幕投影")
-	var drag_start := InputEventMouseButton.new()
-	drag_start.button_index = MOUSE_BUTTON_MIDDLE
-	drag_start.pressed = true
-	drag_start.ctrl_pressed = true
-	drag_start.position = root.get_visible_rect().size * 0.5
-	world._handle_battle_camera_input(drag_start)
-	var drag_motion := InputEventMouseMotion.new()
-	drag_motion.ctrl_pressed = true
-	drag_motion.position = drag_start.position + Vector2(50, 0)
-	var drag_yaw_before: float = world._cam.target_yaw_radians
-	world._handle_battle_camera_input(drag_motion)
-	_expect(absf(angle_difference(world._cam.target_yaw_radians, drag_yaw_before - 50.0 * 0.008)) < 0.001,
-		"B1 Ctrl+中键拖转未驱动 Camera3D")
-	var drag_end := InputEventMouseButton.new()
-	drag_end.button_index = MOUSE_BUTTON_MIDDLE
-	drag_end.pressed = false
-	drag_end.position = drag_motion.position
-	world._handle_battle_camera_input(drag_end)
-	var world_cell: Vector2i = battle._world_origin + unit.position
-	var picked: Vector2i = world.screen_to_cell(world._grid_to_screen(
-		world_cell, float(world.cell_stand_level(world_cell))
-	))
-	_expect(picked == world_cell, "B1 Camera3D 单位格拾取失败")
-	# 结算信号链：ResultPresentation.result_finished 之后才允许 main._exit_battle。
-	for battle_unit in battle.grid.units.values():
-		if battle_unit.faction == &"enemy":
-			battle_unit.isDead = true
-	battle._check_battle_end()
-	await process_frame
-	battle.battle_ui.skip_presentation()
-	await process_frame
-	await process_frame
-	_expect(not world._battle_active and world._battle_system == null, "B1 结算后退出状态未恢复")
-	_expect(world._player.visible == world._player_visible_backup, "B1 退出未恢复玩家可见性")
-
-	world.queue_free()
-	await process_frame
-	await process_frame
+	var chapter: Dictionary = loaded.chapter
 	root.get_node("SceneArgs").set("battle_args", {"chapter": chapter, "hosting": false})
 	var b2 = load("res://scenes/Battle.tscn").instantiate()
 	if b2.get_script() == null:
@@ -167,7 +67,6 @@ func _run() -> void:
 	await process_frame
 	_expect(b2.mode == b2.Mode.ANIMATING, "B2 遭遇演出期间未锁定战斗输入")
 	await b2.battle_ready
-	_expect(not b2._b1_mode, "B2 被误判为 B1")
 	_expect(b2.board.camera is Camera3D and b2.board.camera.current, "B2 未启用 Camera3D")
 	_expect(b2.renderer._terrain_3d != null, "B2 未创建共享真实 3D 地形")
 	_expect(b2._sunlight != null, "B2 未创建静态白昼 SunlightSystem")
@@ -207,15 +106,15 @@ func _run() -> void:
 			mesh_ids_before.append(child.get_instance_id())
 	var b2_target_before: float = b2.board.camera.target_yaw_radians
 	var rotate_key := InputEventKey.new()
-	rotate_key.keycode = KEY_E
-	rotate_key.physical_keycode = KEY_E
+	rotate_key.keycode = KEY_X
+	rotate_key.physical_keycode = KEY_X
 	rotate_key.pressed = true
 	root.push_input(rotate_key, true)
 	_expect(absf(angle_difference(b2.board.camera.target_yaw_radians,
 		wrapf(b2_target_before + PI * 0.5, 0.0, TAU))) < 0.001,
-		"B2 E 键应顺时针旋转共享 Camera3D")
+		"B2 X 键应顺时针旋转共享 Camera3D")
 	_expect(b2.turn.phase == &"player" and not b2.turn_director.is_hosting(),
-		"B2 E 键应保留玩家回合和托管状态")
+		"B2 X 键应保留玩家回合和托管状态")
 	b2.board.camera.advance(1.0)
 	await process_frame
 	await process_frame

@@ -1,7 +1,7 @@
-## tests/battle_action_chain_contract.gd — B1/B2 普攻、技能、敌方与托管统一 ActionAnim 集成契约
+## tests/battle_action_chain_contract.gd — 固定战场 普攻、技能、敌方与托管统一 ActionAnim 集成契约
 extends SceneTree
 
-const WorldToChapter = preload("res://scripts/core/world_to_chapter.gd")
+const Loader = preload("res://scripts/core/battlefield_loader.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
 var failures := 0
@@ -169,30 +169,12 @@ func _exercise_actions(battle: Node, label: String) -> void:
 
 func _run() -> void:
 	_pin_immersive_presentation()
-	var world = load("res://main.tscn").instantiate()
-	if world.get_script() == null:
-		_expect(false, "main.gd 编译失败，测试不能作为通过依据")
+	var loaded := Loader.load_battlefield("res://data/battlefields/plains_skirmish.json")
+	if not loaded.get("ok", false):
+		push_error("固定战场加载失败")
 		quit(1)
 		return
-	world.seed = 42
-	root.add_child(world)
-	await process_frame
-	var chapter: Dictionary = WorldToChapter.world_to_chapter(
-		world._terrain_sampler, world._player_cell, 4, 42
-	)
-	world._enter_battle_inline(chapter)
-	var battle = world._battle_system
-	if battle == null:
-		_expect(false, "B1 战斗创建失败")
-		quit(1)
-		return
-	await battle.battle_ready
-	await _exercise_actions(battle, "B1")
-	world._exit_battle(&"contract")
-	world.queue_free()
-	await process_frame
-	await process_frame
-
+	var chapter: Dictionary = loaded.chapter
 	root.get_node("SceneArgs").set("battle_args", {"chapter": chapter, "hosting": false})
 	var b2 = load("res://scenes/Battle.tscn").instantiate()
 	if b2.get_script() == null:

@@ -1,27 +1,12 @@
 // paintOps.d.mts — paintOps.mjs 的类型声明（模式同 shared/battlefield.d.mts）。
-// 地图编辑器笔刷/生成/替换/清空/调尺寸内核（map_editor_paint_ops.gd /
+// 地图编辑器笔刷/替换/清空/调尺寸内核（map_editor_paint_ops.gd /
 // battlefield_doc.gd / region_clipboard.gd 的 JS 端口，均为纯函数）。
 
 import type { Rect } from "./regionOps.d.mts"
 
 export const MAP_MIN_SIZE: 4
-export const MAP_MAX_SIZE: 40
 export const MAP_DEFAULT_WIDTH: 12
 export const MAP_DEFAULT_HEIGHT: 9
-
-/** 种子生成结果（默认图例 rows 形状，无单位）。 */
-export interface GeneratedBattlefield {
-  width: number
-  height: number
-  rows: string[]
-}
-
-/** 种子地形生成（同 seed + 同尺寸 → 同地图）。 */
-export function generateBattlefieldDocument(options?: {
-  seed?: string
-  width?: number
-  height?: number
-}): GeneratedBattlefield
 
 export interface FloodFillResult {
   document: object

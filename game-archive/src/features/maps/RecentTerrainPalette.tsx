@@ -10,10 +10,11 @@ interface RecentTerrainPaletteProps {
   order: readonly string[]
   selected: string
   onSelect: (terrainId: string) => void
+  onStartDrawing: (terrainId: string) => void
   disabled?: boolean
 }
 
-export function RecentTerrainPalette({ order, selected, onSelect, disabled }: RecentTerrainPaletteProps) {
+export function RecentTerrainPalette({ order, selected, onSelect, onStartDrawing, disabled }: RecentTerrainPaletteProps) {
   return (
     <div role="radiogroup" aria-label="历史方块" className="flex flex-wrap gap-1.5">
       {order.map((id) => {
@@ -27,6 +28,7 @@ export function RecentTerrainPalette({ order, selected, onSelect, disabled }: Re
             aria-checked={isSelected}
             disabled={disabled}
             onClick={() => onSelect(id)}
+            onDoubleClick={() => onStartDrawing(id)}
             title={meta ? `${meta.label}${meta.standable ? "" : "（单位不可驻留）"}` : id}
             className={cn(
               "relative grid size-10 place-items-center rounded-md border bg-background transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",

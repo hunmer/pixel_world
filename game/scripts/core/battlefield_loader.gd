@@ -1,7 +1,7 @@
 ## core/battlefield_loader.gd — JSON 战场声明 → 战棋 chapter 加载器（调试用）
 ##
 ## 职责：扫描 res://data/battlefields/*.json，把 JSON 声明的战场翻译成与
-## world_to_chapter 输出同构的 chapter（id/name/map/width/height/playerUnits/enemyUnits），
+## 供战斗场景使用的 chapter（id/name/map/width/height/playerUnits/enemyUnits），
 ## 供 battle.gd 直接消费。
 ##
 ## JSON 格式（两种地形写法二选一）：
@@ -46,7 +46,6 @@
 ##   list_battlefields() -> Array  [{path,file,id,name,description,width,height,players,enemies,error}]
 ##   load_battlefield(path) -> Dictionary  { ok, chapter?, info?, error? }
 ##
-## 注意：JSON 战场与真实世界地形无关，调用方应固定走 B2 独立场景模式（见 main.gd）。
 
 class_name BattlefieldLoader
 extends RefCounted
@@ -137,7 +136,6 @@ static func _scan_dir_into(dir_path: String, out: Array, seen_files: Dictionary)
 
 
 ## 加载单个战场 JSON → { ok, chapter, info } 或 { ok:false, error }。
-## chapter 与 WorldToChapter.world_to_chapter 输出同构（无 world_origin，固定 B2 消费）。
 static func load_battlefield(path: String) -> Dictionary:
 	var res := _parse_json_file(path)
 	if not bool(res.get("ok", false)):
@@ -676,7 +674,7 @@ static func _parse_buildings(
 	return { "ok": true, "entries": entries }
 
 
-## terrain 是否可站立（与 world_to_chapter._is_standable 同一规则）
+## terrain 是否可站立
 static func _is_standable(t: StringName) -> bool:
 	var tile := TerrainData.get_tile(t)
 	if not bool(tile.get(&"walkable", false)):

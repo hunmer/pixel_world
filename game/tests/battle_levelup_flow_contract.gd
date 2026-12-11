@@ -27,13 +27,13 @@
 ##   机制推断为 AudioServer 混音侧移除在退出检查前不提交（headless 无音频驱动的
 ##   环境限制，未在引擎源码层确证）。行为断言全绿（3/3 exit 0），泄漏计数随实际
 ##   播放次数浮动、与本契约清理逻辑无关（加清理前后不变即为佐证）。
-## 控制法：world_to_chapter(null sampler) 生成确定性 5x5 平地 chapter，变异攻方
+## 控制法：加载固定 5×5 竞技场，变异攻方
 ## （growths 全 100=每属性必 +1、weapon hit100 might30 weight0）与守方
 ## （weapon type=staff=不反击、stats 归零、hp=1 必杀 / hp=999 必活），
 ## 使结算结果完全确定；不影响任何公式与 RNG 本身。
 extends SceneTree
 
-const WorldToChapterScript = preload("res://scripts/core/world_to_chapter.gd")
+const Loader = preload("res://scripts/core/battlefield_loader.gd")
 
 ## Phase A 期望成长文本：基础 stats {hp50 mp40 str30 mag20 skl99 spd10 luk99 def5 res5}
 ## 连升两级（exp 157 + 击杀 33 = 190 = 80(L1→2) + 110(L2→3)，WeaponData.exp_to_next
@@ -213,8 +213,7 @@ func _popup_label(battle, node_name: String) -> Label:
 # ---------- phases ----------
 
 func _phase_a_attack_kill() -> void:
-	var chapter: Dictionary = WorldToChapterScript.world_to_chapter(
-		null, Vector2i.ZERO, 2, 42, 1)
+	var chapter: Dictionary = Loader.load_battlefield("res://data/battlefields/arena_1v1.json").chapter
 	var attacker: Dictionary = chapter.playerUnits[0]
 	var defender: Dictionary = chapter.enemyUnits[0]
 	_mutate_attacker(attacker, 157)  # 157 + 击杀33 = 190 = 80(L1→2)+110(L2→3) 恰两级余 0
@@ -278,8 +277,7 @@ func _phase_a_attack_kill() -> void:
 
 
 func _phase_c_skill_kill() -> void:
-	var chapter: Dictionary = WorldToChapterScript.world_to_chapter(
-		null, Vector2i.ZERO, 2, 43, 1)
+	var chapter: Dictionary = Loader.load_battlefield("res://data/battlefields/arena_1v1.json").chapter
 	var attacker: Dictionary = chapter.playerUnits[0]
 	var defender: Dictionary = chapter.enemyUnits[0]
 	_mutate_attacker(attacker, 47)  # 47 + 击杀33 = 80 → 恰好一级
@@ -338,8 +336,7 @@ func _phase_c_skill_kill() -> void:
 ## = 80 恰一级 —— 验证 skip 后 _resolve_skill 返还控制（mode 回 IDLE 且保持）、
 ## 无终局无结算演出（终局覆盖 IDLE 的场景由 Phase C 单独覆盖）。
 func _phase_c2_skill_survive() -> void:
-	var chapter: Dictionary = WorldToChapterScript.world_to_chapter(
-		null, Vector2i.ZERO, 2, 45, 1)
+	var chapter: Dictionary = Loader.load_battlefield("res://data/battlefields/arena_1v1.json").chapter
 	var attacker: Dictionary = chapter.playerUnits[0]
 	var defender: Dictionary = chapter.enemyUnits[0]
 	_mutate_attacker(attacker, 70)  # 70 + 命中10 = 80 → 恰好一级（守方存活）
@@ -386,8 +383,7 @@ func _phase_c2_skill_survive() -> void:
 
 
 func _phase_d_no_level() -> void:
-	var chapter: Dictionary = WorldToChapterScript.world_to_chapter(
-		null, Vector2i.ZERO, 2, 44, 1)
+	var chapter: Dictionary = Loader.load_battlefield("res://data/battlefields/arena_1v1.json").chapter
 	var attacker: Dictionary = chapter.playerUnits[0]
 	var defender: Dictionary = chapter.enemyUnits[0]
 	_mutate_attacker(attacker, 0)  # 命中经验 10 < 阈值 80：不升级

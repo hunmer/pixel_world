@@ -6,7 +6,7 @@
 //   象限旋转旋转世界组而非相机，烘焙面明暗不随象限漂移（对齐「视角旋转只动相机」语义）；
 //   植物 / 建筑优先用素材库贴图。建筑尺寸按 Three.js 占地投影换算，使用素材的 pivot
 //   和四朝向帧，贴图缺失时回退树锥与色块体块。
-// 交互：左键绘制/点击、Ctrl/⌘ 框选区域、滚轮缩放、中/右键或空格+左键平移；Q/E/R 控制旋转。
+// 交互：左键绘制、Ctrl/⌘ 框选、滚轮缩放、拖拽或鼠标靠边平移；Q/E/R 控制旋转。
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import * as THREE from "three"
 import { studioFetch } from "../../studioFetch.mjs"
@@ -37,6 +37,8 @@ import { unitKey, unitSideColor, type UnitPortraits } from "./unitPortraits"
 
 const YAW = Math.PI / 4
 const CAMERA_DISTANCE = 60
+const EDGE_PAN_MARGIN = 28
+const EDGE_PAN_SPEED = 480
 const TERRAIN_ATLAS_ROWS = new Map(atlasLayout.terrainIds.flatMap(
   (id, row) => typeof id === "string" ? [[id, row] as const] : [],
 ))
@@ -451,6 +453,7 @@ export function Map3DView({
   movementRef.current = { costs: movementCosts, path: movementPath }
   const cellListRef = useRef<Array<{ x: number; y: number }>>([])
   const topListRef = useRef<number[]>([])
+  const edgePan = useRef(new THREE.Vector2())
   const interactionRef = useRef({
     dragging: false,
     suppressClick: false,
@@ -477,14 +480,18 @@ export function Map3DView({
     function releaseSpace() {
       setSpacePan(false)
     }
+    function onBlur() {
+      releaseSpace()
+      edgePan.current.set(0, 0)
+    }
     function onKeyUp(event: KeyboardEvent) {
       if (event.code === "Space") releaseSpace()
     }
     window.addEventListener("keyup", onKeyUp)
-    window.addEventListener("blur", releaseSpace)
+    window.addEventListener("blur", onBlur)
     return () => {
       window.removeEventListener("keyup", onKeyUp)
-      window.removeEventListener("blur", releaseSpace)
+      window.removeEventListener("blur", onBlur)
     }
   }, [])
 
@@ -705,7 +712,11 @@ export function Map3DView({
     }
 
     fitCamera()
-    const resizeObserver = new ResizeObserver(() => fitCamera())
+    const resizeObserver = new ResizeObserver(() => {
+      edgePan.current.set(0, 0)
+      fitCamera()
+      renderer.render(scene, camera)
+    })
     resizeObserver.observe(mount)
 
     renderer.domElement.style.touchAction = "none"
@@ -750,6 +761,7 @@ export function Map3DView({
     }
     function onCancel(event: PointerEvent) {
       if (!event.isPrimary) return
+      edgePan.current.set(0, 0)
       const state = interactionRef.current
       state.regionStart = null
       state.regionRect = null
@@ -767,9 +779,24 @@ export function Map3DView({
     window.addEventListener("pointercancel", onCancel)
 
     let frame = 0
+    let lastFrameTime = performance.now()
     const coordinatePoint = new THREE.Vector3()
-    function loop() {
+    const cameraRight = new THREE.Vector3()
+    const cameraUp = new THREE.Vector3()
+    function loop(now: number) {
       frame = requestAnimationFrame(loop)
+      const elapsed = Math.min((now - lastFrameTime) / 1000, 0.05)
+      lastFrameTime = now
+      const direction = edgePan.current
+      if (direction.lengthSq() > 0) {
+        const worldPerPixel = (camera.right - camera.left) / (camera.zoom * Math.max(mount.clientWidth, 1))
+        const distance = EDGE_PAN_SPEED * elapsed * worldPerPixel
+        cameraRight.setFromMatrixColumn(camera.matrix, 0)
+        cameraUp.setFromMatrixColumn(camera.matrix, 1)
+        panOffset.addScaledVector(cameraRight, direction.x * distance)
+        panOffset.addScaledVector(cameraUp, -direction.y * distance)
+        applyCameraTransform()
+      }
       marker.rotation.y += 0.02
       const coordinateLayer = coordinateLayerRef.current
       if (showCoordinatesRef.current && coordinateLayer) {
@@ -1429,6 +1456,7 @@ export function Map3DView({
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (!event.isPrimary) return
+    edgePan.current.set(0, 0)
     event.currentTarget.focus({ preventScroll: true })
     const bundle = bundleRef.current
     const state = interactionRef.current
@@ -1469,6 +1497,26 @@ export function Map3DView({
     if (!event.isPrimary) return
     const bundle = bundleRef.current
     const state = interactionRef.current
+    const direction = edgePan.current.set(0, 0)
+    if (bundle && event.pointerType === "mouse" && event.buttons === 0 && !state.pan && !fixedPreviewCamera && !onPreviewCapture) {
+      const rect = event.currentTarget.getBoundingClientRect()
+      const x = event.clientX - rect.left
+      const y = event.clientY - rect.top
+      if (x >= 0 && y >= 0 && x < rect.width && y < rect.height) {
+        const horizontalMargin = Math.min(EDGE_PAN_MARGIN, rect.width / 2)
+        const verticalMargin = Math.min(EDGE_PAN_MARGIN, rect.height / 2)
+        direction.set(
+          Math.max(0, 1 - (rect.width - x) / horizontalMargin) - Math.max(0, 1 - x / horizontalMargin),
+          Math.max(0, 1 - (rect.height - y) / verticalMargin) - Math.max(0, 1 - y / verticalMargin),
+        ).clampLength(0, 1)
+      }
+      if (direction.lengthSq() > 0) {
+        setHovered(null)
+        bundle.hoverBox.visible = false
+        updateBuildingHover(bundle, null)
+        return
+      }
+    }
     if (state.pan && bundle) {
       const canvas = bundle.renderer.domElement
       const worldPerPixel = (bundle.camera.right - bundle.camera.left) / (bundle.camera.zoom * Math.max(canvas.clientWidth, 1))
@@ -1538,6 +1586,7 @@ export function Map3DView({
     const bundle = bundleRef.current
     if (!bundle) return
     bundle.camera.zoom = 1
+    edgePan.current.set(0, 0)
     bundle.panOffset.set(0, 0, 0)
     bundle.camera.position.copy(bundle.basePosition)
     bundle.camera.lookAt(0, 0, 0)
@@ -1566,7 +1615,7 @@ export function Map3DView({
       <div
         ref={containerRef}
         role="img"
-        aria-label="战场 3D 等距视图；空格+拖动平移，Q/E 旋转，R 重置旋转"
+        aria-label="战场 3D 等距视图；鼠标靠边或空格+拖动平移，Q/E 旋转，R 重置旋转"
         tabIndex={0}
         className="relative h-[420px] w-full select-none overflow-hidden rounded-lg md:h-[480px] lg:min-h-0 lg:flex-1"
         style={{
@@ -1578,6 +1627,7 @@ export function Map3DView({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={() => {
+          edgePan.current.set(0, 0)
           setHovered(null)
           if (bundleRef.current) {
             bundleRef.current.hoverBox.visible = false

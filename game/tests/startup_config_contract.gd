@@ -23,7 +23,7 @@ func _run() -> void:
 		DirAccess.remove_absolute(TEST_PATH)
 	var config := StartupConfigScript.new(TEST_PATH)
 	_check(config.launch_scene() == config.BATTLE_SCENE, "缺省保持最近战斗入口")
-	var recent_scene := "res://scenes/CharacterMovementTest.tscn"
+	var recent_scene := "res://scenes/Campaign.tscn"
 	config.record_scene(recent_scene)
 	var loaded := StartupConfigScript.new(TEST_PATH)
 	_check(loaded.launch_scene() == recent_scene, "最近场景应跨实例恢复")
@@ -33,9 +33,9 @@ func _run() -> void:
 	_check(config.last_scene == recent_scene, "过滤场景应保留最近入口")
 	var filters := ConfigFile.new()
 	filters.load(TEST_PATH)
-	filters.set_value("startup", "excluded_scenes", ["res://main.tscn"])
+	filters.set_value("startup", "excluded_scenes", ["res://scenes/Title.tscn"])
 	filters.save(TEST_PATH)
-	config.record_scene("res://main.tscn")
+	config.record_scene("res://scenes/Title.tscn")
 	_check(config.last_scene == recent_scene, "应立即使用手动修改的过滤列表")
 	filters.set_value("startup", "excluded_scenes", [])
 	filters.save(TEST_PATH)
@@ -47,15 +47,20 @@ func _run() -> void:
 	manual.set_value("startup", "auto_open_last_scene", false)
 	manual.set_value("custom", "keep", 42)
 	_check(manual.save(TEST_PATH) == OK, "模拟手动修改配置")
-	config.record_scene("res://main.tscn")
+	config.record_scene("res://scenes/Title.tscn")
 	loaded.reload()
 	_check(not loaded.auto_open_last_scene, "自动记录不得覆盖手动修改的开关")
-	_check(loaded.last_scene == "res://main.tscn", "关闭自动打开仍记录最近场景")
+	_check(loaded.last_scene == "res://scenes/Title.tscn", "关闭自动打开仍记录最近场景")
 	_check(loaded.launch_scene() == config.GAME_SCENE, "关闭自动打开应停在列表")
 	manual.load(TEST_PATH)
 	_check(manual.get_value("custom", "keep") == 42, "保存应保留无关字段")
 
 	loaded.auto_open_last_scene = true
+	for scene: String in StartupConfigScript.RETIRED_SCENES:
+		config.record_scene(scene)
+		_check(config.last_scene == "res://scenes/Title.tscn", "生态调试场景不得成为最近场景")
+		loaded.last_scene = scene
+		_check(loaded.launch_scene() == config.GAME_SCENE, "旧生态启动记录应回退到固定战场列表")
 	loaded.last_scene = "res://scenes/MapEditor.tscn"
 	_check(loaded.launch_scene() == config.GAME_SCENE, "旧地图编辑器启动配置回退列表")
 	loaded.last_scene = "user://arbitrary.tscn"
@@ -66,7 +71,7 @@ func _run() -> void:
 	var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
 	file.store_string("[broken")
 	file.close()
-	config.record_scene("res://main.tscn")
+	config.record_scene("res://scenes/Title.tscn")
 	_check(FileAccess.get_file_as_string(TEST_PATH) == "[broken", "损坏配置不得被自动覆盖")
 	DirAccess.remove_absolute(TEST_PATH)
 	print("[startup_config_contract] 失败数：%d" % _failures)

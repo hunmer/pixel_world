@@ -217,7 +217,7 @@ func _report_and_fail() -> void:
 # ---------------------------------------------------------------- 断言群 --
 
 
-## chapter 通用结构断言（与 world_to_chapter 输出同构的基线口径）。
+## chapter 通用结构断言（固定战场的宽高、地形和单位）。
 ## 返回 false 表示加载失败，调用方应跳过后续深断言。
 func _assert_common(res: Dictionary, label: String) -> bool:
 	if not bool(res.get("ok", false)):

@@ -1,4 +1,4 @@
-import { terrainGrid, terrainStandLevel } from "../shared/battlefield.mjs"
+import { blockLayoutLevelAt, terrainGrid, terrainStandLevel } from "../shared/battlefield.mjs"
 import { TERRAIN_COLOR_UNKNOWN, TERRAIN_COLORS, UNIT_COLORS, darkenHex } from "../shared/terrainColors.mjs"
 
 // mapThumbnail.mjs — 战场草稿缩略图：从 document 渲染等距 SVG 并编码为 data URI。
@@ -26,10 +26,7 @@ function isPlainObject(value) {
 function standLevelAt(grid, blockLayout, x, y) {
 	if (y < 0 || y >= grid.length || x < 0 || x >= grid[y].length) return 0
 	if (blockLayout) {
-		for (const entry of blockLayout.cells ?? []) {
-			if (entry && entry.x === x && entry.y === y) return entry.z
-		}
-		return typeof blockLayout.default_z === "number" ? blockLayout.default_z : 0
+		return blockLayoutLevelAt(blockLayout, x, y)
 	}
 	return terrainStandLevel(grid[y][x])
 }

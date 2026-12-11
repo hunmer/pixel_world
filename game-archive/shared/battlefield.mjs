@@ -85,6 +85,26 @@ export const TERRAIN_STAND_LEVELS = Object.freeze({
 export const BLOCK_LAYOUT_MIN_Z = 0
 export const BLOCK_LAYOUT_MAX_Z = 16
 
+const blockLayoutHeights = new WeakMap()
+
+/** 编辑操作会替换 cells 数组，可以复用每个布局快照的坐标索引。 */
+export function blockLayoutLevelAt(layout, x, y) {
+  const cells = layout.cells
+  const defaultZ = typeof layout.default_z === "number" ? layout.default_z : 0
+  if (!Array.isArray(cells)) return defaultZ
+  let heights = blockLayoutHeights.get(cells)
+  if (heights === undefined) {
+    heights = new Map()
+    for (const entry of cells) {
+      if (!Number.isInteger(entry?.x) || !Number.isInteger(entry?.y)) continue
+      const key = `${entry.x},${entry.y}`
+      if (!heights.has(key)) heights.set(key, entry.z)
+    }
+    blockLayoutHeights.set(cells, heights)
+  }
+  return heights.get(`${x},${y}`) ?? defaultZ
+}
+
 export function terrainStandLevel(terrainId) {
   const level = TERRAIN_STAND_LEVELS[terrainId]
   return typeof level === "number" ? level : TERRAIN_STAND_LEVELS.plain

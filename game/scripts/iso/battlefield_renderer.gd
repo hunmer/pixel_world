@@ -23,7 +23,7 @@ const TerrainMaterialRegistryScript = preload("res://scripts/world/terrain_mater
 const BlockLayoutScript = preload("res://scripts/core/block_layout.gd")
 
 ## 材质配置来源（只读 materials 段，不加载整套生态配置）
-const MATERIALS_CONFIG_PATH := "res://config/ecology/world/base.json"
+const MATERIALS_CONFIG_PATH := "res://config/battlefield_materials.json"
 
 ## 地形 → 柱组合定义（top=顶面材质, column=柱体材质, height=站立层）
 ## 陆地柱方块占 lvl 0..height-1（顶面在 height-1）；water 的 height 即水面层
@@ -907,11 +907,9 @@ static func _ensure_shared_textures() -> void:
 	if file == null:
 		push_error("[battlefield-render] 材质配置缺失: %s" % MATERIALS_CONFIG_PATH)
 		return
-	var parsed: Dictionary = JSON.parse_string(file.get_as_text())
-	var generation: Dictionary = parsed.get("world", {}).get("generation", {})
-	var materials: Variant = generation.get("materials", null)
+	var materials: Variant = JSON.parse_string(file.get_as_text())
 	if materials == null:
-		push_error("[battlefield-render] %s 缺少 world.generation.materials" % MATERIALS_CONFIG_PATH)
+		push_error("[battlefield-render] %s 缺少材质表" % MATERIALS_CONFIG_PATH)
 		return
 	if not _shared_registry.load_materials(materials):
 		push_error("[battlefield-render] 材质加载失败: %s" % str(_shared_registry.get_errors()))

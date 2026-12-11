@@ -5,6 +5,7 @@ const PROJECT_PATH := "res://config/startup.cfg"
 const USER_PATH := "user://startup.cfg"
 const GAME_SCENE := "res://scenes/Game.tscn"
 const BATTLE_SCENE := "res://scenes/Battle.tscn"
+const RETIRED_SCENES := ["res://main.tscn", "res://scenes/CharacterMovementTest.tscn"]
 const SECTION := "startup"
 
 var path: String
@@ -43,7 +44,7 @@ func reload() -> void:
 
 ## 文件缺失或路径错误时安全回到入口列表。
 func launch_scene() -> String:
-	if not auto_open_last_scene or last_scene == GAME_SCENE:
+	if not auto_open_last_scene or last_scene == GAME_SCENE or last_scene in RETIRED_SCENES:
 		return GAME_SCENE
 	if not last_scene.begins_with("res://") or not last_scene.ends_with(".tscn"):
 		push_warning("[StartupConfig] last_scene 不是项目场景：%s" % last_scene)
@@ -57,7 +58,7 @@ func launch_scene() -> String:
 ## 保存时重新读取，保留用户在运行中修改的开关和额外配置项。
 func record_scene(scene_path: String) -> void:
 	reload()
-	if not _writable or scene_path.is_empty() or excluded_scenes.has(scene_path):
+	if not _writable or scene_path.is_empty() or scene_path in RETIRED_SCENES or excluded_scenes.has(scene_path):
 		return
 	if last_scene == scene_path and FileAccess.file_exists(path):
 		return

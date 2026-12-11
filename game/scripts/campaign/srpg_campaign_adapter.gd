@@ -47,7 +47,6 @@ const SETTINGS_KEYS := {
 	"music_volume": {"label": "音乐音量", "kind": "volume", "tab": "sound", "description": "调整主菜单与世界背景音乐的音量。"},
 	"effects_volume": {"label": "音效音量", "kind": "volume", "tab": "sound", "description": "调整战斗、地形与环境音效的音量。"},
 	"system_volume": {"label": "系统音量", "kind": "volume", "tab": "sound", "description": "调整菜单操作和存档提示音的音量。"},
-	"battle_inline_mode": {"label": "战斗模式", "kind": "bool", "tab": "game", "description": "选择在世界中就地开战，或切换至独立战场。"},
 	"battle_immersive_presentation": {"label": "沉浸舞台演出", "kind": "bool", "tab": "game", "description": "开启后在交战时使用沉浸镜头。"},
 	"enemy_ai_difficulty": {"label": "敌方 AI 难度", "kind": "option", "tab": "game", "description": "设置自由战斗的敌方 AI。冒险关卡使用档案记录的难度。"},
 	"host_ai_difficulty": {"label": "托管 AI 难度", "kind": "option", "tab": "game", "description": "设置自动战斗时玩家队伍的 AI 难度。"},
@@ -910,7 +909,6 @@ static func settings_model(settings: Node) -> Dictionary:
 			entry["options"] = options
 		elif entry["kind"] == "bool":
 			var captions: Array = {
-				"battle_inline_mode": ["独立战场", "就地战斗"],
 				"fullscreen": ["窗口", "全屏"],
 			}.get(key, ["关闭", "开启"])
 			entry["value"] = _settings_get(settings, key)
@@ -982,8 +980,6 @@ static func apply_setting(settings: Node, key: String, value: Variant) -> Dictio
 	match key:
 		"fullscreen":
 			settings.call("set_fullscreen", value)
-		"battle_inline_mode":
-			settings.call("set_battle_inline_mode", value)
 		"battle_immersive_presentation":
 			settings.call("set_battle_immersive_presentation", value)
 		"enemy_ai_difficulty":

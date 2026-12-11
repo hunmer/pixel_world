@@ -24,7 +24,9 @@ import { MapGridView } from "./MapGridView"
 import { RecentTerrainPalette } from "./RecentTerrainPalette"
 import { useUnitPortraits } from "./unitPortraits"
 import { normalizeRect, rectWithinGrid } from "./regionOps.mjs"
-import { generateBattlefieldDocument, clearRegion } from "./paintOps.mjs"
+import { standLevelAt } from "./isoProjection.mjs"
+import { clearRegion } from "./paintOps.mjs"
+import { BIOMES, generateBattlefieldDocument } from "./biomes/generate.mjs"
 import { applyAiBatch, placeBuilding, removeBuilding, setVictory, type BattlefieldDocument, type BatchCommand } from "./shared"
 import { documentName } from "./documentView"
 import { defaultProfessionId } from "./professions"
@@ -106,6 +108,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // —— 素材库 / 素材摆放 / 地形画笔（历史方块） ——
   const { assetLibrary, assetsLoading, assetsError, reloadAssets } = useAssetLibrary(project.id)
   const placement = useAssetPlacement({ assetLibrary, mapId })
+  const [preferAssetBlock, setPreferAssetBlock] = useState(false)
   const palette = useTerrainPalette({
     assetLibrary,
     // 选中地形同步素材面板的地皮条目（种子库约定地皮素材 id = terrain_<key>；
@@ -115,7 +118,19 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       placement.setSelectedAssetId(assetId)
     },
   })
-  const { selectedTerrain, recentTerrainOrder, selectRecentTerrain, markTerrainUsed } = palette
+  const { selectedTerrain, recentTerrainOrder, selectRecentTerrain: selectPaletteTerrain, markTerrainUsed } = palette
+  const selectRecentTerrain = useCallback((terrainId: string) => {
+    setPreferAssetBlock(false)
+    selectPaletteTerrain(terrainId)
+  }, [selectPaletteTerrain])
+  const selectAssetBlock = useCallback<typeof placement.setSelectedAssetId>((id) => {
+    setPreferAssetBlock(true)
+    placement.setSelectedAssetId(id)
+  }, [placement.setSelectedAssetId])
+  const terrainAsset = placement.selectedAsset?.kind === "terrain" ? placement.selectedAsset : null
+  const presetDefaultBlock = terrainAsset && preferAssetBlock
+    ? { kind: "asset" as const, id: terrainAsset.id }
+    : { kind: "terrain" as const, id: selectedTerrain }
 
   // —— 文档投影（单位/胜利条件/引用统计）与头像 ——
   const document = editor.document
@@ -249,7 +264,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     docProps,
     assetLibrary,
     setAssetKind: placement.setAssetKind,
-    setSelectedAssetId: placement.setSelectedAssetId,
+    setSelectedAssetId: selectAssetBlock,
     setPicking,
   })
 
@@ -281,17 +296,16 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     [applyEdit, placement.assetIdOptions, placement.buildingFootprints, editor.record?.revision, notify],
   )
 
-  // 种子生成（battlefield_doc.gd 同构算法）：替换地形/高度/覆盖/植物/建筑，
-  // 保留 id/name，单位清空（保存门槛要求补员，同 Godot）。
   const applyGenerate = useCallback(
-    ({ seed, width, height }: GenerateInput) => {
-      const applied = applyEdit(`生成地图（${width}×${height}，种子 ${seed}）`, (doc) => {
-        const generated = generateBattlefieldDocument({ seed, width, height })
+    ({ biome, width, height }: GenerateInput) => {
+      const label = BIOMES[biome].label
+      const applied = applyEdit(`生成${label}（${width}×${height}）`, (doc) => {
+        const generated = generateBattlefieldDocument({ biome, width, height })
         const preserved = doc as Record<string, unknown>
         return { ...generated, id: preserved.id, name: preserved.name } as unknown as BattlefieldDocument
       })
       if (applied) {
-        notify("success", `已按种子「${seed}」生成 ${width}×${height} 地图；单位已清空，补充双方单位后即可保存。`)
+        notify("success", `已生成 ${width}×${height} 的${label}地图，补充双方单位后即可保存。`)
       }
     },
     [applyEdit, notify],
@@ -363,7 +377,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   // 素材面板选中素材：切到素材工具并清理吸管/粘贴等跨工具瞬态。
   function selectPlacementAsset(id: string | null) {
-    placement.setSelectedAssetId(id)
+    selectAssetBlock(id)
     if (id === null) return
     setTool("asset")
     setSeizePicking(false)
@@ -480,7 +494,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
             reloadAssets()
           }
         }}
-        onExitToOverview={exitToOverview}
         onUpdateMapName={editor.renameMap}
         onDeleteMap={editor.removeMap}
       />
@@ -538,13 +551,18 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                 : seizePicking ? "点击网格选择目标格（Esc 取消）。" : activeTool.hint}
             </p>
           )}
-          {tool === "terrain" && (
-            <RecentTerrainPalette
-              order={recentTerrainOrder}
-              selected={selectedTerrain}
-              onSelect={selectRecentTerrain}
-            />
-          )}
+          <RecentTerrainPalette
+            order={recentTerrainOrder}
+            selected={selectedTerrain}
+            onSelect={selectRecentTerrain}
+            onStartDrawing={(terrainId) => {
+              selectRecentTerrain(terrainId)
+              setTool("terrain")
+              setSeizePicking(false)
+              setPasteArmed(false)
+              setPasteCell(null)
+            }}
+          />
           <div className="flex min-h-0 w-full flex-row gap-2 lg:flex-1">
             <MapCanvasToolbar
               viewMode={viewMode}
@@ -676,6 +694,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onCutRegion={cutRegion}
           onClearRegionContent={clearRegionContent}
           onVolumeFill={applyVolumeFill}
+          presetDefaultBlock={presetDefaultBlock}
+          presetBaseZ={regionRect ? standLevelAt(inspect.grid, blockLayout, regionRect.x, regionRect.y) : null}
           onApplyShapePreset={applyShapePresetToRegion}
           onTogglePaste={() => setPasteArmed((value) => !value)}
           onClearRegionSelection={clearRegionSelection}
@@ -714,7 +734,14 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       </div>
 
       {confirm && <ConfirmDialog config={confirm} onClose={() => setConfirm(null)} />}
-      {showGenerate && <GenerateDialog onClose={() => setShowGenerate(false)} onGenerate={applyGenerate} />}
+      {showGenerate && (
+        <GenerateDialog
+          currentWidth={gridWidth}
+          currentHeight={gridHeight}
+          onClose={() => setShowGenerate(false)}
+          onGenerate={applyGenerate}
+        />
+      )}
       {showHelp && <HelpOverlay onClose={() => setShowHelp(false)} />}
       {showSaveAs && (
         <SaveAsDialog defaultName={documentName(document)} onClose={() => setShowSaveAs(false)} onSaveAs={editor.saveAs} />

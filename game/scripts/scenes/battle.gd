@@ -25,6 +25,7 @@ const BattlefieldRendererScript = preload("res://scripts/iso/battlefield_rendere
 const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
 const BattleBackdropScript = preload("res://scripts/battle/battle_backdrop.gd")
 const DEBUG_BATTLEFIELD := "res://data/battlefields/arena_1v1.json"
+const BATTLE_LIST_SCENE := "res://scenes/Game.tscn"
 const UserAssetVisualAdapterScript = preload("res://scripts/assets/user_asset_visual_adapter.gd")
 const StudioLocalSyncScript = preload("res://scripts/studio/studio_local_sync.gd")
 const AIDifficulty = preload("res://scripts/systems/ai_difficulty.gd")
@@ -77,20 +78,14 @@ var _result_visual_states: Dictionary = {}
 var grid: GridSystem
 var turn: TurnManager
 var chapter: Dictionary
-var return_to_scene: String = "res://main.tscn"
+var return_to_scene: String = BATTLE_LIST_SCENE
 ## 战斗是否已结束（胜利/败北）。置位后不再推进回合，防止 turn_director 循环空转。
 var _battle_ended: bool = false
 var block_titles: Array = []
 
-## B1 就地模式字段（B2 时 _world=null, _b1_mode=false）
-var _b1_mode: bool = false
-## 新 SRPG 全幅 HUD（ui/srpg）：默认开启；置 false 回旧常驻侧栏布局（B1 亦不动世界 HUD/相机预留）。
-var srpg_ui: bool = true
-var _world: Node2D = null              # main.gd 引用（B1 注入）
-var _world_origin: Vector2i = Vector2i.ZERO  # 战场 (0,0) 对应的世界 cell
+## 新 SRPG 全幅 HUD。置 false 可使用旧常驻侧栏布局。
+var srpg_ui := true
 
-## B1 模式战斗结束信号（main.gd 监听后 _exit_battle）；B2 走 change_scene
-signal battle_finished(result: StringName)
 ## 统一开场链：EncounterStart → 转场/对峙 anim → BattleReady → 首个玩家回合。
 signal encounter_started(mode: StringName)
 signal battle_ready
@@ -101,7 +96,7 @@ var _battle_presentation: Node = null
 var board: IsoBoard
 ## B2 等距方块地形层（复用世界渲染管线：ColumnBatch + TerrainMaterialRegistry）
 var renderer: Node2D = null
-## 仅独立 B2 创建静态白昼；B1 复用主世界的昼夜太阳。
+
 var _sunlight: Node3D = null
 var _standalone_debug := false
 var _unit_sprites: Dictionary = {}  # unitId -> UnitSprite3D
@@ -211,8 +206,6 @@ func _ready() -> void:
 func _reset_debug_battle() -> void:
 	get_tree().reload_current_scene()
 
-
-## _ready 拆分件①：从 SceneArgs 读战斗参数（由 main.gd._enter_battle 设置）。
 func _configure_scene_args() -> bool:
 	if chapter.is_empty() and SceneArgs.battle_args.is_empty():
 		var sample := BattlefieldLoaderScript.load_battlefield(DEBUG_BATTLEFIELD)
@@ -223,14 +216,9 @@ func _configure_scene_args() -> bool:
 		_standalone_debug = true
 	if SceneArgs.battle_args.has("chapter"):
 		chapter = SceneArgs.battle_args["chapter"]
-		return_to_scene = SceneArgs.battle_args.get("return_to", "res://main.tscn")
+		return_to_scene = SceneArgs.battle_args.get("return_to", BATTLE_LIST_SCENE)
 		block_titles = chapter.get("blockTitles", [])
 		_remap_legacy_studio_roots()
-	# B1 就地模式：main.gd 通过 SceneArgs.battle_args["world"] 注入自身引用
-	_world = SceneArgs.battle_args.get("world", null)
-	_b1_mode = _world != null
-	if _b1_mode:
-		_world_origin = chapter.get("world_origin", Vector2i.ZERO)
 	# 战旗记录参数：save_identity 非空开启自动存档；save_state 非空表示恢复进度
 	_save_identity = String(SceneArgs.battle_args.get("save_identity", ""))
 	_save_state = SceneArgs.battle_args.get("save_state", {})
@@ -259,7 +247,7 @@ func _configure_scene_args() -> bool:
 func _configure_battle_core() -> void:
 	# 1. 网格 + 单位 + 回合（与模式无关）；死亡单位只在恢复局出现——不放入 grid
 	grid = GridSystem.new(chapter.width, chapter.height, chapter.map)
-	# 1a. 建筑占用（B1 就地战斗无 buildings，快照缺失时为空表，安全跳过）
+
 	grid.apply_buildings(chapter.get("buildings", []), chapter.get("user_assets", {}))
 	for u in chapter.playerUnits + chapter.enemyUnits:
 		if not u.isDead:
@@ -302,14 +290,9 @@ func _configure_battle_core() -> void:
 	if SceneArgs.battle_args.get("hosting", false):
 		turn_director.set_hosting(true)
 
-
-## _ready 拆分件③：渲染层（B1/B2 分支）+ 演出音效/结算视觉模块（别名同步）。
 func _configure_render_layer() -> void:
-	# 2. 渲染层（B1/B2 分支）
-	if _b1_mode:
-		_setup_b1_render()
-	else:
-		_setup_b2_render()
+
+	_setup_b2_render()
 	# 2b. 演出音效/结算视觉模块（_build_ui 的信号连接走 battle 侧委托，先建实例与别名）
 	_sfx = BattleSfxScript.new()
 	_sfx.name = "BattleSfx"
@@ -334,8 +317,8 @@ func _configure_ui_layer() -> void:
 	add_child(_pref_panel)
 	_pref_panel.setup(grid, turn_director, battle_ui.get_pref_panel_container())
 	turn_director.update_host_btn_text()
-	# 有存档身份的 B2 战斗提供「退出战斗」按钮（B1 由 main.gd 自己接管）
-	if (not _save_identity.is_empty() or not _campaign_token.is_empty()) and not _b1_mode:
+
+	if not _save_identity.is_empty() or not _campaign_token.is_empty():
 		battle_ui.set_exit_callback(_on_exit_to_list)
 	if _save_notice != "":
 		battle_ui.show_toast(_save_notice)
@@ -382,7 +365,7 @@ func _orient_units_toward_opponents() -> void:
 
 
 ## 把逻辑朝向 unit.facing（网格空间）同步到 sprite 世界朝向。
-## 换算用 IsoProjection.grid_to_world 的纯水平差（B1/B2 通用，不依赖地形高度）。
+
 ## 开场、移动撤销和攻击演出复用；旧档没有朝向时保留 sprite 原朝向。
 func _sync_sprite_facing(unit: Dictionary) -> void:
 	var sprite: UnitSprite3D = _unit_sprites.get(unit.get(&"id", &""))
@@ -404,12 +387,12 @@ func _configure_action_modules() -> void:
 	_immersive_camera = ImmersiveCameraScript.new()
 	_immersive_camera.name = "ImmersiveCamera"
 	add_child(_immersive_camera)
-	_immersive_camera.setup(_world._cam if _b1_mode else board.camera)
+	_immersive_camera.setup(board.camera)
 	_immersive_camera.set_enabled(Settings.battle_immersive_presentation)
 	battle_ui.immersive_presentation_changed.connect(_immersive_camera.set_enabled)
-	# 沉浸遮挡：B1 用世界柱地形，B2 用战场柱地形（同一 IsometricTerrain3D 接口）。
+
 	# B2 headless 无相机时 renderer._terrain_3d 为 null，遮挡自然停用。
-	_immersive_camera.setup_occlusion(_world._terrain if _b1_mode else renderer._terrain_3d)
+	_immersive_camera.setup_occlusion(renderer._terrain_3d)
 	# 演出特效模块（飘字/伤害数字/血条受击/抖动/预热；坐标与相机经适配方法注入）
 	_fx = BattleFxScript.new()
 	_fx.name = "BattleFx"
@@ -429,7 +412,6 @@ func _configure_action_modules() -> void:
 	_camera_kick.setup(
 		_unit_sprites,
 		_immersive_camera,
-		_world if _b1_mode else null,
 		Callable(self, "_b2_camera"),
 		Callable(_sfx, "play_strike")
 	)
@@ -438,14 +420,14 @@ func _configure_action_modules() -> void:
 	add_child(action_anim)
 	action_anim.setup(
 		_unit_sprites,
-		_world._cam if _b1_mode else board.camera,
+		board.camera,
 		Callable(_fx, "spawn_action_float_text")
 	)
 	action_anim.phase_started.connect(_camera_kick.on_phase_started)
 	action_anim.finished.connect(_camera_kick.on_anim_finished)
 	# 命中时播放音效与实际伤害数字。
 	action_anim.impact_presented.connect(_on_impact_presented)
-	# 独立沉浸舞台：layer 99 压在 B1 世界/B2 战场之上、两侧 HUD（100/101）之下；
+
 	# 开关跟随沉浸设置，旧沉浸相机从此不再被驱动（模块保留，契约另测）。
 	# 平时隐藏（否则空舞台/收尾黑幕会盖住战场），演出开始才显示。
 	_stage_layer = CanvasLayer.new()
@@ -480,9 +462,7 @@ func _configure_turn_signals() -> void:
 	# 5. 输入 + 回合
 	turn.phase_player.connect(_on_player_phase)
 	turn.phase_enemy.connect(_on_enemy_phase)
-	if not _b1_mode:
-		# B2 才需要 viewport resize 重居中（B1 由 main.gd 管相机）
-		get_viewport().size_changed.connect(_on_viewport_resized)
+	get_viewport().size_changed.connect(_on_viewport_resized)
 
 
 ## _ready 拆分件⑦：恢复进度或启动首个玩家回合，最后发出 battle_ready
@@ -501,7 +481,7 @@ func _start_first_turn_or_resume() -> void:
 
 
 func _play_encounter_opening() -> void:
-	var transition_mode: StringName = &"b1" if _b1_mode else &"b2_reveal"
+	var transition_mode: StringName = &"b2_reveal"
 	battle_ui.set_phase_text("遭遇战", Color(0.95, 0.78, 0.32))
 	encounter_started.emit(transition_mode)
 	print("[Battle] EncounterStart mode=%s" % String(transition_mode))
@@ -512,9 +492,9 @@ func _play_encounter_opening() -> void:
 		return
 	_battle_presentation = BattlePresentationScript.new()
 	add_child(_battle_presentation)
-	var presentation_camera: Camera3D = _world._cam if _b1_mode else board.camera
+	var presentation_camera: Camera3D = board.camera
 	await _battle_presentation.play_standoff(
-		_unit_sprites, presentation_camera, not _b1_mode
+		_unit_sprites, presentation_camera, true
 	)
 	if not is_inside_tree() or _battle_ended:
 		return
@@ -525,7 +505,7 @@ func _play_encounter_opening() -> void:
 
 ## B2 切场景模式渲染初始化：等距方块地形（像素版 Minecraft 风格，复用世界渲染管线）
 func _setup_b2_render() -> void:
-	# 独立场景没有 main.gd 的昼夜系统，固定为可读的正午真实日照。
+
 	_sunlight = SunlightSystemScript.new()
 	_sunlight.name = "BattleSunlight"
 	add_child(_sunlight)
@@ -552,7 +532,7 @@ func _setup_b2_render() -> void:
 	renderer.set_block_layout(chapter.get("block_layout", {}))
 	renderer.setup(grid)
 	_sync_building_view()
-	# 范围/光标标记走注入模式：坐标/排序/高度由 renderer 提供（同 B1 的注入方式）
+
 	range_overlay = RangeOverlay.new()
 	add_child(range_overlay)
 	range_overlay.setup_world(
@@ -563,64 +543,11 @@ func _setup_b2_render() -> void:
 	)
 	board.center_on_map(chapter.width, chapter.height)
 	# B2 相机取景：新全幅布局（srpg_ui）战场占满窗口，不再为侧栏预留；
-	# 旧布局按侧栏宽度预留右侧取景（与 B1 世界相机的预留对齐；battle_ui 侧栏同宽覆盖）。
+
 	# 预留换算用名义 size（isometric_camera_3d._reserved_lateral_world），不受 ActionAnim
 	# 推近影响，strike 相位相机位移仍只来自 presentation_offset（演出契约保持）。
 	if board.camera != null:
 		board.camera.reserved_right_px = 0.0 if srpg_ui else BattleUI.SIDEBAR_WIDTH
-
-
-## B1 就地模式渲染初始化：不创建 IsoBoard，单位/范围层挂 main.gd 下
-func _setup_b1_render() -> void:
-	print("[battle] B1 就地模式：world_origin=%s" % str(_world_origin))
-	range_overlay = RangeOverlay.new()
-	_world.add_child(range_overlay)  # 挂 main.gd 下参与 y_sort
-	# 注入坐标/sort 转换函数（闭包捕获 _world / _world_origin）
-	var coord_fn := Callable(self, "_b1_cell_to_screen")
-	var sort_fn := Callable(self, "_b1_cell_to_sort_y")
-	var level_fn := Callable(self, "_b1_cell_level")
-	range_overlay.setup_world(_world, grid, block_titles, coord_fn, sort_fn, level_fn, _world_origin)
-	# B1 不画 terrain fallback（main.gd 已有真实地形）
-	_apply_b1_fullwidth_layout()
-
-
-## B1 全幅布局：世界相机不再为左右栏预留取景，世界 HUD 左栏/右栏隐藏（其信息由
-## 战斗 HUD 接替）；原值记录在案，_exit_tree 恢复 —— 世界场景不随战斗释放，
-## 不恢复会永久隐藏 / 取景偏移。旧布局（srpg_ui=false）不动世界状态。
-## 只经战斗层生命周期处理，main.gd 不加业务分支。
-var _b1_layout_backup: Dictionary = {}
-var _b1_hidden_columns: Dictionary = {}
-func _apply_b1_fullwidth_layout() -> void:
-	_b1_layout_backup.clear()
-	_b1_hidden_columns.clear()
-	if not srpg_ui or _world == null or not is_instance_valid(_world):
-		return
-	var cam = _world.get("_cam")
-	if cam != null and is_instance_valid(cam):
-		_b1_layout_backup["cam"] = cam
-		_b1_layout_backup["reserved_left_px"] = cam.reserved_left_px
-		_b1_layout_backup["reserved_right_px"] = cam.reserved_right_px
-		cam.reserved_left_px = 0.0
-		cam.reserved_right_px = 0.0
-	var world_hud: Node = _world.get_node_or_null("GameHUD")
-	if world_hud != null:
-		for column_path in ["HUDRoot/LeftRail", "HUDRoot/SidePanel"]:
-			var column: Node = world_hud.get_node_or_null(column_path)
-			if column != null and column is CanvasItem:
-				_b1_hidden_columns[column] = (column as CanvasItem).visible
-				(column as CanvasItem).visible = false
-
-
-func _restore_b1_fullwidth_layout() -> void:
-	var cam = _b1_layout_backup.get("cam")
-	if cam != null and is_instance_valid(cam):
-		cam.reserved_left_px = float(_b1_layout_backup.get("reserved_left_px", 0.0))
-		cam.reserved_right_px = float(_b1_layout_backup.get("reserved_right_px", 0.0))
-	_b1_layout_backup.clear()
-	for column in _b1_hidden_columns.keys():
-		if column != null and is_instance_valid(column):
-			(column as CanvasItem).visible = bool(_b1_hidden_columns[column])
-	_b1_hidden_columns.clear()
 
 
 func _b2_cell_to_screen(x: int, y: int, level := -1.0) -> Vector2:
@@ -630,37 +557,13 @@ func _b2_cell_to_screen(x: int, y: int, level := -1.0) -> Vector2:
 	return board.cell_to_screen(x, y, level)
 
 
-## B1 坐标转换：战场局部 cell (x,y) → 屏幕坐标（供 range_overlay 用）
-func _b1_cell_to_screen(x: int, y: int, level := -1.0) -> Vector2:
-	var world_cell: Vector2i = _world_origin + Vector2i(x, y)
-	var lvl: float = float(_world.cell_stand_level(world_cell)) if level < 0.0 else level
-	return _world._grid_to_screen(world_cell, lvl)
-
-
-## B1 sort_y 转换：战场局部 cell (x,y) → sort_y（供 range_overlay 用）
-func _b1_cell_to_sort_y(x: int, y: int) -> float:
-	var world_cell: Vector2i = _world_origin + Vector2i(x, y)
-	return _world._column_sort_y(world_cell)
-
-
-func _b1_cell_level(x: int, y: int) -> int:
-	var world_cell: Vector2i = _world_origin + Vector2i(x, y)
-	return _world.cell_stand_level(world_cell)
-
-
 ## 飘字/特效脚点坐标（默认站立/可见顶面层；BattleFx 经 cell_screen_fn 注入使用，
-## 与拆分前 _spawn_float_text 的 B1/B2 分支逐行等价）。
+
 func _float_cell_to_screen(x: int, y: int) -> Vector2:
-	if _b1_mode:
-		return _b1_cell_to_screen(x, y)
 	var lvl: int = renderer.visual_top_level(x, y) if renderer != null else 0
 	return board.cell_to_screen(x, y, float(lvl))
 
-
-## 当前取景相机（BattleFx 伤害特效 unproject 用；B1 世界相机 / B2 战场相机）。
 func _damage_camera() -> Camera3D:
-	if _b1_mode and is_instance_valid(_world):
-		return _world._cam
 	if is_instance_valid(board):
 		return board.camera
 	return null
@@ -672,8 +575,6 @@ func _b2_camera() -> Camera3D:
 		return board.camera
 	return null
 
-
-## 屏幕坐标 → 战场 cell（仅 B2 调用；B1 走 _screen_to_battle_cell* 系列）。
 ## renderer.pick_cell 逐层尝试柱顶投影，支持高低起伏地形。
 func _pick_battle_cell(screen_pos: Vector2) -> Vector2i:
 	return renderer.pick_cell(screen_pos, get_viewport().get_visible_rect().size)
@@ -718,9 +619,9 @@ func _build_ui() -> void:
 	battle_ui.srpg_ui = srpg_ui
 	battle_ui.setup(board, grid, _unit_sprites, turn)
 	battle_ui.chapter = chapter
-	# B1 没有 IsoBoard；菜单定位与范围层共用同一套真实顶面投影。
-	battle_ui.cell_screen_fn = Callable(self, "_b1_cell_to_screen" if _b1_mode else "_b2_cell_to_screen")
-	battle_ui.level_fn = Callable(self, "_b1_cell_level") if _b1_mode else Callable(renderer, "visual_top_level")
+
+	battle_ui.cell_screen_fn = Callable(self, "_b2_cell_to_screen")
+	battle_ui.level_fn = Callable(renderer, "visual_top_level")
 	add_child(battle_ui)
 	battle_ui.cheer_requested.connect(_on_presentation_cheer)
 	battle_ui.collapse_requested.connect(_on_presentation_collapse)
@@ -1041,16 +942,8 @@ func _spawn_unit_sprite(u: Dictionary) -> void:
 	var studio_frame := _studio_frame_for(u)
 	if not studio_frame.is_empty():
 		us.set_studio_frame(studio_frame)
-	if _b1_mode:
-		# B1 就地模式：挂 main.gd 下，用 setup_world 注入世界引用 + stand_level
-		var world_cell: Vector2i = _world_origin + u.position
-		var stand_level: int = _world.cell_stand_level(world_cell)
-		_world.add_child(us)
-		us.setup_world(u, _world, stand_level, _world_origin)
-	else:
-		# B2 切场景模式：挂 board 下，注入 renderer.visual_top_level 站上可视柱顶
-		board.add_child(us)
-		us.setup(u, board, Callable(renderer, "visual_top_level"))
+	board.add_child(us)
+	us.setup(u, board, Callable(renderer, "visual_top_level"))
 	_unit_sprites[u.id] = us
 
 
@@ -1083,21 +976,14 @@ func _debug_print_unit_alignment() -> void:
 		if us == null:
 			continue
 		var pos: Vector2i = u.position
-		# B2 等距渲染下单位站在可视柱顶（renderer.visual_top_level）；B1 就地模式无 renderer，退回 0 层
+
 		var lvl := 0
 		if renderer != null:
 			lvl = renderer.visual_top_level(pos.x, pos.y)
-		var projection_pos := pos
-		var projection_camera: Camera3D = null
-		if _b1_mode:
-			projection_pos += _world_origin
-			projection_camera = _world._cam
-			lvl = _world.cell_stand_level(projection_pos)
-		elif board != null:
-			projection_camera = board.camera
+		var projection_camera := _damage_camera()
 		if projection_camera == null:
 			continue
-		var screen := IsoProjection.world_to_screen(projection_camera, IsoProjection.grid_to_world(projection_pos, float(lvl)))
+		var screen := IsoProjection.world_to_screen(projection_camera, IsoProjection.grid_to_world(pos, float(lvl)))
 		print("[DEBUG-unit-align] id=%s name=%s cell=%s screen=%s actual=%s" % [
 			str(u.id), str(u.name), str(pos), str(screen), str(us.global_position)
 		])
@@ -1161,21 +1047,12 @@ func _on_immersive_stage_finished(_event: Dictionary, _skipped: bool) -> void:
 	_restore_battle_side_columns()
 
 
-## 独演要全窗口呈现的「战场侧栏」清单：battle_ui 右侧栏（B1/B2 都有）；
-## B1 就地模式世界 HUD 仍在树上：左侧停靠栏 + 世界右侧栏（战斗侧栏下方同宽露出）。
 func _battle_side_column_nodes() -> Array:
 	var nodes: Array = []
 	if battle_ui != null and is_instance_valid(battle_ui):
 		var sidebar: Control = battle_ui.get_sidebar()
 		if sidebar != null:
 			nodes.append(sidebar)
-	if _b1_mode and _world != null and is_instance_valid(_world):
-		var world_hud: Node = _world.get_node_or_null("GameHUD")
-		if world_hud != null:
-			for column_path in ["HUDRoot/LeftRail", "HUDRoot/SidePanel"]:
-				var column: Node = world_hud.get_node_or_null(column_path)
-				if column != null:
-					nodes.append(column)
 	return nodes
 
 
@@ -1197,7 +1074,7 @@ func _restore_battle_side_columns() -> void:
 
 ## 手势 / 空格 / 滚轮：用 _input（GUI 处理前）确保一定能收到。
 ## 战场 UI（结束回合按钮 / 菜单面板）命中时让出缩放手势，避免误触。
-## B1 就地模式下相机由 main.gd 管，这里全部跳过（避免 board 为 null 崩溃）。
+
 func _input(event: InputEvent) -> void:
 	# B2 遭遇转场期间锁死平移、缩放与旋转。
 	if mode == Mode.ANIMATING:
@@ -1215,8 +1092,6 @@ func _input(event: InputEvent) -> void:
 			return
 	if battle_ui != null and battle_ui.is_intel_modal_open():
 		return
-	if _b1_mode:
-		return  # B1：相机/拾取由 main.gd._handle_battle_input 接管
 	# 按住空格 = 临时平移模式（左键拖地图），松开恢复（与编辑器一致）
 	if event is InputEventKey:
 		var k := event as InputEventKey
@@ -1249,7 +1124,7 @@ func _input(event: InputEvent) -> void:
 
 
 # ============================================================
-# 输入路由（演出期拦截 / 键盘路由表 / 鼠标分发；B1 也由 main.gd 直接调用）
+# 输入路由
 # ============================================================
 ## 方向键与 WASD 共用移动方向，允许系统按键重复事件。
 const CURSOR_KEY_DIRECTIONS := {
@@ -1263,12 +1138,10 @@ const CURSOR_KEY_DIRECTIONS := {
 	KEY_D: Vector2i.RIGHT,
 }
 
-## 单次按键路由（相机操作在 B1 由世界相机处理）。
 var _key_handlers: Dictionary = {}
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# 遭遇演出期间禁用移动/菜单等全部战斗输入（B1 也由 main.gd 直接调用此函数）。
 	if mode == Mode.ANIMATING:
 		_handle_input_while_animating(event)
 		return
@@ -1332,17 +1205,14 @@ func _key_route() -> Dictionary:
 	return _key_handlers
 
 
-## B2 专属视角操作（B1 就地模式下视角归世界相机管，不响应）。
 func _rotate_camera(step: int) -> void:
-	if not _b1_mode:
-		board.camera.rotate_step(step)
-		_sync_building_view()
+	board.camera.rotate_step(step)
+	_sync_building_view()
 
 
 func _reset_camera_rotation() -> void:
-	if not _b1_mode:
-		board.camera.reset_rotation()
-		_sync_building_view()
+	board.camera.reset_rotation()
+	_sync_building_view()
 
 
 ## 建筑前背图按目标四向视角切换；地形几何与站立高度保持原有契约。
@@ -1368,16 +1238,15 @@ func _handle_mouse_button_input(mb: InputEventMouseButton) -> void:
 
 
 func _handle_wheel_zoom(mb: InputEventMouseButton, factor: float) -> void:
-	if mb.pressed and not _b1_mode:
+	if mb.pressed:
 		board.zoom_by(factor, mb.position, get_viewport().get_visible_rect().size)
 
 
 ## 左键：按下（B2）进入平移；释放时非空格平移/非拖拽视为选格点击。
 func _handle_left_click(mb: InputEventMouseButton) -> void:
 	if mb.pressed:
-		if not _b1_mode:
-			_panning = true
-			_pan_last = mb.position
+		_panning = true
+		_pan_last = mb.position
 	else:
 		# 左键释放：非平移、非拖拽时视为选格点击
 		if not _space_pan_active and not _dragged:
@@ -1392,11 +1261,7 @@ func _handle_right_click(mb: InputEventMouseButton) -> void:
 		return
 	if battle_ui.is_over_ui(mb.position):
 		return
-	var detail_cell: Vector2i
-	if _b1_mode:
-		detail_cell = _screen_to_battle_cell(mb.position)
-	else:
-		detail_cell = _pick_battle_cell(mb.position)
+	var detail_cell := _pick_battle_cell(mb.position)
 	if detail_cell.x >= 0 and detail_cell.x < grid.width \
 			and detail_cell.y >= 0 and detail_cell.y < grid.height:
 		var du := grid.unit_at(detail_cell.x, detail_cell.y)
@@ -1406,8 +1271,6 @@ func _handle_right_click(mb: InputEventMouseButton) -> void:
 
 ## 中键：B2 平移拖拽（按下/释放）。
 func _handle_middle_click(mb: InputEventMouseButton) -> void:
-	if _b1_mode:
-		return
 	if mb.pressed:
 		_panning = true
 		_pan_last = mb.position
@@ -1553,7 +1416,7 @@ static func _attack_line_dir(from: Vector2i, to: Vector2i) -> Vector2i:
 
 
 func _handle_mouse_motion_input(mm: InputEventMouseMotion) -> void:
-	if _panning and not _b1_mode:
+	if _panning:
 		_handle_pan_motion(mm)
 	elif not _panning:
 		_handle_hover_motion(mm)
@@ -1569,17 +1432,11 @@ func _handle_pan_motion(mm: InputEventMouseMotion) -> void:
 	if mm.relative.length() > 3:
 		_dragged = true
 
-
-## hover 移动光标（B1 用 main.gd.screen_to_cell，B2 用 board.pick_cell）。
 func _handle_hover_motion(mm: InputEventMouseMotion) -> void:
 	if turn_director.is_hosting() or mode == Mode.ENEMY_TURN or mode == Mode.ANIMATING \
 			or battle_ui.has_open_menu() or battle_ui.is_over_ui(mm.position):
 		return
-	var hover_cell: Vector2i
-	if _b1_mode:
-		hover_cell = _screen_to_battle_cell_unbounded(mm.position)
-	else:
-		hover_cell = _pick_battle_cell(mm.position)
+	var hover_cell := _pick_battle_cell(mm.position)
 	if hover_cell != cursor_pos:
 		cursor_pos = hover_cell
 		cursor_visible = true
@@ -1589,23 +1446,6 @@ func _handle_hover_motion(mm: InputEventMouseMotion) -> void:
 			_update_hover_path(hover_cell)
 
 
-## B1 模式：屏幕坐标 → 战场局部 cell（经 main.gd.screen_to_cell 拿世界 cell，再减 origin）
-func _screen_to_battle_cell_unbounded(screen_pos: Vector2) -> Vector2i:
-	var world_cell: Vector2i = _world.screen_to_cell(screen_pos)
-	return world_cell - _world_origin
-
-
-func _screen_to_battle_cell(screen_pos: Vector2) -> Vector2i:
-	var world_cell: Vector2i = _world.screen_to_cell_in_rect(
-		screen_pos,
-		_world_origin,
-		Vector2i(grid.width, grid.height)
-	)
-	return world_cell - _world_origin
-
-
-## B1 模式：屏幕坐标 → 战场局部 cell（_on_tile_click_at_screen 用）
-## 重写 _on_tile_click_at_screen 让它兼容两种模式
 func _on_tile_click_at_screen(screen_pos: Vector2) -> void:
 	if turn_director.is_hosting():
 		return
@@ -1625,11 +1465,7 @@ func _on_tile_click_at_screen(screen_pos: Vector2) -> void:
 		if sprite != null:
 			battle_ui.select_skill_target(sprite.unit.id)
 			return
-	var cell: Vector2i
-	if _b1_mode:
-		cell = _screen_to_battle_cell(screen_pos)
-	else:
-		cell = _pick_battle_cell(screen_pos)
+	var cell := _pick_battle_cell(screen_pos)
 	if cell.x < 0 or cell.x >= grid.width or cell.y < 0 or cell.y >= grid.height:
 		return
 	if picking_skill_target:
@@ -2329,10 +2165,7 @@ func _focus_next_unit(unit: Dictionary) -> void:
 	if not is_instance_valid(sprite):
 		return
 	_next_unit_focus = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	if _b1_mode:
-		_world.tween_battle_camera_to(sprite.global_position, _next_unit_focus, NEXT_UNIT_FOCUS_DURATION)
-	else:
-		_next_unit_focus.tween_property(board.camera, "focus_position", sprite.global_position, NEXT_UNIT_FOCUS_DURATION)
+	_next_unit_focus.tween_property(board.camera, "focus_position", sprite.global_position, NEXT_UNIT_FOCUS_DURATION)
 
 
 # ============================================================
@@ -2447,7 +2280,7 @@ func _apply_history_snapshot(snap: Dictionary) -> void:
 			us.fade_alpha(1.0)
 			us.scale = Vector3.ONE
 		var pos: Vector2i = u[&"position"]
-		us.global_position = us._world_cell_world(pos) if us.is_world_mode() else us._b2_cell_world(pos)
+		us.global_position = us._b2_cell_world(pos)
 		_sync_sprite_facing(u)
 		us.update_state()
 	# 5) 状态机复位：回退后回到空闲态，玩家重新选择
@@ -2482,7 +2315,7 @@ func _cancel_move() -> void:
 		u.hasMoved = false
 		if _unit_sprites.has(u.id):
 			var sprite: UnitSprite3D = _unit_sprites[u.id]
-			sprite.global_position = sprite._world_cell_world(from) if sprite.is_world_mode() else sprite._b2_cell_world(from)
+			sprite.global_position = sprite._b2_cell_world(from)
 			sprite.update_state()
 	assert(grid.unit_at(from.x, from.y).get(&"id", &"") == u.id, "撤销后网格占位必须回到出发点")
 	print("[battle-move] 撤销 %s → %s" % [String(u.id), str(from)])
@@ -2654,14 +2487,9 @@ func _on_result_presentation_finished(result: StringName, skipped: bool) -> void
 			return
 		SceneArgs.battle_args = {}
 	print("[battle] ResultFinished result=%s skipped=%s" % [String(result), str(skipped)])
-	if _b1_mode:
-		# B1 就地模式：发信号让 main.gd 接管 _exit_battle（不切场景）
-		battle_finished.emit(result)
-	else:
-		# B2 切场景模式：结算演出完成后才切回 return_to_scene
-		var tree := get_tree()
-		if tree != null:
-			tree.change_scene_to_file(return_to_scene)
+	var tree := get_tree()
+	if tree != null and not return_to_scene.is_empty():
+		tree.change_scene_to_file(return_to_scene)
 
 
 ## 统计存活单位数（按 faction）。L1 埋点辅助用。
@@ -2682,11 +2510,10 @@ func _exit_tree() -> void:
 	# 独立舞台：中止在途演出并清理代理（finished 信号不再保证顺序）。
 	if _immersive_stage != null and is_instance_valid(_immersive_stage):
 		_immersive_stage.cancel()
-	# cancel 不补发 presentation_finished：侧栏在此精确恢复——尤其 B1 世界 HUD
+
 	# 左栏/右侧栏属于世界场景，不随战斗释放，漏恢复会永久隐藏。
 	_restore_battle_side_columns()
-	# B1 全幅布局：恢复世界相机预留取景与世界 HUD 左右栏（记录值早于舞台隐藏，最后恢复）。
-	_restore_b1_fullwidth_layout()
+
 	# 升级薄演出：作废在途弹窗时间轴，避免退出战斗后残留 finished/协程。
 	if is_instance_valid(_level_up):
 		_level_up.cancel()
@@ -2700,7 +2527,7 @@ func _exit_tree() -> void:
 	# 镜头踢击复位由 BattleCameraKick._exit_tree 自理（children 先于父退出）。
 
 
-func setup_battle(p_chapter: Dictionary, p_return_to: String = "res://main.tscn") -> void:
+func setup_battle(p_chapter: Dictionary, p_return_to: String = BATTLE_LIST_SCENE) -> void:
 	chapter = p_chapter
 	return_to_scene = p_return_to
 	block_titles = p_chapter.get("blockTitles", [])

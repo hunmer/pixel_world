@@ -2,7 +2,7 @@
 ##
 ## 从游戏实际渲染管线合成 11 种原生地皮的透明 PNG（32x26 单方块视觉），
 ## 写入同仓库 game-archive/server/seed/terrain/<terrainId>.png。
-## 素材源头唯一：TERRAIN_STYLES + config/ecology/world/base.json 材质表 +
+## 素材源头唯一：TERRAIN_STYLES + config/battlefield_materials.json 材质表 +
 ## TerrainMaterialRegistry + 程序水面 mask（与编辑器调色板 preview_blocks 同源），
 ## 本工具只是导出衍生物，不新绘视觉、不改游戏逻辑。
 ##

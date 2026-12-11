@@ -4,9 +4,6 @@
 ## 覆盖：
 ##   1. 组件本体：_init 自建 HelpFlow；set_title/add_hint 构建
 ##      HelpTitle + Hint%d(Keycap/Key/Action)；全树 MOUSE_FILTER_IGNORE。
-##   2. game_hud 复用组件（静态源检查——本机 --script 模式下 Settings
-##      autoload 编不过 game_hud.gd，HUD 运行态断言由 Godot MCP
-##      dbg_launch + runtime_assert_* 覆盖，见 AGENTS.md）。
 
 extends SceneTree
 
@@ -55,22 +52,10 @@ func _run() -> void:
 			if key_label != null and action_label != null \
 					and key_label.text == "K3" and action_label.text == "动作3":
 				has_keycap = true
-		_expect(has_keycap, "Keycap/Key/Action 节点结构保持（game_hud_contract 依赖）")
+		_expect(has_keycap, "Keycap/Key/Action 节点结构保持")
 		_assert_ignore_tree(bar)
 	bar.queue_free()
 	await process_frame
-
-	# ---- 2. game_hud 复用组件 ----
-	var src := FileAccess.open("res://scripts/game_hud.gd", FileAccess.READ)
-	if src != null:
-		var text := src.get_as_text()
-		src.close()
-		_expect(text.contains("res://scripts/hint_bar.gd"),
-			"game_hud.gd 引用 hint_bar 组件（真复用非复制）")
-		_expect(not text.contains("func _add_hint("),
-			"game_hud.gd 不再自建 hint 节点（已抽离到组件）")
-	else:
-		_expect(false, "game_hud.gd 可读")
 
 	_finish()
 

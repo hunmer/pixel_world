@@ -71,7 +71,7 @@ func _test_listing() -> void:
 	_expect(ids.has("river_crossing"), "缺少 map 全名写法的示例")
 
 
-## 2) 每个示例：chapter 结构与 world_to_chapter 输出同构
+## 2) 每个示例：chapter 包含固定战场所需字段
 func _test_examples_valid() -> void:
 	var bfs: Array = BattlefieldLoaderScript.list_battlefields()
 	for e in bfs:

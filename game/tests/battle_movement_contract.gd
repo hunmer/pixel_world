@@ -1,7 +1,6 @@
 ## tests/battle_movement_contract.gd — 跨高度移动、移动后镜头与敌方威胁箭头回归
 extends SceneTree
 
-const WorldToChapter = preload("res://scripts/core/world_to_chapter.gd")
 const BlockLayout = preload("res://scripts/core/block_layout.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
@@ -35,7 +34,6 @@ func _expect_unit_facing_matches_last_step(sprite: UnitSprite3D, label: String) 
 func _run() -> void:
 	_test_move_overlay()
 	await _run_b2()
-	await _run_b1()
 	if failures == 0:
 		print("BATTLE_MOVEMENT_CONTRACT_OK")
 	else:
@@ -318,80 +316,5 @@ func _run_b2() -> void:
 	_expect(attacks[0] == 1 and battle.battle_ui.get_srpg_forecast().is_empty()
 		and not battle.battle_ui.has_open_menu(), "点选目标后应提交一次攻击并关闭菜单、预测")
 	battle.queue_free()
-	await process_frame
-	await process_frame
-
-
-func _run_b1() -> void:
-	var world = load("res://main.tscn").instantiate()
-	world.seed = 42
-	root.add_child(world)
-	await process_frame
-	var chapter: Dictionary = WorldToChapter.world_to_chapter(
-		world._terrain_sampler, world._player_cell, 4, 42
-	)
-	world._enter_battle_inline(chapter)
-	var battle = world._battle_system
-	# B1 同样有开场链：等 BattleReady 再断言顶部轮数，固定等待会读到"遭遇战"。
-	await battle.battle_ready
-	await process_frame
-	await process_frame
-	var player: Dictionary = chapter.playerUnits[0]
-	_expect(battle.battle_ui.phase_label.text == "第 1 轮 · 我方行动", "B1 顶部未显示中文当前轮数")
-	var player_status: Label = battle.battle_ui._turn_status_labels[&"player"]
-	_expect(player_status.text.contains(String(player[&"name"]))
-		and player_status.text.contains("未行动 HP"), "B1 顶部我方角色/行动/HP状态不完整")
-	battle._select_unit(player)
-	var start: Vector2i = player.position
-	var start_screen: Vector2 = battle._b1_cell_to_screen(start.x, start.y)
-	var start_level: int = battle._b1_cell_level(start.x, start.y)
-	var target := Vector2i(-1, -1)
-	for key in battle.current_move_range.keys():
-		var parts := (key as String).split(",")
-		var candidate := Vector2i(parts[0].to_int(), parts[1].to_int())
-		if candidate != start and battle.grid.unit_at(candidate.x, candidate.y).is_empty() \
-				and battle._b1_cell_level(candidate.x, candidate.y) != start_level:
-			target = candidate
-			break
-	_expect(target.x >= 0, "B1 契约场景未找到可达异高度格")
-	if target.x >= 0:
-		var target_screen: Vector2 = battle._b1_cell_to_screen(target.x, target.y)
-		battle._on_tile_click_at_screen(target_screen)
-		await create_timer(1.5).timeout
-		_expect(player.position == target,
-			"B1 点击不同 z 的移动格后单位未到目标（target=%s position=%s）" % [str(target), str(player.position)])
-		_expect(battle.mode == battle.Mode.MENU and battle.battle_ui.has_open_menu(),
-			"B1 跨高度移动完成后行动菜单未打开")
-		var sprite: UnitSprite3D = battle._unit_sprites[player.id]
-		_expect_unit_facing_matches_last_step(sprite, "B1")
-		player.hasActed = true
-		battle.battle_ui.update_unit_sprite(player)
-		await process_frame
-		await process_frame
-		_expect(sprite.visible and is_equal_approx(sprite.portrait.modulate.a, 1.0),
-			"B1 行动结束后存活单位被半透明裁剪/隐藏")
-		_expect(player_status.text.contains("已行动 HP"), "B1 行动结束后顶部状态未实时刷新")
-		var focus_before: Vector3 = world._cam.focus_position
-		var press := InputEventMouseButton.new()
-		press.button_index = MOUSE_BUTTON_MIDDLE
-		press.pressed = true
-		press.position = Vector2(900, 600)
-		world._handle_battle_camera_input(press)
-		var drag := InputEventMouseMotion.new()
-		drag.position = Vector2(950, 630)
-		drag.relative = Vector2(50, 30)
-		world._handle_battle_camera_input(drag)
-		# process_frame 在节点 _process 前发出；第二帧前已至少完成一次相机应用。
-		await process_frame
-		await process_frame
-		_expect(not world._cam.focus_position.is_equal_approx(focus_before),
-			"B1 移动完成后中键拖拽不能平移镜头（offset=%s active=%s before=%s after=%s）" % [
-				str(world._battle_cam_offset), str(world._battle_pan_active), str(focus_before), str(world._cam.focus_position)
-			])
-		press.pressed = false
-		press.position = drag.position
-		world._handle_battle_camera_input(press)
-	world._exit_battle(&"contract")
-	world.queue_free()
 	await process_frame
 	await process_frame

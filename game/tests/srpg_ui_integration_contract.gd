@@ -9,13 +9,11 @@
 ## ④整备出击 → 直接出征（battle_requested + 真实出征快照，不经战前简报）→ B2 战场
 ## ⑤战场：全幅 HUD 模型 / 侧栏默认隐藏 / 相机不预留 / 头像真实立绘 / 预测条权威序列 /
 ##   详情卡可展开 / HUD 待机指令走真实状态机 / 放弃出征幂等结算 → 回冒险「结算」屏 → 继续
-## ⑥B1 世界内联战斗：世界相机预留清零 + 世界 HUD 左右栏隐藏 + 平移基准按相机预留 → 退出恢复
-## ⑦设置：设置页写入真实 Settings，支持恢复默认。
+## ⑥设置：设置页写入真实 Settings，支持恢复默认。
 extends SceneTree
 
 const CampaignScene = preload("res://scenes/Campaign.tscn")
 const SessionScript = preload("res://scripts/campaign/campaign_session.gd")
-const WorldToChapter = preload("res://scripts/core/world_to_chapter.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 const AIDifficultyScript = preload("res://scripts/systems/ai_difficulty.gd")
 
@@ -29,7 +27,6 @@ const SETTINGS_CFG := "user://settings.cfg"
 var failures := 0
 var _battle_requested: Array = []
 var _settings: Node
-var _saved_inline := true
 var _saved_immersive := false
 var _saved_enemy_difficulty := &"normal"
 var _saved_host_difficulty := &"normal"
@@ -112,7 +109,6 @@ func _run() -> void:
 	_backup_file(SETTINGS_CFG)
 	_settings = root.get_node_or_null("Settings")
 	_expect(_settings != null, "Settings autoload 缺失")
-	_saved_inline = bool(_settings.get("battle_inline_mode")) if _settings != null else true
 	_saved_immersive = bool(_settings.get("battle_immersive_presentation")) if _settings != null else false
 	_saved_enemy_difficulty = StringName(_settings.get("enemy_ai_difficulty")) if _settings != null else &"normal"
 	_saved_host_difficulty = StringName(_settings.get("host_ai_difficulty")) if _settings != null else &"normal"
@@ -137,20 +133,18 @@ func _run() -> void:
 
 	_cleanup_dir()
 	await _test_campaign_to_battle(session)
-	await _test_b1_world_layout()
 	_test_forecast_authority()
 	await _test_skilltree_geometry(session)
 
 	# Settings：通过 setter 还原内存和音量总线，再按字节恢复原始文件。
 	if _settings != null:
-		_settings.set_battle_inline_mode(_saved_inline)
 		_settings.set_battle_immersive_presentation(_saved_immersive)
 		_settings.set_ai_difficulty("enemy", _saved_enemy_difficulty)
 		_settings.set_ai_difficulty("host", _saved_host_difficulty)
 		_settings.set_fullscreen(_saved_fullscreen)
 		for key in _saved_volumes:
 			_settings.set_volume(key, _saved_volumes[key])
-		if bool(_settings.get("battle_inline_mode")) != _saved_inline or bool(_settings.get("battle_immersive_presentation")) != _saved_immersive \
+		if bool(_settings.get("battle_immersive_presentation")) != _saved_immersive \
 				or StringName(_settings.get("enemy_ai_difficulty")) != _saved_enemy_difficulty or StringName(_settings.get("host_ai_difficulty")) != _saved_host_difficulty:
 			failures += 1
 			push_error("Settings 未完整还原")
@@ -583,8 +577,8 @@ func _test_campaign_to_battle(session: Node) -> void:
 	_expect(not forecast.is_empty(), "预测条应展示交锋预测")
 	var f_atk: Dictionary = forecast.get("attacker", {})
 	var f_def: Dictionary = forecast.get("defender", {})
-	_expect(String(f_atk.get("portrait", "")) != "" and ResourceLoader.exists(String(f_atk.get("portrait", ""))),
-		"预测条应使用真实职业立绘（实际 %s）" % str(f_atk.get("portrait", "")))
+	_expect(SrpgAssets.portrait(String(f_atk.get("portrait", ""))) != null,
+		"预测条应能加载角色或阵营立绘（实际 %s）" % str(f_atk.get("portrait", "")))
 	_expect(String(f_atk.get("name", "")) == String(player.get(&"name", "")) and int(f_atk.get("hp", -1)) == int(player.get(&"hp", -2)),
 		"预测条攻方 HP 应取真实单位")
 	_expect(int(f_atk.get("remaining_hp", -1)) >= 0 and int(f_atk.get("remaining_hp", -1)) <= int(player.get(&"hp", 0)), "攻方剩余 HP 应在 [0, hp]")
@@ -729,10 +723,10 @@ func _test_settings(campaign: Control) -> void:
 	var cfg := ConfigFile.new()
 	_expect(cfg.load(SETTINGS_CFG) == OK and cfg.get_value("audio", "music_volume", -1) == 95, "音量应持久化")
 	(view.find_child("SettingsTab_game", true, false) as Button).pressed.emit()
-	var before := bool(_settings.get("battle_inline_mode"))
-	(view.find_child("Setting_battle_inline_mode_next", true, false) as Button).pressed.emit()
+	var before := bool(_settings.get("battle_immersive_presentation"))
+	(view.find_child("Setting_battle_immersive_presentation_next", true, false) as Button).pressed.emit()
 	await process_frame
-	_expect(bool(_settings.get("battle_inline_mode")) != before, "游戏页签应能切换就地战斗")
+	_expect(bool(_settings.get("battle_immersive_presentation")) != before, "游戏页签应能切换沉浸式演出")
 	(view.find_child("SettingsTab_general", true, false) as Button).pressed.emit()
 	var was_fullscreen := bool(_settings.get("fullscreen"))
 	(view.find_child("Setting_fullscreen_next", true, false) as Button).pressed.emit()
@@ -740,7 +734,7 @@ func _test_settings(campaign: Control) -> void:
 	_expect(bool(_settings.get("fullscreen")) != was_fullscreen, "通用页签应切换显示模式")
 	(view.find_child("ResetSettingsButton", true, false) as Button).pressed.emit()
 	await process_frame
-	_expect(_settings.get_volume("music_volume") == 100 and _settings.battle_inline_mode and not _settings.fullscreen,
+	_expect(_settings.get_volume("music_volume") == 100 and not _settings.battle_immersive_presentation and not _settings.fullscreen,
 		"恢复默认应覆盖全部设置页签")
 	var cancel := InputEventAction.new()
 	cancel.action = "ui_cancel"
@@ -878,64 +872,7 @@ func _pick(battle: Node, faction: StringName) -> Dictionary:
 
 
 # ============================================================
-# ⑥ B1 世界内联战斗：全幅布局生命周期 + 平移基准
-# ============================================================
-func _test_b1_world_layout() -> void:
-	var world: Node = (load("res://main.tscn") as PackedScene).instantiate()
-	if world.get_script() == null:
-		_expect(false, "main.gd 编译失败，测试不能作为通过依据")
-		return
-	world.set("seed", 42)
-	root.add_child(world)
-	await process_frame
-	var chapter: Dictionary = WorldToChapter.world_to_chapter(
-		world.get("_terrain_sampler"), world.get("_player_cell"), 4, 42)
-	var cam: Camera3D = world.get("_cam")
-	var left_rail: CanvasItem = world.get_node_or_null("GameHUD/HUDRoot/LeftRail")
-	var world_side: CanvasItem = world.get_node_or_null("GameHUD/HUDRoot/SidePanel")
-	var left_before := float(cam.get("reserved_left_px"))
-	var right_before := float(cam.get("reserved_right_px"))
-	_expect(left_before > 0.0 and right_before > 0.0, "探索态相机应为世界 HUD 左右栏预留取景")
-	_expect(left_rail != null and world_side != null and left_rail.visible and world_side.visible, "探索态世界 HUD 左右栏应可见")
-	world.call("_enter_battle_inline", chapter)
-	var battle: Node = world.get("_battle_system")
-	if battle == null or not is_instance_valid(battle):
-		_expect(false, "B1 战斗创建失败")
-		world.queue_free()
-		return
-	await battle.battle_ready
-	await process_frame
-	_expect(bool(battle.get("srpg_ui")), "B1 默认启用新全幅布局")
-	_expect(is_zero_approx(float(cam.get("reserved_left_px"))) and is_zero_approx(float(cam.get("reserved_right_px"))),
-		"B1 全幅：世界相机预留应清零（实际 %s/%s）" % [str(cam.get("reserved_left_px")), str(cam.get("reserved_right_px"))])
-	_expect(left_rail != null and world_side != null and not left_rail.visible and not world_side.visible, "B1 全幅：世界 HUD 左右栏应隐藏")
-	_expect(battle.get("battle_ui") != null and battle.battle_ui.get("srpg_hud") != null, "B1 也应挂全幅 HUD")
-	# 平移基准：视区中心按相机当前预留（0）计算，结果与独立推演一致。
-	world.set("_battle_cam_offset", Vector2(96.0, 0.0))
-	var focus: Vector2 = world.call("_battle_camera_focus")
-	var vp: Vector2 = world.get_viewport_rect().size
-	var center := Vector2((float(cam.get("reserved_left_px")) + vp.x - float(cam.get("reserved_right_px"))) * 0.5, vp.y * 0.5)
-	var level: Variant = world.call("_player_current_stand_level")
-	var from: Variant = IsoProjection.screen_to_world(cam, center, level)
-	var to: Variant = IsoProjection.screen_to_world(cam, center + Vector2(96.0, 0.0), level)
-	if from != null and to != null:
-		var delta: Vector3 = (to as Vector3) - (from as Vector3)
-		var expected: Vector2 = (world.get("_battle_focus_world_pos") as Vector2) + Vector2(delta.x / IsoProjection.GRID_STEP, delta.z / IsoProjection.GRID_STEP)
-		_expect(focus.is_equal_approx(expected), "B1 平移基准应按相机预留取视区中心（%s vs %s）" % [str(focus), str(expected)])
-	world.set("_battle_cam_offset", Vector2.ZERO)
-	world.call("_exit_battle", &"contract")
-	await process_frame
-	await process_frame
-	_expect(not is_instance_valid(battle), "退出战斗后 battle 应已释放")
-	_expect(is_equal_approx(float(cam.get("reserved_left_px")), left_before) and is_equal_approx(float(cam.get("reserved_right_px")), right_before),
-		"退出战斗应恢复世界相机预留")
-	_expect(left_rail != null and world_side != null and left_rail.visible and world_side.visible, "退出战斗应恢复世界 HUD 左右栏")
-	world.queue_free()
-	await process_frame
-
-
-# ============================================================
-# ⑧ 预测条权威口径：低防 / 高防目标、0 伤害反击、守方速差 ≥ 4（内核未实现守方追击）
+# 战斗预测的权威结算
 # ============================================================
 func _test_forecast_authority() -> void:
 	var prof: Dictionary = ProfessionData.get_profession(&"swordsman")
