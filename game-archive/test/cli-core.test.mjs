@@ -210,15 +210,59 @@ test("CLI saves map and level revisions, publishes a campaign, and downloads imm
   }, { access: "local" })
 })
 
-test("CLI reads the story branch graph and saves connection revisions", async (t) => {
-  const storyRoot = join(await fixtureDirectory(t), "story")
-  await mkdir(storyRoot, { recursive: true })
-  for (const [index, chapter] of storyChapters.entries()) {
-    await writeFile(join(storyRoot, `ch${String(index + 1).padStart(2, "0")}.json`), JSON.stringify(chapter))
-  }
+test("CLI deletes maps and reuses identical map bundle seed files", async (t) => {
+  await withCliServer(t, async ({ call, root }) => {
+    const { project: created } = await call("POST", projects, { json: { name: "种子战役" }, status: 201 })
+    const params = { projectId: created.id }
+    const map = await call("POST", maps, { params, json: { document: mapDocument }, status: 201 })
+    const mapParams = { ...params, mapId: map.id }
+
+    await call("DELETE", mapDetail, { params: mapParams, status: 204 })
+    await call("GET", mapDetail, { params: mapParams, status: 404 })
+    await call("DELETE", mapDetail, { params: mapParams, status: 404 })
+    assert.deepEqual((await call("GET", maps, { params })).maps, [])
+
+    // 最小合法 PNG：16 字节头（8 签名 + IHDR 长度与类型）+ 宽高各 4 字节非零 + 尾部填充，
+    // 满足服务端 33 字节下限与 PNG 头校验；building 种子写入 withCliServer 的临时播种根。
+    const png = Buffer.concat([
+      Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"),
+      Buffer.from([0, 0, 0, 1, 0, 0, 0, 1]),
+      Buffer.alloc(16),
+    ])
+    const sheet = join(root, "seed sheet.png")
+    await writeFile(sheet, png)
+    const seedRoute = `${project}/map-bundle-seed/:kind/:id/:file`
+    const seedParams = { ...params, kind: "building", id: "cli_watchtower", file: "sheet.png" }
+    await call("PUT", seedRoute, { params: seedParams, input: sheet, contentType: "image/png", status: 201 })
+    // 内容完全相同的图片再次上传：种子目录已有同图，返回 204（复用）。
+    await call("PUT", seedRoute, { params: seedParams, input: sheet, contentType: "image/png", status: 204 })
+    const conflicting = join(root, "seed conflict.png")
+    await writeFile(conflicting, Buffer.concat([png, Buffer.alloc(4)]))
+    await call("PUT", seedRoute, { params: seedParams, input: conflicting, contentType: "image/png", status: 409 })
+  })
+})
+
+test("CLI imports story chapter JSON and manages the branch graph", async (t) => {
   await withCliServer(t, async ({ call }) => {
     const { project: created } = await call("POST", projects, { json: { name: "故事战役" }, status: 201 })
     const params = { projectId: created.id }
+
+    // 未导入 → 空态（不读仓库或任何外部目录）。
+    const empty = await call("GET", story, { params })
+    assert.deepEqual(empty.source.chapters, [])
+
+    // 导入章节 JSON：建立项目内源目录 <projectId>/story/captions。
+    const imported = await call("POST", `${story}/import`, {
+      params,
+      json: {
+        files: storyChapters.map((chapter, index) => ({
+          name: `ch${String(index + 1).padStart(2, "0")}.json`,
+          text: JSON.stringify(chapter),
+        })),
+      },
+    })
+    assert.equal(imported.imported, storyChapters.length)
+    assert.ok(imported.source.root.endsWith(join("story", "captions")), `root 应指向项目内源目录：${imported.source.root}`)
 
     // 首读：虚拟信封（revision 0）+ 源章节与派生连线（顺序 / 选项 / 路线）。
     const first = await call("GET", story, { params })
@@ -250,7 +294,51 @@ test("CLI reads the story branch graph and saves connection revisions", async (t
     // 校验失败：手绘连线指向不存在的幕。
     const invalid = await call("PUT", story, { params, json: { revision: 2, document: { edges: [{ id: "e9", from: "ghost", to: "ch01_pre_battle" }] } }, status: 400 })
     assert.equal(invalid.path, "document.edges[0].from")
-  }, { access: "local", storyRoot })
+
+    // 源编辑：PATCH 章节标题 / 舞台名（fingerprint 乐观锁，写回项目源目录 JSON）。
+    const chapterPatch = await call("PATCH", `${story}/chapters/:chapterId`, {
+      params: { ...params, chapterId: "ch01" },
+      json: { fingerprint: first.source.fingerprint, title: "第一章 · 起点（修订）", stageName: "bridge" },
+    })
+    assert.equal(chapterPatch.source.chapters.find(({ id }) => id === "ch01").title, "第一章 · 起点（修订）")
+
+    // 章节详情：GET 原始 JSON（含 lines / speakers，GET story 的聚合里没有）。
+    const detail = await call("GET", `${story}/chapters/:chapterId`, { params: { ...params, chapterId: "ch01" } })
+    assert.equal(detail.chapter.chapter_title, "第一章 · 起点（修订）")
+    assert.equal(detail.chapter.scenes[0].lines.length, 0)
+    await call("GET", `${story}/chapters/:chapterId`, { params: { ...params, chapterId: "ch99" }, status: 404 })
+
+    // 源编辑：PATCH 幕标题 / 触发器；旧指纹随后 → 409。
+    const scenePatch = await call("PATCH", `${story}/scenes/:sceneId`, {
+      params: { ...params, sceneId: "ch01_post_battle" },
+      json: { fingerprint: chapterPatch.source.fingerprint, title: "第二幕 · 战后（新）" },
+    })
+    const scene = scenePatch.source.chapters.find(({ id }) => id === "ch01").scenes.find(({ id }) => id === "ch01_post_battle")
+    assert.equal(scene.title, "第二幕 · 战后（新）")
+    await call("PATCH", `${story}/chapters/:chapterId`, {
+      params: { ...params, chapterId: "ch01" },
+      json: { fingerprint: first.source.fingerprint, title: "过期写入" },
+      status: 409,
+    })
+
+    // 增量导入：新文件并入已有项目源目录，同名文件覆盖。
+    const appended = await call("POST", `${story}/import`, {
+      params,
+      json: {
+        files: [
+          {
+            name: "ch90.json",
+            text: JSON.stringify({ chapter_id: "ch90", chapter_title: "番外 · 客栈", scenes: [{ id: "ch90_intro", title: "序幕", lines: [{ speaker: "narrator", text: "风雪夜。" }] }] }),
+          },
+        ],
+      },
+    })
+    assert.equal(appended.imported, 1)
+    assert.deepEqual(appended.source.chapters.map(({ id }) => id), ["ch01", "ch02", "ch03", "ch90"])
+    await call("POST", `${story}/import`, { params, json: { files: [] }, status: 400 })
+    await call("POST", `${story}/import`, { params, json: { files: [{ name: "a.txt", text: "{}" }] }, status: 400 })
+    await call("POST", `${story}/import`, { params, json: { files: [{ name: "a.json", text: "not-json" }] }, status: 400 })
+  }, { access: "local" })
 })
 
 test("CLI lists built-in stages and downloads a fixture preview image", async (t) => {

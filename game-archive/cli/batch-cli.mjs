@@ -15,13 +15,10 @@
 //
 // 退出码：0 成功（preview 通过 / apply 保存）；1 参数或批次文件错误；2 批次被引擎拒绝
 //         （命令错误/深校验失败）；3 过期修订；4 服务端 409 修订冲突；5 网络/服务错误。
-import {
-  applyAiBatch,
-  describeDocumentChanges,
-} from "../shared/aiBatch.mjs"
-import { validateAiBatch } from "../shared/aiBatch.mjs"
+import { resolve } from "node:path"
+import { applyAiBatch, describeDocumentChanges, validateAiBatch } from "../shared/aiBatch.mjs"
 
-const USAGE = `用法：node cli/batch-cli.mjs <preview|apply> --project <uuid> --map <mapId> --batch <file.json> [--base-url URL] [--json]`
+const USAGE = `用法：node cli/batch-cli.mjs <preview|apply> --project <uuid> --map <mapId> --batch <file.json> [--base-url URL] [--json] [--document-out PATH（仅 preview）]`
 
 function parseArgs(argv) {
   const parsed = { command: null, baseUrl: "", json: false, flags: {} }
@@ -38,7 +35,7 @@ function parseArgs(argv) {
     const value = argv[i + 1]
     if (value === undefined) return { error: `参数 ${token} 缺少值。${USAGE}` }
     if (token === "--base-url") parsed.baseUrl = value
-    else if (token === "--project" || token === "--map" || token === "--batch") parsed.flags[token.slice(2)] = value
+    else if (["--project", "--map", "--batch", "--document-out"].includes(token)) parsed.flags[token.slice(2)] = value
     else return { error: `未知参数 ${token}。${USAGE}` }
     i++
   }
@@ -47,6 +44,9 @@ function parseArgs(argv) {
   }
   for (const key of ["project", "map", "batch"]) {
     if (!parsed.flags[key]) return { error: `缺少 --${key}。${USAGE}` }
+  }
+  if (parsed.flags["document-out"] && parsed.command !== "preview") {
+    return { error: "--document-out 仅用于 preview。" }
   }
   return parsed
 }
@@ -73,7 +73,7 @@ function errorPayloadMessage(payload, status) {
 }
 
 /** 可注入依赖版入口（测试用）。返回 {exitCode, output}。 */
-export async function runBatchCli(argv, { fetchImpl = globalThis.fetch, readFile } = {}) {
+export async function runBatchCli(argv, { fetchImpl = globalThis.fetch, readFile, writeFile } = {}) {
   const lines = []
   const say = (text) => lines.push(text)
   const parsed = parseArgs(argv)
@@ -142,9 +142,19 @@ export async function runBatchCli(argv, { fetchImpl = globalThis.fetch, readFile
     return { exitCode: 2, output: lines.join("\n"), parsed }
   }
 
+  const documentFile = flags["document-out"] ? resolve(flags["document-out"]) : null
+  if (documentFile) {
+    try {
+      await writeFile(documentFile, `${JSON.stringify(validated.document, null, 2)}\n`, { flag: "wx" })
+    } catch (error) {
+      return { exitCode: 1, output: `无法导出候选文档：${error.message}`, parsed }
+    }
+  }
+
   if (json) {
     say(JSON.stringify({
       ok: true,
+      ...(documentFile ? { documentFile } : {}),
       map: flags.map,
       revision: envelope.revision,
       counts: validated.counts,
@@ -167,6 +177,7 @@ export async function runBatchCli(argv, { fetchImpl = globalThis.fetch, readFile
       else if (entry.kind === "implicit") say("  高度 回退为隐式")
       else say(`  高度 (${entry.cell}) ${entry.from ?? "?"} → ${entry.to}`)
     }
+    if (documentFile) say(`候选文档已导出：${documentFile}`)
     if (diff.truncated) say("  （差异条目过多，已截断）")
   }
 
@@ -202,10 +213,11 @@ export async function runBatchCli(argv, { fetchImpl = globalThis.fetch, readFile
 
 // 直接执行（node cli/batch-cli.mjs ...）。
 if (process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("cli/batch-cli.mjs")) {
-  const { readFile } = await import("node:fs/promises")
+  const { readFile, writeFile } = await import("node:fs/promises")
   const result = await runBatchCli(process.argv.slice(2), {
     fetchImpl: globalThis.fetch,
     readFile: (path) => readFile(path, "utf8"),
+    writeFile,
   })
   if (result.output) console.log(result.output)
   process.exit(result.exitCode)

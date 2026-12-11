@@ -13,6 +13,7 @@ import { defaultResourcesRoot, registerResourceTreeRoutes } from "./resource-tre
 import { defaultPluginsRoot, registerEditorPluginRoutes } from "./editor-plugins.mjs"
 import { createLocalGenerator, registerGenerationRoutes } from "./generations.mjs"
 import { createLiveSync } from "./live-sync.mjs"
+import { createProjectChanges } from "./project-changes.mjs"
 import { createStateStore, createUser, findUserById } from "./state.mjs"
 import { createAccessGuard } from "./access.mjs"
 
@@ -38,7 +39,6 @@ export function createApp({
 	database,
 	webRoot,
 	mapsRoot,
-	storyRoot,
 	releasesRoot,
 	assetsRoot,
 	resourcesRoot,
@@ -73,6 +73,14 @@ export function createApp({
   const findProject = (id) => store.read().projects.find((project) => project.id === id) ?? null
   // 权限钩子：本地模式恒放行（零回归），账号模式按作者/协作者矩阵判定。
   const authorize = { write: guard.requireWrite, preview: guard.requirePreview }
+  const projectChanges = createProjectChanges({
+    identify: guard.identify,
+    canPreview(projectId, user) {
+      const project = findProject(projectId)
+      return Boolean(project && (guard.mode === "local" || guard.isMember(project, user)))
+    },
+  })
+  app.projectChanges = projectChanges
 
   // 沙箱写防护：sandbox iframe 的 opaque origin（Origin: null）可用“简单请求”
   // （经典 fetch/表单 POST，不触发 CORS 预检）直打平台写端点——CORS 只拦响应
@@ -96,6 +104,7 @@ export function createApp({
     projectExists,
     authorize,
     live,
+    projectChanges,
   })
 
   // 生成任务路由必须在素材路由之前注册：
@@ -125,12 +134,11 @@ export function createApp({
   })
 
   // 故事分支路由同样在 16KB 解析器之前：连线档案负载走独立上限（见 story.mjs）。
-  // 源目录（story/captions）默认指向 Godot 仓库，可注入覆盖（测试 / STUDIO_STORY_ROOT）。
+  // 源目录固定为项目内 <projectId>/story/captions（网页导入建立），不读外部目录。
   registerStoryRoutes(app, {
     mapsRoot: mapsDirectory,
     projectExists,
     authorize,
-    ...(storyRoot ? { storyRoot } : {}),
   })
 
   const builtinContentRoot = seedContentRoot ?? defaultMediaContentRoot()

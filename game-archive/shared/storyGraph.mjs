@@ -1,13 +1,17 @@
+import { createHash } from "node:crypto"
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 
 // storyGraph.mjs — 故事分支图纯逻辑：story/captions 章节读取、派生连线、档案文档校验。
-// 数据源（Godot 故事目标态，只读）：story/captions/*.json — 章（chapter_id/chapter_title/
+// 数据源（Godot 故事目标态）：story/captions/*.json — 章（chapter_id/chapter_title/
 // stage_name/scenes）→ 幕（id/title/trigger/choices）→ 台词（lines）。章内幕顺序即默认流程；
 // 分支只存在于 choices（next_scene / effects.next_chapter），场景本身没有 next 字段。
 // 传输接口（server/story.mjs 消费，勿改）：
 //   GET /api/v1/projects/:projectId/story → { revision, updatedAt, document, source: { chapters, derivedEdges } }
 //   PUT  同路径                          → 200 同上（去 source）/ 409 { error, revision } / 400 { error, path }
+//   PATCH …/story/chapters/:chapterId  → 200 { source } / 400 { error, path } / 404 / 409 { error, fingerprint }
+//   PATCH …/story/scenes/:sceneId      → 200 { source } / 400 { error, path } / 404 / 409 { error, fingerprint }
+//   （PATCH 编辑源章节/幕标题，body 带 GET 时的 source.fingerprint 做乐观锁。）
 // 故事档案 document schema（每档案一份，未知键拒绝）：
 //   positions { sceneId: { x, y } }  — 幕节点画布坐标（有限数值，键必须是源内已知幕 id）
 //   edges    [ { id, from, to, label? } ] — 手绘连线（from/to 必须是已知幕 id）
@@ -196,4 +200,10 @@ export function validateStoryDocument(document, chapters, root = "document") {
 /** 未保存前的默认档案（GET 在信封不存在时返回的虚拟文档）。 */
 export function defaultStoryDocument() {
   return { positions: {}, edges: [] }
+}
+
+/** 源章节指纹：归一化章节的 sha256 前 16 位。PATCH 编辑源字段时随 body 回传，
+ * 服务端重读比对，不一致（源文件被外部改动）即 409 —— 与档案 revision 同一乐观锁思路。 */
+export function storySourceFingerprint(chapters) {
+  return createHash("sha256").update(JSON.stringify(Array.isArray(chapters) ? chapters : [])).digest("hex").slice(0, 16)
 }

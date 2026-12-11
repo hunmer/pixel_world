@@ -10,7 +10,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import * as THREE from "three"
 import { studioFetch } from "../../studioFetch.mjs"
+import { BLOCK_LAYOUT_MAX_Z } from "../../../shared/battlefield.mjs"
 import { CAMERA_PITCH_3D as PITCH, LEVEL_HEIGHT_3D as LEVEL, standLevelAt } from "./isoProjection.mjs"
+import { preparePreviewCanvas, type PreviewCaptureOptions } from "./mapPreviewCapture"
 import { rectContains } from "./regionOps.mjs"
 import type { Rect } from "./regionOps.mjs"
 import {
@@ -82,7 +84,8 @@ interface Map3DViewProps {
   // 素材贴图来源（assetId → blob URL + render 元数据）；缺省时全部回退几何色块。
   assetSources?: ReadonlyMap<string, SceneAssetSource>
   /** 地图包自审：在所需纹理和实体都已绘制后捕获画布。 */
-  onPreviewCapture?: (result: Blob | Error) => void
+  onPreviewCapture?: (result: Blob | Error, crop?: Rect) => void
+  previewCaptureOptions?: PreviewCaptureOptions
   /** 纯语义色块模式：关闭贴图纹理、建筑改用纯色盒体，便于与原图色块标注直接对比布局。 */
   flatColor?: boolean
 }
@@ -362,8 +365,10 @@ export function Map3DView({
   buildings,
   assetSources,
   onPreviewCapture,
+  previewCaptureOptions,
   flatColor = false,
 }: Map3DViewProps) {
+  const fixedPreviewCamera = Boolean(previewCaptureOptions?.region || previewCaptureOptions?.crop)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const bundleRef = useRef<SceneBundle | null>(null)
   const [webglFailed, setWebglFailed] = useState(false)
@@ -592,7 +597,15 @@ export function Map3DView({
       const height = mount.clientHeight || 420
       const diag = Math.max(gridCols + gridRows, 6)
       const needHalfW = diag * 0.42
-      const needHalfH = diag * 0.27 + 3.5
+      let needHalfH = diag * 0.27 + 3.5
+      if (fixedPreviewCamera) {
+        // 只按网格尺寸给出固定取景，给高度上限和底板留空间。
+        const heightMargin = (BLOCK_LAYOUT_MAX_Z + 2) * LEVEL
+        needHalfH = Math.max(needHalfH, diag / (2 * Math.SQRT2) * Math.sin(PITCH) + heightMargin * pitchCos)
+        const distance = Math.max(CAMERA_DISTANCE, diag + heightMargin)
+        basePosition.setLength(distance)
+        camera.far = distance + diag + heightMargin
+      }
       const aspect = width / Math.max(height, 1)
       let halfW = needHalfW
       let halfH = needHalfH
@@ -1137,9 +1150,44 @@ export function Map3DView({
           : bundle.trees.children.length === propsList.length &&
             bundle.trees.children.every((child) => child.userData.visual)
         if (buildingsReady && propsReady) {
-          framePreview(bundle, bundle.terrain)
-          bundle.renderer.render(bundle.scene, bundle.camera)
-          bundle.renderer.domElement.toBlob((png) => onPreviewCapture?.(png ?? new Error("无法编码地图 PNG。")))
+          try {
+            if (!fixedPreviewCamera) framePreview(bundle, bundle.terrain)
+            const { renderer, scene, camera, world, trees, buildingsGroup, unitsGroup } = bundle
+            renderer.render(scene, camera)
+            const source = renderer.domElement
+            const position = new THREE.Vector3()
+            const toPixel = (point: THREE.Vector3) => {
+              point.project(camera)
+              return { x: (point.x + 1) * source.width / 2, y: (1 - point.y) * source.height / 2 }
+            }
+            const { canvas, crop } = preparePreviewCanvas(source, previewCaptureOptions ?? {}, {
+              cols, rows,
+              bottom: blockLayout ? -LEVEL : 0,
+              heightMargin: LEVEL * 2,
+              surfaceTop: (x, y) => topListRef.current[y * cols + x] ?? surfaceTop(x, y),
+              project: (x, height, y) => toPixel(position.set(x - cols / 2, height, y - rows / 2).applyMatrix4(world.matrixWorld)),
+              entityPoints: (rect) => {
+                const points = []
+                for (const node of [...trees.children, ...buildingsGroup.children, ...unitsGroup.children]) {
+                  const cell = node.userData.cell as Partial<BuildingView> | undefined
+                  if (cell?.x === undefined || cell.y === undefined ||
+                      cell.x >= rect.x + rect.width || cell.x + (cell.w ?? 1) <= rect.x ||
+                      cell.y >= rect.y + rect.height || cell.y + (cell.h ?? 1) <= rect.y) continue
+                  const bounds = new THREE.Box3().setFromObject(node)
+                  if (bounds.isEmpty()) continue
+                  for (const x of [bounds.min.x, bounds.max.x]) {
+                    for (const height of [bounds.min.y, bounds.max.y]) {
+                      for (const y of [bounds.min.z, bounds.max.z]) points.push(toPixel(position.set(x, height, y)))
+                    }
+                  }
+                }
+                return points
+              },
+            })
+            canvas.toBlob((png) => onPreviewCapture?.(png ?? new Error("无法编码地图 PNG。"), crop))
+          } catch (error) {
+            onPreviewCapture?.(error instanceof Error ? error : new Error(String(error)))
+          }
           return
         }
       }
@@ -1150,7 +1198,7 @@ export function Map3DView({
       frame = requestAnimationFrame(capture)
     }
     return () => cancelAnimationFrame(frame)
-  }, [onPreviewCapture, hasGrid, tileOverrides, neededSpriteIds, buildings, propsList])
+  }, [onPreviewCapture, hasGrid, tileOverrides, neededSpriteIds, buildings, propsList, fixedPreviewCamera, previewCaptureOptions, cols, rows, blockLayout, surfaceTop, flatColor])
 
   /** 指针 → 文档格。选取头像和擦除素材可直接命中可见贴图。 */
   const cellFromPointer = useCallback(

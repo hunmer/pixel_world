@@ -1,23 +1,35 @@
-import { readFileSync, writeFileSync, mkdirSync, renameSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { readFileSync, writeFileSync, mkdirSync, renameSync, readdirSync, statSync } from "node:fs"
+import { basename, dirname, join } from "node:path"
 import express from "express"
-import { REPO_ROOT } from "../game-paths.mjs"
-import { defaultStoryDocument, deriveStoryEdges, readStoryChapters, validateStoryDocument } from "../shared/storyGraph.mjs"
+import {
+  defaultStoryDocument,
+  deriveStoryEdges,
+  readStoryChapters,
+  storySourceFingerprint,
+  validateStoryDocument,
+} from "../shared/storyGraph.mjs"
 
 // story.mjs — 故事分支工作区 API：每个档案一份「故事连线档案」。
-// 源（只读）＝ Godot 仓库 story/captions/*.json（章/幕/选项）；档案（可写）＝ 节点坐标 +
-// 手绘连线，覆盖在派生连线之上（派生逻辑见 shared/storyGraph.mjs）。
+// 源（读改写）＝ 项目内导入目录 <mapsRoot>/<projectId>/story/captions/ 的章节 JSON
+// （用户在网页选择本地 JSON 导入建立，同名覆盖；绝不读取仓库 story/captions 或其它本机目录）。
+// 目录尚未建立（未导入过）时返回空章节列表，客户端按空态渲染而不是报错。
+// 档案（可写）＝ 节点坐标 + 手绘连线，覆盖在派生连线之上（派生逻辑见 shared/storyGraph.mjs）。
 // 传输接口（与网页端 / CLI 约定，勿改）：
-//   GET  /api/v1/projects/:projectId/story → 200 { revision, updatedAt, document, source: { root, chapters, derivedEdges } }
+//   GET  /api/v1/projects/:projectId/story → 200 { revision, updatedAt, document, source: { root, chapters, derivedEdges, fingerprint } }
 //   PUT  /api/v1/projects/:projectId/story → 200 { revision, updatedAt, document } / 400 { error, path } / 409 { error, revision }
+//   GET  /api/v1/projects/:projectId/story/chapters/:chapterId → 200 { chapter } / 404 { error }（原始章节 JSON：speakers/lines/全字段）
+//   POST /api/v1/projects/:projectId/story/import → 200 { imported, revision, updatedAt, document, source } / 400 { error, path }
+//        （导入本地章节 JSON 到项目源目录，files: [{ name, text }]，同名覆盖；源目录只能由此建立）
+//   PATCH /api/v1/projects/:projectId/story/chapters/:chapterId → 200 { source } / 400 { error, path } / 404 { error } / 409 { error, fingerprint }
+//   PATCH /api/v1/projects/:projectId/story/scenes/:sceneId     → 200 { source } / 400 { error, path } / 404 { error } / 409 { error, fingerprint }
 // 修订语义：信封不存在时 GET 返回虚拟信封（revision 0、默认文档），首次保存须携带
 // revision 0（创建为 1）；此后 PUT 携带当前 revision，成功 +1，过期 409。
-// 源目录不存在（新检出/未同步故事）时返回空章节列表，客户端按空态渲染而不是报错。
+// 源编辑（PATCH）不用信封 revision，改用源指纹乐观锁：GET 带 source.fingerprint，
+// PATCH 回传，服务端重读比对，不一致即 409（项目源目录被外部改动）。
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const STORY_BODY_LIMIT = "2mb"
 const PROJECT_NOT_FOUND = "找不到游戏档案。"
-const DEFAULT_STORY_ROOT = join(REPO_ROOT, "story", "captions")
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
 function isPlainObject(value) {
@@ -51,9 +63,18 @@ export function saveStoryEnvelope(path, envelope) {
   renameSync(temporary, path)
 }
 
-export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL, storyRoot }) {
-  const sourceRoot = storyRoot ?? DEFAULT_STORY_ROOT
+export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL }) {
   const parseStoryBody = express.json({ limit: STORY_BODY_LIMIT })
+
+  // 源目录只认项目内导入目录（POST import 建立）：不读仓库、不支持外部目录注入。
+  // 尚未导入时目录不存在 → 空章节空态。
+  function projectStoryRoot(projectId) {
+    return join(mapsRoot, projectId, "story", "captions")
+  }
+
+  function resolveSourceRoot(projectId) {
+    return projectStoryRoot(projectId)
+  }
 
   // UUID 校验必须先于任何文件路径拼接（挡路径穿越）；未知项目一律 404。
   function requireProject(request, response) {
@@ -65,23 +86,29 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
     return true
   }
 
-  // 源章节每请求重读（本地工具，章节体量小；编辑 story/captions 后刷新即得，无需重启）。
-  function loadSource() {
+  // 源章节每请求重读（本地工具，章节体量小；编辑源目录后刷新即得，无需重启）。
+  function loadSource(sourceRoot) {
     const chapters = readStoryChapters(sourceRoot)
-    return { chapters, derivedEdges: deriveStoryEdges(chapters) }
+    return { chapters, derivedEdges: deriveStoryEdges(chapters), fingerprint: storySourceFingerprint(chapters) }
+  }
+
+  const sourcePayload = (sourceRoot) => {
+    const { chapters, derivedEdges, fingerprint } = loadSource(sourceRoot)
+    return { root: sourceRoot, chapters, derivedEdges, fingerprint }
   }
 
   app.get("/api/v1/projects/:projectId/story", (request, response) => {
     if (!requireProject(request, response)) return
     if (!authorize.preview(request, response, request.params.projectId)) return
-    const { chapters, derivedEdges } = loadSource()
+    const sourceRoot = resolveSourceRoot(request.params.projectId)
+    const { chapters, derivedEdges, fingerprint } = loadSource(sourceRoot)
     const envelope = readStoryEnvelope(storyPath(mapsRoot, request.params.projectId))
     const document = isPlainObject(envelope) && isPlainObject(envelope.document) ? envelope.document : defaultStoryDocument()
     response.json({
       revision: isPlainObject(envelope) ? envelope.revision : 0,
       updatedAt: isPlainObject(envelope) ? envelope.updatedAt : null,
       document,
-      source: { root: sourceRoot, chapters, derivedEdges },
+      source: { root: sourceRoot, chapters, derivedEdges, fingerprint },
     })
   })
 
@@ -93,7 +120,7 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
       return response.status(400).json({ error: "revision 必须是不小于 0 的整数。", path: "revision" })
     }
 
-    const { chapters, derivedEdges } = loadSource()
+    const { chapters } = loadSource(resolveSourceRoot(request.params.projectId))
     const issue = validateStoryDocument(body.document, chapters)
     if (issue) return response.status(400).json(issue)
 
@@ -120,7 +147,209 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
       revision: next.revision,
       updatedAt,
       document: next.document,
-      source: { root: sourceRoot, chapters, derivedEdges },
+      source: sourcePayload(resolveSourceRoot(request.params.projectId)),
     })
+  })
+
+  /* ---------------- 源数据访问：章节详情 / 源编辑（PATCH） ---------------- */
+
+  const TITLE_LIMIT = 120
+
+  // 与 normalizeChapter 同规则的章节 id（chapter_id 优先，缺失兜底文件名去扩展名）。
+  function chapterIdOf(raw, file) {
+    return typeof raw?.chapter_id === "string" && raw.chapter_id.trim()
+      ? raw.chapter_id.trim()
+      : file.replace(/\.json$/, "")
+  }
+
+  /** 遍历源目录 JSON：visit(raw, file, path, original) 返回非 undefined 时短路返回该值。
+   * 损坏 / 非 JSON 跳过，不阻塞其它文件。 */
+  function visitSourceFiles(root, visit) {
+    for (const name of readdirSync(root)) {
+      if (!name.endsWith(".json")) continue
+      const path = join(root, name)
+      let original
+      try {
+        if (!statSync(path).isFile()) continue
+        original = readFileSync(path, "utf8")
+      } catch (error) {
+        if (error.code === "ENOENT") continue
+        throw error
+      }
+      let raw
+      try {
+        raw = JSON.parse(original)
+      } catch {
+        continue
+      }
+      if (!isPlainObject(raw)) continue
+      const result = visit(raw, name, path, original)
+      if (result !== undefined) return result
+    }
+    return undefined
+  }
+
+  /** 按章节 id 查找原始章节 JSON（未规范化：含 speakers / lines / location / bgm 等全字段）。 */
+  function findRawChapter(root, chapterId) {
+    return visitSourceFiles(root, (raw, name) => (chapterIdOf(raw, name) === chapterId ? raw : undefined)) ?? null
+  }
+
+  // 章节详情：双击章节 / 幕节点时前端按需拉取完整对话（GET source 只带聚合统计，不含台词）。
+  app.get("/api/v1/projects/:projectId/story/chapters/:chapterId", (request, response) => {
+    if (!requireProject(request, response)) return
+    if (!authorize.preview(request, response, request.params.projectId)) return
+    const chapter = findRawChapter(resolveSourceRoot(request.params.projectId), request.params.chapterId)
+    if (!chapter) {
+      return response.status(404).json({ error: `故事源中不存在章节 "${request.params.chapterId}"。` })
+    }
+    response.json({ chapter })
+  })
+
+  /* ---------------- 章节 JSON 导入：用户在网页选择本地文件，拷贝进项目源目录 ---------------- */
+
+  const IMPORT_FILE_LIMIT = 64
+
+  // 导入后源目录固定为项目内 <projectId>/story/captions（编辑/详情都作用于项目拷贝，
+  // 不再回写仓库默认目录）；同名文件覆盖。返回导入后的完整信封，前端直接整体刷新。
+  app.post("/api/v1/projects/:projectId/story/import", parseStoryBody, (request, response) => {
+    if (!requireProject(request, response)) return
+    if (!authorize.write(request, response, request.params.projectId)) return
+    const body = isPlainObject(request.body) ? request.body : {}
+    const files = Array.isArray(body.files) ? body.files : null
+    if (!files || files.length === 0) {
+      return response.status(400).json({ error: "files 必须是非空数组（每项 { name, text }）。", path: "files" })
+    }
+    if (files.length > IMPORT_FILE_LIMIT) {
+      return response.status(400).json({ error: `一次最多导入 ${IMPORT_FILE_LIMIT} 个文件。`, path: "files" })
+    }
+    for (const [index, file] of files.entries()) {
+      if (!isPlainObject(file) || typeof file.name !== "string" || typeof file.text !== "string") {
+        return response.status(400).json({ error: `files[${index}] 必须包含 name 与 text 字符串。`, path: `files[${index}]` })
+      }
+      const safeName = basename(file.name)
+      if (!safeName.endsWith(".json") || safeName === ".json") {
+        return response.status(400).json({ error: `仅支持导入 .json 文件：${file.name}`, path: `files[${index}].name` })
+      }
+      let parsed
+      try {
+        parsed = JSON.parse(file.text)
+      } catch {
+        return response.status(400).json({ error: `文件不是合法 JSON：${safeName}`, path: `files[${index}].text` })
+      }
+      if (!isPlainObject(parsed)) {
+        return response.status(400).json({ error: `章节 JSON 必须是对象：${safeName}`, path: `files[${index}].text` })
+      }
+    }
+    const targetDir = projectStoryRoot(request.params.projectId)
+    mkdirSync(targetDir, { recursive: true })
+    for (const file of files) {
+      const path = join(targetDir, basename(file.name))
+      const temporary = `${path}.tmp`
+      writeFileSync(temporary, file.text, { mode: 0o600 })
+      renameSync(temporary, path)
+    }
+    const envelope = readStoryEnvelope(storyPath(mapsRoot, request.params.projectId))
+    response.json({
+      imported: files.length,
+      revision: isPlainObject(envelope) ? envelope.revision : 0,
+      updatedAt: isPlainObject(envelope) ? envelope.updatedAt : null,
+      document: isPlainObject(envelope) && isPlainObject(envelope.document) ? envelope.document : defaultStoryDocument(),
+      source: sourcePayload(targetDir),
+    })
+  })
+
+  /** 在源目录中找到 matcher 命中的章节文件，mutate 原始 JSON 后原子写回。
+   * 保留原有未知字段；2 空格缩进；换行跟随原文件（CRLF/LF），避免全文 diff。
+   * 返回 true（已写）/ false（没有文件命中）。 */
+  function patchSourceFile(root, matcher, mutate) {
+    return visitSourceFiles(root, (raw, name, path, original) => {
+      if (!matcher(raw, name)) return undefined
+      mutate(raw)
+      const newline = original.includes("\r\n") ? "\r\n" : "\n"
+      const body = JSON.stringify(raw, null, 2).replace(/\n/g, newline) + newline
+      const temporary = `${path}.tmp`
+      writeFileSync(temporary, body, { mode: 0o600 })
+      renameSync(temporary, path)
+      return true
+    }) === true
+  }
+
+  function requireFingerprint(request, response, source) {
+    const body = isPlainObject(request.body) ? request.body : {}
+    if (typeof body.fingerprint !== "string" || !body.fingerprint) {
+      response.status(400).json({ error: "缺少源指纹（fingerprint），请先读取故事数据。", path: "fingerprint" })
+      return null
+    }
+    if (body.fingerprint !== source.fingerprint) {
+      response.status(409).json({ error: "故事源已被外部修改，请刷新后重试。", fingerprint: source.fingerprint })
+      return null
+    }
+    return body
+  }
+
+  function optionalText(body, key) {
+    const value = body[key]
+    if (value === undefined || value === null) return { ok: true, value: undefined }
+    if (typeof value !== "string" || value.length > TITLE_LIMIT) {
+      return { ok: false, value: `${key} 必须是不超过 ${TITLE_LIMIT} 字符的字符串。` }
+    }
+    return { ok: true, value }
+  }
+
+  app.patch("/api/v1/projects/:projectId/story/chapters/:chapterId", parseStoryBody, (request, response) => {
+    if (!requireProject(request, response)) return
+    if (!authorize.write(request, response, request.params.projectId)) return
+    const source = loadSource(resolveSourceRoot(request.params.projectId))
+    const body = requireFingerprint(request, response, source)
+    if (!body) return
+
+    const title = typeof body.title === "string" ? body.title.trim() : ""
+    if (!title || title.length > TITLE_LIMIT) {
+      return response.status(400).json({ error: `章节标题必须为 1–${TITLE_LIMIT} 个字符。`, path: "title" })
+    }
+    const stage = optionalText(body, "stageName")
+    if (!stage.ok) return response.status(400).json({ error: stage.value, path: "stageName" })
+
+    const chapterId = request.params.chapterId
+    const sourceRoot = resolveSourceRoot(request.params.projectId)
+    const written = patchSourceFile(
+      sourceRoot,
+      (raw, file) => chapterIdOf(raw, file) === chapterId,
+      (raw) => {
+        raw.chapter_title = title
+        if (stage.value !== undefined) raw.stage_name = stage.value.trim()
+      },
+    )
+    if (!written) return response.status(404).json({ error: `故事源中不存在章节 "${chapterId}"。` })
+    response.json({ source: sourcePayload(sourceRoot) })
+  })
+
+  app.patch("/api/v1/projects/:projectId/story/scenes/:sceneId", parseStoryBody, (request, response) => {
+    if (!requireProject(request, response)) return
+    if (!authorize.write(request, response, request.params.projectId)) return
+    const source = loadSource(resolveSourceRoot(request.params.projectId))
+    const body = requireFingerprint(request, response, source)
+    if (!body) return
+
+    const title = typeof body.title === "string" ? body.title.trim() : ""
+    if (!title || title.length > TITLE_LIMIT) {
+      return response.status(400).json({ error: `幕标题必须为 1–${TITLE_LIMIT} 个字符。`, path: "title" })
+    }
+    const trigger = optionalText(body, "trigger")
+    if (!trigger.ok) return response.status(400).json({ error: trigger.value, path: "trigger" })
+
+    const sceneId = request.params.sceneId
+    const sourceRoot = resolveSourceRoot(request.params.projectId)
+    const written = patchSourceFile(
+      sourceRoot,
+      (raw) => Array.isArray(raw.scenes) && raw.scenes.some((scene) => isPlainObject(scene) && scene.id === sceneId),
+      (raw) => {
+        const scene = raw.scenes.find((entry) => isPlainObject(entry) && entry.id === sceneId)
+        scene.title = title
+        if (trigger.value !== undefined) scene.trigger = trigger.value.trim()
+      },
+    )
+    if (!written) return response.status(404).json({ error: `故事源中不存在幕 "${sceneId}"。` })
+    response.json({ source: sourcePayload(sourceRoot) })
   })
 }

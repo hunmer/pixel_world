@@ -76,8 +76,8 @@ export async function createMap(projectId: string, document: BattlefieldDocument
   })
 }
 
-export async function getMap(projectId: string, mapId: string): Promise<MapRecord> {
-  return requestJson<MapRecord>(mapsPath(projectId, mapId))
+export async function getMap(projectId: string, mapId: string, signal?: AbortSignal): Promise<MapRecord> {
+  return requestJson<MapRecord>(mapsPath(projectId, mapId), { signal })
 }
 
 export async function updateMap(

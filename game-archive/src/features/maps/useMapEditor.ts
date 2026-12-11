@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
+import { useProjectChanges } from "../../projectChanges"
 import { ApiError, createMap, deleteMap, exportMapBlob, getMap, listMaps, updateMap } from "./api"
 import { defaultProfessionId, listProfessions } from "./professions"
 import { toSharedFailure, tryInspectEditor, type BattlefieldDocument, type InspectOutcome } from "./shared"
@@ -73,6 +74,10 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
   const [redoStack, setRedoStack] = useState<HistoryEntry[]>([])
   const [saving, setSaving] = useState(false)
   const [conflict, setConflict] = useState<ConflictState | null>(null)
+  const listRequest = useRef(0)
+  const [remoteCheck, setRemoteCheck] = useState(0)
+  const [incoming, setIncoming] = useState<{ mapId: string; record: MapRecord | null } | null>(null)
+  const openMapId = record?.id
 
   const inspect: InspectOutcome | null = useMemo(
     () => (document ? tryInspectEditor(document) : null),
@@ -91,27 +96,34 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     }
   }
 
-  async function refreshMaps(): Promise<MapMeta[]> {
-    setMapsError("")
+  async function refreshMaps(background = false): Promise<MapMeta[]> {
+    const request = ++listRequest.current
+    if (!background) setMapsError("")
     try {
       const result = await listMaps(projectId)
-      setMaps(result)
+      if (request === listRequest.current) {
+        setMaps(result)
+        setMapsError("")
+      }
       return result
     } catch (error) {
-      setMaps([])
-      setMapsError(error instanceof Error ? error.message : "无法加载地图列表。")
+      if (request === listRequest.current) {
+        // 后台刷新失败时保留当前卡片。首次加载失败仍由空列表错误状态呈现。
+        setMaps((current) => background && current ? current : [])
+        setMapsError(error instanceof Error ? error.message : "无法加载地图列表。")
+      }
       return []
     }
   }
 
-  function adopt(next: MapRecord) {
+  function adopt(next: MapRecord, navigate = true) {
     setRecord(next)
     setDocument(next.document as BattlefieldDocument)
     setSavedDocument(next.document as BattlefieldDocument)
     setUndoStack([])
     setRedoStack([])
     setConflict(null)
-    onMapChange(next.id)
+    if (navigate) onMapChange(next.id)
   }
 
   async function openMap(mapId: string): Promise<boolean> {
@@ -319,6 +331,12 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
       feedback.notify("info", "已加载服务器上的最新版本。")
       return true
     } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        closeMap()
+        void refreshMaps(true)
+        feedback.notify("info", "地图已从服务器删除。")
+        return true
+      }
       notifyApiError("加载失败：", error)
       return false
     }
@@ -356,6 +374,52 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     // 仅在挂载时执行一次初始加载。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useProjectChanges(projectId, (event) => {
+    if (event.type === "change" && event.resource !== "maps") return
+    void refreshMaps(true)
+    if (event.type === "ready" || event.id === openMapId || event.id === initialMapId) {
+      setRemoteCheck((value) => value + 1)
+    }
+  })
+
+  useEffect(() => {
+    if (!remoteCheck || !openMapId || saving) return
+    const controller = new AbortController()
+    void getMap(projectId, openMapId, controller.signal).then((next) => {
+      if (!controller.signal.aborted) setIncoming({ mapId: openMapId, record: next })
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted && error instanceof ApiError && error.status === 404) {
+        setIncoming({ mapId: openMapId, record: null })
+      }
+    })
+    return () => controller.abort()
+  }, [openMapId, projectId, remoteCheck, saving])
+
+  // 在响应进入 React 状态后读取当前编辑状态，保护请求期间产生的本地修改。
+  const applyIncoming = useEffectEvent((update: NonNullable<typeof incoming>) => {
+    if (!record || record.id !== update.mapId) return
+    const latest = update.record
+    if (latest && latest.revision <= record.revision) return
+    if (dirty) {
+      setConflict({
+        message: latest ? "地图已在其他窗口或通过 CLI 更新。" : "地图已从服务器删除。",
+        serverRevision: latest?.revision ?? null,
+      })
+    } else if (latest) {
+      adopt(latest, false)
+      feedback.notify("info", "已同步地图更新。", `当前修订 ${latest.revision}`)
+    } else {
+      closeMap()
+      feedback.notify("info", "地图已从服务器删除。")
+    }
+  })
+
+  useEffect(() => {
+    if (!incoming || saving) return
+    setIncoming(null)
+    applyIncoming(incoming)
+  }, [incoming, saving])
 
   return {
     maps,

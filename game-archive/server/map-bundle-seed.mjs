@@ -82,6 +82,10 @@ export function registerMapBundleSeedRoute(app, { contentRoot, terrainRoot, proj
       if (result === "conflict") {
         return response.status(409).json({ error: `种子目录已有内容不同的文件：${destination.slice(1).join("/")}。` })
       }
-      return response.sendStatus(result === "written" ? 201 : 204)
+      // 201 必须带 JSON body：sendStatus(201) 会发送 "Created" 纯文本，
+      // CLI 与按 JSON 解析的客户端会失败（204 的 body 会被 HTTP 层丢弃，可保持 sendStatus）。
+      return result === "written"
+        ? response.status(201).json({ reused: false })
+        : response.sendStatus(204)
     })
 }

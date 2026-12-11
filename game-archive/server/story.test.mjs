@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { once } from "node:events"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
@@ -8,7 +8,10 @@ import { createApp } from "./app.mjs"
 
 // story.test.mjs — 故事分支工作区 API 契约：虚拟信封（revision 0）首读、
 // 首次保存（0 → 1）、修订自增与 409 乐观锁、源章节/派生连线随 GET 返回、
-// 档案校验（未知幕/未知键/坐标形状）、未知项目 404、源目录缺失空态。
+// 档案校验（未知幕/未知键/坐标形状）、未知项目 404、未导入空态、
+// PATCH 源编辑（章节/幕写回 JSON、fingerprint 乐观锁与 409/404/400）。
+// 源目录固定为项目内 <mapsRoot>/<projectId>/story/captions（seedStorySource
+// 直接落盘模拟导入结果；禁止读取仓库 story/captions）。
 
 const chaptersFixture = [
   {
@@ -45,24 +48,26 @@ const chaptersFixture = [
   },
 ]
 
-async function storyFixtureRoot(t) {
-  const directory = await mkdtemp(join(tmpdir(), "game-archive-story-src-"))
-  t.after(() => rm(directory, { force: true, recursive: true }))
-  for (const [index, chapter] of chaptersFixture.entries()) {
-    await writeFile(join(directory, `ch${String(index + 1).padStart(2, "0")}.json`), JSON.stringify(chapter))
-  }
-  return directory
-}
-
-async function startStudio(t, storyRoot) {
+async function startStudio(t) {
   const directory = await mkdtemp(join(tmpdir(), "game-archive-story-"))
   t.after(() => rm(directory, { force: true, recursive: true }))
-  const server = createApp({ database: join(directory, "projects.json"), storyRoot }).listen(0, "127.0.0.1")
+  const mapsRoot = join(directory, "maps")
+  const server = createApp({ database: join(directory, "projects.json"), mapsRoot }).listen(0, "127.0.0.1")
   await once(server, "listening")
   const base = `http://127.0.0.1:${server.address().port}`
   const stop = () => new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
   t.after(() => stop())
-  return base
+  return { base, mapsRoot }
+}
+
+// 把 fixture 章节直接落盘到项目源目录（等价于导入完成后的状态），返回源目录路径。
+async function seedStorySource(mapsRoot, projectId, fixture = chaptersFixture) {
+  const sourceRoot = join(mapsRoot, projectId, "story", "captions")
+  await mkdir(sourceRoot, { recursive: true })
+  for (const [index, chapter] of fixture.entries()) {
+    await writeFile(join(sourceRoot, `ch${String(index + 1).padStart(2, "0")}.json`), JSON.stringify(chapter))
+  }
+  return sourceRoot
 }
 
 function request(base, method, path, body) {
@@ -81,13 +86,15 @@ async function createProject(base) {
 }
 
 test("故事档案：虚拟信封首读 → 首存（0→1）→ 修订自增与 409 乐观锁", async (t) => {
-  const base = await startStudio(t, await storyFixtureRoot(t))
+  const { base, mapsRoot } = await startStudio(t)
   const projectId = await createProject(base)
+  await seedStorySource(mapsRoot, projectId)
 
   const first = await (await request(base, "GET", `/api/v1/projects/${projectId}/story`)).json()
   assert.equal(first.revision, 0)
   assert.equal(first.updatedAt, null)
   assert.deepEqual(first.document, { positions: {}, edges: [] })
+  assert.ok(first.source.root.startsWith(join(mapsRoot, projectId)), "源目录必须在项目内")
   assert.deepEqual(first.source.chapters.map(({ id }) => id), ["ch01", "ch02", "ch03"])
   assert.ok(first.source.derivedEdges.some((edge) => edge.kind === "sequence"))
   assert.ok(first.source.derivedEdges.some((edge) => edge.kind === "choice"))
@@ -119,8 +126,9 @@ test("故事档案：虚拟信封首读 → 首存（0→1）→ 修订自增与
 })
 
 test("故事档案校验：revision 形状、未知键、未知幕、坐标/连线形状", async (t) => {
-  const base = await startStudio(t, await storyFixtureRoot(t))
+  const { base, mapsRoot } = await startStudio(t)
   const projectId = await createProject(base)
+  await seedStorySource(mapsRoot, projectId)
   const url = `/api/v1/projects/${projectId}/story`
 
   for (const [body, path] of [
@@ -145,15 +153,16 @@ test("故事档案校验：revision 形状、未知键、未知幕、坐标/连�
   assert.equal(reread.revision, 0)
 })
 
-test("故事源目录缺失 → 空章节空态；未知项目 404", async (t) => {
-  // 显式指向不存在的目录（缺省回退会命中真实仓库 story/captions）。
-  const base = await startStudio(t, join(tmpdir(), "game-archive-story-missing"))
+test("故事未导入 → 空章节空态；未知项目 404", async (t) => {
+  // 不 seed：项目内源目录不存在即空态（没有任何回退目录）。
+  const { base } = await startStudio(t)
   const projectId = await createProject(base)
   const url = `/api/v1/projects/${projectId}/story`
 
   const empty = await (await request(base, "GET", url)).json()
   assert.deepEqual(empty.source.chapters, [])
   assert.deepEqual(empty.source.derivedEdges, [])
+  assert.ok(empty.source.root.endsWith(join("story", "captions")))
   // 空源下保存任何手绘连线都会因幕不存在而拒绝；清空档案仍可保存。
   const saved = await request(base, "PUT", url, { revision: 0, document: { positions: {}, edges: [] } })
   assert.equal((await saved.json()).revision, 1)
@@ -165,9 +174,9 @@ test("故事源目录缺失 → 空章节空态；未知项目 404", async (t) =
 })
 
 test("故事源热更新：编辑源文件后 GET 立即反映（无需重启）", async (t) => {
-  const storyRoot = await storyFixtureRoot(t)
-  const base = await startStudio(t, storyRoot)
+  const { base, mapsRoot } = await startStudio(t)
   const projectId = await createProject(base)
+  const storyRoot = await seedStorySource(mapsRoot, projectId)
   const url = `/api/v1/projects/${projectId}/story`
 
   const before = await (await request(base, "GET", url)).json()
@@ -182,4 +191,143 @@ test("故事源热更新：编辑源文件后 GET 立即反映（无需重启）
   const after = await (await request(base, "GET", url)).json()
   assert.equal(after.source.chapters.length, 4)
   assert.ok(after.source.chapters.some(({ id }) => id === "ch04"))
+})
+
+test("故事源编辑：PATCH 章节与幕（fingerprint 乐观锁、写回源文件）", async (t) => {
+  const { base, mapsRoot } = await startStudio(t)
+  const projectId = await createProject(base)
+  const storyRoot = await seedStorySource(mapsRoot, projectId)
+  const url = `/api/v1/projects/${projectId}/story`
+
+  const before = await (await request(base, "GET", url)).json()
+  assert.equal(typeof before.source.fingerprint, "string")
+  assert.notEqual(before.source.fingerprint.length, 0)
+
+  // 编辑章节：标题 + 舞台名写回 ch02.json，choices 等其余字段保留。
+  const patchedChapter = await request(base, "PATCH", `${url}/chapters/ch02`, {
+    fingerprint: before.source.fingerprint,
+    title: "第二章 · 分岔（修订）",
+    stageName: "fortress",
+  })
+  assert.equal(patchedChapter.status, 200)
+  const chapterBody = await patchedChapter.json()
+  assert.equal(chapterBody.source.chapters.find(({ id }) => id === "ch02")?.title, "第二章 · 分岔（修订）")
+  assert.equal(chapterBody.source.chapters.find(({ id }) => id === "ch02")?.stageName, "fortress")
+  assert.notEqual(chapterBody.source.fingerprint, before.source.fingerprint)
+  const rawChapter = JSON.parse(await readFile(join(storyRoot, "ch02.json"), "utf8"))
+  assert.equal(rawChapter.chapter_title, "第二章 · 分岔（修订）")
+  assert.equal(rawChapter.stage_name, "fortress")
+  assert.equal(rawChapter.scenes[0].choices[0].id, "choice_a")
+
+  // 章节详情：GET 原始 JSON（含 lines / choices 全字段）；未知章节 404。
+  const detail = await request(base, "GET", `${url}/chapters/ch02`)
+  assert.equal(detail.status, 200)
+  const detailBody = await detail.json()
+  assert.equal(detailBody.chapter.chapter_title, "第二章 · 分岔（修订）")
+  assert.equal(detailBody.chapter.scenes[0].id, "ch02_pre_battle")
+  assert.equal(detailBody.chapter.scenes[0].lines.length, 1)
+  assert.equal(detailBody.chapter.scenes[0].choices[0].next_scene, "ch02_branch_a")
+  assert.equal((await request(base, "GET", `${url}/chapters/ch99`)).status, 404)
+
+  // 编辑幕：标题 + 触发器写回，台词行数不动。
+  const fingerprint2 = chapterBody.source.fingerprint
+  const patchedScene = await request(base, "PATCH", `${url}/scenes/ch02_pre_battle`, {
+    fingerprint: fingerprint2,
+    title: "第一幕 · 抉择（新）",
+    trigger: "pre_battle_v2",
+  })
+  assert.equal(patchedScene.status, 200)
+  const sceneBody = await patchedScene.json()
+  const scene = sceneBody.source.chapters.find(({ id }) => id === "ch02").scenes.find(({ id }) => id === "ch02_pre_battle")
+  assert.equal(scene.title, "第一幕 · 抉择（新）")
+  assert.equal(scene.trigger, "pre_battle_v2")
+  assert.equal(scene.lineCount, 1)
+  const rawScene = JSON.parse(await readFile(join(storyRoot, "ch02.json"), "utf8"))
+  assert.equal(rawScene.scenes[0].title, "第一幕 · 抉择（新）")
+  assert.equal(rawScene.scenes[0].trigger, "pre_battle_v2")
+
+  // 旧指纹 → 409 带服务端最新指纹（幕编辑后指纹已再次变化）。
+  const fingerprint3 = sceneBody.source.fingerprint
+  const stale = await request(base, "PATCH", `${url}/chapters/ch02`, {
+    fingerprint: before.source.fingerprint,
+    title: "过期写入",
+  })
+  assert.equal(stale.status, 409)
+  assert.equal((await stale.json()).fingerprint, fingerprint3)
+
+  // 未知章节 / 幕 → 404；空标题与超长舞台名 → 400。
+  assert.equal((await request(base, "PATCH", `${url}/chapters/ch99`, { fingerprint: fingerprint3, title: "x" })).status, 404)
+  assert.equal((await request(base, "PATCH", `${url}/scenes/ghost_scene`, { fingerprint: fingerprint3, title: "x" })).status, 404)
+  const badTitle = await request(base, "PATCH", `${url}/chapters/ch02`, { fingerprint: fingerprint3, title: "  " })
+  assert.equal(badTitle.status, 400)
+  assert.equal((await badTitle.json()).path, "title")
+  const longStage = await request(base, "PATCH", `${url}/chapters/ch02`, {
+    fingerprint: fingerprint3,
+    title: "合法标题",
+    stageName: "x".repeat(121),
+  })
+  assert.equal(longStage.status, 400)
+  assert.equal((await longStage.json()).path, "stageName")
+
+  // 缺 fingerprint → 400；未知项目 → 404。
+  assert.equal((await request(base, "PATCH", `${url}/chapters/ch02`, { title: "合法标题" })).status, 400)
+  assert.equal((await request(base, "PATCH", "/api/v1/projects/1f2e3d4c-5b6a-4c9d-8e7f-0a1b2c3d4e5f/story/chapters/ch01", {
+    fingerprint: fingerprint3,
+    title: "x",
+  })).status, 404)
+})
+
+test("故事源导入：导入本地 JSON 建立项目源目录，编辑作用于项目拷贝", async (t) => {
+  const { base, mapsRoot } = await startStudio(t)
+  const projectId = await createProject(base)
+  const url = `/api/v1/projects/${projectId}/story`
+
+  // 导入前：未导入 → 空态（不读任何外部目录）。
+  const before = await (await request(base, "GET", url)).json()
+  assert.deepEqual(before.source.chapters, [])
+
+  // 导入两个章节（同名再导一次即覆盖，验证以最后一次为准）。
+  const importedChapter = {
+    chapter_id: "ch01",
+    chapter_title: "第一章 · 导入版",
+    stage_name: "tavern",
+    speakers: { innkeeper: { name: "客栈老板", color: "#b45309" } },
+    scenes: [{ id: "ch01_intro", title: "序幕 · 风雪", trigger: "pre_battle", lines: [{ speaker: "innkeeper", text: "客官，打尖还是住店？" }] }],
+  }
+  const otherChapter = { chapter_id: "ch90", chapter_title: "番外 · 客栈", scenes: [{ id: "ch90_intro", title: "序幕", lines: [] }] }
+  const imported = await request(base, "POST", `${url}/import`, {
+    files: [
+      { name: "ch01.json", text: JSON.stringify(importedChapter, null, 2) },
+      { name: "ch90.json", text: JSON.stringify(otherChapter) },
+    ],
+  })
+  assert.equal(imported.status, 200)
+  const importBody = await imported.json()
+  assert.equal(importBody.imported, 2)
+  assert.deepEqual(importBody.source.chapters.map(({ id }) => id), ["ch01", "ch90"])
+  assert.equal(importBody.source.root, join(mapsRoot, projectId, "story", "captions"), "源目录必须是项目内导入目录")
+  assert.equal(importBody.source.chapters.find(({ id }) => id === "ch01").title, "第一章 · 导入版")
+
+  // GET / 详情也读项目目录：能看到导入的台词与 speakers。
+  const detail = await (await request(base, "GET", `${url}/chapters/ch01`)).json()
+  assert.equal(detail.chapter.chapter_title, "第一章 · 导入版")
+  assert.equal(detail.chapter.scenes[0].lines[0].speaker, "innkeeper")
+
+  // 编辑作用于项目拷贝。
+  const patch = await request(base, "PATCH", `${url}/chapters/ch01`, {
+    fingerprint: importBody.source.fingerprint,
+    title: "第一章 · 导入版（改）",
+  })
+  assert.equal(patch.status, 200)
+  const projectCopy = JSON.parse(await readFile(join(importBody.source.root, "ch01.json"), "utf8"))
+  assert.equal(projectCopy.chapter_title, "第一章 · 导入版（改）")
+
+  // 校验失败分支：空 files / 非 .json / 非法 JSON / 非对象 JSON；未知项目 404。
+  assert.equal((await request(base, "POST", `${url}/import`, { files: [] })).status, 400)
+  assert.equal((await request(base, "POST", `${url}/import`, { files: [{ name: "a.txt", text: "{}" }] })).status, 400)
+  assert.equal((await request(base, "POST", `${url}/import`, { files: [{ name: "../escape.json", text: "not-json" }] })).status, 400)
+  assert.equal((await request(base, "POST", `${url}/import`, { files: [{ name: "a.json", text: "[1,2]" }] })).status, 400)
+  assert.equal((await request(base, "POST", "/api/v1/projects/1f2e3d4c-5b6a-4c9d-8e7f-0a1b2c3d4e5f/story/import", {
+    files: [{ name: "a.json", text: "{}" }],
+  })).status, 404)
 })

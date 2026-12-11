@@ -53,7 +53,7 @@ function batchError(index, path, message) {
 /** 命令表：op → { run(document, args, options), targets(args), assetIds(args), summary(...) }。 */
 const COMMANDS = {
   setTerrain: {
-    run: (document, a) => setTerrain(document, a.x, a.y, a.terrainId),
+    run: (document, a, options) => setTerrain(document, a.x, a.y, a.terrainId, options),
     targets: (a) => [{ x: a.x, y: a.y }],
     assetIds: () => [],
     summary: (a, before) => `地形 (${a.x},${a.y}) ${describeTerrainAt(before, a.x, a.y)} → ${terrainLabel(a.terrainId)}`,

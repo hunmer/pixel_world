@@ -15,6 +15,7 @@ import { WorkspaceView } from "./features/projects/WorkspaceView"
 import { PluginRegistryProvider } from "./plugins/registry"
 import { MAPS_VIEW_PLUGIN_ID } from "./plugins/viewRegistry"
 import { useStudioRouter, type RouteView, type StudioRoute } from "./router/studioRouter"
+import { useProjectConnection } from "./projectChanges"
 
 export function App() {
   const { route, navigate, registerGuard } = useStudioRouter()
@@ -46,6 +47,7 @@ export function App() {
   })
 
   const selected = projects.find(({ id }) => id === route.projectId) ?? projects[0]
+  useProjectConnection(selected?.id)
 
   // 路由级导航守卫：离开地图视图（切视图或切档案）交给 MapWorkspace 的退出守卫，
   // 离开故事分支视图交给 StoryWorkspace 的退出守卫，脏连线先弹确认；

@@ -57,6 +57,8 @@ export interface StorySource {
   root: string
   chapters: StoryChapter[]
   derivedEdges: StoryDerivedEdge[]
+  /** 源章节指纹（sha256 前 16 位）：编辑章节/幕时回传做乐观锁，源被外部改动即 409。 */
+  fingerprint: string
 }
 
 export interface StoryEnvelope {
@@ -66,16 +68,53 @@ export interface StoryEnvelope {
   source: StorySource
 }
 
+/** 原始章节 JSON（story/captions，未规范化）：含 speakers / lines / location / bgm 等全字段。 */
+export interface StorySpeakerMeta {
+  name?: string
+  title?: string
+  side?: string
+  portrait?: string
+  expression_sheet?: string
+  color?: string
+}
+
+export interface StoryLine {
+  speaker?: string
+  emotion?: string
+  sfx?: string
+  text?: string
+}
+
+export interface StorySceneSource {
+  id: string
+  title?: string
+  trigger?: string
+  location?: string
+  bgm?: string
+  lines?: StoryLine[]
+  choices?: { id: string; label?: string; next_scene?: string; effects?: { next_chapter?: string } }[]
+}
+
+export interface StoryChapterSource {
+  chapter_id?: string
+  chapter_title?: string
+  stage_name?: string
+  speakers?: Record<string, StorySpeakerMeta>
+  scenes: StorySceneSource[]
+}
+
 export class StoryApiError extends Error {
   readonly status: number
   readonly revision?: number
+  readonly fingerprint?: string
   readonly path?: string
 
-  constructor(message: string, status: number, details?: { revision?: number; path?: string }) {
+  constructor(message: string, status: number, details?: { revision?: number; fingerprint?: string; path?: string }) {
     super(message)
     this.name = "StoryApiError"
     this.status = status
     this.revision = details?.revision
+    this.fingerprint = details?.fingerprint
     this.path = details?.path
   }
 }
@@ -99,6 +138,7 @@ async function raiseApiError(response: Response): Promise<never> {
   const message = typeof payload.error === "string" ? payload.error : `请求失败（HTTP ${response.status}）`
   throw new StoryApiError(message, response.status, {
     revision: typeof payload.revision === "number" ? payload.revision : undefined,
+    fingerprint: typeof payload.fingerprint === "string" ? payload.fingerprint : undefined,
     path: typeof payload.path === "string" ? payload.path : undefined,
   })
 }
@@ -136,4 +176,51 @@ export function saveStory(projectId: string, revision: number, document: StoryDo
 
 export function emptyStoryDocument(): StoryDocument {
   return { positions: {}, edges: [] }
+}
+
+/** 编辑源章节标题/舞台名（fingerprint 乐观锁），成功返回新的源数据。 */
+export function updateStoryChapter(
+  projectId: string,
+  chapterId: string,
+  patch: { title: string; stageName?: string },
+  fingerprint: string,
+): Promise<{ source: StorySource }> {
+  return requestJson<{ source: StorySource }>(`${BASE}/${projectId}/story/chapters/${encodeURIComponent(chapterId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fingerprint, ...patch }),
+  })
+}
+
+/** 编辑源幕标题/触发器（fingerprint 乐观锁），成功返回新的源数据。 */
+export function updateStoryScene(
+  projectId: string,
+  sceneId: string,
+  patch: { title: string; trigger?: string },
+  fingerprint: string,
+): Promise<{ source: StorySource }> {
+  return requestJson<{ source: StorySource }>(`${BASE}/${projectId}/story/scenes/${encodeURIComponent(sceneId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fingerprint, ...patch }),
+  })
+}
+
+/** 按需读取章节详情（原始 JSON：台词 / 说话人 / 选项全字段）。 */
+export function getStoryChapterSource(projectId: string, chapterId: string): Promise<{ chapter: StoryChapterSource }> {
+  return requestJson<{ chapter: StoryChapterSource }>(
+    `${BASE}/${projectId}/story/chapters/${encodeURIComponent(chapterId)}`,
+  )
+}
+
+/** 导入本地章节 JSON 到项目源目录（同名覆盖；导入后源切换为项目目录），返回导入后的完整信封。 */
+export function importStoryChapters(
+  projectId: string,
+  files: { name: string; text: string }[],
+): Promise<StoryEnvelope & { imported: number }> {
+  return requestJson<StoryEnvelope & { imported: number }>(`${BASE}/${projectId}/story/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ files }),
+  })
 }

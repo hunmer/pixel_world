@@ -132,10 +132,12 @@ function contentDisposition(fileName) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL, live }) {
+export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL, live, projectChanges }) {
   const parseMapBody = express.json({ limit: MAP_BODY_LIMIT })
   // 草稿保存后即时重建实时本地视图（失败仅告警，不影响保存响应）。
   const rebuildLive = (projectId) => live?.rebuild(projectId)
+  const publishChange = (projectId, id, action, revision) =>
+    projectChanges?.publish(projectId, { resource: "maps", id, action, revision })
 
   // UUID 校验必须先于任何文件路径拼接（挡路径穿越）；未知项目一律 404。
   function requireProject(request, response) {
@@ -197,6 +199,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
       document,
     })
     rebuildLive(projectId)
+    publishChange(projectId, mapId, "created", 1)
     response.status(201).json({ id: mapId, revision: 1, updatedAt: now, document })
   })
 
@@ -237,6 +240,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     }
     saveEnvelope(path, next)
     rebuildLive(request.params.projectId)
+    publishChange(request.params.projectId, next.id, "updated", next.revision)
     response.json({ id: next.id, revision: next.revision, updatedAt, document: body.document })
   })
 
@@ -249,6 +253,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     if (!found) return
     unlinkSync(found.path)
     rebuildLive(request.params.projectId)
+    publishChange(request.params.projectId, found.envelope.id, "deleted", found.envelope.revision)
     response.status(204).end()
   })
 

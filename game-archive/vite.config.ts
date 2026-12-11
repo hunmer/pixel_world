@@ -55,6 +55,9 @@ export default defineConfig({
         fileURLToPath(new URL("../game/data/skills.json", import.meta.url)),
       ],
     },
-    proxy: { "/api": `http://127.0.0.1:${process.env.STUDIO_PORT ?? 4318}` },
+    proxy: {
+      "/api/v1/changes": { target: `http://127.0.0.1:${process.env.STUDIO_PORT ?? 4318}`, ws: true },
+      "/api": `http://127.0.0.1:${process.env.STUDIO_PORT ?? 4318}`,
+    },
   },
 })

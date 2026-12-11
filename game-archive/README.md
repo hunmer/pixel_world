@@ -56,7 +56,7 @@ npm run dev
 1. 选中游戏档案后打开「故事分支」工作区（左侧导航或总览入口）。画布用 ReactFlow 渲染章节数据：每个幕是一个节点，节点颜色区分主线（灰）、A 路线（蓝）、B 路线（红）三条泳道。
 2. 只读的派生连线直接来自章节数据：灰色竖直连线是幕次顺序（同一章 `scenes` 数组先后），琥珀色连线是选项 `next_scene` 分支，紫色虚线是 `effects.next_chapter` 跨章路线。这三类连线不可删除——它们反映源数据，改章节 JSON 后刷新页面即更新。
 3. 数据里没有的章间主线（例如 ch12a→ch13a 的路线延续、通往 ch16 结局的链路）可以手绘：从节点右侧（或底部）的连接点拖到目标节点的左侧（或顶部）即生成绿色自定义连线。点按连线可编辑标签或删除，拖动节点可调整布局。修改后「保存连线」写入档案，`revision` 乐观锁与地图草稿同语义，冲突时提示重新加载。
-4. 故事源默认读取仓库 `story/captions/*.json`（服务端每次请求实时读盘），可用 `STUDIO_STORY_ROOT` 指向其他目录后重启开发服务。每个档案的连线文档（节点坐标 + 自定义连线）保存在 `<projectId>/story.json`，互不影响。
+4. 故事源＝每个档案自己的导入目录 `<projectId>/story/captions/*.json`：在网页故事工作区点「导入章节 JSON」选择本地文件建立（同名覆盖，服务端每次请求实时读盘）。服务端不读取仓库 `story/captions` 或其它本机目录。每个档案的连线文档（节点坐标 + 自定义连线）保存在 `<projectId>/story.json`，互不影响。
 
 ## 发布并安装战役
 ## 发布并安装战役
@@ -155,9 +155,51 @@ npm run test:cli
 
 `npm run test:cli` 在临时目录和随机本地端口启动实际服务，通过 CLI 子进程覆盖已注册的业务 API。测试会对照 Express 路由与命令清单，并在新增路由缺少命令或测试时失败。资源定位接口通过缺失路径验证错误响应，避免在自动化测试中打开文件管理器。
 
+## 逐区复核 AI 生成的地图
+
+导入地图包后，从编辑页 URL 取 `project` 和 `map`，填写复核计划。`mapId` 是编辑页的草稿 UUID。同名草稿可以并存。计划示例：
+
+```json
+{
+  "projectId": "<project UUID>",
+  "mapId": "<map UUID>",
+  "reference": "map/source_4k.png",
+  "output": "review",
+  "regions": [
+    {
+      "id": "bridge",
+      "x": 16, "y": 7, "width": 9, "height": 6,
+      "referenceCrop": { "x": 2290, "y": 1040, "width": 1690, "height": 1220 },
+      "protect": [{ "x": 17, "y": 8, "width": 7, "height": 4 }]
+    }
+  ]
+}
+```
+
+`reference` 和 `output` 相对计划文件。选区以 0 为起点，宽高是格数。`referenceCrop` 以原图左上为起点，坐标和宽高单位为像素。先用桥台、道路交点、岸线等对应特征框定原图范围。原图和渲染的角度或比例可能不同，验收时按格子和地标对照。`protect` 可选，用于保护桥面、护栏和桥头接缝。`padding` 默认为 2 格，只为裁图补充邻区上下文。可用 `size: [1920, 1080]` 设置裁切前的画布尺寸。图片渲染需要 Chrome 或 Chromium，可以用 `CHROME_BIN` 指定。
+
+在 `game-archive` 下运行这些命令。各步的 JSON 输出会给出用于下一步的文件路径。
+
+```sh
+node cli/map-review.mjs status --plan "$PLAN"
+node cli/map-review.mjs inspect --plan "$PLAN"
+node cli/map-review.mjs preview --plan "$PLAN" --baseline "$BASELINE" --batch "$BATCH"
+node cli/map-review.mjs accept --plan "$PLAN" --review "$CANDIDATE" --note '桥头道路连续，岸边台阶与样图吻合'
+node cli/map-review.mjs inspect --plan "$PLAN"
+```
+
+1. `inspect` 拉取最新草稿和纹理，输出原图裁切、现状裁切、格点标注、区域格子数据和草稿修订。AI 以原图、现状和坐标图为输入，列出有证据的改动。标注采用渲染格面高度，建筑遮挡下的标签仍是坐标参考。
+2. `preview` 接收形如 `{ "baseRevision": 1, "commands": [{ "op": "setBlockHeight", "x": 24, "y": 7, "z": 1 }] }` 的批次。区域只接受 `setBlockHeight`、`setTileOverride`、`setTerrain`。有建筑地基或单位的格子只允许换贴图，保护区禁止这些改动。预览会输出候选图、候选标注、结构变化和候选文档。现状与候选复用相机和裁切框。只需导出通用批次候选时，也可用 `batch-cli.mjs preview --document-out PATH`。
+3. AI 用原图复检地形轮廓、道路接缝和区域边界。达到验收条件后用 `accept` 保存候选，随后 `inspect` 会取下一个待处理区域。区域已经吻合时，可把 `baseline.json` 直接交给 `accept`。多轮尝试仍有遮挡或歧义时，用 `defer --review PATH --note TEXT` 记录原因并继续。可用 `inspect --region ID` 回看待复核区域。
+4. 保存前会核对草稿修订、参考图、渲染图、素材和候选文档。同一张草稿被网页修改后，重新 `inspect` 并据此出补丁。验收记录写在计划输出目录的 `progress/` 中。
+
+`accept` 和 `maps.save` 共用地图保存 API。服务端核对 `revision` 并写入草稿后，通过档案 WebSocket 通知打开的网页。地图列表和打开的地图会自动读取最新数据。若当前地图有未保存的编辑，页面会保留本地修改并提示版本冲突。`preview` 只生成本地候选产物。磁盘上直接改草稿 JSON 不会触发 WebSocket 通知。
+
 ## API
 
 档案 API 为 `GET /api/v1/projects`、`POST /api/v1/projects` 和 `PATCH /api/v1/projects/:id`。
+
+网页在 `/api/v1/changes` 使用一条 WebSocket 订阅当前档案。连接后发送 `{type:"subscribe", projectId, token}`，本地模式的 `token` 可以为空字符串。服务端按草稿预览权限校验并返回 `{type:"ready", projectId}`。后续通知包含 `{type:"change", projectId, resource, id, action, revision}`。地图创建、更新和删除已接入，分别发送 `created`、`updated`、`deleted`。订阅方在收到 `ready` 时重新拉取当前数据，以补齐断线期间错过的更新。
 
 地图草稿 API 位于 `/api/v1/projects/:projectId/maps`。`GET /` 列出草稿，`POST /` 用 `{document}` 创建草稿，`GET /:mapId` 读取草稿，`PUT /:mapId` 用 `{revision, document}` 保存，`GET /:mapId/export` 下载已保存的战场 JSON。保存时用 `revision` 检查并发更新，过期申请返回 `409` 和服务器当前修订号。
 

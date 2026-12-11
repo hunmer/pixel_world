@@ -5,7 +5,7 @@ import { access, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { delimiter, dirname, join, relative, resolve, sep } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 import react from "@vitejs/plugin-react"
 import { build } from "vite"
@@ -74,10 +74,59 @@ async function buildPreview() {
   return entry.code
 }
 
-async function render(chrome, script, bundle, { width, height, quadrant, flatColor }) {
-  const profile = await mkdtemp(join(tmpdir(), "game-archive-map-preview-"))
+const PNG_SIGNATURE = "89504e470d0a1a0a"
+const PNG_LIMIT = 64 * 1024 * 1024
+
+function assertRect(rect, label, width, height) {
+  if (!rect || ![rect.x, rect.y, rect.width, rect.height].every(Number.isSafeInteger) ||
+      rect.x < 0 || rect.y < 0 || rect.width <= 0 || rect.height <= 0 ||
+      !Number.isSafeInteger(rect.x + rect.width) || !Number.isSafeInteger(rect.y + rect.height) ||
+      rect.x + rect.width > width || rect.y + rect.height > height) {
+    throw new Error(`${label}必须是有效范围内的整数矩形。`)
+  }
+}
+
+function assertPng(png, width, height, label) {
+  if (png.length < 33 || png.length > PNG_LIMIT || png.toString("hex", 0, 8) !== PNG_SIGNATURE ||
+      png.readUInt32BE(8) !== 13 || png.toString("ascii", 12, 16) !== "IHDR" ||
+      png.readUInt32BE(16) !== width || png.readUInt32BE(20) !== height) {
+    throw new Error(`${label}不是指定尺寸的 PNG（${width}×${height}）。`)
+  }
+}
+
+function readResult(request, body, { width, height, region, crop, referenceCrop }) {
+  const type = request.headers["content-type"]
+  if (type !== "image/png" && type !== "application/octet-stream") {
+    throw new Error(body.toString("utf8") || "预览没有返回图片。")
+  }
+  const cropHeader = request.headers["x-map-preview-crop"]
+  const resultCrop = cropHeader ? JSON.parse(cropHeader) : undefined
+  if (region || crop) assertRect(resultCrop, "返回的地图裁切", width, height)
+  if (crop && (crop.x !== resultCrop.x || crop.y !== resultCrop.y ||
+               crop.width !== resultCrop.width || crop.height !== resultCrop.height)) {
+    throw new Error("渲染返回的裁切与指定裁切不一致。")
+  }
+  const split = Number(request.headers["x-map-preview-bytes"])
+  if (!Number.isSafeInteger(split) || split <= 0 || split > body.length ||
+      Boolean(referenceCrop) !== (split < body.length)) {
+    throw new Error("预览返回的图片长度无效。")
+  }
+  const png = body.subarray(0, split)
+  assertPng(png, resultCrop?.width ?? width, resultCrop?.height ?? height, "渲染结果")
+  const result = { png }
+  if (resultCrop) result.crop = resultCrop
+  if (referenceCrop) {
+    result.referencePng = body.subarray(split)
+    assertPng(result.referencePng, referenceCrop.width, referenceCrop.height, "原图裁切结果")
+  }
+  return result
+}
+
+async function render(chrome, script, bundle, { referenceBytes, ...options }) {
+  const { width, height, referenceCrop } = options
   const assets = new Map(bundle.assets.map(({ descriptor, bytes }) => [descriptor.id, bytes]))
-  const input = JSON.stringify({ document: bundle.document, assets: bundle.assets.map(({ descriptor }) => descriptor), quadrant, flatColor })
+  const input = JSON.stringify({ document: bundle.document, assets: bundle.assets.map(({ descriptor }) => descriptor), ...options })
+  const profile = await mkdtemp(join(tmpdir(), "game-archive-map-preview-"))
   const html = `<!doctype html><html><meta charset="utf-8"><style>
     html, body { margin: 0; overflow: hidden }
     body > div { width: ${width}px; height: ${height}px }
@@ -95,6 +144,7 @@ async function render(chrome, script, bundle, { width, height, quadrant, flatCol
         if (request.url === "/") return send("text/html; charset=utf-8", html)
         if (request.url === "/preview.js") return send("text/javascript", script)
         if (request.url === "/input") return send("application/json", input)
+        if (request.url === "/reference" && referenceBytes) return send("application/octet-stream", referenceBytes)
         if (request.url?.startsWith("/asset/")) {
           const bytes = assets.get(decodeURIComponent(request.url.slice("/asset/".length)))
           if (bytes) return send("image/png", bytes)
@@ -103,19 +153,15 @@ async function render(chrome, script, bundle, { width, height, quadrant, flatCol
       if (request.method === "POST" && request.url === "/result" && request.headers.origin === origin) {
         let size = 0
         const parts = []
+        const limit = referenceCrop ? 2 * PNG_LIMIT : PNG_LIMIT
         for await (const chunk of request) {
           size += chunk.length
-          if (size > 64 * 1024 * 1024) throw new Error("预览结果体积超过 64 MiB。")
+          if (size > limit) throw new Error("预览结果超过 PNG 体积限制。")
           parts.push(chunk)
         }
-        const body = Buffer.concat(parts)
+        const result = readResult(request, Buffer.concat(parts), options)
         response.writeHead(204).end()
-        if (request.headers["content-type"] !== "image/png") return fail(new Error(body.toString("utf8")))
-        if (body.length < 24 || body.toString("hex", 0, 8) !== "89504e470d0a1a0a" ||
-            body.readUInt32BE(16) !== width || body.readUInt32BE(20) !== height) {
-          return fail(new Error("渲染结果不是指定尺寸的 PNG。"))
-        }
-        finish(body)
+        finish(result)
         return
       }
       response.writeHead(404).end()
@@ -160,6 +206,36 @@ async function render(chrome, script, bundle, { width, height, quadrant, flatCol
   }
 }
 
+/** 创建离屏渲染入口。同一实例复用前端构建；每次渲染使用隔离浏览器配置。 */
+export async function createMapRenderer() {
+  const [chrome, script] = await Promise.all([findChrome(), buildPreview()])
+  return async function renderMap(bundle, options) {
+    const {
+      width, height, quadrant, flatColor = false, hideUnits = false,
+      region, padding = 2, crop, labelGrid = false, referenceBytes, referenceCrop,
+    } = options
+    if (![width, height].every((value) => Number.isSafeInteger(value) && value > 0 && value <= 4096)) {
+      throw new Error("渲染宽高必须是 1 到 4096 之间的整数像素。")
+    }
+    if (![0, 1, 2, 3].includes(quadrant)) throw new Error("渲染朝向必须是 0 到 3 之间的整数。")
+    if (!Number.isSafeInteger(padding) || padding < 0) throw new Error("选区邻格数必须是非负整数。")
+    if (!bundle || !Array.isArray(bundle.assets)) throw new Error("缺少渲染地图包或素材列表。")
+    const { grid } = inspectBattlefield(bundle.document)
+    if (region !== undefined) assertRect(region, "选区", grid[0].length, grid.length)
+    if (crop !== undefined) assertRect(crop, "地图裁切", width, height)
+    if ((referenceBytes === undefined) !== (referenceCrop === undefined)) {
+      throw new Error("原图字节与原图裁切必须一起指定。")
+    }
+    if (referenceBytes !== undefined) {
+      if (!Buffer.isBuffer(referenceBytes) || referenceBytes.length === 0) throw new Error("原图字节必须是非空 Buffer。")
+      assertRect(referenceCrop, "原图裁切", Infinity, Infinity)
+    }
+    return render(chrome, script, bundle, {
+      width, height, quadrant, flatColor, hideUnits, region, padding, crop, labelGrid, referenceBytes, referenceCrop,
+    })
+  }
+}
+
 async function main() {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: {
     help: { type: "boolean" }, out: { type: "string" }, quadrant: { type: "string", default: "0" },
@@ -183,7 +259,8 @@ async function main() {
   const buildings = document.buildings ?? []
   const overrides = Object.values(document.tile_overrides ?? {})
   const placedIds = new Set([...buildings, ...overrides].map((entry) => entry.asset_id))
-  const png = await render(await findChrome(), await buildPreview(), bundle, { width, height, quadrant: Number(values.quadrant), flatColor })
+  const renderMap = await createMapRenderer()
+  const { png } = await renderMap(bundle, { width, height, quadrant: Number(values.quadrant), flatColor })
   await mkdir(dirname(output), { recursive: true })
   await writeFile(output, png)
   console.log(JSON.stringify({
@@ -195,7 +272,9 @@ async function main() {
   }, null, 2))
 }
 
-main().catch((error) => {
-  console.error(error.message)
-  process.exitCode = 1
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((error) => {
+    console.error(error.message)
+    process.exitCode = 1
+  })
+}

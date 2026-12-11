@@ -72,6 +72,21 @@ test("preview --json：输出机器可读结果", async () => {
   assert.equal(parsed.diff.terrain[0].to, "mountain")
 })
 
+test("preview --document-out：导出候选且不发送保存请求", async () => {
+  const { calls, fetchImpl } = makeFetch(() => jsonResponse(200, envelope(3).payload))
+  const writes = []
+  const result = await runBatchCli(
+    ["preview", "--project", "p1", "--map", "map-1", "--batch", "batch.json", "--json", "--document-out", "candidate.json"],
+    { fetchImpl, readFile: readFile(JSON.stringify(batchFile)), writeFile: async (...args) => writes.push(args) },
+  )
+  assert.equal(result.exitCode, 0)
+  assert.equal(calls.length, 1)
+  assert.equal(writes.length, 1)
+  assert.equal(JSON.parse(result.output).documentFile, writes[0][0])
+  assert.equal(JSON.parse(writes[0][1]).rows[0], "mf.")
+  assert.deepEqual(writes[0][2], { flag: "wx" })
+})
+
 test("apply：PUT 携带修订与新文档，返回新修订", async () => {
   const { calls, fetchImpl } = makeFetch((index) => {
     if (index === 0) return jsonResponse(200, envelope(3).payload)

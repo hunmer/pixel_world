@@ -43,6 +43,15 @@ node cli/index.mjs catalog.package --project-id "$PROJECT_ID" --version "$VERSIO
 - 原始字节下载要给 `--output` 指定新文件。GET 的 JSON 响应也可以原样存盘。上传和下载时使用完整实际路径，带空格或中文的参数用引号包住。
 - 删素材、删资源、安装插件、发布和设置推荐版本前，从对应读命令核对目标和用户指定的范围。写操作超时后先读取服务端状态，再判断是否需要重试。
 
+## 按区域修正导入后的地图
+
+使用 [地图逐区复核](../../../game-archive/README.md#逐区复核-ai-生成的地图) 的计划格式。项目和地图 UUID 从编辑页的 `project` 和 `map` 获取。指定原图、目标格区和原图像素裁切。已有计划时按计划顺序执行：
+
+1. `node cli/map-review.mjs inspect --plan "$PLAN"`。同时查看输出的原图裁切、现状渲染和格点标注，读基线中的地形、站立高度和现有贴图。
+2. 为有证据的格子生成批次，带该基线的 `baseRevision`。用 `node cli/map-review.mjs preview --plan "$PLAN" --baseline "$BASELINE" --batch "$BATCH"` 生成候选图，再按原图和现状复检。可多次试算，优先处理岸线、高度台阶和道路接缝，再处理贴图。
+3. 用户授权写入且候选符合验收条件时，使用 `node cli/map-review.mjs accept --plan "$PLAN" --review "$CANDIDATE" --note "$理由"`。区域本身已经通过时，也可传 `baseline.json`。遮挡或差异暂时无法判断时，用 `defer` 记录理由。继续 `inspect` 取下一块。必要时用 `inspect --region ID` 回看待复核区域。
+4. 若发生修订冲突，基于新基线重新看图和生成补丁。桥、建筑或交战配置需要单独的编辑任务。此流程的视觉决策由调用 CLI 的 AI 或用户给出。
+
 ## 解析结果和失败
 
 业务命令成功时，stdout 输出一行 JSON，形如 `{ "ok": true, "status": 200, "data": ... }`。`204` 的 `data` 为 `null`。下载结果的 `data` 含 `file`、`bytes` 和 `contentType`。失败时从 stderr 解析一行 JSON，查看 `error.code`、`error.message`，以及 HTTP 错误保留的 `status` 和 `data`。脚本调用时分别捕获 stdout、stderr 和退出码。

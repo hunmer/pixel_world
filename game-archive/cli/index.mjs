@@ -3,6 +3,7 @@ import { createWriteStream } from "node:fs"
 import { link, mkdtemp, readFile, rm } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { stdin } from "node:process"
+import { pathToFileURL } from "node:url"
 import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
 import { parseArgs } from "node:util"
@@ -147,17 +148,17 @@ async function parseResponse(response) {
   }
 }
 
-async function execute(command, options) {
+async function execute(command, options, { downloadBytes = false } = {}) {
   const url = buildUrl(command, options)
   const output = options.output
-  if (output === "" || output === "-" || (command.response === "bytes" && !output)) {
+  if (output === "" || output === "-" || (command.response === "bytes" && !output && !downloadBytes)) {
     throw usageError("下载需要 --output 指定新文件的路径。")
   }
   const timeout = options.timeout === undefined ? defaultTimeout : Number(options.timeout)
   if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 2_147_483_647) {
     throw usageError("--timeout 必须是 1 至 2147483647 毫秒的整数。")
   }
-  const headers = new Headers({ Accept: output ? "*/*" : "application/json" })
+  const headers = new Headers({ Accept: output || downloadBytes ? "*/*" : "application/json" })
   if (process.env.STUDIO_TOKEN) headers.set("Authorization", `Bearer ${process.env.STUDIO_TOKEN}`)
   if (options.range !== undefined) {
     if (!/^bytes=\d+-\d*$/.test(options.range)) throw usageError("--range 格式应为 bytes=起点-终点。")
@@ -196,10 +197,22 @@ async function execute(command, options) {
       const message = error.code === "EEXIST" ? "目标文件已存在。" : "无法保存完整的下载文件。"
       throw new CliError("OUTPUT", message, 1, { status: response.status })
     }
+  } else if (downloadBytes) {
+    try {
+      data = Buffer.from(await response.arrayBuffer())
+    } catch {
+      throw new CliError("NETWORK", "读取素材时连接中断或超时。", 3, { status: response.status })
+    }
   } else {
     data = await parseResponse(response)
   }
   return { ok: true, status: response.status, data }
+}
+
+export async function studioRequest(name, options) {
+  const command = byName.get(name)
+  if (!command) throw usageError(`未知 API 命令 ${name}。`)
+  return (await execute(command, options, { downloadBytes: command.response === "bytes" })).data
 }
 
 function describe(command) {
@@ -235,11 +248,13 @@ async function main([name, ...args]) {
   return execute(command, values)
 }
 
-try {
-  const result = await main(process.argv.slice(2))
-  console.log(typeof result === "string" ? result : JSON.stringify(result))
-} catch (error) {
-  const failure = error instanceof CliError ? error : new CliError("INTERNAL", "CLI 执行失败。")
-  process.exitCode = failure.exitCode
-  console.error(JSON.stringify({ ok: false, error: { code: failure.code, message: failure.message }, ...failure.details }))
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const result = await main(process.argv.slice(2))
+    console.log(typeof result === "string" ? result : JSON.stringify(result))
+  } catch (error) {
+    const failure = error instanceof CliError ? error : new CliError("INTERNAL", "CLI 执行失败。")
+    process.exitCode = failure.exitCode
+    console.error(JSON.stringify({ ok: false, error: { code: failure.code, message: failure.message }, ...failure.details }))
+  }
 }
