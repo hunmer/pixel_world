@@ -1471,8 +1471,8 @@
 			"image": "res://assets/buildings/ch02_greystone_gate_ruin/sheet.png",
 			"width": 2048,
 			"height": 512,
-			"bytes": 623614,
-			"sha256": "2329df1298fefd44ecc0e1b7bede8df946e8c39d3813e4171313097c04e602df",
+			"bytes": 625032,
+			"sha256": "4b705ce7a0dfa29dc6f1d4f4617225f8aad7ea83920a356a856669dbc0db854d",
 			"saved": true,
 			"tags": [
 				"ch02",
@@ -1485,16 +1485,16 @@
 				"crop": null,
 				"direction_mode": "four_directions",
 				"footprint": {
-					"w": 2,
+					"w": 1,
 					"h": 2
 				},
-				"ground_width_px": 430.0,
+				"ground_width_px": 460.0,
 				"pivot": {
 					"x": 0.5,
-					"y": 0.84
+					"y": 0.7305
 				},
 				"pivot_space": "frame",
-				"scale": 1.0
+				"scale": 0.95
 			}
 		},
 		"ch02_broken_caravan_cart": {
@@ -1504,8 +1504,8 @@
 			"image": "res://assets/buildings/ch02_broken_caravan_cart/sheet.png",
 			"width": 2048,
 			"height": 512,
-			"bytes": 522856,
-			"sha256": "ad7131676d2acf7b8f7bdad09d21b932f0cbea9f47fd4cbae3c02a4bcc1ce308",
+			"bytes": 525944,
+			"sha256": "38abca09b3eb352f79134433a0f60f401c6432b778db407339c2b85665fcf825",
 			"saved": true,
 			"tags": [
 				"ch02",
@@ -1521,13 +1521,13 @@
 					"w": 2,
 					"h": 1
 				},
-				"ground_width_px": 420.0,
+				"ground_width_px": 460.0,
 				"pivot": {
 					"x": 0.5,
-					"y": 0.84
+					"y": 0.6992
 				},
 				"pivot_space": "frame",
-				"scale": 1.0
+				"scale": 0.78
 			}
 		},
 		"ch02_supply_crate_stack": {
@@ -1537,8 +1537,8 @@
 			"image": "res://assets/buildings/ch02_supply_crate_stack/sheet.png",
 			"width": 2048,
 			"height": 512,
-			"bytes": 635797,
-			"sha256": "889795373b00e5a9fe0f7413da3cd4166d7fce04e664bcf20f80a19b92090652",
+			"bytes": 637611,
+			"sha256": "93134a99146a63d7637a095d4f332e266f927a378c27663ae2aab818f1835162",
 			"saved": true,
 			"tags": [
 				"ch02",
@@ -1554,13 +1554,13 @@
 					"w": 1,
 					"h": 1
 				},
-				"ground_width_px": 420.0,
+				"ground_width_px": 415.0,
 				"pivot": {
 					"x": 0.5,
-					"y": 0.84
+					"y": 0.7617
 				},
 				"pivot_space": "frame",
-				"scale": 1.0
+				"scale": 0.72
 			}
 		},
 		"ch02_stone_arch_bridge": {
@@ -1586,13 +1586,13 @@
 					"w": 3,
 					"h": 4
 				},
-				"ground_width_px": 450.0,
+				"ground_width_px": 460.0,
 				"pivot": {
 					"x": 0.5,
-					"y": 0.74
+					"y": 0.6953
 				},
 				"pivot_space": "frame",
-				"scale": 0.8,
+				"scale": 0.64,
 				"interior": {
 					"enabled": true,
 					"rows": [
