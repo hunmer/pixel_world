@@ -58,7 +58,7 @@ Located in `.agents/skills/iso-tactical-map/assets/`:
 ## Usage
 
 Requires `libtv` logged in and `.libtv/project.json` in the project root. Run from project root;
-write outputs to `tmp/tactical_maps/`.
+write outputs to `tactical_maps/`.
 
 ### 1. Generate a map with a bundled grid base
 
@@ -71,7 +71,7 @@ python "$S/scripts/generate_map.py" `
   --grid-size "56x56" `
   --resolution 4K `
   --scene "雪原冰堡战棋地图：使用方块表第二行的纯白雪块、积雪灰岩、霜面蓝冰、粗粒深板岩与灰玄武岩，建双层阶梯雪堡、冰封裂谷湖面与两座石桥隘口" `
-  --out-dir tmp/tactical_maps
+  --out-dir tactical_maps
 ```
 
 For `8K` (`112x112` hard grid or `224x224` micro-voxel), pass `--resolution 8K` (automatically saves a 1080p `*_preview.png` alongside the ~100 MB 8K PNG):
@@ -84,17 +84,17 @@ python "$S/scripts/generate_map.py" `
   --grid-size "112x112" `
   --resolution 8K `
   --scene "沙漠古国要塞：使用方块表第三行的浅橙细沙、波纹沙丘、雕纹砂岩、砾漠戈壁与第一行深潭碧水，建阶梯砂岩神殿王城、绿洲运河与五座砂岩石桥" `
-  --out-dir tmp/tactical_maps
+  --out-dir tactical_maps
 ```
 
 ### 2. Create a custom grid base (any square or rectangular `cols x rows`)
 
 ```powershell
 # 168x168 (28x6) for 8K hard-grid upper bound
-python "$S/scripts/make_grid_base.py" --cols 168 --rows 168 --width 7680 --height 4320 -o tmp/tactical_maps/grid_168x168.png
+python "$S/scripts/make_grid_base.py" --cols 168 --rows 168 --width 7680 --height 4320 -o tactical_maps/grid_168x168.png
 
 # Rectangular 64x36 tactical corridor
-python "$S/scripts/make_grid_base.py" --cols 64 --rows 36 --width 3840 --height 2160 -o tmp/tactical_maps/grid_64x36.png
+python "$S/scripts/make_grid_base.py" --cols 64 --rows 36 --width 3840 --height 2160 -o tactical_maps/grid_64x36.png
 ```
 
 Template resolution rule of thumb: keep each grid cell ≥ ~30 px wide in the template (`1920×1080` for ≤28, `3840×2160` for 56–112, `7680×4320` for 168–224).

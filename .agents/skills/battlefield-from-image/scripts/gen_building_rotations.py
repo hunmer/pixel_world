@@ -5,9 +5,9 @@ into Godot-ready 2048x512 sheets under assets/buildings/<prefix>_<name>/sheet.pn
 
 Example:
   python3 .agents/skills/battlefield-from-image/scripts/gen_building_rotations.py \
-    --spec tmp/tactical_maps/map02/spec.json \
-    --extracted-dir tmp/tactical_maps/map02/buildings/extracted \
-    --out-dir tmp/tactical_maps/map02/buildings/rotations \
+    --spec tactical_maps/map02/spec.json \
+    --extracted-dir tactical_maps/map02/buildings/extracted \
+    --out-dir tactical_maps/map02/buildings/rotations \
     --archive-dir assets/buildings
 """
 from __future__ import annotations

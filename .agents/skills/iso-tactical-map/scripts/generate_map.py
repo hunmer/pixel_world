@@ -9,7 +9,7 @@ Example:
     --grid-size "56x56" \
     --resolution 4K \
     --scene "雪原冰堡高地：使用参考方块表第二行的纯白雪块、积雪灰岩、霜面蓝冰、粗粒深板岩与灰玄武岩，双层雪堡要塞、冰封裂谷与两座石桥" \
-    --out-dir tmp/tactical_maps
+    --out-dir tactical_maps
 """
 from __future__ import annotations
 
@@ -131,7 +131,7 @@ def main() -> None:
     ap.add_argument("--resolution", default="4K", choices=["2K", "4K", "8K"], help="Resolution (General Image 3 supports 2K/4K/8K)")
     ap.add_argument("--thinking", default="HIGH", choices=["MINIMAL", "MEDIUM", "HIGH"], help="Thinking level (General Image 3)")
     ap.add_argument("--group", default="战棋地图-General3无植物完整版", help="LibTV group name")
-    ap.add_argument("--out-dir", default="tmp/tactical_maps", help="Local output directory")
+    ap.add_argument("--out-dir", default="tactical_maps", help="Local output directory")
     ap.add_argument("--allow-plants", action="store_true", help="Allow trees/bushes/flowers (default: plant-free)")
     ap.add_argument("--no-hard-grid", action="store_true", help="Relax per-tile hard grid lines (for >=224 micro-voxel terrain)")
     ap.add_argument("--preview", action="store_true", help="Also save a 1920x1080 preview PNG (helpful for 8K outputs)")

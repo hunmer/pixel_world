@@ -13,8 +13,8 @@ headless BattlefieldLoader validation (--verify).
 
 Example:
   python3 .agents/skills/battlefield-from-image/scripts/build_battlefield_json.py \
-    --spec tmp/tactical_maps/ch01_silver_tear_ford/spec.json \
-    --bundle-root tmp/tactical_maps \
+    --spec tactical_maps/ch01_silver_tear_ford/spec.json \
+    --bundle-root tactical_maps \
     --sync-game --verify
 """
 from __future__ import annotations
@@ -135,7 +135,7 @@ def copy_if_exists(src: str, dst: str) -> str | None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Bundle map, tiles, buildings, and BattlefieldLoader JSON into <bundle-root>/<map_id>/.")
     ap.add_argument("--spec", required=True, help="Path to map spec JSON")
-    ap.add_argument("--bundle-root", default="tmp/tactical_maps", help="Parent folder; outputs go into <bundle-root>/<map_id>/")
+    ap.add_argument("--bundle-root", default="tactical_maps", help="Parent folder; outputs go into <bundle-root>/<map_id>/")
     ap.add_argument("--godot-root", default="", help="Godot project root (auto-detects game/ if game/project.godot exists)")
     ap.add_argument("--sync-game", action="store_true", help="Also sync tiles, 2048x512 building sheets, and JSON into Godot project")
     ap.add_argument("--verify", action="store_true", help="Run Godot headless BattlefieldLoader validation (implies --sync-game)")

@@ -4,9 +4,9 @@ render a labeled (x,y) grid overlay for visual inspection, and print per-cell co
 
 Example:
   python3 .agents/skills/battlefield-from-image/scripts/sample_grid.py \
-    --image tmp/tactical_maps/map01/ch01_silver_tear_ford_32x20.png \
+    --image tactical_maps/map01/ch01_silver_tear_ford_32x20.png \
     --cols 16 --rows 10 \
-    --out tmp/tactical_maps/map01/grid_labeled_16x10.png
+    --out tactical_maps/map01/grid_labeled_16x10.png
 """
 from __future__ import annotations
 

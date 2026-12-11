@@ -4,8 +4,8 @@ then split and remove pure-white background (including enclosed holes) to clean 
 
 Example:
   python3 .agents/skills/battlefield-from-image/scripts/extract_buildings.py \
-    --spec tmp/tactical_maps/map02/spec.json \
-    --out-dir tmp/tactical_maps/map02/buildings
+    --spec tactical_maps/map02/spec.json \
+    --out-dir tactical_maps/map02/buildings
 """
 from __future__ import annotations
 

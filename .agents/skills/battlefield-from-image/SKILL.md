@@ -21,10 +21,10 @@ All commands run from the repo root with:
 ```bash
 S=".agents/skills/battlefield-from-image/scripts"
 MAP_ID="ch01_silver_tear_ford"
-BUNDLE="tmp/tactical_maps/$MAP_ID"
+BUNDLE="tactical_maps/$MAP_ID"
 ```
 
-## Per-Map Bundle Layout (`tmp/tactical_maps/<map_id>/`)
+## Per-Map Bundle Layout (`tactical_maps/<map_id>/`)
 
 ```text
 <map_id>/
@@ -81,7 +81,7 @@ Packages map images, all used `128×128` terrain tiles, `2048×512` building she
 ```bash
 python3 "$S/build_battlefield_json.py" \
   --spec "$BUNDLE/spec.json" \
-  --bundle-root tmp/tactical_maps \
+  --bundle-root tactical_maps \
   --sync-game --verify
 ```
 

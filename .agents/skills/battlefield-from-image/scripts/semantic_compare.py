@@ -5,7 +5,7 @@ and compose a side-by-side comparison sheet (`map/semantic_compare.png`) for rap
 
 Example:
   python .agents/skills/battlefield-from-image/scripts/semantic_compare.py \
-    --bundle tmp/tactical_maps/ch03_pine_wind_village \
+    --bundle tactical_maps/ch03_pine_wind_village \
     --map-node a6f31f73-7027-476a-9830-372ddef4a49c
 """
 from __future__ import annotations
@@ -166,7 +166,7 @@ def extract_grid_from_semantic(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Generate General Image 3 semantic flat-color map & compare with 3D flat-color render.")
-    ap.add_argument("--bundle", required=True, help="Per-map bundle folder (e.g. tmp/tactical_maps/ch03_pine_wind_village)")
+    ap.add_argument("--bundle", required=True, help="Per-map bundle folder (e.g. tactical_maps/ch03_pine_wind_village)")
     ap.add_argument("--map-node", default="", help="Optional existing LibTV nodeKey for the source 4K map")
     ap.add_argument("--resolution", default="2K", choices=["2K", "4K"])
     ap.add_argument("--skip-generate", action="store_true", help="Reuse existing map/source_semantic.png")
