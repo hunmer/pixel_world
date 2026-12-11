@@ -374,10 +374,20 @@ export function Map3DView({
 
   const pathKey = useMemo(() => (movementPath ? [...movementPath].sort().join("|") : ""), [movementPath])
 
-  /** 显式布局的 z 指向方块顶面，z=0 仍有完整一层厚度。 */
+  /** 水面方块比正常方块下沉半格以形成岸壁视差。 */
+  const WATER_SURFACE_DROP = LEVEL * 0.5
+
+  /** 显式布局的 z 指向方块顶面，z=0 仍有完整一层厚度（供建筑/单位基准使用）。 */
   const columnTop = useCallback(
     (x: number, y: number) => standLevelAt(gridRef.current, blockRef.current, x, y) * LEVEL,
     [],
+  )
+
+  /** 地形可视化顶面高度：水面格比正常方块向下偏移半格。 */
+  const surfaceTop = useCallback(
+    (x: number, y: number) =>
+      columnTop(x, y) - (gridRef.current[y]?.[x] === "water" ? WATER_SURFACE_DROP : 0),
+    [columnTop],
   )
 
   const applyMovementColors = useCallback(() => {
@@ -685,8 +695,8 @@ export function Map3DView({
     for (let y = 0; y < rows; y += 1) {
       for (let x = 0; x < cols; x += 1) {
         const index = cellList.length
-        const top = columnTop(x, y)
-        const height = top - bottom
+        const top = surfaceTop(x, y)
+        const height = Math.max(LEVEL * 0.5, top - bottom)
         materialData.setZ(index, height / LEVEL)
         dummy.position.set(x + 0.5 - cols / 2, bottom, y + 0.5 - rows / 2)
         dummy.scale.set(1, height, 1)
@@ -719,7 +729,7 @@ export function Map3DView({
       bundle.world.add(overlay)
     }
     applyMovementColors()
-  }, [grid, blockLayout, hasGrid, rows, cols, columnTop, applyMovementColors])
+  }, [grid, blockLayout, hasGrid, rows, cols, surfaceTop, applyMovementColors])
 
   // —— 移动着色与地块画笔；保留原实例几何及拾取 ——
   useEffect(() => {

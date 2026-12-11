@@ -63,6 +63,7 @@ const TOP_TEXTURE_BASE := 26.0
 ## 水体参数（语义同 main.gd：WATER_SURFACE_LEVEL 是水面层，侧壁逐层填充到水面）
 const WATER_SURFACE_ALPHA := 0.38
 const WATER_SIDE_ALPHA := 0.50
+const WATER_SURFACE_DROP_PX := IsoCoords.LEVEL_H * 0.5
 const WATER_COLOR := Color(0.070, 0.320, 0.520, 1.0)
 const SORT_DIAGONAL_STRIDE := 128.0
 
@@ -702,6 +703,8 @@ func _asset_block_for(cell: Vector2i, visual: Dictionary, top_aligned := false) 
 		# 否则整块下沉半顶面高（顶边只到顶面中心）。
 		var top_half := (ColumnBatchScript.TOP_UV[2].y - ColumnBatchScript.TOP_UV[0].y) * 0.5
 		offset = Vector2(offset.x, tex.get_height() * 0.5 - top_half)
+		if _tile_type(cell.x, cell.y) == &"water":
+			offset.y += WATER_SURFACE_DROP_PX
 	offset.y += top_offset_y
 	var block := _block(tex, visual_top_level(cell.x, cell.y), Color.WHITE, 1, offset)
 	block["occluder_class"] = &"prop"
@@ -824,7 +827,8 @@ func _block(
 
 
 func _water_block(texture: Texture2D, level: int, alpha: float, part: StringName) -> Dictionary:
-	var block := _block(texture, level, Color(1.0, 1.0, 1.0, alpha), 1)
+	var offset := Vector2(0.0, WATER_SURFACE_DROP_PX) if part == &"surface" else Vector2.ZERO
+	var block := _block(texture, level, Color(1.0, 1.0, 1.0, alpha), 1, offset)
 	block["water_part"] = part
 	block["occluder_class"] = &"none"
 	return block
