@@ -32,6 +32,13 @@ const inspectorInject = (): Plugin => ({
   },
 })
 
+try {
+  process.loadEnvFile(fileURLToPath(new URL("./.env", import.meta.url)))
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
+}
+const apiTarget = `http://127.0.0.1:${process.env.STUDIO_PORT ?? 4318}`
+
 export default defineConfig({
   plugins: [
     react(),
@@ -56,8 +63,8 @@ export default defineConfig({
       ],
     },
     proxy: {
-      "/api/v1/changes": { target: `http://127.0.0.1:${process.env.STUDIO_PORT ?? 4318}`, ws: true },
-      "/api": `http://127.0.0.1:${process.env.STUDIO_PORT ?? 4318}`,
+      "/api/v1/changes": { target: apiTarget, ws: true },
+      "/api": apiTarget,
     },
   },
 })

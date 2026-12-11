@@ -336,7 +336,7 @@ func _test_root_resolution() -> void:
 	_expect(LocalSyncScript.default_root() == "/tmp/studio-sync-env", "环境变量覆盖默认根")
 	OS.set_environment(LocalSyncScript.SYNC_ROOT_ENV, "")
 	var fallback := LocalSyncScript.default_root()
-	_expect(fallback.is_empty() or fallback.ends_with("tactics-studio/.local")
+	_expect(fallback.is_empty() or fallback == LocalSyncScript.user_data_root() or fallback.ends_with("tactics-studio/.local")
 		or fallback.ends_with("game-archive/.local") or fallback.ends_with("game-archive/server_data"),
 		"清空环境变量后回到仓库默认根（或无根）")
 	_expect(LocalSyncScript.FIXED_PROJECT_ID == PID, "固定档案 UUID 与服务器种子契约一致")
@@ -373,7 +373,8 @@ func _test_root_resolution() -> void:
 	if DirAccess.dir_exists_absolute(old_default):
 		_expect(remapped_real == old_default, "真实根：旧默认根仍存在时原样返回（改名前）")
 	else:
-		_expect(remapped_real == old_default or remapped_real == current_default or remapped_real == prior_default,
+		_expect(remapped_real == old_default or remapped_real == LocalSyncScript.user_data_root()
+			or remapped_real == current_default or remapped_real == prior_default,
 			"真实根：旧默认根消失后改写为新根（新根可用时）")
 
 

@@ -78,7 +78,7 @@ node cli/map-review.mjs inspect --plan "$PLAN"
 
 ## 保存后确认网页同步
 
-- `inspect` 和 `preview` 生成本地产物。`accept` 写入候选时和 `maps.save` 共用保存 API。服务端校验修订号后写入草稿信封，再通过 `/api/v1/changes` 通知当前档案的网页。默认草稿位于 `game-archive/server_data/projects/<projectId>/maps/<mapId>.json`。直接编辑磁盘文件不会触发同步。
+- `inspect` 和 `preview` 生成本地产物。`accept` 写入候选时和 `maps.save` 共用保存 API。服务端校验修订号后写入草稿信封，再通过 `/api/v1/changes` 通知当前档案的网页。默认草稿位于系统用户数据目录的 `pixel_world/game-archive/projects/<projectId>/maps/<mapId>.json`。直接编辑磁盘文件不会触发同步。
 - 保持网页打开在同一张草稿。保存成功后，编辑页自动显示最新修订，地图列表也会更新。网页有未保存修改时会保留本地内容并提示冲突，可选择继续编辑、另存或加载服务器版本。断线后网页会自动重连并重新读取最新数据。
 - 页面未更新时，先用 `maps.get` 确认 CLI 返回的修订已落盘，再核对浏览器里的 `project` 和 `map`。如果刚部署实时同步代码，先确认当前服务已加载新版并刷新旧页面一次。需排查连接时，在浏览器开发者工具的网络面板查看 `/api/v1/changes` 是否完成 `ready`，以及保存后是否收到对应地图 ID 和 `revision` 的 `change` 事件。
 

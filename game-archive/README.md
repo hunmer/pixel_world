@@ -12,19 +12,21 @@ npm ci
 npm run dev
 ```
 
-打开 [本地游戏档案管理](http://localhost:5173)。Vite 将 `/api` 请求代理到默认端口 `4318`。开发时可以通过 `STUDIO_PORT` 同时修改 API 端口和代理目标。执行 `npm run build` 后可用 `npm start` 由 Node.js 在同一端口提供页面和 API。
+打开 [本地游戏档案管理](http://localhost:5173)。Vite 将 `/api` 请求代理到默认端口 `4318`。服务和 Vite 启动时读取 `game-archive/.env`，同名进程环境变量优先。可将 `.env.example` 复制为 `.env`，用 `STUDIO_PORT` 同时修改 API 端口和代理目标。执行 `npm run build` 后可用 `npm start` 由 Node.js 在同一端口提供页面和 API。
 
-当前可新建、选择、重命名和编辑多个档案的简介。档案按 UUID 隔离，同名档案可并存。档案默认保存在 `server_data/projects.json`，可用 `STUDIO_DATABASE` 指定其他文件。地图草稿默认写到该文件同级的 `projects/<projectId>/maps/`，可用 `STUDIO_MAPS_ROOT` 指定地图目录。服务仅监听本机。状态文件采用同步事务（写盘成功才提交到内存），由单个 Node 进程独占写入目录——不要用多个进程指向同一份数据目录同时写入。
+档案按 UUID 隔离，同名档案可并存。默认数据根位于系统用户数据目录的 `pixel_world/game-archive/`，macOS 为 `~/Library/Application Support/pixel_world/game-archive/`，Linux 为 `$XDG_DATA_HOME/pixel_world/game-archive/`（通常是 `~/.local/share/pixel_world/game-archive/`），Windows 为 `%APPDATA%/pixel_world/game-archive/`。默认根尚未创建时，服务会从已有的仓库 `server_data` 或旧 `.local` 初始化一次。之后日常保存写入用户数据目录。
+
+可在 `.env` 用 `STUDIO_DATABASE` 指定 `projects.json` 的绝对路径。地图草稿和关卡默认分别写到数据库同级的 `projects/<projectId>/maps/` 和 `projects/<projectId>/levels/`，可用 `STUDIO_MAPS_ROOT` 覆盖两者的共同根目录。服务仅监听本机，数据目录由单个 Node 进程独占写入。
 
 ## 接入外部编辑器
 
 1. 将独立网页编辑器构建为静态网页。使用 Vite 时可设置 `base: "./"`，使脚本、样式及图片的路径相对于插件入口。
 2. 在构建产物的根目录放入 `plugin.json`，再选择一种安装方式。
    - **当前档案**：在顶栏打开「插件」→「加载插件文件夹」，选择构建产物目录。平台把文件复制到当前档案的插件目录，重新打开该档案时自动加载。每次安装最多 2,000 个文件、合计 32 MB。同一档案中的插件 ID 必须唯一。
-   - **所有档案**：在服务器的 `server_data/plugins/<id>/` 放入构建产物和 `plugin.json`。若设置 `STUDIO_DATABASE`，默认插件根在数据库同级的 `plugins/`。也可通过 `STUDIO_PLUGINS_ROOT` 指定插件根目录。打开档案时平台会扫描公共插件目录。
+   - **所有档案**：在数据库同级的 `plugins/<id>/` 放入构建产物和 `plugin.json`。也可通过 `STUDIO_PLUGINS_ROOT` 指定插件根目录。打开档案时平台会扫描公共插件目录。
 3. 从顶栏插件列表或档案导航打开编辑器。
 
-例如，把构建产物放到 `server_data/plugins/dialogue-editor/`，并在该目录保存如下 `plugin.json`。
+例如，把构建产物放到数据根下的 `plugins/dialogue-editor/`，并在该目录保存如下 `plugin.json`。
 
 ```json
 {
@@ -67,7 +69,7 @@ npm run dev
 
 ## 本地同步（免发布直读）
 
-Godot 客户端可以不经下载安装，直接原位读取服务器磁盘上的「live 实时视图」：同一个固定档案，普通保存（`PUT /levels/:id` 等）后立即更新，重启 Godot 再次原位读取就能看到最新草稿，全程不需要发布。Godot 侧入口是 `scripts/studio/studio_local_sync.gd`，同步根是服务器**数据根**（含 `projects.json` 与 `releases/` 的目录，即 `server_data`，而不是 `releases/` 子目录本身；本机默认取同仓库 `game-archive/server_data`，探针与验收驱动用 `STUDIO_SYNC_ROOT` 注入，地址栏输入以 `/`/`~` 开头的绝对路径也可指定任意数据根）。
+Godot 客户端直接读取服务器磁盘上的「live 实时视图」。普通保存（`PUT /levels/:id` 等）后立即更新，重启 Godot 即可看到最新草稿。Godot 默认读取系统用户数据目录下的 `pixel_world/game-archive/`。若服务通过 `.env` 使用了自定义数据库目录，请在 Godot 的进程环境里设置 `STUDIO_SYNC_ROOT`，或在工作室地址栏输入对应的绝对路径。同步根应是含 `projects.json` 和 `releases/` 的目录。
 
 工作室项目入口（`StudioProjects.tscn`）启动时即静默接通本机目录：默认数据存在时无需先点「本地同步」，固定档案直接列为首项可游玩；根目录优先级是「上次显式本地同步写入的 `local/root`（目录仍存在）> 默认根」。已保存自定义远程地址时不自动拉远程、不覆盖地址，本地区仍照常接通；无本机数据是常态——保留占位，点「本地同步」手动重试。
 

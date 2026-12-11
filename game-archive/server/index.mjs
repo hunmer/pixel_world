@@ -1,19 +1,20 @@
-import { existsSync } from "node:fs"
 import { once } from "node:events"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { createApp } from "./app.mjs"
+import { defaultDatabasePath } from "./data-root.mjs"
 import { seedBuiltinContent } from "./seed-builtin.mjs"
 import { GAME_ROOT } from "../game-paths.mjs"
 
-// 旧检出经 Git 更新后，本机数据可能留在旧平台目录。优先使用显式配置，
-// 其次使用新目录现有数据库。回退旧数据库时，相关数据目录也一并沿用。
-const defaultDatabase = fileURLToPath(new URL("../server_data/projects.json", import.meta.url))
-const previousDatabase = fileURLToPath(new URL("../.local/projects.json", import.meta.url))
-const legacyDatabase = fileURLToPath(new URL("../../tactics-studio/.local/projects.json", import.meta.url))
+try {
+  process.loadEnvFile(fileURLToPath(new URL("../.env", import.meta.url)))
+} catch (error) {
+  if (error.code !== "ENOENT") throw error
+}
+
 const database = process.env.STUDIO_DATABASE
   ? resolve(process.env.STUDIO_DATABASE)
-  : [defaultDatabase, previousDatabase, legacyDatabase].find((path) => existsSync(path)) ?? defaultDatabase
+  : defaultDatabasePath()
 const gameRoot = process.env.STUDIO_GAME_ROOT
   ? resolve(process.env.STUDIO_GAME_ROOT)
   : GAME_ROOT
@@ -27,8 +28,7 @@ const app = createApp({
   mapsRoot: process.env.STUDIO_MAPS_ROOT ? resolve(process.env.STUDIO_MAPS_ROOT) : undefined,
   releasesRoot: process.env.STUDIO_RELEASES_ROOT ? resolve(process.env.STUDIO_RELEASES_ROOT) : undefined,
   assetsRoot: process.env.STUDIO_ASSETS_ROOT ? resolve(process.env.STUDIO_ASSETS_ROOT) : undefined,
-  // 外部编辑器插件根：STUDIO_PLUGINS_ROOT 覆盖；默认 <database 同级>/plugins/
-  // （随上面的旧库回退自动指向旧数据目录）。
+  // 外部编辑器插件根：STUDIO_PLUGINS_ROOT 覆盖；默认 <database 同级>/plugins/。
   pluginsRoot: process.env.STUDIO_PLUGINS_ROOT ? resolve(process.env.STUDIO_PLUGINS_ROOT) : undefined,
   // 内置媒体目录与播种同根：STUDIO_SEED_CONTENT 覆盖时媒体清单随之切换。
   ...(seedContentRoot ? { seedContentRoot } : {}),
