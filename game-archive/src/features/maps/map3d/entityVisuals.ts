@@ -108,7 +108,8 @@ export function updateBuildingHover(bundle: SceneBundle, building: BuildingView 
         const color = (copy as THREE.Material & { color?: THREE.Color }).color
         if (color instanceof THREE.Color) color.lerp(tint, 0.58)
         copy.transparent = true
-        copy.opacity = 0.86
+        copy.opacity *= 0.86
+        copy.alphaTest *= 0.86
         copy.depthWrite = false
         copy.polygonOffset = true
         copy.polygonOffsetFactor = -1

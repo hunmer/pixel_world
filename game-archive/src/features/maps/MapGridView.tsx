@@ -6,13 +6,19 @@ import type { Rect } from "./regionOps.mjs"
 import { RegionCornerHandles } from "./RegionCornerHandles"
 import type { RegionResize } from "./regionResize"
 import { terrainMeta } from "./terrain"
+import terrainAtlas from "./terrain-atlas.json"
+import { loadTerrainFaces } from "./terrainOverrides"
 import { terrainTileStyle } from "./terrainThumbnail"
+import type { SceneAssetSource } from "./sceneBillboard.mjs"
+import { terrainPreviewAssetIds, type TileLayerStacks } from "./tileLayerPreview"
 import type { CanvasBuildingFootprint, UnitSide, UnitView } from "./types"
 import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
 import { buildingAtCell } from "./workspaceTools"
 
 interface MapGridViewProps {
   grid: string[][]
+  tileLayerStacks?: TileLayerStacks
+  assetSources?: ReadonlyMap<string, SceneAssetSource>
   units: UnitView[]
   portraits: UnitPortraits
   selection: { side: UnitSide; index: number } | null
@@ -31,7 +37,7 @@ interface MapGridViewProps {
   pickBuildingForMove?: boolean
   placementFootprint?: { w: number; h: number } | null
   plants?: ReadonlyArray<CellPosition>
-  buildings?: ReadonlyArray<CanvasBuildingFootprint>
+  buildings?: ReadonlyArray<CanvasBuildingFootprint & { opacity?: number }>
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number, building?: CanvasBuildingFootprint) => void
@@ -46,10 +52,60 @@ interface MapGridViewProps {
 interface CellPosition {
   x: number
   y: number
+  opacity?: number
+}
+
+const EMPTY_OVERRIDES = new Map<string, string>()
+
+function useTileLayerImages(stacks: TileLayerStacks | undefined, assetSources: MapGridViewProps["assetSources"]) {
+  const [images, setImages] = useState<ReadonlyMap<string, string>>(() => new Map())
+  const cache = useRef(new WeakMap<SceneAssetSource, Promise<string | null>>())
+  const assetIds = useMemo(() => JSON.stringify(terrainPreviewAssetIds(EMPTY_OVERRIDES, stacks)), [stacks])
+  useEffect(() => {
+    let cancelled = false
+    const size = terrainAtlas.tileSize
+    const sources = (JSON.parse(assetIds) as string[]).flatMap((id) => {
+      const source = assetSources?.get(id)
+      return source ? [{ id, source }] : []
+    })
+    void Promise.all(sources.map(async ({ id, source }) => {
+      let pending = cache.current.get(source)
+      if (!pending) {
+        pending = loadTerrainFaces(source, size).then((faces) => {
+          if (!faces) return null
+          const canvas = document.createElement("canvas")
+          canvas.width = canvas.height = size
+          const context = canvas.getContext("2d")
+          if (!context) return null
+          context.putImageData(faces, 0, 0, 0, 0, size, size)
+          return canvas.toDataURL()
+        })
+        cache.current.set(source, pending)
+      }
+      try {
+        const image = await pending
+        return image ? [[id, image] as const] : []
+      } catch (error) {
+        cache.current.delete(source)
+        console.warn(`[MapGridView] 方块贴图加载失败：${id}`, error)
+        return []
+      }
+    })).then((results) => {
+      if (!cancelled) setImages(new Map(results.flat()))
+    })
+    return () => { cancelled = true }
+  }, [assetIds, assetSources])
+  return images
+}
+
+function addMarkerOpacity(previous: number | undefined, opacity = 1): number {
+  return opacity + (previous ?? 0) * (1 - opacity)
 }
 
 export function MapGridView({
   grid,
+  tileLayerStacks,
+  assetSources,
   units,
   portraits,
   selection,
@@ -77,6 +133,7 @@ export function MapGridView({
   isTerrainShortcutHeld,
   onClearRegionSelection,
 }: MapGridViewProps) {
+  const tileImages = useTileLayerImages(tileLayerStacks, assetSources)
   const [focused, setFocused] = useState<CellPosition>({ x: 0, y: 0 })
   const [hovered, setHovered] = useState<CellPosition | null>(null)
   const brushPreview = hovered && brushPreviewSize > 1
@@ -99,13 +156,17 @@ export function MapGridView({
     ? { ...hovered, width: placementFootprint.w, height: placementFootprint.h }
     : null
   const sceneryByCell = useMemo(() => {
-    const cells = new Map<string, string>()
-    for (const plant of plants ?? []) cells.set(`${plant.x},${plant.y}`, "植物")
+    const cells = new Map<string, { plant?: number; building?: number }>()
+    for (const plant of plants ?? []) {
+      const key = `${plant.x},${plant.y}`
+      cells.set(key, { plant: addMarkerOpacity(cells.get(key)?.plant, plant.opacity) })
+    }
     for (const building of buildings ?? []) {
       for (let y = building.y; y < building.y + building.h; y += 1) {
         for (let x = building.x; x < building.x + building.w; x += 1) {
           const key = `${x},${y}`
-          cells.set(key, cells.has(key) ? "建筑、植物" : "建筑")
+          const current = cells.get(key)
+          cells.set(key, { ...current, building: addMarkerOpacity(current?.building, building.opacity) })
         }
       }
     }
@@ -310,10 +371,14 @@ export function MapGridView({
               const inPaste = pasteRect !== null && rectContains(pasteRect.rect, x, y)
               const inPreview = previewRect !== null && rectContains(previewRect, x, y)
               const inBrushPreview = brushPreview !== null && rectContains(brushPreview, x, y)
-              const scenery = sceneryByCell.get(key)
+               const scenery = sceneryByCell.get(key)
+               const sceneryLabel = scenery?.building !== undefined
+                 ? scenery.plant === undefined ? "建筑" : "建筑、植物"
+                 : scenery ? "植物" : ""
+               const markerOpacity = scenery?.building ?? scenery?.plant
               const label = `第${y + 1}行第${x + 1}列 ${meta?.label ?? `未知地形 ${cell}`}${
                 unit ? `，${sideLabel(unit.side)} ${unitLabel(unit)}` : ""
-              }${scenery ? `，${scenery}` : ""}`
+               }${sceneryLabel ? `，${sceneryLabel}` : ""}`
               return (
                 <button
                   key={key}
@@ -356,6 +421,17 @@ export function MapGridView({
                   )}
                   style={terrainTileStyle(cell)}
                 >
+                  {tileLayerStacks?.get(key)?.map(({ assetId, opacity }, index) => {
+                    const image = tileImages.get(assetId)
+                    return image && opacity > 0 ? (
+                      <span
+                        key={index}
+                        className="pointer-events-none absolute inset-0 rounded-[2px]"
+                        style={{ backgroundImage: `url(${image})`, backgroundSize: "100% 100%", imageRendering: "pixelated", opacity }}
+                        aria-hidden
+                      />
+                    ) : null
+                  })}
                   {movementCosts?.has(key) && (
                     <span className={cn("pointer-events-none absolute inset-0 rounded-[2px]", movementPath?.has(key) ? "bg-blue-800/80" : "bg-sky-300/65")} aria-hidden />
                   )}
@@ -369,9 +445,12 @@ export function MapGridView({
                     <span className="pointer-events-none absolute inset-0 rounded-[2px] bg-white/35" aria-hidden />
                   )}
                   {scenery && (
-                    <span className="pointer-events-none absolute inset-0.5 rounded-[2px] border border-white/80 bg-black/25" aria-hidden>
-                      <span className="absolute bottom-0.5 right-0.5 text-white">{scenery.startsWith("建筑") ? "建" : "植"}</span>
+                    <span className="pointer-events-none absolute inset-0.5 rounded-[2px] border border-white/80 bg-black/25" style={{ opacity: markerOpacity }} aria-hidden>
+                      <span className="absolute bottom-0.5 right-0.5 text-white">{scenery.building !== undefined ? "建" : "植"}</span>
                     </span>
+                  )}
+                  {scenery?.building !== undefined && scenery.building < 1 && scenery.plant !== undefined && (
+                    <span className="pointer-events-none absolute bottom-1 left-1 text-white" style={{ opacity: scenery.plant }} aria-hidden>植</span>
                   )}
                   {unit && (
                     <UnitPortrait

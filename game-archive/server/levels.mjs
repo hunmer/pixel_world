@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 
 import { dirname, join } from "node:path"
 import express from "express"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
+import { withoutSceneLayerMetadata } from "../shared/sceneLayers.mjs"
 import { validateDialogue } from "../shared/dialogue.mjs"
 import { validateStageBackdrop } from "../shared/stages.mjs"
 import { mapPath } from "./maps.mjs"
@@ -215,7 +216,7 @@ export function validateRewardsStructure(rewards, where) {
 // 覆盖语义：units 的 side、victory、defeat、reinforcements「出现即整体替换」；
 // dialogues / unlock 声明式保留；关卡元数据（mapId / mapRevision / rewards）不进战场文档。
 export function compileLevel(mapDocument, levelDocument) {
-  const compiled = { ...mapDocument }
+  const compiled = withoutSceneLayerMetadata(mapDocument)
   if (levelDocument.name !== undefined) compiled.name = levelDocument.name
   if (levelDocument.units !== undefined) {
     for (const side of KNOWN_UNITS_KEYS) {

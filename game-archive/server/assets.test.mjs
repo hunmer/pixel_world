@@ -289,6 +289,22 @@ test("替换保持 ID，元数据与字节均可换", async () => {
     const { asset: afterFailure } = await (await request(studio.base, "GET", assetPath(project.id, "watch.tower"))).json()
     assert.equal(afterFailure.sha256, sha256(good))
     assert.equal(afterFailure.width, 256)
+
+    // 图片网格编辑按当前版本覆盖，保留素材身份、原尺寸和其他元数据。
+    const reordered = encodeRgbaPng(256, 64, solidRgba(256, 64, [255, 100, 10, 128]))
+    const blobUrl = studio.base + assetPath(project.id, "watch.tower", "/blob")
+    const overwrite = (bytes, previousSha256) => fetch(blobUrl, {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-Previous-SHA256": previousSha256 },
+      body: bytes,
+    })
+    const success = await overwrite(reordered, uploaded.sha256)
+    assert.equal(success.status, 200)
+    const { asset: afterSave } = await success.json()
+    assert.deepEqual(afterSave, { ...uploaded, sha256: sha256(reordered), bytes: reordered.length })
+    const stale = await overwrite(good, uploaded.sha256)
+    assert.equal(stale.status, 412)
+    assert.deepEqual(Buffer.from(await (await fetch(blobUrl)).arrayBuffer()), Buffer.from(reordered))
   } finally {
     await studio.cleanup()
   }

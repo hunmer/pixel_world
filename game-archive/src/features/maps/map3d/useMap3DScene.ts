@@ -75,7 +75,12 @@ export function useMap3DScene({
     roofGeo.rotateY(Math.PI / 4)
     roofGeo.translate(0, 0.5, 0)
 
-    const terrainOverrides = { texture: { value: null as THREE.Texture | null }, size: { value: new THREE.Vector2(1, 1) } }
+    const terrainOverrides = {
+      texture: { value: null as THREE.Texture | null },
+      size: { value: new THREE.Vector2(1, 1) },
+      stacks: { value: null as THREE.DataTexture | null },
+      stackWidth: { value: 1 },
+    }
     const terrainMaterial = createTerrainMaterial(atlasLayout, terrainOverrides)
     const overlayMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
@@ -349,6 +354,7 @@ export function useMap3DScene({
       disposed = true
       atlasTexture?.dispose()
       terrainOverrides.texture.value?.dispose()
+      terrainOverrides.stacks.value?.dispose()
       if (bundle.terrain) {
         world.remove(bundle.terrain)
         bundle.terrain.geometry.dispose()

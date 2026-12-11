@@ -6,6 +6,7 @@ import { toSharedFailure, tryInspectEditor, type BattlefieldDocument, type Inspe
 import type { MapMeta, MapRecord } from "./types"
 import { useFeedback } from "./feedback"
 import { syncMapBundleAssets, syncMapBundleSeedFiles, type MapBundle } from "./mapBundle.mjs"
+import { editSceneLayers } from "../../../shared/sceneLayers.mjs"
 
 export type EditOperation = (document: BattlefieldDocument) => BattlefieldDocument
 
@@ -156,7 +157,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     if (!document) return false
     let next: BattlefieldDocument
     try {
-      next = operation(document)
+      next = editSceneLayers(document, operation)
     } catch (error) {
       const failure = toSharedFailure(error)
       feedback.notify("error", `${label}失败：${failure.message}`, failure.path)

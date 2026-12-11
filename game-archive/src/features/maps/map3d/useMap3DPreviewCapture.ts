@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from "react"
 import * as THREE from "three"
 import { LEVEL_HEIGHT_3D as LEVEL } from "../isoProjection.mjs"
 import { preparePreviewCanvas } from "../mapPreviewCapture"
+import { terrainPreviewAssetIds } from "../tileLayerPreview"
 import type { BuildingView, GridDimensions, Map3DViewProps, SceneBundle, SceneRef } from "./types"
 
 function framePreview(bundle: SceneBundle, terrain: NonNullable<SceneBundle["terrain"]>) {
@@ -28,7 +29,7 @@ function framePreview(bundle: SceneBundle, terrain: NonNullable<SceneBundle["ter
 }
 
 type CaptureOptions = GridDimensions & Pick<Map3DViewProps, "onPreviewCapture" | "previewCaptureOptions" |
-  "tileOverrides" | "buildings" | "propsList" | "blockLayout"> & {
+  "tileOverrides" | "tileLayerStacks" | "buildings" | "propsList" | "blockLayout"> & {
   neededSpriteIds: string
   fixedPreviewCamera: boolean
   surfaceTop: (x: number, y: number) => number
@@ -38,19 +39,19 @@ type CaptureOptions = GridDimensions & Pick<Map3DViewProps, "onPreviewCapture" |
 export function useMap3DPreviewCapture(
   bundleRef: SceneRef,
   topListRef: RefObject<number[]>,
-  { onPreviewCapture, previewCaptureOptions, tileOverrides, buildings, propsList, blockLayout, neededSpriteIds,
+  { onPreviewCapture, previewCaptureOptions, tileOverrides, tileLayerStacks, buildings, propsList, blockLayout, neededSpriteIds,
     fixedPreviewCamera, surfaceTop, flatColor, cols, rows, hasGrid }: CaptureOptions,
 ) {
   useEffect(() => {
     const bundle = bundleRef.current
     if (!onPreviewCapture || !bundle) return
-    const terrainIds = new Set(tileOverrides.values())
+    const terrainIds = terrainPreviewAssetIds(tileOverrides, tileLayerStacks)
     const spriteIds = neededSpriteIds ? neededSpriteIds.split("|") : []
     const started = performance.now()
     let frame = requestAnimationFrame(capture)
     function capture() {
       if (!bundle) return
-      const missing = flatColor ? [] : [...terrainIds].filter((id) => !bundle.terrainOverrideSlots.has(id))
+      const missing = flatColor ? [] : terrainIds.filter((id) => !bundle.terrainOverrideSlots.has(id))
       if (!flatColor) missing.push(...spriteIds.filter((id) => !bundle.sprites.has(id)))
       if (bundle.terrain && (flatColor || bundle.terrainMaterial.map) && missing.length === 0) {
         // 等场景实体 effect 用已加载的贴图替换回退网格，再读取 WebGL 帧。
@@ -111,5 +112,5 @@ export function useMap3DPreviewCapture(
       frame = requestAnimationFrame(capture)
     }
     return () => cancelAnimationFrame(frame)
-  }, [onPreviewCapture, hasGrid, tileOverrides, neededSpriteIds, buildings, propsList, fixedPreviewCamera, previewCaptureOptions, cols, rows, blockLayout, surfaceTop, flatColor])
+  }, [onPreviewCapture, hasGrid, tileOverrides, tileLayerStacks, neededSpriteIds, buildings, propsList, fixedPreviewCamera, previewCaptureOptions, cols, rows, blockLayout, surfaceTop, flatColor])
 }

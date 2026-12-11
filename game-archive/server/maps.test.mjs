@@ -9,6 +9,9 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
+import { compileLevel } from "./levels.mjs"
+import { addSceneLayer, deleteSceneLayer, editSceneLayers, setSceneLayerOpacity } from "../shared/sceneLayers.mjs"
+import { setTileOverride } from "../shared/battlefield.mjs"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -103,6 +106,33 @@ function rawRequest(base, path, method = "GET", body) {
     clientRequest.end(body)
   })
 }
+
+test("场景图层随草稿保存和导出，关卡编译只保留展开的地图", async () => {
+  const studio = await startStudio()
+  try {
+    const projectId = await createProject(studio.base)
+    const layered = addSceneLayer(setTileOverride(rowsDocument, 1, 1, "moss"), "top", "上层")
+    const painted = editSceneLayers(layered, (doc) => setTileOverride(doc, 1, 1, "road"))
+    const created = await createMap(studio.base, projectId, setSceneLayerOpacity(painted, "top", 0.3))
+    const path = mapsPath(projectId, `/${created.id}`)
+    const detail = await (await request(studio.base, "GET", path)).json()
+    const exported = await (await request(studio.base, "GET", `${path}/export`)).json()
+    assert.deepEqual(exported, detail.document)
+    assert.equal(exported.editor_scene_layers[1].opacity, 0.3)
+    const compiled = compileLevel(exported, {})
+    assert.equal(Object.hasOwn(compiled, "editor_scene_layers"), false)
+    assert.equal(compiled.tile_overrides["1,1"].asset_id, "road")
+
+    const deleted = deleteSceneLayer(detail.document, "top")
+    const response = await request(studio.base, "PUT", path, { document: deleted, revision: detail.revision })
+    assert.equal(response.status, 200)
+    const { document } = await response.json()
+    assert.equal(document.tile_overrides["1,1"].asset_id, "moss")
+    assert.deepEqual(document.rows, rowsDocument.rows)
+  } finally {
+    await studio.cleanup()
+  }
+})
 
 test("草稿全流程：创建、列表、读取、更新、冲突与导出", async () => {
   const studio = await startStudio()

@@ -4,10 +4,12 @@ import { LEVEL_HEIGHT_3D as LEVEL, standLevelAt } from "../isoProjection.mjs"
 import type { SceneAssetSource } from "../sceneBillboard.mjs"
 import { TERRAIN_COLOR_UNKNOWN, terrainMeta } from "../terrain"
 import atlasLayout from "../terrain-atlas.json"
-import { addTerrainAtlasFaces, configureTerrainAtlasTexture, TERRAIN_DATA_ATTRIBUTE } from "../terrainMaterial"
+import { addTerrainAtlasFaces, configureTerrainAtlasTexture, TERRAIN_DATA_ATTRIBUTE, TERRAIN_STACK_ATTRIBUTE } from "../terrainMaterial"
 import { loadTerrainFaces } from "../terrainOverrides"
+import { terrainPreviewAssetIds } from "../tileLayerPreview"
+import type { TileLayerStacks } from "../tileLayerPreview"
 import { cellKeyOf, createBakedBoxGeometry } from "./geometry"
-import type { Cell, GridDimensions, Map3DViewProps, SceneRef } from "./types"
+import type { Cell, GridDimensions, Map3DViewProps, SceneBundle, SceneRef } from "./types"
 
 const TERRAIN_ATLAS_ROWS = new Map(atlasLayout.terrainIds.flatMap(
   (id, row) => typeof id === "string" ? [[id, row] as const] : [],
@@ -32,12 +34,68 @@ function flatTerrainColor(terrainId: string | undefined, assetId: string | undef
   }
 }
 
-type TerrainStateOptions = Pick<Map3DViewProps, "grid" | "blockLayout" | "tileOverrides" | "movementCosts" | "movementPath">
+function updateStackRanges(
+  bundle: SceneBundle,
+  ranges: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  cells: Cell[],
+  stacks: TileLayerStacks | undefined,
+): void {
+  const widthLimit = bundle.renderer.capabilities.maxTextureSize
+  // Stack offsets up to 2^24 are represented exactly by the instance's float attributes.
+  const capacity = Math.min(widthLimit ** 2, 2 ** 24)
+  const entries: number[] = []
+  const sharedRanges = new Map<string, [number, number]>()
+  for (const [index, { x, y }] of cells.entries()) {
+    const stack = stacks?.get(cellKeyOf(x, y))
+    const pairs: number[] = []
+    for (const { assetId, opacity } of stack ?? []) {
+      const slot = bundle.terrainOverrideSlots.get(assetId)
+      if (slot === undefined || !(opacity > 0)) continue
+      // An opaque entry completely covers every override below it.
+      if (opacity >= 1) pairs.length = 0
+      pairs.push(slot, Math.min(1, opacity))
+    }
+    if (pairs.length === 0) {
+      ranges.setXY(index, 0, 0)
+      continue
+    }
+    if (pairs.length === 2 && pairs[1] === 1) {
+      // A single opaque material uses the original atlas path with no stack lookup.
+      ranges.setXY(index, pairs[0], -1)
+      continue
+    }
+    const key = pairs.join(",")
+    let range = sharedRanges.get(key)
+    if (!range) {
+      const start = entries.length / 2
+      const count = Math.min(pairs.length / 2, capacity - start)
+      range = [start, count]
+      sharedRanges.set(key, range)
+      for (let i = pairs.length - count * 2; i < pairs.length; i += 1) entries.push(pairs[i])
+    }
+    ranges.setXY(index, ...range)
+  }
+  ranges.needsUpdate = true
+  bundle.terrainOverrides.stacks.value?.dispose()
+  bundle.terrainOverrides.stacks.value = null
+  if (entries.length > 0) {
+    const width = Math.min(widthLimit, entries.length / 2)
+    const height = Math.ceil(entries.length / 2 / width)
+    const data = new Float32Array(width * height * 2)
+    data.set(entries)
+    const texture = new THREE.DataTexture(data, width, height, THREE.RGFormat, THREE.FloatType)
+    texture.needsUpdate = true
+    bundle.terrainOverrides.stacks.value = texture
+    bundle.terrainOverrides.stackWidth.value = width
+  }
+}
+
+type TerrainStateOptions = Pick<Map3DViewProps, "grid" | "blockLayout" | "tileOverrides" | "tileLayerStacks" | "movementCosts" | "movementPath">
   & { flatColor: boolean }
 
 export function useMap3DTerrainState(
   bundleRef: SceneRef,
-  { grid, blockLayout, tileOverrides, movementCosts, movementPath, flatColor }: TerrainStateOptions,
+  { grid, blockLayout, tileOverrides, tileLayerStacks, movementCosts, movementPath, flatColor }: TerrainStateOptions,
 ) {
   // 场景监听与高度查询从引用读取当前网格。
   const gridRef = useRef(grid)
@@ -46,6 +104,13 @@ export function useMap3DTerrainState(
   blockRef.current = blockLayout
   const overridesRef = useRef(tileOverrides)
   overridesRef.current = tileOverrides
+  const stacksRef = useRef(tileLayerStacks)
+  stacksRef.current = tileLayerStacks
+  const lastStackUpdate = useRef<{
+    terrain: SceneBundle["terrain"]
+    stacks: TileLayerStacks | undefined
+    atlas: THREE.Texture | null
+  } | null>(null)
   const movementRef = useRef({ costs: movementCosts, path: movementPath })
   movementRef.current = { costs: movementCosts, path: movementPath }
   const cellListRef = useRef<Cell[]>([])
@@ -73,26 +138,43 @@ export function useMap3DTerrainState(
     const { costs, path } = movementRef.current
     const localGrid = gridRef.current
     const terrain = bundle.terrain
+    const stacks = stacksRef.current
+    const materialStacks = flatColor ? undefined : stacks
+    const atlas = bundle.terrainOverrides.texture.value
+    const stackRanges = terrain.geometry.getAttribute(TERRAIN_STACK_ATTRIBUTE)
+    const last = lastStackUpdate.current
+    if (last?.terrain !== terrain || last.stacks !== materialStacks || last.atlas !== atlas) {
+      updateStackRanges(bundle, stackRanges, cellListRef.current, materialStacks)
+      lastStackUpdate.current = { terrain, stacks: materialStacks, atlas }
+    }
     const data = terrain.geometry.getAttribute(TERRAIN_DATA_ATTRIBUTE)
     const tint = new THREE.Color()
+    const layerTint = new THREE.Color()
     for (let index = 0; index < cellListRef.current.length; index += 1) {
       const cell = cellListRef.current[index]
       const key = cellKeyOf(cell.x, cell.y)
       const onPath = path?.has(key)
       const reachable = costs?.has(key)
-      const assetId = overridesRef.current.get(key)
+      const terrainId = localGrid[cell.y]?.[cell.x]
+      const assetId = stacks ? undefined : overridesRef.current.get(key)
       if (flatColor) {
         data.setX(index, 0)
-        terrain.setColorAt(index, tint.set(flatTerrainColor(localGrid[cell.y]?.[cell.x], assetId)))
+        tint.set(flatTerrainColor(terrainId, assetId))
+        for (const layer of stacks?.get(key) ?? []) {
+          tint.lerp(layerTint.set(flatTerrainColor(terrainId, layer.assetId)), layer.opacity)
+        }
+        terrain.setColorAt(index, tint)
         data.setY(index, 1)
         continue
       }
       const slot = assetId === undefined ? undefined : bundle.terrainOverrideSlots.get(assetId)
-      const row = slot === undefined ? TERRAIN_ATLAS_ROWS.get(localGrid[cell.y]?.[cell.x]) ?? 0 : -1 - slot
+      const stackCount = stackRanges.getY(index)
+      const overrideSlot = stackCount < 0 ? stackRanges.getX(index) : slot
+      const row = overrideSlot === undefined ? TERRAIN_ATLAS_ROWS.get(terrainId) ?? 0 : -1 - overrideSlot
       data.setX(index, row)
-      const textured = bundle.terrainMaterial.map !== null && row !== 0
+      const textured = bundle.terrainMaterial.map !== null && (row !== 0 || stackCount > 0)
       const color = onPath ? "#1e40af" : reachable ? "#7dd3fc" : textured ? "#fff" :
-        terrainMeta(localGrid[cell.y]?.[cell.x])?.color ?? TERRAIN_COLOR_UNKNOWN
+        terrainMeta(terrainId)?.color ?? TERRAIN_COLOR_UNKNOWN
       terrain.setColorAt(index, tint.set(color))
       // 保留可辨认的路径/可达颜色，仍可看见底下的贴图纹理。
       data.setY(index, onPath ? 0.86 : reachable ? 0.64 : 0)
@@ -104,13 +186,13 @@ export function useMap3DTerrainState(
   return { gridRef, cellListRef, topListRef, columnTop, surfaceTop, applyMovementColors }
 }
 
-type TerrainOptions = GridDimensions & Pick<Map3DViewProps, "grid" | "blockLayout" | "tileOverrides" |
+type TerrainOptions = GridDimensions & Pick<Map3DViewProps, "grid" | "blockLayout" | "tileOverrides" | "tileLayerStacks" |
   "assetSources" | "movementCosts" | "movementPath">
 
 export function useMap3DTerrain(
   bundleRef: SceneRef,
   { cellListRef, topListRef, surfaceTop, applyMovementColors }: ReturnType<typeof useMap3DTerrainState>,
-  { grid, blockLayout, tileOverrides, assetSources, movementCosts, movementPath, rows, cols, hasGrid }: TerrainOptions,
+  { grid, blockLayout, tileOverrides, tileLayerStacks, assetSources, movementCosts, movementPath, rows, cols, hasGrid }: TerrainOptions,
 ) {
   const terrainFacesCache = useRef(new WeakMap<SceneAssetSource, Promise<ImageData | null>>())
   const pathKey = useMemo(() => (movementPath ? [...movementPath].sort().join("|") : ""), [movementPath])
@@ -132,6 +214,9 @@ export function useMap3DTerrain(
     const materialData = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3)
     materialData.setUsage(THREE.DynamicDrawUsage)
     terrain.geometry.setAttribute(TERRAIN_DATA_ATTRIBUTE, materialData)
+    const stackRanges = new THREE.InstancedBufferAttribute(new Float32Array(count * 2), 2)
+    stackRanges.setUsage(THREE.DynamicDrawUsage)
+    terrain.geometry.setAttribute(TERRAIN_STACK_ATTRIBUTE, stackRanges)
     const dummy = new THREE.Object3D()
     const cellList: Array<{ x: number; y: number }> = []
     const topList: number[] = []
@@ -179,9 +264,9 @@ export function useMap3DTerrain(
   // —— 移动着色与地块画笔；保留原实例几何及拾取 ——
   useEffect(() => {
     applyMovementColors()
-  }, [applyMovementColors, movementCosts, pathKey, tileOverrides])
+  }, [applyMovementColors, movementCosts, pathKey, tileOverrides, tileLayerStacks])
 
-  const terrainOverrideIds = useMemo(() => JSON.stringify([...new Set(tileOverrides.values())].sort()), [tileOverrides])
+  const terrainOverrideIds = useMemo(() => JSON.stringify(terrainPreviewAssetIds(tileOverrides, tileLayerStacks)), [tileOverrides, tileLayerStacks])
   useEffect(() => {
     const bundle = bundleRef.current
     if (!bundle || !assetSources) return

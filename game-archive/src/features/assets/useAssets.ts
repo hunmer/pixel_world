@@ -346,36 +346,40 @@ export function useAssets(projectId: string) {
   }
 
   /** 上传/替换图像字节：替换保持素材 ID 不变（blob 按 sha256 内容寻址）。文本素材走同一路由上传文本字节。 */
-  async function uploadImage(file: File): Promise<boolean> {
-    if (!form) return false
+  async function uploadImage(file: File, previousSha256?: string): Promise<boolean> {
+    if (!form || selectedIdRef.current !== form.id) return false
     const isText = form.kind === "text"
-    const size = isText ? null : await decodeImageSize(file)
-    const precheck = precheckUpload({
-      file,
-      width: size?.width ?? -1,
-      height: size?.height ?? -1,
-      descriptor: form,
-    })
-    if (precheck) {
-      feedback.notify("error", `${isText ? "文本" : "图像"}上传失败：${precheck.error}`, precheck.path)
-      return false
-    }
     const mySeq = seqRef.current
+    const isCurrentAsset = () => mySeq === seqRef.current && selectedIdRef.current === form.id
     setUploading(true)
     try {
+      const size = isText ? null : await decodeImageSize(file)
+      if (!isCurrentAsset()) return false
+      const precheck = precheckUpload({
+        file,
+        width: size?.width ?? -1,
+        height: size?.height ?? -1,
+        descriptor: form,
+      })
+      if (precheck) {
+        feedback.notify("error", `${isText ? "文本" : "图像"}上传失败：${precheck.error}`, precheck.path)
+        return false
+      }
       const bytes = await file.arrayBuffer()
       const sha256 = await sha256Hex(bytes)
+      if (!isCurrentAsset()) return false
       const result = await uploadAssetBlob(projectId, form.id, bytes, {
         // .md 文件浏览器常报空 MIME：按扩展名兜底成文本 Content-Type。
         contentType: isText ? (textContentType(file) ?? file.type) : file.type,
         sha256,
+        previousSha256,
       })
       if (mySeq !== seqRef.current) return false
-      // 服务端已保存图像字段；表单其余未保存编辑保留，dirty 继续由 save 提交。
-      const merged = mergeAfterUpload(form, result.asset)
-      setForm(merged)
-      setSaved(structuredClone(result.asset))
       upsertInList(result.asset)
+      if (!isCurrentAsset()) return true
+      // 服务端已保存图像字段；表单其余未保存编辑保留，dirty 继续由 save 提交。
+      setForm((current) => current?.id === form.id ? mergeAfterUpload(current, result.asset) : current)
+      setSaved(structuredClone(result.asset))
       feedback.notify(
         "success",
         isText
@@ -384,7 +388,7 @@ export function useAssets(projectId: string) {
       )
       return true
     } catch (error) {
-      if (mySeq !== seqRef.current) return false
+      if (!isCurrentAsset()) return false
       notifyApiError(isText ? "文本上传失败：" : "图像上传失败：", error)
       return false
     } finally {

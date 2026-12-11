@@ -23,6 +23,7 @@ import {
 } from "../../../shared/battlefield.mjs"
 import { standLevelAt } from "./isoProjection.mjs"
 import { clearRegion } from "./paintOps.mjs"
+import { transformSceneTiles } from "../../../shared/sceneLayers.mjs"
 
 const SIDES = ["playerUnits", "enemyUnits"]
 
@@ -487,7 +488,11 @@ export function applyRegionMove(document, rect, dx, dy, footprints) {
   const withBuildings = transformRegionBuildings(pasted.document, rect, footprints, (building) => ({
     ...building, x: building.x + dx, y: building.y + dy,
   }))
-  return { document: moveRegionProps(withBuildings, rect, target, dx, dy), droppedUnits: pasted.droppedUnits, moved: true }
+  const moved = moveRegionProps(withBuildings, rect, target, dx, dy)
+  return {
+    document: transformSceneTiles(document, moved, rect, target, (x, y) => ({ x: x + dx, y: y + dy })),
+    droppedUnits: pasted.droppedUnits, moved: true,
+  }
 }
 
 /** 奇数个四分之一圈会交换宽高，左上角仍是目标锚点。 */
@@ -606,5 +611,5 @@ export function applyRegionRotation(document, rect, quarterTurns, footprints) {
       rotation: ((building.rotation ?? 0) + turns) % 4,
     }
   }, target)
-  return { document: next, rect: target }
+  return { document: transformSceneTiles(document, next, rect, target, rotate), rect: target }
 }

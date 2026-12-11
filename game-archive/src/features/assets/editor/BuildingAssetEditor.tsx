@@ -50,7 +50,14 @@ export function BuildingAssetEditor({ controller }: { controller: AssetsControll
     <AssetEditorShell
       controller={controller}
       tabs={tabs satisfies EditorTabSpec[]}
-      preview={preview && <BuildingPreview {...preview} rotation={rotation} />}
+      preview={preview && (
+        <BuildingPreview
+          key={`${controller.projectId}/${preview.form.id}`}
+          {...preview}
+          imageBusy={controller.saving || controller.uploading}
+          onReplaceImage={controller.uploadImage}
+        />
+      )}
     />
   )
 }

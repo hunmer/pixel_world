@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFile
 import { dirname, join } from "node:path"
 import express from "express"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
+import { normalizeSceneLayerWrite } from "../shared/sceneLayers.mjs"
 import { renderMapThumbnail } from "./mapThumbnail.mjs"
 
 // maps.mjs — P1.2 地图草稿 API：按档案分目录的草稿存储与路由。
@@ -103,12 +104,13 @@ function ensureThumbnail(mapsRoot, projectId, envelope) {
 }
 
 // 结构校验委托 shared/battlefield.mjs：BattlefieldError 映射为 400 { error, path }。
-function inspectDocument(document) {
+function inspectDocument(input, previous) {
   try {
+    const document = normalizeSceneLayerWrite(input, previous)
     inspectBattlefield(document)
-    return null
+    return { document }
   } catch (error) {
-    if (error instanceof BattlefieldError) return { error: error.message, path: error.path }
+    if (error instanceof BattlefieldError) return { failure: { error: error.message, path: error.path } }
     throw error
   }
 }
@@ -183,8 +185,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
   app.post("/api/v1/projects/:projectId/maps", parseMapBody, (request, response) => {
     if (!requireProject(request, response)) return
     if (!authorize.write(request, response, request.params.projectId)) return
-    const document = isPlainObject(request.body) ? request.body.document : undefined
-    const failure = inspectDocument(document)
+    const { document, failure } = inspectDocument(isPlainObject(request.body) ? request.body.document : undefined)
     if (failure) return response.status(400).json(failure)
 
     const projectId = request.params.projectId
@@ -223,7 +224,7 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     if (!Number.isInteger(body.revision) || body.revision < 1) {
       return response.status(400).json({ error: "revision 必须是不小于 1 的整数。", path: "revision" })
     }
-    const failure = inspectDocument(body.document)
+    const { document, failure } = inspectDocument(body.document, envelope.document)
     if (failure) return response.status(400).json(failure)
     if (body.revision !== envelope.revision) {
       return response.status(409).json({ error: "草稿已被更新，请刷新后重试。", revision: envelope.revision })
@@ -232,16 +233,16 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     const updatedAt = new Date().toISOString()
     const next = {
       ...envelope,
-      name: draftName(body.document),
+      name: draftName(document),
       revision: envelope.revision + 1,
       updatedAt,
-      thumbnail: renderMapThumbnail(body.document),
-      document: body.document,
+      thumbnail: renderMapThumbnail(document),
+      document,
     }
     saveEnvelope(path, next)
     rebuildLive(request.params.projectId)
     publishChange(request.params.projectId, next.id, "updated", next.revision)
-    response.json({ id: next.id, revision: next.revision, updatedAt, document: body.document })
+    response.json({ id: next.id, revision: next.revision, updatedAt, document })
   })
 
   // 删除草稿：unlink 前已由 requireMap 校验 UUID + 信封存在（无路径穿越面）。
