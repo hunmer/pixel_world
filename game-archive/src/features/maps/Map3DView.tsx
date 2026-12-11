@@ -6,15 +6,19 @@
 //   象限旋转旋转世界组而非相机，烘焙面明暗不随象限漂移（对齐「视角旋转只动相机」语义）；
 //   植物 / 建筑优先用素材库贴图。建筑尺寸按 Three.js 占地投影换算，使用素材的 pivot
 //   和四朝向帧，贴图缺失时回退树锥与色块体块。
-// 交互：左键绘制、Ctrl/⌘ 框选、滚轮缩放、拖拽或鼠标靠边平移；Q/E/R 控制旋转。
+// 交互：左键绘制、Ctrl 拖拽复制建筑、Ctrl/⌘ 框选、滚轮缩放及平移；Q/E/R 控制旋转。
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import * as THREE from "three"
+import { Pipette } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { studioFetch } from "../../studioFetch.mjs"
 import { BLOCK_LAYOUT_MAX_Z } from "../../../shared/battlefield.mjs"
 import { CAMERA_PITCH_3D as PITCH, LEVEL_HEIGHT_3D as LEVEL, standLevelAt } from "./isoProjection.mjs"
 import { preparePreviewCanvas, type PreviewCaptureOptions } from "./mapPreviewCapture"
-import { rectContains } from "./regionOps.mjs"
+import { brushRect, rectContains } from "./regionOps.mjs"
 import type { Rect } from "./regionOps.mjs"
+import { RegionCornerHandles } from "./RegionCornerHandles"
+import type { RegionResize } from "./regionResize"
 import {
 	billboardPlacement,
 	depthLift,
@@ -64,13 +68,18 @@ interface Map3DViewProps {
   units: UnitView[]
   portraits: UnitPortraits
   pickPortraits: boolean
+  blockPicking?: boolean
+  onToggleBlockPicking?: () => void
   selection: { side: UnitSide; index: number } | null
   targetCell: [number, number] | null
   onActivate: (x: number, y: number) => void
   onSelectBuilding?: (instanceId: string) => void
+  onCopyBuilding?: (instanceId: string, x: number, y: number) => void
   strokeKeys?: readonly string[] | null
+  brushPreviewSize?: number
   bandRect?: Rect | null
   regionRect?: Rect | null
+  regionResize?: RegionResize
   pasteRect?: { rect: Rect; valid: boolean } | null
   buildingBrush?: Omit<BuildingView, "x" | "y"> | null
   plantBrush?: boolean
@@ -79,6 +88,7 @@ interface Map3DViewProps {
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
   onPointerEnterCell?: (x: number, y: number, dragging: boolean) => void
+  onPointerLeaveCell?: () => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域；滚轮缩放、中/右键或空格+左键拖拽平移。
   onRegionSelect?: (rect: Rect) => void
   isTerrainShortcutHeld?: () => boolean
@@ -116,6 +126,7 @@ interface SceneBundle {
   ring: THREE.Mesh
   marker: THREE.Mesh
   hoverBox: THREE.LineSegments
+  regionBox: THREE.LineSegments
   raycaster: THREE.Raycaster
   bakedBox: THREE.BoxGeometry
   treeGeo: THREE.BufferGeometry
@@ -400,13 +411,18 @@ export function Map3DView({
   units,
   portraits,
   pickPortraits,
+  blockPicking,
+  onToggleBlockPicking,
   selection,
   targetCell,
   onActivate,
   onSelectBuilding,
+  onCopyBuilding,
   strokeKeys = null,
+  brushPreviewSize = 1,
   bandRect = null,
   regionRect = null,
+  regionResize,
   pasteRect = null,
   buildingBrush = null,
   plantBrush = false,
@@ -415,6 +431,7 @@ export function Map3DView({
   movementPath,
   onPointerDownCell,
   onPointerEnterCell,
+  onPointerLeaveCell,
   onRegionSelect,
   isTerrainShortcutHeld,
   onClearRegionSelection,
@@ -429,11 +446,22 @@ export function Map3DView({
   const fixedPreviewCamera = Boolean(previewCaptureOptions?.region || previewCaptureOptions?.crop)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const coordinateLayerRef = useRef<HTMLDivElement | null>(null)
+  const regionHandlesRef = useRef<HTMLDivElement | null>(null)
   const bundleRef = useRef<SceneBundle | null>(null)
   const [webglFailed, setWebglFailed] = useState(false)
   const [hovered, setHovered] = useState<{ x: number; y: number } | null>(null)
   const [zoomPct, setZoomPct] = useState(100)
   const [regionDrag, setRegionDrag] = useState<Rect | null>(null)
+  const [copyPreview, setCopyPreview] = useState<BuildingView | null>(null)
+  const buildingCopy = useRef<{
+    pointerId: number
+    source: BuildingView
+    startX: number
+    startY: number
+    moved: boolean
+    offsetX: number
+    offsetY: number
+  } | null>(null)
   const [spacePan, setSpacePan] = useState(false)
   const [isPanning, setIsPanning] = useState(false)
   // 素材贴图装配完成时自增，驱动实体 effect 用真图重建 billboard。
@@ -485,6 +513,8 @@ export function Map3DView({
     function onBlur() {
       releaseSpace()
       edgePan.current.set(0, 0)
+      buildingCopy.current = null
+      setCopyPreview(null)
     }
     function onKeyUp(event: KeyboardEvent) {
       if (event.code === "Space") releaseSpace()
@@ -599,6 +629,7 @@ export function Map3DView({
     const ringMaterial = new THREE.MeshBasicMaterial({ color: "#f5f2e8" })
     const markerMaterial = new THREE.MeshBasicMaterial({ color: "#e0b13c" })
     const hoverMaterial = new THREE.LineBasicMaterial({ color: "#f5f2e8" })
+    const regionMaterial = new THREE.LineBasicMaterial({ color: "#67e8f9", depthTest: false, depthWrite: false })
 
     const trees = new THREE.Group()
     const buildingsGroup = new THREE.Group()
@@ -621,6 +652,14 @@ export function Map3DView({
     hoverBox.visible = false
     world.add(hoverBox)
 
+    const regionGeometry = new THREE.BoxGeometry(1, 1, 1)
+    const regionEdges = new THREE.EdgesGeometry(regionGeometry)
+    regionGeometry.dispose()
+    const regionBox = new THREE.LineSegments(regionEdges, regionMaterial)
+    regionBox.visible = false
+    regionBox.renderOrder = 4
+    world.add(regionBox)
+
     const bundle: SceneBundle = {
       renderer,
       scene,
@@ -641,6 +680,7 @@ export function Map3DView({
       ring,
       marker,
       hoverBox,
+      regionBox,
       raycaster: new THREE.Raycaster(),
       bakedBox,
       treeGeo,
@@ -654,6 +694,7 @@ export function Map3DView({
         ringMaterial,
         markerMaterial,
         hoverMaterial,
+        regionMaterial,
       ],
       basePosition,
       panOffset,
@@ -764,6 +805,10 @@ export function Map3DView({
     function onCancel(event: PointerEvent) {
       if (!event.isPrimary) return
       edgePan.current.set(0, 0)
+      if (buildingCopy.current?.pointerId === event.pointerId) {
+        buildingCopy.current = null
+        setCopyPreview(null)
+      }
       const state = interactionRef.current
       state.regionStart = null
       state.regionRect = null
@@ -783,6 +828,7 @@ export function Map3DView({
     let frame = 0
     let lastFrameTime = performance.now()
     const coordinatePoint = new THREE.Vector3()
+    const cornerPoint = new THREE.Vector3()
     const cameraRight = new THREE.Vector3()
     const cameraUp = new THREE.Vector3()
     function loop(now: number) {
@@ -800,6 +846,25 @@ export function Map3DView({
         applyCameraTransform()
       }
       marker.rotation.y += 0.02
+      const handles = regionHandlesRef.current
+      if (regionBox.visible && handles) {
+        const width = mount.clientWidth
+        const height = mount.clientHeight
+        world.updateMatrixWorld(true)
+        camera.updateMatrixWorld(true)
+        for (const button of handles.children) {
+          if (!(button instanceof HTMLButtonElement)) continue
+          const { cornerX, cornerY } = button.dataset
+          cornerPoint.set(
+            regionBox.position.x + Number(cornerX) * regionBox.scale.x / 2,
+            regionBox.position.y + regionBox.scale.y / 2,
+            regionBox.position.z + Number(cornerY) * regionBox.scale.z / 2,
+          ).applyMatrix4(world.matrixWorld).project(camera)
+          button.style.left = `${(cornerPoint.x + 1) * width / 2}px`
+          button.style.top = `${(1 - cornerPoint.y) * height / 2}px`
+          button.style.visibility = "visible"
+        }
+      }
       const coordinateLayer = coordinateLayerRef.current
       if (showCoordinatesRef.current && coordinateLayer) {
         const canvasWidth = mount.clientWidth
@@ -885,7 +950,7 @@ export function Map3DView({
       for (const material of bundle.portraitMaterials.values()) disposePortraitMaterial(material)
       for (const visual of bundle.sprites.values()) disposeSpriteVisual(visual)
       bundle.sprites.clear()
-      for (const geometry of [bakedBox, treeGeo, roofGeo, ringGeo, hoverGeo, marker.geometry]) {
+      for (const geometry of [bakedBox, treeGeo, roofGeo, ringGeo, hoverGeo, regionEdges, marker.geometry]) {
         geometry.dispose()
       }
       renderer.dispose()
@@ -895,6 +960,21 @@ export function Map3DView({
     // hasGrid 翻转时整体重建（挂载/卸载语义；grid 内容变化由地形 effect 处理）。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasGrid])
+
+  const regionLow = regionResize?.low
+  const regionHigh = regionResize?.high
+  useEffect(() => {
+    const box = bundleRef.current?.regionBox
+    if (!box) return
+    box.visible = Boolean(regionRect && regionLow !== undefined && regionHigh !== undefined)
+    if (!regionRect || regionLow === undefined || regionHigh === undefined) return
+    box.position.set(
+      regionRect.x + regionRect.width / 2 - cols / 2,
+      (regionLow + regionHigh) * LEVEL / 2 + 0.04,
+      regionRect.y + regionRect.height / 2 - rows / 2,
+    )
+    box.scale.set(regionRect.width, (regionHigh - regionLow) * LEVEL, regionRect.height)
+  }, [regionRect, regionLow, regionHigh, cols, rows, hasGrid])
 
   // —— 地形重建（网格/高度变化；同时重配覆盖层容量并刷移动着色）——
   useEffect(() => {
@@ -948,6 +1028,7 @@ export function Map3DView({
       quad.rotateX(-Math.PI / 2)
       const overlay = new THREE.InstancedMesh(quad, bundle.materials[1], count)
       overlay.count = 0
+      overlay.frustumCulled = false
       overlay.renderOrder = 1
       bundle.overlay = overlay
       bundle.overlayCapacity = count
@@ -1070,7 +1151,11 @@ export function Map3DView({
     return { ...hovered, width, height }
   }, [hovered, buildingBrush, plantBrush, cols, rows])
 
-  // —— 覆盖层（笔刷/框选/区域/粘贴/预览，优先级同 SVG 等距画布）——
+  const brushPreview = useMemo(() => hovered && brushPreviewSize > 1
+    ? brushRect(hovered.x, hovered.y, brushPreviewSize)
+    : null, [hovered, brushPreviewSize])
+
+  // —— 覆盖层（笔刷/框选/区域/粘贴/预览）——
   useEffect(() => {
     const bundle = bundleRef.current
     if (!bundle || !bundle.overlay || !hasGrid) return
@@ -1100,6 +1185,7 @@ export function Map3DView({
       }
     }
     push(bandRect, "#3b5b8c")
+    push(brushPreview, "#f5f2e8")
     push(regionRect, "#3b5b8c")
     push(pasteRect?.rect, pasteRect?.valid === false ? "#a32b37" : "#057a55")
     push(previewRect, "#10b981")
@@ -1119,7 +1205,39 @@ export function Map3DView({
     }
     overlay.instanceMatrix.needsUpdate = true
     if (overlay.instanceColor) overlay.instanceColor.needsUpdate = true
-  }, [strokeKeys, bandRect, regionRect, pasteRect, previewRect, grid, blockLayout, hasGrid, rows, cols])
+  }, [strokeKeys, bandRect, regionRect, pasteRect, previewRect, brushPreview, grid, blockLayout, hasGrid, rows, cols])
+
+  const preserveRotationCenter = Boolean(onRotate)
+  const rotationFocus = useRef<{
+    point: THREE.Vector3
+    subject?: { group: THREE.Object3D; index: number; cell: unknown }
+  } | null>(null)
+
+  // 在植物和建筑按新角度重建前，读取旧画面中央的可见物体。
+  useEffect(() => {
+    const bundle = bundleRef.current
+    rotationFocus.current = null
+    if (!bundle || !preserveRotationCenter || bundle.world.rotation.y === quadrant * Math.PI / 2) return
+    const { world, camera, terrain, raycaster, trees, buildingsGroup, unitsGroup, panOffset } = bundle
+    world.updateMatrixWorld(true)
+    camera.updateMatrixWorld(true)
+    raycaster.setFromCamera(new THREE.Vector2(), camera)
+    const ground = terrain ? raycaster.intersectObject(terrain, false)[0] : undefined
+    const subject = raycaster.intersectObjects([...unitsGroup.children, ...trees.children, ...buildingsGroup.children], false)
+      .find((hit) => (!ground || hit.distance <= ground.distance) && (
+        hit.object instanceof THREE.Sprite
+          ? !hit.uv || hit.uv.distanceToSquared(portraitUvCenter) <= 0.25
+          : visibleSceneryHit(hit)
+      ))
+    const object = subject?.object
+    const group = object?.parent
+    rotationFocus.current = object && group
+      ? {
+          point: object.getWorldPosition(new THREE.Vector3()),
+          subject: { group, index: group.children.indexOf(object), cell: object.userData.cell },
+        }
+      : { point: ground?.point ?? panOffset.clone() }
+  }, [quadrant, hasGrid, preserveRotationCenter])
 
   // —— 场景实体：植物/建筑（素材贴图 billboard，缺贴图回退树锥/色块体块）——
   useEffect(() => {
@@ -1227,11 +1345,12 @@ export function Map3DView({
 
   useEffect(() => {
     const bundle = bundleRef.current
-    if (!bundle || !hasGrid || !buildingBrush || !hovered) return
-    if (hovered.x + buildingBrush.w > cols || hovered.y + buildingBrush.h > rows) return
+    if (!bundle || !hasGrid) return
+    const previewBuilding = copyPreview ?? (buildingBrush && hovered ? { ...buildingBrush, ...hovered } : null)
+    if (!previewBuilding || previewBuilding.x + previewBuilding.w > cols || previewBuilding.y + previewBuilding.h > rows) return
     const preview = new THREE.Group()
     const materials: THREE.Material[] = []
-    drawBuilding(bundle, preview, { ...buildingBrush, ...hovered }, (material) => {
+    drawBuilding(bundle, preview, previewBuilding, (material) => {
       const ghost = material.clone()
       ghost.transparent = true
       ghost.opacity = 0.45
@@ -1245,7 +1364,7 @@ export function Map3DView({
       bundle.world.remove(preview)
       for (const material of materials) material.dispose()
     }
-  }, [buildingBrush, hovered, grid, blockLayout, hasGrid, cols, rows, drawBuilding, spriteTick])
+  }, [copyPreview, buildingBrush, hovered, grid, blockLayout, hasGrid, cols, rows, drawBuilding, spriteTick])
 
   // —— 单位头像 / 选中环 / 目标点标记 ——
   useEffect(() => {
@@ -1267,7 +1386,7 @@ export function Map3DView({
       const portrait = new THREE.Sprite(material)
       portrait.center.set(0.5, 0)
       portrait.scale.setScalar(unit.isBoss ? 0.9 : 0.78)
-      portrait.userData.cell = { x: unit.x, y: unit.y }
+      portrait.userData.cell = unit
       const top = columnTop(unit.x, unit.y)
       portrait.position.set(unit.x + 0.5 - cols / 2, top + 0.06, unit.y + 0.5 - rows / 2)
       bundle.unitsGroup.add(portrait)
@@ -1296,12 +1415,32 @@ export function Map3DView({
     }
   }, [units, portraits, selection, targetCell, grid, blockLayout, hasGrid, rows, cols, columnTop])
 
-  // —— 象限旋转：旋转世界组（相机固定，烘焙明暗不漂移）——
+  // 跟随物体重建后的实际位置，补偿不同朝向贴图的轴心和位置偏移。
   useEffect(() => {
     const bundle = bundleRef.current
     if (!bundle) return
-    bundle.world.rotation.y = (quadrant * Math.PI) / 2
-  }, [quadrant, hasGrid])
+    const { world, camera, panOffset, basePosition } = bundle
+    const yaw = (quadrant * Math.PI) / 2
+    const delta = yaw - world.rotation.y
+    if (delta === 0) return
+    const focus = rotationFocus.current
+    rotationFocus.current = null
+    world.rotation.y = yaw
+    world.updateMatrixWorld(true)
+    if (focus) {
+      const subject = focus.subject
+      const updatedSubject = subject?.group.children[subject.index]
+      const destination = updatedSubject && updatedSubject.userData.cell === subject.cell
+        ? updatedSubject.getWorldPosition(new THREE.Vector3())
+        : focus.point.clone().applyAxisAngle(UP_AXIS, delta)
+      const shift = destination.sub(focus.point)
+      panOffset.add(shift)
+      interactionRef.current.pan?.offset.add(shift)
+      camera.position.copy(basePosition).add(panOffset)
+      camera.lookAt(panOffset)
+      camera.updateMatrixWorld(true)
+    }
+  }, [quadrant, hasGrid, preserveRotationCenter])
 
   useEffect(() => {
     const bundle = bundleRef.current
@@ -1438,6 +1577,13 @@ export function Map3DView({
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape" && buildingCopy.current) {
+      event.preventDefault()
+      event.stopPropagation()
+      buildingCopy.current = null
+      setCopyPreview(null)
+      return
+    }
     if (event.code === "Space") {
       event.preventDefault()
       setSpacePan(true)
@@ -1477,6 +1623,25 @@ export function Map3DView({
     const regionModifier = (event.ctrlKey && !isTerrainShortcutHeld?.()) || event.metaKey
     const cell = cellFromPointer(event.clientX, event.clientY, !regionModifier)
     if (regionModifier) {
+      const source = event.ctrlKey && !isTerrainShortcutHeld?.() && bundle && onCopyBuilding
+        ? buildingFromPointer(bundle, event.clientX, event.clientY)
+        : null
+      if (source?.instanceId) {
+        const grabbedCell = cell && rectContains({ x: source.x, y: source.y, width: source.w, height: source.h }, cell.x, cell.y)
+          ? cell : source
+        buildingCopy.current = {
+          pointerId: event.pointerId, source,
+          startX: event.clientX, startY: event.clientY, moved: false,
+          offsetX: grabbedCell.x - source.x, offsetY: grabbedCell.y - source.y,
+        }
+        event.currentTarget.setPointerCapture(event.pointerId)
+        setHovered(null)
+        if (bundle) {
+          bundle.hoverBox.visible = false
+          updateBuildingHover(bundle, null)
+        }
+        return
+      }
       state.regionStart = cell
       if (cell) {
         state.regionRect = { x: cell.x, y: cell.y, width: 1, height: 1 }
@@ -1496,11 +1661,31 @@ export function Map3DView({
     onPointerDownCell?.(cell.x, cell.y)
   }
 
+  function copyDestination(event: ReactPointerEvent<HTMLDivElement>, drag: NonNullable<typeof buildingCopy.current>) {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    if (event.clientX < bounds.left || event.clientX >= bounds.right || event.clientY < bounds.top || event.clientY >= bounds.bottom) return null
+    const cell = cellFromPointer(event.clientX, event.clientY, false)
+    if (!cell) return null
+    const x = cell.x - drag.offsetX
+    const y = cell.y - drag.offsetY
+    const { source } = drag
+    if (x < 0 || y < 0 || x + source.w > cols || y + source.h > rows || (x === source.x && y === source.y)) return null
+    return { ...source, x, y }
+  }
+
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (!event.isPrimary) return
     const bundle = bundleRef.current
     const state = interactionRef.current
     const direction = edgePan.current.set(0, 0)
+    const copy = buildingCopy.current
+    if (copy?.pointerId === event.pointerId) {
+      if (!copy.moved && Math.hypot(event.clientX - copy.startX, event.clientY - copy.startY) < 4) return
+      copy.moved = true
+      const next = copyDestination(event, copy)
+      setCopyPreview((current) => current?.x === next?.x && current?.y === next?.y ? current : next)
+      return
+    }
     if (bundle && event.pointerType === "mouse" && event.buttons === 0 && !state.pan && !fixedPreviewCamera && !onPreviewCapture) {
       const rect = event.currentTarget.getBoundingClientRect()
       const x = event.clientX - rect.left
@@ -1564,7 +1749,11 @@ export function Map3DView({
       setRegionDrag(state.regionRect)
       return
     }
-    if (!cell) return
+    if (!cell) {
+      state.lastCellKey = null
+      onPointerLeaveCell?.()
+      return
+    }
     const key = cellKeyOf(cell.x, cell.y)
     if (primaryPressed && state.dragging && state.downPoint) {
       // 斜视角下，方块边缘的轻微抖动也可能命中邻格。
@@ -1579,6 +1768,14 @@ export function Map3DView({
   }
 
   function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    const copy = buildingCopy.current
+    if (copy?.pointerId === event.pointerId && event.button === 0) {
+      const destination = copy.moved ? copyDestination(event, copy) : null
+      buildingCopy.current = null
+      setCopyPreview(null)
+      if (destination?.instanceId) onCopyBuilding?.(destination.instanceId, destination.x, destination.y)
+      return
+    }
     if (event.button === 1 || event.button === 2 || (event.button === 0 && spacePan)) {
       interactionRef.current.pan = null
       setIsPanning(false)
@@ -1618,7 +1815,7 @@ export function Map3DView({
       )}
       <div
         ref={containerRef}
-        role="img"
+        role="group"
         aria-label="战场 3D 等距视图；鼠标靠边或空格+拖动平移，Q/E 旋转，R 重置旋转"
         tabIndex={0}
         className="relative h-[420px] w-full select-none overflow-hidden rounded-lg md:h-[480px] lg:min-h-0 lg:flex-1"
@@ -1630,9 +1827,16 @@ export function Map3DView({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onLostPointerCapture={(event) => {
+          if (buildingCopy.current?.pointerId !== event.pointerId) return
+          buildingCopy.current = null
+          setCopyPreview(null)
+        }}
         onPointerLeave={() => {
           edgePan.current.set(0, 0)
           setHovered(null)
+          interactionRef.current.lastCellKey = null
+          onPointerLeaveCell?.()
           if (bundleRef.current) {
             bundleRef.current.hoverBox.visible = false
             updateBuildingHover(bundleRef.current, null)
@@ -1647,6 +1851,30 @@ export function Map3DView({
         }}
         onContextMenu={(event) => event.preventDefault()}
       >
+        {regionRect && regionResize?.interactive && (
+          <div ref={regionHandlesRef} className="pointer-events-none absolute inset-0 z-20">
+            <RegionCornerHandles
+              key={regionResize.selectionId}
+              rect={regionRect}
+              resize={regionResize}
+              cols={cols}
+              rows={rows}
+              getProjection={() => {
+                const camera = bundleRef.current?.camera
+                const width = containerRef.current?.clientWidth ?? 0
+                const pixelsPerUnit = camera && width ? width * camera.zoom / (camera.right - camera.left) : 20
+                const turn = quadrant * Math.PI / 2 - YAW
+                const cos = Math.cos(turn) * pixelsPerUnit
+                const sin = Math.sin(turn) * pixelsPerUnit
+                return {
+                  xAxis: { x: cos, y: -sin * PITCH_SIN },
+                  depthAxis: { x: sin, y: cos * PITCH_SIN },
+                  pixelsPerLevel: pixelsPerUnit * LEVEL * PITCH_COS,
+                }
+              }}
+            />
+          </div>
+        )}
         <div
           ref={coordinateLayerRef}
           aria-hidden={!showCoordinates}
@@ -1708,24 +1936,43 @@ export function Map3DView({
           <span>旋转角度 {quadrant * 90}°</span>
           <span>面积 {cols} × {rows} 格（{rows * cols} 格²）</span>
           <span>方块数 {rows * cols}</span>
+          {regionRect && regionResize && (
+            <span>选区 {regionRect.width}×{regionRect.height} · Z {regionResize.low}–{regionResize.high}</span>
+          )}
           {hovered && (
             <span>
               第{hovered.y + 1}行 第{hovered.x + 1}列 · {terrainMeta(grid[hovered.y][hovered.x])?.label ?? "未知地形"} · 高度层 {standLevelAt(grid, blockLayout, hovered.x, hovered.y)}
             </span>
           )}
         </div>
-        <span className="shrink-0 font-mono text-xs text-muted-foreground">
-          {zoomPct}%
-          {zoomPct !== 100 && (
-            <button
+        <div className="flex shrink-0 items-center gap-2">
+          {onToggleBlockPicking && (
+            <Button
               type="button"
-              className="ml-1 rounded-sm text-xs underline decoration-dotted"
-              onClick={resetView}
+              size="icon-xs"
+              variant={blockPicking ? "secondary" : "ghost"}
+              aria-label="吸取方块"
+              aria-pressed={blockPicking}
+              aria-keyshortcuts="Alt"
+              title="吸取方块（Alt）"
+              onClick={onToggleBlockPicking}
             >
-              重置
-            </button>
+              <Pipette aria-hidden />
+            </Button>
           )}
-        </span>
+          <span className="font-mono text-xs text-muted-foreground">
+            {zoomPct}%
+            {zoomPct !== 100 && (
+              <button
+                type="button"
+                className="ml-1 rounded-sm text-xs underline decoration-dotted"
+                onClick={resetView}
+              >
+                重置
+              </button>
+            )}
+          </span>
+        </div>
       </div>
     </div>
   )

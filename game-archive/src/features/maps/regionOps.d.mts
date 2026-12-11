@@ -14,6 +14,9 @@ export interface CellPosition {
   y: number
 }
 
+export function brushRect(x: number, y: number, size: number): Rect
+export function brushCellKeys(grid: string[][], x: number, y: number, size: number): string[]
+
 export interface RegionSnapshotUnit {
   side: RegionUnitSide
   classId: string

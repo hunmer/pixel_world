@@ -3,11 +3,16 @@ import { Bookmark, Image as ImageIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { BLOCK_LAYOUT_MAX_Z, BLOCK_LAYOUT_MIN_Z } from "../../../shared/battlefield.mjs"
 import type { Rect, RegionSnapshot } from "./regionOps.mjs"
 import type { RegionPreset } from "./presetStore.mjs"
+import { REGION_CORNERS, resizeRegionFootprint, type RegionResize } from "./regionResize"
 
 interface RegionPanelProps {
   rect: Rect | null
+  resize: RegionResize
+  cols: number
+  rows: number
   terrainLabel: string
   clipboard: RegionSnapshot | null
   pasteArmed: boolean
@@ -27,6 +32,129 @@ interface RegionPanelProps {
   onClearOverride: () => void
 }
 
+interface RangeInputProps {
+  label: string
+  value: number
+  min: number
+  max: number
+  onCommit: (value: number) => void
+}
+
+function RangeInput({ label, value, min, max, onCommit }: RangeInputProps) {
+  const [draft, setDraft] = useState<{ text: string; initial: number } | null>(null)
+
+  return (
+    <Input
+      type="number"
+      inputMode="numeric"
+      min={min}
+      max={max}
+      step={1}
+      aria-label={label}
+      value={draft?.text ?? value}
+      onChange={(event) => {
+        const { value: text, valueAsNumber: number } = event.currentTarget
+        setDraft({ text, initial: draft?.initial ?? value })
+        if (Number.isInteger(number) && number >= min && number <= max && number !== value) {
+          onCommit(number)
+        }
+      }}
+      onBlur={(event) => {
+        const number = event.currentTarget.valueAsNumber
+        setDraft(null)
+        if (!Number.isInteger(number)) return
+        const next = Math.max(min, Math.min(max, number))
+        if (next !== value) onCommit(next)
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault()
+          event.currentTarget.blur()
+        } else if (event.key === "Escape") {
+          event.preventDefault()
+          setDraft(null)
+          if (draft && draft.initial !== value) onCommit(draft.initial)
+        }
+      }}
+      className="h-7 px-2 text-xs tabular-nums md:text-xs"
+    />
+  )
+}
+
+function RegionBounds({ rect, resize, cols, rows }: { rect: Rect; resize: RegionResize; cols: number; rows: number }) {
+  const left = rect.x + 1
+  const right = rect.x + rect.width
+  const top = rect.y + 1
+  const bottom = rect.y + rect.height
+
+  return (
+    <fieldset className="space-y-2 rounded-md border px-2 pb-2">
+      <legend className="px-1 text-xs font-medium">选区范围</legend>
+      <table className="w-full table-fixed text-xs">
+        <thead className="text-muted-foreground">
+          <tr>
+            <th scope="col" className="px-1 pb-1 text-left font-medium">角点</th>
+            <th scope="col" className="px-1 pb-1 text-left font-medium">X（列）</th>
+            <th scope="col" className="px-1 pb-1 text-left font-medium">Y（行）</th>
+          </tr>
+        </thead>
+        <tbody>
+          {REGION_CORNERS.map((corner) => {
+            const x = corner.right ? right : left
+            const y = corner.bottom ? bottom : top
+            return (
+              <tr key={corner.id}>
+                <th scope="row" className="px-1 py-0.5 text-left font-normal">{corner.label}</th>
+                <td className="px-1 py-0.5">
+                  <RangeInput
+                    label={`${corner.label} X（列）`}
+                    value={x}
+                    min={corner.right ? left : 1}
+                    max={corner.right ? cols : right}
+                    onCommit={(next) => resize.onResize(resizeRegionFootprint(rect, corner, next - x, 0, cols, rows))}
+                  />
+                </td>
+                <td className="px-1 py-0.5">
+                  <RangeInput
+                    label={`${corner.label} Y（行）`}
+                    value={y}
+                    min={corner.bottom ? top : 1}
+                    max={corner.bottom ? rows : bottom}
+                    onCommit={(next) => resize.onResize(resizeRegionFootprint(rect, corner, 0, next - y, cols, rows))}
+                  />
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <div className="grid grid-cols-3 items-center gap-2 px-1 text-xs">
+        <span>高度（Z）</span>
+        <label className="grid gap-1 text-muted-foreground">
+          下限
+          <RangeInput
+            label="选区高度 Z 下限"
+            value={resize.low}
+            min={BLOCK_LAYOUT_MIN_Z}
+            max={resize.high}
+            onCommit={(low) => resize.onResize(rect, { low, high: resize.high })}
+          />
+        </label>
+        <label className="grid gap-1 text-muted-foreground">
+          上限
+          <RangeInput
+            label="选区高度 Z 上限"
+            value={resize.high}
+            min={resize.low}
+            max={BLOCK_LAYOUT_MAX_Z}
+            onCommit={(high) => resize.onResize(rect, { low: resize.low, high })}
+          />
+        </label>
+      </div>
+    </fieldset>
+  )
+}
+
 // RegionPanel — 区域工具面板：框选区域后填充地形、复制/粘贴区域快照、
 // 存取区域预设（localStorage，不进地图文档）与区域贴图覆盖（tile_overrides，
 // 与地形类型/通行独立）。预设与贴图覆盖收纳为按钮行尾的图标按钮，点击弹
@@ -34,6 +162,9 @@ interface RegionPanelProps {
 // （applyEdit 捕获后提示）。
 export function RegionPanel({
   rect,
+  resize,
+  cols,
+  rows,
   terrainLabel,
   clipboard,
   pasteArmed,
@@ -54,13 +185,8 @@ export function RegionPanel({
 }: RegionPanelProps) {
   const [presetName, setPresetName] = useState("")
   const [overrideAssetId, setOverrideAssetId] = useState("")
-  const [zLowText, setZLowText] = useState("0")
-  const [zHighText, setZHighText] = useState("0")
   const [renameId, setRenameId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState("")
-  const zLow = Number.parseInt(zLowText, 10)
-  const zHigh = Number.parseInt(zHighText, 10)
-  const zValid = Number.isInteger(zLow) && Number.isInteger(zHigh) && zLow >= 0 && zHigh >= 0
 
   if (!rect && !clipboard && !pasteArmed && presets.length === 0) return null
   return (
@@ -70,10 +196,12 @@ export function RegionPanel({
         {rect ? (
           <p className="text-xs text-muted-foreground">
             已选 {rect.width}×{rect.height}（{rect.width * rect.height} 格），左上角第 {rect.y + 1} 行第 {rect.x + 1} 列
+            {` · Z ${resize.low}–${resize.high}`}
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">未选择区域：在「选择 / 移动」工具下按住拖动框选。</p>
         )}
+        {rect && <RegionBounds key={resize.selectionId} rect={rect} resize={resize} cols={cols} rows={rows} />}
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
@@ -242,32 +370,16 @@ export function RegionPanel({
             </PopoverContent>
           </Popover>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">体积填充</span>
-          <input
-            value={zLowText}
-            onChange={(event) => setZLowText(event.target.value)}
-            inputMode="numeric"
-            aria-label="体积填充低层 z"
-            className="h-8 w-16 rounded-md border border-input bg-background px-2 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          />
-          <span className="text-xs text-muted-foreground">→</span>
-          <input
-            value={zHighText}
-            onChange={(event) => setZHighText(event.target.value)}
-            inputMode="numeric"
-            aria-label="体积填充高层 z"
-            className="h-8 w-16 rounded-md border border-input bg-background px-2 text-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          />
+        {rect && (
           <Button
             size="sm"
             variant="outline"
-            disabled={!rect || !zValid}
-            onClick={() => onVolumeFill(zLow, zHigh)}
+            className="justify-self-start"
+            onClick={() => onVolumeFill(resize.low, resize.high)}
           >
-            区域填充（{terrainLabel}）
+            体积填充（{terrainLabel}）
           </Button>
-        </div>
+        )}
         {clipboard && (
           <p className="text-xs text-muted-foreground">
             已复制 {clipboard.width}×{clipboard.height}（含 {clipboard.units.length} 个单位

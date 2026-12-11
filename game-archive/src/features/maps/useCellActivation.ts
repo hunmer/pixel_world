@@ -3,7 +3,7 @@
 // 区域粘贴落点、胜利目标格拾取、素材摆放（地皮/植物/建筑/角色）、地形绘制
 // （键盘激活单格）、橡皮擦（键盘激活单格）、放置单位、洪水填充、取色
 // （覆盖 → 植物 → 地形，Godot 三元组取色顺序）、select 的选单位/移动单位。
-// 高度工具与区域移动工具不响应点击（笔刷提交走 pointerup，区域移动走方向键）。
+// 高度笔刷与区域移动的拖动由 useRegionEditing 提交，点击不再处理。
 // 所有写操作走 applyEdit（整笔撤销）。fromKeyboard 为键盘激活（方向导航 +
 // Enter/空格）：pointerup 已提交的场景下避免重复绘制。
 import { useCallback, type Dispatch, type SetStateAction } from "react"
@@ -18,7 +18,7 @@ import {
   setTileOverride,
   setVictory,
 } from "./shared"
-import { applyRegionPaste, applyTerrainStroke, cellKey } from "./regionOps.mjs"
+import { applyRegionPaste, applyTerrainStroke, brushCellKeys, cellKey } from "./regionOps.mjs"
 import type { RegionSnapshot } from "./regionOps.mjs"
 import { floodFillTerrain } from "./paintOps.mjs"
 import type { MapBlock } from "./BlockSelector"
@@ -54,6 +54,7 @@ export interface CellActivationContext {
   selection: UnitSelection | null
   setSelection: Dispatch<SetStateAction<UnitSelection | null>>
   selectedTerrain: string
+  brushSize: number
   markTerrainUsed: (terrainId: string) => void
   selectRecentTerrain: (terrainId: string) => void
   docProps: DocumentPropRef[]
@@ -87,6 +88,7 @@ export function useCellActivation(ctx: CellActivationContext) {
     selection,
     setSelection,
     selectedTerrain,
+    brushSize,
     markTerrainUsed,
     selectRecentTerrain,
     docProps,
@@ -153,7 +155,7 @@ export function useCellActivation(ctx: CellActivationContext) {
       }
       if (tool === "terrain") {
         // 指针绘制已在 pointerup 提交，键盘激活则直接绘制一格。
-        if (fromKeyboard && applyEdit("绘制地形", (doc) => applyTerrainStroke(doc, [cellKey(x, y)], selectedTerrain))) {
+        if (fromKeyboard && applyEdit("绘制地形", (doc) => applyTerrainStroke(doc, brushCellKeys(inspectGrid, x, y, brushSize), selectedTerrain))) {
           markTerrainUsed(selectedTerrain)
         }
         return
@@ -209,7 +211,7 @@ export function useCellActivation(ctx: CellActivationContext) {
         }
         return
       }
-      // 区域移动：点击无操作（方向键驱动，见 useRegionEditing 的键盘监听）。
+      // 区域移动由 useRegionEditing 处理拖动和方向键。
       if (tool === "move") {
         return
       }
@@ -232,6 +234,6 @@ export function useCellActivation(ctx: CellActivationContext) {
         setSelection(null)
       }
     },
-    [picking, changeReplaceBlock, seizePicking, pasteArmed, clipboard, victory, tool, notify, applyEdit, markTerrainUsed, selectedTerrain, placeSide, placeClassId, units, selection, selectedAsset, buildingRotation, buildingFootprints, inspectGrid, docTileOverrides, docProps, assetLibrary, selectRecentTerrain],
+    [picking, changeReplaceBlock, seizePicking, pasteArmed, clipboard, victory, tool, notify, applyEdit, markTerrainUsed, selectedTerrain, brushSize, placeSide, placeClassId, units, selection, selectedAsset, buildingRotation, buildingFootprints, inspectGrid, docTileOverrides, docProps, assetLibrary, selectRecentTerrain],
   )
 }

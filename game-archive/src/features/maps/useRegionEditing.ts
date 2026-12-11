@@ -12,7 +12,7 @@
 // · 区域编辑五件套：复制（五层快照：地形/高度/覆盖/植物/单位）/ 剪切 / 清空
 //   （paintOps clearRegion，建筑不动）/ 体积填充 / 条件替换之外的区域级命令。
 //   粘贴丢弃单位计数在 useCellActivation 的粘贴分支提示。
-// · 区域移动工具：方向键整块平移（同 Godot region move）；区域随内容平移；
+// · 区域移动工具：拖动选区或用方向键整块平移；区域随内容平移；
 //   不可驻留落点的单位丢弃并提示；越界整笔拒绝（applyEdit 捕获）。
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { clearRegion, fillRegion } from "./paintOps.mjs"
@@ -22,10 +22,12 @@ import {
   applyHeightStroke,
   applyRegionMove,
   applyTerrainStroke,
-  cellKey,
+  brushCellKeys,
   normalizeRect,
   parseCellKey,
   rectCellKeys,
+  rectContains,
+  rectWithinGrid,
   snapshotRegion,
 } from "./regionOps.mjs"
 import type { Rect, RegionSnapshot } from "./regionOps.mjs"
@@ -35,6 +37,7 @@ import type { NotifyFn } from "./feedback"
 import type { BattlefieldDocument } from "./shared"
 import type { ApplyEdit } from "./useMapEditor"
 import { isTypingTarget, type BlockLayoutLike } from "./workspaceTools"
+import { clampRegionZ, resizeRegionHeight, type RegionHeights, type RegionResize } from "./regionResize"
 import type { EditorTool, UnitView } from "./types"
 
 export interface RegionEditingOptions {
@@ -50,6 +53,7 @@ export interface RegionEditingOptions {
   units: UnitView[]
   blockLayout: BlockLayoutLike | undefined
   selectedTerrain: string
+  brushSize: number
   markTerrainUsed: (terrainId: string) => void
   buildingFootprints: Record<string, { w: number; h: number }>
   applyEdit: ApplyEdit
@@ -66,6 +70,7 @@ export function useRegionEditing({
   units,
   blockLayout,
   selectedTerrain,
+  brushSize,
   markTerrainUsed,
   buildingFootprints,
   applyEdit,
@@ -74,15 +79,65 @@ export function useRegionEditing({
   const [strokeKeys, setStrokeKeys] = useState<string[] | null>(null)
   const activeStroke = useRef<string[] | null>(null)
   const strokeTerrain = useRef(selectedTerrain)
+  const strokeSize = useRef(1)
   const updateStroke = useCallback((keys: string[] | null) => {
     activeStroke.current = keys
     setStrokeKeys(keys)
   }, [])
   const [band, setBand] = useState<{ anchor: { x: number; y: number }; current: { x: number; y: number } } | null>(null)
   const [regionRect, setRegionRect] = useState<Rect | null>(null)
+  const [regionHeights, setRegionHeights] = useState<RegionHeights>({ low: 0, high: 0 })
+  const [regionSelectionId, setRegionSelectionId] = useState(0)
   const [clipboard, setClipboard] = useState<RegionSnapshot | null>(null)
   const [pasteArmed, setPasteArmed] = useState(false)
   const [pasteCell, setPasteCell] = useState<{ x: number; y: number } | null>(null)
+  const moveDrag = useRef<{ x: number; y: number; target: Rect | null } | null>(null)
+  const [moveTarget, setMoveTarget] = useState<Rect | null>(null)
+  const clearMoveTarget = useCallback(() => {
+    if (!moveDrag.current?.target) return
+    moveDrag.current.target = null
+    setMoveTarget(null)
+  }, [])
+  const cancelMoveDrag = useCallback(() => {
+    moveDrag.current = null
+    setMoveTarget(null)
+  }, [])
+
+  const selectRegion = useCallback((rect: Rect) => {
+    setRegionRect(rect)
+    setRegionSelectionId((id) => id + 1)
+    const z = clampRegionZ(standLevelAt(inspectGrid, blockLayout, rect.x, rect.y))
+    setRegionHeights({ low: z, high: z })
+  }, [inspectGrid, blockLayout])
+
+  const resizeRegion = useCallback((rect: Rect, heights?: RegionHeights) => {
+    setRegionRect(rect)
+    if (heights) setRegionHeights(heights)
+  }, [])
+
+  const regionResize: RegionResize = {
+    selectionId: regionSelectionId,
+    ...regionHeights,
+    onResize: resizeRegion,
+  }
+
+  const moveRegion = useCallback((dx: number, dy: number) => {
+    if (!regionRect || (dx === 0 && dy === 0)) return
+    let dropped = 0
+    let selectionOnly = false
+    const applied = applyEdit(`移动区域（${dx},${dy}）`, (doc) => {
+      const result = applyRegionMove(doc, regionRect, dx, dy)
+      dropped = result.droppedUnits
+      selectionOnly = result.moved && result.document === doc
+      return result.document
+    })
+    if (applied || selectionOnly) {
+      setRegionRect({ ...regionRect, x: regionRect.x + dx, y: regionRect.y + dy })
+      if (dropped > 0) notify("warning", `区域移动已丢弃 ${dropped} 个单位（落点不可驻留）。`)
+    }
+  }, [regionRect, applyEdit, notify])
+
+  useEffect(cancelMoveDrag, [cancelMoveDrag, mapId, tool, regionRect, pasteArmed, seizePicking])
 
   // 区域预设：按地图 id 隔离存 localStorage，不进地图文档（导出形状零变化）。
   const [presets, setPresets] = useState<RegionPreset[]>([])
@@ -92,6 +147,7 @@ export function useRegionEditing({
     updateStroke(null)
     setBand(null)
     setRegionRect(null)
+    setRegionHeights({ low: 0, high: 0 })
     setPasteArmed(false)
     setPasteCell(null)
     setPresets(
@@ -109,6 +165,14 @@ export function useRegionEditing({
   useEffect(() => {
     function onPointerUp(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0) return
+      if (moveDrag.current) {
+        const { target } = moveDrag.current
+        cancelMoveDrag()
+        if (tool === "move" && regionRect && target && !pasteArmed && !seizePicking) {
+          moveRegion(target.x - regionRect.x, target.y - regionRect.y)
+        }
+        return
+      }
       const keys = activeStroke.current
       if (keys) {
         updateStroke(null)
@@ -129,13 +193,14 @@ export function useRegionEditing({
       }
       if (band) {
         if (band.current.x !== band.anchor.x || band.current.y !== band.anchor.y) {
-          setRegionRect(normalizeRect(band.anchor, band.current))
+          selectRegion(normalizeRect(band.anchor, band.current))
         }
         setBand(null)
       }
     }
     function onPointerCancel(event: PointerEvent) {
       if (!event.isPrimary) return
+      cancelMoveDrag()
       updateStroke(null)
       setBand(null)
     }
@@ -145,24 +210,34 @@ export function useRegionEditing({
       window.removeEventListener("pointerup", onPointerUp)
       window.removeEventListener("pointercancel", onPointerCancel)
     }
-  }, [band, selectedTerrain, tool, applyEdit, markTerrainUsed, updateStroke, buildingFootprints])
+  }, [band, tool, applyEdit, markTerrainUsed, updateStroke, buildingFootprints, regionRect, moveRegion, cancelMoveDrag, pasteArmed, seizePicking, selectRegion])
 
   // 网格指针流程（配合两种画布的拖动抑制 click）：
   // pointerdown 开启一笔；pointerenter 累积笔刷/推进橡皮筋/更新粘贴悬停。
   // 高度笔刷对 block_layout 地图同样可用（高度编辑正是为它服务）。
+  const addStrokeCells = useCallback((x: number, y: number, keys: string[]) => {
+    const next = new Set([...keys, ...brushCellKeys(inspectGrid, x, y, strokeSize.current)])
+    if (next.size !== keys.length) updateStroke([...next])
+  }, [inspectGrid, updateStroke])
+
   const handlePointerDownCell = useCallback(
     (x: number, y: number) => {
       if (pasteArmed || seizePicking) return
+      if (tool === "move") {
+        if (regionRect && rectContains(regionRect, x, y)) moveDrag.current = { x, y, target: null }
+        return
+      }
       if (tool === "terrain" || tool === "height-raise" || tool === "height-lower" || tool === "erase") {
         strokeTerrain.current = selectedTerrain
-        updateStroke([cellKey(x, y)])
+        strokeSize.current = brushSize
+        addStrokeCells(x, y, [])
         return
       }
       if (tool === "select") {
         setBand({ anchor: { x, y }, current: { x, y } })
       }
     },
-    [pasteArmed, tool, seizePicking, selectedTerrain, updateStroke],
+    [pasteArmed, tool, seizePicking, regionRect, selectedTerrain, brushSize, addStrokeCells],
   )
 
   const handlePointerEnterCell = useCallback(
@@ -171,10 +246,16 @@ export function useRegionEditing({
         setPasteCell({ x, y })
         return
       }
+      const drag = moveDrag.current
+      if (dragging && drag && regionRect) {
+        const target = { ...regionRect, x: regionRect.x + x - drag.x, y: regionRect.y + y - drag.y }
+        drag.target = target
+        setMoveTarget(target)
+        return
+      }
       const keys = activeStroke.current
       if (dragging && keys) {
-        const key = cellKey(x, y)
-        if (!keys.includes(key)) updateStroke([...keys, key])
+        addStrokeCells(x, y, keys)
         return
       }
       if (dragging && band) {
@@ -182,7 +263,7 @@ export function useRegionEditing({
         return
       }
     },
-    [pasteArmed, band, updateStroke],
+    [pasteArmed, regionRect, band, addStrokeCells],
   )
 
   const savePresetFromRegion = useCallback(
@@ -367,10 +448,9 @@ export function useRegionEditing({
     [regionRect, applyEdit, notify],
   )
 
-  // 区域移动工具：方向键整块平移（同 Godot region move）。区域随内容平移；
-  // 不可驻留落点的单位丢弃并提示；越界整笔拒绝（applyEdit 捕获）。
+  // Shift+上下调整选区高度；区域移动工具的普通方向键整块平移。
   useEffect(() => {
-    if (tool !== "move" || !regionRect) return
+    if ((tool !== "select" && tool !== "move") || !regionRect || pasteArmed || seizePicking) return
     const deltas: Record<string, [number, number]> = {
       ArrowUp: [0, -1],
       ArrowDown: [0, 1],
@@ -378,27 +458,33 @@ export function useRegionEditing({
       ArrowRight: [1, 0],
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (isTypingTarget(event.target)) return
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+          isTypingTarget(event.target) || moveDrag.current) return
       const workspace = workspaceRef.current
-      if (!workspace || !(event.target instanceof Node) || !workspace.contains(event.target)) return
+      if (!workspace || !(event.target instanceof Node)) return
+      const body = workspace.ownerDocument.body
+      if (!workspace.contains(event.target) && event.target !== body) return
+      if (body.querySelector('[role="dialog"]')) return
       const delta = deltas[event.key]
       if (!delta) return
-      event.preventDefault()
-      const [dx, dy] = delta
-      let dropped = 0
-      const applied = applyEdit(`移动区域（${dx >= 0 ? "+" : ""}${dx},${dy >= 0 ? "+" : ""}${dy}）`, (doc) => {
-        const result = applyRegionMove(doc as BattlefieldDocument, regionRect as Rect, dx, dy)
-        dropped = result.droppedUnits
-        return result.document as BattlefieldDocument
-      })
-      if (applied) {
-        setRegionRect((rect) => (rect ? { ...rect, x: rect.x + dx, y: rect.y + dy } : rect))
-        if (dropped > 0) notify("warning", `区域移动已丢弃 ${dropped} 个单位（落点不可驻留）。`)
+      if (event.shiftKey) {
+        if (!delta[1]) return
+        event.preventDefault()
+        setRegionHeights((heights) => resizeRegionHeight(heights, -delta[1]))
+        return
       }
+      if (tool !== "move") return
+      event.preventDefault()
+      moveRegion(...delta)
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [workspaceRef, tool, regionRect, applyEdit, notify])
+  }, [workspaceRef, tool, regionRect, pasteArmed, seizePicking, moveRegion])
+
+  const movePreview = moveTarget && {
+    rect: moveTarget,
+    valid: rectWithinGrid(moveTarget, inspectGrid[0]?.length ?? 0, inspectGrid.length),
+  }
 
   return {
     // 笔刷/区域状态与 setter（装配层画布 props / 跨工具清理用）。
@@ -408,6 +494,8 @@ export function useRegionEditing({
     setBand,
     regionRect,
     setRegionRect,
+    selectRegion,
+    regionResize,
     clipboard,
     setClipboard,
     pasteArmed,
@@ -417,6 +505,9 @@ export function useRegionEditing({
     // 网格指针流程。
     handlePointerDownCell,
     handlePointerEnterCell,
+    movePreview,
+    clearMoveTarget,
+    cancelMoveDrag,
     // 区域预设。
     presets,
     savePresetFromRegion,

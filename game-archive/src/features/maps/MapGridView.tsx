@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { cn } from "@/lib/utils"
 import { sideLabel, unitLabel } from "./documentView"
-import { rectContains } from "./regionOps.mjs"
+import { brushRect, rectContains } from "./regionOps.mjs"
 import type { Rect } from "./regionOps.mjs"
+import { RegionCornerHandles } from "./RegionCornerHandles"
+import type { RegionResize } from "./regionResize"
 import { terrainMeta } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
 import type { UnitSide, UnitView } from "./types"
@@ -19,9 +21,12 @@ interface MapGridViewProps {
   onSelectBuilding?: (instanceId: string) => void
   // 笔刷/区域扩展（可选，缺省保持纯点击行为）：
   strokeKeys?: readonly string[] | null
+  brushPreviewSize?: number
   bandRect?: Rect | null
   regionRect?: Rect | null
+  regionResize?: RegionResize
   pasteRect?: { rect: Rect; valid: boolean } | null
+  moveRegionWithArrows?: boolean
   placementFootprint?: { w: number; h: number } | null
   plants?: ReadonlyArray<CellPosition>
   buildings?: ReadonlyArray<CellPosition & { w: number; h: number; instanceId?: string }>
@@ -29,6 +34,7 @@ interface MapGridViewProps {
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number) => void
   onPointerEnterCell?: (x: number, y: number, dragging: boolean) => void
+  onPointerLeaveCell?: () => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域（对齐 Godot 编辑器），拖动中经 bandRect 高亮。
   onRegionSelect?: (rect: Rect) => void
   isTerrainShortcutHeld?: () => boolean
@@ -50,9 +56,12 @@ export function MapGridView({
   onActivate,
   onSelectBuilding,
   strokeKeys = null,
+  brushPreviewSize = 1,
   bandRect = null,
   regionRect = null,
+  regionResize,
   pasteRect = null,
+  moveRegionWithArrows = false,
   placementFootprint = null,
   plants,
   buildings,
@@ -60,12 +69,16 @@ export function MapGridView({
   movementPath,
   onPointerDownCell,
   onPointerEnterCell,
+  onPointerLeaveCell,
   onRegionSelect,
   isTerrainShortcutHeld,
   onClearRegionSelection,
 }: MapGridViewProps) {
   const [focused, setFocused] = useState<CellPosition>({ x: 0, y: 0 })
   const [hovered, setHovered] = useState<CellPosition | null>(null)
+  const brushPreview = hovered && brushPreviewSize > 1
+    ? brushRect(hovered.x, hovered.y, brushPreviewSize)
+    : null
   const [regionDrag, setRegionDrag] = useState<Rect | null>(null)
   const cellRefs = useRef(new Map<string, HTMLButtonElement>())
   // 指针流程：按住拖动（跨格）后抑制紧随的 click——单击路径完全不变，
@@ -188,6 +201,9 @@ export function MapGridView({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (moveRegionWithArrows && event.key.startsWith("Arrow")) return
+    if (regionRect && regionResize?.interactive && event.shiftKey &&
+        (event.key === "ArrowUp" || event.key === "ArrowDown")) return
     switch (event.key) {
       case "ArrowUp":
         event.preventDefault()
@@ -245,13 +261,18 @@ export function MapGridView({
         aria-label="战场网格"
         aria-rowcount={rows}
         aria-colcount={cols}
-        className="inline-grid gap-px rounded-[4px] bg-border"
+        className="relative inline-grid gap-px rounded-[4px] bg-border"
         style={{
           gridTemplateColumns: showCoordinates
             ? `24px repeat(${cols}, minmax(22px, 44px)) 24px`
             : `repeat(${cols}, minmax(22px, 44px))`,
         }}
         onKeyDown={handleKeyDown}
+        onPointerLeave={() => {
+          setHovered(null)
+          lastCellRef.current = null
+          onPointerLeaveCell?.()
+        }}
       >
         {showCoordinates && (
           <>
@@ -285,6 +306,7 @@ export function MapGridView({
               const inRegion = regionRect !== null && rectContains(regionRect, x, y)
               const inPaste = pasteRect !== null && rectContains(pasteRect.rect, x, y)
               const inPreview = previewRect !== null && rectContains(previewRect, x, y)
+              const inBrushPreview = brushPreview !== null && rectContains(brushPreview, x, y)
               const scenery = sceneryByCell.get(key)
               const label = `第${y + 1}行第${x + 1}列 ${meta?.label ?? `未知地形 ${cell}`}${
                 unit ? `，${sideLabel(unit.side)} ${unitLabel(unit)}` : ""
@@ -338,6 +360,9 @@ export function MapGridView({
                       aria-hidden
                     />
                   )}
+                  {inBrushPreview && !inStroke && (
+                    <span className="pointer-events-none absolute inset-0 rounded-[2px] bg-white/35" aria-hidden />
+                  )}
                   {scenery && (
                     <span className="pointer-events-none absolute inset-0.5 rounded-[2px] border border-white/80 bg-black/25" aria-hidden>
                       <span className="absolute bottom-0.5 right-0.5 text-white">{scenery.startsWith("建筑") ? "建" : "植"}</span>
@@ -374,11 +399,42 @@ export function MapGridView({
             <div aria-hidden className="min-h-6" />
           </>
         )}
+        {regionRect && regionResize?.interactive && (
+          <RegionCornerHandles
+            key={regionResize.selectionId}
+            rect={regionRect}
+            resize={regionResize}
+            cols={cols}
+            rows={rows}
+            getProjection={() => {
+              const cell = cellRefs.current.get(`${regionRect.x},${regionRect.y}`)?.getBoundingClientRect()
+              const width = (cell?.width ?? 22) + 1
+              const height = (cell?.height ?? 22) + 1
+              return {
+                xAxis: { x: width, y: 0 },
+                depthAxis: { x: 0, y: height },
+                pixelsPerLevel: height,
+              }
+            }}
+            position={(corner) => {
+              const x = regionRect.x + (corner.right ? regionRect.width - 1 : 0)
+              const y = regionRect.y + (corner.bottom ? regionRect.height - 1 : 0)
+              const start = showCoordinates ? 2 : 1
+              return {
+                gridColumn: `${x + start} / span 1`,
+                gridRow: `${y + start} / span 1`,
+                [corner.right ? "right" : "left"]: 0,
+                [corner.bottom ? "bottom" : "top"]: 0,
+              }
+            }}
+          />
+        )}
       </div>
       <p className="mt-1 px-1 text-xs text-muted-foreground" aria-live="off">
         {hovered
           ? `第${hovered.y + 1}行 第${hovered.x + 1}列 · ${terrainMeta(grid[hovered.y][hovered.x])?.label ?? "未知地形"}${units.find((u) => u.x === hovered.x && u.y === hovered.y) ? " · 有单位" : ""}`
           : "悬停网格查看坐标与地形。Ctrl/⌘+拖动框选区域。"}
+        {regionRect && regionResize && ` · 选区 ${regionRect.width}×${regionRect.height} · Z ${regionResize.low}–${regionResize.high}`}
       </p>
     </div>
   )

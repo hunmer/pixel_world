@@ -3,6 +3,7 @@
 // 页签。各页签的具体实现已有独立面板组件（UnitsPanel/ReplacePanel/RegionPanel/
 // PresetPanel/BatchPanel/AssetBrushPanel/VictoryPanel），这里只做装配与
 // applyEdit 包装（整笔撤销）。切离「区域」页签时退出吸管模式（保留 brush 取色）。
+import type { ReactNode } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { applyTerrainStroke, rectCellKeys } from "./regionOps.mjs"
 import type { Rect, RegionSnapshot } from "./regionOps.mjs"
@@ -14,6 +15,7 @@ import { BatchPanel } from "./BatchPanel"
 import type { BlockOption, MapBlock } from "./BlockSelector"
 import { PresetPanel, type PresetPanelProps } from "./PresetPanel"
 import { RegionPanel } from "./RegionPanel"
+import type { RegionResize } from "./regionResize"
 import { ReplacePanel, type ReplaceSlot } from "./ReplacePanel"
 import { UnitsPanel } from "./UnitsPanel"
 import { VictoryPanel } from "./VictoryPanel"
@@ -26,6 +28,7 @@ import type { UnitPortraits } from "./unitPortraits"
 
 export interface MapEditorPanelsProps {
   editorTab: string
+  footerActions: ReactNode
   onTabChange: (tab: string) => void
   tool: EditorTool
   applyEdit: ApplyEdit
@@ -40,6 +43,7 @@ export interface MapEditorPanelsProps {
   placeClassId: string
   onPlaceClassIdChange: (classId: string) => void
   regionRect: Rect | null
+  regionResize: RegionResize
   selectedTerrain: string
   markTerrainUsed: (terrainId: string) => void
   clipboard: RegionSnapshot | null
@@ -98,6 +102,7 @@ export interface MapEditorPanelsProps {
 export function MapEditorPanels(props: MapEditorPanelsProps) {
   const {
     editorTab,
+    footerActions,
     onTabChange,
     tool,
     applyEdit,
@@ -189,7 +194,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
 
   return (
     <Tabs value={editorTab} onValueChange={onTabChange} className="min-h-0 lg:flex-1">
-      <TabsList className="grid w-full grid-cols-7" aria-label="编辑面板">
+      <TabsList className="grid w-full shrink-0 grid-cols-7" aria-label="编辑面板">
         <TabsTrigger value="units">单位</TabsTrigger>
         <TabsTrigger value="region">区域</TabsTrigger>
         <TabsTrigger value="preset">预设</TabsTrigger>
@@ -228,6 +233,9 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
        />
        <RegionPanel
         rect={regionRect}
+        resize={props.regionResize}
+        cols={grid[0]?.length ?? 0}
+        rows={grid.length}
         terrainLabel={terrainMeta(selectedTerrain)?.label ?? selectedTerrain}
         clipboard={clipboard}
         pasteArmed={pasteArmed}
@@ -326,6 +334,9 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
           </p>
         )}
       </TabsContent>
+      <div role="group" aria-label="地图操作" className="flex shrink-0 flex-wrap gap-2 border-t pt-2">
+        {footerActions}
+      </div>
     </Tabs>
   )
 }

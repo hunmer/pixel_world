@@ -9,13 +9,23 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { assetThumbnailUrl, profileBlobUrl } from "../assets/api"
+import { buildingFrameStyle } from "../assets/descriptor.mjs"
 import { useAssetImage } from "../assets/useAssetImage"
 import { listProfessions } from "./professions"
 import type { SceneAssetRenderMeta } from "./sceneBillboard.mjs"
 import type { UnitSide } from "./types"
 
-function AssetThumbnail({ path }: { path: string | null }) {
+function AssetThumbnail({ path, kind }: { path: string | null; kind?: string }) {
   const src = useAssetImage(path)
+  if (src && kind === "building") {
+    return (
+      <span
+        aria-hidden="true"
+        className="h-8 w-8 shrink-0 rounded border bg-clip-padding"
+        style={{ ...buildingFrameStyle(0), backgroundImage: `url(${src})`, imageRendering: "pixelated" }}
+      />
+    )
+  }
   return src ? (
     <img src={src} alt="" className="h-8 w-8 shrink-0 rounded border object-contain" />
   ) : (
@@ -257,7 +267,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
                               onSelect(asset.id)
                             }}
                           >
-                            <AssetThumbnail path={entryThumbUrl(projectId, asset)} />
+                            <AssetThumbnail path={entryThumbUrl(projectId, asset)} kind={asset.kind} />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate font-medium">{asset.name}</span>
                               <span className="block truncate text-muted-foreground">{asset.id}</span>
@@ -326,7 +336,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
                       }`}
                       onClick={() => onSelect(active ? null : asset.id)}
                     >
-                      <AssetThumbnail path={thumb} />
+                      <AssetThumbnail path={thumb} kind={asset.kind} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{asset.name}</span>
                         <span className="block truncate text-muted-foreground">{asset.id}</span>

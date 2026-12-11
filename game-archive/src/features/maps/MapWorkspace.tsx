@@ -4,7 +4,7 @@
 // 区域编辑 useRegionEditing / 方块替换 useReplaceBlocks / 格点激活
 // useCellActivation / 快捷键 useWorkspaceShortcuts / 退出守卫 useExitGuards），
 // 渲染三种状态：列表态与解析失败态（MapWorkspaceStates）、编辑态（页头 +
-// 画布 + 工具栏 + 右栏 Tabs，见 MapEditorHeader / MapCanvasToolbar /
+// 画布 + 工具栏 + 右栏 Tabs，见 MapCanvasToolbar /
 // MapEditorToolRail / MapEditorPanels）与对话框层。这里只做装配与跨模块联动，
 // 具体功能实现都在同目录各模块里。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -45,9 +45,9 @@ import { useCellActivation } from "./useCellActivation"
 import { useWorkspaceShortcuts } from "./useWorkspaceShortcuts"
 import { useExitGuards } from "./useExitGuards"
 import { MapErrorStateView, MapListStateView } from "./MapWorkspaceStates"
-import { MapEditorHeader } from "./MapEditorHeader"
+import { Button } from "@/components/ui/button"
 import { MapCanvasToolbar } from "./MapCanvasToolbar"
-import { MapEditorToolRail } from "./MapEditorToolRail"
+import { MapEditorToolRail, type HeightBrushTool } from "./MapEditorToolRail"
 import { MapEditorPanels } from "./MapEditorPanels"
 import type { SelectedMapItem } from "./SelectedPanel"
 import { HelpOverlay } from "./HelpOverlay"
@@ -109,6 +109,11 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const { assetLibrary, assetsLoading, assetsError, reloadAssets } = useAssetLibrary(project.id)
   const placement = useAssetPlacement({ assetLibrary, mapId })
   const [preferAssetBlock, setPreferAssetBlock] = useState(false)
+  const [brushSize, setBrushSize] = useState(1)
+  const [heightBrushSizes, setHeightBrushSizes] = useState<Record<HeightBrushTool, number>>({ "height-raise": 1, "height-lower": 1 })
+  const activeBrushSize = tool === "height-raise" || tool === "height-lower"
+    ? heightBrushSizes[tool]
+    : tool === "terrain" ? brushSize : 1
   const palette = useTerrainPalette({
     assetLibrary,
     // 选中地形同步素材面板的地皮条目（种子库约定地皮素材 id = terrain_<key>；
@@ -153,6 +158,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     units,
     blockLayout,
     selectedTerrain,
+    brushSize: activeBrushSize,
     markTerrainUsed,
     buildingFootprints: placement.buildingFootprints,
     applyEdit,
@@ -165,6 +171,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setBand,
     regionRect,
     setRegionRect,
+    selectRegion,
+    regionResize,
     clipboard,
     pasteArmed,
     setPasteArmed,
@@ -172,6 +180,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setPasteCell,
     handlePointerDownCell,
     handlePointerEnterCell,
+    movePreview,
+    clearMoveTarget,
+    cancelMoveDrag,
     presets,
     savePresetFromRegion,
     applyPreset,
@@ -259,6 +270,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     selection,
     setSelection,
     selectedTerrain,
+    brushSize,
     markTerrainUsed,
     selectRecentTerrain,
     docProps,
@@ -350,6 +362,14 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     ) as BattlefieldDocument)
   }, [applyEdit, docBuildings, placement.buildingFootprints, selectedMapItem])
 
+  function copyBuilding(instanceId: string, x: number, y: number) {
+    const source = docBuildings.find((building) => building.instance_id === instanceId)
+    if (!source) return
+    applyEdit(`复制建筑 ${instanceId}`, (doc) => placeBuilding(doc, {
+      assetId: source.asset_id, x, y, rotation: source.rotation,
+    }, { footprints: placement.buildingFootprints }) as BattlefieldDocument)
+  }
+
   const deleteSelectedMapContent = useCallback(() => {
     if (selectedMapItem?.kind === "building") {
       const exists = docBuildings.some((building) => building.instance_id === selectedMapItem.instanceId)
@@ -386,8 +406,28 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   }
 
   // —— 全局快捷键 / 退出守卫 ——
+  function saveMap() {
+    if (!editor.saving && editor.dirty) void editor.save()
+  }
+
+  function startBlockPicking() {
+    setTool("pick")
+    setSeizePicking(false)
+    setPasteArmed(false)
+    setPasteCell(null)
+  }
+
+  function cancelBlockPicking() {
+    setPicking((current) => current === "brush" ? null : current)
+  }
+
   const isTerrainShortcutHeld = useWorkspaceShortcuts({
     workspaceRef,
+    onSave: saveMap,
+    startPickShortcut: () => {
+      startBlockPicking()
+      return cancelBlockPicking
+    },
     mapId,
     recentTerrainOrder,
     selectTerrainShortcut: (terrainId) => {
@@ -451,7 +491,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   useEffect(() => {
     updateStroke(null)
     setBand(null)
-  }, [tool, viewMode, updateStroke])
+    cancelMoveDrag()
+  }, [tool, viewMode, updateStroke, cancelMoveDrag])
 
   // Esc 优先退出吸管，保留当前选区以便继续替换。
   useEffect(() => {
@@ -536,23 +577,16 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       : null
   const undoLabel = editor.undoCount > 0 ? `撤销（${editor.undoCount}）` : "撤销"
   const redoLabel = editor.redoCount > 0 ? `重做（${editor.redoCount}）` : "重做"
+  const brushPreviewSize = !movementActive && !pasteArmed && !seizePicking ? activeBrushSize : 1
+  const resizeHandles = {
+    ...regionResize,
+    interactive: (tool === "select" || tool === "move") && !movementActive && !pasteArmed && !seizePicking,
+  }
 
   return (
     // 编辑态锁定为视口高度（外层 StudioShell workspace 已是 h-dvh + overflow-hidden）：
-    // 页面不滚动，h1/工具行固定，画布 flex-1 自适应、右栏 Tabs 内容区各自内部滚动。
+    // 画布自适应，右栏页签内容内部滚动，操作按钮固定在右栏底部。
     <div ref={workspaceRef} className="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-5 pt-6 sm:px-9 lg:pt-7">
-      <MapEditorHeader
-        title={documentName(document)}
-        dirty={editor.dirty}
-        revision={editor.record.revision}
-        saving={editor.saving}
-        helpOpen={showHelp}
-        onToggleHelp={() => setShowHelp((value) => !value)}
-        onOpenGenerate={() => setShowGenerate(true)}
-        onSave={() => void editor.save()}
-        onExport={() => void editor.downloadExport()}
-      />
-
       <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(320px,360px)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 lg:overflow-hidden">
         <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
           {activeTool && (
@@ -565,6 +599,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           <RecentTerrainPalette
             order={recentTerrainOrder}
             selected={selectedTerrain}
+            brushSize={brushSize}
+            onBrushSizeChange={setBrushSize}
             onSelect={selectRecentTerrain}
             onStartDrawing={(terrainId) => {
               selectRecentTerrain(terrainId)
@@ -612,24 +648,30 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   units={units}
                   portraits={portraits}
                   pickPortraits={tool === "select" && !seizePicking && !pasteArmed}
+                  blockPicking={picking === "brush"}
+                  onToggleBlockPicking={picking === "brush" ? cancelBlockPicking : startBlockPicking}
                   selection={selection}
                   targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
                   onActivate={movementActive ? chooseMovementCell : activateCanvasCell}
                   onSelectBuilding={canSelectBuilding ? selectMapBuilding : undefined}
+                  onCopyBuilding={canSelectBuilding ? copyBuilding : undefined}
                   movementCosts={movementPreview.movement?.costs}
                   movementPath={movementPath}
                   strokeKeys={strokeKeys}
+                  brushPreviewSize={brushPreviewSize}
                   bandRect={bandRect}
                   regionRect={regionRect}
-                  pasteRect={pasteRect}
+                  regionResize={resizeHandles}
+                  pasteRect={movePreview ?? pasteRect}
                   buildingBrush={buildingBrush}
                   plantBrush={plantBrush}
                   pickScenery={tool === "erase" && !seizePicking && !pasteArmed}
                   onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
                   onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
+                  onPointerLeaveCell={clearMoveTarget}
                   onRegionSelect={(rect) => {
                     setSelectedMapItem(null)
-                    setRegionRect(rect)
+                    selectRegion(rect)
                   }}
                   isTerrainShortcutHeld={isTerrainShortcutHeld}
                   onClearRegionSelection={clearRegionSelection}
@@ -650,17 +692,21 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   movementCosts={movementPreview.movement?.costs}
                   movementPath={movementPath}
                   strokeKeys={strokeKeys}
+                  brushPreviewSize={brushPreviewSize}
                   bandRect={bandRect}
                   regionRect={regionRect}
-                  pasteRect={pasteRect}
+                  regionResize={resizeHandles}
+                  pasteRect={movePreview ?? pasteRect}
+                  moveRegionWithArrows={tool === "move" && regionRect !== null && !pasteArmed && !seizePicking}
                   placementFootprint={placementFootprint}
                   plants={sceneProps}
                   buildings={sceneBuildings}
                   onPointerDownCell={movementActive ? undefined : handlePointerDownCell}
                   onPointerEnterCell={movementActive ? (x, y) => setMovementTarget({ x, y }) : handlePointerEnterCell}
+                  onPointerLeaveCell={clearMoveTarget}
                   onRegionSelect={(rect) => {
                     setSelectedMapItem(null)
-                    setRegionRect(rect)
+                    selectRegion(rect)
                   }}
                   isTerrainShortcutHeld={isTerrainShortcutHeld}
                   onClearRegionSelection={clearRegionSelection}
@@ -670,10 +716,25 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           </div>
         </div>
 
-        <MapEditorToolRail tool={tool} onToolChange={setTool} />
+        <MapEditorToolRail
+          tool={tool}
+          onToolChange={setTool}
+          heightBrushSizes={heightBrushSizes}
+          onHeightBrushSizeChange={(heightTool, size) => setHeightBrushSizes((current) => ({ ...current, [heightTool]: size }))}
+        />
 
         <MapEditorPanels
           editorTab={editorTab}
+          footerActions={
+            <>
+              <Button size="sm" variant="outline" onClick={() => setShowGenerate(true)}>按群系生成…</Button>
+              <Button size="sm" variant="outline" onClick={() => setShowHelp((value) => !value)} aria-pressed={showHelp}>快捷键 ?</Button>
+              <Button size="sm" disabled={editor.saving || !editor.dirty} onClick={saveMap} aria-keyshortcuts="Control+S Meta+S">
+                {editor.saving ? "保存中…" : "保存"}
+              </Button>
+              <Button size="sm" variant="outline" disabled={editor.saving} onClick={() => void editor.downloadExport()}>导出文件</Button>
+            </>
+          }
           onTabChange={(tab) => {
             setEditorTab(tab)
             if (tab !== "region") setPicking((mode) => (mode === "brush" ? mode : null))
@@ -691,6 +752,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           placeClassId={placeClassId}
           onPlaceClassIdChange={setPlaceClassId}
           regionRect={regionRect}
+          regionResize={regionResize}
           selectedTerrain={selectedTerrain}
           markTerrainUsed={markTerrainUsed}
           clipboard={clipboard}

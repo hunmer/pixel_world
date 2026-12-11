@@ -30,12 +30,12 @@ export const TOOLS: ToolSpec[] = [
   { value: "terrain", label: "2 地形绘制", hint: "点击或按住拖动绘制所选地形，保留格子高度。一次拖动只记一步撤销。", icon: Mountain, shortcut: "2" },
   { value: "fill", label: "3 洪水填充", hint: "点击格子把同地形四连通区域整片填充为调色板所选地形（填充格会清除贴图覆盖）；可撤销。", icon: PaintBucket, shortcut: "3" },
   { value: "place", label: "4 放置单位", hint: "选择阵营与职业，点击网格空位放置新单位。", icon: UserPlus, shortcut: "4" },
-  { value: "pick", label: "6 取色", hint: "点击格子吸取贴图覆盖、植物素材或地形，成功后返回上一个工具。", icon: Pipette, shortcut: "6" },
+  { value: "pick", label: "取色", hint: "点击格子吸取贴图覆盖、植物素材或地形，成功后返回上一个工具。", icon: Pipette, shortcut: "Alt" },
   { value: "height-raise", label: "7 升高高度", hint: "点击或按住拖动把格子高度层 +1（隐式地图将升级为显式 block_layout）；一次拖动只记一步撤销。", icon: ArrowUpToLine, shortcut: "7" },
   { value: "height-lower", label: "8 降低高度", hint: "点击或按住拖动把格子高度层 -1（高度范围 0..16，到界自动截断）；一次拖动只记一步撤销。", icon: ArrowDownFromLine, shortcut: "8" },
   { value: "erase", label: "E 橡皮擦", hint: "点击或拖过植物、建筑及其占地即可擦除。每笔可撤销。", icon: Eraser, shortcut: "e" },
   { value: "asset", label: "9 素材摆放", hint: "从项目素材库选择地皮/植物/建筑/角色，点击画布应用引用；建筑按所选朝向占旋转后占地（T 键旋转）。", icon: Package, shortcut: "9" },
-  { value: "move", label: "0 区域移动", hint: "先用选择工具框选区域，切到本工具后用方向键把区域内容整块平移；碰撞/越界整笔拒绝，落点不可驻留的单位会被丢弃并提示。", icon: Move, shortcut: "0" },
+  { value: "move", label: "0 区域移动", hint: "先用选择工具框选区域，再从选区内拖动或按方向键平移。越界时取消移动。", icon: Move, shortcut: "0" },
 ]
 
 export const TERRAIN_SLOT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Shift+1"] as const

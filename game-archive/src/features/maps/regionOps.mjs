@@ -73,6 +73,18 @@ export function rectCellKeys(rect) {
   return rectCells(rect).map((cell) => cellKey(cell.x, cell.y))
 }
 
+/** 方形笔刷范围，偶数尺寸多出的一格落在右下侧。 */
+export function brushRect(x, y, size) {
+  const offset = Math.floor((size - 1) / 2)
+  return { x: x - offset, y: y - offset, width: size, height: size }
+}
+
+export function brushCellKeys(grid, x, y, size) {
+  return rectCells(brushRect(x, y, size))
+    .filter((cell) => grid[cell.y]?.[cell.x] !== undefined)
+    .map((cell) => cellKey(cell.x, cell.y))
+}
+
 /** 矩形是否完整落在 width×height 网格内（越界则调用方应整笔拒绝）。 */
 export function rectWithinGrid(rect, width, height) {
   return (
