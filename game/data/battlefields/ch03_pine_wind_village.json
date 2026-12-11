@@ -25,16 +25,16 @@
 		"r": "rocky"
 	},
 	"rows": [
-		"ffrg..ggg.gg..",
+		"ffrg..gggggg..",
 		"ffgg..gg..gg..",
 		"g.g........gg.",
-		"g.g..........g",
-		"wwg..........g",
-		"gww..........g",
+		"g.g........ggg",
+		"wwg........ggg",
+		"gww.........gg",
 		"fgww........gg",
 		"fgg...g.....gg",
-		"ffggwwg.....fr",
-		"frgg.ww...ggfr"
+		"ffggwwg..gggfr",
+		"frgg.wwgggggfr"
 	],
 	"block_layout": {
 		"version": 1,
@@ -771,7 +771,7 @@
 			"asset_id": "ch03_grass_soil"
 		},
 		"9,0": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"10,0": {
 			"asset_id": "ch03_grass_soil"
@@ -816,7 +816,7 @@
 			"asset_id": "ch03_rammed_earth"
 		},
 		"10,1": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_flagstone_road"
 		},
 		"11,1": {
 			"asset_id": "ch03_flagstone_road"
@@ -861,7 +861,7 @@
 			"asset_id": "ch03_flagstone_road"
 		},
 		"11,2": {
-			"asset_id": "ch03_grass_soil"
+			"asset_id": "ch03_flagstone_road"
 		},
 		"12,2": {
 			"asset_id": "ch03_grass_soil"
@@ -891,22 +891,22 @@
 			"asset_id": "ch03_dry_earth"
 		},
 		"7,3": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"8,3": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_flagstone_road"
 		},
 		"9,3": {
 			"asset_id": "ch03_flagstone_road"
 		},
 		"10,3": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"11,3": {
-			"asset_id": "ch03_flagstone_road"
+			"asset_id": "ch03_grass_soil"
 		},
 		"12,3": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"13,3": {
 			"asset_id": "ch03_grass_soil"
@@ -930,25 +930,25 @@
 			"asset_id": "ch03_rammed_earth"
 		},
 		"6,4": {
-			"asset_id": "ch03_gravel_soil"
-		},
-		"7,4": {
 			"asset_id": "ch03_dry_earth"
 		},
+		"7,4": {
+			"asset_id": "ch03_flagstone_road"
+		},
 		"8,4": {
-			"asset_id": "ch03_gravel_road"
+			"asset_id": "ch03_flagstone_road"
 		},
 		"9,4": {
-			"asset_id": "ch03_gravel_road"
+			"asset_id": "ch03_gravel_soil"
 		},
 		"10,4": {
 			"asset_id": "ch03_rammed_earth"
 		},
 		"11,4": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"12,4": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"13,4": {
 			"asset_id": "ch03_grass_soil"
@@ -972,16 +972,16 @@
 			"asset_id": "ch03_gravel_soil"
 		},
 		"6,5": {
-			"asset_id": "ch03_gravel_road"
+			"asset_id": "ch03_flagstone_road"
 		},
 		"7,5": {
-			"asset_id": "ch03_gravel_road"
+			"asset_id": "ch03_flagstone_road"
 		},
 		"8,5": {
 			"asset_id": "ch03_dry_earth"
 		},
 		"9,5": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_dry_earth"
 		},
 		"10,5": {
 			"asset_id": "ch03_rammed_earth"
@@ -990,7 +990,7 @@
 			"asset_id": "ch03_rammed_earth"
 		},
 		"12,5": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"13,5": {
 			"asset_id": "ch03_sparse_grass"
@@ -1011,10 +1011,10 @@
 			"asset_id": "ch03_rammed_earth"
 		},
 		"5,6": {
-			"asset_id": "ch03_gravel_road"
+			"asset_id": "ch03_flagstone_road"
 		},
 		"6,6": {
-			"asset_id": "ch03_gravel_road"
+			"asset_id": "ch03_flagstone_road"
 		},
 		"7,6": {
 			"asset_id": "ch03_gravel_soil"
@@ -1068,10 +1068,10 @@
 			"asset_id": "ch03_gravel_soil"
 		},
 		"10,7": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"11,7": {
-			"asset_id": "ch03_dry_earth"
+			"asset_id": "ch03_rammed_earth"
 		},
 		"12,7": {
 			"asset_id": "ch03_sparse_grass"
@@ -1107,13 +1107,13 @@
 			"asset_id": "ch03_rammed_earth"
 		},
 		"9,8": {
-			"asset_id": "ch03_gravel_soil"
+			"asset_id": "ch03_grass_soil"
 		},
 		"10,8": {
-			"asset_id": "ch03_gravel_soil"
+			"asset_id": "ch03_grass_soil"
 		},
 		"11,8": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"12,8": {
 			"asset_id": "ch03_pine_needles"
@@ -1143,13 +1143,13 @@
 			"asset_id": "ch03_deep_stream"
 		},
 		"7,9": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"8,9": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"9,9": {
-			"asset_id": "ch03_rammed_earth"
+			"asset_id": "ch03_grass_soil"
 		},
 		"10,9": {
 			"asset_id": "ch03_sparse_grass"
@@ -1211,7 +1211,7 @@
 			"instance_id": "ch03_cage_south",
 			"asset_id": "ch03_iron_cage_wagon",
 			"x": 11,
-			"y": 2,
+			"y": 3,
 			"rotation": 0
 		},
 		{
@@ -1227,6 +1227,13 @@
 			"x": 6,
 			"y": 8,
 			"rotation": 0
+		},
+		{
+			"instance_id": "ch03_wall_north",
+			"asset_id": "ch03_low_fieldstone_wall",
+			"x": 8,
+			"y": 1,
+			"rotation": 1
 		},
 		{
 			"instance_id": "ch03_wall_east",

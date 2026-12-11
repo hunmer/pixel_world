@@ -10,6 +10,7 @@ type PreviewInput = {
   document: MapBundle["document"]
   assets: Array<MapBundle["assets"][number]["descriptor"] & Record<string, unknown>>
   quadrant: 0 | 1 | 2 | 3
+  flatColor?: boolean
 }
 
 function sendResult(result: Blob | Error) {
@@ -38,8 +39,9 @@ async function main() {
     })
     return <Map3DView
       grid={grid} blockLayout={blockLayout} tileOverrides={docTileOverrides} quadrant={input.quadrant}
-      units={units} portraits={new Map()} pickPortraits={false} selection={null} targetCell={null}
-      propsList={sceneProps} buildings={sceneBuildings} assetSources={sceneAssetSources}
+      units={input.flatColor ? [] : units} portraits={new Map()} pickPortraits={false} selection={null} targetCell={null}
+      propsList={input.flatColor ? [] : sceneProps} buildings={sceneBuildings} assetSources={sceneAssetSources}
+      flatColor={Boolean(input.flatColor)}
       onActivate={() => {}} onPreviewCapture={sendResult}
     />
   }

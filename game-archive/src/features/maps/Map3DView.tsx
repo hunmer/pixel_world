@@ -83,6 +83,8 @@ interface Map3DViewProps {
   assetSources?: ReadonlyMap<string, SceneAssetSource>
   /** 地图包自审：在所需纹理和实体都已绘制后捕获画布。 */
   onPreviewCapture?: (result: Blob | Error) => void
+  /** 纯语义色块模式：关闭贴图纹理、建筑改用纯色盒体，便于与原图色块标注直接对比布局。 */
+  flatColor?: boolean
 }
 
 interface SceneBundle {
@@ -285,6 +287,35 @@ function disposePortraitMaterial(material: THREE.SpriteMaterial) {
   material.dispose()
 }
 
+/** 纯色块对比模式下的地形语义色（与 semantic_compare.py 严格共用同一调色板）。 */
+function flatTerrainColor(terrainId: string | undefined, assetId: string | undefined): string {
+  const aid = (assetId ?? "").toLowerCase()
+  if (aid.includes("flagstone") || aid.includes("gravel_road") || aid.includes("cobble")) return "#CBD5E1"
+  if (aid.includes("mud_rut") || aid.includes("wet_mud")) return "#92400E"
+  switch (terrainId) {
+    case "water": return "#0EA5E9"
+    case "forest": return "#1B5E20"
+    case "grass": return "#52C41A"
+    case "rocky":
+    case "mountain": return "#64748B"
+    case "fort":
+    case "wall": return "#475569"
+    case "sand": return "#FDE047"
+    case "snow": return "#F8FAFC"
+    default: return "#F5C76E"
+  }
+}
+
+/** 纯色块对比模式下的建筑语义色与盒高。 */
+function flatBuildingStyle(assetId: string | undefined): { color: string; height: number } {
+  const aid = (assetId ?? "").toLowerCase()
+  if (aid.includes("bridge") || aid.includes("causeway")) return { color: "#F97316", height: 0.72 }
+  if (aid.includes("wagon") || aid.includes("cart") || aid.includes("cage")) return { color: "#A855F7", height: 0.85 }
+  if (aid.includes("crate") || aid.includes("barricade") || aid.includes("prop")) return { color: "#EC4899", height: 0.55 }
+  if (aid.includes("wall") || aid.includes("gate") || aid.includes("palisade")) return { color: "#14B8A6", height: 0.65 }
+  return { color: "#EF4444", height: 1.45 }
+}
+
 /** 烘焙面色的单位盒（几何底部在 y=0）：顶面 1.0、+X 0.72、+Z 0.58，其余 0.5。 */
 function createBakedBoxGeometry(): THREE.BoxGeometry {
   const geometry = new THREE.BoxGeometry(1, 1, 1)
@@ -331,6 +362,7 @@ export function Map3DView({
   buildings,
   assetSources,
   onPreviewCapture,
+  flatColor = false,
 }: Map3DViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const bundleRef = useRef<SceneBundle | null>(null)
@@ -404,6 +436,12 @@ export function Map3DView({
       const onPath = path?.has(key)
       const reachable = costs?.has(key)
       const assetId = overridesRef.current.get(key)
+      if (flatColor) {
+        data.setX(index, 0)
+        terrain.setColorAt(index, tint.set(flatTerrainColor(localGrid[cell.y]?.[cell.x], assetId)))
+        data.setY(index, 1)
+        continue
+      }
       const slot = assetId === undefined ? undefined : bundle.terrainOverrideSlots.get(assetId)
       const row = slot === undefined ? TERRAIN_ATLAS_ROWS.get(localGrid[cell.y]?.[cell.x]) ?? 0 : -1 - slot
       data.setX(index, row)
@@ -416,7 +454,7 @@ export function Map3DView({
     }
     data.needsUpdate = true
     if (terrain.instanceColor) terrain.instanceColor.needsUpdate = true
-  }, [])
+  }, [flatColor])
 
   // —— 场景装配（一次性；hasGrid 翻转时重建）——
   useEffect(() => {
@@ -944,6 +982,16 @@ export function Map3DView({
       }
     }
     if (!Number.isFinite(base)) base = 0
+    if (flatColor) {
+      const style = flatBuildingStyle(building.assetId)
+      const mat = materialFor(new THREE.MeshBasicMaterial({ color: style.color, vertexColors: true }))
+      const box = new THREE.Mesh(bundle.bakedBox, mat)
+      box.userData = { cell: building, flatBlock: true }
+      box.scale.set(width - 0.06, style.height, depth - 0.06)
+      box.position.set(building.x + width / 2 - cols / 2, base, building.y + depth / 2 - rows / 2)
+      group.add(box)
+      return
+    }
     const visual = building.assetId ? bundle.sprites.get(building.assetId) : undefined
     if (visual && visual.frames === 4) {
       // 四朝向帧：quadrant 补偿旋转（对齐 Godot frame_for_direction）。
@@ -980,7 +1028,7 @@ export function Map3DView({
     roof.scale.set((width / 2) * 1.12, 0.4, (depth / 2) * 1.12)
     roof.position.set(walls.position.x, base + 0.55, walls.position.z)
     group.add(roof)
-  }, [cols, rows, columnTop, quadrant])
+  }, [cols, rows, columnTop, quadrant, flatColor])
 
   useEffect(() => {
     const bundle = bundleRef.current
@@ -1076,14 +1124,18 @@ export function Map3DView({
     let frame = requestAnimationFrame(capture)
     function capture() {
       if (!bundle) return
-      const missing = [...terrainIds].filter((id) => !bundle.terrainOverrideSlots.has(id))
-      missing.push(...spriteIds.filter((id) => !bundle.sprites.has(id)))
-      if (bundle.terrain && bundle.terrainMaterial.map && missing.length === 0) {
+      const missing = flatColor ? [] : [...terrainIds].filter((id) => !bundle.terrainOverrideSlots.has(id))
+      if (!flatColor) missing.push(...spriteIds.filter((id) => !bundle.sprites.has(id)))
+      if (bundle.terrain && (flatColor || bundle.terrainMaterial.map) && missing.length === 0) {
         // 等场景实体 effect 用已加载的贴图替换回退网格，再读取 WebGL 帧。
-        const buildingsReady = bundle.buildingsGroup.children.length === buildings.length &&
-          bundle.buildingsGroup.children.every((child) => child.userData.visual)
-        const propsReady = bundle.trees.children.length === propsList.length &&
-          bundle.trees.children.every((child) => child.userData.visual)
+        const buildingsReady = flatColor
+          ? bundle.buildingsGroup.children.length === buildings.length
+          : bundle.buildingsGroup.children.length === buildings.length &&
+            bundle.buildingsGroup.children.every((child) => child.userData.visual)
+        const propsReady = flatColor
+          ? true
+          : bundle.trees.children.length === propsList.length &&
+            bundle.trees.children.every((child) => child.userData.visual)
         if (buildingsReady && propsReady) {
           framePreview(bundle, bundle.terrain)
           bundle.renderer.render(bundle.scene, bundle.camera)

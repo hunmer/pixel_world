@@ -15,9 +15,10 @@ import { prepareMapBundle } from "../src/features/maps/mapBundle.mjs"
 const root = fileURLToPath(new URL("../", import.meta.url))
 const usage = `用法：npm --prefix game-archive run render:map -- <地图包文件夹> [选项]
 
-  --out <PNG>       默认写入地图包的 map/rendered.png
+  --out <PNG>       默认写入地图包的 map/rendered.png（--flat-color 时为 map/rendered_flat.png）
   --quadrant <0-3>  查看朝向，默认 0
   --size <宽x高>    默认 1920x1080，支持 256 至 4096 像素
+  --flat-color      纯语义色块模式（隐藏贴图与单位，用于与原图色块标注快速对比布局）
   --help           显示此说明
 
 需要 Chrome 或 Chromium。可用 CHROME_BIN 指定浏览器可执行文件。`
@@ -73,10 +74,10 @@ async function buildPreview() {
   return entry.code
 }
 
-async function render(chrome, script, bundle, { width, height, quadrant }) {
+async function render(chrome, script, bundle, { width, height, quadrant, flatColor }) {
   const profile = await mkdtemp(join(tmpdir(), "game-archive-map-preview-"))
   const assets = new Map(bundle.assets.map(({ descriptor, bytes }) => [descriptor.id, bytes]))
-  const input = JSON.stringify({ document: bundle.document, assets: bundle.assets.map(({ descriptor }) => descriptor), quadrant })
+  const input = JSON.stringify({ document: bundle.document, assets: bundle.assets.map(({ descriptor }) => descriptor), quadrant, flatColor })
   const html = `<!doctype html><html><meta charset="utf-8"><style>
     html, body { margin: 0; overflow: hidden }
     body > div { width: ${width}px; height: ${height}px }
@@ -162,7 +163,7 @@ async function render(chrome, script, bundle, { width, height, quadrant }) {
 async function main() {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: {
     help: { type: "boolean" }, out: { type: "string" }, quadrant: { type: "string", default: "0" },
-    size: { type: "string", default: "1920x1080" },
+    size: { type: "string", default: "1920x1080" }, "flat-color": { type: "boolean", default: false },
   } })
   if (values.help) return console.log(usage)
   if (positionals.length !== 1 || !/^[0-3]$/.test(values.quadrant) || !/^\d+x\d+$/.test(values.size)) {
@@ -172,16 +173,17 @@ async function main() {
   if (![width, height].every((value) => value >= 256 && value <= 4096)) throw new Error("输出宽高必须在 256 到 4096 像素之间。")
   if (values.out !== undefined && !/\.png$/i.test(values.out)) throw new Error("--out 必须是 PNG 路径。")
 
+  const flatColor = Boolean(values["flat-color"])
   const callerDirectory = process.env.INIT_CWD || process.cwd()
   const folder = resolve(callerDirectory, positionals[0])
-  const output = values.out ? resolve(callerDirectory, values.out) : join(folder, "map/rendered.png")
+  const output = values.out ? resolve(callerDirectory, values.out) : join(folder, flatColor ? "map/rendered_flat.png" : "map/rendered.png")
   const bundle = await readBundle(folder)
   const { document, assets } = bundle
   const { grid, warnings } = inspectBattlefield(document)
   const buildings = document.buildings ?? []
   const overrides = Object.values(document.tile_overrides ?? {})
   const placedIds = new Set([...buildings, ...overrides].map((entry) => entry.asset_id))
-  const png = await render(await findChrome(), await buildPreview(), bundle, { width, height, quadrant: Number(values.quadrant) })
+  const png = await render(await findChrome(), await buildPreview(), bundle, { width, height, quadrant: Number(values.quadrant), flatColor })
   await mkdir(dirname(output), { recursive: true })
   await writeFile(output, png)
   console.log(JSON.stringify({
