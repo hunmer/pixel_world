@@ -191,11 +191,22 @@ def main() -> None:
     bundled_buildings: list[str] = []
 
     # 1. Collect & register 4-direction building sheets (2048x512) into bundle + optional game/assets/buildings/
+    cal_map: dict = {}
+    cal_file = os.path.join(bldg_dir, "rotations", "calibration.json")
+    if os.path.exists(cal_file):
+        try:
+            with open(cal_file, encoding="utf-8") as cf:
+                cal_map = json.load(cf)
+        except Exception:
+            cal_map = {}
+
     for b in spec.get("building_defs", []):
         aid = f"{prefix}_{b['name']}"
+        cal = cal_map.get(aid, {})
         candidates = [
             b.get("sheet_source", ""),
             os.path.join(bldg_sheets_dir, f"{aid}_sheet.png"),
+            os.path.join(bldg_sheets_dir, aid, "sheet.png"),
             os.path.join(godot_root, "assets", "buildings", aid, "sheet.png"),
             os.path.join("assets", "buildings", aid, "sheet.png"),
         ]
@@ -229,8 +240,8 @@ def main() -> None:
                 "crop": None,
                 "direction_mode": "four_directions",
                 "footprint": {"w": fw, "h": fh},
-                "ground_width_px": float(b.get("ground_width_px", 240.0)),
-                "pivot": b.get("pivot", {"x": 0.5, "y": 0.84}),
+                "ground_width_px": float(b.get("ground_width_px", cal.get("ground_width_px", 240.0))),
+                "pivot": b.get("pivot", cal.get("pivot", {"x": 0.5, "y": 0.84})),
                 "pivot_space": "frame",
                 "scale": float(b.get("scale", 1.0)),
                 **({"interior": b["interior"]} if b.get("interior") else {}),

@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 import urllib.request
+import numpy as np
 from PIL import Image
 
 
@@ -57,21 +58,62 @@ def remove_white_bg_clean(cell_im: Image.Image, white_thresh: int = 236, chroma_
     return im_c
 
 
-def repack_godot_sheet(clean_sheet: Image.Image, dst_path: str) -> None:
-    out_sheet = Image.new("RGBA", (2048, 512), (0, 0, 0, 0))
+def _measure_base_center(frame: Image.Image) -> tuple[float, float, int]:
+    """Measure opaque bounding width and isometric base-diamond geometric center (cx, cy)."""
+    arr = np.array(frame.convert("RGBA"))
+    ys, xs = np.where(arr[:, :, 3] > 8)
+    if len(xs) == 0:
+        return frame.width * 0.5, frame.height * 0.72, 240
+    min_x, max_x = int(xs.min()), int(xs.max())
+    ly = int(ys[xs <= min_x + 6].max())
+    ry = int(ys[xs >= max_x - 6].max())
+    return (min_x + max_x) * 0.5, (ly + ry) * 0.5, max_x - min_x + 1
+
+
+def repack_godot_sheet(clean_sheet: Image.Image, dst_path: str, ccw_quadrant: bool = True) -> dict:
+    """Split 4 frames, optionally convert CW->CCW quadrant order ([F0,F3,F2,F1]),
+    align all 4 frames to their unified isometric base-diamond center, and return calibration metadata."""
     sw = clean_sheet.width // 4
     sh = clean_sheet.height
+    raw_frames: list[Image.Image] = []
     for i in range(4):
         cell = clean_sheet.crop((i * sw, 0, (i + 1) * sw, sh))
         bbox = cell.getbbox()
         if bbox:
             cell = cell.crop(bbox)
         cell.thumbnail((460, 440), Image.LANCZOS)
-        ox = i * 512 + (512 - cell.width) // 2
-        oy = 468 - cell.height
-        out_sheet.alpha_composite(cell, (ox, oy))
+        f512 = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+        f512.alpha_composite(cell, ((512 - cell.width) // 2, 468 - cell.height))
+        raw_frames.append(f512)
+
+    if ccw_quadrant:
+        raw_frames = [raw_frames[0], raw_frames[3], raw_frames[2], raw_frames[1]]
+
+    measures = [_measure_base_center(f) for f in raw_frames]
+    target_cy = int(round(float(np.median([m[1] for m in measures]))))
+    mean_w = float(np.mean([m[2] for m in measures]))
+
+    out_sheet = Image.new("RGBA", (2048, 512), (0, 0, 0, 0))
+    for i, (frame, (cx, cy, _)) in enumerate(zip(raw_frames, measures)):
+        arr = np.array(frame)
+        ys, xs = np.where(arr[:, :, 3] > 8)
+        dx = int(round(256.0 - cx))
+        dy = int(round(target_cy - cy))
+        if len(xs) > 0:
+            min_x, max_x = int(xs.min()), int(xs.max())
+            min_y, max_y = int(ys.min()), int(ys.max())
+            dx = max(4 - min_x, min(507 - max_x, dx))
+            dy = max(4 - min_y, min(507 - max_y, dy))
+        aligned = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+        aligned.alpha_composite(frame, (dx, dy))
+        out_sheet.alpha_composite(aligned, (i * 512, 0))
+
     os.makedirs(os.path.dirname(os.path.abspath(dst_path)), exist_ok=True)
     out_sheet.save(dst_path)
+    return {
+        "ground_width_px": round(mean_w, 1),
+        "pivot": {"x": 0.5, "y": round(target_cy / 512.0, 4)},
+    }
 
 
 def main() -> None:
@@ -82,6 +124,7 @@ def main() -> None:
     ap.add_argument("--archive-dir", default="assets/buildings", help="Project buildings archive directory")
     ap.add_argument("--resolution", default="4K", choices=["2K", "4K"])
     ap.add_argument("--only", default="", help="Comma-separated building names to regenerate selectively")
+    ap.add_argument("--keep-cw", action="store_true", help="Keep raw CW frame order instead of remapping to engine CCW quadrant order")
     args = ap.parse_args()
 
     with open(args.spec, encoding="utf-8") as f:
@@ -151,6 +194,15 @@ def main() -> None:
 
     # 3. Cutout, split frames, repack to assets/buildings/<prefix>_<name>/sheet.png, and build overview
     overview_rows = []
+    cal_path = os.path.join(args.out_dir, "calibration.json")
+    calibration: dict = {}
+    if os.path.exists(cal_path):
+        try:
+            with open(cal_path, encoding="utf-8") as cf:
+                calibration = json.load(cf)
+        except Exception:
+            calibration = {}
+
     for name, raw_p in results:
         im = Image.open(raw_p).convert("RGBA")
         clean_sheet = remove_white_bg_clean(im)
@@ -172,10 +224,18 @@ def main() -> None:
 
         if args.archive_dir:
             dst = os.path.join(args.archive_dir, f"{prefix}_{name}", "sheet.png")
-            repack_godot_sheet(clean_sheet, dst)
-            print(f"ARCHIVED {dst}")
+            cal = repack_godot_sheet(clean_sheet, dst, ccw_quadrant=not args.keep_cw)
+            flat_dst = os.path.join(args.archive_dir, f"{prefix}_{name}_sheet.png")
+            Image.open(dst).save(flat_dst)
+            calibration[f"{prefix}_{name}"] = cal
+            print(f"ARCHIVED {dst} (ground_width_px={cal['ground_width_px']}, pivot={cal['pivot']})")
 
-        overview_rows.append((name, clean_sheet))
+        overview_rows.append((name, Image.open(flat_dst) if args.archive_dir else clean_sheet))
+
+    if calibration:
+        with open(cal_path, "w", encoding="utf-8") as cf:
+            json.dump(calibration, cf, ensure_ascii=False, indent=2)
+        print(f"CALIBRATION {cal_path}")
 
     rw, rh = 1600, 400
     ov = Image.new("RGBA", (rw, rh * len(overview_rows)), (24, 28, 38, 255))
