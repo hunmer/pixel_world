@@ -42,6 +42,7 @@ func populate(renderer: Node) -> void:
 		materials.erase(layer.material_override)
 		layer.free()
 	layers.clear()
+	var leaves: Array[Vector3] = []
 	var grass: Array[Vector3] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 773
@@ -51,9 +52,14 @@ func populate(renderer: Node) -> void:
 			continue
 		var kind: StringName = renderer._tile_type(cell.x, cell.y)
 		var top := Iso.grid_to_world(cell, renderer.visual_top_level(cell.x, cell.y))
+		for block in blocks:
+			if block.has("canopy"):
+				var height: float = -block.render_offset.y * 1.65 / Iso.TILE_PIXELS
+				leaves.append(top + Vector3.UP * maxf(0.5, height))
 		if kind in [&"plain", &"grass", &"forest"] and not renderer._asset_overrides.get(cell, {}).has("tile"):
 			for j in (5 if kind == &"grass" else 1):
 				grass.append(top + Vector3(rng.randf_range(-0.24, 0.24), 0.0, rng.randf_range(-0.24, 0.24)))
+	batch("Leaves", leaves, Vector2(0.085, 0.06), preload("res://shaders/battle_leaves.gdshader"))
 	batch("Grass", grass, Vector2(0.25, 0.19), preload("res://shaders/battle_grass.gdshader"))
 
 

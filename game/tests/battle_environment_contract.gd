@@ -36,6 +36,7 @@ func _run() -> void:
 	renderer.rebuild_all()
 	check(trees.size() == 2, "重建复用树材质")
 	check(renderer.atmosphere.get_node("Grass").multimesh.instance_count == 8, "草地密度及重建")
+	check(renderer.atmosphere.layers.Leaves.multimesh.instance_count == 2, "树冠落叶")
 	renderer.free()
 	camera.free()
 	field.free()
