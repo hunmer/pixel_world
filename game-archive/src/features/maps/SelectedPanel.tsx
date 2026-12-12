@@ -27,15 +27,15 @@ const ROTATION_LABELS = ["0°", "90°", "180°", "270°"] as const
 const MIN_BUILDING_SCALE = 0.5
 const MAX_BUILDING_SCALE = 4
 
-function BuildingSizeField({ baseWidth, baseHeight, scale, onScaleChange }: {
+function BuildingSizeField({ baseWidth, footprintWidth, footprintHeight, onScaleChange }: {
   baseWidth: number
-  baseHeight: number
-  scale: number
+  footprintWidth: number
+  footprintHeight: number
   onScaleChange: (scale: number) => void
 }) {
   const inputId = useId()
   const [draftWidth, setDraftWidth] = useState<string | null>(null)
-  const minWidth = baseWidth * MIN_BUILDING_SCALE
+  const minWidth = Math.ceil(baseWidth * MIN_BUILDING_SCALE)
   const maxWidth = baseWidth * MAX_BUILDING_SCALE
 
   return (
@@ -44,15 +44,16 @@ function BuildingSizeField({ baseWidth, baseHeight, scale, onScaleChange }: {
       <Input
         id={inputId}
         type="number"
-        inputMode="decimal"
+        inputMode="numeric"
         min={minWidth}
         max={maxWidth}
-        step="0.01"
-        value={draftWidth ?? Number((baseWidth * scale).toFixed(2))}
+        step={1}
+        value={draftWidth ?? footprintWidth}
         onChange={(event) => setDraftWidth(event.currentTarget.value)}
         onBlur={(event) => {
           const width = event.currentTarget.valueAsNumber
-          if (draftWidth !== null && width >= minWidth && width <= maxWidth) {
+          const validWidth = Number.isInteger(width) && width >= minWidth && width <= maxWidth
+          if (draftWidth !== null && validWidth && width !== footprintWidth) {
             onScaleChange(width / baseWidth)
           }
           setDraftWidth(null)
@@ -64,7 +65,7 @@ function BuildingSizeField({ baseWidth, baseHeight, scale, onScaleChange }: {
           }
         }}
       />
-      <span className="text-muted-foreground">网格高度 {Number((baseHeight * scale).toFixed(2))} 格（等比联动）</span>
+      <span className="text-muted-foreground">网格高度 {footprintHeight} 格（等比向上取整）</span>
     </div>
   )
 }
@@ -103,7 +104,6 @@ export function SelectedPanel({
     const footprint = scaledBuildingFootprint(buildingAsset?.footprint, scale)
     const isRotated = building.rotation % 2 === 1
     const baseWidth = (isRotated ? buildingAsset?.footprint?.h : buildingAsset?.footprint?.w) ?? 1
-    const baseHeight = (isRotated ? buildingAsset?.footprint?.w : buildingAsset?.footprint?.h) ?? 1
     const footprintWidth = isRotated ? footprint.h : footprint.w
     const footprintHeight = isRotated ? footprint.w : footprint.h
     return (
@@ -119,15 +119,12 @@ export function SelectedPanel({
           <dt className="text-muted-foreground">实例</dt><dd>{building.instance_id}</dd>
           <dt className="text-muted-foreground">位置</dt><dd>X{building.x + 1} / Y{building.y + 1}</dd>
           <dt className="text-muted-foreground">角度</dt><dd>{ROTATION_LABELS[building.rotation % 4]}</dd>
-          <dt className="text-muted-foreground">缩放</dt><dd>×{scale.toFixed(2)}</dd>
-          <dt className="text-muted-foreground">占地（向上取整）</dt>
-          <dd>{footprintWidth}×{footprintHeight} 格</dd>
         </dl>
         <BuildingSizeField
           key={`${building.instance_id}:${building.rotation}`}
           baseWidth={baseWidth}
-          baseHeight={baseHeight}
-          scale={scale}
+          footprintWidth={footprintWidth}
+          footprintHeight={footprintHeight}
           onScaleChange={onBuildingScaleChange}
         />
         <div className="grid grid-cols-4 gap-1" aria-label="建筑角度">
