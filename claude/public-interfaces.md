@@ -50,7 +50,6 @@ battle.gd 另处理鼠标选格、键盘移动光标。B1 相机由 main.gd 处�
 | 场景 | 进入 | 退出 |
 | --- | --- | --- |
 | `scenes/UIComponentGallery.tscn` | 编辑器 F6 / 手动运行（16 组件 × 6 页交互画廊） | Esc |
-| `scenes/PixelFxGallery.tscn` | 手动运行 | — |
 
 ### 调试启动快捷键（`startup_config.gd`）
 

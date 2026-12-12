@@ -160,7 +160,7 @@ scripts/
 │   ├── skill_list.gd          技能图鉴（190 行）
 │   ├── map_editor.gd          编辑器装配层（1088 行）
 │   ├── game_entry.gd / game_session.gd / startup_config.gd / home_entry.gd
-│   ├── dialogue_demo.gd / ui_component_gallery.gd / pixelfx_gallery.gd
+│   ├── dialogue_demo.gd / ui_component_gallery.gd
 │   ├── isometric_3d_test.gd / scene_args.gd（跨场景传参 autoload）
 │
 ├── assets/                    【用户素材 + 内置建筑素材】5 .gd

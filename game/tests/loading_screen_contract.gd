@@ -1,4 +1,4 @@
-## tests/loading_screen_contract.gd — 全局加载遮罩 LoadingScreen 与沉浸演出预热联动契约。
+## tests/loading_screen_contract.gd — 全局加载遮罩 LoadingScreen 契约。
 ##
 ## 跑法：D:/Godot/Godot_v4.7.2-stable_win64.exe --headless --path . --script res://tests/loading_screen_contract.gd
 ## 覆盖：
@@ -6,9 +6,9 @@
 ##   2. 场景结构：CanvasLayer 全屏遮罩与右下五角星，默认不拦截输入。
 ##   3. show/hide API：幂等、进度与文字复位、全屏切换。
 ##   4. 时序：show → 至少一帧可见 → hide 跨帧（Engine.get_process_frames 断言）。
-##   5. 取消路径：模拟 battle 预热协程中止后遮罩不残留。
-##   6. 沉浸联动：ImmersiveBattleCamera.would_begin 门控（关闭/skip/空事件/无参战点）+
-##      battle.gd / immersive_camera.gd 静态源检查（唯一接入点、不挪 prewarm）。
+##   5. 取消路径：模拟遮罩协程中止后遮罩不残留。
+##   6. 沉浸门控：ImmersiveBattleCamera.would_begin 纯逻辑（关闭/skip/空事件/无参战点）
+##      + immersive_camera.gd 静态源检查。
 extends SceneTree
 
 const ImmersiveCameraScript := preload("res://scripts/battle/immersive_camera.gd")
@@ -48,12 +48,12 @@ func _assert_ignore_tree(node: Node) -> void:
 		_assert_ignore_tree(child)
 
 
-## 模拟 battle.gd::_prewarm_action_fx 的时序契约：遮罩先上屏再同步重活，最后隐藏。
-func _simulate_prewarm_sequence(screen: CanvasLayer) -> void:
+## 模拟宿主侧遮罩时序契约：遮罩先上屏（至少一帧）再执行同步重活，最后隐藏。
+func _simulate_masked_sequence(screen: CanvasLayer) -> void:
 	screen.show_loading()
 	await process_frame
 	await process_frame
-	# …同步预烘焙（此处省略实际烘焙）…
+	# …同步重活（场景实例化/加载等，此处省略）…
 	screen.hide_loading()
 
 
@@ -108,11 +108,11 @@ func _run() -> void:
 	# ---- 3. show/hide 幂等与文字 API ----
 	screen.show_loading()
 	_expect(screen.is_loading_shown(), "show 后处于展示态")
-	screen.show_loading("烘焙特效…")
-	screen.show_loading("烘焙特效…")
+	screen.show_loading("加载资源…")
+	screen.show_loading("加载资源…")
 	_expect(screen.is_loading_shown(), "重复 show 幂等（仍展示）")
 	if label != null:
-		_expect(label.text == "烘焙特效…", "show 可设置文字（实际 %s）" % label.text)
+		_expect(label.text == "加载资源…", "show 可设置文字（实际 %s）" % label.text)
 	screen.set_loading_text("第二阶段")
 	if label != null:
 		_expect(label.text == "第二阶段", "set_loading_text 展示期改文字")
@@ -153,14 +153,14 @@ func _run() -> void:
 	_expect(Engine.get_process_frames() > frame_at_show,
 		"show→hide 跨至少一帧（%d → %d）" % [frame_at_show, Engine.get_process_frames()])
 
-	# ---- 5. 取消/失败路径：预热协程中止后遮罩不残留 ----
-	await _simulate_prewarm_sequence(screen)
-	_expect(not screen.is_loading_shown(), "预热协程完成后遮罩隐藏")
+	# ---- 5. 取消/失败路径：遮罩协程中止后遮罩不残留 ----
+	await _simulate_masked_sequence(screen)
+	_expect(not screen.is_loading_shown(), "遮罩协程完成后遮罩隐藏")
 	screen.show_loading()
 	screen.hide_loading()
 	_expect(not screen.is_loading_shown(), "手动取消（show 后立即 hide）不残留")
 
-	# ---- 6. 沉浸联动：would_begin 门控 ----
+	# ---- 6. 沉浸门控：would_begin 纯逻辑 ----
 	var stage := Node3D.new()
 	root.add_child(stage)
 	var camera := Camera3D.new()
@@ -180,32 +180,21 @@ func _run() -> void:
 	}
 	rig.set_enabled(false)
 	_expect(not rig.would_begin(event, sprites, false),
-		"沉浸演出关闭时 would_begin=false（不弹加载遮罩）")
+		"沉浸演出关闭时 would_begin=false")
 	rig.set_enabled(true)
 	_expect(rig.would_begin(event, sprites, false),
-		"开启且有有效参战点 would_begin=true（弹加载遮罩）")
+		"开启且有有效参战点 would_begin=true")
 	_expect(not rig.would_begin(event, sprites, true),
 		"预先 skip 时 would_begin=false")
 	_expect(not rig.would_begin({}, sprites, false), "空事件 would_begin=false")
 	_expect(not rig.would_begin(event, {}, false), "无有效参战点 would_begin=false")
 
-	# ---- 7. 静态源检查：battle_fx.gd 唯一接入点 + prewarm 不挪位 ----
-	# （拆分后预热/遮罩逻辑在 scripts/battle/battle_fx.gd；battle.gd 只调 _fx.prewarm_action_fx）
-	_check_source("res://scripts/battle/battle_fx.gd",
-		["LoadingScreen.show_loading()", "LoadingScreen.hide_loading()",
-			"would_begin(event, unit_sprites, skipped)",
-			"await get_tree().process_frame",
-			"prewarm_damage_fx_variants(impacts)",
-			"func prewarm_action_fx("],
-		[])
+	# ---- 7. 静态源检查：would_begin 仍由 immersive_camera.gd 提供；battle_fx.gd 不再持有遮罩/预热 ----
 	_check_source("res://scripts/battle/immersive_camera.gd",
 		["func would_begin("], [])
-	var fx_src := FileAccess.open("res://scripts/battle/battle_fx.gd", FileAccess.READ)
-	if fx_src != null:
-		var fx_text := fx_src.get_as_text()
-		fx_src.close()
-		_expect(fx_text.count("LoadingScreen.show_loading()") == 1,
-			"battle_fx.gd 只有一处 show_loading 调用（经 prewarm_action_fx 复用）")
+	_check_source("res://scripts/battle/battle_fx.gd",
+		[],
+		["LoadingScreen", "prewarm", "PixelFx"])
 
 	screen.queue_free()
 	rig.queue_free()

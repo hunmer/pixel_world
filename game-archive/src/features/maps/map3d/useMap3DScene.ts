@@ -6,6 +6,7 @@ import atlasLayout from "../terrain-atlas.json"
 import atlasUrl from "../terrain-atlas.png"
 import { configureTerrainAtlasTexture, createTerrainMaterial } from "../terrainMaterial"
 import { createBakedBoxGeometry, YAW } from "./geometry"
+import { canEdgePan } from "./edgePan.mjs"
 import { clearBuildingHighlights, disposePortraitMaterial, disposeSpriteVisual } from "./entityVisuals"
 import type { Map3DViewProps, SceneBundle, SceneRef } from "./types"
 
@@ -251,6 +252,7 @@ export function useMap3DScene({
       const elapsed = Math.min((now - lastFrameTime) / 1000, 0.05)
       lastFrameTime = now
       const direction = edgePan.current
+      if (direction.lengthSq() > 0 && !canEdgePan(bundle)) direction.set(0, 0)
       if (direction.lengthSq() > 0) {
         const worldPerPixel = (camera.right - camera.left) / (camera.zoom * Math.max(mount.clientWidth, 1))
         const distance = EDGE_PAN_SPEED * elapsed * worldPerPixel

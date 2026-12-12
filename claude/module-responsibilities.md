@@ -2,7 +2,7 @@
 
 > 更新：2026-11-19（第五轮增量：新增 `scripts/characters/` 角色包子域 + `core/equipment.gd` 装备单一权威 + 物品/装备图标目录 + `battle/immersive_stage*` 沉浸舞台 + 移动测试场景三件 + campaign 装备屏；scripts 173→206 .gd〔含 characters 2〕；battle.gd 2186→2273、campaign_session.gd 973→1044；契约 103→110）。上一轮：2026-11-18（campaign 子域 + 建筑模块 + 战斗扩展 + 图标契约）。
 
-本仓库是**单体 Godot 游戏**。带 `plugin.cfg` 的独立模块只有 `addons/` 下 6 个 vendored 插件（breakpoint_mcp / panku_console / at-icons / pixelfx / gdtest / godot_autosim，中间两者插件未启用）。下表按**源码子域**划分职责，全部归属同一个 Godot 项目。
+本仓库是**单体 Godot 游戏**。带 `plugin.cfg` 的独立模块只有 `addons/` 下 5 个 vendored 插件（breakpoint_mcp / panku_console / at-icons / gdtest / godot_autosim，中间两者插件未启用；pixelfx 已于 2026-12-12 移除）。下表按**源码子域**划分职责，全部归属同一个 Godot 项目。
 
 ## 子域总览
 
@@ -28,7 +28,7 @@
 | 技能图鉴 | `scripts/scenes/skill_list.gd`（190 行）+ `scenes/SkillList.tscn` | 27+ 技能卡片浏览（Title 按钮进入） | `skill_list.gd` |
 | 调试命令 | `scripts/debug_console_commands.gd` | Panku `dbg.*` 命令集 | — |
 | 自测 | `tests/`（122 .gd + 5 探针）+ `scripts/tests/` | headless 契约测试（**110 项 manifest 驱动**）+ gdtest 试点 + 基准/批量模拟 + Node 契约 | 见 `testing-and-quality.md` |
-| vendored ×6 | `addons/` | breakpoint_mcp（调试桥）/ panku_console（REPL）/ at-icons（SVG）/ pixelfx（特效）/ gdtest（Rust CLI 运行时）/ godot_autosim（对局模拟） | 独立 README/CLAUDE.md |
+| vendored ×5 | `addons/` | breakpoint_mcp（调试桥）/ panku_console（REPL）/ at-icons（SVG）/ gdtest（Rust CLI 运行时）/ godot_autosim（对局模拟） | 独立 README/CLAUDE.md |
 
 ## 三条数据流（理解全局必读）
 
@@ -61,7 +61,7 @@ battle.gd._ready 读 SceneArgs.battle_args
   → GridSystem + TurnManager + 单位 + IsoBoard/BattlefieldRenderer(+建筑) + UnitSprite(+状态徽章)
   → 状态机 Mode(...) → TurnDirector 编排 AI（threat 数据辅助）
   → 攻击结算出 AttackEvent（facing_rules 背击 / pincer_rules 夹击追击判定在 resolver 内）
-    → BattlePresentation 驱动动画/特效(PixelFx)/音效(Sfx)
+    → BattlePresentation 驱动动画/飘字(BattleFx)/音效(Sfx)
     → 【可选】Settings.battle_immersive_presentation 开启时
        攻击演出改走 ImmersiveStage.present()（SubViewport 独立世界，
        纯表现不影响 resolver 结算；2026-11-19）

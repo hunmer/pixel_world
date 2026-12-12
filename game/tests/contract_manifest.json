@@ -34,7 +34,6 @@
     "terrain": 1,
     "sfx": 1,
     "world-3d": 4,
-    "fx": 1,
     "ui": 4,
     "user-assets": 9,
     "simulation": 1,
@@ -697,18 +696,6 @@
       "parallel_safe": true,
       "fast_flag_safe": false,
       "evidence": "tests/loading_screen_contract.gd L80 tscn; L55 frame｜加速不安全（初始保守，待 A/B）：加载演出帧 L55"
-    },
-    {
-      "name": "pixelfx",
-      "path": "tests/pixelfx_contract.gd",
-      "group": "fx",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/pixelfx_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
     },
     {
       "name": "reinforcement",

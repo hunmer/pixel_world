@@ -43,7 +43,6 @@
 | `scenes/HomeEntry.tscn` | 主页占位 | — |
 | `scenes/DialogueDemo.tscn` | 分支对话演示 | — |
 | `scenes/UIComponentGallery.tscn` | UI 组件画廊（F6 可独立运行） | — |
-| `scenes/PixelFxGallery.tscn` | 特效画廊 | — |
 | `scenes/Isometric3DTest.tscn` | 3D 柱网格验证 | — |
 | `scenes/LoadingScreen.tscn` | autoload 遮罩场景 | — |
 | `ui/pixel_panel.tscn` | 组件库 Panel | — |

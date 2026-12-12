@@ -8,6 +8,7 @@ import * as THREE from "three"
 import type { Rect } from "../regionOps.mjs"
 import { buildingAtCell, buildingContainsCell } from "../workspaceTools"
 import { cellKeyOf } from "./geometry"
+import { canEdgePan } from "./edgePan.mjs"
 import { portraitUvCenter, updateBuildingHover, visibleSceneryHit } from "./entityVisuals"
 import type { BuildingView, Cell, GridDimensions, InteractionState, Map3DViewProps, SceneBundle, SceneRef } from "./types"
 import type { CanvasPlant, SceneryTarget } from "../types"
@@ -365,12 +366,13 @@ export function useMap3DInteraction(
           Math.max(0, 1 - (rect.height - y) / verticalMargin) - Math.max(0, 1 - y / verticalMargin),
         ).clampLength(0, 1)
       }
-      if (direction.lengthSq() > 0) {
+      if (direction.lengthSq() > 0 && canEdgePan(bundle)) {
         setHovered(null)
         bundle.hoverBox.visible = false
         updateBuildingHover(bundle, null)
         return
       }
+      direction.set(0, 0)
     }
     if (state.pan && bundle) {
       const canvas = bundle.renderer.domElement

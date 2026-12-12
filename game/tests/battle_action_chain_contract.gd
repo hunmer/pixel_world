@@ -33,9 +33,8 @@ func _expect(condition: bool, message: String) -> void:
 
 
 ## 每个 impact 的飘字容器期望子节点数（与现行呈现链一致，作为断言口径）：
-##   ActionAnim._present_float_text → BattleFx.spawn_float_text：未命中 "MISS" / 治疗 "+N" / 纯 buff 各 1 个
-##     outline 标签；伤害 "-N" 文本标签被 spawn_float_text 跳过（伤害数字已由 pixelfx damage-number 接管）。
-##   实际伤害只生成一个 damage-number PixelFx2D 节点。
+##   ActionAnim._present_float_text → BattleFx.spawn_float_text：每个 impact 至多 1 个
+##     outline 标签（未命中 "MISS" / 治疗 "+N" / 伤害 "-N" / 纯 buff；与 _present_float_text 的 elif 链同序）。
 func _expected_float_node_count(event: Dictionary) -> int:
 	var count := 0
 	for impact_value in event.get(&"impacts", []):
@@ -45,10 +44,10 @@ func _expected_float_node_count(event: Dictionary) -> int:
 			continue
 		if int(impact.get(&"healing", 0)) > 0:
 			count += 1  # "+N" 治疗标签
-		elif int(impact.get(&"damage", 0)) <= 0 and not (impact.get(&"statuses", []) as Array).is_empty():
+		elif int(impact.get(&"damage", 0)) > 0:
+			count += 1  # "-N" 伤害标签
+		elif not (impact.get(&"statuses", []) as Array).is_empty():
 			count += 1  # 纯 buff 标签
-		if int(impact.get(&"damage", 0)) > 0:
-			count += 1  # pixelfx damage-number
 	return count
 
 
@@ -92,8 +91,7 @@ func _exercise_actions(battle: Node, label: String) -> void:
 	var float_count := [0]
 	var on_float := func(node: Node) -> void:
 		float_count[0] += 1
-		if node is Node2D:
-			_expect(node.get("effect") == "ui/damage-number", "%s 命中特效只应创建伤害数字" % label)
+		_expect(node is Label, "%s 飘字容器子节点应为 outline Label（实际 %s）" % [label, node.get_class()])
 	var container: Node = battle.battle_ui.get_float_text_container()
 	container.child_entered_tree.connect(on_float)
 

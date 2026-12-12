@@ -52,7 +52,7 @@ python3 tools/run_contracts.py --test terrain_generation --no-warmup
 | 对话系统（1） | `dialogue_demo` |
 | 用户素材（9） | `user_asset_catalog`、`user_asset_editor`、`user_asset_pagination`、`user_asset_runtime`、`user_asset_source_live`* + 清单/渲染等扩展 |
 | UI 组件库（2） | `ui`（含业务脚本禁直建控件扫描）、`ui_components`(1404 行) |
-| 音效 / 特效（2） | `game_sfx`、`pixelfx` |
+| 音效（1） | `game_sfx` |
 | 图鉴（1）★ | `skill_list`（技能图鉴） |
 | **角色包 / 移动测试（2）**★ | **`free_character_sheet`**(128)、**`character_movement_test`**(522)（2026-11-19 新增） |
 | 批量模拟（1） | `simulation` |

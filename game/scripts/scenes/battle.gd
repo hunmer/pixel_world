@@ -9,7 +9,7 @@
 ##   - TurnDirector (Node)        敌方 AI 回合 + 玩家方托管编排 + 偏好数据
 ##   - BattleUI    (CanvasLayer)  屏幕空间 UI 装配层（信号/注入面/共用容器/预览面板/演出包装；
 ##     HUD/单位菜单/单位详情/结果横幅再拆为 battle_ui_{hud,unit_menu,unit_detail,banner}.gd 子模块）
-##   - BattleFx    (Node)         伤害数字/血条受击/飘字/抖动 + PixelFx 预热
+##   - BattleFx    (Node)         飘字/抖动
 ##   - BattleSfx   (Node)         出手/受击/结算演出音效（含程序化回退波形）
 ##   - BattleResultStage (Node)   结算演出视觉（欢呼/倒地/死亡淡出 + 姿态捕获恢复）
 ##   - BattlePrefPanel (Node)     托管偏好面板（优先目标 + 策略）
@@ -411,7 +411,7 @@ func _sync_sprite_facing(unit: Dictionary) -> void:
 
 ## _ready 拆分件⑤：沉浸相机 + 演出特效/镜头踢击/行动演出模块。
 func _configure_action_modules() -> void:
-	# 沉浸演出相机（先建：特效预热的 LoadingScreen 遮罩门控用它）
+	# 沉浸演出相机（先建：镜头踢击/演出开关联动用它）
 	_immersive_camera = ImmersiveCameraScript.new()
 	_immersive_camera.name = "ImmersiveCamera"
 	add_child(_immersive_camera)
@@ -421,16 +421,14 @@ func _configure_action_modules() -> void:
 
 	# B2 headless 无相机时 renderer._terrain_3d 为 null，遮挡自然停用。
 	_immersive_camera.setup_occlusion(renderer._terrain_3d)
-	# 演出特效模块（飘字/伤害数字/血条受击/抖动/预热；坐标与相机经适配方法注入）
+	# 演出特效模块（飘字/抖动；坐标经适配方法注入）
 	_fx = BattleFxScript.new()
 	_fx.name = "BattleFx"
 	add_child(_fx)
 	_fx.setup(
 		grid,
 		_unit_sprites,
-		_immersive_camera,
 		Callable(self, "_float_cell_to_screen"),
-		Callable(self, "_damage_camera"),
 		Callable(battle_ui, "get_float_text_container")
 	)
 	# 行动演出镜头踢击（strike/return 相位附加位移；strike 出手音经 BattleSfx 回调）
@@ -1973,12 +1971,11 @@ func _resolve_combat_async(attacker: Dictionary, defender: Dictionary) -> void:
 
 
 # ============================================================
-# 战斗音效 / 演出特效（BattleSfx / BattleFx 模块；battle.gd 只留 impact 委托）
+# 战斗音效（BattleSfx 模块；battle.gd 只留 impact 委托）
 # ============================================================
-## impact 呈现回调：受击音与伤害数字。
+## impact 呈现回调：受击音（伤害飘字由 ActionAnim 的 float_text 链路直达 BattleFx）。
 func _on_impact_presented(impact: Dictionary) -> void:
 	_sfx.play_impact(impact)
-	_fx.spawn_damage_from_impact(impact)
 
 
 # ============================================================
@@ -2045,12 +2042,10 @@ func _resolve_item(user: Dictionary, targets: Array, item_entry: Dictionary) -> 
 		return true
 	mode = Mode.ANIMATING
 	var us: UnitSprite3D = _unit_sprites.get(user.id)
-	# 结算先行（execute+死亡标志+hasActed）走共享 resolver：伤害数值确定后才能预热对应 FX 变体。
+	# 结算先行（execute+死亡标志+hasActed）走共享 resolver；投掷致死在演出后收尾。
 	var outcome := BattleActionResolver.resolve_item(user, targets, item_entry, _drop_ctx)
 	_sync_sprite_facing(user)
 	var result: Dictionary = outcome[&"item"]
-	# 预热在抬升动画窗口内完成，投掷命中瞬间零冷启动。
-	_fx.prewarm_item_damage_fx(result)
 	# 简短使用动画：沿真实世界 Y 轴上抬 6 个美术像素。
 	if us != null:
 		var start: Vector3 = us.global_position
@@ -2065,7 +2060,7 @@ func _resolve_item(user: Dictionary, targets: Array, item_entry: Dictionary) -> 
 		if delta > 0:
 			_fx.spawn_float_text(t, "+%d" % delta, Color(0.29, 0.87, 0.50))
 		elif delta < 0:
-			_fx.spawn_damage_fx(t, -delta)
+			_fx.spawn_float_text(t, "-%d" % -delta, Color(0.95, 0.30, 0.30))
 			if _unit_sprites.get(t.id) != null:
 				_fx.shake_sprite(_unit_sprites[t.id])
 	# MP 恢复飘字（蓝）

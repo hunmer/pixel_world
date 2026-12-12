@@ -192,8 +192,6 @@ func _run() -> void:
 		["UIFactoryScript.button("], [])
 	_check_source("res://scripts/scenes/game_entry.gd",
 		["UIFactoryScript.button("], [])
-	_check_source("res://scripts/scenes/pixelfx_gallery.gd",
-		["UIFactoryScript.option_button(", "UIFactoryScript.check_button("], [])
 	# 一方源码不再裸创建按钮：按钮族一律经 ui/components 组件 / UIFactory
 	# 创建（tests 原生夹具与 addons 第三方不在其列）。
 	for path: String in [
@@ -202,7 +200,6 @@ func _run() -> void:
 		"res://scripts/scenes/game_entry.gd",
 		"res://scripts/scenes/home_entry.gd",
 		"res://scripts/scenes/dialogue_demo.gd",
-		"res://scripts/scenes/pixelfx_gallery.gd",
 		"res://scripts/scenes/ui_component_gallery.gd",
 		"res://scripts/ui_gallery/ui_gallery_widgets.gd",
 		"res://scripts/ui_gallery/ui_gallery_basic_pages.gd",

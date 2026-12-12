@@ -1463,7 +1463,7 @@
               "path": "game/scripts/battle/battle_fx.gd",
               "type": "gd",
               "lines": 234,
-              "role": "战斗演出特效（伤害数字 / 血条受击 / 飘字 / 抖动）+ PixelFx 预热"
+              "role": "战斗演出特效（飘字 / 抖动）"
             },
             {
               "path": "game/scripts/battle/battle_result_stage.gd",
@@ -2398,7 +2398,7 @@
       "id": "debug",
       "name": "调试与工具链",
       "icon": "🛠️",
-      "desc": "游戏内调试控制台、MCP 调试桥、pixelfx 特效画廊与烘焙导出、素材切片/音频离线管线。",
+      "desc": "游戏内调试控制台、MCP 调试桥、素材切片/音频离线管线。",
       "children": [
         {
           "id": "debug.console",
@@ -2431,42 +2431,6 @@
             }
           ],
           "tests": []
-        },
-        {
-          "id": "debug.fx",
-          "name": "pixelfx 特效",
-          "desc": "vendored 像素特效库 v0.3.0（244 特效/24 类，PixelFx2D BAKED/LIVE + PixelFxAct2D）：画廊场景全量浏览 + 离线烘焙导出缩略图。",
-          "files": [
-            {
-              "path": "game/addons/pixelfx/",
-              "type": "dir",
-              "role": "vendored 特效库 v0.3.0（290 .gd，MIT）"
-            },
-            {
-              "path": "game/scripts/scenes/pixelfx_gallery.gd",
-              "type": "gd",
-              "lines": 599,
-              "role": "pixelfx 特效画廊测试场景：左侧紧凑缩略图墙（96px 静态代表帧）分列展示全部 244 个特效，"
-            },
-            {
-              "path": "game/scenes/PixelFxGallery.tscn",
-              "type": "tscn",
-              "role": "画廊场景",
-              "lines": 12
-            },
-            {
-              "path": "game/scripts/tools/pixelfx_export.gd",
-              "type": "gd",
-              "lines": 48,
-              "role": "离线把全部 pixelfx 特效烘焙导出为缩略图 png（每个特效取中间帧）"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/pixelfx_contract.gd",
-              "note": "特效契约"
-            }
-          ]
         },
         {
           "id": "debug.pipeline",
@@ -3135,13 +3099,6 @@
       "version": "v1.7.9",
       "files": 98,
       "role": "游戏内 REPL 控制台（debug.console）"
-    },
-    {
-      "path": "game/addons/pixelfx/",
-      "name": "pixelfx",
-      "version": "v0.3.0",
-      "files": 290,
-      "role": "像素特效库（debug.fx）"
     },
     {
       "path": "game/addons/at-icons/",

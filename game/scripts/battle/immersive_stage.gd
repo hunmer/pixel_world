@@ -7,7 +7,7 @@
 ##     逐 impact 推进（含死亡），绝不写回真实战斗数据；
 ##   - 严格按原 impacts 顺序逐次出手：每次 run_strike 一个 impact，
 ##     反击/连击/追击分别以出手模板（按实际 source 武器）、飘字标签与金色高亮可辨识；
-##   - 特效/飘字/伤害数字经舞台内自建的 BattleFx + ActionAnim 实例渲染在舞台视口内，
+##   - 特效/飘字经舞台内自建的 BattleFx + ActionAnim 实例渲染在舞台视口内，
 ##     声音经信号回交宿主（BattleSfx），真实战场相机与演出链路完全不被驱动。
 ##
 ## 用法：battle.gd 在 battle_ui 内挂 SubViewportContainer，把本场景实例加入容器，
@@ -292,9 +292,7 @@ func _build_stage(event: Dictionary, participants: Array = []) -> void:
 	_fx.setup(
 		{&"units": _stage_units},
 		_sprites,
-		null,
 		Callable(self, "_cell_to_screen"),
-		Callable(self, "_stage_camera"),
 		Callable(self, "_get_float_container")
 	)
 
@@ -494,18 +492,13 @@ func _on_float_text(unit_id: StringName, text: String, color: Color, font_size: 
 		_fx.spawn_action_float_text(unit_id, text, color, font_size)
 
 
-## HIT 帧回调：先推进代理 HP/死亡（飘字/伤害数字读到的是受击后血条），
-## 再生成伤害特效并回交宿主（音效/外部断言）。同一 impact 只推进一次。
+## HIT 帧回调：先推进代理 HP/死亡（飘字读到的是受击后血条），
+## 再回交宿主（音效/外部断言）。同一 impact 只推进一次。
 func _on_impact_presented(impact: Dictionary) -> void:
 	if _current_impact_index >= 0 and not _impact_applied:
 		_apply_impact_state(impact)
 		_impact_applied = true
-	_fx.spawn_damage_from_impact(impact)
 	impact_presented.emit(impact)
-
-
-func _stage_camera() -> Camera3D:
-	return _camera
 
 
 func _get_float_container() -> Control:
