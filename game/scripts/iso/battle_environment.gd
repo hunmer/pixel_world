@@ -10,6 +10,7 @@ var materials: Array[ShaderMaterial] = []
 
 func advance(delta: float) -> void:
 	elapsed += delta
+	track_movement(delta)
 	var gust := 0.85 + 0.28 * sin(elapsed * 0.79) + 0.12 * sin(elapsed * 1.93)
 	wind = direction.normalized() * maxf(strength, 0.0) * gust
 	for material in materials:
@@ -207,3 +208,29 @@ func set_weather(mode: String) -> void:
 		batch("Weather", drops, Vector2(0.048, 0.16), preload("res://shaders/battle_weather.gdshader"))
 		layers.Weather.material_override.set_shader_parameter("snow", weather == "snow")
 	set_night(night)
+
+
+## 回合制下跟随当前移动者，草丛只接收一个世界坐标和回弹权重。
+var units: Dictionary = {}
+var previous := {}
+var foot := Vector3.ZERO
+
+
+func track_movement(delta: float) -> void:
+	if not layers.has("Grass"):
+		return
+	var next := Vector3(foot.x, foot.y, maxf(0.0, foot.z - delta * 3.5))
+	for id in units:
+		if not is_instance_valid(units[id]):
+			previous.erase(id)
+			continue
+		var unit: Node3D = units[id]
+		if not unit.is_visible_in_tree():
+			continue
+		var pos := unit.global_position
+		if previous.has(id) and previous[id].distance_squared_to(pos) > 0.000001:
+			next = Vector3(pos.x, pos.z, 1.0)
+		previous[id] = pos
+	if next != foot:
+		foot = next
+		layers.Grass.material_override.set_shader_parameter("foot", foot)
