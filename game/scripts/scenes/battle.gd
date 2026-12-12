@@ -2022,6 +2022,8 @@ func _resolve_combat_async(attacker: Dictionary, defender: Dictionary) -> void:
 ## impact 呈现回调：受击音（伤害飘字由 ActionAnim 的 float_text 链路直达 BattleFx）。
 func _on_impact_presented(impact: Dictionary) -> void:
 	_sfx.play_impact(impact)
+	if renderer != null and renderer.atmosphere != null:
+		renderer.atmosphere.impact(impact)
 
 
 # ============================================================

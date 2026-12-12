@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform vec2 wind;
 uniform vec3 foot;
+uniform vec3 pulse;
 
 void vertex() {
 	vec3 base = MODEL_MATRIX[3].xyz;
@@ -12,7 +13,10 @@ void vertex() {
 	vec2 away = base.xz - foot.xy;
 	float bend = foot.z * (1.0 - smoothstep(0.05, 0.52, length(away)));
 	VERTEX.x += sign(dot(away, INV_VIEW_MATRIX[0].xz)) * bend * VERTEX.y * 0.72;
-	VERTEX.y *= 1.0 - bend * 0.52;
+	vec2 radial = base.xz - pulse.xy;
+	float ring = pulse.z * (1.0 - smoothstep(0.0, 0.52, abs(length(radial) - 2.4 * (1.0 - pulse.z))));
+	VERTEX.x += sign(dot(radial, INV_VIEW_MATRIX[0].xz)) * ring * VERTEX.y;
+	VERTEX.y *= 1.0 - max(bend, ring) * 0.52;
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], vec4(0.,1.,0.,0.), INV_VIEW_MATRIX[2], vec4(base, 1.0));
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }

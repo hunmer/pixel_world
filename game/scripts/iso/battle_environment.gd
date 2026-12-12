@@ -11,8 +11,12 @@ var materials: Array[ShaderMaterial] = []
 func advance(delta: float) -> void:
 	elapsed += delta
 	track_movement(delta)
+	if pulse.z > 0.0:
+		pulse.z = maxf(0.0, pulse.z - delta * 1.5)
+		if layers.has("Grass"):
+			layers.Grass.material_override.set_shader_parameter("pulse", pulse)
 	var gust := 0.85 + 0.28 * sin(elapsed * 0.79) + 0.12 * sin(elapsed * 1.93)
-	wind = direction.normalized() * maxf(strength, 0.0) * gust
+	wind = direction.normalized() * maxf(strength, 0.0) * (gust + pulse.z * 0.65)
 	for material in materials:
 		material.set_shader_parameter("wind", wind)
 
@@ -234,3 +238,15 @@ func track_movement(delta: float) -> void:
 	if next != foot:
 		foot = next
 		layers.Grass.material_override.set_shader_parameter("foot", foot)
+
+
+var pulse := Vector3.ZERO
+
+
+func impact(event: Dictionary) -> void:
+	if not event.get("hit", true) or int(event.get("damage", 0)) <= 0:
+		return
+	var target: Variant = units.get(event.get("target_id"))
+	if is_instance_valid(target):
+		var pos: Vector3 = target.global_position
+		pulse = Vector3(pos.x, pos.z, 1.0)
