@@ -127,6 +127,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [viewMode, setViewMode] = useState<"top" | "3d">("3d")
   const [quadrant, setQuadrant] = useState<0 | 1 | 2 | 3>(0)
   const [showCoordinates, setShowCoordinates] = useState(false)
+  const [hiddenBuildingIds, setHiddenBuildingIds] = useState<ReadonlySet<string>>(() => new Set())
 
   // —— 素材库 / 素材摆放 / 地形画笔（历史方块） ——
   const { assetLibrary, assetsLoading, assetsError, reloadAssets } = useAssetLibrary(project.id)
@@ -170,6 +171,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const projections = useDocumentProjections(document)
   const { units, bosses, victory, docProps, docBuildings, docTileOverrides, blockLayout } =
     projections
+  useEffect(() => {
+    setHiddenBuildingIds((hidden) => {
+      if (!hidden.size) return hidden
+      const remaining = new Set(docBuildings.map(({ instance_id }) => instance_id).filter((id) => hidden.has(id)))
+      return remaining.size === hidden.size ? hidden : remaining
+    })
+  }, [docBuildings])
   const portraits = useUnitPortraits(project.id, assetLibrary, units)
   // 钩子/回调里可安全使用的网格与布局（render 段的窄化不影响这里）。
   const inspectGrid = inspect !== null && inspect.ok ? inspect.grid : ([] as string[][])
@@ -267,6 +275,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     docBuildings: canvasProjections.docBuildings,
     buildingFootprints: placement.buildingFootprints,
   })
+  const visibleBuildings = useMemo(() => hiddenBuildingIds.size
+    ? sceneBuildings.filter(({ instanceId }) => !hiddenBuildingIds.has(instanceId))
+    : sceneBuildings, [hiddenBuildingIds, sceneBuildings])
   const movementPreview = useMovementPreview({
     tool,
     seizePicking,
@@ -332,13 +343,25 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const selectedSceneryCells = useMemo(() => {
     if (!selectedBuildingIds && !selectedPlantCells) return undefined
     const cells = new Set(selectedPlantCells)
-    for (const { instanceId, x, y, w, h } of sceneBuildings) {
+    for (const { instanceId, x, y, w, h } of visibleBuildings) {
       if (selectedBuildingIds?.has(instanceId)) {
         for (const key of rectCellKeys({ x, y, width: w, height: h })) cells.add(key)
       }
     }
     return cells
-  }, [selectedPlantCells, selectedBuildingIds, sceneBuildings])
+  }, [selectedPlantCells, selectedBuildingIds, visibleBuildings])
+
+  const toggleBuildingVisibility = (instanceId: string) => {
+    if (!hiddenBuildingIds.has(instanceId) && selectedBuildingIds?.has(instanceId)) {
+      setSelectedMapItem(null)
+      setBuildingActions(null)
+    }
+    setHiddenBuildingIds((hidden) => {
+      const next = new Set(hidden)
+      if (!next.delete(instanceId)) next.add(instanceId)
+      return next
+    })
+  }
 
   const canSelectBuilding = !pendingShape && tool === "select" && !movementActive && !seizePicking && !pasteArmed
 
@@ -535,6 +558,12 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       applyBuildingBatchAdjustment(doc, selectedScenery.buildingIds, action, placement.buildingFootprints) as BattlefieldDocument)
   }, [applyEdit, selectedScenery, placement.buildingFootprints])
 
+  const deleteBuilding = useCallback((instanceId: string) => {
+    if (!applyEdit(`删除建筑 ${instanceId}`, (doc) => removeBuilding(doc, instanceId) as BattlefieldDocument)) return
+    setSelectedMapItem((current) => current?.kind === "building" && current.instanceId === instanceId ? null : current)
+    setBuildingActions((current) => current?.instanceId === instanceId ? null : current)
+  }, [applyEdit])
+
   const deleteSelectedMapContent = useCallback(() => {
     if (selectedScenery) {
       const plants = new Set(selectedScenery.plants)
@@ -548,10 +577,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     if (selectedMapItem?.kind === "building") {
       const exists = docBuildings.some((building) => building.instance_id === selectedMapItem.instanceId)
       if (exists) {
-        if (applyEdit(`删除建筑 ${selectedMapItem.instanceId}`, (doc) => removeBuilding(doc, selectedMapItem.instanceId) as BattlefieldDocument)) {
-          setSelectedMapItem(null)
-          setBuildingActions(null)
-        }
+        deleteBuilding(selectedMapItem.instanceId)
       } else {
         setSelectedMapItem(null)
         setBuildingActions(null)
@@ -569,7 +595,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       setRegionRect(null)
       setPasteArmed(false)
     }
-  }, [applyEdit, clearRegionContent, docBuildings, docProps, regionRect, selectedMapItem, selectedScenery, setPasteArmed, setRegionRect])
+  }, [applyEdit, clearRegionContent, deleteBuilding, docBuildings, docProps, regionRect, selectedMapItem, selectedScenery, setPasteArmed, setRegionRect])
 
   // 素材面板选中素材：切到素材工具并清理吸管/粘贴等跨工具瞬态。
   function selectPlacementAsset(id: string | null) {
@@ -660,6 +686,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setSelectedMapItem(null)
     setSeizePicking(false)
     setPicking(null)
+    setHiddenBuildingIds(new Set())
   }, [mapId])
 
   // 建筑命中后无论来自单击、双击还是键盘路径，都把右栏切到可用的详情面板。
@@ -783,7 +810,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const pickBuildingForMove = !rotationActive && tool === "move" && !pasteArmed && !seizePicking
   const buildingMove = pickBuildingForMove ? movePreview?.buildingMove : undefined
   const movedBuildings = buildingMove
-    ? sceneBuildings.filter((building) => buildingMove.ids.includes(building.instanceId)).map((building) => ({
+    ? visibleBuildings.filter((building) => buildingMove.ids.includes(building.instanceId)).map((building) => ({
         ...building, x: building.x + buildingMove.dx, y: building.y + buildingMove.dy,
       }))
     : undefined
@@ -938,7 +965,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   isTerrainShortcutHeld={isTerrainShortcutHeld}
                   onClearRegionSelection={clearRegionSelection}
                   propsList={sceneProps}
-                  buildings={sceneBuildings}
+                  buildings={visibleBuildings}
                   assetSources={sceneAssetSources}
                 />
               ) : (
@@ -969,7 +996,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   pickBuildingForMove={!pendingShape && pickBuildingForMove}
                   placementFootprint={pendingShape || rotationActive ? null : placementFootprint}
                   plants={sceneProps}
-                  buildings={sceneBuildings}
+                  buildings={visibleBuildings}
                   onPointerDownCell={canvasPointerDown}
                   onPointerEnterCell={canvasPointerEnter}
                   onPointerLeaveCell={clearMoveTarget}
@@ -1090,6 +1117,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onDeleteSelected={deleteSelectedMapContent}
           docProps={docProps}
           docBuildings={docBuildings}
+          hiddenBuildingIds={hiddenBuildingIds}
+          onToggleBuildingVisibility={toggleBuildingVisibility}
+          onRemoveBuilding={deleteBuilding}
           docTileOverrides={docTileOverrides}
           victory={victory}
           bosses={bosses}

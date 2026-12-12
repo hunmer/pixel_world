@@ -8,11 +8,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { applyTerrainStroke, rectCellKeys } from "./regionOps.mjs"
 import type { BuildingBatchAction, Rect, RegionSnapshot } from "./regionOps.mjs"
 import type { RegionPreset } from "./presetStore.mjs"
-import { removeBuilding, removeProp, removeUnit, setUnitMeta, setVictory } from "./shared"
+import { removeProp, removeUnit, setUnitMeta, setVictory } from "./shared"
 import { terrainMeta } from "./terrain"
 import { AssetBrushPanel, type AssetLibraryEntry } from "./AssetBrushPanel"
 import { BatchPanel } from "./BatchPanel"
 import type { BlockOption, MapBlock } from "./BlockSelector"
+import { EntitiesPanel } from "./EntitiesPanel"
 import { PresetPanel, type PresetPanelProps } from "./PresetPanel"
 import { RegionPanel } from "./RegionPanel"
 import type { RegionResize } from "./regionResize"
@@ -98,6 +99,9 @@ export interface MapEditorPanelsProps {
   onDeleteSelected: () => void
   docProps: DocumentPropRef[]
   docBuildings: DocumentBuildingRef[]
+  hiddenBuildingIds: ReadonlySet<string>
+  onToggleBuildingVisibility: (instanceId: string) => void
+  onRemoveBuilding: (instanceId: string) => void
   /** 地皮覆盖明细（cellKey → asset_id），「已使用」页签的聚合数据源。 */
   docTileOverrides: Map<string, string>
   victory: VictoryView | null
@@ -204,11 +208,12 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
 
   return (
     <Tabs value={editorTab} onValueChange={onTabChange} className="min-h-0 lg:flex-1">
-      <TabsList className="grid w-full shrink-0 grid-cols-7" aria-label="编辑面板">
+      <TabsList className="grid w-full shrink-0 auto-cols-fr grid-flow-col" aria-label="编辑面板">
         <TabsTrigger value="units">单位</TabsTrigger>
         <TabsTrigger value="region">区域</TabsTrigger>
         <TabsTrigger value="preset">预设</TabsTrigger>
         <TabsTrigger value="asset">素材</TabsTrigger>
+        <TabsTrigger value="entities">实体</TabsTrigger>
         <TabsTrigger value="selected">选中</TabsTrigger>
         <TabsTrigger value="victory">胜利</TabsTrigger>
       </TabsList>
@@ -315,10 +320,17 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
           typeof unit.assetId === "string" && unit.assetId.length > 0 ? [unit.assetId] : [],
         )}
         onRemoveProp={(index) => applyEdit(`删除植物 #${index + 1}`, (doc) => removeProp(doc, index))}
-        onRemoveBuilding={(instanceId) =>
-          applyEdit(`删除建筑 ${instanceId}`, (doc) => removeBuilding(doc, instanceId))
-        }
+        onRemoveBuilding={props.onRemoveBuilding}
       />
+      </TabsContent>
+      <TabsContent value="entities" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+        <EntitiesPanel
+          buildings={docBuildings}
+          assets={assets}
+          hiddenBuildingIds={props.hiddenBuildingIds}
+          onToggleBuildingVisibility={props.onToggleBuildingVisibility}
+          onRemoveBuilding={props.onRemoveBuilding}
+        />
       </TabsContent>
       <TabsContent value="selected" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
         <SelectedPanel
