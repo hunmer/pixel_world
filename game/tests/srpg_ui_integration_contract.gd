@@ -19,6 +19,7 @@ const AIDifficultyScript = preload("res://scripts/systems/ai_difficulty.gd")
 
 const ROOT := "user://srpg_ui_integration_tmp"
 const LEVEL0 := "plains_skirmish"
+const CampaignFixture := preload("res://tests/fixtures/campaign_fixture.gd")
 ## 开发者偏好文件：headless 验收不得改写（StartupConfig 会随真实场景切换记录 last_scene；
 ## Settings 会随设置操作落盘）—— 测试前按字节备份，结束后无条件恢复。
 const STARTUP_CFG := "res://config/startup.cfg"
@@ -104,6 +105,11 @@ func _restore_file(res_path: String) -> void:
 
 
 func _run() -> void:
+	var _fixture: Dictionary = CampaignFixture.setup()
+	if not bool(_fixture.get("ok", false)):
+		print("FIXTURE_FAIL " + str(_fixture.get("error", "")))
+		quit(1)
+		return
 	await process_frame
 	_backup_file(STARTUP_CFG)
 	_backup_file(SETTINGS_CFG)

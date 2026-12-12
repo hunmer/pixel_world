@@ -95,36 +95,36 @@ func _test_loader_invalid() -> void:
 	# battlefield 与 inline 冲突
 	var r2 := ScenarioLoader.load_from_dict({
 		"version": 1, "seed": 1,
-		"battlefield": "res://data/battlefields/building_demo.json",
+		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"inline": {"rows": ["."], "playerUnits": [{"class": "swordsman", "x": 0, "y": 0}], "enemyUnits": [{"class": "berserker", "x": 0, "y": 0}]},
 	})
 	_expect(not bool(r2["ok"]), "battlefield+inline 同时给被拒绝")
 	# seed 非整数
-	var r3 := ScenarioLoader.load_from_dict({"version": 1, "seed": "abc", "battlefield": "res://data/battlefields/building_demo.json"})
+	var r3 := ScenarioLoader.load_from_dict({"version": 1, "seed": "abc", "battlefield": "res://tests/fixtures/battlefields/building_demo.json"})
 	_expect(not bool(r3["ok"]) and String(r3["error"]).contains("seed"), "seed 非整数被拒绝")
 	# 非法断言 op
 	var r4 := ScenarioLoader.load_from_dict({
-		"version": 1, "seed": 1, "battlefield": "res://data/battlefields/building_demo.json",
+		"version": 1, "seed": 1, "battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {"player": {"mode": "ai"}, "enemy": {"mode": "ai"}},
 		"assertions": [{"type": "winner", "op": "~=", "value": "player"}],
 	})
 	_expect(not bool(r4["ok"]) and String(r4["error"]).contains("op"), "非法断言 op 被拒绝")
 	# 非法 mode
 	var r5 := ScenarioLoader.load_from_dict({
-		"version": 1, "seed": 1, "battlefield": "res://data/battlefields/building_demo.json",
+		"version": 1, "seed": 1, "battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {"player": {"mode": "quantum"}, "enemy": {"mode": "ai"}},
 	})
 	_expect(not bool(r5["ok"]) and String(r5["error"]).contains("mode"), "非法阵营 mode 被拒绝")
 	# overrides 引用不存在单位
 	var r6 := ScenarioLoader.load_from_dict({
-		"version": 1, "seed": 1, "battlefield": "res://data/battlefields/building_demo.json",
+		"version": 1, "seed": 1, "battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {"player": {"mode": "ai"}, "enemy": {"mode": "ai"}},
 		"overrides": {"u_p_9": {"hp": 99}},
 	})
 	_expect(not bool(r6["ok"]) and String(r6["error"]).contains("u_p_9"), "overrides 引用不存在单位被拒绝")
 	# script 条目缺任何动作（裸 unit）
 	var r7 := ScenarioLoader.load_from_dict({
-		"version": 1, "seed": 1, "battlefield": "res://data/battlefields/building_demo.json",
+		"version": 1, "seed": 1, "battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {"player": {"mode": "script", "script": [{"unit": "u_p_0"}]}, "enemy": {"mode": "ai"}},
 	})
 	_expect(not bool(r7["ok"]) and String(r7["error"]).contains("缺少动作"), "空动作脚本条目被拒绝")
@@ -192,7 +192,7 @@ func _test_runner_illegal_action() -> void:
 	# 距离 2 攻击（swordsman rng [1,1]）：初始站位 (1,2) vs (3,2) 曼哈顿距离 2
 	var res := ScenarioLoader.load_from_dict({
 		"version": 1, "id": "illegal_case", "seed": 5,
-		"battlefield": "res://data/battlefields/building_demo.json",
+		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {
 			"player": {"mode": "script", "script": [{"unit": "u_p_0", "attack": "u_e_0"}]},
 			"enemy": {"mode": "ai"},
@@ -206,7 +206,7 @@ func _test_runner_illegal_action() -> void:
 	# 未知技能
 	var res2 := ScenarioLoader.load_from_dict({
 		"version": 1, "id": "illegal_skill", "seed": 5,
-		"battlefield": "res://data/battlefields/building_demo.json",
+		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {
 			"player": {"mode": "script", "script": [{"unit": "u_p_0", "skill": "megaFlare", "targets": ["u_e_0"]}]},
 			"enemy": {"mode": "ai"},
@@ -220,7 +220,7 @@ func _test_runner_assertion_failure() -> void:
 	print("[runner assertion]")
 	var res := ScenarioLoader.load_from_dict({
 		"version": 1, "id": "assert_fail_case", "seed": 5,
-		"battlefield": "res://data/battlefields/building_demo.json",
+		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {"player": {"mode": "ai"}, "enemy": {"mode": "ai"}},
 		"assertions": [
 			{"type": "winner", "op": "==", "value": "enemy"},
@@ -271,7 +271,7 @@ func _test_runner_script_exhausted_fail() -> void:
 	print("[runner script_exhausted=fail]")
 	var res := ScenarioLoader.load_from_dict({
 		"version": 1, "id": "exhaust_fail", "seed": 5,
-		"battlefield": "res://data/battlefields/building_demo.json",
+		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {
 			"player": {"mode": "script", "script_exhausted": "fail", "script": [
 				{"unit": "u_p_0", "wait": true},
@@ -290,7 +290,7 @@ func _test_runner_limits_exit3() -> void:
 	# max_turns：双方 hp 拉满互殴不死，撑满轮数上限
 	var res := ScenarioLoader.load_from_dict({
 		"version": 1, "id": "stalemate_turns", "seed": 42,
-		"battlefield": "res://data/battlefields/building_demo.json",
+		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"limits": {"max_turns": 2},
 		"overrides": {"u_p_0": {"hp": 999}, "u_e_0": {"hp": 999}},
 		"factions": {"player": {"mode": "ai"}, "enemy": {"mode": "ai"}},
@@ -303,7 +303,7 @@ func _test_runner_limits_exit3() -> void:
 	# max_steps：步数上限先于轮数到达
 	var res2 := ScenarioLoader.load_from_dict({
 		"version": 1, "id": "stalemate_steps", "seed": 42,
-		"battlefield": "res://data/battlefields/building_demo.json",
+		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"limits": {"max_turns": 50, "max_steps": 2},
 		"overrides": {"u_p_0": {"hp": 999}, "u_e_0": {"hp": 999}},
 		"factions": {"player": {"mode": "ai"}, "enemy": {"mode": "ai"}},
@@ -523,7 +523,7 @@ func _test_runner_illegal_no_side_effects() -> void:
 	# 非法技能：MP 未扣、未置冷却、无 skill 事件
 	var res := ScenarioLoader.load_from_dict({
 		"version": 1, "id": "illegal_side", "seed": 5,
-		"battlefield": "res://data/battlefields/building_demo.json",
+		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {
 			"player": {"mode": "script", "script": [{"unit": "u_p_0", "skill": "megaFlare", "targets": ["u_e_0"]}]},
 			"enemy": {"mode": "ai"},
@@ -543,7 +543,7 @@ func _test_runner_illegal_no_side_effects() -> void:
 	# 非法攻击：目标 hp 不变、无 attack 事件
 	var res2 := ScenarioLoader.load_from_dict({
 		"version": 1, "id": "illegal_side2", "seed": 5,
-		"battlefield": "res://data/battlefields/building_demo.json",
+		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"factions": {
 			"player": {"mode": "script", "script": [{"unit": "u_p_0", "attack": "u_e_0"}]},
 			"enemy": {"mode": "ai"},

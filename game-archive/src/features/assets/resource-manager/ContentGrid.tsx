@@ -1,21 +1,26 @@
 // ContentGrid.tsx — 内容网格（内部滚动）：搜索/上传/树加载三类错误横幅 + 目录
-// 加载与搜索进行态 + 空态文案（区分搜索无结果 / 空目录 / 筛选隐藏）+ 子目录卡 +
-// 文件区（列表 ul 或 Masonry 瀑布流）。单项渲染由 renderFile 注入。
+// 加载与搜索进行态 + 空态文案（区分搜索无结果 / 空目录 / 筛选隐藏）+ 子目录卡
+// （瀑布流 = DirCard 大卡带子文件缩略图拼贴封面；列表视图 = 横条）+ 文件区（列表 ul
+// 或 Masonry 瀑布流）。单项文件渲染由 renderFile 注入。
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Masonry, type MasonryColumns } from "@/components/ui/masonry"
 import { Folder, Shield } from "lucide-react"
-import { cn } from "@/lib/utils"
 import type { ResourceFileNode } from "../resourceApi.mjs"
+import { DirCard } from "./DirCard"
 import type { ResourceManagerApi } from "./useResourceManager"
+import { useDirThumbs } from "./useDirThumbs"
 
 export function ContentGrid({
   rm,
+  projectId,
   listView,
   masonryColumns,
   renderFile,
 }: {
   rm: ResourceManagerApi
+  /** 所属项目（目录封面缩略图 URL 与单层拉取用）。 */
+  projectId: string
   /** 列表视图（true）或瀑布流（false）：影响目录条与文件区布局。 */
   listView: boolean
   /** Masonry 列数（偏好值或响应式自动档）。 */
@@ -23,6 +28,8 @@ export function ContentGrid({
   /** 单个文件渲染（ResourceManager.renderFile：FileCard 装配）。 */
   renderFile: (file: ResourceFileNode) => React.ReactNode
 }) {
+  // 目录大卡封面：可见子目录的单层列表（图片优先取前 4），dataVersion 推进时重拉。
+  const dirThumbs = useDirThumbs(projectId, rm.visibleDirs.map((node) => node.path), rm.dataVersion)
   return (
     <>
       {rm.searchError && (
@@ -80,29 +87,41 @@ export function ContentGrid({
               </p>
             )}
             {rm.visibleDirs.length > 0 && (
-              <ul className={cn("flex gap-2 pb-3", listView ? "flex-col" : "flex-wrap")}>
-                {rm.visibleDirs.map((node) => (
-                  <li key={node.path}>
-                    <button
-                      type="button"
-                      onClick={() => rm.changeDir(node.path)}
-                      title={node.path}
-                      className={cn(
-                        "flex min-w-0 items-center gap-2 rounded-lg border bg-background px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-                        listView && "w-full",
-                      )}
-                    >
-                      <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                      <span className={cn("min-w-0 truncate", listView ? "flex-1" : "max-w-48")}>{node.name}</span>
-                      {node.official && (
-                        <Badge variant="warning" className="gap-0.5 px-1.5 text-[10px]">
-                          <Shield aria-hidden />
-                        </Badge>
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              listView ? (
+                <ul className="flex flex-col gap-2 pb-3">
+                  {rm.visibleDirs.map((node) => (
+                    <li key={node.path}>
+                      <button
+                        type="button"
+                        onClick={() => rm.changeDir(node.path)}
+                        title={node.path}
+                        className="flex min-w-0 w-full items-center gap-2 rounded-lg border bg-background px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">{node.name}</span>
+                        {node.official && (
+                          <Badge variant="warning" className="gap-0.5 px-1.5 text-[10px]">
+                            <Shield aria-hidden />
+                          </Badge>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 pb-3">
+                  {rm.visibleDirs.map((node) => (
+                    <li key={node.path}>
+                      <DirCard
+                        projectId={projectId}
+                        node={node}
+                        info={dirThumbs[node.path]}
+                        onSelect={rm.changeDir}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )
             )}
             {rm.visibleFiles.length > 0 && (listView ? (
               <ul className="grid gap-2" aria-label="资源文件">

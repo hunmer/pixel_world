@@ -167,7 +167,7 @@ func _exercise_actions(battle: Node, label: String) -> void:
 
 func _run() -> void:
 	_pin_immersive_presentation()
-	var loaded := Loader.load_battlefield("res://data/battlefields/building_demo.json")
+	var loaded := Loader.load_battlefield("res://tests/fixtures/battlefields/building_demo.json")
 	if not loaded.get("ok", false):
 		push_error("固定战场加载失败")
 		quit(1)

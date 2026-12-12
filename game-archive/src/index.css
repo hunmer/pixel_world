@@ -142,6 +142,13 @@
   --destructive: #e11d48;
   --border: #e9edf5;
   --ring: #394678;
+
+  /* 故事画布：ReactFlow 边标签 / 说话人等内联色走 CSS 变量，暗色下整体换肤。 */
+  --story-edge-label-bg: #ffffff;
+  --story-edge-label-fg: #475569;
+  --story-edge-manual-fg: #047857;
+  --story-speaker-fg: #334155;
+  --story-speaker-dot: #e2e8f0;
 }
 
 /* 暗色主题：同一色板的深色版本。语义 token 在此重定义，组件类（bg-card、text-ink、
@@ -165,6 +172,12 @@
   --color-navy: #a9b6ea;
   --color-teal-accent: #6fb3c0;
   --color-ink: #e8eaf6;
+
+  --story-edge-label-bg: #10142a;
+  --story-edge-label-fg: #cbd5e1;
+  --story-edge-manual-fg: #6ee7b7;
+  --story-speaker-fg: #cbd5e1;
+  --story-speaker-dot: #64748b;
 }
 
 @layer base {
@@ -197,4 +210,26 @@
   .dark .scroll-area {
     scrollbar-color: #3a4370 transparent;
   }
+}
+
+/* 故事画布：ReactFlow 自带控件（Controls / MiniMap）默认白底，暗色下整体压暗。 */
+.dark .react-flow__controls-button {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dark .react-flow__controls-button:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.dark .react-flow__controls-button svg {
+  fill: #e8eaf6;
+}
+
+.dark .react-flow__minimap {
+  background-color: #0f1322;
+}
+
+.dark .react-flow__minimap-mask {
+  fill: rgba(15, 19, 34, 0.6);
 }

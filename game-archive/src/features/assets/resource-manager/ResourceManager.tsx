@@ -1,13 +1,14 @@
 // ResourceManager.tsx — 资源管理器主组件（纯渲染编排）：装配功能 hook 与区域
-// 组件 —— 左目录树栏 + 中内容区（面包屑/工具栏〔含筛选 Popover 与搜索〕/内容网格
-// /文本编辑器）+ 右详情常驻栏 + 对话框组；列表视图音频试听与全屏查看器在这里接线。
-// 状态与操作全部来自 useResourceManager。
-import { useCallback, useState } from "react"
+// 组件 —— 目录标签栏（多开 + 持久化）+ 左目录树栏 + 中内容区（面包屑/工具栏〔含
+// 筛选 Popover 与搜索〕/内容网格/文本编辑器）+ 右详情常驻栏 + 对话框组；列表视图
+// 音频试听与全屏查看器在这里接线。状态与操作全部来自 useResourceManager。
+import { useCallback, useEffect, useState } from "react"
 import { openMediaGallery } from "@/components/ui/media-gallery"
 import { resourceFileUrl, type ResourceFileNode } from "../resourceApi.mjs"
 import { ContentGrid } from "./ContentGrid"
 import { DetailSidebar } from "./DetailSidebar"
 import { DirBreadcrumb } from "./DirBreadcrumb"
+import { DirTabs } from "./DirTabs"
 import { DirTreeSidebar } from "./DirTreeSidebar"
 import { FileCard } from "./FileCard"
 import { MarkdownPreviewDialog } from "./MarkdownPreviewDialog"
@@ -17,10 +18,12 @@ import { TextEditorPanel } from "./TextEditorPanel"
 import { useAllFilesCache } from "./useAllFilesCache"
 import { useAudioPreview } from "./useAudioPreview"
 import { useColumnsPref } from "./useColumnsPref"
+import { useDirTabs } from "./useDirTabs"
 import { useLinkedAssets } from "./useLinkedAssets"
 import { useReveal } from "./useReveal"
 import { useScanMedia } from "./useScanMedia"
 import { useResourceManager } from "./useResourceManager"
+import type { DirTab } from "./dirTabsState.mjs"
 import { isTextMime } from "./utils"
 
 export function ResourceManager({
@@ -34,7 +37,27 @@ export function ResourceManager({
   /** 目录切换 → 同步回 URL。 */
   onPathChange?: (path: string) => void
 }) {
-  const rm = useResourceManager(projectId, { path, onPathChange })
+  // 目录标签页（浏览器式多开 + localStorage 持久化）：切换 / 新开 / 关闭最终都落到
+  // rm.changeDir；目录内导航（树 / 面包屑 / 双击 / 搜索跳转 / 失效回退）经
+  // onPathChange 包装反向同步激活标签的目录。
+  const dirTabs = useDirTabs(projectId, path ?? "")
+  const handlePathChange = useCallback(
+    (next: string) => {
+      onPathChange?.(next)
+      dirTabs.syncActivePath(next)
+    },
+    [onPathChange, dirTabs.syncActivePath],
+  )
+  const rm = useResourceManager(projectId, { path, onPathChange: handlePathChange })
+
+  // 挂载对齐（仅一次）：URL 无深链（根目录）而持久化激活标签在子目录 → 恢复该目录；
+  // 深链非空时 useDirTabs 初始化已让激活标签对齐深链，此处 dirPath 已等、no-op。
+  useEffect(() => {
+    const restored = dirTabs.activeTab.path
+    if (restored !== "" && rm.dirPath === "") rm.changeDir(restored)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅挂载对齐一次；后续同步走 handlePathChange 与各 handler。
+  }, [])
+
   const [view, setView] = useState<"list" | "masonry">("masonry")
   const listView = view === "list"
   // 网格列数偏好：null = 自动（响应式断点），拖动滑条即时预览、松手才落盘。
@@ -91,6 +114,30 @@ export function ResourceManager({
     }
   }
 
+  /** 点击标签：激活并导航（已在该目录则不动）。 */
+  function handleSelectTab(tab: DirTab) {
+    dirTabs.activate(tab.id)
+    if (tab.path !== rm.dirPath) rm.changeDir(tab.path)
+  }
+
+  /** 新标签页：打开资源根目录（已有根标签则等价于激活它）。 */
+  function handleNewTab() {
+    dirTabs.open("")
+    if (rm.dirPath !== "") rm.changeDir("")
+  }
+
+  /** 目录树「在新标签页打开」目录：新增标签（已有同目录标签则激活它）并导航。 */
+  function handleOpenInNewTab(path: string) {
+    dirTabs.open(path)
+    if (path !== rm.dirPath) rm.changeDir(path)
+  }
+
+  /** 关闭标签：关的是激活标签时，导航到接替标签（右优先，无则左）的目录。 */
+  function handleCloseTab(id: string) {
+    const navigatePath = dirTabs.close(id)
+    if (navigatePath !== null && navigatePath !== rm.dirPath) rm.changeDir(navigatePath)
+  }
+
   function renderFile(file: ResourceFileNode) {
     return (
       <FileCard
@@ -127,13 +174,20 @@ export function ResourceManager({
       )}
       <div className="grid min-h-0 flex-1 gap-4 md:h-full md:grid-cols-[260px_minmax(0,1fr)_320px]">
         {/* 左：目录树 */}
-        <DirTreeSidebar rm={rm} onReveal={handleReveal} />
+        <DirTreeSidebar rm={rm} onOpenInNewTab={handleOpenInNewTab} onReveal={handleReveal} />
 
         {/* 中：内容区 */}
         <section className="flex min-h-0 flex-col gap-3">
+          <DirTabs
+            tabs={dirTabs.tabs}
+            activeId={dirTabs.activeId}
+            onSelect={handleSelectTab}
+            onClose={handleCloseTab}
+            onNew={handleNewTab}
+          />
           <DirBreadcrumb rows={rm.breadcrumb} onSelect={rm.changeDir} />
           <ResourceToolbar rm={rm} view={view} onViewChange={setView} columns={columns} />
-          <ContentGrid rm={rm} listView={listView} masonryColumns={columns.masonryColumns} renderFile={renderFile} />
+          <ContentGrid rm={rm} projectId={projectId} listView={listView} masonryColumns={columns.masonryColumns} renderFile={renderFile} />
           {rm.editor && (
             <TextEditorPanel
               editor={rm.editor}

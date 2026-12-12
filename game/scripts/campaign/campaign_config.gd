@@ -1,7 +1,10 @@
 ## campaign_config.gd — 冒险模式配置装载与校验
 ##
-## 职责：读取 res://data/campaign.json，校验关卡顺序 / 来源 / 奖励配表，
-## 提供关卡查询与奖励解析（每关可覆写全局奖励）。纯静态，无状态（带缓存）。
+## 职责：战役配置的解析、校验与查询（关卡顺序 / 来源 / 奖励配表，每关可
+## 覆写全局奖励）。运行态配置由 studio 安装链路注入（set_context）；
+## 内置 res://data/campaign.json 已退役，未安装战役时 load_config 返回
+## 「冒险配置缺失」（裸运行引导用户先安装工作台发布的战役）。
+## 纯静态，无状态（带缓存）。
 
 class_name CampaignConfig
 extends RefCounted

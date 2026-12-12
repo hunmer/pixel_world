@@ -14,8 +14,9 @@ const SessionScript := preload("res://scripts/campaign/campaign_session.gd")
 const EquipmentDataScript := preload("res://scripts/core/equipment.gd")
 
 const ROOT := "user://equipment_integration_tmp"
-const SRC := "res://data/battlefields/building_demo.json"
+const SRC := "res://tests/fixtures/battlefields/building_demo.json"
 const L0 := "plains_skirmish"
+const CampaignFixture := preload("res://tests/fixtures/campaign_fixture.gd")
 
 var failures: Array[String] = []
 var _sessions: Array = []
@@ -42,6 +43,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var _fixture: Dictionary = CampaignFixture.setup()
+	if not bool(_fixture.get("ok", false)):
+		print("FIXTURE_FAIL " + str(_fixture.get("error", "")))
+		quit(1)
+		return
 	_test_battle_save_roundtrip()
 	_test_session_equip_api()
 	_test_session_attempt_rejection()

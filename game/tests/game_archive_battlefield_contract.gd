@@ -36,8 +36,8 @@ var failures: Array[String] = []
 ## 本进程独有的临时目录（OS 临时区 + 进程号 + 启动 tick），懒创建，见 _tmp_root()。
 var _tmp_root_cache := ""
 
-const BUILDING_PATH := "res://data/battlefields/building_demo.json"
-const BUILTIN_DIR := "res://data/battlefields"
+const BUILDING_PATH := "res://tests/fixtures/battlefields/building_demo.json"
+const BUILTIN_DIR := "res://tests/fixtures/battlefields"
 
 
 func _expect(condition: bool, message: String) -> void:

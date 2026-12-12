@@ -73,9 +73,21 @@ function chapterLane(chapterId: string): Lane {
 }
 
 const LANE_STYLE: Record<Lane, { border: string; badge: string; minimap: string }> = {
-  main: { border: "border-slate-300", badge: "bg-slate-100 text-slate-600", minimap: "#94a3b8" },
-  a: { border: "border-sky-300", badge: "bg-sky-100 text-sky-700", minimap: "#38bdf8" },
-  b: { border: "border-rose-300", badge: "bg-rose-100 text-rose-700", minimap: "#fb7185" },
+  main: {
+    border: "border-slate-300 dark:border-slate-500/60",
+    badge: "bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-300",
+    minimap: "#94a3b8",
+  },
+  a: {
+    border: "border-sky-300 dark:border-sky-400/50",
+    badge: "bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300",
+    minimap: "#38bdf8",
+  },
+  b: {
+    border: "border-rose-300 dark:border-rose-400/50",
+    badge: "bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300",
+    minimap: "#fb7185",
+  },
 }
 
 /** 默认布局：主线章节在中间泳道，A/B 路线章节分别上浮/下沉，章内幕次自上而下。 */
@@ -122,7 +134,7 @@ function SceneNode({ data, id, selected }: NodeProps<SceneNodeType>) {
   return (
     <div
       className={cn(
-        "group relative w-56 rounded-xl border-2 bg-white px-3 py-2 shadow-sm",
+        "group relative w-56 rounded-xl border-2 bg-white px-3 py-2 shadow-sm dark:bg-slate-900",
         lane.border,
         selected && "shadow-md ring-2 ring-indigo-400/60",
       )}
@@ -131,16 +143,24 @@ function SceneNode({ data, id, selected }: NodeProps<SceneNodeType>) {
       <Handle type="target" position={Position.Left} id="left" className="!h-2.5 !w-2.5 !bg-amber-400" />
       <div className="flex items-center justify-between gap-2">
         <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-medium", lane.badge)}>{data.chapterId}</span>
-        <span className="text-[10px] text-slate-400">幕 {data.sceneIndex + 1}</span>
+        <span className="text-[10px] text-slate-400 dark:text-slate-500">幕 {data.sceneIndex + 1}</span>
       </div>
-      <div className="mt-1 line-clamp-2 text-xs font-medium leading-relaxed text-slate-800">{data.title}</div>
+      <div className="mt-1 line-clamp-2 text-xs font-medium leading-relaxed text-slate-800 dark:text-slate-200">
+        {data.title}
+      </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px]">
         {data.trigger && (
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">{data.trigger}</span>
+          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500 dark:bg-white/10 dark:text-slate-400">
+            {data.trigger}
+          </span>
         )}
-        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">{data.lineCount} 台词</span>
+        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500 dark:bg-white/10 dark:text-slate-400">
+          {data.lineCount} 台词
+        </span>
         {data.choiceCount > 0 && (
-          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">{data.choiceCount} 选项</span>
+          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
+            {data.choiceCount} 选项
+          </span>
         )}
       </div>
       {data.onEdit && (
@@ -148,7 +168,7 @@ function SceneNode({ data, id, selected }: NodeProps<SceneNodeType>) {
           type="button"
           title="编辑幕信息"
           aria-label="编辑幕信息"
-          className="nodrag absolute -right-2.5 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 opacity-0 shadow-sm transition-opacity hover:text-indigo-600 focus-visible:opacity-100 group-hover:opacity-100"
+          className="nodrag absolute -right-2.5 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 opacity-0 shadow-sm transition-opacity hover:text-indigo-600 focus-visible:opacity-100 group-hover:opacity-100 dark:border-white/[0.08] dark:bg-slate-800 dark:text-slate-400 dark:hover:text-indigo-300"
           onClick={(event) => {
             event.stopPropagation()
             data.onEdit?.(id)
@@ -191,8 +211,9 @@ function toFlowEdge(edge: StoryDerivedEdge): Edge {
     style: { stroke: color, strokeWidth: edge.kind === "sequence" ? 1.5 : 2, strokeDasharray: edge.kind === "route" ? "6 4" : undefined },
     label: edge.label ? truncateLabel(edge.label) : undefined,
     labelShowBg: true,
-    labelBgStyle: { fill: "white", fillOpacity: 0.85 },
-    labelStyle: { fontSize: 10, fill: "#475569" },
+    // 边标签是 SVG 内联样式，暗色适配走 index.css 的 --story-edge-* 变量。
+    labelBgStyle: { fill: "var(--story-edge-label-bg)", fillOpacity: 0.85 },
+    labelStyle: { fontSize: 10, fill: "var(--story-edge-label-fg)" },
   }
 }
 
@@ -211,8 +232,8 @@ function toManualFlowEdge(draft: StoryEdgeDraft): Edge {
     style: { stroke: color, strokeWidth: 2.5 },
     label: draft.label ? truncateLabel(draft.label) : undefined,
     labelShowBg: true,
-    labelBgStyle: { fill: "white", fillOpacity: 0.9 },
-    labelStyle: { fontSize: 10, fill: "#047857", fontWeight: 600 },
+    labelBgStyle: { fill: "var(--story-edge-label-bg)", fillOpacity: 0.9 },
+    labelStyle: { fontSize: 10, fill: "var(--story-edge-manual-fg)", fontWeight: 600 },
     data: { kind: "manual" },
   }
 }
@@ -325,8 +346,11 @@ function StoryCanvas({
         zoomable
         nodeColor={(node) => LANE_STYLE[(node.data as SceneNodeData | undefined)?.lane ?? "main"].minimap}
       />
-      <Panel position="top-left" className="rounded-lg border bg-white/90 px-3 py-2 text-[11px] shadow-sm backdrop-blur">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-500">
+      <Panel
+        position="top-left"
+        className="rounded-lg border bg-white/90 px-3 py-2 text-[11px] shadow-sm backdrop-blur dark:bg-[#1b2038]/90"
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-500 dark:text-slate-400">
           {[
             { color: EDGE_COLOR.sequence, label: "幕次顺序" },
             { color: EDGE_COLOR.choice, label: "选项分支" },
@@ -695,21 +719,21 @@ export function StoryWorkspace({
   return (
     // 锁定为视口高度（外层 StudioShell 已是 h-dvh + overflow-hidden）：
     // 页面不滚动，左侧章节列表与右侧画布各自独立，列表内部用 scroll-area 细滚动条。
-    <div className="flex min-h-0 flex-1 flex-col bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+    <div className="flex min-h-0 flex-1 flex-col bg-white dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3 dark:border-white/[0.08]">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <GitBranch className="h-4 w-4 text-violet-500" />
-            <h1 className="text-sm font-semibold text-slate-900">故事分支</h1>
+            <h1 className="text-sm font-semibold text-slate-900 dark:text-slate-100">故事分支</h1>
             <Badge variant="secondary" className="font-normal">
               {stats.chapterCount} 章 · {stats.sceneCount} 幕 · {stats.derivedCount} 派生连线 · {stats.manualCount} 自定义
             </Badge>
             {envelope.revision > 0 && (
-              <span className="text-[11px] text-slate-400">v{envelope.revision}</span>
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">v{envelope.revision}</span>
             )}
-            {dirty && <span className="text-[11px] font-medium text-amber-600">未保存</span>}
+            {dirty && <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400">未保存</span>}
           </div>
-          <div className="mt-1 line-clamp-1 text-[11px] text-slate-400">
+          <div className="mt-1 line-clamp-1 text-[11px] text-slate-400 dark:text-slate-500">
             数据源：{envelope.source.root || "story/captions"}（项目源目录 · 由导入章节 JSON 建立）
           </div>
         </div>
@@ -743,7 +767,11 @@ export function StoryWorkspace({
         <div
           className={cn(
             "flex flex-wrap items-center justify-between gap-2 px-5 py-2 text-xs",
-            saveError ? "bg-rose-50 text-rose-700" : error ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700",
+            saveError
+              ? "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
+              : error
+                ? "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
+                : "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
           )}
         >
           <span>
@@ -781,12 +809,14 @@ export function StoryWorkspace({
           }}
         />
         {loading ? (
-          <div className="flex h-full items-center justify-center text-xs text-slate-400">正在读取故事数据…</div>
+          <div className="flex h-full items-center justify-center text-xs text-slate-400 dark:text-slate-500">
+            正在读取故事数据…
+          </div>
         ) : emptySource ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-            <GitBranch className="h-8 w-8 text-slate-300" />
-            <p className="text-sm font-medium text-slate-600">还没有章节数据</p>
-            <p className="max-w-md text-xs leading-relaxed text-slate-400">
+            <GitBranch className="h-8 w-8 text-slate-300 dark:text-slate-600" />
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-400">还没有章节数据</p>
+            <p className="max-w-md text-xs leading-relaxed text-slate-400 dark:text-slate-500">
               选择本地章节 JSON 文件导入：文件会拷贝到项目源目录（story/captions），
               之后编辑也作用于这份拷贝；不导入就没有章节数据（服务端不读取仓库或其它本机目录）。
             </p>
@@ -805,10 +835,10 @@ export function StoryWorkspace({
           <ReactFlowProvider>
             <div className="flex h-full w-full">
               {/* 左侧章节列表侧边栏：单击定位画布到对应章节，双击打开只读详情，hover 铅笔编辑 */}
-              <aside className="flex h-full w-60 shrink-0 flex-col border-r border-slate-200 bg-slate-50/70">
-                <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-                  <span className="text-[11px] font-semibold tracking-wide text-slate-500">章节</span>
-                  <span className="text-[11px] text-slate-400">{chapters.length} 章 · 双击查看</span>
+              <aside className="flex h-full w-60 shrink-0 flex-col border-r border-slate-200 bg-slate-50/70 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-white/[0.08]">
+                  <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400">章节</span>
+                  <span className="text-[11px] text-slate-400 dark:text-slate-500">{chapters.length} 章 · 双击查看</span>
                 </div>
                 <div className="scroll-area min-h-0 flex-1 p-2">
                   <ul className="space-y-1">
@@ -828,19 +858,19 @@ export function StoryWorkspace({
                             className={cn(
                               "w-full rounded-lg border px-2.5 py-2 pr-7 text-left transition-colors",
                               active
-                                ? "border-indigo-300 bg-white shadow-sm ring-1 ring-indigo-300"
-                                : "border-transparent hover:border-slate-200 hover:bg-white",
+                                ? "border-indigo-300 bg-white shadow-sm ring-1 ring-indigo-300 dark:border-indigo-400/50 dark:bg-indigo-400/10 dark:ring-indigo-400/30"
+                                : "border-transparent hover:border-slate-200 hover:bg-white dark:hover:border-white/[0.08] dark:hover:bg-white/[0.05]",
                             )}
                           >
                             <div className="flex items-center gap-1.5">
                               <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium", lane.badge)}>
                                 {chapter.id}
                               </span>
-                              <span className="truncate text-[10px] text-slate-400">
+                              <span className="truncate text-[10px] text-slate-400 dark:text-slate-500">
                                 {chapter.scenes.length} 幕 · {lineCount} 台词
                               </span>
                             </div>
-                            <div className="mt-1 line-clamp-2 text-xs font-medium leading-relaxed text-slate-700">
+                            <div className="mt-1 line-clamp-2 text-xs font-medium leading-relaxed text-slate-700 dark:text-slate-300">
                               {chapter.title ?? chapter.id}
                             </div>
                           </button>
@@ -848,7 +878,7 @@ export function StoryWorkspace({
                             type="button"
                             title="编辑章节信息"
                             aria-label="编辑章节信息"
-                            className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-md text-slate-400 opacity-0 transition-opacity hover:bg-indigo-50 hover:text-indigo-600 focus-visible:opacity-100 group-hover/item:opacity-100"
+                            className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-md text-slate-400 opacity-0 transition-opacity hover:bg-indigo-50 hover:text-indigo-600 focus-visible:opacity-100 group-hover/item:opacity-100 dark:text-slate-500 dark:hover:bg-indigo-400/15 dark:hover:text-indigo-300"
                             onClick={(event) => {
                               event.stopPropagation()
                               openChapterEditor(chapter)
@@ -861,7 +891,7 @@ export function StoryWorkspace({
                     })}
                   </ul>
                 </div>
-                <div className="border-t border-slate-200 p-2">
+                <div className="border-t border-slate-200 p-2 dark:border-white/[0.08]">
                   <Button
                     variant="outline"
                     size="sm"
@@ -923,7 +953,7 @@ export function StoryWorkspace({
                 }}
               />
               {edgeEditorError && <p className="text-xs text-rose-500">{edgeEditorError}</p>}
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500">
                 {edgeEditor.id}（{edgeEditor.label.length}/80）
               </p>
             </div>
@@ -991,7 +1021,7 @@ export function StoryWorkspace({
                 }}
               />
               {sourceEditorError && <p className="text-xs text-rose-500">{sourceEditorError}</p>}
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500">
                 {chapterEditor.id}（标题 {chapterEditor.title.length}/120）
               </p>
             </div>
@@ -1039,7 +1069,7 @@ export function StoryWorkspace({
                 }}
               />
               {sourceEditorError && <p className="text-xs text-rose-500">{sourceEditorError}</p>}
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500">
                 {sceneEditor.id}（标题 {sceneEditor.title.length}/120）
               </p>
             </div>
@@ -1110,13 +1140,15 @@ function ChapterDetailDialog({
   return (
     <Dialog open={chapterId !== ""} onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <div className="border-b border-slate-200 px-5 py-4">
+        <div className="border-b border-slate-200 px-5 py-4 dark:border-white/[0.08]">
           <DialogHeader className="space-y-1.5 text-left">
             <DialogTitle className="text-base">{data?.chapter_title?.trim() || chapterId}</DialogTitle>
             <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-mono text-[11px] text-slate-400">{chapterId}</span>
-              {data?.stage_name && <span className="text-[11px] text-slate-400">舞台 · {data.stage_name}</span>}
-              <span className="text-[11px] text-slate-400">
+              <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">{chapterId}</span>
+              {data?.stage_name && (
+                <span className="text-[11px] text-slate-400 dark:text-slate-500">舞台 · {data.stage_name}</span>
+              )}
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
                 {scenes.length} 幕 · {lineTotal} 台词
               </span>
             </DialogDescription>
@@ -1127,11 +1159,11 @@ function ChapterDetailDialog({
                 <span
                   key={speakerId}
                   title={meta?.title || speakerId}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600"
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-slate-300"
                 >
                   <span
-                    className="h-2 w-2 rounded-full border border-slate-300"
-                    style={{ backgroundColor: meta?.color?.trim() || "#e2e8f0" }}
+                    className="h-2 w-2 rounded-full border border-slate-300 dark:border-slate-600"
+                    style={{ backgroundColor: meta?.color?.trim() || "var(--story-speaker-dot)" }}
                   />
                   {meta?.name?.trim() || speakerId}
                 </span>
@@ -1140,7 +1172,9 @@ function ChapterDetailDialog({
           )}
         </div>
         <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          {loading && <p className="py-8 text-center text-xs text-slate-400">读取章节详情…</p>}
+          {loading && (
+            <p className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">读取章节详情…</p>
+          )}
           {!loading && error && (
             <div className="py-8 text-center">
               <p className="text-xs text-rose-500">{error}</p>
@@ -1150,7 +1184,7 @@ function ChapterDetailDialog({
             </div>
           )}
           {!loading && !error && scenes.length === 0 && (
-            <p className="py-8 text-center text-xs text-slate-400">该章节暂无场景数据。</p>
+            <p className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">该章节暂无场景数据。</p>
           )}
           {!loading && !error && scenes.length > 0 && (
             <div className="space-y-4">
@@ -1159,15 +1193,17 @@ function ChapterDetailDialog({
                   key={scene.id}
                   id={`story-detail-scene-${scene.id}`}
                   className={cn(
-                    "rounded-xl border border-slate-200 bg-white px-3.5 py-3",
-                    scene.id === focusSceneId && "ring-2 ring-indigo-300",
+                    "rounded-xl border border-slate-200 bg-white px-3.5 py-3 dark:border-white/[0.08] dark:bg-slate-900",
+                    scene.id === focusSceneId && "ring-2 ring-indigo-300 dark:ring-indigo-400/50",
                   )}
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <h4 className="text-sm font-medium text-slate-800">{scene.title || scene.id}</h4>
-                    <div className="flex flex-wrap items-center gap-x-2 text-[10px] text-slate-400">
+                    <h4 className="text-sm font-medium text-slate-800 dark:text-slate-200">{scene.title || scene.id}</h4>
+                    <div className="flex flex-wrap items-center gap-x-2 text-[10px] text-slate-400 dark:text-slate-500">
                       <span className="font-mono">{scene.id}</span>
-                      {scene.trigger && <span className="rounded bg-slate-100 px-1.5 py-0.5">{scene.trigger}</span>}
+                      {scene.trigger && (
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">{scene.trigger}</span>
+                      )}
                       {scene.location && <span>{scene.location}</span>}
                       {scene.bgm && <span>BGM · {scene.bgm}</span>}
                       <span>{scene.lines?.length ?? 0} 台词</span>
@@ -1185,23 +1221,30 @@ function ChapterDetailDialog({
                             ) : (
                               <span
                                 className="w-16 shrink-0 truncate text-right font-medium"
-                                style={{ color: speaker.color ?? "#334155" }}
+                                style={{ color: speaker.color ?? "var(--story-speaker-fg)" }}
                                 title={speaker.title ?? line.speaker}
                               >
                                 {speaker.label}
                               </span>
                             )}
-                            <span className={cn("min-w-0 flex-1", isNarrator ? "italic text-slate-500" : "text-slate-700")}>
+                            <span
+                              className={cn(
+                                "min-w-0 flex-1",
+                                isNarrator
+                                  ? "italic text-slate-500 dark:text-slate-400"
+                                  : "text-slate-700 dark:text-slate-300",
+                              )}
+                            >
                               {line.text}
                               {(line.emotion && line.emotion !== "neutral") || line.sfx ? (
                                 <span className="ml-1.5 inline-flex translate-y-[-1px] gap-1 align-middle">
                                   {line.emotion && line.emotion !== "neutral" && (
-                                    <span className="rounded bg-slate-100 px-1 py-px text-[9px] text-slate-400">
+                                    <span className="rounded bg-slate-100 px-1 py-px text-[9px] text-slate-400 dark:bg-white/10 dark:text-slate-500">
                                       {line.emotion}
                                     </span>
                                   )}
                                   {line.sfx && (
-                                    <span className="rounded bg-emerald-50 px-1 py-px text-[9px] text-emerald-600">
+                                    <span className="rounded bg-emerald-50 px-1 py-px text-[9px] text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-300">
                                       {line.sfx}
                                     </span>
                                   )}
@@ -1214,15 +1257,20 @@ function ChapterDetailDialog({
                     </ul>
                   )}
                   {scene.choices && scene.choices.length > 0 && (
-                    <div className="mt-2.5 border-t border-dashed border-slate-200 pt-2">
-                      <p className="mb-1.5 text-[10px] font-medium tracking-wide text-amber-600">选项</p>
+                    <div className="mt-2.5 border-t border-dashed border-slate-200 pt-2 dark:border-white/[0.08]">
+                      <p className="mb-1.5 text-[10px] font-medium tracking-wide text-amber-600 dark:text-amber-400">选项</p>
                       <ul className="space-y-1">
                         {scene.choices.map((choice) => (
-                          <li key={choice.id} className="flex items-baseline gap-1.5 text-xs text-slate-700">
+                          <li
+                            key={choice.id}
+                            className="flex items-baseline gap-1.5 text-xs text-slate-700 dark:text-slate-300"
+                          >
                             <span className="text-amber-500">↳</span>
                             <span className="min-w-0 flex-1">{choice.label}</span>
                             {choice.next_scene && (
-                              <span className="shrink-0 font-mono text-[10px] text-slate-400">→ {choice.next_scene}</span>
+                              <span className="shrink-0 font-mono text-[10px] text-slate-400 dark:text-slate-500">
+                                → {choice.next_scene}
+                              </span>
                             )}
                           </li>
                         ))}

@@ -63,7 +63,7 @@ func _run() -> void:
 	root.add_child(service)
 	var adapter := AdapterScript.new(tmp_root)
 	# 发货示例在未注册用户库、没有内容 blob 时也能直接解析工程内原始 sheet。
-	var demo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/battlefields/building_demo.json"))
+	var demo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/battlefields/building_demo.json"))
 	var builtin: Dictionary = (demo["user_assets"] as Dictionary).values()[0]
 	var builtin_visual: Dictionary = adapter.resolve_snapshot(builtin)
 	_expect(not bool(builtin_visual.get("missing", true)) and builtin_visual.get("directions", []).size() == 4,

@@ -46,10 +46,12 @@ app.projectChanges.attach(server)
 await once(server, "listening")
 console.log(`游戏档案管理运行于 http://127.0.0.1:${server.address().port}`)
 
-// 内置内容播种（默认开启；STUDIO_SEED_BUILTIN=0 关闭）：
-// 幂等 — 固定档案已存在即整体跳过，用户编辑永不覆盖；产物落在本服务
+// 内置内容播种（默认关闭；设 STUDIO_SEED_BUILTIN=1 显式开启）：
+// 内容权威已迁至仓库内 game_data/（随 git 分发），启动播种不再默认执行，
+// 避免每次重启把已删除的内置战场/关卡补回来。开启时仍幂等 —
+// 固定档案已存在即整体跳过，用户编辑永不覆盖；产物落在本服务
 // 的权威目录（releasesRoot），Godot 本地同步直接原位读取。
-if (process.env.STUDIO_SEED_BUILTIN !== "0") {
+if (process.env.STUDIO_SEED_BUILTIN === "1") {
   const seeded = await seedBuiltinContent({
     baseUrl: `http://127.0.0.1:${server.address().port}`,
     gameRoot,

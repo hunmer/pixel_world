@@ -20,8 +20,9 @@ const ScenarioLoader := preload("res://scripts/battle/automation/battle_scenario
 const Runner := preload("res://scripts/battle/automation/battle_runner.gd")
 const SessionScript := preload("res://scripts/campaign/campaign_session.gd")
 const CampaignConfig := preload("res://scripts/campaign/campaign_config.gd")
+const CampaignFixture := preload("res://tests/fixtures/campaign_fixture.gd")
 
-const PLAINS := "res://data/battlefields/building_demo.json"
+const PLAINS := "res://tests/fixtures/battlefields/building_demo.json"
 const ROOT := "user://battle_drop_contract_tmp"
 
 var failures: Array = []
@@ -34,6 +35,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var _fixture: Dictionary = CampaignFixture.setup()
+	if not bool(_fixture.get("ok", false)):
+		print("FIXTURE_FAIL " + str(_fixture.get("error", "")))
+		quit(1)
+		return
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	_test_plains_data()
 	_test_loader_validation()

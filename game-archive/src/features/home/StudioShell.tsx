@@ -541,10 +541,10 @@ export function HeroBanner({
         <button
           type="button"
           onClick={onAction}
-          className="pressable group inline-flex items-center gap-3 rounded-2xl bg-white py-2.5 pr-3.5 pl-5 text-sm font-semibold text-ink shadow-md outline-none transition-colors hover:bg-slate-50 focus-visible:ring-[3px] focus-visible:ring-white/70"
+          className="pressable group inline-flex items-center gap-3 rounded-2xl bg-white py-2.5 pr-3.5 pl-5 text-sm font-semibold text-ink shadow-md outline-none transition-colors hover:bg-slate-50 focus-visible:ring-[3px] focus-visible:ring-white/70 dark:bg-white/[0.12] dark:shadow-none dark:hover:bg-white/[0.18]"
         >
           {actionLabel}
-          <span className="grid size-7 place-items-center rounded-full bg-navy text-white transition-transform group-hover:scale-110">
+          <span className="grid size-7 place-items-center rounded-full bg-navy text-white transition-transform group-hover:scale-110 dark:text-[#10142a]">
             <svg aria-hidden className="ml-0.5 size-3 fill-current" viewBox="0 0 12 12">
               <path d="M2.5 1.2 10.6 6 2.5 10.8z" />
             </svg>

@@ -24,6 +24,7 @@ const TurnScript := preload("res://scripts/systems/turn_manager.gd")
 const ResolverScript := preload("res://scripts/battle/battle_action_resolver.gd")
 
 const ROOT := "user://campaign_contract_tmp"
+const CampaignFixture := preload("res://tests/fixtures/campaign_fixture.gd")
 
 const L0 := "plains_skirmish"
 const L1 := "river_crossing"
@@ -43,6 +44,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_cleanup_root()
+	var fixture: Dictionary = CampaignFixture.setup()
+	_expect(bool(fixture.get("ok", false)), "战役夹具注入失败：%s" % str(fixture.get("error", "")))
 	_test_config()
 	_test_config_validation()
 	_test_config_loot()
@@ -78,6 +81,7 @@ func _run() -> void:
 	_test_last_opened_level()
 	_test_difficulty_chain()
 	_test_prototype_difficulty_rules()
+	_test_builtin_retired()
 	_cleanup_root()
 	for raw_session in _sessions:
 		var node := raw_session as Node
@@ -96,6 +100,18 @@ func _run() -> void:
 # ============================================================
 # 配置
 # ============================================================
+
+## 内置 res://data/campaign.json 已退役：清除注入后 load_config 应明确失败，
+## 裸运行（未安装 studio 战役）不会再回退到内置关卡。
+func _test_builtin_retired() -> void:
+	CampaignFixture.teardown()
+	var builtin: Dictionary = CampaignConfigScript.load_config(true)
+	_expect(not bool(builtin.get("ok", false)), "retired: 内置配置已删除，load_config 应失败")
+	if bool(builtin.get("ok", false)):
+		return
+	_expect(str(builtin.get("error", "")).contains("冒险配置缺失"),
+		"retired: 失败文案应提示配置缺失，实际 %s" % str(builtin.get("error", "")))
+
 
 func _test_config() -> void:
 	var loaded: Dictionary = CampaignConfigScript.load_config(true)
@@ -128,7 +144,7 @@ func _test_config() -> void:
 func _test_config_validation() -> void:
 	var good := {
 		"version": 1,
-		"levels": [{"id": "x1", "name": "X", "source": "res://data/battlefields/building_demo.json"}],
+		"levels": [{"id": "x1", "name": "X", "source": "res://tests/fixtures/battlefields/building_demo.json"}],
 		"rewards": {"first_clear": {"gold": 10, "items": []}, "repeat": {"gold": 5, "items": []}},
 	}
 	_expect(CampaignConfigScript.parse_config(good).ok, "config_validation: 合法配置应通过")
@@ -136,14 +152,14 @@ func _test_config_validation() -> void:
 		{"d": {"version": 2}, "why": "版本不支持"},
 		{"d": {"version": 1, "levels": []}, "why": "levels 为空"},
 		{"d": {"version": 1, "levels": [
-			{"id": "a", "name": "A", "source": "res://data/battlefields/building_demo.json"},
-			{"id": "a", "name": "A2", "source": "res://data/battlefields/building_demo.json"}],
+			{"id": "a", "name": "A", "source": "res://tests/fixtures/battlefields/building_demo.json"},
+			{"id": "a", "name": "A2", "source": "res://tests/fixtures/battlefields/building_demo.json"}],
 		"rewards": {"first_clear": {"gold": 1, "items": []}, "repeat": {"gold": 1, "items": []}}}, "why": "id 重复"},
 		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/no_such.json"}],
 			"rewards": {"first_clear": {"gold": 1, "items": []}, "repeat": {"gold": 1, "items": []}}}, "why": "source 不存在"},
-		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/building_demo.json"}],
+		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://tests/fixtures/battlefields/building_demo.json"}],
 			"rewards": {"first_clear": {"gold": 1, "items": [{"id": "no_such_item", "count": 1}]}, "repeat": {"gold": 1, "items": []}}}, "why": "未知奖励物品"},
-		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/building_demo.json"}],
+		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://tests/fixtures/battlefields/building_demo.json"}],
 			"rewards": {"first_clear": {"gold": -1, "items": []}, "repeat": {"gold": 1, "items": []}}}, "why": "负金币"},
 	]
 	for case in cases:
@@ -219,7 +235,7 @@ func _test_config_loot() -> void:
 	var mk := func(loot_branch: Dictionary) -> Dictionary:
 		return {
 			"version": 1,
-			"levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/building_demo.json"}],
+			"levels": [{"id": "a", "name": "A", "source": "res://tests/fixtures/battlefields/building_demo.json"}],
 			"rewards": {
 				"first_clear": loot_branch,
 				"repeat": {"gold": 1, "items": []},
@@ -303,7 +319,7 @@ func _test_prepare() -> void:
 	_expect(not locked.ok and str(locked.error).contains("解锁"), "prepare: 未解锁关卡应失败")
 	var unknown: Dictionary = session.prepare_battle("no_such_level")
 	_expect(not unknown.ok, "prepare: 未知关卡应失败")
-	var probe: Dictionary = BattlefieldLoaderScript.load_battlefield("res://data/battlefields/building_demo.json")
+	var probe: Dictionary = BattlefieldLoaderScript.load_battlefield("res://tests/fixtures/battlefields/building_demo.json")
 	var declared: Array = probe.chapter.playerUnits
 	var prepared: Dictionary = session.prepare_battle(L0)
 	_expect(prepared.ok, "prepare: 首关出征应成功，实际 %s" % str(prepared.error))

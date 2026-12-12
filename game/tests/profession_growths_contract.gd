@@ -6,6 +6,8 @@
 ## 副本互不污染）。运行：godot --headless --path . --script res://tests/profession_growths_contract.gd
 extends SceneTree
 
+const CampaignFixture := preload("res://tests/fixtures/campaign_fixture.gd")
+
 const NINE_KEYS: Array[StringName] = [&"hp", &"mp", &"str", &"mag", &"skl", &"spd", &"luk", &"def", &"res"]
 const PHYSICAL_PROFESSIONS: Array[StringName] = [
 	&"swordsman", &"knight", &"archer", &"berserker", &"assassin", &"lancer", &"recruitKnight", &"soldier", &"pegasusKnight",
@@ -27,6 +29,11 @@ func _expect(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	var _fixture: Dictionary = CampaignFixture.setup()
+	if not bool(_fixture.get("ok", false)):
+		print("FIXTURE_FAIL " + str(_fixture.get("error", "")))
+		quit(1)
+		return
 	_run_table_shape()
 	_run_growth_direction()
 	_run_create_chain()

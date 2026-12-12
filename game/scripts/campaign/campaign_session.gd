@@ -302,7 +302,7 @@ func create_profile(profile_name: String, difficulty: Variant = AIDifficultyScri
 		return {"ok": false, "error": "冒险难度规则非法"}
 	var first_level := CampaignConfigScript.first_level_id()
 	if first_level == "":
-		return {"ok": false, "error": "冒险配置无效，无法创建档案"}
+		return {"ok": false, "error": "未安装战役内容：请先通过 game-archive 工作台发布并安装战役，再创建冒险档案"}
 	var built: Dictionary = Roster.build_initial(first_level)
 	if not built.get("ok", false):
 		return {"ok": false, "error": "初始队伍构建失败：%s" % str(built.error)}

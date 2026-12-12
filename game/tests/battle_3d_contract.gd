@@ -50,7 +50,7 @@ func _pixel_matches(pixel: Color, expected: Color) -> bool:
 
 
 func _run() -> void:
-	var loaded := Loader.load_battlefield("res://data/battlefields/building_demo.json")
+	var loaded := Loader.load_battlefield("res://tests/fixtures/battlefields/building_demo.json")
 	if not loaded.get("ok", false):
 		push_error("固定战场加载失败")
 		quit(1)

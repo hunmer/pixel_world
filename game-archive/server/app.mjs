@@ -359,8 +359,8 @@ export function createApp({
   // 删除档案：仅作者（本地模式放行）。四个数据目录（草稿+故事 / 素材库 / 资源 /
   // 发布，均在各自根的 <projectId>/ 下）先全部移入系统回收站，成功后才从状态文件
   // 移除档案记录——宁可残留磁盘目录也不静默永久删除；共享的 blobs/thumbs 不动。
-  // 内置播种档案被删除后，下次启动会因记录缺失而重新播种（彻底移除用
-  // STUDIO_SEED_BUILTIN=0）。
+  // 内置播种档案被删除后不会被自动补种（启动播种默认关闭，见 index.mjs
+  // 的 STUDIO_SEED_BUILTIN 开关说明）。
   app.delete("/api/v1/projects/:id", async (request, response) => {
     const project = findProject(request.params.id)
     if (!project) return response.status(404).json({ error: "找不到游戏档案。" })

@@ -10,7 +10,7 @@ const Store := preload("res://scripts/core/battle_save_store.gd")
 const Loader := preload("res://scripts/core/battlefield_loader.gd")
 
 const TMP_DIR := "user://battle_save_contract_tmp"
-const SRC := "res://data/battlefields/building_demo.json"
+const SRC := "res://tests/fixtures/battlefields/building_demo.json"
 
 var failures: Array[String] = []
 

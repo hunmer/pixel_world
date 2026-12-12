@@ -481,8 +481,10 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 	// ------------------------------------------------------------------
 	// 关卡：名字优先，mapId（所属战场草稿）兜底——关卡文档无法携带源 ID，
 	// 但换名不换图时仍可识别，避免重启补种产生重复关卡。
+	// 内置 data/campaign.json 已退役：缺失时不播种关卡（战场/素材照旧）。
 	// ------------------------------------------------------------------
-	const campaign = readJson(join(gameRoot, CAMPAIGN_FILE))
+	const campaignPath = join(gameRoot, CAMPAIGN_FILE)
+	const campaign = existsSync(campaignPath) ? readJson(campaignPath) : { levels: [] }
 	const levels = expect(await request("GET", `/projects/${FIXED_PROJECT_ID}/levels`), [200], "读取关卡列表").levels
 	const levelByName = new Map(levels.map((level) => [level.name, level.id]))
 	const levelByMapId = new Map()

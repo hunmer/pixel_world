@@ -24,7 +24,7 @@ extends Node2D
 const BattlefieldRendererScript = preload("res://scripts/iso/battlefield_renderer.gd")
 const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
 const BattleBackdropScript = preload("res://scripts/battle/battle_backdrop.gd")
-const DEBUG_BATTLEFIELD := "res://data/battlefields/building_demo.json"
+const DEBUG_BATTLEFIELD := "res://tests/fixtures/battlefields/building_demo.json"
 const BATTLE_LIST_SCENE := "res://scenes/Game.tscn"
 const UserAssetVisualAdapterScript = preload("res://scripts/assets/user_asset_visual_adapter.gd")
 const StudioLocalSyncScript = preload("res://scripts/studio/studio_local_sync.gd")

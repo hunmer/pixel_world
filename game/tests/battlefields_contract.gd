@@ -7,8 +7,13 @@ extends SceneTree
 const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
 
 const TMP_DIR := "user://battlefield_contract_tmp"
+## 内置默认战场已从 data/battlefields 退役；测试自造扫描环境：
+## 复制测试夹具到 user://battlefields/（仅清理本测试创建的内容）。
+const FIXTURE_SRC := "res://tests/fixtures/battlefields/building_demo.json"
+const USER_BATTLEFIELD := "user://battlefields"
 
 var failures: Array[String] = []
+var _user_dir_created := false
 
 
 func _expect(condition: bool, message: String) -> void:
@@ -21,6 +26,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_setup_user_battlefield()
 	_test_listing()
 	_test_examples_valid()
 	_test_custom_legend()
@@ -38,6 +44,7 @@ func _run() -> void:
 		var err := dir.change_dir("..")
 		if err == OK:
 			dir.remove(TMP_DIR.get_file())
+	_teardown_user_battlefield()
 	if failures.is_empty():
 		print("BATTLEFIELDS_CONTRACT_OK")
 		quit(0)
@@ -45,6 +52,29 @@ func _run() -> void:
 		for failure in failures:
 			push_error(failure)
 		quit(1)
+
+
+func _setup_user_battlefield() -> void:
+	var root := DirAccess.open("user://")
+	if root == null:
+		return
+	if not root.dir_exists(USER_BATTLEFIELD.get_file()):
+		root.make_dir(USER_BATTLEFIELD.get_file())
+		_user_dir_created = true
+	var target := USER_BATTLEFIELD + "/building_demo.json"
+	if not FileAccess.file_exists(target):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(FIXTURE_SRC),
+			ProjectSettings.globalize_path(target))
+
+
+func _teardown_user_battlefield() -> void:
+	var dir := DirAccess.open(USER_BATTLEFIELD)
+	if dir != null:
+		dir.remove("building_demo.json")
+	if _user_dir_created:
+		var root := DirAccess.open("user://")
+		if root != null:
+			root.remove(USER_BATTLEFIELD.get_file())
 
 
 ## 1) 目录扫描：≥4 个示例、按文件名排序、条目元信息完整

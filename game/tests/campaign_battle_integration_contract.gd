@@ -6,6 +6,8 @@
 ## result_modal_text()/close_result_modal()/cleanup_now() 供两档分辨率人工断言。
 extends Node2D
 
+const CampaignFixture := preload("res://tests/fixtures/campaign_fixture.gd")
+
 const BattleScene = preload("res://scenes/Battle.tscn")
 const Bridge = preload("res://scripts/battle/campaign_battle_bridge.gd")
 
@@ -30,6 +32,11 @@ func _check(condition: bool, label: String) -> void:
 
 
 func _run() -> void:
+	var _fixture: Dictionary = CampaignFixture.setup()
+	if not bool(_fixture.get("ok", false)):
+		print("FIXTURE_FAIL " + str(_fixture.get("error", "")))
+		get_tree().quit(1)
+		return
 	_old_presentation = Settings.battle_immersive_presentation
 	_session = get_node("/root/CampaignSession")
 	_session.configure_store_dir("user://campaign_integration_%d" % Time.get_ticks_usec())

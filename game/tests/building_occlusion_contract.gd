@@ -36,7 +36,7 @@ func _run() -> void:
 	root.add_child(renderer)
 	renderer.set_process(false)
 	var adapter := Adapter.new("user://tmp/building_occlusion_empty")
-	var demo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/battlefields/building_demo.json"))
+	var demo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/battlefields/building_demo.json"))
 	var descriptor: Dictionary = demo["user_assets"].values()[0]
 	var id: String = descriptor["id"]
 	var entries: Array = adapter.visual_for_buildings([{"asset_id": id, "x": 1, "y": 1, "rotation": 0}], {id: descriptor})

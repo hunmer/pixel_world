@@ -4,7 +4,7 @@
 		{
 			"id": "plains_skirmish",
 			"name": "平原前哨战",
-			"source": "res://data/battlefields/building_demo.json",
+			"source": "res://tests/fixtures/battlefields/building_demo.json",
 			"rewards": {
 				"first_clear": {
 					"gold": 200,
@@ -28,7 +28,7 @@
 		{
 			"id": "river_crossing",
 			"name": "渡河攻坚战",
-			"source": "res://data/battlefields/building_demo.json",
+			"source": "res://tests/fixtures/battlefields/building_demo.json",
 			"rewards": {
 				"first_clear": {
 					"gold": 220,
@@ -54,7 +54,7 @@
 		{
 			"id": "ambush_reinforce",
 			"name": "峡谷伏击·增援",
-			"source": "res://data/battlefields/building_demo.json",
+			"source": "res://tests/fixtures/battlefields/building_demo.json",
 			"rewards": {
 				"first_clear": {
 					"gold": 240,
@@ -77,17 +77,17 @@
 		{
 			"id": "mountain_pass",
 			"name": "山口要塞",
-			"source": "res://data/battlefields/building_demo.json"
+			"source": "res://tests/fixtures/battlefields/building_demo.json"
 		},
 		{
 			"id": "last_stand",
 			"name": "桥头守卫战",
-			"source": "res://data/battlefields/building_demo.json"
+			"source": "res://tests/fixtures/battlefields/building_demo.json"
 		},
 		{
 			"id": "arena_1v1",
 			"name": "竞技场单挑",
-			"source": "res://data/battlefields/building_demo.json"
+			"source": "res://tests/fixtures/battlefields/building_demo.json"
 		}
 	],
 	"rewards": {

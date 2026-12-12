@@ -1,7 +1,7 @@
 ## scripts/scenes/campaign_levels.gd — 关卡列表屏（世界地图 · 顺序挑战）
 ##
-## data/campaign.json 的关卡按顺序线性解锁、可重复挑战。每张关卡卡展示
-## 状态（未解锁/可挑战/已通关）与奖励预览；「挑战」先经确认弹窗再向
+## 战役配置（studio 安装注入）的关卡按顺序线性解锁、可重复挑战。每张关卡
+## 卡展示状态（未解锁/可挑战/已通关）与奖励预览；「挑战」先经确认弹窗再向
 ## campaign_main 发 request_battle。
 extends Control
 

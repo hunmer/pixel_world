@@ -1,0 +1,59 @@
+{
+	"version": 1,
+	"levels": [
+		{
+			"index": 0,
+			"id": "d6f2ecc9-dffb-42da-baf9-fac6ee7545ce",
+			"name": "渡河攻坚战",
+			"source": "campaign/levels/1.json",
+			"rewards": {
+				"first_clear": {
+					"gold": 220,
+					"items": [
+						{
+							"id": "mpPotion",
+							"count": 1
+						}
+					],
+					"loot_table": [
+						{
+							"id": "antidote",
+							"count": 1,
+							"weight": 50
+						},
+						{
+							"id": "hpPotion",
+							"count": 1,
+							"weight": 30
+						},
+						{
+							"id": "powerRing",
+							"count": 1,
+							"weight": 20
+						}
+					],
+					"loot_rolls": 2
+				},
+				"repeat": {
+					"gold": 60,
+					"items": [],
+					"loot_table": [
+						{
+							"id": "antidote",
+							"count": 1,
+							"weight": 60
+						},
+						{
+							"id": "hpPotion",
+							"count": 1,
+							"weight": 40
+						}
+					],
+					"loot_rolls": 1
+				}
+			}
+		}
+	],
+	"content": "campaign/content.json",
+	"rewards": {}
+}

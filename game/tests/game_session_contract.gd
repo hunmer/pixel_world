@@ -10,7 +10,11 @@ const StoreScript := preload("res://scripts/core/battle_save_store.gd")
 const Loader := preload("res://scripts/core/battlefield_loader.gd")
 
 const TMP_DIR := "user://game_session_contract_tmp"
+## 内置默认战场已从 data/battlefields 退役（内容权威迁至 game-archive），
+## 测试自造环境：把测试夹具复制进 user://battlefields 再验证默认回退逻辑。
 const PLAINS := "building_demo"
+const FIXTURE_SRC := "res://tests/fixtures/battlefields/building_demo.json"
+const USER_BATTLEFIELD := "user://battlefields"
 
 var failures: Array[String] = []
 
@@ -29,6 +33,7 @@ func _run() -> void:
 	var store: RefCounted = StoreScript.new()
 	store.base_dir = TMP_DIR
 	session.store = store
+	_setup_user_battlefield()
 
 	_test_identities(session)
 	_test_default_then_commit_then_resume(session, store)
@@ -44,6 +49,7 @@ func _run() -> void:
 			dir.remove(f)
 		dir.change_dir("..")
 		dir.remove(TMP_DIR.get_file())
+	_teardown_user_battlefield()
 	if failures.is_empty():
 		print("GAME_SESSION_CONTRACT_OK")
 		quit(0)
@@ -51,6 +57,34 @@ func _run() -> void:
 		for failure in failures:
 			push_error("[game_session_contract] %s" % failure)
 		quit(1)
+
+
+## 复制测试夹具到 user://battlefields/，让默认回退有战场可扫（记录目录
+## 是否为本测试新建，只清理自己创建的内容，不动用户真实导入战场）。
+func _setup_user_battlefield() -> void:
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return
+	if not dir.dir_exists(USER_BATTLEFIELD.get_file()):
+		dir.make_dir(USER_BATTLEFIELD.get_file())
+		_user_battlefield_dir_created = true
+	var target := USER_BATTLEFIELD + "/" + PLAINS + ".json"
+	if not FileAccess.file_exists(target):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(FIXTURE_SRC),
+			ProjectSettings.globalize_path(target))
+
+
+func _teardown_user_battlefield() -> void:
+	var dir := DirAccess.open(USER_BATTLEFIELD)
+	if dir != null:
+		dir.remove(PLAINS + ".json")
+	if _user_battlefield_dir_created:
+		var root := DirAccess.open("user://")
+		if root != null:
+			root.remove(USER_BATTLEFIELD.get_file())
+
+
+var _user_battlefield_dir_created := false
 
 
 # ------------------------------------------------------------------
@@ -79,8 +113,8 @@ func _test_default_then_commit_then_resume(session: Node, store: RefCounted) -> 
 	var first: Dictionary = session.prepare_entry()
 	_expect(String(first.get("mode", "")) == "fresh",
 		"空存档应 fresh 启动，实际 %s（notice=%s）" % [str(first.get("mode")), str(first.get("notice"))])
-	_expect(String(first.get("identity", "")) == "bf:res/" + PLAINS,
-		"默认身份应为 bf:res/%s，实际 %s" % [PLAINS, str(first.get("identity"))])
+	_expect(String(first.get("identity", "")) == "bf:user/" + PLAINS,
+		"默认身份应为 bf:user/%s，实际 %s" % [PLAINS, str(first.get("identity"))])
 	var chapter: Dictionary = first.get("chapter", {})
 	_expect(not chapter.is_empty() and (chapter["playerUnits"] as Array).size() > 0,
 		"默认 chapter 应有玩家单位")
@@ -118,7 +152,7 @@ func _test_isolation_between_battlefields(session: Node, store: RefCounted) -> v
 	var entries: Array = session.list_battlefields_checked()
 	var other: Dictionary = {}
 	for e in entries:
-		if String(e.get("identity", "")) != "bf:res/" + PLAINS and bool((e.get("save") as Dictionary).get("exists", false)) == false:
+		if String(e.get("identity", "")) != "bf:user/" + PLAINS and bool((e.get("save") as Dictionary).get("exists", false)) == false:
 			other = e
 			break
 	if other.is_empty():
@@ -133,7 +167,7 @@ func _test_isolation_between_battlefields(session: Node, store: RefCounted) -> v
 	_expect(store.load_latest() == String(other["identity"]),
 		"最近索引应切到第二战场，实际 %s" % store.load_latest())
 	# plains 的记录仍在且内容未被覆盖
-	var plains_load: Dictionary = store.load_record("bf:res/" + PLAINS)
+	var plains_load: Dictionary = store.load_record("bf:user/" + PLAINS)
 	_expect(bool(plains_load.get("ok", false)), "plains 记录不应被第二战场覆盖")
 	if bool(plains_load.get("ok", false)):
 		var rr: Dictionary = (plains_load["record"] as Dictionary)
@@ -145,7 +179,7 @@ func _test_isolation_between_battlefields(session: Node, store: RefCounted) -> v
 # 最近记录来自生态世界时，游戏冷启动回到固定战场。
 # ------------------------------------------------------------------
 func _test_world_latest_fallback(session: Node, store: RefCounted) -> void:
-	var loaded: Dictionary = Loader.load_battlefield("res://data/battlefields/" + PLAINS + ".json")
+	var loaded: Dictionary = Loader.load_battlefield(USER_BATTLEFIELD + "/" + PLAINS + ".json")
 	_expect(bool(loaded.get("ok", false)), "世界用例加载 plains 失败: %s" % str(loaded.get("error", "")))
 	if not bool(loaded.get("ok", false)):
 		return
@@ -156,7 +190,7 @@ func _test_world_latest_fallback(session: Node, store: RefCounted) -> void:
 		{"turn_number": 4, "phase": &"enemy", "hosting": false, "prefs": {}, "result": &""})
 	_expect(bool(c.get("ok", false)), "世界战旗 commit 应成功: %s" % str(c))
 	var cold: Dictionary = session.prepare_entry()
-	_expect(String(cold.get("identity", "")) == "bf:res/" + PLAINS,
+	_expect(String(cold.get("identity", "")) == "bf:user/" + PLAINS,
 		"最近记录来自生态世界时应回退默认固定战场，实际 %s" % str(cold.get("identity")))
 	_expect(String(cold.get("notice", "")).contains("生态世界"), "回退时应提示原因")
 	store.delete_record(wid)
@@ -166,7 +200,7 @@ func _test_world_latest_fallback(session: Node, store: RefCounted) -> void:
 # 一次性重置（prepare_entry_for reset）
 # ------------------------------------------------------------------
 func _test_reset(session: Node, store: RefCounted) -> void:
-	var identity := "bf:res/" + PLAINS
+	var identity := "bf:user/" + PLAINS
 	_expect(bool(store.load_record(identity).get("ok", false)), "重置前应存在记录")
 	var after: Dictionary = session.prepare_entry_for(identity, true)
 	_expect(String(after.get("mode", "")) == "fresh",

@@ -200,7 +200,7 @@ func _bf(base: Dictionary, victory) -> Dictionary:
 func _test_loader_compat() -> void:
 	print("[loader compat]")
 	for f in ["building_demo.json"]:
-		var r := Loader.load_battlefield("res://data/battlefields/" + f)
+		var r := Loader.load_battlefield("res://tests/fixtures/battlefields/" + f)
 		_expect(bool(r["ok"]), "预制战场 %s 加载 ok" % f)
 	var ls := Loader.load_battlefield_inline({
 		"rows": ["...", "...", "..."],
