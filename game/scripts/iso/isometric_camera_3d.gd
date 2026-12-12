@@ -179,6 +179,12 @@ func _reserved_lateral_world() -> Vector3:
 	return right * (net_px * world_per_px)
 
 
+## 维持焦点所在平面的可见高度，让原有 size 推近同步驱动透视镜头。
+func frame_perspective() -> void:
+	projection = PROJECTION_PERSPECTIVE
+	fov = clampf(rad_to_deg(2.0 * atan(size * 0.5 / presentation_distance)), 1.0, 110.0)
+
+
 func _apply_view() -> void:
 	if not is_inside_tree():
 		return

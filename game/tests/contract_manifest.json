@@ -553,6 +553,16 @@
    "evidence": "2026-11-18 headless BATTLE_UI_COMPONENTS_CONTRACT_OK；覆盖真实目标/阵营HP刷新/行动回调/技能与物品禁用/预测数据只读/同帧替换/详情与30条奖励列表；960×540、1280×720、1640×800布局通过，须正常process_frame"
   },
   {
+   "name": "battle_environment",
+   "path": "tests/battle_environment_contract.gd",
+   "group": "battle-presentation",
+   "tags": ["scene", "render"],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "战场风场、植被批次、光照和沉浸镜头异步恢复"
+  },
+  {
    "name": "battlefield_render",
    "path": "tests/battlefield_render_contract.gd",
    "group": "battle-3d-editor",

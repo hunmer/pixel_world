@@ -170,6 +170,7 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if not is_engaged() or not is_instance_valid(_camera) or _current.is_empty():
 		return
+	_camera.call("frame_perspective")
 	# B1 主循环可重写 focus_position；只重算附加位移，不覆盖 ActionAnim 的 size 推近。
 	var logical_focus: Vector3 = _camera.get("focus_position")
 	var effective_focus: Vector3 = _current["focus"]
@@ -208,6 +209,7 @@ func _capture_camera() -> Dictionary:
 		"presentation": presentation,
 		"size": _camera.size,
 		"projection": _camera.projection,
+		"fov": _camera.fov,
 		"near": _camera.near,
 		"far": _camera.far,
 		"transform": _camera.global_transform,
@@ -253,7 +255,7 @@ func _make_shot(
 		"focus": focus,
 		"yaw": yaw,
 		"elevation": IMMERSIVE_ELEVATION,
-		"distance": clampf(4.8 + horizontal_span * 0.35, 4.8, 7.5),
+		"distance": shot_size / (2.0 * tan(deg_to_rad(14.0))),
 		"size": shot_size,
 	}
 
@@ -307,6 +309,7 @@ func _write_current(write_size: bool) -> void:
 	_camera.set("presentation_distance", float(_current["distance"]))
 	if write_size:
 		_camera.size = float(_current["size"])
+	_camera.call("frame_perspective")
 	var logical_focus: Vector3 = _camera.get("focus_position")
 	var effective_focus: Vector3 = _current["focus"]
 	_camera.set("presentation_offset", effective_focus - logical_focus)
@@ -351,6 +354,7 @@ func _finish_restore() -> void:
 		_camera.set("target_elevation_radians", float(_snapshot["target_elevation"]))
 		_camera.set("presentation_distance", float(_snapshot["distance"]))
 		_camera.size = float(_snapshot["size"])
+		_camera.fov = float(_snapshot["fov"])
 		_camera.projection = int(_snapshot["projection"])
 		_camera.near = float(_snapshot["near"])
 		_camera.far = float(_snapshot["far"])

@@ -49,6 +49,23 @@ func _run() -> void:
 	check(field.focus_material.get_shader_parameter("max_blur_lod") > wide, "近景加深移轴虚化")
 	check(renderer.atmosphere.layers.Rays.multimesh.instance_count == 1, "林间斜光")
 	check(renderer.atmosphere.layers.Glints.multimesh.instance_count == 1, "仅水面生成波光")
+	camera.presentation_distance = 64.0
+	var rig := preload("res://scripts/battle/immersive_camera.gd").new()
+	root.add_child(rig)
+	rig.setup(camera)
+	var original_fov := camera.fov
+	var sprites := {&"a": Node3D.new(), &"b": Node3D.new()}
+	root.add_child(sprites.a)
+	root.add_child(sprites.b)
+	sprites.b.position = Vector3.RIGHT
+	await rig.begin({&"attacker_id": &"a", &"primary_target_id": &"b", &"impacts": []}, sprites, 4.0)
+	check(camera.projection == Camera3D.PROJECTION_PERSPECTIVE and is_equal_approx(camera.fov, 28.0), "透视取景")
+	await rig.end()
+	check(camera.projection == Camera3D.PROJECTION_ORTHOGONAL and camera.fov == original_fov, "恢复战术相机")
+	for sprite in sprites.values():
+		sprite.free()
+	rig.queue_free()
+	await process_frame
 	renderer.free()
 	camera.free()
 	field.free()

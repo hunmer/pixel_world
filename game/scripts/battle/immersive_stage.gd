@@ -38,7 +38,7 @@ const CharacterSheet = preload("res://scripts/iso/character_sheet.gd")
 
 ## 缺省舞台取景沿用原版对角视角。
 ## 取景自适应：以参战者脚/头采样点的实际投影为准，内容溢出视口时按比例缩小
-## zoom（正交投影线性缩放，一次换算即可），不裁切任何参战者。
+## zoom，并复核透视后近侧参战者的边界。
 const STAGE_YAW := IsoProjection.CAMERA_YAW
 const STAGE_ELEVATION := deg_to_rad(24.0)
 const STAGE_ZOOM := 3.6
@@ -516,7 +516,7 @@ func _cell_to_screen(x: int, y: int) -> Vector2:
 
 ## 焦点水平位置取全部站位的包围盒中心，高度和观察角度由舞台配置。
 ## 先按基准 zoom 放好相机，再把每个参战者脚/头采样点经实际投影比对视口安全框，
-## 溢出则按比例缩小 zoom（正交线性换算，一次到位），保证任何窗口比例/人数不裁切。
+## 透视下按实际溢出量调整距离，避免近侧单位出框。
 func _center_camera(scene: BattleStageSceneScript) -> void:
 	var script: Object = _camera
 	var yaw := STAGE_YAW if scene == null else deg_to_rad(scene.camera_yaw_degrees)
@@ -539,9 +539,18 @@ func _center_camera(scene: BattleStageSceneScript) -> void:
 		focus.y = scene.camera_focus_height
 	script.focus_position = focus
 	script.zoom = STAGE_ZOOM
-	var overflow := _projected_overflow()
-	if overflow > 1.0:
-		script.zoom = clampf(STAGE_ZOOM / overflow, STAGE_ZOOM_FIT_FLOOR, STAGE_ZOOM)
+	for attempt in 4:
+		script.presentation_distance = maxf(_camera.size / (2.0 * tan(deg_to_rad(14.0))), focus.distance_to(max_v) + 1.0)
+		script.frame_perspective()
+		var overflow := _projected_overflow()
+		if overflow <= 1.0 or attempt == 3:
+			break
+		script.zoom = maxf(STAGE_ZOOM_FIT_FLOOR, script.zoom / overflow)
+
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(_camera) and _camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+		_camera.call("frame_perspective")
 
 
 ## 采样点实际投影相对视口安全框的溢出倍率（1.0 = 恰好贴合）。
