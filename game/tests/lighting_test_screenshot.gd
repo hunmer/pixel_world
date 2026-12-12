@@ -17,7 +17,7 @@ func _capture() -> void:
 	root.add_child(scene)
 	await process_frame
 	await process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw(false, 0.0)
 	var image := root.get_texture().get_image()
 	if image == null or image.is_empty():
 		push_error("lighting_test_screenshot: viewport image unavailable")

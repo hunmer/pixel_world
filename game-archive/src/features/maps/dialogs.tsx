@@ -16,9 +16,10 @@ import { BIOMES, MAP_GENERATION_MAX_CELLS, type BiomeId } from "./biomes/generat
 import type { ResizeAnchor, ResizeCanvasPlan } from "./canvasResize.mjs"
 import { prepareMapBundle, zipBundleFiles, type MapBundle } from "./mapBundle.mjs"
 import { MAP_MIN_SIZE } from "./paintOps.mjs"
-import { tryInspectEditor, type BattlefieldDocument } from "./shared"
-import type { MapMeta } from "./types"
+import { tryInspectEditor, type BattlefieldDocument, type VictoryPlan } from "./shared"
+import type { MapMeta, UnitView, VictoryView } from "./types"
 import type { NewMapInput, ConflictState } from "./useMapEditor"
+import { VictoryPanel } from "./VictoryPanel"
 
 function useOpener() {
   return useState(() => document.activeElement)
@@ -703,6 +704,82 @@ export function ResizeDialog({
 						<Button type="submit">调整画布</Button>
 					</DialogFooter>
 				</form>
+			</DialogContent>
+		</Dialog>
+	)
+}
+
+/**
+ * 胜利条件对话框（menubar「地图 → 胜利条件…」）。
+ *
+ * 非模态（modal={false}）：seize 模式下「在网格上选择目标格」需要用户点击
+ * 画布，模态遮罩会挡住拾取路径。拾取进行中（seizing）阻止点外部关闭，避免
+ * 选格动作被误判为「关闭对话框」；其余时候点对话框外部照常关闭。
+ */
+export function VictoryDialog({
+	victory,
+	bosses,
+	seizing,
+	onChange,
+	onToggleSeize,
+	onRequestSwitchFromBoss,
+	onClose,
+}: {
+	victory: VictoryView | null
+	bosses: UnitView[]
+	seizing: boolean
+	onChange: (next: VictoryPlan) => void
+	onToggleSeize: () => void
+	onRequestSwitchFromBoss: () => void
+	onClose: () => void
+}) {
+	const [opener] = useOpener()
+	return (
+		<Dialog
+			open
+			modal={false}
+			onOpenChange={(open) => {
+				if (!open) onClose()
+			}}
+		>
+			<DialogContent
+				showCloseButton
+				className="sm:max-w-lg"
+				onCloseAutoFocus={returnFocus(opener)}
+				onInteractOutside={(event) => {
+					if (seizing) event.preventDefault()
+				}}
+				onEscapeKeyDown={(event) => {
+					// 拾取进行中时 Esc 优先取消拾取（交给工作区快捷键层），不关对话框。
+					if (seizing) event.preventDefault()
+				}}
+			>
+				<DialogHeader>
+					<DialogTitle>胜利条件</DialogTitle>
+					<DialogDescription>
+						{victory?.editable === false
+							? "该地图使用首领存活胜利，当前版本仅保留展示。"
+							: "设置玩家达成何种条件即胜利。"}
+					</DialogDescription>
+				</DialogHeader>
+				{victory ? (
+					<VictoryPanel
+						embedded
+						victory={victory}
+						bosses={bosses}
+						seizing={seizing}
+						onChange={onChange}
+						onToggleSeize={onToggleSeize}
+						onRequestSwitchFromBoss={onRequestSwitchFromBoss}
+					/>
+				) : (
+					<p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground" role="note">
+						当前地图尚未解析出文档，无法编辑胜利条件。
+					</p>
+				)}
+				<DialogFooter>
+					<Button type="button" variant="outline" onClick={onClose}>关闭</Button>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	)

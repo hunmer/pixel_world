@@ -1,14 +1,15 @@
 // MapEditorPanels.tsx — 编辑态右栏 Tabs 装配：单位 / 区域（方块替换 + 区域
-// 五件套与预设 + 批量指令）/ 预设（参数化方块高度场）/ 素材 / 选中 / 胜利条件
-// 六页签。各页签的具体实现已有独立面板组件（UnitsPanel/ReplacePanel/RegionPanel/
-// PresetPanel/BatchPanel/AssetBrushPanel/VictoryPanel），这里只做装配与
+// 五件套与预设 + 批量指令）/ 预设（参数化方块高度场）/ 素材 / 选中五页签。
+// 各页签的具体实现已有独立面板组件（UnitsPanel/ReplacePanel/RegionPanel/
+// PresetPanel/BatchPanel/AssetBrushPanel），这里只做装配与
 // applyEdit 包装（整笔撤销）。切离「区域」页签时退出吸管模式（保留 brush 取色）。
+// 胜利条件已移至 menubar「地图 → 胜利条件…」对话框（VictoryDialog）。
 import type { ReactNode } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { applyTerrainStroke, rectCellKeys } from "./regionOps.mjs"
 import type { BuildingBatchAction, Rect, RegionSnapshot } from "./regionOps.mjs"
 import type { RegionPreset } from "./presetStore.mjs"
-import { removeProp, removeUnit, setUnitMeta, setVictory } from "./shared"
+import { removeProp, removeUnit, setUnitMeta } from "./shared"
 import { terrainMeta } from "./terrain"
 import { AssetBrushPanel, type AssetLibraryEntry } from "./AssetBrushPanel"
 import { BatchPanel } from "./BatchPanel"
@@ -19,12 +20,11 @@ import { RegionPanel } from "./RegionPanel"
 import type { RegionResize } from "./regionResize"
 import { ReplacePanel, type ReplaceSlot } from "./ReplacePanel"
 import { UnitsPanel } from "./UnitsPanel"
-import { VictoryPanel } from "./VictoryPanel"
 import { SelectedPanel, type SelectedMapItem } from "./SelectedPanel"
 import type { ApplyEdit } from "./useMapEditor"
 import type { DocumentBuildingRef, DocumentPropRef } from "./useDocumentProjections"
 import type { BattlefieldDocument, BatchCommand } from "./shared"
-import type { EditorTool, UnitSelection, UnitSide, UnitView, VictoryView } from "./types"
+import type { EditorTool, UnitSelection, UnitSide, UnitView } from "./types"
 import type { UnitPortraits } from "./unitPortraits"
 
 export interface MapEditorPanelsProps {
@@ -104,11 +104,6 @@ export interface MapEditorPanelsProps {
   onRemoveBuilding: (instanceId: string) => void
   /** 地皮覆盖明细（cellKey → asset_id），「已使用」页签的聚合数据源。 */
   docTileOverrides: Map<string, string>
-  victory: VictoryView | null
-  bosses: UnitView[]
-  seizing: boolean
-  onToggleSeize: () => void
-  onRequestSwitchFromBoss: () => void
 }
 
 export function MapEditorPanels(props: MapEditorPanelsProps) {
@@ -178,11 +173,6 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     docProps,
     docBuildings,
     docTileOverrides,
-    victory,
-    bosses,
-    seizing,
-    onToggleSeize,
-    onRequestSwitchFromBoss,
   } = props
 
   const selectedBuilding = selectedMapItem?.kind === "building"
@@ -215,7 +205,6 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
         <TabsTrigger value="asset">素材</TabsTrigger>
         <TabsTrigger value="entities">实体</TabsTrigger>
         <TabsTrigger value="selected">选中</TabsTrigger>
-        <TabsTrigger value="victory">胜利</TabsTrigger>
       </TabsList>
       <TabsContent value="units" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
       <UnitsPanel
@@ -344,22 +333,6 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
           onBuildingBatchAction={onSelectedBuildingBatchAction}
           onDelete={onDeleteSelected}
         />
-      </TabsContent>
-      <TabsContent value="victory" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-        {victory ? (
-          <VictoryPanel
-            victory={victory}
-            bosses={bosses}
-            seizing={seizing}
-            onToggleSeize={onToggleSeize}
-            onChange={(next) => applyEdit("更新胜利条件", (doc) => setVictory(doc, next))}
-            onRequestSwitchFromBoss={onRequestSwitchFromBoss}
-          />
-        ) : (
-          <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground" role="note">
-            当前关卡未设置胜利条件；切到其他工具在「胜利条件」区添加。
-          </p>
-        )}
       </TabsContent>
       <div role="group" aria-label="地图操作" className="flex shrink-0 flex-wrap gap-2 border-t pt-2">
         {footerActions}

@@ -17,6 +17,7 @@ import {
   NewMapDialog,
   ResizeDialog,
   SaveAsDialog,
+  VictoryDialog,
   type ConfirmConfig,
   type GenerateInput,
 } from "./dialogs"
@@ -112,6 +113,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [showSaveAs, setShowSaveAs] = useState(false)
   const [showGenerate, setShowGenerate] = useState(false)
   const [showResize, setShowResize] = useState(false)
+  const [showVictory, setShowVictory] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmConfig | null>(null)
   const [editorTab, setEditorTab] = useState("units")
@@ -854,6 +856,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           <MenubarTrigger>地图</MenubarTrigger>
           <MenubarContent>
             <MenubarItem onClick={() => setShowResize(true)}>调整尺寸…</MenubarItem>
+            <MenubarItem onClick={() => setShowVictory(true)}>胜利条件…</MenubarItem>
           </MenubarContent>
         </MenubarMenu>
         <MenubarMenu>
@@ -1121,11 +1124,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onToggleBuildingVisibility={toggleBuildingVisibility}
           onRemoveBuilding={deleteBuilding}
           docTileOverrides={docTileOverrides}
-          victory={victory}
-          bosses={bosses}
-          seizing={seizePicking}
-          onToggleSeize={() => setSeizePicking((value) => !value)}
-          onRequestSwitchFromBoss={requestSwitchFromBoss}
         />
       </div>
 
@@ -1144,6 +1142,17 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           currentHeight={gridHeight}
           onClose={() => setShowResize(false)}
           onResize={applyResize}
+        />
+      )}
+      {showVictory && (
+        <VictoryDialog
+          victory={victory}
+          bosses={bosses}
+          seizing={seizePicking}
+          onChange={(next) => applyEdit("更新胜利条件", (doc) => setVictory(doc, next))}
+          onToggleSeize={() => setSeizePicking((value) => !value)}
+          onRequestSwitchFromBoss={requestSwitchFromBoss}
+          onClose={() => setShowVictory(false)}
         />
       )}
       {importDialog}

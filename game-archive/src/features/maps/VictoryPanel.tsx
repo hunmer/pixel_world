@@ -26,7 +26,7 @@ export function VictoryPanel({ victory, bosses, seizing, onChange, onToggleSeize
       {!embedded && <h3 id="victory-heading" className="text-sm font-semibold">胜利条件</h3>}
 
       {!victory.editable ? (
-        <div className="mt-3 grid gap-2 rounded-md border bg-accent/40 p-3">
+        <div className={embedded ? "grid gap-2 rounded-md border bg-accent/40 p-3" : "mt-3 grid gap-2 rounded-md border bg-accent/40 p-3"}>
           <p className="text-sm">
             该地图使用 <span className="font-mono text-xs">defeat_boss</span>（击败首领）胜利，当前版本仅保留展示。
           </p>
