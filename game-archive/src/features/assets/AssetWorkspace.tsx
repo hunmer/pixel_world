@@ -14,11 +14,7 @@ export interface AssetWorkspaceProps {
 
 export function AssetWorkspace({ projectId, path, onPathChange }: AssetWorkspaceProps) {
   return (
-    <div id="asset-workspace" className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">素材</h1>
-      </div>
-
+    <div id="asset-workspace" className="flex min-h-0 flex-1 flex-col mt-2">
       <div className="scroll-area min-h-0 flex-1 px-5 pb-16 sm:px-9 md:overflow-hidden md:pb-5">
         <ResourceManager projectId={projectId} path={path} onPathChange={onPathChange} />
       </div>
