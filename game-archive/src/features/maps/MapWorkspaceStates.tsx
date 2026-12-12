@@ -121,6 +121,7 @@ export function MapListStateView({
       </div>
       <div className="scroll-area min-h-0 flex-1 px-5 pb-16 sm:px-9">
         <MapListPanel
+          projectId={projectId}
           maps={maps}
           mapsError={mapsError}
           onRefresh={onRefresh}
@@ -128,6 +129,7 @@ export function MapListStateView({
           onNew={onNew}
           onImport={onImport}
           onEditMap={setEditingMap}
+          levelOfMap={(mapId) => (levels ? latestLevelByMapId.get(mapId) ?? null : undefined)}
         />
         {showNew && <NewMapDialog onClose={onCloseNew} onCreate={onCreateNewMap} />}
         {showBundleImport && <MapBundleDialog onClose={() => setShowBundleImport(false)} onImport={onImportBundle} />}

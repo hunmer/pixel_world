@@ -565,3 +565,29 @@ test("入口支持 STUDIO_DATABASE、STUDIO_MAPS_ROOT 与 STUDIO_GAME_ROOT", asy
     await rm(directory, { force: true, recursive: true })
   }
 })
+
+test("reveal 端点：只放行已存在草稿（未知地图/非 UUID/未知项目一律 404）", async () => {
+  const studio = await startStudio()
+  try {
+    const projectId = await createProject(studio.base)
+
+    // 未知地图 → 404（不会触发系统资源管理器）。
+    const missing = await request(studio.base, "POST", `${mapsPath(projectId, `/${randomUUID()}`)}/reveal`)
+    assert.equal(missing.status, 404)
+    assert.equal((await missing.json()).error, "找不到地图草稿。")
+
+    // 非 UUID 的 mapId → 404（UUID 校验先于路径拼接，挡路径穿越）。
+    const traversal = await rawRequest(studio.base, `${mapsPath(projectId)}/..%2f..%2fetc%2fpasswd/reveal`, "POST")
+    assert.equal(traversal.status, 404)
+
+    // 未知项目 → 404。
+    const unknownProject = await request(
+      studio.base,
+      "POST",
+      `${mapsPath(randomUUID(), `/${randomUUID()}`)}/reveal`,
+    )
+    assert.equal(unknownProject.status, 404)
+  } finally {
+    await studio.cleanup()
+  }
+})

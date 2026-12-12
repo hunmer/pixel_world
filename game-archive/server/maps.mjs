@@ -6,6 +6,7 @@ import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
 import { collectReferencedAssetIds, readLibrary } from "./assets.mjs"
 import { stripRetiredMapMetadata } from "./legacy-map-document.mjs"
 import { renderMapThumbnail } from "./mapThumbnail.mjs"
+import { revealInFileExplorer } from "./reveal.mjs"
 
 // maps.mjs — P1.2 地图草稿 API：按档案分目录的草稿存储与路由。
 // 传输接口（与 Lead 约定，勿改）：
@@ -15,6 +16,7 @@ import { renderMapThumbnail } from "./mapThumbnail.mjs"
 //   PUT  /api/v1/projects/:projectId/maps/:mapId        → 200 同上 / 409 { error, revision } / 400 { error, path }
 //   DELETE /api/v1/projects/:projectId/maps/:mapId      → 204 / 404
 //   GET  /api/v1/projects/:projectId/maps/:mapId/export → attachment，最近保存修订的原文档 JSON
+//   POST /api/v1/projects/:projectId/maps/:mapId/reveal → 204 / 404：在系统资源管理器中定位草稿 JSON
 // thumbnail 为等距缩略图 data URI（列表专用，保存时生成；旧信封列表时懒补全回写）。
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -269,6 +271,20 @@ export function registerMapRoutes(app, { mapsRoot, assetsRoot, launchMapPreview,
     response.setHeader("Content-Type", "application/json; charset=utf-8")
     response.setHeader("Content-Disposition", contentDisposition(exportFileName(envelope.document, envelope.id)))
     response.send(JSON.stringify(stripRetiredMapMetadata(envelope.document), null, "\t") + "\n")
+  })
+
+  // —— POST /maps/:mapId/reveal：在系统资源管理器中定位草稿 JSON ——————————————————
+  // 本机开发工具行为（与写操作同级授权）：Windows explorer /select 选中文件，
+  // macOS open -R，Linux xdg-open 打开所在目录。长驻进程不等待退出。
+  app.post("/api/v1/projects/:projectId/maps/:mapId/reveal", (request, response) => {
+    if (!requireProject(request, response)) return
+    if (!authorize.write(request, response, request.params.projectId)) return
+    const found = requireMap(request, response)
+    if (!found) return
+    if (!revealInFileExplorer(found.path)) {
+      return response.status(500).json({ error: "无法启动系统资源管理器。" })
+    }
+    response.status(204).end()
   })
 
   app.post("/api/v1/projects/:projectId/maps/:mapId/godot-preview", parseMapBody, async (request, response) => {

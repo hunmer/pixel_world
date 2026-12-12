@@ -87,77 +87,77 @@ interface ToneClasses {
 }
 
 const NEUTRAL_TONE: ToneClasses = {
-  text: "text-slate-500",
-  border: "border-slate-300",
-  bg: "bg-slate-50",
-  bgHover: "hover:bg-slate-100",
-  tint: "bg-slate-100",
-  badge: "bg-slate-100 text-slate-600",
+  text: "text-slate-500 dark:text-slate-400",
+  border: "border-slate-300 dark:border-white/[0.14]",
+  bg: "bg-slate-50 dark:bg-white/[0.06]",
+  bgHover: "hover:bg-slate-100 dark:hover:bg-white/[0.09]",
+  tint: "bg-slate-100 dark:bg-white/[0.06]",
+  badge: "bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-400",
   shadow: "",
 }
 
 const TONES: Record<string, ToneClasses> = {
   characters: {
-    text: "text-indigo-500",
-    border: "border-indigo-300",
-    bg: "bg-indigo-50/40",
-    bgHover: "hover:bg-indigo-50/70",
-    tint: "bg-indigo-50/70",
-    badge: "bg-indigo-50 text-indigo-500",
+    text: "text-indigo-500 dark:text-indigo-300",
+    border: "border-indigo-300 dark:border-indigo-400/50",
+    bg: "bg-indigo-50/40 dark:bg-indigo-500/[0.12]",
+    bgHover: "hover:bg-indigo-50/70 dark:hover:bg-indigo-500/[0.18]",
+    tint: "bg-indigo-50/70 dark:bg-indigo-500/[0.12]",
+    badge: "bg-indigo-50 text-indigo-500 dark:bg-indigo-500/[0.16] dark:text-indigo-300",
     shadow: "",
   },
   buildings: {
-    text: "text-pink-500",
-    border: "border-pink-300",
-    bg: "bg-white",
-    bgHover: "hover:bg-pink-50/40",
-    tint: "bg-pink-50/70",
-    badge: "bg-pink-50 text-pink-500",
+    text: "text-pink-500 dark:text-pink-300",
+    border: "border-pink-300 dark:border-pink-400/50",
+    bg: "bg-white dark:bg-slate-900",
+    bgHover: "hover:bg-pink-50/40 dark:hover:bg-pink-500/[0.14]",
+    tint: "bg-pink-50/70 dark:bg-pink-500/[0.12]",
+    badge: "bg-pink-50 text-pink-500 dark:bg-pink-500/[0.16] dark:text-pink-300",
     shadow: "shadow-pink-glow",
   },
   bg: {
-    text: "text-amber-500",
-    border: "border-amber-300",
-    bg: "bg-amber-50/40",
-    bgHover: "hover:bg-amber-50/70",
-    tint: "bg-amber-50/70",
-    badge: "bg-amber-50 text-amber-600",
+    text: "text-amber-500 dark:text-amber-300",
+    border: "border-amber-300 dark:border-amber-400/50",
+    bg: "bg-amber-50/40 dark:bg-amber-500/[0.12]",
+    bgHover: "hover:bg-amber-50/70 dark:hover:bg-amber-500/[0.18]",
+    tint: "bg-amber-50/70 dark:bg-amber-500/[0.12]",
+    badge: "bg-amber-50 text-amber-600 dark:bg-amber-500/[0.16] dark:text-amber-300",
     shadow: "",
   },
   ui: {
-    text: "text-purple-500",
-    border: "border-purple-300",
-    bg: "bg-purple-50/40",
-    bgHover: "hover:bg-purple-50/70",
-    tint: "bg-purple-50/70",
-    badge: "bg-purple-50 text-purple-600",
+    text: "text-purple-500 dark:text-purple-300",
+    border: "border-purple-300 dark:border-purple-400/50",
+    bg: "bg-purple-50/40 dark:bg-purple-500/[0.12]",
+    bgHover: "hover:bg-purple-50/70 dark:hover:bg-purple-500/[0.18]",
+    tint: "bg-purple-50/70 dark:bg-purple-500/[0.12]",
+    badge: "bg-purple-50 text-purple-600 dark:bg-purple-500/[0.16] dark:text-purple-300",
     shadow: "",
   },
   audio: {
-    text: "text-teal-600",
-    border: "border-teal-300",
-    bg: "bg-teal-50/40",
-    bgHover: "hover:bg-teal-50/70",
-    tint: "bg-teal-50/70",
-    badge: "bg-teal-50 text-teal-600",
+    text: "text-teal-600 dark:text-teal-300",
+    border: "border-teal-300 dark:border-teal-400/50",
+    bg: "bg-teal-50/40 dark:bg-teal-500/[0.12]",
+    bgHover: "hover:bg-teal-50/70 dark:hover:bg-teal-500/[0.18]",
+    tint: "bg-teal-50/70 dark:bg-teal-500/[0.12]",
+    badge: "bg-teal-50 text-teal-600 dark:bg-teal-500/[0.16] dark:text-teal-300",
     shadow: "",
   },
   terrain: {
-    text: "text-sky-600",
-    border: "border-sky-300",
-    bg: "bg-sky-50/40",
-    bgHover: "hover:bg-sky-50/70",
-    tint: "bg-sky-50/70",
-    badge: "bg-sky-50 text-sky-600",
+    text: "text-sky-600 dark:text-sky-300",
+    border: "border-sky-300 dark:border-sky-400/50",
+    bg: "bg-sky-50/40 dark:bg-sky-500/[0.12]",
+    bgHover: "hover:bg-sky-50/70 dark:hover:bg-sky-500/[0.18]",
+    tint: "bg-sky-50/70 dark:bg-sky-500/[0.12]",
+    badge: "bg-sky-50 text-sky-600 dark:bg-sky-500/[0.16] dark:text-sky-300",
     shadow: "",
   },
   plant: {
-    text: "text-emerald-600",
-    border: "border-emerald-300",
-    bg: "bg-emerald-50/40",
-    bgHover: "hover:bg-emerald-50/70",
-    tint: "bg-emerald-50/70",
-    badge: "bg-emerald-50 text-emerald-600",
+    text: "text-emerald-600 dark:text-emerald-300",
+    border: "border-emerald-300 dark:border-emerald-400/50",
+    bg: "bg-emerald-50/40 dark:bg-emerald-500/[0.12]",
+    bgHover: "hover:bg-emerald-50/70 dark:hover:bg-emerald-500/[0.18]",
+    tint: "bg-emerald-50/70 dark:bg-emerald-500/[0.12]",
+    badge: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/[0.16] dark:text-emerald-300",
     shadow: "",
   },
   misc: NEUTRAL_TONE,
@@ -332,7 +332,7 @@ export function HomeDashboard({
             variant="outline"
             size="sm"
             onClick={onRetry}
-            className="rounded-xl border-destructive/40 bg-white text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="rounded-xl border-destructive/40 bg-white text-destructive hover:bg-destructive/10 hover:text-destructive dark:bg-slate-900 dark:hover:bg-destructive/20"
           >
             重试
           </Button>
@@ -464,7 +464,7 @@ function GamesAssets({
               <span
                 key={index}
                 aria-hidden
-                className="h-10 shrink-0 animate-pulse rounded-2xl bg-slate-100"
+                className="h-10 shrink-0 animate-pulse rounded-2xl bg-slate-100 dark:bg-white/10"
                 style={{ width }}
               />
             ))}
@@ -474,11 +474,11 @@ function GamesAssets({
               <div
                 key={index}
                 aria-hidden
-                className="w-[166px] shrink-0 animate-pulse rounded-[22px] border border-slate-100/80 p-3.5 sm:w-[172px]"
+                className="w-[166px] shrink-0 animate-pulse rounded-[22px] border border-slate-100/80 p-3.5 sm:w-[172px] dark:border-white/[0.08]"
               >
-                <div className="mb-3.5 h-[112px] rounded-2xl bg-slate-100" />
-                <div className="mb-2 h-3 w-3/4 rounded bg-slate-100" />
-                <div className="h-2.5 w-1/2 rounded bg-slate-100" />
+                <div className="mb-3.5 h-[112px] rounded-2xl bg-slate-100 dark:bg-white/10" />
+                <div className="mb-2 h-3 w-3/4 rounded bg-slate-100 dark:bg-white/10" />
+                <div className="h-2.5 w-1/2 rounded bg-slate-100 dark:bg-white/10" />
               </div>
             ))}
           </div>
@@ -494,8 +494,8 @@ function GamesAssets({
           </Button>
         </div>
       ) : showcase.empty ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-10 text-center">
-          <span className="grid size-12 place-items-center rounded-2xl bg-white text-slate-300 shadow-card">
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-10 text-center dark:border-white/10 dark:bg-white/[0.03]">
+          <span className="grid size-12 place-items-center rounded-2xl bg-white text-slate-300 shadow-card dark:bg-white/[0.06] dark:text-slate-600 dark:shadow-none">
             <Images aria-hidden className="size-6" />
           </span>
           <p className="text-sm font-medium text-slate-500">
@@ -521,7 +521,7 @@ function GamesAssets({
           </div>
 
           {items.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-10 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-10 text-center dark:border-white/10 dark:bg-white/[0.03]">
               <p className="text-sm font-medium text-slate-500">没有匹配「{query.trim()}」的素材</p>
               <button
                 type="button"
@@ -551,7 +551,7 @@ function GamesAssets({
                 <>
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-linear-to-l from-white via-white/75 to-transparent"
+                    className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-linear-to-l from-white via-white/75 to-transparent dark:from-slate-900 dark:via-slate-900/75"
                   />
                   <ArrowButton direction="right" onClick={() => scrollBy(1)} />
                 </>
@@ -572,7 +572,7 @@ function ArrowButton({ direction, onClick }: { direction: "left" | "right"; onCl
       onClick={onClick}
       aria-label={direction === "left" ? "向左滚动" : "向右滚动"}
       className={cn(
-        "pressable absolute top-1/2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-slate-100 bg-white text-navy shadow-card-hover outline-none transition-colors hover:bg-navy hover:text-white focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "pressable absolute top-1/2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-slate-100 bg-white text-navy shadow-card-hover outline-none transition-colors hover:bg-navy hover:text-white focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:border-white/[0.08] dark:bg-slate-900 dark:hover:bg-navy dark:hover:text-[#10142a]",
         direction === "left" ? "-left-3" : "right-1",
       )}
     >
@@ -603,15 +603,20 @@ function CategoryPill({
         "h-auto gap-2.5 rounded-2xl px-4 py-2.5 text-[13px] shadow-none transition-all has-[>svg]:px-4",
         active
           ? cn("font-bold text-ink hover:text-ink", tone.border, tone.bg, tone.bgHover)
-          : "border-slate-100 bg-white font-medium text-slate-500 hover:border-slate-200 hover:bg-slate-50/70 hover:text-slate-600",
+          : "border-slate-100 bg-white font-medium text-slate-500 hover:border-slate-200 hover:bg-slate-50/70 hover:text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-400 dark:hover:border-white/[0.16] dark:hover:bg-white/[0.08] dark:hover:text-slate-300",
         tone.shadow,
       )}
     >
-      <span className={cn("grid size-6 shrink-0 place-items-center rounded-lg bg-white/80", tone.text)}>
+      <span className={cn("grid size-6 shrink-0 place-items-center rounded-lg bg-white/80 dark:bg-white/10", tone.text)}>
         <Icon aria-hidden className="size-[13px]" />
       </span>
       {entry.label}
-      <span className={cn("text-[11px] font-semibold", active ? "text-slate-400" : "text-slate-300")}>
+      <span
+        className={cn(
+          "text-[11px] font-semibold",
+          active ? "text-slate-400 dark:text-slate-500" : "text-slate-300 dark:text-slate-600",
+        )}
+      >
         {entry.count}
       </span>
     </button>
@@ -638,8 +643,10 @@ function AssetCard({
   return (
     <article
       className={cn(
-        "animate-card-pop shrink-0 w-[166px] rounded-[22px] border bg-white p-3.5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover sm:w-[172px]",
-        selected ? "border-pink-200 shadow-card-hover ring-2 ring-pink-100" : "border-slate-100/80 shadow-card",
+        "animate-card-pop shrink-0 w-[166px] rounded-[22px] border bg-white p-3.5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover sm:w-[172px] dark:bg-slate-900",
+        selected
+          ? "border-pink-200 shadow-card-hover ring-2 ring-pink-100 dark:border-pink-400/50 dark:ring-pink-400/20"
+          : "border-slate-100/80 shadow-card dark:border-white/[0.08] dark:shadow-none",
       )}
       style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
     >
@@ -666,7 +673,7 @@ function AssetCard({
           )}
         </span>
         <span className="mb-2 block truncate text-[13px] font-bold text-ink">{item.name}</span>
-        <span className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span className="flex items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500">
           <span className={cn("flex min-w-0 items-center gap-1", tone.text)}>
             <Icon aria-hidden className="size-3 shrink-0" />
             <span className="truncate">{label}</span>
@@ -707,20 +714,20 @@ function ProjectCard({
       </div>
 
       {project ? (
-        <div className="flex flex-col gap-4 rounded-[22px] border border-slate-100/80 bg-white p-4 shadow-card transition-shadow hover:shadow-card-hover sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-4 rounded-[22px] border border-slate-100/80 bg-white p-4 shadow-card transition-shadow hover:shadow-card-hover sm:flex-row sm:items-center dark:border-white/[0.08] dark:bg-slate-900 dark:shadow-none dark:hover:shadow-none">
           <div className="flex shrink-0 items-center gap-3.5">
             <div className="min-w-0">
               <h3 id="current-project" className="truncate text-[13.5px] font-bold text-ink">
                 {project.name}
               </h3>
-              <span className="mt-1.5 inline-block whitespace-nowrap rounded-lg bg-slate-100/90 px-3 py-0.5 text-[11px] font-semibold text-slate-500">
+              <span className="mt-1.5 inline-block whitespace-nowrap rounded-lg bg-slate-100/90 px-3 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-slate-400">
                 更新于 {formatUpdateDate(project.updatedAt)}
               </span>
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="mb-1.5 text-[11px] font-medium text-slate-400">简介</p>
-            <p className="line-clamp-2 text-[13px] leading-relaxed text-slate-600">
+            <p className="mb-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">简介</p>
+            <p className="line-clamp-2 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
               {project.description || "暂无简介，点击编辑补充剧本设定。"}
             </p>
           </div>
@@ -732,7 +739,7 @@ function ProjectCard({
               aria-label="编辑档案信息"
               title="编辑档案信息"
               onClick={() => onEdit(project)}
-              className="rounded-full border-slate-200 text-navy hover:bg-navy hover:text-white"
+              className="rounded-full border-slate-200 text-navy hover:bg-navy hover:text-white dark:border-white/[0.16] dark:hover:bg-navy dark:hover:text-[#10142a]"
             >
               <Pencil aria-hidden />
             </Button>
@@ -742,7 +749,7 @@ function ProjectCard({
               aria-label={`打开${MAPS_VIEW_PLUGIN_LABEL}`}
               title={`打开${MAPS_VIEW_PLUGIN_LABEL}`}
               onClick={onOpenMaps}
-              className="rounded-full bg-navy text-white shadow-md shadow-navy/25 hover:bg-navy/90"
+              className="rounded-full bg-navy text-white shadow-md shadow-navy/25 hover:bg-navy/90 dark:text-[#10142a]"
             >
               <ArrowRight aria-hidden />
             </Button>
@@ -752,20 +759,20 @@ function ProjectCard({
         <div
           role="status"
           aria-busy="true"
-          className="flex items-center gap-4 rounded-[22px] border border-slate-100/80 p-4"
+          className="flex items-center gap-4 rounded-[22px] border border-slate-100/80 p-4 dark:border-white/[0.08]"
         >
           <span className="sr-only">正在加载档案…</span>
-          <span aria-hidden className="size-14 animate-pulse rounded-2xl bg-slate-100" />
+          <span aria-hidden className="size-14 animate-pulse rounded-2xl bg-slate-100 dark:bg-white/10" />
           <div className="flex-1">
-            <div className="mb-2.5 h-3.5 w-1/3 animate-pulse rounded bg-slate-100" />
-            <div className="h-2.5 w-1/5 animate-pulse rounded bg-slate-100" />
+            <div className="mb-2.5 h-3.5 w-1/3 animate-pulse rounded bg-slate-100 dark:bg-white/10" />
+            <div className="h-2.5 w-1/5 animate-pulse rounded bg-slate-100 dark:bg-white/10" />
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-[22px] border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center sm:flex-row sm:justify-between sm:text-left">
+        <div className="flex flex-col items-center gap-3 rounded-[22px] border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center sm:flex-row sm:justify-between sm:text-left dark:border-white/10 dark:bg-white/[0.03]">
           <div>
             <h3 className="text-[13.5px] font-bold text-ink">创建第一个游戏档案</h3>
-            <p className="mt-1 text-[12px] text-slate-400">每个档案对应一个独立的战棋剧本。</p>
+            <p className="mt-1 text-[12px] text-slate-400 dark:text-slate-500">每个档案对应一个独立的战棋剧本。</p>
           </div>
           <Button type="button" onClick={onCreate}>
             <Plus aria-hidden />

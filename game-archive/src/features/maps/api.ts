@@ -98,6 +98,11 @@ export async function deleteMap(projectId: string, mapId: string): Promise<void>
   await requestJson<void>(mapsPath(projectId, mapId), { method: "DELETE" })
 }
 
+/** 在系统资源管理器中定位地图草稿 JSON（Windows 选中文件）；204 无响应体。 */
+export async function revealMap(projectId: string, mapId: string): Promise<void> {
+  await requestJson<void>(`${mapsPath(projectId, mapId)}/reveal`, { method: "POST" })
+}
+
 export async function previewMapInGodot(projectId: string, mapId: string, document: BattlefieldDocument): Promise<void> {
   await requestJson<void>(`${mapsPath(projectId, mapId)}/godot-preview`, {
     method: "POST",

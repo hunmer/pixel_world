@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react"
-import { LayoutGrid, List, Map as MapIcon, Pencil } from "lucide-react"
+import { FolderOpen, LayoutGrid, List, Map as MapIcon, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { revealMap } from "./api"
+import type { LevelSummary } from "../campaigns/api"
 import type { MapMeta } from "./types"
 
 const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" })
@@ -19,6 +22,7 @@ function loadViewMode(): MapViewMode {
 }
 
 interface MapListPanelProps {
+  projectId: string
   maps: MapMeta[] | null
   mapsError: string
   onRefresh: () => void
@@ -26,6 +30,29 @@ interface MapListPanelProps {
   onNew: () => void
   onImport: () => void
   onEditMap: (map: MapMeta) => void
+  /** 按地图取最新关卡：null = 该地图还没有关卡；undefined = 关卡列表未加载（不显示状态）。 */
+  levelOfMap?: (mapId: string) => LevelSummary | null | undefined
+}
+
+/** 发布状态徽标：一个地图就是一个关卡，徽标反映该地图关卡的发布状态。 */
+function PublishBadge({ level }: { level: LevelSummary | null | undefined }) {
+  if (level === undefined) return null
+  if (level === null) {
+    return (
+      <Badge variant="outline" title="该地图还没有关卡；在地图编辑器「地图 → 关卡设置…」创建">
+        未建关卡
+      </Badge>
+    )
+  }
+  return level.published ? (
+    <Badge variant="success" title="已勾选发布：纳入「发布战役」的默认选择">
+      已发布
+    </Badge>
+  ) : (
+    <Badge variant="secondary" title="未勾选发布：不会进入战役发布">
+      未发布
+    </Badge>
+  )
 }
 
 // 缩略图：data URI 直渲；缺失或解码失败回退占位图标。
@@ -78,9 +105,16 @@ function viewToggleClass(active: boolean): string {
   ].join(" ")
 }
 
-// 行/卡片悬浮编辑按钮：与「打开地图」的主体 button 平级（HTML 禁止 button 嵌套），
+// 行/卡片悬浮动作按钮：与「打开地图」的主体 button 平级（HTML 禁止 button 嵌套），
 // 由 li 上的 group/item 命名组控制悬浮显隐——不与网格卡片内部缩略图的匿名 group
 // （hover 放大）互相干扰。位置类由两种视图分别传入。
+function mapActionClass(className: string) {
+  return (
+    "absolute z-10 grid size-7 place-items-center rounded-md border bg-card text-muted-foreground opacity-0 shadow-sm transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-focus-visible/item:opacity-100 group-hover/item:opacity-100 " +
+    className
+  )
+}
+
 function EditMapButton({ map, onEditMap, className }: { map: MapMeta; onEditMap: (map: MapMeta) => void; className: string }) {
   return (
     <button
@@ -88,17 +122,33 @@ function EditMapButton({ map, onEditMap, className }: { map: MapMeta; onEditMap:
       aria-label={`编辑「${map.name}」的属性`}
       title="编辑属性"
       onClick={() => onEditMap(map)}
-      className={
-        "absolute z-10 grid size-7 place-items-center rounded-md border bg-card text-muted-foreground opacity-0 shadow-sm transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-focus-visible/item:opacity-100 group-hover/item:opacity-100 " +
-        className
-      }
+      className={mapActionClass(className)}
     >
       <Pencil className="size-4" />
     </button>
   )
 }
 
-export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImport, onEditMap }: MapListPanelProps) {
+// 在系统资源管理器中定位草稿 JSON（一次性动作，失败 alert 直报——同素材 useReveal 口径）。
+function RevealMapButton({ projectId, map, className }: { projectId: string; map: MapMeta; className: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={`在系统资源管理器中定位「${map.name}」`}
+      title="打开地图所在文件夹"
+      onClick={() => {
+        revealMap(projectId, map.id).catch((caught: unknown) => {
+          window.alert(`定位失败：${caught instanceof Error ? caught.message : String(caught)}`)
+        })
+      }}
+      className={mapActionClass(className)}
+    >
+      <FolderOpen className="size-4" />
+    </button>
+  )
+}
+
+export function MapListPanel({ projectId, maps, mapsError, onRefresh, onOpen, onNew, onImport, onEditMap, levelOfMap }: MapListPanelProps) {
   const [view, setView] = useState<MapViewMode>(loadViewMode)
 
   useEffect(() => {
@@ -157,13 +207,17 @@ export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImpo
                 >
                   <MapThumbnail map={map} variant="row" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium" title={map.name}>{map.name}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 truncate text-sm font-medium" title={map.name}>{map.name}</span>
+                      {levelOfMap && <PublishBadge level={levelOfMap(map.id)} />}
+                    </span>
                     <span className="block text-xs text-muted-foreground">修订 {map.revision}</span>
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {dateFormat.format(new Date(map.updatedAt))}
                   </span>
                 </button>
+                <RevealMapButton projectId={projectId} map={map} className="right-9 top-1/2 -translate-y-1/2" />
                 <EditMapButton map={map} onEditMap={onEditMap} className="right-1.5 top-1/2 -translate-y-1/2" />
               </li>
             ))}
@@ -180,12 +234,16 @@ export function MapListPanel({ maps, mapsError, onRefresh, onOpen, onNew, onImpo
                 >
                   <MapThumbnail map={map} variant="tile" />
                   <span className="flex min-w-0 flex-col gap-0.5 border-t p-2.5">
-                    <span className="truncate text-sm font-medium" title={map.name}>{map.name}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 truncate text-sm font-medium" title={map.name}>{map.name}</span>
+                      {levelOfMap && <PublishBadge level={levelOfMap(map.id)} />}
+                    </span>
                     <span className="text-xs text-muted-foreground">
                       修订 {map.revision} · {dateFormat.format(new Date(map.updatedAt))}
                     </span>
                   </span>
                 </button>
+                <RevealMapButton projectId={projectId} map={map} className="right-9 top-1.5" />
                 <EditMapButton map={map} onEditMap={onEditMap} className="right-1.5 top-1.5" />
               </li>
             ))}
