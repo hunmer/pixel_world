@@ -35,6 +35,7 @@ func _run() -> void:
 	check(trees.size() == 2, "森林树冠材质不应用于石头")
 	renderer.rebuild_all()
 	check(trees.size() == 2, "重建复用树材质")
+	check(renderer.atmosphere.get_node("Grass").multimesh.instance_count == 8, "草地密度及重建")
 	renderer.free()
 	camera.free()
 	field.free()

@@ -31,3 +31,52 @@ func canopy(texture: Texture2D) -> ShaderMaterial:
 		canopies[texture] = material
 		materials.append(material)
 	return canopies[texture]
+
+
+const Iso = preload("res://scripts/iso/iso_projection_3d.gd")
+var layers := {}
+
+
+func populate(renderer: Node) -> void:
+	for layer in layers.values():
+		materials.erase(layer.material_override)
+		layer.free()
+	layers.clear()
+	var grass: Array[Vector3] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 773
+	for cell: Vector2i in renderer._columns:
+		var blocks: Array = renderer._columns[cell]["_blocks"]
+		if blocks.is_empty() or renderer._inside_enterable_house(cell):
+			continue
+		var kind: StringName = renderer._tile_type(cell.x, cell.y)
+		var top := Iso.grid_to_world(cell, renderer.visual_top_level(cell.x, cell.y))
+		if kind in [&"plain", &"grass", &"forest"] and not renderer._asset_overrides.get(cell, {}).has("tile"):
+			for j in (5 if kind == &"grass" else 1):
+				grass.append(top + Vector3(rng.randf_range(-0.24, 0.24), 0.0, rng.randf_range(-0.24, 0.24)))
+	batch("Grass", grass, Vector2(0.25, 0.19), preload("res://shaders/battle_grass.gdshader"))
+
+
+func batch(label: String, points: Array[Vector3], size: Vector2, shader: Shader) -> void:
+	if points.is_empty():
+		return
+	var layer := MultiMeshInstance3D.new()
+	layer.name = label
+	var quad := QuadMesh.new()
+	quad.size = size
+	var mesh := MultiMesh.new()
+	mesh.transform_format = MultiMesh.TRANSFORM_3D
+	mesh.mesh = quad
+	mesh.instance_count = points.size()
+	for index in points.size():
+		mesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, points[index]))
+	layer.multimesh = mesh
+	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	layer.extra_cull_margin = 2.0
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("wind", wind)
+	materials.append(material)
+	layer.material_override = material
+	add_child(layer)
+	layers[label] = layer

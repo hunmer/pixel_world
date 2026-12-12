@@ -210,6 +210,8 @@ func setup(p_grid: GridSystem) -> void:
 			_build_column(Vector2i(x, y))
 	if _terrain_3d != null:
 		_terrain_3d.flush()
+		if atmosphere != null:
+			atmosphere.populate(self)
 	if not _torch_blocks.is_empty():
 		set_torch_blocks(_torch_blocks)
 	print("[battlefield-render] 等距 3D 方块渲染完成: %dx%d, %d 柱" % [
@@ -236,6 +238,8 @@ func refresh_cell(x: int, y: int) -> void:
 		_build_column(cell)
 	if _terrain_3d != null:
 		_terrain_3d.flush()
+		if atmosphere != null:
+			atmosphere.populate(self)
 
 
 ## 批量设置自定义植物覆盖（setup 前调用即可生效；setup 后需 rebuild_all）。
