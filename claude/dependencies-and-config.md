@@ -1,116 +1,67 @@
 # 依赖与配置
 
-> 更新：2026-11-19（新增 **data/equipment.json**（装备 11 条）+ `assets/ui/items|equipment/` 图标目录 + `assets/characters/free_character_pack/`；Godot 4.7.1）。上一轮：2026-11-18（campaign.json + shop.json + 建筑 recipe.json；battlefields 6→8；九键成长）。
+> 游戏路径相对 `game/`；game-archive 与 tools 相对仓库根。
 
-## 运行时依赖
+## 关键依赖
 
-- **Godot 4.7+**（`project.godot` 声明 `config/features=PackedStringArray("4.7", "GL Compatibility")`；**本机（macOS）实测 4.7.1** `/Applications/Godot.app/Contents/MacOS/Godot`；Windows 历史路径 `D:/Godot/Godot_v4.7.2-stable_win64.exe`——项目跨机同步开发，两台机器版本 4.7.1/4.7.2 混用，契约基线以 macOS 4.7.1 为准）。
-  - **本机（macOS）**：`/Applications/Godot.app/Contents/MacOS/Godot`。Windows 历史路径 `D:/Godot/Godot_v4.7.2-stable_win64.exe`（console 版 `..._console.exe`，stdout 全缓冲：管道下无输出 ≠ 没输出）。
-  - 项目历史路径 G:/ → E:/ → 当前 `/Users/Zhuanz/Documents/pixel_world`。
-- **Node.js（仅工具链，非游戏运行时）**：`tools/build_blocks_manifest.mjs`（用户素材清单生成）+ 其 node:test 契约；任何 ≥18 LTS 均可。
-- **Python（素材工具 + 测试 runner）**：`tools/slice_class_sheets.py` / `slice_ui_sheet.py` / `tools/art` / `tools/audio` 生成脚本；**`tools/run_contracts.py` 统一契约 runner（仅标准库，2026-11-16 起）**，自身单测 `python3 -m unittest tools/test_run_contracts.py`（27 test）。
-- **gdtest CLI（可选后端，外部可执行文件不在仓库内）**：`tests/gdtest/` 试点需要与 addons/gdtest 版本匹配的 gdtest Rust CLI（Godot 4.5+，实测 4.6/4.7）；无 CLI 时走契约口径不受影响。
-- **无第三方 GDScript / npm / cargo 游戏依赖**：战棋代码是项目内纯 GDScript（逻辑层迁移自外部 phaserjs 项目的 TS，本仓库**不含 TS/JS 源码**）。
-- **vendored 第三方组件 5 个**（`addons/`；pixelfx 已于 2026-12-12 移除）：
-  | 组件 | 版本 | 用途 | 插件启用 |
-  | --- | --- | --- | --- |
-  | `breakpoint_mcp` | **v1.23.0** | 编辑器/运行时 MCP 调试桥（loopback 9080/9081） | ✅ |
-  | `panku_console` | **v1.7.9** | 游戏内 `~` 表达式 REPL 控制台 | ✅ |
-  | `at-icons` | **v1.6.0** | 700+ SVG 图标库（MIT；编辑器 UI 只用 `control/` 色系） | ❌（纯资源） |
-  | `gdtest` | 运行时侧（2026-11-16 新增） | gdtest Rust CLI 的 worker/断言 helper/gdUnit4 迁移兼容；试点 `tests/gdtest/` | ❌（被 CLI harness 调用） |
-  | `godot_autosim` | 4.6+（2026-11-16 新增） | 通用对局模拟/平衡框架（adapter+bot+runner+report）；接入 `tools/autosim_*.gd` | ❌（脚本库，preload 即用） |
-- **物理**：`[physics] 3d/physics_engine = "Jolt Physics"`。3D 正交迁移后为真实使用。
-
-## 配置文件总览
-
-### 世界 / 生态配置（`config/`）
-
-运行时入口是 **`config/ecosystems.json`**（旧版"首次匹配 ecology"，`main.gd._load_ecosystem_config` 读取）。**新版模块化配置**通过 `config/ecology/manifest.json` 聚合，二者并存、由 `_compile_ecosystem_config` 编译。
-
-| 文件 | 顶层结构 | 作用 |
+| 依赖 | 版本/位置 | 用途 |
 | --- | --- | --- |
-| `config/ecosystems.json` | `version, default_ecosystem="temperate", generation{...}, species{plants,animals,ambient}, ecosystems[10], pool_selection` | **运行时主入口**：生成参数 + 物种 + 10 个生态（按序首匹配） |
-| `config/ecology/manifest.json` | `version, modules[{kind,path}]` | 新版：声明 world/species/communities/biomes 各模块文件 |
-| `config/ecology/world/base.json` | `world{default_biome_id, generation, pool_selection, materials}` | 新版：全局地形生成参数 + **战棋地形贴图 materials**（battlefield_renderer 消费） |
-| `config/ecology/biomes/catalog.json` | `biomes[10]` | 新版：10 个 biome 模块（desert/snow/temperate + water/shore 各变体） |
-| `config/ecology/species/{plants,animals,ambient}.json` | `species{...}` | 新版：物种定义（ID/资源/动画/行为） |
-| `config/ecology/communities/{core,legacy_bundles}.json` | `communities[10]` | 新版：可复用群落定义。**`legacy_bundles` 仅供旧布局兼容，禁用于新内容** |
-| `config/README.md` + `config/ecology/README.md` | — | 配置约定文档（必读） |
+| Godot | 4.7.1（macOS）/ 4.7.2-stable_win64（Windows `D:/Godot/`） | 引擎；GL Compatibility |
+| Node.js | 22.12+（game-archive） | 归档服务端 + Vite 网页 |
+| Python | 3.x 仅标准库 | tools/run_contracts.py、切片/打包脚本 |
+| LibTV CLI | v1.2.0（skill `libtv-cli`） | 角色立绘批量生成（docs/character_portraits.md） |
+| vendored addons | 5 个（见下） | 全部在 `game/addons/` |
 
-**10 个 ecosystem / biome ID**（两套一致）：`desert_water, desert_transition_water, water, desert_shore, desert_transition_shore, shore, snow, desert, desert_transition, temperate`（默认）。
+## vendored addons（5 个）
 
-### 表现层配置（`config/`）
-
-| 文件 | 作用 |
-| --- | --- |
-| `config/weather.json` | 天气：`auto_interval_seconds, transition_seconds, rain_start_chance, rain_continue_chance, snow_exit_hysteresis_levels, *_impact_attempts_per_second` |
-| `config/day_night.json` | 昼夜：`cycle_seconds, start_progress, sunrise/sunset 边界, night_overlay_opacity` |
-| `config/sunlight.json` | **（2026-11-12 新增）3D 阳光**：`sun_azimuth_degrees 32.0, day_energy 0.75, day/night ambient, shadow_max_distance 72.0, shadow_bias 0.03, shadow_normal_bias 0.45` |
-| `config/audio.json` | 音乐 / 雨声环境音 / 动物叫声配置 |
-| `config/depth_of_field.json` | 景深：`enabled_by_default, focus_half_height, focus_feather, far/near_strength, vignette_strength` |
-| `config/startup.cfg` | **（2026-11-14 新增）调试启动配置**（INI）：`[startup] auto_open_last_scene / last_scene / excluded_scenes`。编辑器调试读写 res://，导出后读写 user://；权威文档 `docs/startup_config.md` |
-
-### 战棋与冒险数据（`data/`）
-
-| 文件 | 内容 |
-| --- | --- |
-| `data/professions.json` | 8 职业：`swordsman, knight, archer, mage, berserker, assassin, lancer, priest`。**2026-11-18 九键成长**：`growths{hp,mp,str,mag,skl,spd,luk,def,res}`（旧 power→str/mag、agility→spd 由 `ProfessionData.growths_for` 归一，缺键逐键回退 `_GROWTH_FALLBACK`） |
-| `data/skills.json` | 8 技能：`fireball, smite, heal, blizzard, powerSurge, guard, weaken, haste`；每技能 `iconId`（稳定 ID，`skill_icons.gd` 解析） |
-| `data/items.json` | 8 物品：`hpPotion, mpPotion, shuriken, bomb, …`；每物品 `iconId`（稳定 ID '01'..'08'，`item_icons.gd` 解析，缺/空归一 DEFAULT_ICON_ID） |
-| `data/equipment.json`★ | **（2026-11-19 新增）装备目录**：11 条（weapon 6 / shield 2 / staff 1 / relic 2），条目 `{id, name, slot(weapon/shield/staff/relic), stats(九键子集正加成), allowed_professions(空=通用), weapon_id(仅 weapon/staff), icon_id('01'..'11'), acquisition}`；消费方 `EquipmentDataScript`（core/equipment.gd） |
-| `data/campaign.json`★ | **（2026-11-18 新增）冒险模式关卡表**：6 关卡（线性解锁），每关 `first_clear`/`repeat` 奖励（gold/items）+ `loot_table`（独立 RNG，种子=战场 id+出征令牌） |
-| `data/shop.json`★ | **（2026-11-18 新增）营地商店目录**：`{id, price, limit_per_clear}`；限购上限 = `limit_per_clear × completed_levels.size()` |
-| `data/battlefields/*.json` | JSON 战场 ×1：`building_demo.json`（建筑视觉验收 + campaign 六关共用 source；plains/river/ambush/mountain/last_stand/arena/house_interior 等示例图已删，玩法字段示例改由契约内联夹具承载）。schema 见 `public-interfaces.md`（victory/reinforcements/**buildings** 层）。用户自定义战场放 `user://battlefields/` |
-| `assets/buildings/{medieval_watchtower,spacious_house}/recipe.json`★ | **内置建筑素材清单**（四方向 4:1 横排精灵图 + footprint + SHA-256 固化；契约见 `docs/building_assets.md`） |
-| `data/dialogue/demo_intro.json` | 分支对话演示数据 |
-
-> ⚠️ `story/` 目录是**目标态设计 bible**（13 职业 / 27 技能 / 25 道具 / 15 章），当前 `data/` 仍是 8/8/8。以 `data/` 为运行时事实，`story/` 为规划。
-
-### 用户素材（网络清单，2026-11-14 新增）
-
-- 默认源 `http://127.0.0.1:8076/blocks.json`（本机回环 http-server，指向历史机器 F:/blocks；**换机器需重建或改源**）。
-- 清单协议 / 导入 / blob 存储 / 回滚：`docs/user_assets.md`（运维手册）；生成器 `tools/build_blocks_manifest.mjs`。
-- 落盘：`user://user_assets/`（blob + catalog）。
-
-## 环境变量
-
-| 变量 | 作用 | 何时设 |
+| 模块 | 版本 | 职责 |
 | --- | --- | --- |
-| `BREAKPOINT_BRIDGE_PORT` | 覆盖 breakpoint_mcp 监听端口（默认 9080） | **启动 Godot 之前** |
+| `addons/breakpoint_mcp/` | v1.23.0 | 调试桥：loopback JSON 连编辑器 9080 / 运行时 9081（autoload BreakpointRuntimeBridge） |
+| `addons/panku_console/` | v1.7.9 | 游戏内 `~` REPL（autoload Panku；`scripts/debug_console_commands.gd`） |
+| `addons/at-icons/` | v1.6.0 | SVG 图标库（700+，MIT；插件未启用，编辑器用） |
+| `addons/gdtest/` | — | gdtest Rust CLI 运行时侧（worker + Gdt 断言；runner `--backend gdtest`） |
+| `addons/godot_autosim/` | — | 通用对局模拟框架（adapter+bot+runner+report；tools/run_simulations.gd） |
 
-（除此之外无运行时环境变量。`seed` 通过 `@export` 或命令行 `--seed=` 传入，非环境变量。）
+已移除：`addons/pixelfx/`（2026-12-12，连同 pixelfx_export 工具/画廊场景/契约；伤害数字回归 `battle/battle_fx.gd` outline 飘字）。
 
-## 命令行参数（`core/cmd_args.gd` 解析）
+## game 配置文件（game/config/）
 
-`CmdArgs.get_bool/get_string/get_int(key, default)`，支持 `--key` / `--key=value` / `--no-key` 形式。示例：`--seed=42`、`--no-hosting`。`main.gd` 另有 `_shot_and_quit`（截图即退出，用于 README 截图）。
+| 文件 | 用途 |
+| --- | --- |
+| `startup.cfg` | 调试直跳最近场景（startup_config.gd 消费） |
+| `battlefield_materials.json` | 战场地形材质表 |
+| `sunlight.json` | 阳光/光照参数 |
+| `README.md` | 配置说明 |
 
-## 资源目录约定（`config/README.md`）
+用户偏好 `user://settings.cfg`；磁盘持久化：`user://campaign_saves/`（冒险档案）、`user://battle_saves/`（旧战旗档）、`user://battlefields/`（game-archive 导入战场）、`user://custom_assets/`。
 
-```
-tiles/            世界像素素材（terrain 10 / animals 24 / plants 39 / trees 25 / decorations 4 /
-                       generated/ 程序生成 icon 增量 / heroes 24 + professions_static_manifest.json
-                       （职业切片产物清单，仅 tools/slice_profession_sheets.py 消费）；heroes 仍待职业映射）
-addons/at-icons/node*/  图标库按色系分目录（项目只用 control/）
-assets/                 战棋素材：bg / markers / ui(buttons,cursors,frames,portraits + items 8★ +
-                       equipment 11★ 图标) / units / buildings/{medieval_watchtower,spacious_house}/
-                       （四方向建筑精灵图+recipe.json）/ characters/free_character_pack/★
-                       （免费角色包：002..021 共 20 PNG + manifest.json；upstream_example/ 带
-                       .gdignore 归档不参与导入；消费方 scripts/characters/free_character_sheet.gd）
-```
+## game 数据文件（game/data/）
 
-- 所有 tile 文件与目录统一英文小写 `snake_case`。
-- 每个静态生态对象必须声明 `layer`：`tree` / `ground_cover` / `decoration`。
-- 动物配置：`actions`（idle/move 动画）、`movement`（duration/move_steps/step_pause/sort_switch_progress）、`behavior`（wander/near_water/avoid_snow/prefer_snow）、`foot_offset_y`（补偿透明留白）。
+| 文件/目录 | 内容 |
+| --- | --- |
+| `campaign.json` | 6 关（线性解锁） |
+| `campaign_difficulties.json` | 难度：default/presets/axes/levels/options |
+| `professions.json` | 职业表（dict，2 顶层键） |
+| `skills.json` / `items.json` / `equipment.json` / `shop.json` | 技能/物品/装备四槽/商店 |
+| `dialogue/` | 对话数据（demo_intro.json，起步） |
+| `battlefields/` | 内置 JSON 战场（building_demo.json，兼建筑视觉验收与 campaign source） |
 
-## 导出建议
+## 素材目录（game/）
 
-- 无 `export_presets.cfg`；`.gitignore` 排除 `/builds/` `/exports/` `/android/`。
-- 打包时建议排除 `addons/at-icons/` 未用色系目录（node*/animation/mesh 等，编辑器 UI 只用 `control/`），以及按需剔除 `docs/`、`story/`、`tests/`。
+- `assets/`：audio（已大量迁往 game-archive seed，见 docs/asset_entity_migration.md）/ buildings（recipe.json 契约）/ characters / character_art_registry.json / fonts / markers / props / tiles / ui（items/equipment 图标）/ bg（home-background.png 等）。
+- `music/`（night/normal.mp3）、`sound_effect/`（环境音效）、`tiles/`（animals/decorations/heroes）、`srpg-ui-prototype/assets/`（SRPG UI 素材源）。
+- `ui/`：组件库 + srpg 子库 + theme（见 public-interfaces.md）。
+- `shaders/` 8 个自有 .gdshader：day_night_overlay / encounter_warp / flower_meadow_wind / forest_stage_wind / isometric_terrain_rotate / tilt_shift_dof / underwater_animal / weather_overlay。
 
-## 框架版本差异提醒
+## game-archive 配置
 
-- **Godot 4 vs 3**：项目用 4.x API（`@export`、`StringName`、`FastNoiseLite`、`Camera3D`、`AnimatedSprite3D`、`DirectionalLight3D` 等），与 Godot 3 不兼容。
-- **4.7 无 `DirAccess.remove_recursive`**（HANDOFF 坑）：删除目录需自写递归。
-- **`Dictionary.merge` 默认不覆盖已有键**：合并配置时注意 `overwrite` 参数。
-- **GDScript strict 显式类型**：严格模式下未标注类型的变量会报错，新代码保持完整类型标注。
-- **breakpoint_mcp 要求 Godot 4.2+**（4.4+ 推荐），本项目 4.7 满足；运行时桥（9081）**单实例**——已有一个运行中的游戏再启动会绑定失败。
+- `.env`（复制 `.env.example`）：`STUDIO_PORT`（默认 4318，API 端口+Vite 代理目标）、`STUDIO_DATABASE`（projects.json 绝对路径）、`STUDIO_MAPS_ROOT`、`STUDIO_PLUGINS_ROOT`；进程环境变量优先。
+- 数据根：用户数据目录 `pixel_world/game-archive/`（Windows `%APPDATA%/pixel_world/game-archive/`、macOS `~/Library/Application Support/pixel_world/game-archive/`）；仓库 `server_data/projects.json` 在默认根未创建时自动复制。
+- seed 内容：`game-archive/server/seed/`（content/ + terrain/）——内置「战旗内容」档案（UUID `2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a`）的字节来源；迁移契约见 `docs/asset_entity_migration.md`（不改素材 ID/存档关联/不重发地图版本）。
+- Godot 侧工具：`game/tools/export_studio_terrain.gd`（+atlas）导出地形给 studio、`studio_live_probe.gd` 探活；仓库根 `tools/seed_content_e2e_driver.mjs`、`tools/studio_live_restart_driver.mjs` 联调驱动。
+
+## 版本差异与兼容
+
+- Godot 4.6+ 可开工程，本项目实测 4.7.1/4.7.2；Windows console 版 stdout 全缓冲。
+- Node 必须人 22.12+（game-archive README 口径）。
+- 跨机开发：macOS 与 Windows 路径并存（overview.md「仓库边界」）；`docs/testing_baseline_*.md` 记录跨机基线差异。

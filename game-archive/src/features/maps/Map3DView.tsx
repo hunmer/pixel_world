@@ -13,6 +13,7 @@ import { Box3, Matrix4, Mesh, Vector3 } from "three"
 import { Map3DCoordinateLayer } from "./map3d/Map3DCoordinateLayer"
 import { Map3DRegionHandles } from "./map3d/Map3DRegionHandles"
 import { Map3DStatusBar } from "./map3d/Map3DStatusBar"
+import { createTorchMarkers } from "./map3d/torchMarkers.mjs"
 import type { Map3DViewProps, SceneBundle } from "./map3d/types"
 import { useMap3DEntities, useMap3DSpriteAssets } from "./map3d/useMap3DEntities"
 import { useMap3DInteraction } from "./map3d/useMap3DInteraction"
@@ -24,6 +25,7 @@ import { useMap3DTerrain, useMap3DTerrainState } from "./map3d/useMap3DTerrain"
 export function Map3DView({
   grid,
   blockLayout,
+  torches,
   tileOverrides,
   quadrant,
   showCoordinates = false,

@@ -557,6 +557,7 @@ func _setup_b2_render() -> void:
 		chapter.get("buildings", []), snapshot, not asset_root.is_empty()), false)
 	renderer.set_block_layout(chapter.get("block_layout", {}))
 	renderer.setup(grid)
+	renderer.set_torch_blocks(chapter.get("torches", []))
 	_sync_building_view()
 
 	range_overlay = RangeOverlay.new()

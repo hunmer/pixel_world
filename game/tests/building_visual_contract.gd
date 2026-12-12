@@ -157,6 +157,24 @@ func _run() -> void:
 		"四向火把作为发光方块进入真实地图列")
 	_expect(renderer._torch_lights.size() == 1 and renderer._torch_lights[0] is OmniLight3D,
 		"火把在真实 3D 地形上创建 OmniLight3D 局部光")
+	var custom_color := Color("#ffa347")
+	demo["torches"] = [
+		{"x": 1, "y": 1, "light_energy": 0.75, "light_color": "#ffa347", "light_range": 4.5},
+		{"x": 2, "y": 2},
+		{"x": -1, "y": 2},
+	]
+	var loaded := preload("res://scripts/core/battlefield_loader.gd").load_battlefield_inline(demo)
+	var chapter: Dictionary = loaded.get("chapter", {})
+	var map_torches: Array = chapter.get("torches", [])
+	_expect(loaded.get("ok", false) and map_torches.size() == 2, "地图加载器保留有效火把并忽略越界落点")
+	renderer.set_torch_blocks(map_torches)
+	var lights: Array[OmniLight3D] = renderer._torch_lights
+	_expect(lights.size() == 2 and is_equal_approx(lights[0].light_energy, 0.75)
+		and lights[0].light_color.is_equal_approx(custom_color) and is_equal_approx(lights[0].omni_range, 4.5),
+		"火把实例的亮度、色彩与范围直接作用在局部光上")
+	_expect(lights.size() == 2 and is_equal_approx(lights[1].light_energy, 1.8)
+		and lights[1].light_color.is_equal_approx(Color(1.0, 0.48, 0.14))
+		and is_equal_approx(lights[1].omni_range, 3.6), "另一支火把仍使用默认暖光")
 	var initial_offset: Vector2 = frames[3].get("render_offset", Vector2.ZERO)
 	_expect((initial_building.get("render_offset", Vector2.ZERO) as Vector2).distance_to(initial_offset) < 0.001,
 		"首次3D setup不混入2D占地中心偏移")

@@ -11,7 +11,7 @@ import type { BuildingBatchAction, Rect, RegionSnapshot } from "./regionOps.mjs"
 import type { RegionPreset } from "./presetStore.mjs"
 import { removeProp, removeUnit, setUnitMeta } from "./shared"
 import { terrainMeta } from "./terrain"
-import { AssetBrushPanel, type AssetLibraryEntry } from "./AssetBrushPanel"
+import { AssetBrushPanel, type AssetBrushPanelProps, type AssetLibraryEntry } from "./AssetBrushPanel"
 import { BatchPanel } from "./BatchPanel"
 import type { BlockOption, MapBlock } from "./BlockSelector"
 import { EntitiesPanel } from "./EntitiesPanel"
@@ -87,6 +87,7 @@ export interface MapEditorPanelsProps {
   assetsLoading: boolean
   assetsError: string | null
   onRetryAssets: () => void
+  torchBrush: Pick<AssetBrushPanelProps, "torchLight" | "onTorchLightChange" | "torches" | "onArmTorch" | "onRemoveTorch" | "torchArmed">
   activeKind: string
   onKindChange: (kind: string) => void
   selectedAssetId: string | null
@@ -290,6 +291,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
       </TabsContent>
       <TabsContent value="asset" className="flex min-h-0 flex-col gap-4 text-sm">
       <AssetBrushPanel
+        {...props.torchBrush}
         projectId={projectId}
         assets={assets}
         loading={assetsLoading}

@@ -2,6 +2,16 @@
 
 > 本文件记录 `CLAUDE.md` 索引本身的生成 / 更新，**不是产品 Changelog**。仅保留最近 5 条（倒序）。
 
+## 2026-12-12（第六轮全量：世界生态删除 + game-archive/studio 架构大迁移，83 契约基线）
+
+- **触发**：`/init-project` 增量扫描。自 11-19 基线（e3df43b）以来 163 commits（HEAD `4300c4a4`+未提交 torchBrush 改动），仓库形态巨变。
+- **架构巨变**：①**世界生态子系统整体删除**（main.gd/map_editor.gd/scripts/world 大部/ecology/animals/editor/debug、CharacterMovementTest、pixelfx addon、config/ecology、8 个旧示例战场 JSON——scripts .gd 206→162）；②**编辑器迁 game-archive 网页端**（Node 22 本地服务端口 4318：server 40+ 路由模块 + shared 共享 schema + cli + src/features/maps 83 文件 + 插件协议）；③**studio 内容管线**（`game/scripts/studio/` 12 .gd：REST catalog/manifest/blob + installer + seed_content_resolver，素材迁 server/seed/content/ 固定档案 UUID）；④**SRPG UI**（`ui/srpg/` 14 组件 + views 13 + srpg_battle_adapter 只读翻译）；⑤对话系统（data/dialogue + studio_dialogue_overlay + DialogueEditor）；⑥ audio autoload（Sfx/Bgm）与 shaders 8。
+- **测试口径**：manifest **83 契约 + 5 探针**（旧 110 大量清理）；**Windows 全量基线 pass 76 / fail 3 / env-skip 4**（Godot 4.7.2，`.tmp/init_baseline_2026-12-12/`）；3 fail=asset_entity_migration（watchtower 迁移中间态）/dialogue_demo（立绘断言）/ui_components（外部类常量解析），疑与未提交改动相关，台账见 `testing-and-quality.md`。
+- **feature_map**：**14 大类 / 66 功能节点 / 722 文件 = 100%**（check 全过，HTML 615476 字节）。新增顶级类 **studio 📡 / vendored 🧩（5 插件展开 170 文件）/ agent_skills 🤖（.agents 39 + gen/ 6）**；删除 world 大类；editor 扩容改名"game-archive 网页工作台"（+server/shared/cli/test/web/tooling 6 子节点）；iso/sunlight/材质渲染残留 26 文件归 battle.render/battle.load；shared 1、unmapped 5（.claude/.tmp 残留已随 build 清理重置）。
+- **文档更新 13 件**：claude/ 全量——overview/module-responsibilities/entrypoints/public-interfaces/dependencies-and-config/data-model/file-map/report/testing-and-quality/faq（25 问重写）重写；conventions 定点 9 处（83+5 口径、基线行、编辑器段、组件 28、dbg_launch scene 等）；changelog 本条；CLAUDE.md 全量重写。
+- **report.md 重写**：新头号风险=跨端 schema 一致性（game-archive/shared ↔ battlefield_loader）；battle.gd 2590/134、campaign_session.gd 1248/52 持续观察；复用计数刷新（ui_theme 58/component_theme 50/ui_factory 28/seed_content_resolver 14/EquipmentDataScript 7/BuildingLayout 4/resolver 3）。
+- **环境事实**：Windows 开发机（godot 4.7.2 在 D:/Godot/）；`config/startup.cfg` last_scene=Campaign.tscn；handoff/ 增至 8 篇（+srpg-ui-prototype/game-archive/ch01-silver-tear-ford-map）。
+
 ## 2026-11-19（第五轮增量：装备系统 + 免费角色包/移动测试 + 沉浸舞台，110 契约基线）
 
 - **触发**：`/init-project` 增量扫描。自 11-18 基线（e7ed380）以来 253 文件 +11770/−1275，四大主题：①装备系统（四槽 + campaign 装备屏）②免费角色包与职业切片工具 ③人物移动测试场景 ④ImmersiveStage 沉浸舞台 + 物品/装备图标两目录。
@@ -40,14 +50,3 @@
 - feature_map：+2 文件、3 处行数/角色刷新，321/321=100%。
 - 同步：module-responsibilities（main.gd 函数行号）、file-map（scripts 166、hud/ 段）、CLAUDE.md、ui_contract 头注释勘误。
 - report.md 清理：已处理项移除（保留开放观察项与可复用资产清单），UIFactory 引用数刷新为实测 23 文件。
-## 2026-11-16（深夜） — report.md 违例并行优化轮（dsh team / glm-5.3 max ×4）
-
-- **触发**：用户指令「使用 dsh team 创建 team，用 glm 5.3 max 针对 report 的报告并行做优化」；4 成员（battle / ecology / terrain-render / editor-ui）文件域互斥并行行为等价重构，Lead 统一验收。
-- **代码变化**（净 −1816 行，全 `RefCounted`+注入、嵌套≤3、`## file.gd — 职责` 头注释）：
-  - **battle**：battle_ui.gd 1211→**467** 装配层 + 拆出 battle_ui_hud(347)/unit_menu(418)/unit_detail(160)/banner(37)；battle.gd `_ready` 拆 7 个 `_configure_*`、`_unhandled_input` 键位路由表化（1444→1557，+注释）。
-  - **ecology**：ecology_registry.gd 1150→**984**（legacy 外迁 `ecology_legacy_codec.gd` 240 行，报错文案逐字保留）；main.gd `_compile_ecosystem_config` 185→71 薄委托，编译入 `scripts/world/ecology_config_compiler.gd`（313）；main.gd 2283→**2174**。
-  - **terrain-render**：terrain_material_registry.gd 1047→**472**（解析入 `terrain_material_parser.gd` 809）；isometric_column_batch.gd 1323→**742**（按绘制通道拆 scripts/iso/ texture_batch(148)/terrain_draw(377)/shoreline(341)，RNG hash 逐字迁移）。
-  - **editor-ui**：map_editor / map_editor_overlays / block_selector 三处 PixelButton 直建改 `UIFactory.button()`（第 4 参 `styled=false` 留 bare 观感）；`tests/ui_contract.gd` 反转为禁直预加载 + 断言工厂用法。
-- **验收**：全量 80 契约 **70 pass / 5 known-fail / 5 env-skip，0 新增红**；terrain_generation SHA-256 逐字节一致（`0c3f713b…` samples=16641）；`user_asset_editor` 经 worktree 在改动前 HEAD 复现同 7 失败 → 判定**既有红**（预设 Tab 落地后契约未跟上），manifest 登记 known-fail，Tab 数断言修正 7→8 后余 6 条待核对（断言陈旧 vs 预设功能回归，见 manifest evidence）。
-- **文档**：report.md 覆盖更新（违例标注 ✅/仍开放：main.gd `_unhandled_input`≥4、game_hud 多面板）；file-map（scripts 154→164）、CLAUDE.md（行数/口径 70/5/5/mermaid）、feature_map 收编 10 新文件 + 刷新 7 处行数（scan 新增/消失=0、check 全过、html 已重渲）；changelog 本条。
-- **坑（成员实测）**：GDScript 4.7 调用点不支持命名参数；untyped 宿主上 `:=` 推断会 Parse Error；`run_contracts.py` 并行期必须显式 `--out`。

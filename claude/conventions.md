@@ -50,13 +50,13 @@ godot --path game -- --battlefield=building_demo --reset-battle
   状态 `pass/fail/timeout/environment-skip/executor-error`，手册见 `docs/test_automation.md` §3）；
   legacy 单契约命令 `godot --headless --path game --script res://tests/x_contract.gd` 仍保留。
   测试形态：
-  1. `tests/*_contract.gd`（**105 个默认跑**）：`extends SceneTree`，在 `_initialize` → `call_deferred("_run")` 中跑断言，失败用 `push_error` + `quit(1)`。**地形生成测试用固化的 SHA-256 快照检测回归**（改了确定性会挂）。
+  1. `tests/*_contract.gd`（**83 契约默认跑 + 5 探针不默认**，manifest 见 `game/tests/contract_manifest.json`）：`extends SceneTree`，在 `_initialize` → `call_deferred("_run")` 中跑断言，失败用 `push_error` + `quit(1)`。**地形生成测试用固化的 SHA-256 快照检测回归**（改了确定性会挂）。
   2. `scripts/tests/*.gd`：`extends Node`，`_ready` 里自跑 `_ok/_pass/_fail/_print_summary`（仿 `debug_test.gd` 框架）。
   3. 探针（`flat_rotation_probe` / `mesh_draw_probe` 等，manifest 收录但不默认跑）。
   4. Node `--test`（素材清单生成器 7 项 `tools/build_blocks_manifest.test.mjs` + 职业切片工具 6 项 `tools/slice_profession_sheets.test.py`）。
   5. UI 组件库 headless 契约 `tests/ui_contract.gd` + `ui_components_contract.gd`（1400+ checks；`ui_contract` 还静态扫描业务脚本禁直建控件）。
   6. gdtest 持久 worker 试点（`tests/gdtest/` 3 文件 8 test，`--backend gdtest` 可选后端）与批量模拟（`tools/run_simulations.gd`）。
-- 已知状态（台账，历史不改写，全表见 `testing-and-quality.md`）：**2026-11-19 macOS 全量基线 pass 105 / fail 0 / env-skip 5 / timeout 0**（HEAD `e3df43b`，`.tmp/init_baseline_2026-11-19/`，7 个新契约全过）；2026-11-18 pass 98/0/5（`e7ed380`）；更早状态见台账表。**已知缺录**：盘上 119 个 `*_contract.gd` 中 8 个未进 manifest（清单见 `faq.md` Q34）。
+- 已知状态（台账，历史不改写，全表见 `testing-and-quality.md`）：**2026-12-12 Windows 全量基线 pass 76 / fail 3 / env-skip 4**（HEAD `4300c4a4`+未提交 torchBrush 改动，`.tmp/init_baseline_2026-12-12/`，Godot 4.7.2；fail 项与摘要见 `testing-and-quality.md`）；2026-11-19 macOS pass 105 / fail 0 / env-skip 5（HEAD `e3df43b`，`.tmp/init_baseline_2026-11-19/`，口径为旧 manifest 110 契约）；更早状态见台账表。manifest 现收录 83 契约 + 5 探针（大量旧世界/编辑器契约已随子系统移除清理）。
 - **只跑改动相关测试，不盲目跑全量**（AGENTS.md）：先 `python3 tools/run_contracts.py --changed --dry-run` 预览；映射不到回退全选时检查原因，改用明确的 `--test` / `--group` 缩小范围。首跑 headless 含资源导入，耗时偏长属正常（runner 默认先 `--import` 预热）。
 - **验证优先级（代码优先）**：能由单元 / 契约 / headless / CLI / 自动模拟测试覆盖时，先跑相关代码测试；其次通过函数或 API 驱动流程并自动断言；只有真实输入、焦点、命中区域或视觉表现无法由前两者覆盖时，才进行必要的游戏内交互验证。运行态诊断才走 Godot MCP；截图是可选且需用户明确要求或同意的视觉手段。测试范围限于改动相关项，勿盲目全量运行。
 
@@ -70,13 +70,11 @@ godot --path game -- --battlefield=building_demo --reset-battle
 
 ## 配置 / 内容规范（最关键的"禁止事项"）
 
-摘自 `config/README.md` 与 `config/ecology/README.md`：
+摘自 `config/README.md` 与历史规范（世界引擎相关条目已随子系统移除）：
 
-- **不要往 `main.gd` 里加分支**：新的 biome ID、noise ID、surface ID、minimap color、weather tag 都应走 biome 模块 / 配置 / community，而不是在 main.gd 开 if。新算法进 biome 模块，可复用空间布局进 community。
-- **新内容走新版模块化配置**：`config/ecology/manifest.json` + `species/` + `communities/` + `biomes/`。**禁止给新内容加 `metadata.legacy_placement_seed` 或写进 `legacy_bundles.json`**（那是兼容旧布局专用）。
-- **确定性契约**：ID、`stream_key`、legacy `placement_seed` 是"存档/世界契约"。**文件路径、翻译后的显示名绝不能当随机种子**。重排 manifest 顺序或改稳定 ID 需要 world version 迁移。
-- 新模块用唯一命名空间的 `stream_key`（如 `volcanic/fumaroles/member`），现有流保留旧数字 salt。
-- **`story/` 是目标态设计 bible**（13 职业/27 技能/25 道具）；运行时事实是 `data/` 的 8 职业/8 技能/8 物品 + campaign 6 关。实现 story 内容 = 改 `data/*.json`，勿混用两套数字。
+- **`story/` 是目标态设计 bible**（22 篇：13 职业/27 技能/25 道具/15 章/UI/立绘 prompt 等）；运行时事实是 `data/` 的 8/8/8 + 1 JSON 战场（building_demo.json）+ campaign 6 关 + 难度 presets。实现 story 内容 = 改 `data/*.json`，勿混用两套数字。
+- **稳定 ID 契约（精神沿用）**：图标 iconId、素材 ID、`stream_key` 类标识是存档/内容契约——文件路径与显示名绝不能当随机种子或被重排（素材迁移先例见 `docs/asset_entity_migration.md`：只变字节来源，不改 ID 与关联）。
+- **game-archive 素材**：音频/媒体已迁 `game-archive/server/seed/content/`，Godot 端经 seed/release 链路消费；勿在 `game/assets/` 重复放置权威副本。
 
 ## 冒险模式约定（2026-11-18 新增，权威文档 `docs/campaign_loop.md`）
 
@@ -94,20 +92,19 @@ godot --path game -- --battlefield=building_demo --reset-battle
 
 ## 战棋约定（B1 / B2 / JSON 战场 / 编辑器 / 会话与存档）
 
-- 由 `Settings.battle_inline_mode`（autoload `Settings`，持久化到 `user://settings.cfg`）切换：`true=就地(B1)` / `false=独立场景(B2)`。默认 true。**JSON 战场（O 键）固定走 B2**。
-- 改动 `main.gd` 时遵守"**新增不修改，分支注入**"：B1 逻辑一律 `if _battle_active:` 前置短路，false 时零影响；**不要动 B2 路径代码**。
-- **会话与存档**：战旗身份 `bf:res|user/<id>` / `world:<seed>/<x>/<y>` 由 `GameSession` 分配；完整行动边界 `commit()` 落盘，**不要在演出中途写档**。新版本存档拒绝恢复且不覆盖（版本策略见 `data-model.md`）。
+- `Settings.battle_inline_mode` 字段仍保留（持久化到 `user://settings.cfg`），但 **B1 就地战斗入口（按 P）已随世界引擎删除**；当前战斗固定走 B2（`scenes/Battle.tscn`）。JSON 战场固定 B2。
+- **会话与存档**：战旗身份 `bf:res|user/<id>` 由 `GameSession` 分配（旧 `world:<seed>/<x>/<y>` 已随 world_to_chapter 删除）；完整行动边界 `commit()` 落盘，**不要在演出中途写档**。新版本存档拒绝恢复且不覆盖（版本策略见 `data-model.md`）。
 - **结算与表现分离**：`battle_action_resolver.gd` 是 battle.gd 与自动化共享的结算内核；改战斗规则只改它 + systems，勿在演出/UI 层复写结算逻辑。演出可开关可快进，关演出必须不影响结算正确性。**沉浸舞台（2026-11-19）同理**：`ImmersiveStage`（`Settings.battle_immersive_presentation` 开关）是纯表现增强，演出走 `await _immersive_stage.present()`，结算仍在 resolver；关舞台零影响，勿在舞台层写任何结算/判定。
 - 战场坐标 `(0,0)` = 世界 `world_origin + (bx,by)`；`GridSystem` 完全不感知世界坐标，由 `UnitSprite` 渲染时加 origin 转换。
 - **JSON 战场**：schema 与校验规则见 `public-interfaces.md`；`rows` 是**顶层字段**；`BattlefieldLoader` 是唯一权威校验点（编辑器 `quick_validate` 只是轻校验）。用户战场放 `user://battlefields/`（与 `res://data/battlefields/` 同名时 res 优先）。
-- **编辑器**：SpinBox 竞态用 `_syncing_boxes` 模式防；素材库面板消费 `UserAssetService`，勿绕过服务直读 blob。区域操作（复制/粘贴/移动）一律走 `EditorRegionClipboard` 五层 payload，勿自拼 Dictionary 丢层（tile_overrides/block_z/props/units 都要跟）；命名预设只经 `EditorRegionPresetStore` 落盘（原子写）。
+- **编辑器（game-archive 网页端）**：战场编辑在 `game-archive/src/features/maps/`；保存/加载走 server + `shared/battlefield.mjs` 共享 schema（改字段两边同步）。Godot 侧只保留 `BattlefieldLoader` 严校验；旧 Godot 编辑器（map_editor.gd / scripts/editor/ / EditorRegionClipboard / EditorRegionPresetStore）已删除，勿再引用。素材库面板消费 `UserAssetService`，勿绕过服务直读 blob。
 - **胜利条件 / 增援**：只通过战场 JSON 的 `victory` / `reinforcements` 字段声明（schema 见 `public-interfaces.md`），`BattlefieldLoader` 静态严校验；勿在 battle.gd 里写死特定战场的胜负特判。增援刷入只调 `ReinforcementSpawner`，勿在演出层自刷。
-- **UI 组件库 / 设计 token**：新 UI 一律用 `ui/` 的 Pixel* 组件（**27 个**，含 6 布局容器；冒险模式 campaign 七屏已是全量消费者）+ `ComponentTheme`，间距/圆角/字号取值**只从 DESIGN.md token 常量取**——禁裸数字样式值、自建 StyleBox、绝对定位、横向滚动（正误例与三档分辨率验收见根 `DESIGN.md`）。`tests/ui_contract.gd` 会静态扫描业务脚本里的 `Button.new()/CheckButton.new()/OptionButton.new()` 直建控件并置 FAIL；旧业务 UI（battle_ui/HUD）迁移按 roadmap 渐进，不阻塞功能开发。
+- **UI 组件库 / 设计 token**：新 UI 一律用 `ui/components/` 的 Pixel* 组件（**28 个**，含 6 布局容器；冒险模式 campaign 屏已是全量消费者；SRPG 子库走 `ui/srpg/` + SrpgUi 装配工厂）+ `ComponentTheme`，间距/圆角/字号取值**只从 DESIGN.md token 常量取**——禁裸数字样式值、自建 StyleBox、绝对定位、横向滚动（正误例与三档分辨率验收见根 `DESIGN.md`）。`tests/ui_contract.gd` 会静态扫描业务脚本里的 `Button.new()/CheckButton.new()/OptionButton.new()` 直建控件并置 FAIL；旧业务 UI（battle_ui/HUD）迁移按 roadmap 渐进，不阻塞功能开发。
 
 ## 视角 / 3D 渲染约定
 
 - **只支持 4 个正交视角**（0/90/180/270，`isometric_view.gd SUPPORTED_ANGLES`）：素材逐角度验收仅四视角，其余角度有拼缝。**勿放开连续角度**。
-- 旋转是**纯相机行为**（`IsometricCamera3D`），不重建地形；`R` 复位视角、`Ctrl+R` 才重新生成世界（勿混淆）。
+- 旋转是**纯相机行为**（`IsometricCamera3D`），不重建地形。`R` 复位视角。
 - 2D 旋转渲染方案的踩坑存档在 `handoff/2026-11-11-isometric-rotation.md`，**已被 3D 迁移取代** —— 不要按它改代码，仅供回退时参考。
 
 ## 常见 API 坑（历史 HANDOFF / handoff/ 摘录）
@@ -117,7 +114,6 @@ godot --path game -- --battlefield=building_demo --reset-battle
 - `IsoCoords.to_cell` 用 `roundi`（不是 floor/int()）。
 - Godot 4.7 **无** `DirAccess.remove_recursive`，删目录自写递归。
 - 切场景前先 `set_input_as_handled()`，防输入穿透到新场景。
-- B1 下 `battle.gd.board == null`：相机归 `main.gd` 管；hover 可越界但点击必须 `in_bounds`。
 - `RangeOverlay` 只负责显示，不参与任何判定。
 - **不清理他人未提交的改动**（工作树纪律）。
 
@@ -125,7 +121,7 @@ godot --path game -- --battlefield=building_demo --reset-battle
 
 - **MCP 工具按会话激活**（AGENTS.md）：`mcp_connector_session_tools` preview-activate → activate `confirmed:true`（仅在用户明确指定激活这些精确工具后设置 `confirmed:true`，遵循当前工具 schema 与上层权限规则；已有对应授权不重复询问；`connectionKey: json-godot`，ttl 1–30 分钟，下一轮推理生效，不跨会话继承）。全集 295，其中 49 个可激活。工具地图见 `rules/godot-tools-map.md`；**不要用 `search` 找工具名**，查该文或 `tool-names.md`。
 - 仅在需要 MCP 时按需自检用 `find_symbol` + `runtime_get_monitors`；**不要用 `editor_ping`**（不在 `runtime,dap,knowledge` 三组内，激活也拿不到，`tool not found` 会误判成「没装」）。9080 不通 = 编辑器没开或插件未启用（由用户确认）。
-- 启动调试：`dbg_launch({scene: "res://main.tscn"})`（**必须传 scene**，省略只会进默认主场景）。仅需运行态时使用，场景路由表见 AGENTS.md。
+- 启动调试：`dbg_launch({scene: "res://scenes/Battle.tscn"})`（**必须传 scene**，省略只会进默认主场景；场景路由表见 AGENTS.md）。仅需运行态时使用。
 - 编辑器桥 `127.0.0.1:9080`（`BREAKPOINT_BRIDGE_PORT` 覆盖）；运行时桥 `9081`（**单实例**，已有游戏在跑再启动会绑定失败）。
 - 游戏内 `~` 呼出 **Panku REPL**（autoload `Panku`）：`dbg.*` 命令集见 `scripts/debug_console_commands.gd`；新命令 = 对象公共方法 + `_HELP_方法名` 常量 + `Panku.gd_exprenv.register_env` 注册。
 

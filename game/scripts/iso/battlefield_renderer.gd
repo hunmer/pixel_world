@@ -280,13 +280,16 @@ func set_custom_assets(entries: Array) -> void:
 		_asset_overrides[cell] = rec
 
 
-## 注入单实例建筑；更新占地内植物遮盖，整图 setup 前可传 refresh_existing=false。
-## 设置测试场景的四向火把，并在 3D 渲染器下挂载暖色 OmniLight3D。
-## torch_entries: [{cell: Vector2i, level: int, energy: float, range: float}]
+## 设置四向火把。条目可选 light_energy、light_color（Color）和 light_range。
+## 兼容原有 energy / range 字段；未设置时使用默认暖光。
 func set_torch_blocks(torch_entries: Array) -> void:
 	var incoming := torch_entries.duplicate(true)
+	var affected := {}
+	for block in _torch_blocks:
+		affected[block["cell"]] = true
 	for light in _torch_lights:
 		if is_instance_valid(light):
+			light.hide()
 			light.queue_free()
 	_torch_lights.clear()
 	_torch_blocks.clear()
@@ -294,22 +297,29 @@ func set_torch_blocks(torch_entries: Array) -> void:
 		if not raw is Dictionary:
 			continue
 		var entry: Dictionary = raw
-		var cell := Vector2i(entry.get("cell", Vector2i(-1, -1)))
-		if cell.x < 0 or cell.y < 0:
+		var cell: Vector2i = entry.get("cell", Vector2i(int(entry.get("x", -1)), int(entry.get("y", -1))))
+		if cell.x < 0 or cell.y < 0 or (grid != null and not _in_bounds(cell)):
 			continue
-		var level := int(entry.get("level", 2))
-		var block := TorchBlockScript.descriptor(cell, level, int(entry.get("rotation", 0)))
-		block["energy"] = float(entry.get("energy", block["light_energy"]))
-		block["range"] = float(entry.get("range", block["light_range"]))
+		var level := int(entry["level"]) if entry.has("level") else (visual_top_level(cell.x, cell.y) if grid != null else 2)
+		var energy := float(entry.get("light_energy", entry.get("energy", TorchBlockScript.DEFAULT_LIGHT_ENERGY)))
+		var radius := float(entry.get("light_range", entry.get("range", TorchBlockScript.DEFAULT_LIGHT_RANGE)))
+		var color: Variant = entry.get("light_color", TorchBlockScript.DEFAULT_LIGHT_COLOR)
+		if color is String:
+			color = Color.from_string(color, TorchBlockScript.DEFAULT_LIGHT_COLOR)
+		var block := TorchBlockScript.descriptor(cell, level, int(entry.get("rotation", 0)),
+			energy, radius, color if color is Color else TorchBlockScript.DEFAULT_LIGHT_COLOR)
 		_torch_blocks.append(block)
+		affected[cell] = true
 		if _terrain_3d != null:
 			var world := IsoProjection.grid_to_world(cell, level)
-			_torch_lights.append(TorchBlockScript.make_light(_terrain_3d, world, block["energy"], block["range"]))
+			_torch_lights.append(TorchBlockScript.make_light(_terrain_3d, world,
+				block["light_energy"], block["light_range"], block["light_color"]))
 	if grid != null:
-		for block in _torch_blocks:
-			var cell: Vector2i = block["cell"]
-			if cell.x >= 0 and cell.y >= 0 and cell.x < grid.width and cell.y < grid.height:
+		for cell: Vector2i in affected:
+			if _in_bounds(cell):
 				_build_column(cell)
+		if _terrain_3d != null:
+			_terrain_3d.flush()
 
 
 func set_building_visuals(entries: Array, refresh_existing := true) -> void:

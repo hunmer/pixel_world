@@ -231,6 +231,9 @@ static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := 
 		"enemyUnits": eu["units"],
 		"props": props,
 	}
+	var torches := _parse_torches(d.get("torches", []), width, height)
+	if not torches.is_empty():
+		chapter["torches"] = torches
 	if not block_layout.is_empty():
 		chapter["block_layout"] = block_layout
 	if not tile_overrides.is_empty():
@@ -328,6 +331,33 @@ static func _is_json_int(v) -> bool:
 ##   - texture 条目 {x,y,texture}：越界或贴图文件不存在的跳过（旧行为，旧地图不回归）
 ##   - asset_id 条目 {x,y,asset_id}：用户素材引用，只查坐标界内，不查文件——
 ##     缺图（素材库无该 ID/blob 未下载）由渲染层显示占位，引用永不丢失
+static func _parse_torches(raw: Variant, width: int, height: int) -> Array:
+	var by_cell := {}
+	if not raw is Array:
+		return []
+	for entry in raw:
+		if not entry is Dictionary:
+			continue
+		var x: Variant = entry.get("x")
+		var y: Variant = entry.get("y")
+		if not (x is int or x is float) or not (y is int or y is float):
+			continue
+		if not (x >= 0 and x < width and y >= 0 and y < height) or x != floorf(x) or y != floorf(y):
+			continue
+		var color: Variant = entry.get("light_color")
+		var energy: Variant = entry.get("light_energy")
+		var radius: Variant = entry.get("light_range")
+		var torch := {"x": int(x), "y": int(y)}
+		if color is String and color.length() == 7 and color.begins_with("#") and Color.html_is_valid(color):
+			torch["light_color"] = color
+		if (energy is float or energy is int) and is_finite(energy) and energy >= 0.0:
+			torch["light_energy"] = energy
+		if (radius is float or radius is int) and is_finite(radius) and radius > 0.0:
+			torch["light_range"] = radius
+		by_cell[Vector2i(int(x), int(y))] = torch
+	return by_cell.values()
+
+
 static func _parse_props(d: Dictionary, width: int, height: int) -> Array:
 	var out: Array = []
 	var raw = d.get("props", [])

@@ -177,6 +177,15 @@
     background-color: #ebeef7;
     background-image: radial-gradient(circle at 15% 15%, #f3f5fc 0%, #e7ebf5 100%);
     background-attachment: fixed;
+    user-select: none;
+  }
+
+  /* 禁止选中文本的例外：表单输入与可编辑区域保持文本可选。 */
+  input,
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable="false"]) {
+    user-select: text;
   }
 
   .dark body {

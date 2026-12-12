@@ -7,6 +7,7 @@ import type { RegionResize } from "../regionResize"
 import type { PixelBounds, SceneAssetRenderMeta, SceneAssetSource } from "../sceneBillboard.mjs"
 import type { createTerrainMaterial } from "../terrainMaterial"
 import type { BuildingFocusRequest, BuildingMoveFootprint, CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "../types"
+import type { MapTorch } from "../torchBrush.mjs"
 import type { UnitPortraits } from "../unitPortraits"
 
 export interface BuildingView extends CanvasBuildingFootprint {
@@ -21,6 +22,7 @@ export interface BuildingView extends CanvasBuildingFootprint {
 export interface Map3DViewProps {
   grid: string[][]
   blockLayout: { default_z?: number; cells?: Array<{ x: number; y: number; z: number }> } | undefined
+  torches?: readonly MapTorch[]
   tileOverrides: ReadonlyMap<string, string>
   quadrant: 0 | 1 | 2 | 3
   showCoordinates?: boolean

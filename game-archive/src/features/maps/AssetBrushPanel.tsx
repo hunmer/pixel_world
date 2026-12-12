@@ -14,6 +14,7 @@ import { useAssetImage } from "../assets/useAssetImage"
 import { listProfessions } from "./professions"
 import type { SceneAssetRenderMeta } from "./sceneBillboard.mjs"
 import type { UnitSide } from "./types"
+import type { MapTorch, TorchLightSettings } from "./torchBrush.mjs"
 
 export function AssetThumbnail({ path, kind }: { path: string | null; kind?: string }) {
   const src = useAssetImage(path)
@@ -64,6 +65,12 @@ export interface AssetBrushPanelProps {
   onPlaceSideChange: (side: UnitSide) => void
   placeClassId: string
   onPlaceClassIdChange: (classId: string) => void
+  torchLight: TorchLightSettings
+  onTorchLightChange: (settings: TorchLightSettings) => void
+  torches: MapTorch[]
+  onArmTorch: () => void
+  onRemoveTorch: (x: number, y: number) => void
+  torchArmed: boolean
   docProps: { x: number; y: number; asset_id: string }[]
   docBuildings: { instance_id: string; asset_id: string; x: number; y: number; rotation: number; scale?: number }[]
   /** 地皮覆盖明细（cellKey → asset_id），「已使用」页签的聚合数据源。 */
@@ -80,6 +87,7 @@ const KIND_TABS = [
   { kind: "plant", label: "植物" },
   { kind: "building", label: "建筑" },
   { kind: "character", label: "角色" },
+  { kind: "light", label: "光源" },
 ] as const
 
 /** 「已使用」聚合口径：asset_id → 各类型引用次数。 */
@@ -117,6 +125,55 @@ function rotatedFootprint(entry: AssetLibraryEntry | null, rotation: number) {
   const w = entry?.footprint?.w ?? 1
   const h = entry?.footprint?.h ?? 1
   return rotation % 2 === 1 ? { w: h, h: w } : { w, h }
+}
+
+function TorchBrushControls({ torchLight, onTorchLightChange, torches, onArmTorch, onRemoveTorch, torchArmed }: AssetBrushPanelProps) {
+  const [rangeDraft, setRangeDraft] = useState<string | null>(null)
+  const { light_energy, light_color, light_range } = torchLight
+  return (
+    <div className="grid min-h-0 gap-3 text-xs">
+      <fieldset className="grid gap-2 rounded-md border p-3">
+        <legend className="px-1 font-medium">火把光源</legend>
+        <label className="grid gap-1">
+          <span>亮度 <span className="tabular-nums text-muted-foreground">{light_energy.toFixed(2)}</span></span>
+          <input type="range" min={0} max={8} step={0.05} value={light_energy} className="w-full accent-primary"
+            onChange={(event) => onTorchLightChange({ ...torchLight, light_energy: event.currentTarget.valueAsNumber })} />
+        </label>
+        <label className="flex items-center gap-2">
+          颜色
+          <Input type="color" value={light_color} className="h-8 w-14 px-1"
+            onChange={(event) => onTorchLightChange({ ...torchLight, light_color: event.currentTarget.value })} />
+          <span className="text-muted-foreground">{light_color.toUpperCase()}</span>
+        </label>
+        <label className="grid gap-1">
+          光照范围（世界单位）
+          <Input type="number" min={0.1} max={16} step={0.1} className="h-8 text-xs"
+            value={rangeDraft ?? light_range}
+            onChange={(event) => {
+              const { value, valueAsNumber } = event.currentTarget
+              setRangeDraft(value)
+              if (valueAsNumber >= 0.1 && valueAsNumber <= 16) {
+                onTorchLightChange({ ...torchLight, light_range: valueAsNumber })
+              }
+            }}
+            onBlur={() => setRangeDraft(null)} />
+        </label>
+      </fieldset>
+      <Button type="button" variant={torchArmed ? "default" : "outline"} size="sm" aria-pressed={torchArmed} onClick={onArmTorch}>火把笔刷</Button>
+      <p className="text-muted-foreground">启用笔刷后点击地图放置；再点同一格可更新该火把。亮度为 0 时不照明。</p>
+      {torches.length > 0 && (
+        <ul className="max-h-48 space-y-1 overflow-y-auto" aria-label="已摆放火把">
+          {torches.map(({ x, y, light_color: color }) => (
+            <li key={`${x},${y}`} className="flex items-center gap-2 rounded-md border px-2 py-1">
+              <span aria-hidden="true" className="size-3 rounded-full border" style={{ backgroundColor: color }} />
+              <span className="flex-1">火把 ({x}, {y})</span>
+              <Button type="button" variant="ghost" size="xs" aria-label={`删除火把 (${x}, ${y})`} onClick={() => onRemoveTorch(x, y)}>删除</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 export function AssetBrushPanel(props: AssetBrushPanelProps) {
@@ -182,7 +239,18 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
   return (
     <>
       <h3 className="font-medium">素材摆放</h3>
-      {error !== null ? (
+      <div className="flex flex-wrap gap-1" role="tablist" aria-label="素材类型">
+        {KIND_TABS.map(({ kind, label }) => (
+          <button key={kind} type="button" role="tab" aria-selected={activeKind === kind}
+            className={`rounded-md border px-2 py-1 text-xs ${activeKind === kind ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}
+            onClick={() => changeKind(kind)}>
+            {label}（{kind === "used" ? usedUsage.size : kind === "light" ? props.torches.length : assets.filter((item) => item.kind === kind).length}）
+          </button>
+        ))}
+      </div>
+      {activeKind === "light" ? (
+        <TorchBrushControls key={projectId} {...props} />
+      ) : error !== null ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2">
           <p className="text-xs text-destructive">{error}</p>
           <Button variant="outline" size="xs" onClick={onRetry}>
@@ -199,28 +267,6 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
         </p>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="flex flex-wrap gap-1" role="tablist" aria-label="素材类型">
-            {KIND_TABS.map((tab) => {
-              const count =
-                tab.kind === "used" ? usedUsage.size : assets.filter((item) => item.kind === tab.kind).length
-              const active = activeKind === tab.kind
-              return (
-                <button
-                  key={tab.kind}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={`rounded-md border px-2 py-1 text-xs ${
-                    active ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"
-                  }`}
-                  onClick={() => changeKind(tab.kind)}
-                >
-                  {tab.label}（{count}）
-                </button>
-              )
-            })}
-          </div>
-
           <Input
             type="search"
             value={query}

@@ -24,6 +24,7 @@ import { floodFillTerrain } from "./paintOps.mjs"
 import type { MapBlock } from "./BlockSelector"
 import type { ReplaceSlot } from "./ReplacePanel"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
+import { setMapTorch, type TorchLightSettings } from "./torchBrush.mjs"
 import type { NotifyFn } from "./feedback"
 import { terrainMeta } from "./terrain"
 import type { BattlefieldDocument } from "./shared"
@@ -46,6 +47,7 @@ export interface CellActivationContext {
   victory: VictoryView | null
   tool: EditorTool
   selectedAsset: AssetLibraryEntry | null
+  torchLight: TorchLightSettings | null
   buildingRotation: 0 | 1 | 2 | 3
   buildingFootprints: Record<string, { w: number; h: number }>
   lockedBuildingIds: ReadonlySet<string>
@@ -81,6 +83,7 @@ export function useCellActivation(ctx: CellActivationContext) {
     victory,
     tool,
     selectedAsset,
+    torchLight,
     buildingRotation,
     buildingFootprints,
     lockedBuildingIds,
@@ -132,6 +135,10 @@ export function useCellActivation(ctx: CellActivationContext) {
         return
       }
       if (tool === "asset") {
+        if (torchLight !== null) {
+          applyEdit("摆放火把", (doc) => setMapTorch(doc, x, y, torchLight))
+          return
+        }
         if (selectedAsset === null) {
           notify("info", "先在右侧素材面板选择一个素材。")
           return
@@ -236,6 +243,6 @@ export function useCellActivation(ctx: CellActivationContext) {
         setSelection(null)
       }
     },
-    [picking, changeReplaceBlock, seizePicking, pasteArmed, clipboard, victory, tool, notify, applyEdit, markTerrainUsed, selectedTerrain, brushSize, placeSide, placeClassId, units, selection, selectedAsset, buildingRotation, buildingFootprints, lockedBuildingIds, inspectGrid, docTileOverrides, docProps, assetLibrary, selectRecentTerrain],
+    [picking, changeReplaceBlock, seizePicking, pasteArmed, clipboard, victory, tool, notify, applyEdit, markTerrainUsed, selectedTerrain, brushSize, placeSide, placeClassId, units, selection, selectedAsset, torchLight, buildingRotation, buildingFootprints, lockedBuildingIds, inspectGrid, docTileOverrides, docProps, assetLibrary, selectRecentTerrain],
   )
 }

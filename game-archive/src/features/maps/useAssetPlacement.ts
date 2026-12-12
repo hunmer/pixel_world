@@ -5,6 +5,7 @@
 // 跨工具瞬态的联动入口（selectPlacementAsset）在装配层 MapWorkspace。
 import { useEffect, useMemo, useState } from "react"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
+import { DEFAULT_TORCH_LIGHT } from "./torchBrush.mjs"
 
 export interface AssetPlacementOptions {
   assetLibrary: AssetLibraryEntry[] | null
@@ -16,6 +17,8 @@ export function useAssetPlacement({ assetLibrary, mapId }: AssetPlacementOptions
   const [assetKind, setAssetKind] = useState("terrain")
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
   const [buildingRotation, setBuildingRotation] = useState<0 | 1 | 2 | 3>(0)
+
+  const [torchLight, setTorchLight] = useState(DEFAULT_TORCH_LIGHT)
 
   function changeAssetKind(kind: string) {
     if (kind === assetKind) return
@@ -44,9 +47,12 @@ export function useAssetPlacement({ assetLibrary, mapId }: AssetPlacementOptions
     setAssetKind("terrain")
     setSelectedAssetId(null)
     setBuildingRotation(0)
+    setTorchLight(DEFAULT_TORCH_LIGHT)
   }, [mapId])
 
   return {
+    torchLight,
+    setTorchLight,
     assetKind,
     setAssetKind,
     selectedAssetId,

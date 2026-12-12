@@ -7,6 +7,21 @@ const IsometricCameraScript = preload("res://scripts/iso/isometric_camera_3d.gd"
 const BUILDING_SHEET := "res://assets/buildings/medieval_watchtower/sheet.png"
 const NORMAL_SHEET := "res://assets/buildings/medieval_watchtower/normal.png"
 
+@export_group("火把光源")
+@export_range(0.0, 8.0, 0.05, "or_greater") var torch_light_energy: float = 2.2:
+	set(value):
+		torch_light_energy = value
+		_update_torch_light()
+@export_color_no_alpha var torch_light_color: Color = TorchBlockScript.DEFAULT_LIGHT_COLOR:
+	set(value):
+		torch_light_color = value
+		_update_torch_light()
+@export_range(0.1, 16.0, 0.1, "or_greater") var torch_light_range: float = 6.0:
+	set(value):
+		torch_light_range = value
+		_update_torch_light()
+
+var _torch_light: OmniLight3D
 var _sunlight: Node3D
 var _time := 0.35
 
@@ -97,4 +112,11 @@ func _add_torch() -> void:
 		torch.mesh = mesh
 		torch.position = Vector3(3.2, 0.75, 0.0)
 		add_child(torch)
-	TorchBlockScript.make_light(self, Vector3(3.2, 0.0, 0.0), 2.2, 6.0)
+	_torch_light = TorchBlockScript.make_light(self, Vector3(3.2, 0.0, 0.0),
+		torch_light_energy, torch_light_range, torch_light_color)
+
+
+func _update_torch_light() -> void:
+	if is_instance_valid(_torch_light):
+		TorchBlockScript.apply_light_settings(_torch_light,
+			torch_light_energy, torch_light_range, torch_light_color)

@@ -1,8 +1,8 @@
 {
   "project": "Pixel World",
   "description": "功能 → 文件依赖图谱：哪些功能用到哪些代码/场景/着色器/配置文件，多层级分类。文件可归属多个功能（shared）。数据来自 2026-11-15 增量扫描 + 每个文件头部『## file.gd — 职责』注释。",
-  "generated": "2026-11-19",
-  "head_commit": "e3df43b",
+  "generated": "2026-12-12",
+  "head_commit": "4300c4a4",
   "legend": {
     "types": {
       "gd": "GDScript 源码",
@@ -33,25 +33,25 @@
             {
               "path": "game/scripts/scenes/game_entry.gd",
               "type": "gd",
-              "lines": 217,
+              "lines": 178,
               "role": "新默认入口场景 Game.tscn"
             },
             {
               "path": "game/scripts/scenes/game_session.gd",
               "type": "gd",
-              "lines": 314,
+              "lines": 267,
               "role": "战棋会话路由（autoload GameSession）"
             },
             {
               "path": "game/scripts/scenes/scene_args.gd",
               "type": "gd",
-              "lines": 33,
+              "lines": 32,
               "role": "场景间传参（autoload 单例）"
             },
             {
               "path": "game/scripts/scenes/startup_config.gd",
               "type": "gd",
-              "lines": 72,
+              "lines": 73,
               "role": "可编辑的调试启动配置与最近场景记录。"
             },
             {
@@ -63,7 +63,7 @@
             {
               "path": "game/scripts/scenes/title.gd",
               "type": "gd",
-              "lines": 57,
+              "lines": 58,
               "role": "标题界面（对应 src/scenes/TitleScene.ts）"
             },
             {
@@ -116,7 +116,7 @@
             {
               "path": "game/scripts/settings.gd",
               "type": "gd",
-              "lines": 102,
+              "lines": 152,
               "role": "全局用户偏好（autoload 单例）"
             },
             {
@@ -128,20 +128,26 @@
             {
               "path": "game/scripts/audio/game_sfx.gd",
               "type": "gd",
-              "lines": 189,
+              "lines": 190,
               "role": "全局音效管理（autoload: Sfx）"
             },
             {
               "path": "game/scripts/ui/loading_screen.gd",
               "type": "gd",
-              "lines": 53,
+              "lines": 78,
               "role": "全局可共用加载遮罩（project.godot autoload: LoadingScreen）"
             },
             {
               "path": "game/scenes/LoadingScreen.tscn",
               "type": "tscn",
               "role": "加载遮罩场景（autoload）",
-              "lines": 36
+              "lines": 52
+            },
+            {
+              "path": "game/scripts/audio/game_bgm.gd",
+              "type": "gd",
+              "lines": 34,
+              "role": "常驻 BGM 播放器（Music 总线）；默认曲目实体在种子内容域，"
             }
           ],
           "tests": [
@@ -152,656 +158,6 @@
             {
               "path": "game/tests/loading_screen_contract.gd",
               "note": "幂等遮罩"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "world",
-      "name": "世界生态子系统",
-      "icon": "🌍",
-      "desc": "3D 正交（dimetric）视口下按固定种子确定性流式生成的『无限』像素生态世界：地形、生物群系、植物群落、动物、天气、昼夜、阳光、音频。",
-      "children": [
-        {
-          "id": "world.assembly",
-          "name": "世界引擎装配（main.gd）",
-          "desc": "世界引擎装配层 main.gd（2026-11-16 拆分后 2283 行/128 函数）：流式生成主循环与模块装配；能力已拆入 scripts/world/ 12 个 RefCounted 模块（Callable 注入、无反向依赖）",
-          "files": [
-            {
-              "path": "game/main.gd",
-              "type": "gd",
-              "lines": 2280,
-              "role": "世界引擎装配层：流式生成/群落分区/输入路由（B1 战斗与编辑器入口）"
-            },
-            {
-              "path": "game/main.tscn",
-              "type": "tscn",
-              "role": "世界主场景（装配 main.gd）",
-              "lines": 10
-            },
-            {
-              "path": "game/scripts/world/world_query_service.gd",
-              "type": "gd",
-              "lines": 99,
-              "role": "与流式生成顺序无关的世界空间查询。"
-            },
-            {
-              "path": "game/scripts/world/ecology_config_compiler.gd",
-              "type": "gd",
-              "lines": 313,
-              "role": "生态/生成配置纯静态编译器（main.gd _compile_ecosystem_config 拆出）"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/streaming_input_latency_contract.gd",
-              "note": "流式生成与输入延迟（挂在引擎整体）"
-            },
-            {
-              "path": "game/tests/world_key_input_contract.gd",
-              "type": "gd",
-              "note": "世界键位路由契约"
-            }
-          ]
-        },
-        {
-          "id": "world.terrain",
-          "name": "地形与确定性采样",
-          "desc": "纯确定性世界采样内核：CellContext 不可变事实、CellState 占用标签、无状态 RNG、配置驱动 noise/材质目录。确定性契约：内容 ID / stream_key / placement_seed 是存档契约，文件路径绝不当种子。",
-          "files": [
-            {
-              "path": "game/scripts/world/terrain_sampler.gd",
-              "type": "gd",
-              "lines": 726,
-              "role": "纯确定性世界采样器（高度/地表/landform）"
-            },
-            {
-              "path": "game/scripts/world/cell_context.gd",
-              "type": "gd",
-              "lines": 102,
-              "role": "单格不可变地形/生态事实（CellContext）"
-            },
-            {
-              "path": "game/scripts/world/cell_state.gd",
-              "type": "gd",
-              "lines": 75,
-              "role": "逻辑占用标签（CellState，渲染可读、玩法为准）"
-            },
-            {
-              "path": "game/scripts/world/deterministic_rng.gd",
-              "type": "gd",
-              "lines": 107,
-              "role": "稳定无状态随机采样（世界生成专用）"
-            },
-            {
-              "path": "game/scripts/world/noise_registry.gd",
-              "type": "gd",
-              "lines": 178,
-              "role": "配置驱动的 FastNoiseLite 注册表"
-            },
-            {
-              "path": "game/scripts/world/terrain_material_registry.gd",
-              "type": "gd",
-              "lines": 472,
-              "role": "配置驱动的地形表面/材质目录"
-            },
-            {
-              "path": "game/config/ecology/",
-              "type": "dir",
-              "role": "生态配置根：manifest.json + biomes/ communities/ species/ world/（新内容唯一入口）"
-            },
-            {
-              "path": "game/config/ecosystems.json",
-              "type": "config",
-              "role": "旧轨生态配置（双轨迁移中，roadmap P3-14）",
-              "lines": 1398
-            },
-            {
-              "path": "game/scripts/world/terrain_texture_catalog.gd",
-              "type": "gd",
-              "lines": 192,
-              "role": "世界引擎的方块贴图目录与纹理工具"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/terrain_generation_contract.gd",
-              "note": "固化 SHA-256 地形快照（确定性护栏）"
-            },
-            {
-              "path": "game/tests/terrain_sampler_contract.gd",
-              "note": "采样器纯函数"
-            },
-            {
-              "path": "game/tests/cell_state_contract.gd",
-              "note": "占用标签"
-            },
-            {
-              "path": "game/tests/cell_state_integration_contract.gd",
-              "note": "CellContext→CellState 集成"
-            },
-            {
-              "path": "game/tests/dynamic_landform_contract.gd",
-              "note": "动态 landform"
-            },
-            {
-              "path": "game/tests/terrain_material_registry_contract.gd",
-              "note": "材质目录"
-            },
-            {
-              "path": "game/tests/config_manifest_contract.gd",
-              "note": "config/ecology manifest 校验"
-            }
-          ]
-        },
-        {
-          "id": "world.biomes",
-          "name": "生物群系模块",
-          "desc": "配置加载的 biome 模块体系：registry 只从 definition script path 装载实现；temperate 是低优先级兜底。新 biome 走模块 + 配置，不改 main.gd。",
-          "files": [
-            {
-              "path": "game/scripts/world/biomes/biome_module.gd",
-              "type": "gd",
-              "lines": 191,
-              "role": "biome 模块基类契约"
-            },
-            {
-              "path": "game/scripts/world/biomes/biome_registry.gd",
-              "type": "gd",
-              "lines": 271,
-              "role": "仅从配置脚本路径装载 biome 实现"
-            },
-            {
-              "path": "game/scripts/world/biomes/temperate_biome.gd",
-              "type": "gd",
-              "lines": 86,
-              "role": "温带模块（低优先级兜底）"
-            },
-            {
-              "path": "game/scripts/world/biomes/desert_biome.gd",
-              "type": "gd",
-              "lines": 286,
-              "role": "沙漠模块"
-            },
-            {
-              "path": "game/scripts/world/biomes/snow_biome.gd",
-              "type": "gd",
-              "lines": 87,
-              "role": "雪地模块"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/biome_modules_contract.gd",
-              "note": "模块装载/优先级"
-            },
-            {
-              "path": "game/tests/module_extension_contract.gd",
-              "note": "外部模块扩展（火山 fixture）"
-            }
-          ]
-        },
-        {
-          "id": "world.ecology",
-          "name": "生态群落（植物/物种群落）",
-          "desc": "从不可变 CellContext 事实解析可叠加生态群落：registry 纯数据装载、resolver 叠加解析、spawner 确定性空间规划、state store 有界运行时状态、member composer 纯确定性成员组装。",
-          "files": [
-            {
-              "path": "game/scripts/ecology/ecology_registry.gd",
-              "type": "gd",
-              "lines": 984,
-              "role": "模块化生态配置纯数据装载器"
-            },
-            {
-              "path": "game/scripts/ecology/ecology_resolver.gd",
-              "type": "gd",
-              "lines": 553,
-              "role": "从 CellContext 叠加解析生态群落"
-            },
-            {
-              "path": "game/scripts/ecology/community_runtime.gd",
-              "type": "gd",
-              "lines": 943,
-              "role": "一等 CommunityDefinition 数据迁移适配层"
-            },
-            {
-              "path": "game/scripts/ecology/community_spawner.gd",
-              "type": "gd",
-              "lines": 376,
-              "role": "可复用生态群落确定性空间规划"
-            },
-            {
-              "path": "game/scripts/ecology/community_state_store.gd",
-              "type": "gd",
-              "lines": 235,
-              "role": "确定性群落有界运行时状态"
-            },
-            {
-              "path": "game/scripts/ecology/member_composer.gd",
-              "type": "gd",
-              "lines": 231,
-              "role": "群落成员纯确定性组装"
-            },
-            {
-              "path": "game/scripts/world/ecology_config_validator.gd",
-              "type": "gd",
-              "lines": 424,
-              "role": "生态配置的结构校验（纯函数集）"
-            },
-            {
-              "path": "game/scripts/world/ecosystem_match.gd",
-              "type": "gd",
-              "lines": 132,
-              "role": "生态区匹配：五键匹配规则、legacy CellContext 转换与机会值提取。"
-            },
-            {
-              "path": "game/scripts/world/species_picker.gd",
-              "type": "gd",
-              "lines": 43,
-              "role": "物种池确定性选择：优势种 + 加权轮盘。"
-            },
-            {
-              "path": "game/scripts/world/flora_spawner.gd",
-              "type": "gd",
-              "lines": 551,
-              "role": "植被与 ambient 的候选产生、冲突消解与放置。"
-            },
-            {
-              "path": "game/scripts/ecology/ecology_legacy_codec.gd",
-              "type": "gd",
-              "lines": 240,
-              "role": "legacy 生态包解码与校验（自 ecology_registry 外迁，报错文案逐字保留）"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/ecology_registry_contract.gd",
-              "note": "配置装载"
-            },
-            {
-              "path": "game/tests/ecology_resolver_contract.gd",
-              "note": "叠加解析"
-            },
-            {
-              "path": "game/tests/community_runtime_contract.gd",
-              "note": "运行时适配"
-            },
-            {
-              "path": "game/tests/community_spawner_contract.gd",
-              "note": "空间规划"
-            },
-            {
-              "path": "game/tests/community_state_store_contract.gd",
-              "note": "状态界"
-            },
-            {
-              "path": "game/tests/flora_layers_contract.gd",
-              "note": "植物层"
-            },
-            {
-              "path": "game/tests/animal_group_distribution_contract.gd",
-              "note": "动物群分布（生态侧）"
-            }
-          ]
-        },
-        {
-          "id": "world.ambient",
-          "name": "环境物种渲染（鸟/萤火虫）",
-          "desc": "插件式环境视觉物种宿主：AmbientRegistry 路由渲染器（鸟 renderer、FireflyField 适配器），夜间萤火虫场候选簇由 Main 按生态注册。",
-          "files": [
-            {
-              "path": "game/scripts/ecology/ambient_registry.gd",
-              "type": "gd",
-              "lines": 454,
-              "role": "环境视觉物种插件宿主与路由"
-            },
-            {
-              "path": "game/scripts/ecology/ambient_renderers/bird_renderer.gd",
-              "type": "gd",
-              "lines": 916,
-              "role": "视口生命周期鸟群渲染器"
-            },
-            {
-              "path": "game/scripts/ecology/ambient_renderers/firefly_renderer_adapter.gd",
-              "type": "gd",
-              "lines": 72,
-              "role": "FireflyField → AmbientRegistry 渲染契约适配器"
-            },
-            {
-              "path": "game/scripts/firefly_field.gd",
-              "type": "gd",
-              "lines": 764,
-              "role": "夜间萤火虫场（候选簇由 Main 注册）"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/ambient_registry_contract.gd",
-              "note": "插件宿主"
-            },
-            {
-              "path": "game/tests/bird_renderer_contract.gd",
-              "note": "鸟群渲染"
-            }
-          ]
-        },
-        {
-          "id": "world.animals",
-          "name": "动物行为",
-          "desc": "13 种世界动物：数据驱动的行为栈（registry 不读场景树）+ 连续二维坐标行为、AnimatedSprite3D 真实深度落位；水下动物专用着色器。",
-          "files": [
-            {
-              "path": "game/scripts/wandering_animal.gd",
-              "type": "gd",
-              "lines": 278,
-              "role": "世界生态动物（连续坐标 + AnimatedSprite3D）"
-            },
-            {
-              "path": "game/scripts/animals/animal_behavior_registry.gd",
-              "type": "gd",
-              "lines": 642,
-              "role": "数据驱动动物行为栈组合（不读场景树）"
-            },
-            {
-              "path": "game/shaders/underwater_animal.gdshader",
-              "type": "shader",
-              "role": "水下动物着色",
-              "lines": 33
-            },
-            {
-              "path": "game/scripts/world/fauna_streamer.gd",
-              "type": "gd",
-              "lines": 572,
-              "role": "动物群落的流式生成（簇8：领地锚点 / 群体规划 / 成员恢复）"
-            },
-            {
-              "path": "game/scripts/world/animal_runtime.gd",
-              "type": "gd",
-              "lines": 575,
-              "role": "动物个体的生成 / 外观 / 逐帧行为（簇9：从 main.gd 原样迁出）"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/animal_behavior_registry_contract.gd",
-              "note": "行为栈"
-            },
-            {
-              "path": "game/tests/animal_animation_state_contract.gd",
-              "note": "动画状态"
-            },
-            {
-              "path": "game/tests/aquatic_fauna_contract.gd",
-              "note": "水生动物"
-            }
-          ]
-        },
-        {
-          "id": "world.render",
-          "name": "3D 等距渲染与相机",
-          "desc": "chunk 化 3D 柱地形 + Camera3D：2:1 dimetric 投影共享、相机旋转只动相机不重建地形（4 正交角度，素材其余角度有拼缝）、抓取平移持久化、单格单 CanvasItem 批渲染 + 脚点深度排序。",
-          "files": [
-            {
-              "path": "game/scripts/iso/iso_projection_3d.gd",
-              "type": "gd",
-              "lines": 124,
-              "role": "主世界/战棋共享 2:1 dimetric 3D 坐标与射线投影"
-            },
-            {
-              "path": "game/scripts/iso/isometric_camera_3d.gd",
-              "type": "gd",
-              "lines": 196,
-              "role": "正交 dimetric 相机（旋转只改相机）"
-            },
-            {
-              "path": "game/scripts/iso/isometric_terrain_3d.gd",
-              "type": "gd",
-              "lines": 780,
-              "role": "消费 render_blocks 按 chunk/图集合批 3D 柱地形"
-            },
-            {
-              "path": "game/scripts/iso/world_camera_navigation.gd",
-              "type": "gd",
-              "lines": 56,
-              "role": "主世界抓取平移与持久化网格偏移。"
-            },
-            {
-              "path": "game/scripts/isometric_column_batch.gd",
-              "type": "gd",
-              "lines": 742,
-              "role": "一地图格一 CanvasItem 的柱批渲染"
-            },
-            {
-              "path": "game/scripts/isometric_depth_sort.gd",
-              "type": "gd",
-              "lines": 43,
-              "role": "移动物体跨格深度排序键"
-            },
-            {
-              "path": "game/scripts/isometric_view.gd",
-              "type": "gd",
-              "lines": 120,
-              "role": "可旋转等距投影/反投影/离散视角控制（4 角度）"
-            },
-            {
-              "path": "game/shaders/isometric_terrain_rotate.gdshader",
-              "type": "shader",
-              "role": "柱地形旋转采样",
-              "lines": 22
-            },
-            {
-              "path": "game/scripts/scenes/isometric_3d_test.gd",
-              "type": "gd",
-              "lines": 36,
-              "role": "最小柱网格 + 90° 旋转验证场景"
-            },
-            {
-              "path": "game/scenes/Isometric3DTest.tscn",
-              "type": "tscn",
-              "role": "3D 等距验证场景",
-              "lines": 6
-            },
-            {
-              "path": "game/scripts/world/minimap_renderer.gd",
-              "type": "gd",
-              "lines": 98,
-              "role": "小地图：右上角 UI 挂载、已探索格着色缓存与全图重绘。"
-            },
-            {
-              "path": "game/scripts/world/player_occlusion_controller.gd",
-              "type": "gd",
-              "lines": 221,
-              "role": "玩家植被遮挡：重建门控、billboard 相交收集、像素 alpha 精测。"
-            },
-            {
-              "path": "game/scripts/world/terrain_material_parser.gd",
-              "type": "gd",
-              "lines": 809,
-              "role": "地形材质定义解析/规范化（自 terrain_material_registry 拆出，回调注入）"
-            },
-            {
-              "path": "game/scripts/iso/isometric_column_texture_batch.gd",
-              "type": "gd",
-              "lines": 148,
-              "role": "柱体贴图 UV 常量与投影批次内类（拆出）"
-            },
-            {
-              "path": "game/scripts/iso/isometric_column_terrain_draw.gd",
-              "type": "gd",
-              "lines": 373,
-              "role": "普通柱体/贴图/投影网格绘制（拆出）"
-            },
-            {
-              "path": "game/scripts/iso/isometric_column_shoreline.gd",
-              "type": "gd",
-              "lines": 341,
-              "role": "岸线泡沫与水波纹绘制（确定性 RNG hash 迁移，拆出）"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/isometric_column_projection_contract.gd",
-              "note": "柱投影"
-            },
-            {
-              "path": "game/tests/isometric_view_contract.gd",
-              "note": "4 角度投影"
-            },
-            {
-              "path": "game/tests/isometric_3d_contract.gd",
-              "note": "3D 柱地形"
-            },
-            {
-              "path": "game/tests/world_camera_navigation_contract.gd",
-              "note": "相机平移持久化"
-            },
-            {
-              "path": "game/tests/flat_rotation_probe.gd",
-              "note": "平面旋转探针（2 探针之一）"
-            },
-            {
-              "path": "game/tests/flat_rotation_probe.tscn",
-              "type": "tscn",
-              "note": "探针场景"
-            },
-            {
-              "path": "game/tests/mesh_draw_probe.gd",
-              "note": "mesh 绘制探针"
-            },
-            {
-              "path": "game/tests/isometric_camera_lifecycle_contract.gd",
-              "type": "gd",
-              "note": "相机生命周期"
-            }
-          ]
-        },
-        {
-          "id": "world.present",
-          "name": "表现层（天气/昼夜/阳光/DOF/音频/地图）",
-          "desc": "与地图生成完全解耦的表现系统：天气状态机、独立昼夜时钟、DirectionalLight3D 阳光与地形阴影、移轴景深、按昼夜交叉淡化的世界音频、已探索世界总览图。全部走 config/*.json 配置。",
-          "files": [
-            {
-              "path": "game/scripts/weather_system.gd",
-              "type": "gd",
-              "lines": 543,
-              "role": "天气状态机（与地图生成解耦）"
-            },
-            {
-              "path": "game/scripts/day_night_system.gd",
-              "type": "gd",
-              "lines": 250,
-              "role": "独立昼夜时钟"
-            },
-            {
-              "path": "game/scripts/sunlight_system.gd",
-              "type": "gd",
-              "lines": 162,
-              "role": "昼夜时钟 → DirectionalLight3D 与环境光"
-            },
-            {
-              "path": "game/scripts/depth_of_field_system.gd",
-              "type": "gd",
-              "lines": 145,
-              "role": "纯 2D 移轴景深近似（layer 0）"
-            },
-            {
-              "path": "game/scripts/world_audio_system.gd",
-              "type": "gd",
-              "lines": 673,
-              "role": "世界音频：音乐昼夜交叉淡化、雨声随天气"
-            },
-            {
-              "path": "game/scripts/world_map_overlay.gd",
-              "type": "gd",
-              "lines": 240,
-              "role": "已探索世界总览（基础色位图，UI 不暂停世界）"
-            },
-            {
-              "path": "game/scripts/world/map_snapshot_renderer.gd",
-              "type": "gd",
-              "lines": 130,
-              "role": "已探索颜色缓存压缩为有限位图（小地图源）"
-            },
-            {
-              "path": "game/shaders/weather_overlay.gdshader",
-              "type": "shader",
-              "role": "雨雪覆盖",
-              "lines": 33
-            },
-            {
-              "path": "game/shaders/day_night_overlay.gdshader",
-              "type": "shader",
-              "role": "昼夜覆盖",
-              "lines": 35
-            },
-            {
-              "path": "game/shaders/tilt_shift_dof.gdshader",
-              "type": "shader",
-              "role": "移轴景深",
-              "lines": 42
-            },
-            {
-              "path": "game/config/weather.json",
-              "type": "config",
-              "role": "天气配置",
-              "lines": 11
-            },
-            {
-              "path": "game/config/day_night.json",
-              "type": "config",
-              "role": "昼夜配置",
-              "lines": 11
-            },
-            {
-              "path": "game/config/sunlight.json",
-              "type": "config",
-              "role": "阳光配置",
-              "lines": 15
-            },
-            {
-              "path": "game/config/depth_of_field.json",
-              "type": "config",
-              "role": "景深配置",
-              "lines": 10
-            },
-            {
-              "path": "game/config/audio.json",
-              "type": "config",
-              "role": "音频配置",
-              "lines": 58
-            },
-            {
-              "path": "game/scripts/world/presentation_stage.gd",
-              "type": "gd",
-              "lines": 131,
-              "role": "表现层系统装配 builder：昼夜/阳光、景深、音频、萤火虫、天气。"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/weather_performance_contract.gd",
-              "note": "天气性能"
-            },
-            {
-              "path": "game/tests/sunlight_3d_contract.gd",
-              "note": "阳光 3D"
-            },
-            {
-              "path": "game/tests/sunlight_3d_gl_contract.gd",
-              "note": "阳光 GL（headless 环境受限）"
-            },
-            {
-              "path": "game/tests/depth_of_field_contract.gd",
-              "note": "景深"
-            },
-            {
-              "path": "game/tests/audio_system_contract.gd",
-              "note": "世界音频"
-            },
-            {
-              "path": "game/tests/world_map_overlay_contract.gd",
-              "note": "世界总览图"
             }
           ]
         }
@@ -839,19 +195,19 @@
             {
               "path": "game/scripts/core/professions.gd",
               "type": "gd",
-              "lines": 213,
+              "lines": 357,
               "role": "职业系统（对应 src/data/professions.ts）"
             },
             {
               "path": "game/scripts/core/skills.gd",
               "type": "gd",
-              "lines": 146,
+              "lines": 285,
               "role": "技能系统（仿 professions.gd 的 JSON + 懒加载模式）"
             },
             {
               "path": "game/scripts/core/items.gd",
               "type": "gd",
-              "lines": 154,
+              "lines": 306,
               "role": "物品系统（仿 skills.gd 的 JSON + 懒加载模式）"
             },
             {
@@ -864,7 +220,7 @@
               "path": "game/data/professions.json",
               "type": "data",
               "role": "职业数据（8）",
-              "lines": 176
+              "lines": 245
             },
             {
               "path": "game/data/skills.json",
@@ -893,7 +249,7 @@
             {
               "path": "game/scripts/core/equipment.gd",
               "type": "gd",
-              "lines": 456,
+              "lines": 523,
               "role": "装备目录与四槽装卸（全静态）"
             },
             {
@@ -901,6 +257,12 @@
               "type": "json",
               "lines": 111,
               "role": "装备目录 v1：11 条目四槽（weapon6/shield2/staff1/relic2）+ iconId 绑定"
+            },
+            {
+              "path": "game/scripts/core/game_content_context.gd",
+              "type": "gd",
+              "lines": 253,
+              "role": "项目内容上下文编排器（P4 计划 §6.3/§6.4）。"
             }
           ],
           "tests": [
@@ -934,19 +296,19 @@
             {
               "path": "game/scripts/systems/combat_system.gd",
               "type": "gd",
-              "lines": 234,
+              "lines": 251,
               "role": "战斗结算（对应 src/systems/CombatSystem.ts）"
             },
             {
               "path": "game/scripts/systems/skill_system.gd",
               "type": "gd",
-              "lines": 228,
+              "lines": 240,
               "role": "技能结算（全静态）"
             },
             {
               "path": "game/scripts/systems/item_system.gd",
               "type": "gd",
-              "lines": 162,
+              "lines": 179,
               "role": "物品结算（全静态）"
             },
             {
@@ -958,13 +320,13 @@
             {
               "path": "game/scripts/systems/turn_manager.gd",
               "type": "gd",
-              "lines": 120,
+              "lines": 129,
               "role": "回合调度（对应 src/systems/TurnManager.ts）"
             },
             {
               "path": "game/scripts/systems/enemy_ai.gd",
               "type": "gd",
-              "lines": 285,
+              "lines": 297,
               "role": "敌方 AI 决策（对应 src/systems/EnemyAI.ts）"
             },
             {
@@ -1088,7 +450,7 @@
             {
               "path": "game/scripts/systems/turn_manager.gd",
               "type": "gd",
-              "lines": 120,
+              "lines": 129,
               "role": "回合调度（对应 src/systems/TurnManager.ts）"
             }
           ],
@@ -1111,20 +473,26 @@
             {
               "path": "game/scripts/core/battlefield_loader.gd",
               "type": "gd",
-              "lines": 646,
+              "lines": 727,
               "role": "JSON 战场声明 → 战棋 chapter 加载器（调试用）"
-            },
-            {
-              "path": "game/scripts/core/world_to_chapter.gd",
-              "type": "gd",
-              "lines": 188,
-              "role": "pixel_world 真实世界 cell → 战棋 chapter 适配层"
             },
             {
               "path": "game/scripts/core/block_layout.gd",
               "type": "gd",
-              "lines": 100,
+              "lines": 116,
               "role": "显式单块战场布局的统一 schema、校验与访问"
+            },
+            {
+              "path": "game/scripts/world/terrain_material_parser.gd",
+              "type": "gd",
+              "lines": 809,
+              "role": null
+            },
+            {
+              "path": "game/scripts/world/terrain_material_registry.gd",
+              "type": "gd",
+              "lines": 472,
+              "role": null
             }
           ],
           "tests": [
@@ -1133,13 +501,15 @@
               "note": "6 战场加载/校验"
             },
             {
-              "path": "game/tests/world_terrain_mapping_contract.gd",
-              "note": "cell→地形 7 种映射"
-            },
-            {
               "path": "game/tests/battle_drop_contract.gd",
               "type": "gd",
               "note": "击杀掉落 9 组（seed 复现/四类致死入口/automation/campaign 入账）"
+            },
+            {
+              "path": "game/tests/terrain_material_registry_contract.gd",
+              "type": "gd",
+              "lines": 293,
+              "role": null
             }
           ]
         },
@@ -1151,7 +521,7 @@
             {
               "path": "game/scripts/core/battle_save_codec.gd",
               "type": "gd",
-              "lines": 486,
+              "lines": 487,
               "role": "战棋存档的纯数据编码 / 解码 / 校验（版本 1）"
             },
             {
@@ -1163,7 +533,7 @@
             {
               "path": "game/scripts/battle/battle_save.gd",
               "type": "gd",
-              "lines": 85,
+              "lines": 92,
               "role": "战旗持久化（完整行动边界提交；演出中退出回退上一完整快照）"
             }
           ],
@@ -1182,7 +552,7 @@
             {
               "path": "game/scripts/scenes/battle.gd",
               "type": "gd",
-              "lines": 2273,
+              "lines": 2591,
               "role": "核心战场（场景编排器）"
             },
             {
@@ -1194,7 +564,7 @@
             {
               "path": "game/scripts/battle/battle_action_history.gd",
               "type": "gd",
-              "lines": 74,
+              "lines": 85,
               "role": "玩家行动记录与回退（整场战斗粒度）"
             }
           ],
@@ -1223,7 +593,7 @@
             {
               "path": "game/scripts/iso/battlefield_renderer.gd",
               "type": "gd",
-              "lines": 1058,
+              "lines": 1133,
               "role": "JSON 战场的等距方块渲染器（像素版 Minecraft 风格）"
             },
             {
@@ -1241,20 +611,146 @@
             {
               "path": "game/scripts/iso/unit_sprite.gd",
               "type": "gd",
-              "lines": 543,
+              "lines": 617,
               "role": "真实 3D 等距单位立绘、HP 条与头顶文本"
             },
             {
               "path": "game/scripts/iso/character_sheet.gd",
               "type": "gd",
-              "lines": 170,
-              "role": "8 职业水平角色精灵图（assets/ui/gen/split/sheets/）加载与朝向/姿态解析。"
+              "lines": 158,
+              "role": "64px 剧情图集的战斗姿态适配。"
             },
             {
               "path": "game/scripts/iso/profession_visual.gd",
               "type": "gd",
-              "lines": 47,
-              "role": "职业立绘/动画加载（对应 src/editor/ProfessionVisualAdapter.ts）"
+              "lines": 42,
+              "role": "职业图标、职业默认半身像及角色专属半身像。"
+            },
+            {
+              "path": "game/scripts/iso/terrain_override_faces.gd",
+              "type": "gd",
+              "lines": 75,
+              "role": null
+            },
+            {
+              "path": "game/scripts/iso/torch_block.gd",
+              "type": "gd",
+              "lines": 65,
+              "role": null
+            },
+            {
+              "path": "game/scripts/scenes/lighting_test.gd",
+              "type": "gd",
+              "lines": 122,
+              "role": null
+            },
+            {
+              "path": "game/tests/lighting_test_screenshot.gd",
+              "type": "gd",
+              "lines": 34,
+              "role": null
+            },
+            {
+              "path": "game/scenes/LightingTest.tscn",
+              "type": "tscn",
+              "lines": 6,
+              "role": "LightingTest.tscn"
+            },
+            {
+              "path": "game/scenes/Isometric3DTest.tscn",
+              "type": "tscn",
+              "lines": 6,
+              "role": "Isometric3DTest.tscn"
+            },
+            {
+              "path": "game/scripts/iso/iso_projection_3d.gd",
+              "type": "gd",
+              "lines": 124,
+              "role": null
+            },
+            {
+              "path": "game/scripts/iso/isometric_camera_3d.gd",
+              "type": "gd",
+              "lines": 196,
+              "role": null
+            },
+            {
+              "path": "game/scripts/iso/isometric_column_shoreline.gd",
+              "type": "gd",
+              "lines": 341,
+              "role": null
+            },
+            {
+              "path": "game/scripts/iso/isometric_column_terrain_draw.gd",
+              "type": "gd",
+              "lines": 373,
+              "role": null
+            },
+            {
+              "path": "game/scripts/iso/isometric_column_texture_batch.gd",
+              "type": "gd",
+              "lines": 148,
+              "role": null
+            },
+            {
+              "path": "game/scripts/iso/isometric_terrain_3d.gd",
+              "type": "gd",
+              "lines": 803,
+              "role": null
+            },
+            {
+              "path": "game/scripts/isometric_column_batch.gd",
+              "type": "gd",
+              "lines": 742,
+              "role": null
+            },
+            {
+              "path": "game/scripts/isometric_view.gd",
+              "type": "gd",
+              "lines": 120,
+              "role": null
+            },
+            {
+              "path": "game/scripts/scenes/isometric_3d_test.gd",
+              "type": "gd",
+              "lines": 36,
+              "role": null
+            },
+            {
+              "path": "game/scripts/sunlight_system.gd",
+              "type": "gd",
+              "lines": 162,
+              "role": null
+            },
+            {
+              "path": "game/shaders/day_night_overlay.gdshader",
+              "type": "shader",
+              "lines": 35,
+              "role": "day_night_overlay.gdshader"
+            },
+            {
+              "path": "game/shaders/isometric_terrain_rotate.gdshader",
+              "type": "shader",
+              "lines": 22,
+              "role": "isometric_terrain_rotate.gdshader"
+            },
+            {
+              "path": "game/shaders/tilt_shift_dof.gdshader",
+              "type": "shader",
+              "lines": 42,
+              "role": "tilt_shift_dof.gdshader"
+            },
+            {
+              "path": "game/shaders/underwater_animal.gdshader",
+              "type": "shader",
+              "lines": 33,
+              "role": "underwater_animal.gdshader"
+            },
+            {
+              "path": "game/shaders/weather_overlay.gdshader",
+              "type": "shader",
+              "lines": 33,
+              "role": "weather_overlay.gdshader"
             }
           ],
           "tests": [
@@ -1267,12 +763,50 @@
               "note": "战斗 3D 拾取/渲染"
             },
             {
-              "path": "game/tests/battle_screen_pick_contract.gd",
-              "note": "屏幕拾取"
-            },
-            {
               "path": "game/tests/character_sheet_contract.gd",
               "note": "精灵图解析"
+            },
+            {
+              "path": "game/tests/flat_rotation_probe.gd",
+              "type": "gd",
+              "lines": 36,
+              "role": "临时平底旋转渲染隔离探针，验收后删除"
+            },
+            {
+              "path": "game/tests/flat_rotation_probe.tscn",
+              "type": "tscn",
+              "lines": 6,
+              "role": "flat_rotation_probe.tscn"
+            },
+            {
+              "path": "game/tests/isometric_3d_contract.gd",
+              "type": "gd",
+              "lines": 240,
+              "role": null
+            },
+            {
+              "path": "game/tests/isometric_camera_lifecycle_contract.gd",
+              "type": "gd",
+              "lines": 48,
+              "role": "相机退树、延迟 resize 与重新入树回归。"
+            },
+            {
+              "path": "game/tests/isometric_column_projection_contract.gd",
+              "type": "gd",
+              "lines": 209,
+              "role": null
+            },
+            {
+              "path": "game/tests/mesh_draw_probe.gd",
+              "type": "gd",
+              "lines": 35,
+              "role": null
+            },
+            {
+              "path": "game/tests/sunlight_3d_gl_contract.gd",
+              "type": "gd",
+              "lines": 167,
+              "role": null
             }
           ]
         },
@@ -1284,13 +818,13 @@
             {
               "path": "game/scripts/battle/battle_ui.gd",
               "type": "gd",
-              "lines": 486,
+              "lines": 779,
               "role": "战场屏幕空间 UI 装配层（从 scenes/battle.gd 抽出，2026-11 再拆分）"
             },
             {
               "path": "game/scripts/battle/range_overlay.gd",
               "type": "gd",
-              "lines": 665,
+              "lines": 723,
               "role": "战场范围/光标可视化层（从 phaserjs 的 Node3D 版重写为 Node2D）"
             },
             {
@@ -1300,34 +834,10 @@
               "role": "右侧【战场设置】页的独立内容构造器。"
             },
             {
-              "path": "game/scripts/hud/game_hud_settings_panel.gd",
-              "type": "gd",
-              "lines": 94,
-              "role": "设置面板（战斗模式切换/AI 难度；自 game_hud 拆出）"
-            },
-            {
-              "path": "game/scripts/hud/game_hud_battlefield_panel.gd",
-              "type": "gd",
-              "lines": 134,
-              "role": "战场选择面板（O 键，列 data/battlefields/*.json；自 game_hud 拆出）"
-            },
-            {
-              "path": "game/scripts/game_hud.gd",
-              "type": "gd",
-              "lines": 178,
-              "role": "世界 HUD 装配层：窗口分栏/信号接线（战场/设置面板已拆至 scripts/hud/）"
-            },
-            {
               "path": "game/scripts/hint_bar.gd",
               "type": "gd",
-              "lines": 124,
+              "lines": 123,
               "role": "可复用操作提示条（快捷键 + 鼠标操作 keycap 提示）"
-            },
-            {
-              "path": "game/scripts/side_panel.gd",
-              "type": "gd",
-              "lines": 133,
-              "role": "右侧常驻多 Tab 面板"
             },
             {
               "path": "game/scripts/ui/ui_factory.gd",
@@ -1338,7 +848,7 @@
             {
               "path": "game/scripts/ui/ui_theme.gd",
               "type": "gd",
-              "lines": 256,
+              "lines": 269,
               "role": "统一 UI 主题：配色常量 + StyleBox / 按钮 / Tab 样式工厂"
             },
             {
@@ -1350,13 +860,13 @@
             {
               "path": "game/scripts/battle/battle_ui_hud.gd",
               "type": "gd",
-              "lines": 406,
-              "role": "战场 HUD 侧栏（从 battle_ui.gd 拆出）"
+              "lines": 554,
+              "role": "战场情报弹窗与兼容侧栏"
             },
             {
               "path": "game/scripts/battle/battle_ui_unit_menu.gd",
               "type": "gd",
-              "lines": 443,
+              "lines": 599,
               "role": "单位行动菜单与目标选择器（从 battle_ui.gd 拆出）"
             },
             {
@@ -1374,7 +884,7 @@
             {
               "path": "game/scripts/battle/battle_ui_preview.gd",
               "type": "gd",
-              "lines": 133,
+              "lines": 151,
               "role": "使用组件库呈现真实攻守双方与技能预测。"
             },
             {
@@ -1385,10 +895,6 @@
             }
           ],
           "tests": [
-            {
-              "path": "game/tests/game_hud_contract.gd",
-              "note": "战场选择面板（已修复）"
-            },
             {
               "path": "game/tests/hint_bar_contract.gd",
               "note": "提示条"
@@ -1426,8 +932,8 @@
             {
               "path": "game/scripts/battle/result_presentation.gd",
               "type": "gd",
-              "lines": 744,
-              "role": "开战名牌、Boss 横幅与胜负/章节末结算演出"
+              "lines": 602,
+              "role": "战前胜负条件与胜负/章节末结算演出"
             },
             {
               "path": "game/scripts/battle/immersive_camera.gd",
@@ -1438,7 +944,7 @@
             {
               "path": "game/scripts/battle/encounter_transition.gd",
               "type": "gd",
-              "lines": 168,
+              "lines": 169,
               "role": "B1/B2 共用的遭遇转场屏幕层"
             },
             {
@@ -1456,25 +962,25 @@
             {
               "path": "game/scripts/battle/battle_camera_kick.gd",
               "type": "gd",
-              "lines": 124,
+              "lines": 95,
               "role": "行动演出镜头踢击（ActionAnim 相位驱动的附加位移）"
             },
             {
               "path": "game/scripts/battle/battle_fx.gd",
               "type": "gd",
-              "lines": 234,
+              "lines": 73,
               "role": "战斗演出特效（飘字 / 抖动）"
             },
             {
               "path": "game/scripts/battle/battle_result_stage.gd",
               "type": "gd",
-              "lines": 141,
+              "lines": 151,
               "role": "结算演出视觉（欢呼/倒地/死亡淡出 + 姿态捕获与恢复）"
             },
             {
               "path": "game/scripts/battle/battle_sfx.gd",
               "type": "gd",
-              "lines": 154,
+              "lines": 155,
               "role": "战斗音效（出手/受击 + 结算演出 cue + 程序化回退波形）"
             },
             {
@@ -1486,13 +992,13 @@
             {
               "path": "game/scripts/battle/immersive_stage.gd",
               "type": "gd",
-              "lines": 528,
-              "role": "独立沉浸战斗舞台（SubViewport 内的对角阵营演出场景）。"
+              "lines": 601,
+              "role": "独立沉浸战斗舞台（SubViewport 内的演出场景）。"
             },
             {
               "path": "game/scripts/battle/immersive_stage_layout.gd",
               "type": "gd",
-              "lines": 208,
+              "lines": 229,
               "role": "沉浸舞台的纯布局/重建逻辑（无节点、无副作用）。"
             },
             {
@@ -1500,6 +1006,102 @@
               "type": "tscn",
               "lines": 8,
               "role": "沉浸舞台 SubViewport 场景（own_world_3d）"
+            },
+            {
+              "path": "game/scenes/AncientGroveBattleStage.tscn",
+              "type": "tscn",
+              "lines": 25,
+              "role": "AncientGroveBattleStage.tscn"
+            },
+            {
+              "path": "game/scenes/BroadleafPathBattleStage.tscn",
+              "type": "tscn",
+              "lines": 24,
+              "role": "BroadleafPathBattleStage.tscn"
+            },
+            {
+              "path": "game/scenes/FlowerMeadowBattleStage.tscn",
+              "type": "tscn",
+              "lines": 39,
+              "role": "FlowerMeadowBattleStage.tscn"
+            },
+            {
+              "path": "game/scenes/FlowerMeadowBattleTest.tscn",
+              "type": "tscn",
+              "lines": 42,
+              "role": "FlowerMeadowBattleTest.tscn"
+            },
+            {
+              "path": "game/scenes/ForestBattleStage.tscn",
+              "type": "tscn",
+              "lines": 28,
+              "role": "ForestBattleStage.tscn"
+            },
+            {
+              "path": "game/scenes/OriginalBattleStage.tscn",
+              "type": "tscn",
+              "lines": 10,
+              "role": "OriginalBattleStage.tscn"
+            },
+            {
+              "path": "game/scenes/PineClearingBattleStage.tscn",
+              "type": "tscn",
+              "lines": 25,
+              "role": "PineClearingBattleStage.tscn"
+            },
+            {
+              "path": "game/scripts/battle/battle_backdrop.gd",
+              "type": "gd",
+              "lines": 97,
+              "role": null
+            },
+            {
+              "path": "game/scripts/battle/battle_stage_scene.gd",
+              "type": "gd",
+              "lines": 69,
+              "role": "战斗舞台场景基脚本"
+            },
+            {
+              "path": "game/scripts/battle/srpg_battle_adapter.gd",
+              "type": "gd",
+              "lines": 413,
+              "role": "SRPG 全幅 HUD 只读模型适配器（战斗侧）"
+            },
+            {
+              "path": "game/scripts/battle/studio_dialogue_overlay.gd",
+              "type": "gd",
+              "lines": 138,
+              "role": "复用 SRPG 对话视图播放战前分支。"
+            },
+            {
+              "path": "game/scripts/scenes/battle_entry_transition.gd",
+              "type": "gd",
+              "lines": 30,
+              "role": "将会话决策交给战斗场景。"
+            },
+            {
+              "path": "game/scripts/scenes/immersive_stage_preview.gd",
+              "type": "gd",
+              "lines": 186,
+              "role": null
+            },
+            {
+              "path": "game/shaders/flower_meadow_wind.gdshader",
+              "type": "shader",
+              "lines": 73,
+              "role": "flower_meadow_wind.gdshader"
+            },
+            {
+              "path": "game/shaders/forest_stage_wind.gdshader",
+              "type": "shader",
+              "lines": 92,
+              "role": "forest_stage_wind.gdshader"
+            },
+            {
+              "path": "game/scenes/ImmersiveStagePreview.tscn",
+              "type": "tscn",
+              "lines": 15,
+              "role": "ImmersiveStagePreview.tscn"
             }
           ],
           "tests": [
@@ -1582,13 +1184,13 @@
             {
               "path": "game/scripts/battle/automation/battle_runner.gd",
               "type": "gd",
-              "lines": 827,
+              "lines": 828,
               "role": "声明式战场的无表现执行器"
             },
             {
               "path": "game/scripts/battle/automation/battle_report.gd",
               "type": "gd",
-              "lines": 191,
+              "lines": 194,
               "role": "声明式战场战报写盘：events.jsonl / result.json / summary.txt"
             },
             {
@@ -1629,20 +1231,20 @@
             {
               "path": "game/scripts/core/skill_icons.gd",
               "type": "gd",
-              "lines": 121,
+              "lines": 120,
               "role": "技能图标目录（稳定 ID → 纹理；不复制技能战斗定义）"
             },
             {
               "path": "game/scripts/core/status_icons.gd",
               "type": "gd",
-              "lines": 101,
+              "lines": 100,
               "role": "状态图标目录（buff → 稳定图标 ID → 纹理）"
             },
             {
               "path": "game/scripts/iso/unit_status_badges.gd",
               "type": "gd",
-              "lines": 164,
-              "role": "单位头顶状态图标行（独立 Node3D 模块）"
+              "lines": 184,
+              "role": "单位头顶职业与状态图标行（独立 Node3D 模块）"
             },
             {
               "path": "game/scripts/scenes/skill_list.gd",
@@ -1659,13 +1261,13 @@
             {
               "path": "game/scripts/core/item_icons.gd",
               "type": "gd",
-              "lines": 103,
+              "lines": 102,
               "role": "物品图标目录（稳定 ID → 纹理；不复制物品战斗定义）"
             },
             {
               "path": "game/scripts/core/equipment_icons.gd",
               "type": "gd",
-              "lines": 106,
+              "lines": 105,
               "role": "装备图标目录（稳定 ID → 纹理；不复制装备定义）"
             }
           ],
@@ -1701,255 +1303,163 @@
     },
     {
       "id": "editor",
-      "name": "战场地图编辑器",
+      "name": "game-archive 网页工作台",
       "icon": "🗺️",
-      "desc": "E 键入口的 JSON 战场调试工具：画笔/填充/橡皮/replace/角色 + 种子生成 + 区域复制/剪切/粘贴/移动 + 命名预设 + 取色器 + 用户素材库；保存即回读校验入列（user://battlefields/）。",
+      "desc": "Node 22 本地网页服务（端口 4318）：地图/关卡/战役/素材/发布编辑器，产出战场 JSON 与 studio release",
       "children": [
-        {
-          "id": "editor.main",
-          "name": "编辑器主场景（map_editor.gd）",
-          "desc": "编辑器主文件（2026-11-16 拆分后 1031 行）：工具面板、模式切换、保存流程编排；快捷键/生成/剪贴板/预设等已拆入 scripts/editor/map_editor_* 模块。⚠️ 已知契约红见 testing 文档",
-          "files": [
-            {
-              "path": "scripts/scenes/map_editor.gd",
-              "type": "gd",
-              "lines": 1088,
-              "role": "战场地图编辑器（JSON 战场调试工具）"
-            },
-            {
-              "path": "scenes/MapEditor.tscn",
-              "type": "tscn",
-              "role": "编辑器场景",
-              "lines": 12
-            },
-            {
-              "path": "scripts/editor/map_editor_block_palette.gd",
-              "type": "gd",
-              "lines": 110,
-              "role": "前景/背景方块槽与最近吸取栏的展示逻辑"
-            },
-            {
-              "path": "scripts/editor/map_editor_file_io.gd",
-              "type": "gd",
-              "lines": 133,
-              "role": "战场 JSON 读取候选/存档素材快照/读取列表"
-            },
-            {
-              "path": "scripts/editor/map_editor_history.gd",
-              "type": "gd",
-              "lines": 82,
-              "role": "地图编辑器历史时间线的纯逻辑内核"
-            },
-            {
-              "path": "scripts/editor/map_editor_overlays.gd",
-              "type": "gd",
-              "lines": 392,
-              "role": "地图编辑器画布悬浮层与替换/选择弹窗构建器"
-            },
-            {
-              "path": "scripts/editor/map_editor_paint_ops.gd",
-              "type": "gd",
-              "lines": 141,
-              "role": "地图编辑器笔刷/填充/替换的纯模型内核"
-            },
-            {
-              "path": "scripts/editor/map_editor_panel_tabs.gd",
-              "type": "gd",
-              "lines": 503,
-              "role": "地图编辑器右侧面板 8 个 Tab 的内容构建器与按钮工厂"
-            },
-            {
-              "path": "scripts/editor/map_editor_generate.gd",
-              "type": "gd",
-              "lines": 89,
-              "role": "地图编辑器种子生成 / 调尺寸 / 工具切换"
-            },
-            {
-              "path": "scripts/editor/map_editor_shortcuts.gd",
-              "type": "gd",
-              "lines": 165,
-              "role": "地图编辑器全局快捷键与临时吸管状态机"
-            }
-          ],
-          "tests": [
-            {
-              "path": "tests/map_editor_contract.gd",
-              "note": "保存/加载/校验"
-            },
-            {
-              "path": "tests/map_editor_ui_contract.gd",
-              "note": "侧栏宽度/单块增量更新（契约红，待修）"
-            }
-          ]
-        },
         {
           "id": "editor.canvas",
           "name": "画布与文档模型",
           "desc": "等距方块画布（IsoBoard 3D 相机）+ 战场文档模型（种子地形生成 + JSON 序列化/解析/保存）+ 真实材质缩略图 + 通用方块选择器（内置地形 + 已保存地块素材统一选中信号）。",
           "files": [
             {
-              "path": "scripts/editor/editor_canvas.gd",
-              "type": "gd",
-              "lines": 838,
-              "role": "编辑器画布（等距方块版，IsoBoard 3D 相机）"
+              "path": "game-archive/src/features/maps/biomes/generate.mjs",
+              "type": "mjs",
+              "lines": 119,
+              "role": "generate.mjs"
             },
             {
-              "path": "scripts/editor/battlefield_doc.gd",
-              "type": "gd",
-              "lines": 879,
-              "role": "战场编辑器文档模型：种子地形生成 + JSON 序列化/解析/保存"
+              "path": "game-archive/src/features/maps/canvasResize.mjs",
+              "type": "mjs",
+              "lines": 239,
+              "role": "canvasResize.mjs"
             },
             {
-              "path": "scripts/editor/tile_preview.gd",
-              "type": "gd",
-              "lines": 114,
-              "role": "调色板的等距方块缩略图（真实 ColumnBatch 渲染，无文字）"
+              "path": "game-archive/src/features/maps/isoProjection.mjs",
+              "type": "mjs",
+              "lines": 163,
+              "role": "isoProjection.mjs"
             },
             {
-              "path": "scripts/editor/block_selector.gd",
-              "type": "gd",
-              "lines": 323,
-              "role": "通用方块选择器（内置地形 + 已保存地块素材，统一选中信号）"
+              "path": "game-archive/src/features/maps/map3d/edgePan.mjs",
+              "type": "mjs",
+              "lines": 19,
+              "role": "edgePan.mjs"
             },
             {
-              "path": "scripts/editor/map_editor_cell_tools.gd",
-              "type": "gd",
-              "lines": 367,
-              "role": "地图编辑器画布交互路由与格子面板同步"
+              "path": "game-archive/src/features/maps/mapBundle.mjs",
+              "type": "mjs",
+              "lines": 253,
+              "role": "mapBundle.mjs"
             },
             {
-              "path": "scripts/editor/map_editor_model_ops.gd",
-              "type": "gd",
-              "lines": 301,
-              "role": "地图编辑器模型写操作原语"
+              "path": "game-archive/src/features/maps/movementRange.mjs",
+              "type": "mjs",
+              "lines": 53,
+              "role": "movementRange.mjs"
             },
             {
-              "path": "scripts/editor/map_editor_replace.gd",
-              "type": "gd",
+              "path": "game-archive/src/features/maps/paintOps.mjs",
+              "type": "mjs",
+              "lines": 471,
+              "role": "paintOps.mjs"
+            },
+            {
+              "path": "game-archive/src/features/maps/presetStore.mjs",
+              "type": "mjs",
               "lines": 156,
-              "role": "地图编辑器条件替换（替换方块工具）"
+              "role": "presetStore.mjs"
+            },
+            {
+              "path": "game-archive/src/features/maps/regionOps.mjs",
+              "type": "mjs",
+              "lines": 777,
+              "role": "regionOps.mjs"
+            },
+            {
+              "path": "game-archive/src/features/maps/sceneBillboard.mjs",
+              "type": "mjs",
+              "lines": 167,
+              "role": "sceneBillboard.mjs"
+            },
+            {
+              "path": "game-archive/src/features/maps/shapePresets.mjs",
+              "type": "mjs",
+              "lines": 235,
+              "role": "shapePresets.mjs"
             }
           ],
-          "tests": []
+          "tests": [
+            {
+              "path": "game-archive/src/features/maps/canvasResize.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/isoProjection.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/map3d/edgePan.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/mapBundle.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/movementRange.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/paintOps.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/presetStore.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/regionOps.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/sceneBillboard.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/shapePresets.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/maps/terrainOverrides.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            }
+          ]
         },
         {
           "id": "editor.region",
           "name": "区域操作与预设",
           "desc": "五层数据内核（rows/block_z/tile_overrides/props/units，坐标相对左上角，PAYLOAD_VERSION=1）：复制/剪切/粘贴/拖动移动/方向键 nudge；命名预设持久化（user://editor_presets/presets.json，tmp+bak 原子写）；可复用选择范围模型。",
-          "files": [
-            {
-              "path": "scripts/editor/region_clipboard.gd",
-              "type": "gd",
-              "lines": 370,
-              "role": "区域复制/剪切/粘贴/移动的五层数据内核"
-            },
-            {
-              "path": "scripts/editor/region_preset_store.gd",
-              "type": "gd",
-              "lines": 287,
-              "role": "区域剪贴板 payload 的命名预设持久化内核"
-            },
-            {
-              "path": "scripts/editor/selection_range.gd",
-              "type": "gd",
-              "lines": 176,
-              "role": "可复用选择范围模型（框选/体选状态内核）"
-            },
-            {
-              "path": "scripts/editor/map_editor_clipboard.gd",
-              "type": "gd",
-              "lines": 345,
-              "role": "地图编辑器区域剪贴板与区域移动"
-            },
-            {
-              "path": "scripts/editor/map_editor_presets.gd",
-              "type": "gd",
-              "lines": 224,
-              "role": "地图编辑器区域预设库（预设 Tab）"
-            },
-            {
-              "path": "scripts/editor/map_editor_region_select.gd",
-              "type": "gd",
-              "lines": 160,
-              "role": "地图编辑器区域选择与区域填充入口"
-            }
-          ],
-          "tests": [
-            {
-              "path": "tests/editor_region_clipboard_contract.gd",
-              "note": "五层 payload（116 断言）"
-            },
-            {
-              "path": "tests/editor_region_preset_store_contract.gd",
-              "note": "预设 CRUD（73 断言）"
-            },
-            {
-              "path": "tests/editor_selection_contract.gd",
-              "note": "选择范围"
-            },
-            {
-              "path": "tests/map_editor_region_ops_contract.gd",
-              "note": "区域操作集成"
-            }
-          ]
+          "files": [],
+          "tests": []
         },
         {
           "id": "editor.pickers",
           "name": "选择器与弹窗",
           "desc": "可复用 UI 件：真实图标方块列表（kind:id 复合选中）、固定 4 列画廊选择弹窗（640x480，确认回填）、快捷键提示弹窗（键帽行）。",
-          "files": [
-            {
-              "path": "scripts/editor/editor_block_list.gd",
-              "type": "gd",
-              "lines": 101,
-              "role": "可复用方块列表：真实图标、kind:id 复合选中与激活信号。"
-            },
-            {
-              "path": "scripts/editor/editor_block_picker_dialog.gd",
-              "type": "gd",
-              "lines": 101,
-              "role": "内容直接填满的方块选择弹窗，确认回填，取消零信号。"
-            },
-            {
-              "path": "scripts/editor/shortcut_hints_dialog.gd",
-              "type": "gd",
-              "lines": 103,
-              "role": "地图编辑器操作提示弹窗：遮罩、居中键帽面板、三种关闭方式。"
-            }
-          ],
-          "tests": [
-            {
-              "path": "tests/editor_block_picker_contract.gd",
-              "note": "选择弹窗"
-            }
-          ]
+          "files": [],
+          "tests": []
         },
         {
           "id": "editor.assets",
           "name": "素材库面板",
           "desc": "编辑器「素材」Tab（919 行）：用户素材库浏览/导入/翻页/应用，消费 assets 子系统服务。",
-          "files": [
-            {
-              "path": "scripts/editor/asset_library_panel.gd",
-              "type": "gd",
-              "lines": 983,
-              "role": "用户素材库面板（地图编辑器「素材」Tab）"
-            },
-            {
-              "path": "scripts/editor/map_editor_assets.gd",
-              "type": "gd",
-              "lines": 247,
-              "role": "地图编辑器用户素材选择与方块素材网格"
-            }
-          ],
+          "files": [],
           "tests": [
             {
               "path": "game/tests/user_asset_editor_contract.gd",
               "note": "面板集成"
-            },
-            {
-              "path": "tests/user_asset_pagination_contract.gd",
-              "note": "翻页"
             }
           ]
         },
@@ -1957,26 +1467,614 @@
           "id": "editor.units",
           "name": "角色编辑",
           "desc": "编辑器角色选中/资料回显/可撤销编辑；接 ProfessionData 职业资料。",
+          "files": [],
+          "tests": []
+        },
+        {
+          "id": "editor.server",
+          "name": "server 后端（REST 路由模块）",
+          "desc": "40+ 路由模块：projects/maps/levels/story/stages/releases/media-library/access/live-sync/godot-preview/editor-plugins/trash/seed 等，各带 .test.mjs",
           "files": [
             {
-              "path": "scripts/editor/map_editor_units.gd",
-              "type": "gd",
-              "lines": 97,
-              "role": "角色选中、资料回显与可撤销编辑。"
+              "path": "game-archive/server/access.mjs",
+              "type": "mjs",
+              "lines": 78,
+              "role": "access.mjs"
+            },
+            {
+              "path": "game-archive/server/app.mjs",
+              "type": "mjs",
+              "lines": 408,
+              "role": "app.mjs"
+            },
+            {
+              "path": "game-archive/server/assets.mjs",
+              "type": "mjs",
+              "lines": 1171,
+              "role": "assets.mjs"
+            },
+            {
+              "path": "game-archive/server/data-root.mjs",
+              "type": "mjs",
+              "lines": 42,
+              "role": "data-root.mjs"
+            },
+            {
+              "path": "game-archive/server/editor-plugins.mjs",
+              "type": "mjs",
+              "lines": 347,
+              "role": "editor-plugins.mjs"
+            },
+            {
+              "path": "game-archive/server/generations.mjs",
+              "type": "mjs",
+              "lines": 423,
+              "role": "generations.mjs"
+            },
+            {
+              "path": "game-archive/server/godot-preview.mjs",
+              "type": "mjs",
+              "lines": 43,
+              "role": "godot-preview.mjs"
+            },
+            {
+              "path": "game-archive/server/index.mjs",
+              "type": "mjs",
+              "lines": 68,
+              "role": "index.mjs"
+            },
+            {
+              "path": "game-archive/server/legacy-map-document.mjs",
+              "type": "mjs",
+              "lines": 10,
+              "role": "legacy-map-document.mjs"
+            },
+            {
+              "path": "game-archive/server/levels.mjs",
+              "type": "mjs",
+              "lines": 378,
+              "role": "levels.mjs"
+            },
+            {
+              "path": "game-archive/server/live-sync.mjs",
+              "type": "mjs",
+              "lines": 349,
+              "role": "live-sync.mjs"
+            },
+            {
+              "path": "game-archive/server/map-bundle-seed.mjs",
+              "type": "mjs",
+              "lines": 91,
+              "role": "map-bundle-seed.mjs"
+            },
+            {
+              "path": "game-archive/server/mapThumbnail.mjs",
+              "type": "mjs",
+              "lines": 169,
+              "role": "mapThumbnail.mjs"
+            },
+            {
+              "path": "game-archive/server/maps.mjs",
+              "type": "mjs",
+              "lines": 306,
+              "role": "maps.mjs"
+            },
+            {
+              "path": "game-archive/server/media-library.mjs",
+              "type": "mjs",
+              "lines": 590,
+              "role": "media-library.mjs"
+            },
+            {
+              "path": "game-archive/server/project-changes.mjs",
+              "type": "mjs",
+              "lines": 101,
+              "role": "project-changes.mjs"
+            },
+            {
+              "path": "game-archive/server/project-content.mjs",
+              "type": "mjs",
+              "lines": 582,
+              "role": "project-content.mjs"
+            },
+            {
+              "path": "game-archive/server/releases.mjs",
+              "type": "mjs",
+              "lines": 808,
+              "role": "releases.mjs"
+            },
+            {
+              "path": "game-archive/server/resource-tree.mjs",
+              "type": "mjs",
+              "lines": 1357,
+              "role": "resource-tree.mjs"
+            },
+            {
+              "path": "game-archive/server/seed-builtin.mjs",
+              "type": "mjs",
+              "lines": 604,
+              "role": "seed-builtin.mjs"
+            },
+            {
+              "path": "game-archive/server/seed-placeables.mjs",
+              "type": "mjs",
+              "lines": 67,
+              "role": "seed-placeables.mjs"
+            },
+            {
+              "path": "game-archive/server/stages.mjs",
+              "type": "mjs",
+              "lines": 59,
+              "role": "stages.mjs"
+            },
+            {
+              "path": "game-archive/server/state.mjs",
+              "type": "mjs",
+              "lines": 103,
+              "role": "state.mjs"
+            },
+            {
+              "path": "game-archive/server/story.mjs",
+              "type": "mjs",
+              "lines": 355,
+              "role": "story.mjs"
+            },
+            {
+              "path": "game-archive/server/thumbnails.mjs",
+              "type": "mjs",
+              "lines": 312,
+              "role": "thumbnails.mjs"
+            },
+            {
+              "path": "game-archive/server/trash.mjs",
+              "type": "mjs",
+              "lines": 94,
+              "role": "trash.mjs"
             }
           ],
           "tests": [
             {
-              "path": "tests/map_editor_units_contract.gd",
-              "type": "gd",
-              "note": "角色编辑模型操作"
+              "path": "game-archive/server/access.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
             },
             {
-              "path": "tests/map_editor_unit_edit_contract.gd",
-              "type": "gd",
-              "note": "角色资料回显/撤销"
+              "path": "game-archive/server/app.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/assets.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/editor-plugins.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/generations.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/levels.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/live-sync.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/mapThumbnail.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/maps.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/media-library.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/project-changes.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/project-content.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/releases.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/resource-tree.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/seed-builtin.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/seed-placeables.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/stages.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/state.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/story.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/thumbnails.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/server/trash.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
             }
           ]
+        },
+        {
+          "id": "editor.shared",
+          "name": "前后端共享 schema",
+          "desc": "battlefield/block_layout/dialogue/stages/storyGraph/terrainColors/aiBatch/paging——Godot 侧 battlefield_loader 是同一契约的另一端",
+          "files": [
+            {
+              "path": "game-archive/shared/aiBatch.mjs",
+              "type": "mjs",
+              "lines": 480,
+              "role": "aiBatch.mjs"
+            },
+            {
+              "path": "game-archive/shared/battlefield.mjs",
+              "type": "mjs",
+              "lines": 1150,
+              "role": "battlefield.mjs"
+            },
+            {
+              "path": "game-archive/shared/dialogue.mjs",
+              "type": "mjs",
+              "lines": 91,
+              "role": "dialogue.mjs"
+            },
+            {
+              "path": "game-archive/shared/paging.mjs",
+              "type": "mjs",
+              "lines": 67,
+              "role": "paging.mjs"
+            },
+            {
+              "path": "game-archive/shared/stages.mjs",
+              "type": "mjs",
+              "lines": 83,
+              "role": "stages.mjs"
+            },
+            {
+              "path": "game-archive/shared/storyGraph.mjs",
+              "type": "mjs",
+              "lines": 209,
+              "role": "storyGraph.mjs"
+            },
+            {
+              "path": "game-archive/shared/terrainColors.mjs",
+              "type": "mjs",
+              "lines": 32,
+              "role": "terrainColors.mjs"
+            }
+          ],
+          "tests": [
+            {
+              "path": "game-archive/shared/aiBatch.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/shared/battlefield.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/shared/battlefield_assets.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/shared/block_layout.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/shared/dialogue.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/shared/stages.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/shared/storyGraph.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            }
+          ]
+        },
+        {
+          "id": "editor.cli",
+          "name": "CLI（batch/map-review）",
+          "desc": "game-archive 命令行：批量操作与地图复核",
+          "files": [
+            {
+              "path": "game-archive/cli/batch-cli.mjs",
+              "type": "mjs",
+              "lines": 224,
+              "role": "batch-cli.mjs"
+            },
+            {
+              "path": "game-archive/cli/commands.mjs",
+              "type": "mjs",
+              "lines": 108,
+              "role": "commands.mjs"
+            },
+            {
+              "path": "game-archive/cli/index.mjs",
+              "type": "mjs",
+              "lines": 260,
+              "role": "index.mjs"
+            },
+            {
+              "path": "game-archive/cli/map-review-data.mjs",
+              "type": "mjs",
+              "lines": 172,
+              "role": "map-review-data.mjs"
+            },
+            {
+              "path": "game-archive/cli/map-review.mjs",
+              "type": "mjs",
+              "lines": 253,
+              "role": "map-review.mjs"
+            }
+          ],
+          "tests": [
+            {
+              "path": "game-archive/cli/batch-cli.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            }
+          ]
+        },
+        {
+          "id": "editor.test",
+          "name": "平台集成测试",
+          "desc": "test/*.test.mjs：cli 契约/maps_api/release 验收/godot 接缝",
+          "files": [
+            {
+              "path": "game-archive/test/cli-content.test.mjs",
+              "type": "mjs",
+              "lines": 320,
+              "role": "cli-content.test.mjs"
+            },
+            {
+              "path": "game-archive/test/cli-contract.test.mjs",
+              "type": "mjs",
+              "lines": 117,
+              "role": "cli-contract.test.mjs"
+            },
+            {
+              "path": "game-archive/test/cli-core.test.mjs",
+              "type": "mjs",
+              "lines": 392,
+              "role": "cli-core.test.mjs"
+            },
+            {
+              "path": "game-archive/test/cli-fixture.mjs",
+              "type": "mjs",
+              "lines": 78,
+              "role": "cli-fixture.mjs"
+            },
+            {
+              "path": "game-archive/test/map-review.test.mjs",
+              "type": "mjs",
+              "lines": 122,
+              "role": "map-review.test.mjs"
+            },
+            {
+              "path": "game-archive/test/maps_api.test.mjs",
+              "type": "mjs",
+              "lines": 86,
+              "role": "maps_api.test.mjs"
+            },
+            {
+              "path": "game-archive/test/release_acceptance.test.mjs",
+              "type": "mjs",
+              "lines": 375,
+              "role": "release_acceptance.test.mjs"
+            },
+            {
+              "path": "game-archive/test/seam_godot.test.mjs",
+              "type": "mjs",
+              "lines": 238,
+              "role": "seam_godot.test.mjs"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "editor.web",
+          "name": "网页前端（features 模块）",
+          "desc": "projects/campaigns/story/assets/home/releases 前端模块",
+          "files": [
+            {
+              "path": "game-archive/src/features/assets/api.mjs",
+              "type": "mjs",
+              "lines": 179,
+              "role": "api.mjs"
+            },
+            {
+              "path": "game-archive/src/features/assets/descriptor.mjs",
+              "type": "mjs",
+              "lines": 880,
+              "role": "descriptor.mjs"
+            },
+            {
+              "path": "game-archive/src/features/assets/generationsClient.mjs",
+              "type": "mjs",
+              "lines": 126,
+              "role": "generationsClient.mjs"
+            },
+            {
+              "path": "game-archive/src/features/assets/mediaApi.mjs",
+              "type": "mjs",
+              "lines": 55,
+              "role": "mediaApi.mjs"
+            },
+            {
+              "path": "game-archive/src/features/assets/previews/buildingImageGrid.mjs",
+              "type": "mjs",
+              "lines": 38,
+              "role": "buildingImageGrid.mjs"
+            },
+            {
+              "path": "game-archive/src/features/assets/resourceApi.mjs",
+              "type": "mjs",
+              "lines": 174,
+              "role": "resourceApi.mjs"
+            },
+            {
+              "path": "game-archive/src/features/campaigns/levelLogic.mjs",
+              "type": "mjs",
+              "lines": 505,
+              "role": "levelLogic.mjs"
+            },
+            {
+              "path": "game-archive/src/features/releases/logic.mjs",
+              "type": "mjs",
+              "lines": 356,
+              "role": "logic.mjs"
+            },
+            {
+              "path": "game-archive/src/plugins/plugins.mjs",
+              "type": "mjs",
+              "lines": 95,
+              "role": "plugins.mjs"
+            },
+            {
+              "path": "game-archive/src/router/routes.mjs",
+              "type": "mjs",
+              "lines": 99,
+              "role": "routes.mjs"
+            },
+            {
+              "path": "game-archive/src/studioFetch.mjs",
+              "type": "mjs",
+              "lines": 17,
+              "role": "studioFetch.mjs"
+            }
+          ],
+          "tests": [
+            {
+              "path": "game-archive/src/features/assets/api.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/assets/descriptor.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/assets/generationsClient.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/assets/mediaApi.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/assets/previews/buildingImageGrid.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/assets/resourceApi.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/campaigns/levelLogic.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/features/releases/logic.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/plugins/plugins.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/router/routes.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            },
+            {
+              "path": "game-archive/src/studioFetch.test.mjs",
+              "type": "mjs",
+              "note": "mjs 单测"
+            }
+          ]
+        },
+        {
+          "id": "editor.tooling",
+          "name": "构建与工具脚本",
+          "desc": "scripts/render-map、game-paths",
+          "files": [
+            {
+              "path": "game-archive/game-paths.mjs",
+              "type": "mjs",
+              "lines": 5,
+              "role": "game-paths.mjs"
+            },
+            {
+              "path": "game-archive/scripts/render-map.mjs",
+              "type": "mjs",
+              "lines": 280,
+              "role": "render-map.mjs"
+            }
+          ],
+          "tests": []
         }
       ]
     },
@@ -2122,6 +2220,12 @@
               "type": "gd",
               "lines": 107,
               "role": "组件库垂直页签：左侧竖排页签条 + 右侧内容区"
+            },
+            {
+              "path": "game/scripts/ui/loading_star.gd",
+              "type": "gd",
+              "lines": 36,
+              "role": "五角星进度条，填色从底部向上推进。"
             }
           ],
           "tests": []
@@ -2178,14 +2282,14 @@
             {
               "path": "game/ui/theme/component_theme.gd",
               "type": "gd",
-              "lines": 504,
+              "lines": 853,
               "role": "组件库集中 Theme 工厂：设计 token / 按钮语义变体 / TabContainer / 卡片面"
             },
             {
               "path": "DESIGN.md",
               "type": "md",
               "role": "UI 设计规范单一事实来源（201 行）",
-              "lines": 201
+              "lines": 243
             }
           ],
           "tests": [
@@ -2255,6 +2359,176 @@
               "note": "组件行为（1062 checks）"
             }
           ]
+        },
+        {
+          "id": "ui.srpg",
+          "name": "SRPG 子库",
+          "desc": "ui/srpg/ 14 组件：全幅 HUD/预测/头像/魔法阵 + views 13 视图，SrpgUi 工厂装配，素材源 srpg-ui-prototype",
+          "files": [
+            {
+              "path": "game/ui/srpg/srpg_assets.gd",
+              "type": "gd",
+              "lines": 59,
+              "role": "SRPG 原型 PNG 与立绘路径的唯一解析器；不持有业务状态"
+            },
+            {
+              "path": "game/ui/srpg/srpg_battle_hud.gd",
+              "type": "gd",
+              "lines": 318,
+              "role": "底部行动序（与小地图同一行）、单位指令、角落信息与底部预测"
+            },
+            {
+              "path": "game/ui/srpg/srpg_button.gd",
+              "type": "gd",
+              "lines": 14,
+              "role": "保留 PixelButton 行为并切换为 SRPG Theme Type Variation"
+            },
+            {
+              "path": "game/ui/srpg/srpg_combat_forecast.gd",
+              "type": "gd",
+              "lines": 260,
+              "role": "全幅底部对称战斗预测；纯展示，不计算命中/伤害/反击"
+            },
+            {
+              "path": "game/ui/srpg/srpg_forecast_gauge.gd",
+              "type": "gd",
+              "lines": 42,
+              "role": "对称 HP 预演槽；只绘制输入的当前/剩余值，不计算伤害"
+            },
+            {
+              "path": "game/ui/srpg/srpg_frame.gd",
+              "type": "gd",
+              "lines": 53,
+              "role": "深底 + 原型九宫格边框 + PixelMargin/PixelVBox 内容槽"
+            },
+            {
+              "path": "game/ui/srpg/srpg_magic_circle.gd",
+              "type": "gd",
+              "lines": 20,
+              "role": "独立着色的旋转星盘装饰；不拦截输入"
+            },
+            {
+              "path": "game/ui/srpg/srpg_minimap.gd",
+              "type": "gd",
+              "lines": 63,
+              "role": "只读战场缩略图；地形格与单位点由注入 model 驱动"
+            },
+            {
+              "path": "game/ui/srpg/srpg_portrait.gdshader",
+              "type": "shader",
+              "lines": 9,
+              "role": "srpg_portrait.gdshader"
+            },
+            {
+              "path": "game/ui/srpg/srpg_progress_bar.gd",
+              "type": "gd",
+              "lines": 14,
+              "role": "PixelProgressBar 的 SRPG 色彩变体薄包装"
+            },
+            {
+              "path": "game/ui/srpg/srpg_ring_avatar.gd",
+              "type": "gd",
+              "lines": 57,
+              "role": "行动序列用圆形头像、描边环与 HP 薄条"
+            },
+            {
+              "path": "game/ui/srpg/srpg_screen.gd",
+              "type": "gd",
+              "lines": 137,
+              "role": "SRPG 界面路由；model 注入、action 回传"
+            },
+            {
+              "path": "game/ui/srpg/srpg_ui.gd",
+              "type": "gd",
+              "lines": 243,
+              "role": "SRPG 视图共享的 Pixel* 装配工厂；不在业务层创建样式"
+            },
+            {
+              "path": "game/ui/srpg/srpg_view.gd",
+              "type": "gd",
+              "lines": 70,
+              "role": "八屏视图基类：统一主题、action 信号与入场过渡"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_dialogue_view.gd",
+              "type": "gd",
+              "lines": 182,
+              "role": "可滚动的 SRPG 对话框与左右立绘，推进和分支通过 action 回传。"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_map_topology.gd",
+              "type": "gd",
+              "lines": 76,
+              "role": "归一化世界章节拓扑；仅自绘连线，节点仍为可聚焦按钮"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_new_adventure_view.gd",
+              "type": "gd",
+              "lines": 475,
+              "role": "原型难度选择：悬停预览、五档选中态、自定义覆盖和锁定确认。"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_prep_view.gd",
+              "type": "gd",
+              "lines": 869,
+              "role": "出征名册、三页签与角色检查器；背包网格 + 右栏装备/技能，装备替换走弹层；仅发出请求"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_results_view.gd",
+              "type": "gd",
+              "lines": 82,
+              "role": "胜利/失败权威结果展示；UI 不生成奖励、成长或持久化状态"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_saves_view.gd",
+              "type": "gd",
+              "lines": 164,
+              "role": "存档读取页：浏览真实档案，档案操作由冒险入口处理。"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_settings_view.gd",
+              "type": "gd",
+              "lines": 164,
+              "role": "系统设置：页签、左右调值、选中项说明与恢复默认。"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_shop_view.gd",
+              "type": "gd",
+              "lines": 460,
+              "role": "原型商店：店主、分类货架和横向商品详情。交易经 CampaignSession。"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_skill_graph.gd",
+              "type": "gd",
+              "lines": 132,
+              "role": "底部圆心半圆弧星盘；三态节点与 arc/line 连线"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_skilltree_view.gd",
+              "type": "gd",
+              "lines": 99,
+              "role": "技能星盘与节点详情；解锁/重置只发送系统请求"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_title_view.gd",
+              "type": "gd",
+              "lines": 87,
+              "role": "标题屏：左侧刀锋菜单与右侧双层旋转星盘"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_uikit_view.gd",
+              "type": "gd",
+              "lines": 189,
+              "role": "设置与 137 张原型素材/十色预览；设置只发 change，不写配置"
+            },
+            {
+              "path": "game/ui/srpg/views/srpg_worldmap_view.gd",
+              "type": "gd",
+              "lines": 152,
+              "role": "章节地图与右侧权威简报；不在 UI 判断解锁或发奖"
+            }
+          ],
+          "tests": []
         }
       ]
     },
@@ -2284,7 +2558,7 @@
             {
               "path": "game/scripts/assets/user_asset_visual_adapter.gd",
               "type": "gd",
-              "lines": 527,
+              "lines": 583,
               "role": "用户素材视觉适配器"
             },
             {
@@ -2327,12 +2601,6 @@
               "lines": 178
             },
             {
-              "path": "assets/ui/gen/split_cursors.py",
-              "type": "py",
-              "lines": 67,
-              "role": "光标素材切分脚本"
-            },
-            {
               "path": "tiles/generated/skill_icons/build_bound_preview.py",
               "type": "py",
               "lines": 22,
@@ -2349,6 +2617,12 @@
               "type": "py",
               "lines": 82,
               "role": "状态图标切片"
+            },
+            {
+              "path": "tools/split_block_sheets.py",
+              "type": "py",
+              "lines": 141,
+              "role": "split_block_sheets.py"
             }
           ],
           "tests": []
@@ -2369,8 +2643,8 @@
             {
               "path": "game/scripts/scenes/dialogue_demo.gd",
               "type": "gd",
-              "lines": 337,
-              "role": "独立对话演示场景：上方左右立绘+名称牌，下方台词逐字"
+              "lines": 158,
+              "role": "独立对话演示，负责台词顺序、逐字推进与重播。"
             },
             {
               "path": "game/scenes/DialogueDemo.tscn",
@@ -2405,12 +2679,6 @@
           "name": "游戏内调试控制台",
           "desc": "PankuConsole（vendored autoload Panku，~ 键）+ 项目 dbg.* 命令集。",
           "files": [
-            {
-              "path": "game/scripts/debug_console_commands.gd",
-              "type": "gd",
-              "lines": 135,
-              "role": "PankuConsole 调试命令集（控制台里以 dbg.* 调用）"
-            },
             {
               "path": "game/addons/panku_console/",
               "type": "dir",
@@ -2465,7 +2733,7 @@
               "path": "tools/audio/gen_voice_registry.py",
               "type": "py",
               "role": "语音注册表生成",
-              "lines": 51
+              "lines": 52
             },
             {
               "path": "tools/audio/split_voices.py",
@@ -2502,6 +2770,18 @@
               "type": "json",
               "lines": 218,
               "role": "静态立绘表清单：sha256/网格/ID/裁剪参数（切片工具消费）"
+            },
+            {
+              "path": "tools/build_player_pack.py",
+              "type": "py",
+              "lines": 291,
+              "role": "build_player_pack.py"
+            },
+            {
+              "path": "tools/prepare_lighting_assets.py",
+              "type": "py",
+              "lines": 31,
+              "role": "prepare_lighting_assets.py"
             }
           ],
           "tests": []
@@ -2526,42 +2806,6 @@
               "lines": 24
             },
             {
-              "path": "game/tests/fixtures/volcanic_biome.gd",
-              "type": "gd",
-              "role": "fixture：自定义 biome",
-              "lines": 51
-            },
-            {
-              "path": "game/tests/fixtures/module_extension_volcanic_biome.gd",
-              "type": "gd",
-              "role": "fixture：模块扩展 biome",
-              "lines": 61
-            },
-            {
-              "path": "game/tests/fixtures/module_extension_heat_affinity_scorer.gd",
-              "type": "gd",
-              "role": "fixture：模块扩展行为评分",
-              "lines": 25
-            },
-            {
-              "path": "game/tests/fixtures/custom_animal_behavior_scorer.gd",
-              "type": "gd",
-              "role": "fixture：自定义动物行为评分",
-              "lines": 23
-            },
-            {
-              "path": "game/tests/fixtures/unknown_butterfly_ambient_renderer.gd",
-              "type": "gd",
-              "role": "fixture：未知物种渲染器（错误路径）",
-              "lines": 51
-            },
-            {
-              "path": "game/tests/fixtures/incomplete_ambient_renderer.gd",
-              "type": "gd",
-              "role": "fixture：不完整渲染器（错误路径）",
-              "lines": 9
-            },
-            {
               "path": "game/scripts/tests/debug_test.gd",
               "type": "gd",
               "lines": 209,
@@ -2576,13 +2820,13 @@
             {
               "path": "tools/run_contracts.py",
               "type": "py",
-              "lines": 794,
+              "lines": 809,
               "role": "统一契约测试运行器（manifest 驱动、可并发、可复现；仅标准库）"
             },
             {
               "path": "tools/test_run_contracts.py",
               "type": "py",
-              "lines": 510,
+              "lines": 564,
               "role": "run_contracts.py 自身单测（27 test，node 口径用 python unittest）"
             },
             {
@@ -2598,10 +2842,130 @@
               "role": "批量战斗模拟核心（RefCounted，可被 CLI 与契约共同 preload）"
             },
             {
-              "path": "game/tests/benches/ecology_logic_bench.gd",
+              "path": "game/tests/asset_entity_migration_contract.gd",
               "type": "gd",
-              "lines": 101,
-              "role": "生态解析纯逻辑基准（不依赖场景/帧/渲染）"
+              "lines": 190,
+              "role": "素材实体迁移布局契约"
+            },
+            {
+              "path": "game/tests/counter_heal_rules_contract.gd",
+              "type": "gd",
+              "lines": 198,
+              "role": "反击射程 + 治疗满血拦截 契约"
+            },
+            {
+              "path": "game/tests/game_archive_battlefield_contract.gd",
+              "type": "gd",
+              "lines": 538,
+              "role": null
+            },
+            {
+              "path": "game/tests/project_content_context_contract.gd",
+              "type": "gd",
+              "lines": 248,
+              "role": "项目内容上下文（P4 §6.3/§6.4）契约"
+            },
+            {
+              "path": "game/tests/release_acceptance_probe.gd",
+              "type": "gd",
+              "lines": 392,
+              "role": "正式 Windows 包（PCK）功能接缝验收探针。"
+            },
+            {
+              "path": "game/tests/seed_pack_export_contract.gd",
+              "type": "gd",
+              "lines": 112,
+              "role": "种子内容边车包（seed_content.pck）供给契约。"
+            },
+            {
+              "path": "game/tests/srpg_ui_contract.gd",
+              "type": "gd",
+              "lines": 694,
+              "role": "SRPG 界面区域、三档布局、素材与 action 路由契约"
+            },
+            {
+              "path": "game/tests/srpg_ui_integration_contract.gd",
+              "type": "gd",
+              "lines": 1070,
+              "role": "新 SRPG UI（ui/srpg）接入真实冒险与战棋流程的契约。"
+            },
+            {
+              "path": "game/tests/stage_backdrop_contract.gd",
+              "type": "gd",
+              "lines": 129,
+              "role": "关卡演出背景配置链（工具端 backdrop → 战场）"
+            },
+            {
+              "path": "game/tests/studio_campaign_fixture.gd",
+              "type": "gd",
+              "lines": 27,
+              "role": "Minimal campaign package shared by install contracts."
+            },
+            {
+              "path": "game/tests/studio_campaign_probe.gd",
+              "type": "gd",
+              "lines": 232,
+              "role": "验证工作室战役通过 HTTP 和 ZIP 安装后可解析同图不同目标的关卡。"
+            },
+            {
+              "path": "game/tests/studio_dialogue_portrait_contract.gd",
+              "type": "gd",
+              "lines": 365,
+              "role": "对话立绘链路契约"
+            },
+            {
+              "path": "game/tests/studio_http_contract.gd",
+              "type": "gd",
+              "lines": 340,
+              "role": "StudioClient 远程下载与离线列表契约（P2 HTTP 层）。"
+            },
+            {
+              "path": "game/tests/studio_install_contract.gd",
+              "type": "gd",
+              "lines": 526,
+              "role": "P2 安装核心契约（独立运行，不登记 contract_manifest.json）"
+            },
+            {
+              "path": "game/tests/studio_live_restart_contract.gd",
+              "type": "gd",
+              "lines": 71,
+              "role": "两进程重启验收契约（薄壳，编排逻辑在 node 驱动）。"
+            },
+            {
+              "path": "game/tests/studio_local_sync_contract.gd",
+              "type": "gd",
+              "lines": 555,
+              "role": "工作室本地同步契约（磁盘原位读取，无安装副本）。"
+            },
+            {
+              "path": "game/tests/studio_presentation_scene_contract.gd",
+              "type": "gd",
+              "lines": 341,
+              "role": "呈现层真实 Battle.tscn 场景级契约"
+            },
+            {
+              "path": "game/tests/studio_unit_visual_contract.gd",
+              "type": "gd",
+              "lines": 471,
+              "role": "P3 自定义角色素材战斗显示契约"
+            },
+            {
+              "path": "game/tests/studio_visual_probe.gd",
+              "type": "gd",
+              "lines": 354,
+              "role": "图形验收夹具（非契约）：三项视觉的可复用截图入口"
+            },
+            {
+              "path": "game/tests/studio_visual_probe.tscn",
+              "type": "tscn",
+              "lines": 6,
+              "role": "studio_visual_probe.tscn"
+            },
+            {
+              "path": "game/tests/studio_zip_contract.gd",
+              "type": "gd",
+              "lines": 326,
+              "role": "离线 ZIP 安装契约（StudioPackage.install_zip）。"
             }
           ],
           "tests": [
@@ -2609,26 +2973,6 @@
               "path": "game/tests/simulation_contract.gd",
               "type": "gd",
               "note": "批量模拟入口契约：fixtures schema、指标形态、不变量、RNG 隔离"
-            },
-            {
-              "path": "game/tests/ecology_logic_bench_contract.gd",
-              "type": "gd",
-              "note": "生态基准契约：可运行、命中数、吞吐上限"
-            },
-            {
-              "path": "game/tests/gdtest/test_animal_behavior_registry.gd",
-              "type": "gd",
-              "note": "gdtest 试点：动物行为注册表断言镜像"
-            },
-            {
-              "path": "game/tests/gdtest/test_cell_state.gd",
-              "type": "gd",
-              "note": "gdtest 试点：cell_state 契约等价断言（legacy salt + 逻辑占用）"
-            },
-            {
-              "path": "game/tests/gdtest/test_ecology_resolver.gd",
-              "type": "gd",
-              "note": "gdtest 试点：ecology_resolver 契约等价断言"
             }
           ]
         }
@@ -2636,7 +2980,7 @@
     },
     {
       "id": "characters",
-      "name": "角色系统与移动测试",
+      "name": "角色系统",
       "icon": "🧍",
       "children": [
         {
@@ -2647,44 +2991,14 @@
             {
               "path": "game/scripts/characters/free_character_sheet.gd",
               "type": "gd",
-              "lines": 169,
-              "role": "免费角色包的 64px 图集裁剪、朝向解析与独立缓存"
+              "lines": 415,
+              "role": "剧情角色的 64px 图集、立绘和朝向读取。"
             },
             {
               "path": "game/scripts/characters/free_character_animator.gd",
               "type": "gd",
-              "lines": 124,
+              "lines": 177,
               "role": "网格移动 run/idle 与单次编号预览的独立时间状态"
-            },
-            {
-              "path": "assets/characters/free_character_pack/manifest.json",
-              "type": "json",
-              "lines": 335,
-              "role": "角色包稳定 ID/SHA-256/帧规格/循环/fps/方向/脚点清单"
-            },
-            {
-              "path": "assets/characters/free_character_pack/upstream_example/main.gd",
-              "type": "gd",
-              "lines": 83,
-              "role": "上游示例归档（.gdignore 隔离）"
-            },
-            {
-              "path": "assets/characters/free_character_pack/upstream_example/player.gd",
-              "type": "gd",
-              "lines": 48,
-              "role": "上游示例归档（.gdignore 隔离）"
-            },
-            {
-              "path": "assets/characters/free_character_pack/upstream_example/main.tscn",
-              "type": "tscn",
-              "lines": 33,
-              "role": "上游示例归档（.gdignore 隔离）"
-            },
-            {
-              "path": "assets/characters/free_character_pack/upstream_example/character.tscn",
-              "type": "tscn",
-              "lines": 117,
-              "role": "上游示例归档（.gdignore 隔离）"
             }
           ],
           "tests": [
@@ -2692,50 +3006,6 @@
               "path": "game/tests/free_character_sheet_contract.gd",
               "type": "gd",
               "note": "manifest/裁剪/朝向/动画器状态机契约"
-            }
-          ]
-        },
-        {
-          "id": "characters.movement",
-          "name": "人物网格移动测试场景",
-          "desc": "继承 main.tscn/main.gd 的独立测试入口（不改默认入口）：真实地形/流式生态/相机/插值/_cell_states 阻挡下的网格移动 + 编号动作预览；P/O/E 战斗入口在本场景隔离。terrain/fauna 两模块把流式扫描摊到连续帧（预算化 flush）。文档 docs/character_movement_test.md。",
-          "files": [
-            {
-              "path": "game/scenes/CharacterMovementTest.tscn",
-              "type": "tscn",
-              "lines": 8,
-              "role": ""
-            },
-            {
-              "path": "game/scripts/scenes/character_movement_test.gd",
-              "type": "gd",
-              "lines": 532,
-              "role": "继承真实生态世界的独立人物网格移动与逐行动作测试"
-            },
-            {
-              "path": "game/scripts/scenes/character_movement_terrain_3d.gd",
-              "type": "gd",
-              "lines": 52,
-              "role": "测试场景专用：把流式边缘的 chunk 重建摊到连续帧"
-            },
-            {
-              "path": "game/scripts/scenes/character_movement_fauna_streamer.gd",
-              "type": "gd",
-              "lines": 168,
-              "role": "测试场景的动物群落分帧扫描，保留原遍历顺序与生成规则。"
-            },
-            {
-              "path": "docs/character_movement_test.md",
-              "type": "md",
-              "lines": 99,
-              "role": "运行/键位/素材迁移说明"
-            }
-          ],
-          "tests": [
-            {
-              "path": "game/tests/character_movement_test_contract.gd",
-              "type": "gd",
-              "note": "移动/阻挡/动作隔离/输入注册契约（headless）"
             }
           ]
         }
@@ -2755,7 +3025,7 @@
             {
               "path": "game/scripts/campaign/campaign_session.gd",
               "type": "gd",
-              "lines": 1044,
+              "lines": 1248,
               "role": "冒险模式会话服务（autoload CampaignSession）"
             },
             {
@@ -2767,14 +3037,26 @@
             {
               "path": "game/scripts/campaign/campaign_profile_codec.gd",
               "type": "gd",
-              "lines": 440,
+              "lines": 485,
               "role": "冒险档案磁盘编码/解码/归一化"
             },
             {
               "path": "game/scripts/campaign/campaign_roster.gd",
               "type": "gd",
-              "lines": 300,
+              "lines": 301,
               "role": "冒险队伍纯逻辑（初始构建 / 出征部署 / 胜利导入）"
+            },
+            {
+              "path": "game/scripts/campaign/campaign_difficulty.gd",
+              "type": "gd",
+              "lines": 122,
+              "role": "冒险难度。原型的评分轴仅用于展示，正式规则以预设及玩家覆盖项为准。"
+            },
+            {
+              "path": "game/scripts/campaign/srpg_campaign_adapter.gd",
+              "type": "gd",
+              "lines": 1017,
+              "role": "新 SRPG UI（ui/srpg）↔ 冒险模式权威数据的只读模型适配器"
             }
           ],
           "tests": [
@@ -2798,13 +3080,13 @@
             {
               "path": "game/scripts/campaign/campaign_config.gd",
               "type": "gd",
-              "lines": 340,
+              "lines": 399,
               "role": "冒险模式配置装载与校验"
             },
             {
               "path": "game/scripts/campaign/shop_catalog.gd",
               "type": "gd",
-              "lines": 106,
+              "lines": 165,
               "role": "商店货架数据装载与校验（纯静态，带缓存）"
             },
             {
@@ -2836,7 +3118,7 @@
             {
               "path": "game/scripts/scenes/campaign_main.gd",
               "type": "gd",
-              "lines": 179,
+              "lines": 900,
               "role": "冒险入口装配层"
             },
             {
@@ -2848,7 +3130,7 @@
             {
               "path": "game/scripts/scenes/campaign_format.gd",
               "type": "gd",
-              "lines": 267,
+              "lines": 277,
               "role": "冒险 UI 共享取值/格式化工具"
             },
             {
@@ -2860,13 +3142,13 @@
             {
               "path": "game/scripts/scenes/campaign_modal.gd",
               "type": "gd",
-              "lines": 214,
+              "lines": 262,
               "role": "冒险 UI 模态弹层（确认/输入/通知）"
             },
             {
               "path": "game/scripts/scenes/campaign_save_select.gd",
               "type": "gd",
-              "lines": 437,
+              "lines": 443,
               "role": "冒险存档选择屏"
             },
             {
@@ -2904,8 +3186,8 @@
             {
               "path": "game/scripts/battle/campaign_battle_bridge.gd",
               "type": "gd",
-              "lines": 38,
-              "role": "冒险出征与战场场景路由；不读写旧逐战场存档。"
+              "lines": 65,
+              "role": "冒险出征、战场恢复与结算路由。"
             }
           ],
           "tests": [
@@ -3004,13 +3286,13 @@
             {
               "path": "game/scripts/assets/builtin_building_assets.gd",
               "type": "gd",
-              "lines": 87,
+              "lines": 90,
               "role": "内置四方向中世纪瞭望塔注册（内容寻址、幂等）"
             },
             {
               "path": "game/scripts/assets/builtin_house_assets.gd",
               "type": "gd",
-              "lines": 75,
+              "lines": 82,
               "role": "内置6×6单层可进入房屋，源图由建筑CLI真实生成。"
             },
             {
@@ -3034,14 +3316,20 @@
             {
               "path": "game/tools/prepare_building_demo.gd",
               "type": "gd",
-              "lines": 71,
+              "lines": 85,
               "role": "直接构造四向建筑示例快照，不读取或写入用户素材库。"
             },
             {
               "path": "game/tools/prepare_house_demo.gd",
               "type": "gd",
-              "lines": 46,
+              "lines": 51,
               "role": "生成独立房屋室内验收地图，不读取或修改用户素材库。"
+            },
+            {
+              "path": "game/assets/buildings/spacious_house/variants/raw/pack.py",
+              "type": "py",
+              "lines": 55,
+              "role": "pack.py"
             }
           ],
           "tests": [
@@ -3056,31 +3344,1631 @@
               "note": "内置房屋素材契约"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "studio",
+      "name": "studio 内容管线",
+      "icon": "📡",
+      "children": [
         {
-          "id": "buildings.editor",
-          "name": "编辑器建筑层",
-          "desc": "编辑器建筑放置/旋转/删除与【地形→建筑】分组面板；地图文档 buildings 层保存校验。",
+          "id": "studio.client",
+          "name": "Godot 侧 studio 客户端",
+          "desc": "scripts/studio/：REST 拉取 catalog/manifest/blob，本地安装与 seed 内容解析（12 .gd）",
           "files": [
             {
-              "path": "scripts/editor/map_editor_buildings.gd",
+              "path": "game/scripts/studio/archive_paths.gd",
               "type": "gd",
-              "lines": 120,
-              "role": "地形页建筑素材分组、缩略图与选中回显"
-            }
-          ],
-          "tests": [
-            {
-              "path": "tests/map_editor_building_contract.gd",
-              "type": "gd",
-              "note": "建筑放置/旋转/保存校验"
+              "lines": 17,
+              "role": "从 Godot 源码工程定位仓库同级的 game-archive。"
             },
             {
-              "path": "tests/map_editor_building_palette_contract.gd",
+              "path": "game/scripts/studio/seed_content_pack.gd",
               "type": "gd",
-              "note": "建筑分组面板"
+              "lines": 89,
+              "role": "种子内容边车包（seed_content.pck）的运行时挂载。"
+            },
+            {
+              "path": "game/scripts/studio/seed_content_resolver.gd",
+              "type": "gd",
+              "lines": 142,
+              "role": "素材实体共享解析器（旧 res://assets 身份 → 种子内容实体）"
+            },
+            {
+              "path": "game/scripts/studio/studio_blob_cache.gd",
+              "type": "gd",
+              "lines": 115,
+              "role": "远程发布内容哈希寻址缓存（user://studio_cache/blobs/）"
+            },
+            {
+              "path": "game/scripts/studio/studio_client.gd",
+              "type": "gd",
+              "lines": 254,
+              "role": "P2 远程项目下载与离线列表客户端（UI 挂载的 Node 子节点）。"
+            },
+            {
+              "path": "game/scripts/studio/studio_dialogue.gd",
+              "type": "gd",
+              "lines": 119,
+              "role": "工作室关卡的无环战前对话数据。"
+            },
+            {
+              "path": "game/scripts/studio/studio_installer.gd",
+              "type": "gd",
+              "lines": 522,
+              "role": "P2 远程项目安装核心（清单校验 → 缓存/下载 → 哈希复核"
+            },
+            {
+              "path": "game/scripts/studio/studio_local_sync.gd",
+              "type": "gd",
+              "lines": 407,
+              "role": "本地同步模式：原位读取 game-archive 服务器磁盘上的权威文件。"
+            },
+            {
+              "path": "game/scripts/studio/studio_manifest.gd",
+              "type": "gd",
+              "lines": 179,
+              "role": "战棋工作室战役发布清单 v1 纯校验（零 IO）"
+            },
+            {
+              "path": "game/scripts/studio/studio_package.gd",
+              "type": "gd",
+              "lines": 222,
+              "role": "P3 离线 ZIP 安装入口（无网络，复用远程安装管线）。"
+            },
+            {
+              "path": "game/scripts/studio/studio_release_assets.gd",
+              "type": "gd",
+              "lines": 74,
+              "role": "校验安装版本中的素材描述符与内容寻址原图。"
+            },
+            {
+              "path": "game/scripts/studio/studio_unit_visual.gd",
+              "type": "gd",
+              "lines": 248,
+              "role": "P3 自定义角色素材的单位立绘解析"
             }
-          ]
+          ],
+          "tests": []
+        },
+        {
+          "id": "studio.screen",
+          "name": "studio 内容浏览屏",
+          "desc": "StudioProjects/CharacterCompendium 场景与脚本",
+          "files": [
+            {
+              "path": "game/scenes/CharacterCompendium.tscn",
+              "type": "tscn",
+              "lines": 12,
+              "role": "CharacterCompendium.tscn"
+            },
+            {
+              "path": "game/scenes/StudioProjects.tscn",
+              "type": "tscn",
+              "lines": 12,
+              "role": "StudioProjects.tscn"
+            },
+            {
+              "path": "game/scripts/scenes/character_compendium.gd",
+              "type": "gd",
+              "lines": 588,
+              "role": "角色图鉴：按登记表浏览立绘、职业路线、精灵图动作与语音。"
+            },
+            {
+              "path": "game/scripts/scenes/studio_projects.gd",
+              "type": "gd",
+              "lines": 204,
+              "role": "工作室项目场景的下载、本地同步、离线安装记录与战斗转场。"
+            },
+            {
+              "path": "game/scripts/scenes/studio_projects_view.gd",
+              "type": "gd",
+              "lines": 263,
+              "role": "显示工作室目录和已安装版本，发出用户操作。"
+            },
+            {
+              "path": "game/tests/studio_projects_startup_contract.gd",
+              "type": "gd",
+              "lines": 364,
+              "role": "工作室入口启动接通本机本地目录契约。"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "studio.tooling",
+          "name": "studio 端到端驱动",
+          "desc": "studio e2e/restart 驱动与探针",
+          "files": [
+            {
+              "path": "game/tools/export_studio_terrain.gd",
+              "type": "gd",
+              "lines": 196,
+              "role": "战棋原生地皮素材导出（game-archive 浏览/摆放用）"
+            },
+            {
+              "path": "game/tools/export_studio_terrain_atlas.gd",
+              "type": "gd",
+              "lines": 325,
+              "role": "Web 3D 地形面像素材质图集导出（game-archive Map3DView 用）"
+            },
+            {
+              "path": "game/tools/studio_live_probe.gd",
+              "type": "gd",
+              "lines": 130,
+              "role": "live 同步探针：独立 Godot 进程原位读取固定档案。"
+            },
+            {
+              "path": "tools/seed_content_e2e_driver.mjs",
+              "type": "mjs",
+              "lines": 171,
+              "role": "seed_content_e2e_driver.mjs"
+            },
+            {
+              "path": "tools/studio_live_restart_driver.mjs",
+              "type": "mjs",
+              "lines": 427,
+              "role": "studio_live_restart_driver.mjs"
+            }
+          ],
+          "tests": []
+        }
+      ]
+    },
+    {
+      "id": "vendored",
+      "name": "vendored 第三方插件",
+      "icon": "🧩",
+      "children": [
+        {
+          "id": "vendored.breakpoint_mcp",
+          "name": "breakpoint_mcp v1.23.0",
+          "desc": "loopback 调试桥（编辑器 9080/运行时 9081）",
+          "files": [
+            {
+              "path": "game/addons/breakpoint_mcp/bridge_secret.gd",
+              "type": "gd",
+              "lines": 146,
+              "role": null
+            },
+            {
+              "path": "game/addons/breakpoint_mcp/bridge_server.gd",
+              "type": "gd",
+              "lines": 219,
+              "role": null
+            },
+            {
+              "path": "game/addons/breakpoint_mcp/error_remedies.gd",
+              "type": "gd",
+              "lines": 132,
+              "role": null
+            },
+            {
+              "path": "game/addons/breakpoint_mcp/operations.gd",
+              "type": "gd",
+              "lines": 5827,
+              "role": null
+            },
+            {
+              "path": "game/addons/breakpoint_mcp/pause_latch.gd",
+              "type": "gd",
+              "lines": 65,
+              "role": null
+            },
+            {
+              "path": "game/addons/breakpoint_mcp/plugin.gd",
+              "type": "gd",
+              "lines": 103,
+              "role": null
+            },
+            {
+              "path": "game/addons/breakpoint_mcp/runtime_bridge.gd",
+              "type": "gd",
+              "lines": 2036,
+              "role": null
+            },
+            {
+              "path": "game/addons/breakpoint_mcp/status_dock.gd",
+              "type": "gd",
+              "lines": 412,
+              "role": null
+            },
+            {
+              "path": "game/addons/breakpoint_mcp/variant_json.gd",
+              "type": "gd",
+              "lines": 234,
+              "role": null
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "vendored.panku_console",
+          "name": "panku_console v1.7.9",
+          "desc": "游戏内 ~ REPL 控制台",
+          "files": [
+            {
+              "path": "game/addons/panku_console/common/buffered_rich_text.gd",
+              "type": "gd",
+              "lines": 35,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/config.gd",
+              "type": "gd",
+              "lines": 126,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/gdexprenv.gd",
+              "type": "gd",
+              "lines": 276,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/lynx_window2/border.gd",
+              "type": "gd",
+              "lines": 9,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/lynx_window2/lynx_window_2.gd",
+              "type": "gd",
+              "lines": 316,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/lynx_window2/lynx_window_2.tscn",
+              "type": "tscn",
+              "lines": 204,
+              "role": "lynx_window_2.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/common/lynx_window2/lynx_windows_manager_2.gd",
+              "type": "gd",
+              "lines": 80,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/module_manager.gd",
+              "type": "gd",
+              "lines": 54,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/module_options.gd",
+              "type": "gd",
+              "lines": 11,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/panku_button.gd",
+              "type": "gd",
+              "lines": 39,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/panku_button.tscn",
+              "type": "tscn",
+              "lines": 42,
+              "role": "panku_button.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/common/panku_module.gd",
+              "type": "gd",
+              "lines": 111,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/repl_base_instance.gd",
+              "type": "gd",
+              "lines": 23,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/smooth_scroll/smooth_scroll.gd",
+              "type": "gd",
+              "lines": 57,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/common/smooth_scroll/smooth_scroll.tscn",
+              "type": "tscn",
+              "lines": 30,
+              "role": "smooth_scroll.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/common/utils.gd",
+              "type": "gd",
+              "lines": 43,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/console.gd",
+              "type": "gd",
+              "lines": 86,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/console.tscn",
+              "type": "tscn",
+              "lines": 22,
+              "role": "console.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/about/about.gd",
+              "type": "gd",
+              "lines": 26,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/about/about.tscn",
+              "type": "tscn",
+              "lines": 215,
+              "role": "about.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/about/env.gd",
+              "type": "gd",
+              "lines": 5,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/about/module.gd",
+              "type": "gd",
+              "lines": 15,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/about/url_button.gd",
+              "type": "gd",
+              "lines": 9,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/about/url_button.tscn",
+              "type": "tscn",
+              "lines": 17,
+              "role": "url_button.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/check_latest_release/env.gd",
+              "type": "gd",
+              "lines": 5,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/check_latest_release/module.gd",
+              "type": "gd",
+              "lines": 32,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/check_latest_release/network.gd",
+              "type": "gd",
+              "lines": 59,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/check_latest_release/opt.gd",
+              "type": "gd",
+              "lines": 8,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/exporter_2.gd",
+              "type": "gd",
+              "lines": 209,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/exporter_2.tscn",
+              "type": "tscn",
+              "lines": 83,
+              "role": "exporter_2.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/joystick_button.gd",
+              "type": "gd",
+              "lines": 21,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_bool.tscn",
+              "type": "tscn",
+              "lines": 25,
+              "role": "row_bool.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_button.tscn",
+              "type": "tscn",
+              "lines": 11,
+              "role": "row_button.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_color.tscn",
+              "type": "tscn",
+              "lines": 20,
+              "role": "row_color.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_comment.tscn",
+              "type": "tscn",
+              "lines": 30,
+              "role": "row_comment.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_enum.tscn",
+              "type": "tscn",
+              "lines": 24,
+              "role": "row_enum.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_float.tscn",
+              "type": "tscn",
+              "lines": 33,
+              "role": "row_float.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_group_button.gd",
+              "type": "gd",
+              "lines": 16,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_group_button.tscn",
+              "type": "tscn",
+              "lines": 38,
+              "role": "row_group_button.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_int.tscn",
+              "type": "tscn",
+              "lines": 43,
+              "role": "row_int.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_range_number.tscn",
+              "type": "tscn",
+              "lines": 28,
+              "role": "row_range_number.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_read_only.tscn",
+              "type": "tscn",
+              "lines": 18,
+              "role": "row_read_only.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_string.tscn",
+              "type": "tscn",
+              "lines": 17,
+              "role": "row_string.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui.gd",
+              "type": "gd",
+              "lines": 16,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_bool.gd",
+              "type": "gd",
+              "lines": 32,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_color.gd",
+              "type": "gd",
+              "lines": 31,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_comment.gd",
+              "type": "gd",
+              "lines": 15,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_enum.gd",
+              "type": "gd",
+              "lines": 25,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_float.gd",
+              "type": "gd",
+              "lines": 29,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_int.gd",
+              "type": "gd",
+              "lines": 34,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_range_number.gd",
+              "type": "gd",
+              "lines": 65,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_readonly.gd",
+              "type": "gd",
+              "lines": 6,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_string.gd",
+              "type": "gd",
+              "lines": 22,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_ui_vec2.gd",
+              "type": "gd",
+              "lines": 40,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/exporter/row_vec_2.tscn",
+              "type": "tscn",
+              "lines": 45,
+              "role": "row_vec_2.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/data_controller/module.gd",
+              "type": "gd",
+              "lines": 23,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/engine_tools/env.gd",
+              "type": "gd",
+              "lines": 30,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/engine_tools/module.gd",
+              "type": "gd",
+              "lines": 72,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/engine_tools/opt.gd",
+              "type": "gd",
+              "lines": 40,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/env.gd",
+              "type": "gd",
+              "lines": 4,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/expression_item.gd",
+              "type": "gd",
+              "lines": 33,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/expression_item.tscn",
+              "type": "tscn",
+              "lines": 46,
+              "role": "expression_item.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/expression_monitor2.gd",
+              "type": "gd",
+              "lines": 24,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/expression_monitor2.tscn",
+              "type": "tscn",
+              "lines": 30,
+              "role": "expression_monitor2.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/module.gd",
+              "type": "gd",
+              "lines": 29,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/monitor_group_ui.gd",
+              "type": "gd",
+              "lines": 133,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/monitor_group_ui.tscn",
+              "type": "tscn",
+              "lines": 145,
+              "role": "monitor_group_ui.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/monitor_groups_ui.gd",
+              "type": "gd",
+              "lines": 50,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/expression_monitor/monitor_groups_ui.tscn",
+              "type": "tscn",
+              "lines": 31,
+              "role": "monitor_groups_ui.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/general_settings/env.gd",
+              "type": "gd",
+              "lines": 4,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/general_settings/module.gd",
+              "type": "gd",
+              "lines": 68,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/general_settings/opt.gd",
+              "type": "gd",
+              "lines": 49,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/history_manager/env.gd",
+              "type": "gd",
+              "lines": 4,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/history_manager/exp_history.gd",
+              "type": "gd",
+              "lines": 206,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/history_manager/exp_history.tscn",
+              "type": "tscn",
+              "lines": 149,
+              "role": "exp_history.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/history_manager/exp_history_item.gd",
+              "type": "gd",
+              "lines": 5,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/history_manager/exp_history_item.tscn",
+              "type": "tscn",
+              "lines": 27,
+              "role": "exp_history_item.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/history_manager/module.gd",
+              "type": "gd",
+              "lines": 26,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/history_manager/opt.gd",
+              "type": "gd",
+              "lines": 7,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/console_logs/console_logs.gd",
+              "type": "gd",
+              "lines": 29,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/console_logs/console_logs.tscn",
+              "type": "tscn",
+              "lines": 48,
+              "role": "console_logs.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/console_ui/help_bar.tscn",
+              "type": "tscn",
+              "lines": 21,
+              "role": "help_bar.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/console_ui/panku_console_ui.gd",
+              "type": "gd",
+              "lines": 54,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/console_ui/panku_console_ui.tscn",
+              "type": "tscn",
+              "lines": 111,
+              "role": "panku_console_ui.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/console_ui/remote_control_node.gd",
+              "type": "gd",
+              "lines": 15,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/console_ui/repl.gd",
+              "type": "gd",
+              "lines": 102,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/console_ui/repl.tscn",
+              "type": "tscn",
+              "lines": 6,
+              "role": "repl.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/console_ui/side_buttons_controller.gd",
+              "type": "gd",
+              "lines": 30,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/env.gd",
+              "type": "gd",
+              "lines": 11,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/hints_list/hint.gd",
+              "type": "gd",
+              "lines": 8,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/hints_list/hint.tscn",
+              "type": "tscn",
+              "lines": 44,
+              "role": "hint.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/hints_list/hints_list.gd",
+              "type": "gd",
+              "lines": 54,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/hints_list/hints_list.tscn",
+              "type": "tscn",
+              "lines": 19,
+              "role": "hints_list.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/input_field/input_area.gd",
+              "type": "gd",
+              "lines": 34,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/input_field/input_area.tscn",
+              "type": "tscn",
+              "lines": 41,
+              "role": "input_area.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/input_field/input_field.gd",
+              "type": "gd",
+              "lines": 45,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/mini_repl_2.gd",
+              "type": "gd",
+              "lines": 13,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/mini_repl_2.tscn",
+              "type": "tscn",
+              "lines": 61,
+              "role": "mini_repl_2.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/module.gd",
+              "type": "gd",
+              "lines": 171,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/interactive_shell/opt.gd",
+              "type": "gd",
+              "lines": 31,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/keyboard_shortcuts/env.gd",
+              "type": "gd",
+              "lines": 4,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/keyboard_shortcuts/exp_key_item.gd",
+              "type": "gd",
+              "lines": 19,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/keyboard_shortcuts/exp_key_item.tscn",
+              "type": "tscn",
+              "lines": 34,
+              "role": "exp_key_item.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/keyboard_shortcuts/exp_key_mapper_2.gd",
+              "type": "gd",
+              "lines": 92,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/keyboard_shortcuts/exp_key_mapper_2.tscn",
+              "type": "tscn",
+              "lines": 61,
+              "role": "exp_key_mapper_2.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/keyboard_shortcuts/module.gd",
+              "type": "gd",
+              "lines": 34,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/keyboard_shortcuts/opt.gd",
+              "type": "gd",
+              "lines": 8,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/keyboard_shortcuts/remap_button.gd",
+              "type": "gd",
+              "lines": 27,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/native_logger/env.gd",
+              "type": "gd",
+              "lines": 13,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/native_logger/godot_log_monitor.gd",
+              "type": "gd",
+              "lines": 59,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/native_logger/log_overlay.tscn",
+              "type": "tscn",
+              "lines": 21,
+              "role": "log_overlay.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/native_logger/log_view_tag.gd",
+              "type": "gd",
+              "lines": 12,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/native_logger/log_view_tag.tscn",
+              "type": "tscn",
+              "lines": 47,
+              "role": "log_view_tag.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/native_logger/logger_view.gd",
+              "type": "gd",
+              "lines": 150,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/native_logger/logger_view.tscn",
+              "type": "tscn",
+              "lines": 136,
+              "role": "logger_view.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/native_logger/module.gd",
+              "type": "gd",
+              "lines": 99,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/native_logger/opt.gd",
+              "type": "gd",
+              "lines": 67,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_crt_effect/crt_effect_layer.tscn",
+              "type": "tscn",
+              "lines": 18,
+              "role": "crt_effect_layer.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_crt_effect/env.gd",
+              "type": "gd",
+              "lines": 5,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_crt_effect/module.gd",
+              "type": "gd",
+              "lines": 11,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_crt_effect/opt.gd",
+              "type": "gd",
+              "lines": 16,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_notifier/env.gd",
+              "type": "gd",
+              "lines": 5,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_notifier/log_item.gd",
+              "type": "gd",
+              "lines": 54,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_notifier/log_item.tscn",
+              "type": "tscn",
+              "lines": 83,
+              "role": "log_item.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_notifier/module.gd",
+              "type": "gd",
+              "lines": 12,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_notifier/resident_logs.gd",
+              "type": "gd",
+              "lines": 57,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/screen_notifier/resident_logs.tscn",
+              "type": "tscn",
+              "lines": 30,
+              "role": "resident_logs.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/snake/env.gd",
+              "type": "gd",
+              "lines": 11,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/snake/module.gd",
+              "type": "gd",
+              "lines": 37,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/snake/snake.gd",
+              "type": "gd",
+              "lines": 71,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/snake/snake.tscn",
+              "type": "tscn",
+              "lines": 20,
+              "role": "snake.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/snake/snake_ui.gd",
+              "type": "gd",
+              "lines": 66,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/system_report/env.gd",
+              "type": "gd",
+              "lines": 9,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/system_report/module.gd",
+              "type": "gd",
+              "lines": 1,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/system_report/os_report.gd",
+              "type": "gd",
+              "lines": 168,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/texture_viewer/module.gd",
+              "type": "gd",
+              "lines": 21,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/texture_viewer/texture_viewer.gd",
+              "type": "gd",
+              "lines": 13,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/texture_viewer/texture_viewer.tscn",
+              "type": "tscn",
+              "lines": 21,
+              "role": "texture_viewer.tscn"
+            },
+            {
+              "path": "game/addons/panku_console/modules/variable_tracker/module.gd",
+              "type": "gd",
+              "lines": 172,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/modules/variable_tracker/opt.gd",
+              "type": "gd",
+              "lines": 32,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/plugin.gd",
+              "type": "gd",
+              "lines": 89,
+              "role": null
+            },
+            {
+              "path": "game/addons/panku_console/res/shader/mattias_crt.gdshader",
+              "type": "shader",
+              "lines": 63,
+              "role": "mattias_crt.gdshader"
+            },
+            {
+              "path": "game/addons/panku_console/res/shader/simple_fast_blur.gdshader",
+              "type": "shader",
+              "lines": 10,
+              "role": "simple_fast_blur.gdshader"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "vendored.at_icons",
+          "name": "at-icons v1.6.0",
+          "desc": "SVG 图标库（未启用）",
+          "files": [
+            {
+              "path": "game/addons/at-icons/at-icons.gd",
+              "type": "gd",
+              "lines": 30,
+              "role": null
+            },
+            {
+              "path": "game/addons/at-icons/icon_browser.tscn",
+              "type": "tscn",
+              "lines": 4768,
+              "role": "icon_browser.tscn"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "vendored.gdtest",
+          "name": "gdtest 运行时侧",
+          "desc": "Rust gdtest CLI 的 worker + Gdt 断言/mock + gdUnit4 兼容层",
+          "files": [
+            {
+              "path": "game/addons/gdtest/gd_test.gd",
+              "type": "gd",
+              "lines": 255,
+              "role": null
+            },
+            {
+              "path": "game/addons/gdtest/gdt.gd",
+              "type": "gd",
+              "lines": 1825,
+              "role": null
+            },
+            {
+              "path": "game/addons/gdtest/gdtest_worker.gd",
+              "type": "gd",
+              "lines": 1089,
+              "role": null
+            },
+            {
+              "path": "game/addons/gdtest/gdunit4_chain.gd",
+              "type": "gd",
+              "lines": 321,
+              "role": null
+            },
+            {
+              "path": "game/addons/gdtest/gdunit4_compat.gd",
+              "type": "gd",
+              "lines": 203,
+              "role": null
+            },
+            {
+              "path": "game/addons/gdtest/scene_runner.gd",
+              "type": "gd",
+              "lines": 136,
+              "role": null
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "vendored.godot_autosim",
+          "name": "godot_autosim",
+          "desc": "通用对局模拟框架（adapter+bot+runner+report）",
+          "files": [
+            {
+              "path": "game/addons/godot_autosim/cli/cli.gd",
+              "type": "gd",
+              "lines": 112,
+              "role": "CLI runner for godot-autosim."
+            },
+            {
+              "path": "game/addons/godot_autosim/core/async_game_adapter.gd",
+              "type": "gd",
+              "lines": 18,
+              "role": "Base class for games with async/coroutine game loops."
+            },
+            {
+              "path": "game/addons/godot_autosim/core/async_sim_runner.gd",
+              "type": "gd",
+              "lines": 73,
+              "role": "Async simulation runner for games with coroutine-based game loops."
+            },
+            {
+              "path": "game/addons/godot_autosim/core/balance_assertions.gd",
+              "type": "gd",
+              "lines": 82,
+              "role": "Statistical assertion helpers for use in GUT balance tests."
+            },
+            {
+              "path": "game/addons/godot_autosim/core/balance_report.gd",
+              "type": "gd",
+              "lines": 153,
+              "role": "Aggregated results from a simulation batch."
+            },
+            {
+              "path": "game/addons/godot_autosim/core/bot_strategy.gd",
+              "type": "gd",
+              "lines": 22,
+              "role": "Base class for bot decision-making strategies."
+            },
+            {
+              "path": "game/addons/godot_autosim/core/game_adapter.gd",
+              "type": "gd",
+              "lines": 67,
+              "role": "Base class for bridging your game to godot-autosim."
+            },
+            {
+              "path": "game/addons/godot_autosim/core/run_result.gd",
+              "type": "gd",
+              "lines": 17,
+              "role": "Result of a single simulation run."
+            },
+            {
+              "path": "game/addons/godot_autosim/core/sim_config.gd",
+              "type": "gd",
+              "lines": 40,
+              "role": "Configuration for a simulation batch."
+            },
+            {
+              "path": "game/addons/godot_autosim/core/sim_runner.gd",
+              "type": "gd",
+              "lines": 81,
+              "role": "Orchestrates batch game simulations."
+            }
+          ],
+          "tests": []
+        }
+      ]
+    },
+    {
+      "id": "agent_skills",
+      "name": "agent 素材生成 skill",
+      "icon": "🤖",
+      "children": [
+        {
+          "id": "agent_skills.gen",
+          "name": "LibTV 生成流水线",
+          "desc": "gen/：立绘 batch 脚本与 sprite 对比工具（docs/character_portraits.md）",
+          "files": [
+            {
+              "path": "gen/new/.libtv/batch_expressions.sh",
+              "type": "sh",
+              "lines": 26,
+              "role": "batch_expressions.sh"
+            },
+            {
+              "path": "gen/new/.libtv/batch_turnarounds.sh",
+              "type": "sh",
+              "lines": 43,
+              "role": "batch_turnarounds.sh"
+            },
+            {
+              "path": "gen/new/.libtv/batch_turnarounds_21x9.sh",
+              "type": "sh",
+              "lines": 53,
+              "role": "batch_turnarounds_21x9.sh"
+            },
+            {
+              "path": "gen/new/turnarounds/extract_busts.py",
+              "type": "py",
+              "lines": 64,
+              "role": "extract_busts.py"
+            },
+            {
+              "path": "gen/sprite_compare/tools/libtv_gen.py",
+              "type": "py",
+              "lines": 233,
+              "role": "libtv_gen.py"
+            },
+            {
+              "path": "gen/sprite_compare/tools/make_compare.py",
+              "type": "py",
+              "lines": 135,
+              "role": "make_compare.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.battlefield_from_image",
+          "name": "battlefield-from-image",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/battlefield-from-image/scripts/build_battlefield_json.py",
+              "type": "py",
+              "lines": 290,
+              "role": "build_battlefield_json.py"
+            },
+            {
+              "path": ".agents/skills/battlefield-from-image/scripts/extract_buildings.py",
+              "type": "py",
+              "lines": 161,
+              "role": "extract_buildings.py"
+            },
+            {
+              "path": ".agents/skills/battlefield-from-image/scripts/gen_building_rotations.py",
+              "type": "py",
+              "lines": 270,
+              "role": "gen_building_rotations.py"
+            },
+            {
+              "path": ".agents/skills/battlefield-from-image/scripts/sample_grid.py",
+              "type": "py",
+              "lines": 85,
+              "role": "sample_grid.py"
+            },
+            {
+              "path": ".agents/skills/battlefield-from-image/scripts/seamless_tile.py",
+              "type": "py",
+              "lines": 249,
+              "role": "seamless_tile.py"
+            },
+            {
+              "path": ".agents/skills/battlefield-from-image/scripts/semantic_compare.py",
+              "type": "py",
+              "lines": 280,
+              "role": "semantic_compare.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.building_rotation_variants",
+          "name": "building-rotation-variants",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/building-rotation-variants/scripts/overview.py",
+              "type": "py",
+              "lines": 23,
+              "role": "overview.py"
+            },
+            {
+              "path": ".agents/skills/building-rotation-variants/scripts/pack.py",
+              "type": "py",
+              "lines": 92,
+              "role": "pack.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.character_action_loop_3x3",
+          "name": "character-action-loop-3x3",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/character-action-loop-3x3/scripts/generate.sh",
+              "type": "sh",
+              "lines": 70,
+              "role": "generate.sh"
+            },
+            {
+              "path": ".agents/skills/character-action-loop-3x3/scripts/make_grid.py",
+              "type": "py",
+              "lines": 70,
+              "role": "make_grid.py"
+            },
+            {
+              "path": ".agents/skills/character-action-loop-3x3/scripts/postprocess.py",
+              "type": "py",
+              "lines": 60,
+              "role": "postprocess.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.grid_guided_character_sheet",
+          "name": "grid-guided-character-sheet",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/grid-guided-character-sheet/scripts/make_grid_template.py",
+              "type": "py",
+              "lines": 191,
+              "role": "make_grid_template.py"
+            },
+            {
+              "path": ".agents/skills/grid-guided-character-sheet/scripts/slice_borderless_3x3.py",
+              "type": "py",
+              "lines": 90,
+              "role": "slice_borderless_3x3.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.hd2d_battle_scene",
+          "name": "hd2d-battle-scene",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/hd2d-battle-scene/scripts/make_layout.py",
+              "type": "py",
+              "lines": 36,
+              "role": "make_layout.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.iso_tactical_map",
+          "name": "iso-tactical-map",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/iso-tactical-map/scripts/generate_map.py",
+              "type": "py",
+              "lines": 184,
+              "role": "generate_map.py"
+            },
+            {
+              "path": ".agents/skills/iso-tactical-map/scripts/make_grid_base.py",
+              "type": "py",
+              "lines": 83,
+              "role": "make_grid_base.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.octopath_sprite_sheet_72",
+          "name": "octopath-sprite-sheet-72",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/octopath-sprite-sheet-72/scripts/extract_templates.py",
+              "type": "py",
+              "lines": 230,
+              "role": "extract_templates.py"
+            },
+            {
+              "path": ".agents/skills/octopath-sprite-sheet-72/scripts/generate.py",
+              "type": "py",
+              "lines": 269,
+              "role": "generate.py"
+            },
+            {
+              "path": ".agents/skills/octopath-sprite-sheet-72/scripts/pack_and_segment.py",
+              "type": "py",
+              "lines": 469,
+              "role": "pack_and_segment.py"
+            },
+            {
+              "path": ".agents/skills/octopath-sprite-sheet-72/scripts/postprocess_grid.py",
+              "type": "py",
+              "lines": 263,
+              "role": "postprocess_grid.py"
+            },
+            {
+              "path": ".agents/skills/octopath-sprite-sheet-72/scripts/postprocess_sheet.py",
+              "type": "py",
+              "lines": 553,
+              "role": "postprocess_sheet.py"
+            },
+            {
+              "path": ".agents/skills/octopath-sprite-sheet-72/scripts/transfer.py",
+              "type": "py",
+              "lines": 357,
+              "role": "transfer.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.plant_sprite_3x3",
+          "name": "plant-sprite-3x3",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/plant-sprite-3x3/scripts/make_ref.py",
+              "type": "py",
+              "lines": 54,
+              "role": "make_ref.py"
+            },
+            {
+              "path": ".agents/skills/plant-sprite-3x3/scripts/split_sprites.py",
+              "type": "py",
+              "lines": 155,
+              "role": "split_sprites.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.scene_animate",
+          "name": "scene-animate",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/scene-animate/scripts/build-cutout-scene.mjs",
+              "type": "mjs",
+              "lines": 79,
+              "role": "build-cutout-scene.mjs"
+            },
+            {
+              "path": ".agents/skills/scene-animate/scripts/capture-cutout.mjs",
+              "type": "mjs",
+              "lines": 222,
+              "role": "capture-cutout.mjs"
+            },
+            {
+              "path": ".agents/skills/scene-animate/scripts/extract-layers.mjs",
+              "type": "mjs",
+              "lines": 271,
+              "role": "extract-layers.mjs"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.skill_icon_evo_sheet",
+          "name": "skill-icon-evo-sheet",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/skill-icon-evo-sheet/scripts/fetch.py",
+              "type": "py",
+              "lines": 27,
+              "role": "fetch.py"
+            },
+            {
+              "path": ".agents/skills/skill-icon-evo-sheet/scripts/make_nodes.py",
+              "type": "py",
+              "lines": 87,
+              "role": "make_nodes.py"
+            },
+            {
+              "path": ".agents/skills/skill-icon-evo-sheet/scripts/make_pixel.py",
+              "type": "py",
+              "lines": 46,
+              "role": "make_pixel.py"
+            },
+            {
+              "path": ".agents/skills/skill-icon-evo-sheet/scripts/slice.py",
+              "type": "py",
+              "lines": 137,
+              "role": "slice.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.sprite_style_transfer",
+          "name": "sprite-style-transfer",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/sprite-style-transfer/scripts/extract_slot.py",
+              "type": "py",
+              "lines": 212,
+              "role": "extract_slot.py"
+            },
+            {
+              "path": ".agents/skills/sprite-style-transfer/scripts/make_parts_4col.py",
+              "type": "py",
+              "lines": 314,
+              "role": "make_parts_4col.py"
+            },
+            {
+              "path": ".agents/skills/sprite-style-transfer/scripts/make_slot_ref.py",
+              "type": "py",
+              "lines": 489,
+              "role": "make_slot_ref.py"
+            },
+            {
+              "path": ".agents/skills/sprite-style-transfer/scripts/prep_next_pass.py",
+              "type": "py",
+              "lines": 136,
+              "role": "prep_next_pass.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.terrain_tile_3x3",
+          "name": "terrain-tile-3x3",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/terrain-tile-3x3/scripts/make_ref.py",
+              "type": "py",
+              "lines": 51,
+              "role": "make_ref.py"
+            },
+            {
+              "path": ".agents/skills/terrain-tile-3x3/scripts/split_tiles.py",
+              "type": "py",
+              "lines": 113,
+              "role": "split_tiles.py"
+            }
+          ],
+          "tests": []
+        },
+        {
+          "id": "agent_skills.tree_sprite_3x3",
+          "name": "tree-sprite-3x3",
+          "desc": "项目内 agent 素材生成 skill（.agents/skills 脚本）",
+          "files": [
+            {
+              "path": ".agents/skills/tree-sprite-3x3/scripts/make_ref.py",
+              "type": "py",
+              "lines": 67,
+              "role": "make_ref.py"
+            },
+            {
+              "path": ".agents/skills/tree-sprite-3x3/scripts/split_sprites.py",
+              "type": "py",
+              "lines": 189,
+              "role": "split_sprites.py"
+            }
+          ],
+          "tests": []
         }
       ]
     }
@@ -3142,54 +5030,6 @@
     {
       "path": ".claude/skills/godot-gdscript/assets/check_scripts_compile.gd",
       "reason": "DSH skill 示例资产"
-    },
-    {
-      "path": ".tmp/building_scene_smoke.gd",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/check_building_palette.py",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/check_building_scripts.py",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/implement_building_palette.py",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/inspect_building_recovery.py",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/recovered/scripts/assets/user_asset_visual_adapter.gd",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/recovered/scripts/editor/asset_library_panel.gd",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/recovered/scripts/editor/editor_canvas.gd",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/recovered/scripts/iso/battlefield_renderer.gd",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/recovered/scripts/iso/isometric_terrain_3d.gd",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/spacious_house_export/house.tscn",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
-    },
-    {
-      "path": ".tmp/watchtower_p30/tower.tscn",
-      "reason": ".tmp 临时工作目录（建筑轮开发/恢复现场），非产品代码"
     }
   ]
 }

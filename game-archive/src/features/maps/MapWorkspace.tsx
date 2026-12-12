@@ -35,6 +35,7 @@ import { generateShapeZ, projectShapePreset, SHAPE_PRESETS, type ShapePresetPara
 import { clearRegion } from "./paintOps.mjs"
 import { BIOMES, generateBattlefieldDocument } from "./biomes/generate.mjs"
 import { applyAiBatch, placeBuilding, removeBuilding, setVictory, type BattlefieldDocument, type BatchCommand } from "./shared"
+import { readMapTorches, setMapTorch } from "./torchBrush.mjs"
 import { documentName } from "./documentView"
 import { defaultProfessionId } from "./professions"
 import { useMapEditor, type ApplyEdit } from "./useMapEditor"
@@ -296,6 +297,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const rotatedView = rotationActive && rotationPreview?.ok ? rotationPreview : null
   const previewProjections = useDocumentProjections(rotatedView?.document ?? null)
   const canvasProjections = rotatedView ? previewProjections : projections
+  const canvasDocument = rotatedView?.document ?? document
+  const canvasTorches = useMemo(() => readMapTorches(canvasDocument), [canvasDocument])
   const { sceneBuildings, sceneProps, sceneAssetSources } = useSceneLayers({
     projectId: project.id,
     assetLibrary,
@@ -441,6 +444,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     victory,
     tool,
     selectedAsset: placement.selectedAsset,
+    torchLight: placement.assetKind === "light" ? placement.torchLight : null,
     buildingRotation: placement.buildingRotation,
     buildingFootprints: placement.buildingFootprints,
     lockedBuildingIds,
@@ -970,6 +974,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                 <Map3DView
                   grid={rotatedView?.grid ?? inspect.grid}
                   blockLayout={canvasProjections.blockLayout}
+                  torches={canvasTorches}
                   tileOverrides={canvasProjections.docTileOverrides}
                   quadrant={quadrant}
                   showCoordinates={showCoordinates}
@@ -1165,6 +1170,20 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           assetsLoading={assetsLoading || assetLibrary === null}
           assetsError={assetsError}
           onRetryAssets={reloadAssets}
+          torchBrush={{
+            torchLight: placement.torchLight,
+            onTorchLightChange: placement.setTorchLight,
+            torches: readMapTorches(document),
+            onArmTorch: () => {
+              setTool("asset")
+              setPicking(null)
+              setSeizePicking(false)
+              setPasteArmed(false)
+              setPasteCell(null)
+            },
+            onRemoveTorch: (x, y) => applyEdit("删除火把", (doc) => setMapTorch(doc, x, y, null)),
+            torchArmed: tool === "asset" && placement.assetKind === "light" && !pasteArmed && !seizePicking && picking === null,
+          }}
           activeKind={placement.assetKind}
           onKindChange={placement.changeAssetKind}
           selectedAssetId={placement.selectedAssetId}

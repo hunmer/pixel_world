@@ -3,8 +3,18 @@ extends RefCounted
 
 const TORCH_SHEET := "res://assets/props/torch_four_direction.png"
 const TORCH_NORMAL_SHEET := "res://assets/props/torch_four_direction_normal.png"
+const DEFAULT_LIGHT_COLOR := Color(1.0, 0.48, 0.14)
+const DEFAULT_LIGHT_ENERGY := 1.8
+const DEFAULT_LIGHT_RANGE := 3.6
 
-static func descriptor(cell: Vector2i, level: int = 2, rotation: int = 0) -> Dictionary:
+static func descriptor(
+	cell: Vector2i,
+	level: int = 2,
+	rotation: int = 0,
+	light_energy: float = DEFAULT_LIGHT_ENERGY,
+	light_range: float = DEFAULT_LIGHT_RANGE,
+	light_color: Color = DEFAULT_LIGHT_COLOR
+) -> Dictionary:
 	return {
 		"cell": cell,
 		"level": level,
@@ -12,18 +22,27 @@ static func descriptor(cell: Vector2i, level: int = 2, rotation: int = 0) -> Dic
 		"texture_path": TORCH_SHEET,
 		"direction_mode": "four_directions",
 		"emissive": true,
-		"light_color": Color(1.0, 0.48, 0.14),
-		"light_energy": 1.8,
-		"light_range": 3.6,
+		"light_color": light_color,
+		"light_energy": light_energy,
+		"light_range": light_range,
 	}
 
-static func make_light(parent: Node3D, world_position: Vector3, energy := 1.8, range := 3.6) -> OmniLight3D:
+static func apply_light_settings(light: OmniLight3D, energy: float, radius: float, color: Color) -> void:
+	light.light_energy = maxf(energy, 0.0) if is_finite(energy) else DEFAULT_LIGHT_ENERGY
+	light.omni_range = maxf(radius, 0.001) if is_finite(radius) else DEFAULT_LIGHT_RANGE
+	light.light_color = color
+
+static func make_light(
+	parent: Node3D,
+	world_position: Vector3,
+	energy: float = DEFAULT_LIGHT_ENERGY,
+	radius: float = DEFAULT_LIGHT_RANGE,
+	color: Color = DEFAULT_LIGHT_COLOR
+) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.name = "TorchLight"
 	light.position = world_position + Vector3.UP * 0.55
-	light.light_color = Color(1.0, 0.48, 0.14)
-	light.light_energy = energy
-	light.omni_range = range
+	apply_light_settings(light, energy, radius, color)
 	light.shadow_enabled = false
 	parent.add_child(light)
 	return light
