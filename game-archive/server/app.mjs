@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { existsSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import express from "express"
 import { defaultMapsRoot, registerMapRoutes } from "./maps.mjs"
@@ -16,6 +17,7 @@ import { createLiveSync } from "./live-sync.mjs"
 import { createProjectChanges } from "./project-changes.mjs"
 import { createStateStore, createUser, findUserById } from "./state.mjs"
 import { createAccessGuard } from "./access.mjs"
+import { movePathsToTrash } from "./trash.mjs"
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -47,6 +49,8 @@ export function createApp({
 	seedTerrainRoot = defaultSeedTerrainRoot,
 	access,
 	generator,
+	// 删除档案时把数据目录移入系统回收站的实现；测试注入替身避免污染真实回收站。
+	moveToTrash = movePathsToTrash,
 }) {
   const app = express()
   app.disable("x-powered-by")
@@ -343,6 +347,39 @@ export function createApp({
     })
     if (!collaborators) return response.status(404).json({ error: "找不到游戏档案。" })
     response.json({ projectId: project.id, collaborators })
+  })
+
+  // 删除档案：仅作者（本地模式放行）。四个数据目录（草稿+故事 / 素材库 / 资源 /
+  // 发布，均在各自根的 <projectId>/ 下）先全部移入系统回收站，成功后才从状态文件
+  // 移除档案记录——宁可残留磁盘目录也不静默永久删除；共享的 blobs/thumbs 不动。
+  // 内置播种档案被删除后，下次启动会因记录缺失而重新播种（彻底移除用
+  // STUDIO_SEED_BUILTIN=0）。
+  app.delete("/api/v1/projects/:id", async (request, response) => {
+    const project = findProject(request.params.id)
+    if (!project) return response.status(404).json({ error: "找不到游戏档案。" })
+    if (!guard.requireOwner(request, response, project.id)) return
+
+    const directories = [mapsDirectory, assetsDirectory, resourcesDirectory, releaseDirectory]
+      .map((root) => resolve(root, project.id))
+      .filter((path) => existsSync(path))
+    let trashed = []
+    try {
+      trashed = await moveToTrash(directories)
+    } catch (error) {
+      console.error(error)
+      return response.status(500).json({ error: `档案数据移入回收站失败：${error.message}` })
+    }
+
+    // 记录移除前先广播删除事件：订阅者的预览权限检查仍能通过，事件送达即断开。
+    projectChanges.publish(project.id, { resource: "projects", id: project.id, action: "deleted" })
+    const removed = store.transaction((state) => {
+      const index = state.projects.findIndex((candidate) => candidate.id === project.id)
+      if (index < 0) return false
+      state.projects.splice(index, 1)
+      return true
+    })
+    if (!removed) return response.status(404).json({ error: "找不到游戏档案。" })
+    response.json({ deleted: true, trashed })
   })
 
   app.use("/api", (_request, response) => {

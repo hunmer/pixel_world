@@ -27,6 +27,7 @@ export const coreCommands = [
   command("projects.list", "GET", "/projects"),
   command("projects.create", "POST", "/projects", json),
   command("projects.update", "PATCH", "/projects/:id", json),
+  command("projects.delete", "DELETE", "/projects/:id"),
   command("projects.claim", "POST", "/projects/:id/claim"),
   command("projects.collaborators", "PUT", "/projects/:id/collaborators", json),
   command("maps.list", "GET", maps),

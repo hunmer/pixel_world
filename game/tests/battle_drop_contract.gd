@@ -21,7 +21,7 @@ const Runner := preload("res://scripts/battle/automation/battle_runner.gd")
 const SessionScript := preload("res://scripts/campaign/campaign_session.gd")
 const CampaignConfig := preload("res://scripts/campaign/campaign_config.gd")
 
-const PLAINS := "res://data/battlefields/plains_skirmish.json"
+const PLAINS := "res://data/battlefields/building_demo.json"
 const ROOT := "user://battle_drop_contract_tmp"
 
 var failures: Array = []

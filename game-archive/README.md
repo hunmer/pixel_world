@@ -14,7 +14,7 @@ npm run dev
 
 打开 [本地游戏档案管理](http://localhost:5173)。Vite 将 `/api` 请求代理到默认端口 `4318`。服务和 Vite 启动时读取 `game-archive/.env`，同名进程环境变量优先。可将 `.env.example` 复制为 `.env`，用 `STUDIO_PORT` 同时修改 API 端口和代理目标。执行 `npm run build` 后可用 `npm start` 由 Node.js 在同一端口提供页面和 API。
 
-档案按 UUID 隔离，同名档案可并存。默认数据根位于系统用户数据目录的 `pixel_world/game-archive/`，macOS 为 `~/Library/Application Support/pixel_world/game-archive/`，Linux 为 `$XDG_DATA_HOME/pixel_world/game-archive/`（通常是 `~/.local/share/pixel_world/game-archive/`），Windows 为 `%APPDATA%/pixel_world/game-archive/`。默认根尚未创建时，服务会从已有的仓库 `server_data` 或旧 `.local` 初始化一次。之后日常保存写入用户数据目录。
+档案按 UUID 隔离，同名档案可并存。默认数据根位于系统用户数据目录的 `pixel_world/game-archive/`，macOS 为 `~/Library/Application Support/pixel_world/game-archive/`，Linux 为 `$XDG_DATA_HOME/pixel_world/game-archive/`（通常是 `~/.local/share/pixel_world/game-archive/`），Windows 为 `%APPDATA%/pixel_world/game-archive/`。默认根尚未创建且仓库内有 `server_data/projects.json` 时，服务会将该目录的归档数据复制到用户数据目录。日常保存写入用户数据目录。
 
 可在 `.env` 用 `STUDIO_DATABASE` 指定 `projects.json` 的绝对路径。地图草稿和关卡默认分别写到数据库同级的 `projects/<projectId>/maps/` 和 `projects/<projectId>/levels/`，可用 `STUDIO_MAPS_ROOT` 覆盖两者的共同根目录。服务仅监听本机，数据目录由单个 Node 进程独占写入。
 

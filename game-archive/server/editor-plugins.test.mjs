@@ -1,6 +1,5 @@
 // editor-plugins.test.mjs — 外部编辑器插件目录发现与沙箱静态资源契约。
-// 直接装配路由（不依赖项目库）+ 一个 createApp 全链路用例；全程使用临时目录，
-// 不触碰真实 .local 数据。
+// 直接装配路由（不依赖项目库）+ 一个 createApp 全链路用例；全程使用临时目录。
 
 import test from "node:test"
 import assert from "node:assert/strict"

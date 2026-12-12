@@ -84,7 +84,7 @@ var relative_direction := posmod(camera_quadrant - rotation, 4)
 
 【地形 → 建筑】选择“宽敞单层房屋”后可连续放置，`T` 旋转。可直接把角色放在室内地板或门格；墙体和家具格拒绝角色。整栋占地仍用于建筑重叠、选择、复制与移动，保存时只记录一个建筑实例。
 
-打开 `data/battlefields/house_interior_demo.json`：房屋原点 `(4,3)`、室内友军 `(7,6)`、门外敌军 `(7,9)`。地图可经既有预制战场入口加载，角色通过门在同一张地图内进出，不切场景。重新生成示例使用：
+室内示例 `data/battlefields/house_interior_demo.json` 已删（目录只留 `building_demo.json`）；室内布局能力由契约内联夹具覆盖。需要示例图时可用下方脚本重新生成（房屋原点 `(4,3)`、室内友军 `(7,6)`、门外敌军 `(7,9)`，角色通过门在同一张地图内进出，不切场景）：
 
 ```bash
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --script res://tools/prepare_house_demo.gd

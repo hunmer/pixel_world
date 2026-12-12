@@ -125,10 +125,13 @@ static func _event_line(e: Dictionary) -> String:
 				else:
 					n_miss += 1
 			var extra := ""
-			if (e.get("healed", []) as Array).size() > 0:
-				extra += " 治疗×%d" % (e.get("healed", []) as Array).size()
-			if (e.get("buffed", []) as Array).size() > 0:
-				extra += " 增益×%d" % (e.get("buffed", []) as Array).size()
+			# runner 事件 schema：healed/buffed 为治疗/受增益人数计数（int），非数组
+			var n_healed := int(e.get("healed", 0))
+			if n_healed > 0:
+				extra += " 治疗×%d" % n_healed
+			var n_buffed := int(e.get("buffed", 0))
+			if n_buffed > 0:
+				extra += " 增益×%d" % n_buffed
 			return "%s → 技能 %s MP-%d 命中%d/未中%d CD=%d%s" % [who, String(e.get("skill", "")), int(e.get("mp_cost", 0)), n_hit, n_miss, int(e.get("cooldown", 0)), extra]
 		"item":
 			return "%s → 物品 %s 剩余%d次" % [who, String(e.get("item", "")), int(e.get("uses_left", 0))]

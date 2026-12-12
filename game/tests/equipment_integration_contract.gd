@@ -14,7 +14,7 @@ const SessionScript := preload("res://scripts/campaign/campaign_session.gd")
 const EquipmentDataScript := preload("res://scripts/core/equipment.gd")
 
 const ROOT := "user://equipment_integration_tmp"
-const SRC := "res://data/battlefields/plains_skirmish.json"
+const SRC := "res://data/battlefields/building_demo.json"
 const L0 := "plains_skirmish"
 
 var failures: Array[String] = []

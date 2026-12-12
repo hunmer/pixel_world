@@ -52,10 +52,8 @@ func _ready() -> void:
 
 
 ## 启动时的本地目录接通（静默：无本地数据是常态，不弹错误不写偏好不动地址栏）。
-## 根目录优先级：上次显式本地同步写入的 local/root（目录仍存在；旧默认根随
-## 目录改名消失时经 default_root 回退）> 默认根
-## （环境变量 STUDIO_SYNC_ROOT > 系统用户数据目录）。读取失败仅保留
-## 占位文案，用户仍可点「本地同步」手动重试。
+## 优先读取上次显式同步的有效目录，再使用 STUDIO_SYNC_ROOT 或系统用户数据目录。
+## 读取失败时保留占位文案，用户可点「本地同步」重试。
 func _load_startup_local() -> void:
 	var root := str(_preferences.get_value("local", "root", ""))
 	if root.is_empty() or not DirAccess.dir_exists_absolute(root):

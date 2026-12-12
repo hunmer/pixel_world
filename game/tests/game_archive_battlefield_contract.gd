@@ -36,9 +36,6 @@ var failures: Array[String] = []
 ## 本进程独有的临时目录（OS 临时区 + 进程号 + 启动 tick），懒创建，见 _tmp_root()。
 var _tmp_root_cache := ""
 
-const ARENA_ORIGINAL := "res://data/battlefields/arena_1v1.json"
-const RIVER_PATH := "res://data/battlefields/river_crossing.json"
-const AMBUSH_PATH := "res://data/battlefields/ambush_reinforce.json"
 const BUILDING_PATH := "res://data/battlefields/building_demo.json"
 const BUILTIN_DIR := "res://data/battlefields"
 
@@ -82,22 +79,22 @@ func _run_standalone() -> void:
 		_report_and_fail()
 
 
-## 模拟工作室编辑：原始 arena 读入 → cell (0,2) plain→forest + 罗兰 (1,2)→(0,2) → 落盘 → 加载
+## 模拟工作室编辑：building_demo 读入 → cell (0,2) plain→forest + hero (1,4)→(2,4) → 落盘 → 加载
 func _test_arena_edited() -> void:
-	var text := FileAccess.get_file_as_string(ARENA_ORIGINAL)
+	var text := FileAccess.get_file_as_string(BUILDING_PATH)
 	if text.is_empty():
-		_expect(false, "读取 %s 失败" % ARENA_ORIGINAL)
+		_expect(false, "读取 %s 失败" % BUILDING_PATH)
 		return
 	var doc = JSON.parse_string(text)
 	if not (doc is Dictionary):
-		_expect(false, "解析 %s 失败" % ARENA_ORIGINAL)
+		_expect(false, "解析 %s 失败" % BUILDING_PATH)
 		return
 	var rows: Array = doc["rows"]
-	rows[2] = "f...."
+	rows[2] = "f..........."
 	var player_units: Array = doc["playerUnits"]
-	player_units[0]["x"] = 0
+	player_units[0]["x"] = 2
 	var path := _write_tmp("arena_edited.json", JSON.stringify(doc))
-	_assert_arena_edited(BattlefieldLoaderScript.load_battlefield(path), "standalone/arena_edited")
+	_assert_arena_edited(BattlefieldLoaderScript.load_battlefield(path), "standalone/building_edited")
 
 
 ## 非方阵矩阵夹具：3 宽 × 2 高 + 不对称地形（防横纵互换的双重保险）
@@ -115,11 +112,93 @@ func _test_matrix_nonsquare() -> void:
 
 
 func _test_river() -> void:
-	_assert_river(BattlefieldLoaderScript.load_battlefield(RIVER_PATH), "standalone/river")
+	var path := _write_tmp("river_fixture.json", JSON.stringify(_river_fixture()))
+	_assert_river(BattlefieldLoaderScript.load_battlefield(path), "standalone/river")
 
 
 func _test_ambush() -> void:
-	_assert_ambush(BattlefieldLoaderScript.load_battlefield(AMBUSH_PATH), "standalone/ambush")
+	var path := _write_tmp("ambush_fixture.json", JSON.stringify(_ambush_fixture()))
+	_assert_ambush(BattlefieldLoaderScript.load_battlefield(path), "standalone/ambush")
+
+
+## river_crossing 等价内联夹具（原预制文件已裁撤，内容逐字段保真）
+func _river_fixture() -> Dictionary:
+	return {
+		"id": "river_crossing",
+		"name": "渡河攻坚战",
+		"description": "13×11 中央河流 + 两座桥（y4/y8），东岸要塞封锁南桥。",
+		"victory": { "type": "defeat_boss" },
+		"defeat": { "type": "all_players_dead" },
+		"map": [
+			"plain forest plain plain plain water water water plain plain forest plain plain",
+			"plain plain plain forest plain water water water plain plain plain forest plain",
+			"forest plain plain plain plain water water water plain forest plain plain plain",
+			"plain plain forest plain plain water water water plain plain plain plain forest",
+			"plain plain plain village plain plain plain plain plain plain plain forest plain",
+			"forest plain plain plain plain water water water forest plain plain plain plain",
+			"plain plain forest plain plain water water water plain plain forest plain plain",
+			"plain plain plain plain forest water water water plain plain plain plain plain",
+			"plain plain plain plain plain plain plain plain fort plain plain forest plain",
+			"plain forest plain plain plain water water water plain plain plain plain plain",
+			"plain plain plain forest plain water water water forest plain plain plain plain"
+		],
+		"playerUnits": [
+			{ "class": "lancer", "name": "银枪", "level": 3, "x": 2, "y": 5 },
+			{ "class": "swordsman", "name": "罗兰", "level": 3, "x": 2, "y": 4 },
+			{ "class": "knight", "name": "铁盾", "level": 3, "x": 0, "y": 4 },
+			{ "class": "archer", "name": "薇拉", "level": 2, "x": 3, "y": 4 },
+			{ "class": "priest", "name": "塞西尔", "level": 2, "x": 2, "y": 6 }
+		],
+		"enemyUnits": [
+			{ "characterId": "young_crusader", "is_boss": true, "level": 3, "x": 9, "y": 4 },
+			{ "class": "berserker", "name": "血斧", "level": 2, "x": 9, "y": 8 },
+			{ "class": "archer", "level": 2, "x": 10, "y": 9 },
+			{ "characterId": "hierarch", "level": 2, "x": 11, "y": 6 },
+			{ "class": "assassin", "name": "影刃", "level": 3, "x": 8, "y": 5 }
+		]
+	}
+
+
+## ambush_reinforce 等价内联夹具（原预制文件已裁撤，内容逐字段保真）
+func _ambush_fixture() -> Dictionary:
+	return {
+		"id": "ambush_reinforce",
+		"name": "峡谷伏击·增援",
+		"description": "8×6 增援演示：先头敌军 2 人，第 2/3 轮援军从谷口包抄入场。",
+		"rows": [
+			"..m....",
+			"m..m..m",
+			".......",
+			"..f.f..",
+			"m....m.",
+			"..m...."
+		],
+		"playerUnits": [
+			{ "class": "knight", "name": "铁盾", "level": 3, "x": 2, "y": 2 },
+			{ "class": "priest", "name": "塞西尔", "level": 2, "x": 3, "y": 3 },
+			{ "class": "archer", "name": "薇拉", "level": 2, "x": 4, "y": 3 }
+		],
+		"enemyUnits": [
+			{ "class": "berserker", "name": "血斧", "level": 2, "x": 4, "y": 2 },
+			{ "class": "lancer", "level": 2, "x": 5, "y": 3 }
+		],
+		"victory": { "type": "rout" },
+		"reinforcements": [
+			{
+				"turn": 2,
+				"units": [ { "class": "archer", "level": 2 } ],
+				"positions": [ { "x": 0, "y": 2 } ]
+			},
+			{
+				"turn": 3,
+				"units": [
+					{ "class": "berserker", "level": 2 },
+					{ "class": "assassin", "name": "影刃", "level": 3 }
+				],
+				"positions": [ { "x": 6, "y": 5 }, { "x": 6, "y": 2 } ]
+			}
+		]
+	}
 
 
 func _test_building() -> void:
@@ -141,7 +220,7 @@ func _test_existing_battlefields() -> void:
 		fn = dir.get_next()
 	dir.list_dir_end()
 	files.sort()
-	_expect(files.size() >= 8, "内置战场不足 8 个（当前 %d）" % files.size())
+	_expect(files.size() >= 1, "内置战场不足 1 个（当前 %d）" % files.size())
 	for f in files:
 		var res := BattlefieldLoaderScript.load_battlefield(BUILTIN_DIR + "/" + f)
 		_assert_generic(res, "standalone/existing(%s)" % f)
@@ -249,36 +328,36 @@ func _assert_common(res: Dictionary, label: String) -> bool:
 	return true
 
 
-## arena 编辑版：改一格地形 + 移动一个单位，其余字段保持原样
+## building_demo 编辑版：改一格地形 + 移动一个单位，其余字段保持原样
 func _assert_arena_edited(res: Dictionary, label: String) -> void:
 	if not _assert_common(res, label):
 		return
 	var info: Dictionary = res["info"]
 	var ch: Dictionary = res["chapter"]
-	_expect(String(info["id"]) == "arena_1v1", "%s info.id 应为 arena_1v1（得到 %s）" % [label, info["id"]])
-	_expect(String(info["name"]) == "竞技场单挑", "%s info.name 漂移" % label)
+	_expect(String(info["id"]) == "building_demo", "%s info.id 应为 building_demo（得到 %s）" % [label, info["id"]])
+	_expect(String(info["name"]) == "建筑视觉验收：中世纪瞭望塔", "%s info.name 漂移" % label)
 	_expect(String(info["description"]) != "", "%s info.description 丢失" % label)
-	_expect(int(ch["width"]) == 5 and int(ch["height"]) == 5, "%s 尺寸应为 5x5" % label)
+	_expect(int(ch["width"]) == 12 and int(ch["height"]) == 10, "%s 尺寸应为 12x10" % label)
 	# 编辑点：cell (x=0, y=2) plain → forest；若横纵互换会落到 map[0][2]
 	_expect(ch["map"][2][0] == &"forest", "%s 编辑格 (0,2) 未生效为 forest" % label)
 	_expect(ch["map"][0][2] == &"plain", "%s 横纵互换防护：map[0][2] 应保持 plain" % label)
-	_expect(ch["map"][2][3] == &"plain" and ch["map"][4][4] == &"plain", "%s 未编辑格被改动" % label)
-	# 罗兰 (1,2) → (0,2)；血斧 (3,2) 不动
-	_expect((ch["playerUnits"] as Array).size() == 1, "%s 玩家单位数应为 1" % label)
-	_expect((ch["enemyUnits"] as Array).size() == 1, "%s 敌方单位数应为 1" % label)
-	if (ch["playerUnits"] as Array).size() == 1:
+	_expect(ch["map"][2][3] == &"plain" and ch["map"][9][11] == &"plain", "%s 未编辑格被改动" % label)
+	# hero (1,4) → (2,4)（编辑 x，避开 knight_officer 的 (0,4)）；血斧 (10,4) 不动
+	_expect((ch["playerUnits"] as Array).size() == 7, "%s 玩家单位数应为 7" % label)
+	_expect((ch["enemyUnits"] as Array).size() == 4, "%s 敌方单位数应为 4" % label)
+	if (ch["playerUnits"] as Array).size() == 7:
 		var u: Dictionary = ch["playerUnits"][0]
-		_expect(String(u[&"name"]) == "罗兰", "%s 玩家单位名漂移" % label)
-		_expect(u[&"position"] == Vector2i(0, 2), "%s 罗兰应移动到 (0,2)（得到 %s）" % [label, str(u[&"position"])])
-	if (ch["enemyUnits"] as Array).size() == 1:
+		_expect(String(u.get(&"characterId", &"")) == "hero", "%s 玩家单位 characterId 应保留为 hero" % label)
+		_expect(u[&"position"] == Vector2i(2, 4), "%s hero 应移动到 (2,4)（得到 %s）" % [label, str(u[&"position"])])
+	if (ch["enemyUnits"] as Array).size() == 4:
 		var e: Dictionary = ch["enemyUnits"][0]
 		_expect(String(e[&"name"]) == "血斧", "%s 敌方单位名漂移" % label)
-		_expect(e[&"position"] == Vector2i(3, 2), "%s 血斧位置不应变化" % label)
-	# arena 未声明胜负/增援/建筑：chapter 不应携带这些键
-	_expect(not ch.has("victory"), "%s 不应携带 victory" % label)
-	_expect(not ch.has("defeat"), "%s 不应携带 defeat" % label)
+		_expect(e[&"position"] == Vector2i(10, 4), "%s 血斧位置不应变化" % label)
+	# building_demo 声明了 defeat_boss / all_players_dead；增援未声明（建筑与布局字段则保留）
+	_expect((ch.get("victory", {}) as Dictionary).get(&"type", &"") == &"defeat_boss", "%s victory.type 应为 defeat_boss" % label)
+	_expect((ch.get("defeat", {}) as Dictionary).get(&"type", &"") == &"all_players_dead", "%s defeat.type 应为 all_players_dead" % label)
 	_expect(not ch.has("reinforcements"), "%s 不应携带 reinforcements" % label)
-	_expect(not ch.has("buildings"), "%s 不应携带 buildings" % label)
+	_expect((ch.get("buildings", []) as Array).size() == 1, "%s 建筑实例应原样保留" % label)
 
 
 ## river_crossing：map 全名写法（13x11 非方阵）+ defeat_boss + 剧情角色 characterId
@@ -409,10 +488,12 @@ func _assert_building(res: Dictionary, label: String) -> void:
 		_expect(int(footprint.get("w", 0)) == 2 and int(footprint.get("h", 0)) == 2, "%s 素材占地应为 2x2" % label)
 		_expect(String(asset.get("sha256", "")) == "3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377",
 			"%s 素材 sha256 漂移" % label)
-	_expect((ch["playerUnits"] as Array).size() == 1 and (ch["enemyUnits"] as Array).size() == 1, "%s 应为 1v1" % label)
+	_expect((ch["playerUnits"] as Array).size() == 7 and (ch["enemyUnits"] as Array).size() == 4, "%s 应为 7v4" % label)
 	_expect(ch["map"][4][4] == &"plain" and ch["map"][9][11] == &"plain", "%s 地形应全 plain" % label)
-	_expect(not ch.has("victory") and not ch.has("reinforcements") and not ch.has("defeat"),
-		"%s 不应携带 victory/reinforcements/defeat" % label)
+	_expect((ch.get("victory", {}) as Dictionary).get(&"type", &"") == &"defeat_boss"
+		and (ch.get("defeat", {}) as Dictionary).get(&"type", &"") == &"all_players_dead",
+		"%s 应携带 defeat_boss / all_players_dead" % label)
+	_expect(not ch.has("reinforcements"), "%s 不应携带 reinforcements" % label)
 
 
 ## 既有战场通用口径：可加载 + chapter 结构合法

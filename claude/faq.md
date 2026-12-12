@@ -25,7 +25,7 @@
 - ⚠️ B2 世界地形路径未深度验证（历史交接记录）。详见 `module-responsibilities.md` 战棋数据流 + `testing-and-quality.md`。
 
 ### Q7：怎么加一个 JSON 战场 / 用编辑器做地图？
-两条路：① 手写 JSON（抄 `data/battlefields/arena_1v1.json`，schema 见 `public-interfaces.md`——`rows` 是**顶层字段**，可选 `victory` / `reinforcements` 玩法字段；`BattlefieldLoader` 是唯一权威校验）；② 世界内按 `E` 开编辑器（`scripts/scenes/map_editor.gd` + `scripts/editor/`）：画笔/填充/橡皮/角色/replace 五工具 + **区域复制/剪切/拖动移动/方向键 nudge**，或种子一键生成，保存即回读校验并出现在 O 键列表。用户目录战场放 `user://battlefields/`。编辑器还可从**用户素材库**（AssetLibraryPanel）选导入的方块图当地形贴图，取色器（Alt）可临时吸取画布颜色。
+两条路：① 手写 JSON（抄 `data/battlefields/building_demo.json`，schema 见 `public-interfaces.md`——`rows` 是**顶层字段**，可选 `victory` / `reinforcements` 玩法字段；`BattlefieldLoader` 是唯一权威校验）；② 世界内按 `E` 开编辑器（`scripts/scenes/map_editor.gd` + `scripts/editor/`）：画笔/填充/橡皮/角色/replace 五工具 + **区域复制/剪切/拖动移动/方向键 nudge**，或种子一键生成，保存即回读校验并出现在 O 键列表。用户目录战场放 `user://battlefields/`。编辑器还可从**用户素材库**（AssetLibraryPanel）选导入的方块图当地形贴图，取色器（Alt）可临时吸取画布颜色。
 
 ### Q8：视角怎么旋转？为什么只有 4 个角度？
 `Z`/`Q`/`←` 逆时针、`X`/`→`（战斗中 `E`）顺时针、中键拖拽平滑旋转；`R` 复位视角、`F` 复位缩放、`Ctrl+R` 才是重新生成世界。3D 正交迁移后**旋转只动 Camera3D**，不重建地形。只有 4 个正交角度（0/90/180/270，`isometric_view.gd SUPPORTED_ANGLES`）是因为素材逐角度验收仅通过四视角，其余角度有地形拼缝。
@@ -79,7 +79,7 @@ Panku REPL（autoload `Panku`），项目命令集 `dbg.*` 注册于 `scripts/de
 `docs/roadmap.md`（2026-11-15 起）：按优先级分层（P0 修坏→P1 补基线→P2 内容扩张→P3 重构/打磨），每项标注前置依赖、验收方式与预估规模；玩法与 story/ 目标态的差距矩阵另见 `docs/gameplay_gap.md`。
 
 ### Q25：怎么给战场配胜利条件 / 增援？
-战场 JSON 顶层可选字段：`victory: {type: "rout"|"defend_turns"|"seize", turns?: N}`（缺省 rout 歼灭）；`reinforcements: [{turn: N≥1, units: [同 enemyUnits 条目但无 x/y], positions: [{x,y}] 与 units 等长}]`。运行时由 `TurnManager.check_victory` 与 `ReinforcementSpawner.spawn_due`（敌方回合开始刷入，已消费波次从 chapter 移除防存档恢复重刷）消费；样例 `data/battlefields/ambush_reinforce.json` / `last_stand.json`；schema 细节见 `public-interfaces.md`。
+战场 JSON 顶层可选字段：`victory: {type: "rout"|"defend_turns"|"seize", turns?: N}`（缺省 rout 歼灭）；`reinforcements: [{turn: N≥1, units: [同 enemyUnits 条目但无 x/y], positions: [{x,y}] 与 units 等长}]`。运行时由 `TurnManager.check_victory` 与 `ReinforcementSpawner.spawn_due`（敌方回合开始刷入，已消费波次从 chapter 移除防存档恢复重刷）消费；完整样例见 `tests/victory_conditions_contract.gd` / `reinforcement_contract.gd` 的内联战场夹具（原示例图已删）；schema 细节见 `public-interfaces.md`。
 
 ### Q26：编辑器的区域预设 / 复制的地形存哪？
 区域剪贴板在内存（`EditorRegionClipboard` 五层 payload）；**命名预设**落盘 `user://editor_presets/presets.json`（单文件 + tmp/bak 原子写，`EditorRegionPresetStore` 管理 list/save/load/rename/delete）。两者坐标都相对选区左上角，粘贴时平移。
@@ -88,7 +88,7 @@ Panku REPL（autoload `Panku`），项目命令集 `dbg.*` 注册于 `scripts/de
 权威文档 `docs/campaign_loop.md`，要点：存档 `user://campaign_saves/`（与旧 `battle_saves/` 隔离，多档案）；出征 `prepare_battle` 先落盘"出征前快照 + attempt 标记"再进战斗（**磁盘永远是安全态**，重载即恢复出征前）；`settle_battle(token)` 一个令牌只结算一次（幂等），胜利 = 首通/重复奖励 + `loot_table` 掉落（**独立 RNG**，种子 = 战场 id + 令牌，不触战斗随机流）+ `level_ups` 升级差分（战斗内演出）；商店购买先落盘后内存，限购周期 = `completed_levels.size()`。旧入口 `Game.tscn` 保留为开发用途。验证：`tests/campaign_contract.gd` 等 4 个契约。
 
 ### Q28：建筑素材（四方向精灵图）的契约是什么？（2026-11-18 新增）
-`docs/building_assets.md`：4:1 横排 sheet（direction_mode=four_directions），帧选择 `posmod(camera_quadrant - rotation, 4)`；footprint 1..8 格，占用格由 `BuildingLayout.footprint_cells()` 派生（奇数旋转交换 w/h），占用/重叠校验只走 `BuildingLayout`（编辑器保存与 loader 共用唯一实现）；sheet SHA-256 固化在文档。内置素材 `medieval_watchtower` / `spacious_house`（`assets/buildings/*/recipe.json`）；示例战场 `data/battlefields/building_demo.json` / `house_interior_demo.json`。
+`docs/building_assets.md`：4:1 横排 sheet（direction_mode=four_directions），帧选择 `posmod(camera_quadrant - rotation, 4)`；footprint 1..8 格，占用格由 `BuildingLayout.footprint_cells()` 派生（奇数旋转交换 w/h），占用/重叠校验只走 `BuildingLayout`（编辑器保存与 loader 共用唯一实现）；sheet SHA-256 固化在文档。内置素材 `medieval_watchtower` / `spacious_house`（`assets/buildings/*/recipe.json`）；示例战场 `data/battlefields/building_demo.json`（室内示例 `house_interior_demo.json` 已删，室内能力契约改用内联夹具）。
 
 ### Q29：技能图鉴从哪进？（2026-11-18 新增）
 标题屏（`scenes/Title.tscn`）的技能图鉴按钮（`SkillListButton`）→ `scenes/SkillList.tscn`（`scripts/scenes/skill_list.gd`）。技能图标走 `scripts/core/skill_icons.gd` 的**稳定 iconId `'01'..'53'`**（永不重排、未知回退默认图标 + warning）；状态图标走 `status_icons.gd`（buff 属性推导）。契约 `tests/skill_icons_contract.gd` / `skill_list`。

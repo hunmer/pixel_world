@@ -1,8 +1,25 @@
 {
 	"version": 1,
 	"id": "quick_duel",
-	"description": "引用 arena_1v1 预制战场：玩家方脚本驱动罗兰贴脸强攻，敌方交给 AI；演示 move+attack 复合行动、初始化覆盖与终局断言。",
-	"battlefield": "res://data/battlefields/arena_1v1.json",
+	"description": "内联 5×5 竞技场单挑战场：玩家方脚本驱动罗兰贴脸强攻，敌方交给 AI；演示 move+attack 复合行动、初始化覆盖与终局断言。",
+	"inline": {
+		"id": "quick_duel_arena",
+		"name": "竞技场单挑",
+		"description": "5×5 极简冒烟战场：剑士 vs 狂战士 1v1，最快验证战斗循环/胜负结算。",
+		"rows": [
+			".....",
+			".....",
+			".....",
+			".....",
+			"....."
+		],
+		"playerUnits": [
+			{ "class": "swordsman", "name": "罗兰", "level": 3, "x": 1, "y": 2 }
+		],
+		"enemyUnits": [
+			{ "class": "berserker", "name": "血斧", "level": 3, "x": 3, "y": 2 }
+		]
+	},
 	"seed": 7,
 	"limits": {
 		"max_turns": 6,

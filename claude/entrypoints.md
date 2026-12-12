@@ -102,7 +102,7 @@ main.gd._unhandled_input
 
 战场地图在 `game-archive` 网页中编辑，Godot 可从战场列表加载 JSON。
 
-Game.tscn 冷启动路由（开发用途）：`StartupConfig` 读 startup.cfg → 无直跳时 `GameSession.prepare_entry()` 决策链（`--battlefield` 参数 > 最近存档 > 默认 plains_skirmish）→ 带存档恢复进 Battle / 停在列表。
+Game.tscn 冷启动路由（开发用途）：`StartupConfig` 读 startup.cfg → 无直跳时 `GameSession.prepare_entry()` 决策链（`--battlefield` 参数 > 最近存档 > 默认 building_demo）→ 带存档恢复进 Battle / 停在列表。
 
 **战斗演出装配（2026-11-19）**：battle.gd `_ready` 预挂 `ImmersiveStage.tscn`；`_use_immersive_stage()` 命中（`Settings.battle_immersive_presentation` 开且场景可用）时攻击演出走 `await _immersive_stage.present(...)`（SubViewport 独立世界 + 代理相机，单位经 `unit_sprite.setup_stage()` 入舞台），信号 `strike_scheduled / impact_presented / presentation_started / presentation_finished`；**舞台纯表现**，结算仍走 `battle_action_resolver`，关闭开关零影响。权威交接 `handoff/immersive-battle-presentation.md`。
 

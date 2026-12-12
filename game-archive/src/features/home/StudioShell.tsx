@@ -359,21 +359,6 @@ export function projectInitial(name: string): string {
   return Array.from(trimmed)[0]?.toUpperCase() ?? "?"
 }
 
-export function ProjectAvatar({ name, id, className }: { name: string; id?: string; className?: string }) {
-  const tone = AVATAR_TONES[hashText(id ?? name) % AVATAR_TONES.length]
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white ring-2 ring-white shadow-sm",
-        tone,
-        className,
-      )}
-    >
-      {projectInitial(name)}
-    </span>
-  )
-}
 
 interface ProjectSwitcherProps {
   projects: Project[]
@@ -411,7 +396,6 @@ export function ProjectSwitcher({
             <span className="mt-0.5 block max-w-[180px] truncate text-[13px] font-bold text-ink">{label}</span>
           </span>
           <span className="relative shrink-0">
-            <ProjectAvatar name={selected?.name ?? label} id={selected?.id} />
             {loading ? (
               <span
                 aria-hidden

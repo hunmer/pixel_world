@@ -21,7 +21,7 @@
 & "D:/Godot/Godot_v4.7.2-stable_win64_console.exe" --headless --path . --script res://tools/battle_cli.gd -- --scenario res://tests/fixtures/battle_scenarios/deterministic_replay.json --seed 42 --out E:/reports/dr_42
 
 # 内联场景（不经文件；JSON 用单引号整体包裹，内部双引号原样保留）
-& "D:/Godot/Godot_v4.7.2-stable_win64_console.exe" --headless --path . --script res://tools/battle_cli.gd -- --scenario-json '{"version":1,"id":"tiny","battlefield":"res://data/battlefields/arena_1v1.json","seed":1,"factions":{"player":{"mode":"ai"},"enemy":{"mode":"ai"}}}'
+& "D:/Godot/Godot_v4.7.2-stable_win64_console.exe" --headless --path . --script res://tools/battle_cli.gd -- --scenario-json '{"version":1,"id":"tiny","battlefield":"res://data/battlefields/building_demo.json","seed":1,"factions":{"player":{"mode":"ai"},"enemy":{"mode":"ai"}}}'
 ```
 
 退出码（脚本/CI 判定依据）：
@@ -40,7 +40,7 @@
 {
 	"version": 1,                        // 必填，当前只支持 1
 	"id": "my_scenario",                 // 可选，缺省取文件名
-	"battlefield": "res://data/battlefields/arena_1v1.json",  // 引用预制战场（与 inline 二选一）
+	"battlefield": "res://data/battlefields/building_demo.json",  // 引用预制战场（与 inline 二选一）
 	"inline": { /* 内联战场，字段同 data/battlefields/*.json：rows/map、legend、playerUnits、enemyUnits、victory、reinforcements（按回合增援波次，事件流输出 reinforce 条目） */ },
 	"seed": 7,                           // 整数；命中/必杀/技能/升级成长共用这一条 randf 流
 	"limits": { "max_turns": 50, "max_steps": 1000 },   // 可选，僵持保护

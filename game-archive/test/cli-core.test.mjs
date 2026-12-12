@@ -123,6 +123,30 @@ test("CLI registers accounts, claims a legacy project, and grants and revokes co
   }, { access: "accounts", database })
 })
 
+test("CLI deletes a project and trashes its per-project data directories", async (t) => {
+  const root = await fixtureDirectory(t)
+  // moveToTrash 替身：测试数据在临时目录，直接删除即可，避免污染真实系统回收站。
+  const fakeTrash = async (paths) => {
+    for (const path of paths) await rm(path, { recursive: true, force: true })
+    return [...paths]
+  }
+  await withCliServer(t, async ({ call }) => {
+    await call("DELETE", `${projects}/:id`, { params: { id: "0d1e2f3a-4b5c-4d6e-8f9a-1b2c3d4e5f6a" }, status: 404 })
+    const { project: created } = await call("POST", projects, { json: { name: "待删除战役" }, status: 201 })
+    const projectId = created.id
+    const mapParams = { projectId }
+    const map = await call("POST", maps, { params: mapParams, json: { document: mapDocument }, status: 201 })
+    const params = { id: projectId }
+    const deleted = await call("DELETE", `${projects}/:id`, { params })
+    assert.equal(deleted.deleted, true)
+    assert.equal(deleted.trashed.length, 1)
+    assert.ok(deleted.trashed[0].endsWith(projectId))
+    const listed = (await call("GET", projects)).projects.some(({ id }) => id === projectId)
+    assert.equal(listed, false)
+    await call("GET", mapDetail, { params: { ...mapParams, mapId: map.id }, status: 404 })
+  }, { database: join(root, "projects.json"), mapsRoot: join(root, "maps"), releasesRoot: join(root, "releases"), assetsRoot: join(root, "assets"), resourcesRoot: join(root, "resources"), moveToTrash: fakeTrash })
+})
+
 test("CLI saves map and level revisions, publishes a campaign, and downloads immutable release files", async (t) => {
   await withCliServer(t, async ({ call, root }) => {
     const { project: created } = await call("POST", projects, { json: { name: "花海战役" }, status: 201 })

@@ -29,7 +29,7 @@ godot --headless --path game --script res://tools/battle_cli.gd -- \
   --scenario res://tests/fixtures/battle_scenarios/quick_duel.json --out user://tmp/battle_out
 
 # 显式进某个战场 / 重置战旗档案（Game.tscn 会话路由消费）
-godot --path game -- --battlefield=plains_skirmish --reset-battle
+godot --path game -- --battlefield=building_demo --reset-battle
 ```
 
 - **主场景**：`res://scenes/Campaign.tscn`（**冒险模式**：存档选择 → 营地 → 关卡）。旧入口 `res://scenes/Game.tscn` 保留为**开发用途**（战旗会话路由：自动续玩最近战旗）；世界场景 `res://main.tscn` 由 Game 列表进入，或被 `config/startup.cfg`（`auto_open_last_scene`）直跳。`docs/campaign_loop.md` 是冒险模式权威文档。

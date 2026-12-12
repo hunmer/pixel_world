@@ -110,8 +110,24 @@ func _test_loader_compat() -> void:
 	var r := Loader.load_battlefield_inline(_base())
 	_expect(bool(r["ok"]) and not (r["chapter"] as Dictionary).has("reinforcements"),
 		"无 reinforcements 字段 = 不写入 chapter（旧战场兼容）")
-	var demo := Loader.load_battlefield("res://data/battlefields/ambush_reinforce.json")
-	_expect(bool(demo["ok"]), "演示战场 ambush_reinforce.json 加载 ok")
+	var demo := Loader.load_battlefield_inline({
+		"id": "ambush_fixture",
+		"rows": ["..m....", "m..m..m", ".......", "..f.f..", "m....m.", "..m...."],
+		"playerUnits": [
+			{ "class": "knight", "name": "铁盾", "level": 3, "x": 2, "y": 2 },
+			{ "class": "priest", "name": "塞西尔", "level": 2, "x": 3, "y": 3 },
+			{ "class": "archer", "name": "薇拉", "level": 2, "x": 4, "y": 3 }],
+		"enemyUnits": [
+			{ "class": "berserker", "name": "血斧", "level": 2, "x": 4, "y": 2 },
+			{ "class": "lancer", "level": 2, "x": 5, "y": 3 }],
+		"victory": { "type": "rout" },
+		"reinforcements": [
+			{ "turn": 2, "units": [{ "class": "archer", "level": 2 }], "positions": [{ "x": 0, "y": 2 }] },
+			{ "turn": 3, "units": [{ "class": "berserker", "level": 2 },
+				{ "class": "assassin", "name": "影刃", "level": 3 }],
+				"positions": [{ "x": 6, "y": 5 }, { "x": 6, "y": 2 }] }],
+	})
+	_expect(bool(demo["ok"]), "内联增援演示战场加载 ok: %s" % str(demo.get("error", "")))
 	if bool(demo["ok"]):
 		var waves: Array = demo["chapter"]["reinforcements"]
 		_expect(waves.size() == 2 and int((waves[1] as Dictionary)[&"turn"]) == 3,

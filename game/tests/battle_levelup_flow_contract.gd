@@ -213,7 +213,12 @@ func _popup_label(battle, node_name: String) -> Label:
 # ---------- phases ----------
 
 func _phase_a_attack_kill() -> void:
-	var chapter: Dictionary = Loader.load_battlefield("res://data/battlefields/arena_1v1.json").chapter
+	var chapter: Dictionary = Loader.load_battlefield_inline({
+		"id": "levelup_1v1",
+		"rows": [".....", ".....", ".....", ".....", "....."],
+		"playerUnits": [{ "class": "swordsman", "name": "罗兰", "level": 3, "x": 1, "y": 2 }],
+		"enemyUnits": [{ "class": "berserker", "name": "血斧", "level": 3, "x": 3, "y": 2 }],
+	}).chapter
 	var attacker: Dictionary = chapter.playerUnits[0]
 	var defender: Dictionary = chapter.enemyUnits[0]
 	_mutate_attacker(attacker, 157)  # 157 + 击杀33 = 190 = 80(L1→2)+110(L2→3) 恰两级余 0
@@ -277,7 +282,12 @@ func _phase_a_attack_kill() -> void:
 
 
 func _phase_c_skill_kill() -> void:
-	var chapter: Dictionary = Loader.load_battlefield("res://data/battlefields/arena_1v1.json").chapter
+	var chapter: Dictionary = Loader.load_battlefield_inline({
+		"id": "levelup_1v1",
+		"rows": [".....", ".....", ".....", ".....", "....."],
+		"playerUnits": [{ "class": "swordsman", "name": "罗兰", "level": 3, "x": 1, "y": 2 }],
+		"enemyUnits": [{ "class": "berserker", "name": "血斧", "level": 3, "x": 3, "y": 2 }],
+	}).chapter
 	var attacker: Dictionary = chapter.playerUnits[0]
 	var defender: Dictionary = chapter.enemyUnits[0]
 	_mutate_attacker(attacker, 47)  # 47 + 击杀33 = 80 → 恰好一级
@@ -336,7 +346,12 @@ func _phase_c_skill_kill() -> void:
 ## = 80 恰一级 —— 验证 skip 后 _resolve_skill 返还控制（mode 回 IDLE 且保持）、
 ## 无终局无结算演出（终局覆盖 IDLE 的场景由 Phase C 单独覆盖）。
 func _phase_c2_skill_survive() -> void:
-	var chapter: Dictionary = Loader.load_battlefield("res://data/battlefields/arena_1v1.json").chapter
+	var chapter: Dictionary = Loader.load_battlefield_inline({
+		"id": "levelup_1v1",
+		"rows": [".....", ".....", ".....", ".....", "....."],
+		"playerUnits": [{ "class": "swordsman", "name": "罗兰", "level": 3, "x": 1, "y": 2 }],
+		"enemyUnits": [{ "class": "berserker", "name": "血斧", "level": 3, "x": 3, "y": 2 }],
+	}).chapter
 	var attacker: Dictionary = chapter.playerUnits[0]
 	var defender: Dictionary = chapter.enemyUnits[0]
 	_mutate_attacker(attacker, 70)  # 70 + 命中10 = 80 → 恰好一级（守方存活）
@@ -383,7 +398,12 @@ func _phase_c2_skill_survive() -> void:
 
 
 func _phase_d_no_level() -> void:
-	var chapter: Dictionary = Loader.load_battlefield("res://data/battlefields/arena_1v1.json").chapter
+	var chapter: Dictionary = Loader.load_battlefield_inline({
+		"id": "levelup_1v1",
+		"rows": [".....", ".....", ".....", ".....", "....."],
+		"playerUnits": [{ "class": "swordsman", "name": "罗兰", "level": 3, "x": 1, "y": 2 }],
+		"enemyUnits": [{ "class": "berserker", "name": "血斧", "level": 3, "x": 3, "y": 2 }],
+	}).chapter
 	var attacker: Dictionary = chapter.playerUnits[0]
 	var defender: Dictionary = chapter.enemyUnits[0]
 	_mutate_attacker(attacker, 0)  # 命中经验 10 < 阈值 80：不升级

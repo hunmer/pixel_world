@@ -50,7 +50,7 @@ func _pixel_matches(pixel: Color, expected: Color) -> bool:
 
 
 func _run() -> void:
-	var loaded := Loader.load_battlefield("res://data/battlefields/plains_skirmish.json")
+	var loaded := Loader.load_battlefield("res://data/battlefields/building_demo.json")
 	if not loaded.get("ok", false):
 		push_error("固定战场加载失败")
 		quit(1)
@@ -100,10 +100,25 @@ func _run() -> void:
 	_expect(marker != null and marker.get_world_3d() == first_sprite.get_world_3d(),
 		"B2 范围遮罩应与单位使用同一个 3D 世界")
 	var ground_mesh: Mesh = marker.mesh if marker != null else null
+	# building_demo 的 four_directions 建筑在旋转时按视角换向，所在 chunk（CHUNK_SIZE=2）
+	# 会整块重建（含其中的地形 mesh）属预期；断言只约束非建筑 chunk 的地形 mesh 稳定性。
+	var building_chunks := {}
+	var ua: Dictionary = b2.chapter.get("user_assets", {})
+	for raw_b in (b2.chapter.get("buildings", []) as Array):
+		var bd: Dictionary = raw_b
+		var fp: Dictionary = ((ua.get(String(bd.get("asset_id", "")), {}) as Dictionary)
+			.get("render", {}) as Dictionary).get("footprint", {})
+		for dy in int(fp.get("h", 1)):
+			for dx in int(fp.get("w", 1)):
+				building_chunks[Vector2i(floori(float(int(bd.get("x", 0)) + dx) / 2),
+					floori(float(int(bd.get("y", 0)) + dy) / 2))] = true
 	var mesh_ids_before: Array = []
-	for chunk in b2.renderer._terrain_3d._chunks.values():
-		for child in chunk.get_children():
-			mesh_ids_before.append(child.get_instance_id())
+	for chunk_key in b2.renderer._terrain_3d._chunks:
+		if building_chunks.has(chunk_key):
+			continue
+		for child in (b2.renderer._terrain_3d._chunks[chunk_key] as Node).get_children():
+			if child is MeshInstance3D:
+				mesh_ids_before.append(child.get_instance_id())
 	var b2_target_before: float = b2.board.camera.target_yaw_radians
 	var rotate_key := InputEventKey.new()
 	rotate_key.keycode = KEY_X
@@ -121,9 +136,12 @@ func _run() -> void:
 	_expect(first_sprite.global_position.is_equal_approx(expected_world), "B2 旋转改变了单位世界位置")
 	_expect(marker != null and marker.mesh == ground_mesh, "B2 Camera3D 旋转不应重建范围网格")
 	var mesh_ids_after: Array = []
-	for chunk in b2.renderer._terrain_3d._chunks.values():
-		for child in chunk.get_children():
-			mesh_ids_after.append(child.get_instance_id())
+	for chunk_key in b2.renderer._terrain_3d._chunks:
+		if building_chunks.has(chunk_key):
+			continue
+		for child in (b2.renderer._terrain_3d._chunks[chunk_key] as Node).get_children():
+			if child is MeshInstance3D:
+				mesh_ids_after.append(child.get_instance_id())
 	_expect(mesh_ids_after == mesh_ids_before, "B2 旋转重建了地形 mesh")
 	b2.queue_free()
 	await process_frame

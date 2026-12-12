@@ -1,8 +1,18 @@
 // SettingsWorkspace.tsx — 设置页（= 原「协作设置」+「版本历史」合并页）。
 // 独立于总览仪表盘渲染，不复用总览布局；无档案时展示引导新建的空态。
 // 展示模式偏好（APP 圆角卡片 / 网站全屏）在本页切换，StudioShell 消费生效。
-import { Loader2, Monitor, Plus, ScanSearch, Settings, Smartphone, type LucideIcon } from "lucide-react"
+import { Loader2, Monitor, Plus, ScanSearch, Settings, Smartphone, Trash2, type LucideIcon } from "lucide-react"
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react"
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { StudioNav, StudioShell, type NavKey, type StudioBreadcrumb } from "@/features/home/StudioShell"
 import { scanAllMedia, type ScanAllMediaResult } from "@/features/assets/resourceApi.mjs"
@@ -74,9 +84,92 @@ function StorageLocationsSection({ projectId }: { projectId: string }) {
   )
 }
 
+// 危险区：删除档案（移入系统回收站）。数据目录由服务端移入操作系统回收站，
+// 可从回收站找回；档案记录、协作成员与版本历史随之移除。
+function DeleteProjectSection({ project, onDeleted }: { project: Project; onDeleted: () => void }) {
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteError, setDeleteError] = useState("")
+
+  const handleDelete = useCallback(async () => {
+    if (deleteBusy) return
+    setDeleteBusy(true)
+    setDeleteError("")
+    try {
+      await api(`/${encodeURIComponent(project.id)}`, { method: "DELETE" })
+      setConfirmOpen(false)
+      onDeleted()
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "删除档案失败，请重试。")
+    } finally {
+      setDeleteBusy(false)
+    }
+  }, [deleteBusy, project.id, onDeleted])
+
+  return (
+    <section
+      aria-labelledby="delete-project-heading"
+      className="rounded-[26px] border border-destructive/30 bg-card p-5 shadow-card sm:p-6"
+    >
+      <h2 id="delete-project-heading" className="text-[15px] font-bold text-destructive">删除档案</h2>
+      <p className="mt-1 text-[12.5px] leading-relaxed text-slate-400">
+        删除「{project.name}」将把该档案的地图与关卡草稿、素材库、档案资源、发布版本移入系统回收站（可从系统回收站找回）；
+        协作成员与版本历史记录将一并移除。共享的素材文件（blobs / 缩略图）保留。
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          variant="destructive"
+          className="rounded-xl"
+          onClick={() => {
+            setDeleteError("")
+            setConfirmOpen(true)
+          }}
+        >
+          <Trash2 aria-hidden />
+          删除档案…
+        </Button>
+        {deleteError && (
+          <p className="text-[12.5px] text-destructive" role="alert">{deleteError}</p>
+        )}
+      </div>
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !deleteBusy) setConfirmOpen(false)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>删除档案</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <span>
+                确定删除档案「{project.name}」？其全部数据目录将移入系统回收站，可从系统回收站找回；
+                协作成员与版本历史记录将一并移除。
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteBusy}>取消</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
+              disabled={deleteBusy}
+              onClick={(event) => {
+                event.preventDefault()
+                void handleDelete()
+              }}
+            >
+              {deleteBusy ? "删除中…" : "移入回收站并删除"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  )
+}
+
 interface SettingsWorkspaceProps {
-  selected: Project | undefined
-  /** 各工作区 / 设置页共用的顶栏（档案切换 + 新建）。 */
+  selected: Project | undefined  /** 各工作区 / 设置页共用的顶栏（档案切换 + 新建）。 */
   header: ReactNode
   /** 顶栏面包屑（总览 → 设置）。 */
   breadcrumbs: StudioBreadcrumb[]
@@ -219,6 +312,11 @@ export function SettingsWorkspace({ selected, header, breadcrumbs, onNavigate, o
             projectId={selected.id}
             onOpenMapDraft={(mapId) => onOpenMapDraft(selected.id, mapId)}
             className="rounded-[26px] border-slate-100/80 shadow-card"
+          />
+          <DeleteProjectSection
+            key={selected.id}
+            project={selected}
+            onDeleted={() => void onRefresh()}
           />
             </div>
           </div>

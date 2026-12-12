@@ -17,6 +17,7 @@ const CodecScript := preload("res://scripts/campaign/campaign_profile_codec.gd")
 const StoreScript := preload("res://scripts/campaign/campaign_profile_store.gd")
 const RosterScript := preload("res://scripts/campaign/campaign_roster.gd")
 const BattlefieldLoaderScript := preload("res://scripts/core/battlefield_loader.gd")
+const CampaignRosterScript := preload("res://scripts/campaign/campaign_roster.gd")
 const DifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
 const HistoryScript := preload("res://scripts/battle/battle_action_history.gd")
 const TurnScript := preload("res://scripts/systems/turn_manager.gd")
@@ -54,6 +55,7 @@ func _run() -> void:
 	_test_settle_win_level_ups()
 	_test_lose_and_abandon()
 	_test_unlock_progression_and_full_deploy()
+	_test_roster_deploy_extra()
 	_test_isolation()
 	_test_roundtrip()
 	_test_corruption_fallback()
@@ -126,7 +128,7 @@ func _test_config() -> void:
 func _test_config_validation() -> void:
 	var good := {
 		"version": 1,
-		"levels": [{"id": "x1", "name": "X", "source": "res://data/battlefields/plains_skirmish.json"}],
+		"levels": [{"id": "x1", "name": "X", "source": "res://data/battlefields/building_demo.json"}],
 		"rewards": {"first_clear": {"gold": 10, "items": []}, "repeat": {"gold": 5, "items": []}},
 	}
 	_expect(CampaignConfigScript.parse_config(good).ok, "config_validation: 合法配置应通过")
@@ -134,14 +136,14 @@ func _test_config_validation() -> void:
 		{"d": {"version": 2}, "why": "版本不支持"},
 		{"d": {"version": 1, "levels": []}, "why": "levels 为空"},
 		{"d": {"version": 1, "levels": [
-			{"id": "a", "name": "A", "source": "res://data/battlefields/plains_skirmish.json"},
-			{"id": "a", "name": "A2", "source": "res://data/battlefields/arena_1v1.json"}],
+			{"id": "a", "name": "A", "source": "res://data/battlefields/building_demo.json"},
+			{"id": "a", "name": "A2", "source": "res://data/battlefields/building_demo.json"}],
 		"rewards": {"first_clear": {"gold": 1, "items": []}, "repeat": {"gold": 1, "items": []}}}, "why": "id 重复"},
 		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/no_such.json"}],
 			"rewards": {"first_clear": {"gold": 1, "items": []}, "repeat": {"gold": 1, "items": []}}}, "why": "source 不存在"},
-		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/plains_skirmish.json"}],
+		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/building_demo.json"}],
 			"rewards": {"first_clear": {"gold": 1, "items": [{"id": "no_such_item", "count": 1}]}, "repeat": {"gold": 1, "items": []}}}, "why": "未知奖励物品"},
-		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/plains_skirmish.json"}],
+		{"d": {"version": 1, "levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/building_demo.json"}],
 			"rewards": {"first_clear": {"gold": -1, "items": []}, "repeat": {"gold": 1, "items": []}}}, "why": "负金币"},
 	]
 	for case in cases:
@@ -217,7 +219,7 @@ func _test_config_loot() -> void:
 	var mk := func(loot_branch: Dictionary) -> Dictionary:
 		return {
 			"version": 1,
-			"levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/plains_skirmish.json"}],
+			"levels": [{"id": "a", "name": "A", "source": "res://data/battlefields/building_demo.json"}],
 			"rewards": {
 				"first_clear": loot_branch,
 				"repeat": {"gold": 1, "items": []},
@@ -301,7 +303,7 @@ func _test_prepare() -> void:
 	_expect(not locked.ok and str(locked.error).contains("解锁"), "prepare: 未解锁关卡应失败")
 	var unknown: Dictionary = session.prepare_battle("no_such_level")
 	_expect(not unknown.ok, "prepare: 未知关卡应失败")
-	var probe: Dictionary = BattlefieldLoaderScript.load_battlefield("res://data/battlefields/plains_skirmish.json")
+	var probe: Dictionary = BattlefieldLoaderScript.load_battlefield("res://data/battlefields/building_demo.json")
 	var declared: Array = probe.chapter.playerUnits
 	var prepared: Dictionary = session.prepare_battle(L0)
 	_expect(prepared.ok, "prepare: 首关出征应成功，实际 %s" % str(prepared.error))
@@ -583,7 +585,7 @@ func _test_unlock_progression_and_full_deploy() -> void:
 	_expect(bool(levels[1].unlocked) and bool(levels[2].unlocked) and bool(levels[2].completed),
 		"gap: L1/L2 应解锁且 L2 已通")
 	_expect(bool(levels[3].unlocked), "gap: L3 前关 L2 已通应解锁")
-	# 全员部署：arena_1v1 只有 1 槽，其余 3 人应补位出征
+	# 全员部署：building_demo 有 7 个声明槽，七人应全占声明槽（补位机制由 _test_roster_deploy_extra 直测覆盖）
 	for level_id in [L2, L3, L4]:
 		_win_once(gap, level_id)
 	var arena: Dictionary = gap.prepare_battle(L5)
@@ -591,7 +593,7 @@ func _test_unlock_progression_and_full_deploy() -> void:
 	if arena.ok:
 		_expect(int(arena.deployed_count) == 7, "full_deploy: 应全员出征七人，实际 %d" % int(arena.deployed_count))
 		_expect(arena.sit_out_ids.is_empty(), "full_deploy: 不应有人留守")
-		_expect(arena.extra_ids.size() == 6, "full_deploy: 应有六人补位，实际 %s" % str(arena.extra_ids))
+		_expect(arena.extra_ids.is_empty(), "full_deploy: 七槽战场无需补位，实际 %s" % str(arena.extra_ids))
 		var solo: Array = arena.chapter.playerUnits
 		_expect(solo.size() == 7, "full_deploy: 战场应有七人")
 		_expect(String(solo[0].id) == "r_0", "full_deploy: r_0 应占声明槽位")
@@ -604,6 +606,43 @@ func _test_unlock_progression_and_full_deploy() -> void:
 		var inv: Array = gap.get_profile().inventory
 		_expect(_count_items(inv, "hpPotion") == 2 and _count_items(inv, "mpPotion") == 0,
 			"full_deploy: 多轮出征后剩余库存应 2×hp+0×mp，实际 %s" % _inv_str(inv))
+
+
+# ============================================================
+# 补位部署（函数级直测）
+# ============================================================
+
+## 声明槽少于队伍规模时，超出者按可行走格确定性补位，不重叠不留守
+func _test_roster_deploy_extra() -> void:
+	var chapter := {
+		"width": 4,
+		"height": 3,
+		"map": [
+			[&"plain", &"plain", &"plain", &"plain"],
+			[&"plain", &"forest", &"plain", &"plain"],
+			[&"plain", &"plain", &"plain", &"plain"],
+		],
+		"playerUnits": [{"position": Vector2i(0, 0)}],
+		"enemyUnits": [{"position": Vector2i(3, 2), "isDead": false}],
+	}
+	var roster := [
+		{"id": "r_0", "name": "甲", "moveType": "foot"},
+		{"id": "r_1", "name": "乙", "moveType": "foot"},
+		{"id": "r_2", "name": "丙", "moveType": "foot"},
+	]
+	var res: Dictionary = CampaignRosterScript.deploy(chapter, roster, [], [])
+	_expect(res.ok, "deploy_extra: 槽位不足也应可出征，实际 %s" % str(res.get("error", "")))
+	if res.ok:
+		_expect(int(res.deployed_count) == 3, "deploy_extra: 三人应全员部署，实际 %d" % int(res.deployed_count))
+		_expect(res.extra_ids.size() == 2 and String(res.extra_ids[0]) == "r_1"
+			and String(res.extra_ids[1]) == "r_2", "deploy_extra: r_1/r_2 应按序补位，实际 %s" % str(res.extra_ids))
+		var seen := {}
+		for u in res.chapter.playerUnits:
+			var pos: Vector2i = u.position
+			var key := "%d,%d" % [pos.x, pos.y]
+			_expect(not seen.has(key), "deploy_extra: 部署不应重叠 %s" % key)
+			seen[key] = true
+			_expect(pos != Vector2i(3, 2), "deploy_extra: 不应落在敌占格 %s" % key)
 
 
 # ============================================================
@@ -1585,8 +1624,24 @@ class FaultyStore extends "res://scripts/campaign/campaign_profile_store.gd":
 
 ## save_record 级故障注入：自愈预检之后、轮换写之前失败——
 func _test_prototype_difficulty_rules() -> void:
-	var source := BattlefieldLoaderScript.load_battlefield(str(CampaignConfigScript.get_level(L2).source))
-	var original: Dictionary = source["chapter"]
+	# 内联夹具复刻原 ambush_reinforce 结构（两波增援），与 campaign 关卡 source 解耦
+	var original: Dictionary = BattlefieldLoaderScript.load_battlefield_inline({
+		"id": "difficulty_fixture",
+		"rows": ["..m....", "m..m..m", ".......", "..f.f..", "m....m.", "..m...."],
+		"playerUnits": [
+			{ "class": "knight", "name": "铁盾", "level": 3, "x": 2, "y": 2 },
+			{ "class": "priest", "name": "塞西尔", "level": 2, "x": 3, "y": 3 },
+			{ "class": "archer", "name": "薇拉", "level": 2, "x": 4, "y": 3 }],
+		"enemyUnits": [
+			{ "class": "berserker", "name": "血斧", "level": 2, "x": 4, "y": 2 },
+			{ "class": "lancer", "level": 2, "x": 5, "y": 3 }],
+		"victory": { "type": "rout" },
+		"reinforcements": [
+			{ "turn": 2, "units": [{ "class": "archer", "level": 2 }], "positions": [{ "x": 0, "y": 2 }] },
+			{ "turn": 3, "units": [{ "class": "berserker", "level": 2 },
+				{ "class": "assassin", "name": "影刃", "level": 3 }],
+				"positions": [{ "x": 6, "y": 5 }, { "x": 6, "y": 2 }] }],
+		})["chapter"]
 	var base_level := int(original.enemyUnits[0].level)
 	var base_wave := int(original.reinforcements[0].turn)
 	var counts := [-1, 3, 1, 1, 0]

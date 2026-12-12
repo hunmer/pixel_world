@@ -335,18 +335,18 @@ func _test_root_resolution() -> void:
 	OS.set_environment(LocalSyncScript.SYNC_ROOT_ENV, "/tmp/studio-sync-env")
 	_expect(LocalSyncScript.default_root() == "/tmp/studio-sync-env", "环境变量覆盖默认根")
 	OS.set_environment(LocalSyncScript.SYNC_ROOT_ENV, "")
-	var fallback := LocalSyncScript.default_root()
-	_expect(fallback.is_empty() or fallback == LocalSyncScript.user_data_root() or fallback.ends_with("tactics-studio/.local")
-		or fallback.ends_with("game-archive/.local") or fallback.ends_with("game-archive/server_data"),
-		"清空环境变量后回到仓库默认根（或无根）")
+	_expect(LocalSyncScript.default_root() == LocalSyncScript.user_data_root(),
+		"清空环境变量后使用系统用户数据目录")
+	if OS.get_name() == "Windows" and not OS.get_environment("APPDATA").is_empty():
+		var appdata := OS.get_environment("APPDATA").replace("\\", "/")
+		_expect(LocalSyncScript.default_root() == appdata.path_join("pixel_world/game-archive"),
+			"Windows 默认根与服务端使用同一个 APPDATA 目录")
 	_expect(LocalSyncScript.FIXED_PROJECT_ID == PID, "固定档案 UUID 与服务器种子契约一致")
 	_expect(LocalSyncScript.DEFAULT_BASE_URL == "http://127.0.0.1:4318", "默认本机服务地址")
 
-	# ---- 目录改名兼容：旧默认根前缀改写（remap 纯逻辑核，注入临时根） ----
-	# 夹具零删除：from_root 从不创建（remap 只做存在性/前缀判断，不需要它真在盘上），
-	# to_root 只建目标子树；避免 DirAccess 删目录在 Godot 4.7 的偶发失败污染断言。
-	var from_root := TMP.path_join("remap_legacy_never_created/.local")
-	var to_root := TMP.path_join("remap_renamed/.local")
+	# 注入临时根验证旧存档路径改写。
+	var from_root := TMP.path_join("previous_data")
+	var to_root := TMP.path_join("current_data")
 	DirAccess.make_dir_recursive_absolute(to_root.path_join("releases/2d6d"))
 	var blob_root := from_root.path_join("releases/2d6d")
 	_expect(LocalSyncScript.remap_path_to_current_root(to_root.path_join("releases/2d6d"), from_root, to_root)
@@ -365,17 +365,10 @@ func _test_root_resolution() -> void:
 	_expect(LocalSyncScript.remap_path_to_current_root(from_root, from_root, from_root) == from_root,
 		"remap：from==to 幂等原样返回")
 
-	# ---- 真实接线（仓库默认根改名前后都成立）：按盘上事实自校准 ----
-	var old_default := LocalSyncScript.legacy_default_root()
-	var current_default := ArchivePaths.source_path("server_data")
-	var prior_default := ArchivePaths.source_path(".local")
-	var remapped_real := LocalSyncScript.remap_legacy_root(old_default)
-	if DirAccess.dir_exists_absolute(old_default):
-		_expect(remapped_real == old_default, "真实根：旧默认根仍存在时原样返回（改名前）")
-	else:
-		_expect(remapped_real == old_default or remapped_real == LocalSyncScript.user_data_root()
-			or remapped_real == current_default or remapped_real == prior_default,
-			"真实根：旧默认根消失后改写为新根（新根可用时）")
+	var previous_root := ArchivePaths.source_path("server_data")
+	var remapped_root := LocalSyncScript.remap_legacy_root(previous_root)
+	_expect(remapped_root == LocalSyncScript.remap_path_to_current_root(previous_root,
+		previous_root, LocalSyncScript.user_data_root()), "仓库素材路径只映射到用户数据目录")
 
 
 # ============================================================

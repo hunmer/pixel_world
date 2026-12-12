@@ -9,7 +9,7 @@ extends SceneTree
 const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
-const ARENA := "res://data/battlefields/arena_1v1.json"
+const ARENA := "res://data/battlefields/building_demo.json"
 
 var _result: Dictionary = {"finished": false, "passed": false, "checks": []}
 

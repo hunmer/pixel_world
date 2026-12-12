@@ -24,10 +24,8 @@ export function defaultDatabasePath() {
   const database = join(root, "projects.json")
   if (existsSync(root)) return database
 
-  const source = ["../server_data", "../.local", "../../tactics-studio/.local"]
-    .map((path) => fileURLToPath(new URL(path, import.meta.url)))
-    .find((path) => existsSync(join(path, "projects.json")))
-  if (!source) return database
+  const source = fileURLToPath(new URL("../server_data", import.meta.url))
+  if (!existsSync(join(source, "projects.json"))) return database
 
   // Copy beside the destination so a failed import cannot leave a partial database.
   mkdirSync(dirname(root), { recursive: true })

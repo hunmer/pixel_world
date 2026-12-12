@@ -121,7 +121,7 @@ func _test_cli_assertion_fail(project: String) -> void:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	f.store_string(JSON.stringify({
 		"version": 1, "id": "cli_assert_fail", "seed": 5,
-		"battlefield": "res://data/battlefields/arena_1v1.json",
+		"battlefield": "res://data/battlefields/building_demo.json",
 		"factions": {"player": {"mode": "ai"}, "enemy": {"mode": "ai"}},
 		"assertions": [{"type": "battle_over", "op": "==", "value": false}],
 	}))
@@ -149,7 +149,7 @@ func _test_cli_illegal_action(project: String) -> void:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	f.store_string(JSON.stringify({
 		"version": 1, "id": "cli_illegal", "seed": 5,
-		"battlefield": "res://data/battlefields/arena_1v1.json",
+		"battlefield": "res://data/battlefields/building_demo.json",
 		"factions": {
 			"player": {"mode": "script", "script": [{"unit": "u_p_0", "attack": "u_e_0"}]},
 			"enemy": {"mode": "ai"},
@@ -180,7 +180,7 @@ func _test_cli_bad_difficulty_type(project: String) -> void:
 		var f := FileAccess.open(tmp, FileAccess.WRITE)
 		f.store_string(JSON.stringify({
 			"version": 1, "id": "cli_bad_difficulty", "seed": 5,
-			"battlefield": "res://data/battlefields/arena_1v1.json",
+			"battlefield": "res://data/battlefields/building_demo.json",
 			"factions": {"player": {"mode": "ai"}, "enemy": {"mode": "ai", "ai_pref": {"difficulty": bad}}},
 		}))
 		f.close()
@@ -200,7 +200,7 @@ func _test_cli_stalemate_exit3(project: String) -> void:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	f.store_string(JSON.stringify({
 		"version": 1, "id": "cli_stalemate", "seed": 42,
-		"battlefield": "res://data/battlefields/arena_1v1.json",
+		"battlefield": "res://data/battlefields/building_demo.json",
 		"limits": {"max_turns": 1},
 		"overrides": {"u_p_0": {"hp": 999}, "u_e_0": {"hp": 999}},
 		"factions": {"player": {"mode": "ai"}, "enemy": {"mode": "ai"}},

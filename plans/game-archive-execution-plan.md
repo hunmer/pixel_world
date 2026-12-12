@@ -13,7 +13,7 @@
 | 项目 | 当前状态 |
 | --- | --- |
 | 前端 | `game-archive/src/App.tsx`（目录由 tactics-studio 改名而来） 已支持创建、选择和编辑游戏档案。角色、地图等六个工作区暂为静态展示 |
-| 后端 | `game-archive/server/app.mjs` 已有 `GET/POST /api/v1/projects` 和 `PATCH /api/v1/projects/:id`。默认本机单用户，JSON 保存在 `.local/projects.json` |
+| 后端 | `game-archive/server/app.mjs` 已有 `GET/POST /api/v1/projects` 和 `PATCH /api/v1/projects/:id`。默认本机单用户，JSON 保存在用户数据目录 `pixel_world/game-archive/projects.json` |
 | 启动 | `npm run dev` 同时启动 Vite 和 Node，默认端口 5173 和 4318。已有构建、持久化和浏览器验证 |
 | Godot | `BattlefieldLoader` 可将旧 JSON 转为 B2 独立战场，扫描内置目录与 `user://battlefields`。原生编辑器仍可使用 |
 | 工作树 | 写本文时工作室目录（现 `game-archive/`，原名 tactics-studio）尚未跟踪，工作区还有用户的 Godot 改动。新会话应打开同一工作区。若使用基于提交的新工作树，需先确保骨架和计划也在该检出中 |
@@ -61,7 +61,7 @@ P2 提前验证 HTTP 分发和切换，先共用内置素材与规则。P5 完�
 | `PUT /:mapId` | 接收 `{revision, document}`，版本一致时原子写入并递增修订号，过期返回 `409` 与当前版本 |
 | `GET /:mapId/export` | 下载最近保存修订的战场 JSON |
 
-建议按档案及草稿 UUID 存为独立文件，例如 `.local/projects/<projectId>/maps/<mapId>.json`，沿用单进程、临时文件与原子替换的写法。保留现有 `STUDIO_DATABASE` 行为，增加可注入的地图存储位置，测试只用临时目录。项目或地图不存在、跨项目访问均返回 `404`。结构错误返回 `400` 与字段位置，地图负载设独立上限。当前项目 API 的 JSON 解析上限是 16 KB，地图路由需要相应调整解析器作用域。
+建议按档案及草稿 UUID 存为独立文件，例如用户数据根下的 `projects/<projectId>/maps/<mapId>.json`，沿用单进程、临时文件与原子替换的写法。保留现有 `STUDIO_DATABASE` 行为，增加可注入的地图存储位置，测试只用临时目录。项目或地图不存在、跨项目访问均返回 `404`。结构错误返回 `400` 与字段位置，地图负载设独立上限。当前项目 API 的 JSON 解析上限是 16 KB，地图路由需要相应调整解析器作用域。
 
 当前实现以 `{maps}` 包装列表，创建修订从 `1` 开始，冲突响应为 `{error, revision}`，结构错误为 `{error, path}`。地图请求体上限为 2 MB，档案仍为 16 KB。`STUDIO_MAPS_ROOT` 可覆盖地图存储根，默认取 `STUDIO_DATABASE` 同级的 `projects/` 目录。导出响应体直接是最近保存版本的战场 JSON，文件名优先使用清理后的地图内容 ID。
 

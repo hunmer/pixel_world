@@ -61,7 +61,7 @@
 | `data/equipment.json`★ | **（2026-11-19 新增）装备目录**：11 条（weapon 6 / shield 2 / staff 1 / relic 2），条目 `{id, name, slot(weapon/shield/staff/relic), stats(九键子集正加成), allowed_professions(空=通用), weapon_id(仅 weapon/staff), icon_id('01'..'11'), acquisition}`；消费方 `EquipmentDataScript`（core/equipment.gd） |
 | `data/campaign.json`★ | **（2026-11-18 新增）冒险模式关卡表**：6 关卡（线性解锁），每关 `first_clear`/`repeat` 奖励（gold/items）+ `loot_table`（独立 RNG，种子=战场 id+出征令牌） |
 | `data/shop.json`★ | **（2026-11-18 新增）营地商店目录**：`{id, price, limit_per_clear}`；限购上限 = `limit_per_clear × completed_levels.size()` |
-| `data/battlefields/*.json` | JSON 战场 ×8：`arena_1v1, plains_skirmish, river_crossing, mountain_pass, last_stand, ambush_reinforce, building_demo, house_interior_demo`。schema 见 `public-interfaces.md`（victory/reinforcements/**buildings** 层）。用户自定义战场放 `user://battlefields/` |
+| `data/battlefields/*.json` | JSON 战场 ×1：`building_demo.json`（建筑视觉验收 + campaign 六关共用 source；plains/river/ambush/mountain/last_stand/arena/house_interior 等示例图已删，玩法字段示例改由契约内联夹具承载）。schema 见 `public-interfaces.md`（victory/reinforcements/**buildings** 层）。用户自定义战场放 `user://battlefields/` |
 | `assets/buildings/{medieval_watchtower,spacious_house}/recipe.json`★ | **内置建筑素材清单**（四方向 4:1 横排精灵图 + footprint + SHA-256 固化；契约见 `docs/building_assets.md`） |
 | `data/dialogue/demo_intro.json` | 分支对话演示数据 |
 

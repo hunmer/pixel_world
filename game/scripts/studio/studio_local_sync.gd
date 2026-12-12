@@ -19,8 +19,7 @@
 ## （live-sync.mjs 无 GC；视图撤除仅撤 manifest 与 history，blobs 保留），
 ## 旧会话不断供；盘占用由人工清理整个 releases/<pid>/live/ 目录承担，服务器自愈重建。
 ##
-## 目录解析优先级：显式路径（地址栏以 / 开头）> 环境变量 STUDIO_SYNC_ROOT >
-## 系统用户数据目录下的 pixel_world/game-archive > 仓库旧数据目录。
+## 默认使用系统用户数据目录下的 pixel_world/game-archive，可由 STUDIO_SYNC_ROOT 覆盖。
 class_name StudioLocalSync
 extends RefCounted
 
@@ -55,48 +54,23 @@ func _init(p_root := "") -> void:
 # 根目录解析
 # ============================================================
 
-## 服务首次启动前可读取仓库中的旧档案。
 static func default_root() -> String:
 	var override := OS.get_environment(SYNC_ROOT_ENV).strip_edges()
-	if not override.is_empty():
-		return override
-	var current := user_data_root()
-	if DirAccess.dir_exists_absolute(current):
-		return current
-	for legacy: String in _legacy_roots():
-		if not legacy.is_empty() and FileAccess.file_exists(legacy.path_join("projects.json")):
-			return legacy
-	return ""
+	return override if not override.is_empty() else user_data_root()
 
 
 static func user_data_root() -> String:
-	return OS.get_data_dir().path_join(USER_DATA_SUBDIR)
+	var data_home := OS.get_data_dir()
+	if OS.get_name() == "Windows":
+		var appdata := OS.get_environment("APPDATA")
+		if not appdata.is_empty():
+			data_home = appdata
+	return data_home.replace("\\", "/").path_join(USER_DATA_SUBDIR)
 
 
-static func _legacy_roots() -> Array[String]:
-	return [ArchivePaths.source_path("server_data"), ArchivePaths.source_path(".local"), legacy_default_root()]
-
-
-## 旧默认根（目录改名前 tactics-studio/.local 的仓库绝对路径）。
-static func legacy_default_root() -> String:
-	var repo := ArchivePaths.checkout_root()
-	return repo.path_join("tactics-studio/.local") if not repo.is_empty() else ""
-
-
-## 目录改名兼容：历史存档（如 chapter.studio_blob_root）里的旧仓库默认根绝对
-## 路径在改名后失效。仅当原路径已消失、确实指向旧
-## 默认根（含正好等于旧根本身，无末尾斜杠），且改写后的新路径当前存在时才回
-## 写；自定义同步根、仍存在的路径与新侧不存在的目标一律原样返回——不用一个
-## 不存在的路径去覆盖原配置。
+## 将旧存档中已失效的仓库素材路径改写到用户数据目录。
 static func remap_legacy_root(path: String) -> String:
-	var roots: Array[String] = [user_data_root()]
-	roots.append_array(_legacy_roots())
-	for old_index in range(1, roots.size()):
-		for new_index in range(old_index):
-			var remapped := remap_path_to_current_root(path, roots[old_index], roots[new_index])
-			if remapped != path:
-				return remapped
-	return path
+	return remap_path_to_current_root(path, ArchivePaths.source_path("server_data"), user_data_root())
 
 
 ## remap_legacy_root 的纯逻辑核（拆出便于契约注入任意根测试）：path 已消失且

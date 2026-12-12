@@ -9,7 +9,7 @@
 
 extends Node
 
-const DEFAULT_BATTLEFIELD_ID := "plains_skirmish"
+const DEFAULT_BATTLEFIELD_ID := "building_demo"
 const GAME_SCENE := "res://scenes/Game.tscn"
 
 const BattleSaveStoreScript := preload("res://scripts/core/battle_save_store.gd")

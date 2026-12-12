@@ -199,12 +199,17 @@ func _bf(base: Dictionary, victory) -> Dictionary:
 
 func _test_loader_compat() -> void:
 	print("[loader compat]")
-	for f in ["arena_1v1.json", "mountain_pass.json", "plains_skirmish.json", "river_crossing.json", "last_stand.json"]:
+	for f in ["building_demo.json"]:
 		var r := Loader.load_battlefield("res://data/battlefields/" + f)
 		_expect(bool(r["ok"]), "预制战场 %s 加载 ok" % f)
-	var ls := Loader.load_battlefield("res://data/battlefields/last_stand.json")
+	var ls := Loader.load_battlefield_inline({
+		"rows": ["...", "...", "..."],
+		"victory": { "type": "defend_turns", "turns": 3 },
+		"playerUnits": [{ "class": "swordsman", "x": 0, "y": 0 }],
+		"enemyUnits": [{ "class": "archer", "x": 2, "y": 2 }],
+	})
 	_expect(bool(ls["ok"]) and String((ls["chapter"]["victory"] as Dictionary).get(&"type", &"")) == "defend_turns",
-		"last_stand.json 携带 defend_turns 条件")
+		"内联战场携带 defend_turns 条件")
 
 
 ## ---- BattleRunner：端到端 ---------------------------------------------------
@@ -274,11 +279,15 @@ func _test_runner_seize_not_held() -> void:
 
 func _test_runner_rout_compat() -> void:
 	print("[runner rout compat]")
-	# 无 victory 字段（= rout）：照旧歼灭制 —— 引用 quick_duel fixture 的战场与脚本
+	# 无 victory 字段（= rout）：照旧歼灭制 —— 内联竞技场单挑战场与 quick_duel 同构脚本
 	var scenario := {
 		"version": 1,
 		"id": "vc_rout",
-		"battlefield": "res://data/battlefields/arena_1v1.json",
+		"inline": {
+			"rows": [".....", ".....", ".....", ".....", "....."],
+			"playerUnits": [{ "class": "swordsman", "name": "罗兰", "level": 3, "x": 1, "y": 2 }],
+			"enemyUnits": [{ "class": "berserker", "name": "血斧", "level": 3, "x": 3, "y": 2 }],
+		},
 		"seed": 7,
 		"limits": { "max_turns": 6, "max_steps": 60 },
 		"overrides": { "u_p_0": { "hp": 999 } },
@@ -299,7 +308,7 @@ func _test_runner_rout_compat() -> void:
 	}
 	var res := ScenarioLoader.load_from_dict(scenario, "vc_rout")
 	_expect(bool(res["ok"]) and not ((res["scenario"]["chapter"] as Dictionary).has("victory")),
-		"arena_1v1 chapter 无 victory 键（兼容）")
+		"内联竞技场 chapter 无 victory 键（兼容）")
 	var run := Runner.run(res["scenario"])
 	_expect(bool(run["ok"]), "rout 场景运行 ok")
 	var out: Dictionary = run["result"]["outcome"]

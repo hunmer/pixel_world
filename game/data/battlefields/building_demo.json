@@ -618,10 +618,22 @@
 	"enemyUnits": [
 		{
 			"class": "berserker",
+			"name": "血斧",
+			"level": 2,
+			"x": 10,
+			"y": 4,
+			"drop_table": [ { "id": "hpPotion", "count": 1, "weight": 60 }, { "id": "shuriken", "count": 2, "weight": 40 } ]
+		},
+		{ "class": "archer", "level": 2, "x": 11, "y": 3 },
+		{ "class": "lancer", "level": 2, "x": 10, "y": 5 },
+		{
+			"class": "assassin",
+			"name": "影刃",
+			"is_boss": true,
 			"level": 3,
-			"name": "验收敌军",
-			"x": 9,
-			"y": 5
+			"x": 11,
+			"y": 2,
+			"drop_table": [ { "id": "bomb", "count": 1, "weight": 100 } ]
 		}
 	],
 	"hosting": false,
@@ -643,13 +655,13 @@
 	},
 	"name": "建筑视觉验收：中世纪瞭望塔",
 	"playerUnits": [
-		{
-			"class": "swordsman",
-			"level": 3,
-			"name": "验收友军",
-			"x": 2,
-			"y": 5
-		}
+		{ "characterId": "hero", "level": 3, "x": 1, "y": 4 },
+		{ "characterId": "knight_officer", "level": 3, "x": 0, "y": 4 },
+		{ "characterId": "mercenary", "level": 2, "x": 1, "y": 3 },
+		{ "characterId": "priest", "level": 2, "x": 1, "y": 5 },
+		{ "characterId": "best_friend", "level": 3, "x": 1, "y": 2 },
+		{ "characterId": "elf_companion", "level": 2, "x": 0, "y": 5 },
+		{ "characterId": "pegasus", "level": 2, "x": 1, "y": 6 }
 	],
 	"rows": [
 		"............",
@@ -663,6 +675,8 @@
 		"............",
 		"............"
 	],
+	"victory": { "type": "defeat_boss" },
+	"defeat": { "type": "all_players_dead" },
 	"user_assets": {
 		"medieval_watchtower_3a44869debc9": {
 			"bytes": 699172,

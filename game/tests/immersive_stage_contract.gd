@@ -25,8 +25,8 @@ const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.g
 const Layout = preload("res://scripts/battle/immersive_stage_layout.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
-const ARENA := "res://data/battlefields/arena_1v1.json"
-const PLAINS := "res://data/battlefields/plains_skirmish.json"
+const ARENA := "res://data/battlefields/building_demo.json"
+const PLAINS := "res://data/battlefields/building_demo.json"
 
 var failures := 0
 

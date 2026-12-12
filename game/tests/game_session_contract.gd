@@ -10,7 +10,7 @@ const StoreScript := preload("res://scripts/core/battle_save_store.gd")
 const Loader := preload("res://scripts/core/battlefield_loader.gd")
 
 const TMP_DIR := "user://game_session_contract_tmp"
-const PLAINS := "plains_skirmish"
+const PLAINS := "building_demo"
 
 var failures: Array[String] = []
 

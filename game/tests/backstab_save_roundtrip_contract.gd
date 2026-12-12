@@ -16,7 +16,7 @@ const Resolver = preload("res://scripts/battle/battle_action_resolver.gd")
 const Codec = preload("res://scripts/core/battle_save_codec.gd")
 const Loader = preload("res://scripts/core/battlefield_loader.gd")
 
-const SRC := "res://data/battlefields/plains_skirmish.json"
+const SRC := "res://data/battlefields/building_demo.json"
 
 var failures := 0
 

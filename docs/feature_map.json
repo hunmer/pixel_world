@@ -1090,18 +1090,6 @@
               "type": "gd",
               "lines": 120,
               "role": "回合调度（对应 src/systems/TurnManager.ts）"
-            },
-            {
-              "path": "game/data/battlefields/ambush_reinforce.json",
-              "type": "data",
-              "role": "增援样例战场",
-              "lines": 38
-            },
-            {
-              "path": "game/data/battlefields/last_stand.json",
-              "type": "data",
-              "role": "坚守胜利样例战场",
-              "lines": 22
             }
           ],
           "tests": [
@@ -1137,42 +1125,6 @@
               "type": "gd",
               "lines": 100,
               "role": "显式单块战场布局的统一 schema、校验与访问"
-            },
-            {
-              "path": "game/data/battlefields/arena_1v1.json",
-              "type": "data",
-              "role": "1v1 竞技场样例",
-              "lines": 18
-            },
-            {
-              "path": "game/data/battlefields/mountain_pass.json",
-              "type": "data",
-              "role": "山口样例",
-              "lines": 32
-            },
-            {
-              "path": "game/data/battlefields/plains_skirmish.json",
-              "type": "data",
-              "role": "平原遭遇样例",
-              "lines": 30
-            },
-            {
-              "path": "game/data/battlefields/river_crossing.json",
-              "type": "data",
-              "role": "渡河样例",
-              "lines": 32
-            },
-            {
-              "path": "game/data/battlefields/ambush_reinforce.json",
-              "type": "data",
-              "role": "增援样例（shared）",
-              "lines": 38
-            },
-            {
-              "path": "game/data/battlefields/last_stand.json",
-              "type": "data",
-              "role": "坚守样例（shared）",
-              "lines": 22
             }
           ],
           "tests": [
@@ -3112,14 +3064,8 @@
             {
               "path": "game/data/battlefields/building_demo.json",
               "type": "data",
-              "lines": 699,
-              "role": "建筑示范战场（工具生成）"
-            },
-            {
-              "path": "game/data/battlefields/house_interior_demo.json",
-              "type": "data",
-              "lines": 954,
-              "role": "室内房屋示范战场（工具生成）"
+              "lines": 713,
+              "role": "建筑示范 + campaign 六关 source（工具生成）"
             },
             {
               "path": "game/tools/prepare_building_demo.gd",
@@ -3239,10 +3185,6 @@
     {
       "path": ".claude/skills/godot-gdscript/assets/check_scripts_compile.gd",
       "reason": "DSH skill 示例资产"
-    },
-    {
-      "path": "game/data/battlefields/contract_asset_map.json.bak",
-      "reason": "契约产物脏文件（roadmap P0-2 待清理）"
     },
     {
       "path": ".tmp/building_scene_smoke.gd",

@@ -214,7 +214,7 @@ func _exercise_defeat_skip(battle: Node) -> void:
 func _run() -> void:
 	_pin_immersive_presentation()
 
-	var loaded := Loader.load_battlefield("res://data/battlefields/plains_skirmish.json")
+	var loaded := Loader.load_battlefield("res://data/battlefields/building_demo.json")
 	if not loaded.get("ok", false):
 		push_error("固定战场加载失败")
 		_restore_immersive_presentation()

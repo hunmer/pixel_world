@@ -24,7 +24,7 @@ extends Node2D
 const BattlefieldRendererScript = preload("res://scripts/iso/battlefield_renderer.gd")
 const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
 const BattleBackdropScript = preload("res://scripts/battle/battle_backdrop.gd")
-const DEBUG_BATTLEFIELD := "res://data/battlefields/arena_1v1.json"
+const DEBUG_BATTLEFIELD := "res://data/battlefields/building_demo.json"
 const BATTLE_LIST_SCENE := "res://scenes/Game.tscn"
 const UserAssetVisualAdapterScript = preload("res://scripts/assets/user_asset_visual_adapter.gd")
 const StudioLocalSyncScript = preload("res://scripts/studio/studio_local_sync.gd")
@@ -2534,12 +2534,8 @@ func setup_battle(p_chapter: Dictionary, p_return_to: String = BATTLE_LIST_SCENE
 	_remap_legacy_studio_roots()
 
 
-## 旧存档兼容：目录改名（tactics-studio → game-archive）前写入存档的
-## chapter.studio_blob_root 是旧仓库默认根的绝对路径，改名后原路径消失。
-## 经 StudioLocalSync.remap_legacy_root 仅在「原路径已消失且指向旧默认根」时
-## 改写到当前根；自定义同步根与仍存在的路径原样保留（其他检出不受影响）。
-## 在 chapter 进入战斗的两个入口（SceneArgs / setup_battle）统一归一化，
-## 后续素材消费（渲染适配器/立绘/战前对话）与再存档拿到的都是新路径。
+## 将旧存档中已失效的仓库 server_data 素材路径改写到用户数据目录。
+## 仅在新目录中存在对应路径时改写，仍可用的路径和自定义目录原样保留。
 func _remap_legacy_studio_roots() -> void:
 	var blob_root := String(chapter.get("studio_blob_root", ""))
 	var remapped := StudioLocalSyncScript.remap_legacy_root(blob_root)

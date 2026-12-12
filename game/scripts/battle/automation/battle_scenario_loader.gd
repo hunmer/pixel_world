@@ -8,7 +8,7 @@
 ##   {
 ##     "version": 1,
 ##     "id": "quick_duel",                       # 可选，缺省用文件名或 "inline"
-##     "battlefield": "res://data/battlefields/arena_1v1.json",   # 与 inline 二选一
+##     "battlefield": "res://data/battlefields/building_demo.json",   # 与 inline 二选一
 ##     "inline": { "rows": [...], "playerUnits": [...], "enemyUnits": [...] },
 ##     "seed": 42,                                # 必填 int（CLI --seed 可覆盖）
 ##     "limits": { "max_turns": 30, "max_steps": 500 },   # 可选，缺省 50/1000
