@@ -199,14 +199,44 @@ func _run() -> void:
 	var water_vertices: PackedVector3Array = water_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	_expect(water_vertices.size() == 6, "水侧壁仍多画了顶面或其他侧面")
 	probe.clear()
-	probe.set_cell(Vector2i.ZERO, [{
+	var solid_block := {
 		"level": 1, "texture": texture, "modulate": Color.WHITE,
 		"render_offset": Vector2.ZERO,
-	}], 1.0)
+	}
+	var edge_cell := Vector2i(1, 0)
+	var edge_neighbor := Vector2i(2, 0)
+	probe.set_cell(edge_cell, [solid_block], 1.0)
 	probe.flush()
 	var solid_mesh: MeshInstance3D = probe.get_child(0).get_child(0)
+	_expect(solid_mesh.mesh.surface_get_array_len(0) == 102, "单柱应有四条顶边及四条双面竖棱")
 	var solid_vertices: PackedVector3Array = solid_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	_expect(solid_vertices.size() == 30, "实心柱必须包含一个顶面与四个真实侧面")
+	var corner_extent := IsoProjection.GRID_STEP * 0.5 + TerrainScript.EDGE_LIFT
+	var outline_corner := IsoProjection.grid_to_world(edge_cell, 1.0) + Vector3(-corner_extent, 0, -corner_extent)
+	var shared_vertices := 0
+	for vertex in solid_vertices:
+		if vertex.is_equal_approx(outline_corner):
+			shared_vertices += 1
+	_expect(shared_vertices == 3, "转角两侧的描边应在同一位置相接")
+	probe.set_cell(edge_neighbor, [solid_block], 1.0)
+	probe.flush()
+	solid_mesh = probe.get_node("Chunk_0_0").get_child(0)
+	_expect(solid_mesh.mesh.surface_get_array_len(0) == 72, "长平台的一端只保留两条双面竖棱")
+	var joined_mesh: MeshInstance3D = probe.get_node("Chunk_1_0").get_child(0)
+	_expect(joined_mesh.mesh.surface_get_array_len(0) == 72, "跨 chunk 拼接的长平台总共保留四条竖棱")
+	var lower_block := solid_block.duplicate()
+	lower_block["level"] = 0
+	probe.set_cell(edge_neighbor, [lower_block], 0.0)
+	probe.flush()
+	solid_mesh = probe.get_node("Chunk_0_0").get_child(0)
+	var lower_mesh: MeshInstance3D = probe.get_node("Chunk_1_0").get_child(0)
+	_expect(solid_mesh.mesh.surface_get_array_len(0) == 102, "邻格降低时高处应补回顶边和竖棱")
+	_expect(lower_mesh.mesh.surface_get_array_len(0) == 72, "低层直线侧壁不添加拼缝")
+	probe.set_cell(edge_neighbor, [solid_block], 1.0)
+	probe.flush()
+	probe.set_cell(edge_neighbor + Vector2i.DOWN, [solid_block], 1.0)
+	probe.flush()
+	solid_mesh = probe.get_node("Chunk_0_0").get_child(0)
+	_expect(solid_mesh.mesh.surface_get_array_len(0) == 78, "斜邻格形成凹角时应补一侧的竖棱")
 	probe.set_cell(Vector2i(2,3),[],6.0)
 	probe.spawn_water_ripple(Vector2i(2,3),Vector2(0.25,-0.5),&"rain",1.0,32.0)
 	probe._advance_water_ripples(1.0/30.0)

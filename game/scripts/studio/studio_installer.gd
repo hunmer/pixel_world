@@ -346,13 +346,47 @@ func _write_registry(server_id: String, project_id: String, d: Dictionary) -> Di
 # 读 API（供上层会话/UI 消费）
 # ============================================================
 
+## 离线列举已安装项目：{ok:true, projects:[{server_id, project_id, active_version, versions}]}。
+## server_id 非空时只返回该服务器的条目。
+func list_installed(server_id := "") -> Dictionary:
+	var projects: Array = []
+	var root := DirAccess.open(projects_dir)
+	if root != null:
+		for sd in root.get_directories():
+			var server_dir := projects_dir.path_join(sd)
+			var sdir := DirAccess.open(server_dir)
+			if sdir == null:
+				continue
+			for pd in sdir.get_directories():
+				var reg_path := server_dir.path_join(pd).path_join(REGISTRY_FILE)
+				var reg: Dictionary = _read_registry_file(reg_path).get("registry", {})
+				if reg.is_empty():
+					continue
+				var sid := str(reg.get("server_id", ""))
+				if not server_id.is_empty() and sid != server_id:
+					continue
+				var versions := campaign_versions(reg.get("versions"))
+				if versions.is_empty():
+					continue
+				projects.append({
+					server_id = sid,
+					project_id = str(reg.get("project_id", "")),
+					active_version = active_campaign_version(versions, str(reg.get("active_version", ""))),
+					versions = versions,
+				})
+	return {ok = true, projects = projects}
+
+
 ## 读登记表 → {ok, registry} / {ok:false, missing} / {ok:false, corrupt, error}。
 func installed_registry(server_id: String, project_id: String) -> Dictionary:
 	return _read_registry(server_id, project_id)
 
 
 func _read_registry(server_id: String, project_id: String) -> Dictionary:
-	var path := _registry_path(server_id, project_id)
+	return _read_registry_file(_registry_path(server_id, project_id))
+
+
+func _read_registry_file(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"ok": false, "missing": true, "error": "未安装"}
 	var text := FileAccess.get_file_as_string(path)

@@ -365,7 +365,7 @@ func _run_head_badges() -> void:
 	if profession_badge != null:
 		var icon_size := profession_badge.texture.get_size()
 		_expect(is_equal_approx(maxf(icon_size.x, icon_size.y) * profession_badge.pixel_size,
-			14.0 * UnitStatusBadges.PIXEL_SIZE), "职业图标最长边应显示为 14px")
+			10.0 * UnitStatusBadges.PIXEL_SIZE), "职业图标最长边应显示为 10px")
 		var status_badge := badges._sprites[0]
 		var icon_spacing := status_badge.offset.x * status_badge.pixel_size - profession_badge.offset.x * profession_badge.pixel_size
 		_expect(is_equal_approx(icon_spacing, (UnitStatusBadges.STATUS_ICON_SIZE_PX + UnitStatusBadges.STATUS_ICON_GAP_PX) * UnitStatusBadges.PIXEL_SIZE),

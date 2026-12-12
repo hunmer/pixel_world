@@ -102,9 +102,11 @@ func _ready() -> void:
 	add_child(_modal_layer)
 
 	var sess := session()
+	if srpg_ui and sess != null and sess.has_method("restore_installed_campaign"):
+		sess.call("restore_installed_campaign")
 	var has_profile := not CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty()
 	var startup_notice := ""
-	if srpg_ui and not has_profile:
+	if srpg_ui and not has_profile and _has_campaign_content(sess):
 		var recent_id := _recent_profile_id(sess)
 		if not recent_id.is_empty():
 			var loaded := CampaignFormatScript.call_dict(sess, "load_profile", [recent_id])
@@ -470,10 +472,17 @@ func _title_continue(sess: Node) -> void:
 		show_srpg("worldmap")
 
 
+func _has_campaign_content(sess: Node) -> bool:
+	return sess != null and (not sess.has_method("has_campaign_content") or sess.call("has_campaign_content"))
+
+
 ## 加载档案；失败弹错并返回 false（成功时会话已切档）。
 func _load_profile(sess: Node, profile_id: String) -> bool:
 	if profile_id == "":
 		open_error("读取存档", "没有可加载的存档。")
+		return false
+	if sess != null and not _has_campaign_content(sess):
+		open_error("读取存档", "战役内容不可用。请在「工作室项目」中打开存档对应的版本。")
 		return false
 	var loaded: Dictionary = CampaignFormatScript.call_dict(sess, "load_profile", [profile_id])
 	if not bool(loaded.get("ok", false)):

@@ -126,37 +126,8 @@ func cancel() -> void:
 		_http.cancel_request()
 
 
-## 离线列举已安装项目：{ok:true, projects:[{server_id, project_id, active_version, versions}]}。
-## server_id 非空时只返回该服务器的条目。
 func list_installed(server_id := "") -> Dictionary:
-	var projects: Array = []
-	var root := DirAccess.open(installer.projects_dir)
-	if root != null:
-		for sd in root.get_directories():
-			var server_dir := installer.projects_dir.path_join(sd)
-			var sdir := DirAccess.open(server_dir)
-			if sdir == null:
-				continue
-			for pd in sdir.get_directories():
-				var reg_path := server_dir.path_join(pd).path_join("installed.json")
-				if not FileAccess.file_exists(reg_path):
-					continue
-				var reg := _read_json_file(reg_path)
-				if reg.is_empty():
-					continue
-				var sid := str(reg.get("server_id", ""))
-				if not server_id.is_empty() and sid != server_id:
-					continue
-				var versions := StudioInstaller.campaign_versions(reg.get("versions"))
-				if versions.is_empty():
-					continue
-				projects.append({
-					server_id = sid,
-					project_id = str(reg.get("project_id", "")),
-					active_version = StudioInstaller.active_campaign_version(versions, str(reg.get("active_version", ""))),
-					versions = versions,
-				})
-	return {ok = true, projects = projects}
+	return installer.list_installed(server_id)
 
 
 ## 离线读取已安装战役。version 为空时取当前激活战役版本。
@@ -234,16 +205,6 @@ func _get_bytes(url: String) -> Dictionary:
 	if int(got.code) != 200:
 		return _err("HTTP %d：%s" % [int(got.code), url])
 	return {ok = true, bytes = got.body}
-
-
-func _read_json_file(path: String) -> Dictionary:
-	var text := FileAccess.get_file_as_string(path)
-	if text.is_empty():
-		return {}
-	var parsed := JSON.new()
-	if parsed.parse(text) != OK or not (parsed.data is Dictionary):
-		return {}
-	return parsed.data
 
 
 func _err(message: String) -> Dictionary:

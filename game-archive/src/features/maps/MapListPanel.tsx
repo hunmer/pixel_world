@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { FolderOpen, LayoutGrid, List, Map as MapIcon, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -21,6 +21,19 @@ function loadViewMode(): MapViewMode {
   }
 }
 
+// 排序偏好持久化；读取失败回退修改时间序（与服务端列表默认顺序一致）。
+const SORT_STORAGE_KEY = "game-archive-maps-sort"
+
+type MapSortMode = "chapter" | "updated"
+
+function loadSortMode(): MapSortMode {
+  try {
+    return window.localStorage.getItem(SORT_STORAGE_KEY) === "chapter" ? "chapter" : "updated"
+  } catch {
+    return "updated"
+  }
+}
+
 interface MapListPanelProps {
   projectId: string
   maps: MapMeta[] | null
@@ -32,6 +45,10 @@ interface MapListPanelProps {
   onEditMap: (map: MapMeta) => void
   /** 按地图取最新关卡：null = 该地图还没有关卡；undefined = 关卡列表未加载（不显示状态）。 */
   levelOfMap?: (mapId: string) => LevelSummary | null | undefined
+  /** 章节位次：该地图关卡在战役关卡列表中的下标（列表顺序即发布成章顺序，见
+   *  MapWorkspaceStates 的 PublishLevelsDialog「按列表顺序成章」）；undefined = 未建
+   *  关卡或关卡列表未加载，章节排序时排最后 / 回退时间序。 */
+  chapterOrderOfMap?: (mapId: string) => number | undefined
 }
 
 /** 发布状态徽标：一个地图就是一个关卡，徽标反映该地图关卡的发布状态。 */
@@ -105,6 +122,19 @@ function viewToggleClass(active: boolean): string {
   ].join(" ")
 }
 
+// 排序切换的分段文字按钮样式（与展示切换同一容器风格）。
+function sortToggleClass(active: boolean): string {
+  return [
+    "flex h-7 items-center rounded-[5px] px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+    active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+  ].join(" ")
+}
+
+// 修改时间排序：与服务端列表同口径（updatedAt 倒序，id 字典序兜底稳定）。
+function compareByUpdatedDesc(a: MapMeta, b: MapMeta): number {
+  return b.updatedAt.localeCompare(a.updatedAt) || (a.id < b.id ? -1 : 1)
+}
+
 // 行/卡片悬浮动作按钮：与「打开地图」的主体 button 平级（HTML 禁止 button 嵌套），
 // 由 li 上的 group/item 命名组控制悬浮显隐——不与网格卡片内部缩略图的匿名 group
 // （hover 放大）互相干扰。位置类由两种视图分别传入。
@@ -148,8 +178,9 @@ function RevealMapButton({ projectId, map, className }: { projectId: string; map
   )
 }
 
-export function MapListPanel({ projectId, maps, mapsError, onRefresh, onOpen, onNew, onImport, onEditMap, levelOfMap }: MapListPanelProps) {
+export function MapListPanel({ projectId, maps, mapsError, onRefresh, onOpen, onNew, onImport, onEditMap, levelOfMap, chapterOrderOfMap }: MapListPanelProps) {
   const [view, setView] = useState<MapViewMode>(loadViewMode)
+  const [sort, setSort] = useState<MapSortMode>(loadSortMode)
 
   useEffect(() => {
     try {
@@ -159,10 +190,54 @@ export function MapListPanel({ projectId, maps, mapsError, onRefresh, onOpen, on
     }
   }, [view])
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SORT_STORAGE_KEY, sort)
+    } catch {
+      // 持久化失败静默忽略（隐私模式等），仅当次会话生效。
+    }
+  }, [sort])
+
+  // 排序（列表/网格两视图共用）：章节序 = 该地图关卡在战役列表中的位次，未建关卡 /
+  // 位次缺失的地图排最后；时间序与服务端列表同口径。关卡列表未加载时章节序暂按
+  // 时间呈现，加载完成后自动切换生效。
+  const sortedMaps = useMemo(() => {
+    if (maps === null) return null
+    const list = [...maps]
+    if (sort === "chapter" && chapterOrderOfMap) {
+      list.sort((a, b) => {
+        const rankA = chapterOrderOfMap(a.id)
+        const rankB = chapterOrderOfMap(b.id)
+        if (rankA === undefined && rankB === undefined) return compareByUpdatedDesc(a, b)
+        if (rankA === undefined) return 1
+        if (rankB === undefined) return -1
+        return rankA - rankB || compareByUpdatedDesc(a, b)
+      })
+    } else {
+      list.sort(compareByUpdatedDesc)
+    }
+    return list
+  }, [maps, sort, chapterOrderOfMap])
+
+  // 章节号文案（含尾随「 · 」分隔）：仅章节排序且该地图在战役中有位次时非空。
+  const chapterLabelOf = (map: MapMeta): string | null => {
+    if (sort !== "chapter" || !chapterOrderOfMap) return null
+    const index = chapterOrderOfMap(map.id)
+    return index === undefined ? null : `第 ${index + 1} 章 · `
+  }
+
   return (
     <section aria-label="战场地图列表" className="rounded-xl border bg-card">
       {maps !== null && maps.length > 0 && (
-        <div className="flex justify-end border-b px-3 py-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-b px-3 py-2">
+          <div className="inline-flex items-center rounded-md bg-muted p-0.5" role="group" aria-label="地图排序方式">
+            <button type="button" onClick={() => setSort("chapter")} aria-pressed={sort === "chapter"} title="按战役章节顺序排序（关卡列表顺序，未建关卡的地图排最后）" className={sortToggleClass(sort === "chapter")}>
+              按章节
+            </button>
+            <button type="button" onClick={() => setSort("updated")} aria-pressed={sort === "updated"} title="按最后修改时间排序（新修改的在前）" className={sortToggleClass(sort === "updated")}>
+              按修改时间
+            </button>
+          </div>
           <div className="inline-flex items-center rounded-md bg-muted p-0.5" role="group" aria-label="地图展示方式">
             <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} title="列表视图" className={viewToggleClass(view === "list")}>
               <List className="size-4" />
@@ -196,9 +271,9 @@ export function MapListPanel({ projectId, maps, mapsError, onRefresh, onOpen, on
             </div>
           </div>
         )}
-        {maps !== null && maps.length > 0 && view === "list" && (
+        {sortedMaps !== null && sortedMaps.length > 0 && view === "list" && (
           <ul className="divide-y">
-            {maps.map((map) => (
+            {sortedMaps.map((map) => (
               <li key={map.id} className="group/item relative">
                 <button
                   type="button"
@@ -211,7 +286,7 @@ export function MapListPanel({ projectId, maps, mapsError, onRefresh, onOpen, on
                       <span className="min-w-0 truncate text-sm font-medium" title={map.name}>{map.name}</span>
                       {levelOfMap && <PublishBadge level={levelOfMap(map.id)} />}
                     </span>
-                    <span className="block text-xs text-muted-foreground">修订 {map.revision}</span>
+                    <span className="block text-xs text-muted-foreground">{chapterLabelOf(map)}修订 {map.revision}</span>
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {dateFormat.format(new Date(map.updatedAt))}
@@ -223,9 +298,9 @@ export function MapListPanel({ projectId, maps, mapsError, onRefresh, onOpen, on
             ))}
           </ul>
         )}
-        {maps !== null && maps.length > 0 && view === "grid" && (
+        {sortedMaps !== null && sortedMaps.length > 0 && view === "grid" && (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-            {maps.map((map) => (
+            {sortedMaps.map((map) => (
               <li key={map.id} className="group/item relative">
                 <button
                   type="button"
@@ -239,7 +314,7 @@ export function MapListPanel({ projectId, maps, mapsError, onRefresh, onOpen, on
                       {levelOfMap && <PublishBadge level={levelOfMap(map.id)} />}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      修订 {map.revision} · {dateFormat.format(new Date(map.updatedAt))}
+                      {chapterLabelOf(map)}修订 {map.revision} · {dateFormat.format(new Date(map.updatedAt))}
                     </span>
                   </span>
                 </button>

@@ -95,14 +95,13 @@ func _run() -> void:
 	_assert_camera_untouched(camera, original, "默认关闭的真实技能保持原相机")
 	_check(battle.action_anim._camera_state.is_empty(), "默认 ActionAnim 相机快照正常清理")
 
-	# ② 战斗中通过真实开关开启：UI 按钮 → 舞台启用；自技能整场进舞台，真实链路不被驱动。
+	# ② 战斗中通过真实开关开启：自身技能仍在原战场播放。
 	battle.battle_ui.immersive_toggle.button_pressed = true
 	_check(stage.is_enabled() and bool(settings.get("battle_immersive_presentation")), "战斗中通过真实开关开启沉浸舞台")
 	await battle._resolve_skill(caster, [caster], &"guard")
-	_check(started.size() == 1, "开启后自技能进沉浸舞台")
-	_check(finished.size() == 1 and not bool(finished[0]), "开启后舞台 finished 恰一次且非跳过")
-	_check(real_finished.size() == 1, "舞台路径不驱动真实 ActionAnim")
-	_assert_camera_untouched(camera, original, "舞台演出真实相机零写入")
+	_check(started.is_empty() and finished.is_empty(), "开启后自身技能跳过沉浸舞台")
+	_check(real_finished.size() == 2, "开启后自身技能走真实 ActionAnim 恰一次")
+	_assert_camera_untouched(camera, original, "自身技能演出后复原相机")
 	_check(not battle._immersive_camera.is_engaged(), "旧沉浸相机保持待命不被驱动")
 
 	# ③ 演出中关闭开关：立即 request_skip 收尾，finished.skipped=true，状态不残留。
@@ -159,7 +158,10 @@ func _run() -> void:
 	backdrop_stage.presentation_started.connect(func(_event): bd_visible_during.append(backdrop_battle._stage_layer.visible))
 	backdrop_stage.presentation_finished.connect(func(_event, skipped): bd_finished.append(skipped))
 	backdrop_battle.battle_ui.immersive_toggle.button_pressed = true
-	await backdrop_battle._resolve_skill(bd_caster, [bd_caster], &"guard")
+	var bd_defender: Dictionary = backdrop_battle.chapter.enemyUnits[0]
+	_reset_unit(bd_caster, 999)
+	_reset_unit(bd_defender, 999)
+	await backdrop_battle._resolve_combat_async(bd_caster, bd_defender)
 	_check(bd_finished.size() == 1, "背景舞台演出恰完成一次")
 	var bd_backdrop = backdrop_stage._backdrop
 	_check(bd_backdrop != null and bd_backdrop._selected_index == 2, "演出后背景已实例化且选中松林空地")

@@ -13,7 +13,7 @@
 ##      显示/隐藏；右侧战斗侧栏进入独演即隐藏、结束/跳过精确恢复原可见性（原本隐藏
 ##      不强行打开；整体 skip 与关闭开关不动侧栏）。
 ##   C. B2 技能/多目标/完整链（plains_skirmish）：治疗（HP 回升、无敌方参战）、
-##      自身 buff（statuses impact）、aoe 多目标伤害、反击/连击/夹击合成链的出手顺序/
+##      自身 buff（原战场播放 statuses impact）、aoe 多目标伤害、反击/连击/夹击合成链的出手顺序/
 ##      标签/出手模板/逐次 HP、演出中销毁 battle 的退出清理。
 ##   E. 取景自适应：宽/窄/小窗口 × 2/6/10 人，以舞台相机实际投影断言全员（脚/头采样）
 ##      不越出视口、阵营左右分立、人数越多取景越广（zoom 单调）。
@@ -544,7 +544,7 @@ func _run_b2_plains() -> void:
 			_expect(int(heal_watcher.proxies_at_finish[ally.id].get(&"hp", -1)) == int(heal_impacts[0].get(&"hp_after", -2)),
 				"治疗结束时代理 HP 应为最终值")
 
-	# ⑨ 自身 buff：statuses impact 可辨识。
+	# ⑨ 自身 buff：原战场播放，statuses impact 可辨识。
 	_reset_unit(caster, 999)
 	caster[&"mp"] = 999
 	(caster.get(&"skills", []) as Array).append(&"powerSurge")
@@ -552,8 +552,10 @@ func _run_b2_plains() -> void:
 	buff_watcher.attach(battle._immersive_stage, battle.action_anim)
 	var buff_handled: bool = await battle._resolve_skill(caster, [caster], &"powerSurge")
 	_expect(buff_handled, "powerSurge 应可施放")
-	var buff_event := _assert_sequenced(buff_watcher, "⑨buff")
-	if not buff_event.is_empty():
+	_expect(buff_watcher.started.is_empty(), "自身 buff 应跳过沉浸舞台")
+	_expect(buff_watcher.real_finished.size() == 1, "自身 buff 应在原战场播放恰一次")
+	if buff_watcher.real_finished.size() == 1:
+		var buff_event: Dictionary = buff_watcher.real_finished[0]
 		var buff_impacts: Array = buff_event.get(&"impacts", [])
 		_expect(buff_impacts.size() == 1 and (buff_impacts[0].get(&"statuses", []) as Array).size() > 0,
 			"buff 事件应有带 statuses 的 impact")

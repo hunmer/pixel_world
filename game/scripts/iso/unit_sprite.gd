@@ -67,8 +67,8 @@ const FACTION_NAME := {
 	ally = "友军",
 	other = "中立",
 }
-const _HP_BAR_W := 24
-const _HP_BAR_H := 3
+const _HP_BAR_W := 18
+const _HP_BAR_H := 2
 const _HP_BAR_TRACK := Color(0.07, 0.07, 0.07)
 ## 血条与"可见头顶"的间距（像素，32px=1 世界单位）。血条 Y 不再用整张画布高度
 ## 定位，而是按立绘 alpha 实际可见范围计算。

@@ -22,7 +22,7 @@ extends Node3D
 
 ## 图标边长（像素）：素材 native 规格 16~24px，取 20px 中值渲染为同尺寸。
 const STATUS_ICON_SIZE_PX := 20.0
-const PROFESSION_ICON_SIZE_PX := 14.0
+const PROFESSION_ICON_SIZE_PX := 10.0
 ## 相邻图标间距（像素，行内空隙）。
 const STATUS_ICON_GAP_PX := 3.0
 ## 状态行底边与「可见头顶」（UnitSprite3D._head_y）的间距（像素）。

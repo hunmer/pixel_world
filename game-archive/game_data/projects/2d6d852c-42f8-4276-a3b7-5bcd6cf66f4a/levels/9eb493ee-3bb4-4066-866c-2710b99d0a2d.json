@@ -1,0 +1,18 @@
+{
+	"id": "9eb493ee-3bb4-4066-866c-2710b99d0a2d",
+	"name": "第十二章 A · 圣裁蔽日 · 东境高地临时营寨",
+	"revision": 1,
+	"updatedAt": "2026-12-12T18:30:35.278Z",
+	"document": {
+		"mapId": "7d079e92-de52-4cd9-96b4-538e374deea8",
+		"name": "第十二章 A · 圣裁蔽日 · 东境高地临时营寨",
+		"victory": {
+			"type": "defeat_boss",
+			"note": "击退年轻圣裁骑士所率先遣队；其HP降至五成触发败退演出",
+			"custom": {
+				"event": "ch12a_mid_assault",
+				"boss_hp_fraction": 0.5
+			}
+		}
+	}
+}

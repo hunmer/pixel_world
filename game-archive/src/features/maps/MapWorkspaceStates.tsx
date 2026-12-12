@@ -98,6 +98,18 @@ export function MapListStateView({
     return byMapId
   }, [levels])
 
+  // 章节位次：关卡列表顺序即发布成章顺序（PublishLevelsDialog「按列表顺序成章」）。
+  // 一张地图取其在列表中最先出现的关卡位次（列表按 updatedAt 倒序，首个即该地图
+  // 最新关卡）；levels 未加载时返回 undefined，面板章节序回退按修改时间呈现。
+  const chapterOrderOfMap = useMemo(() => {
+    if (!levels) return undefined
+    const rankByMapId = new Map<string, number>()
+    for (const [index, level] of levels.entries()) {
+      if (!rankByMapId.has(level.mapId)) rankByMapId.set(level.mapId, index)
+    }
+    return (mapId: string) => rankByMapId.get(mapId)
+  }, [levels])
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-4 pt-6 sm:px-9 lg:pt-7">
@@ -130,6 +142,7 @@ export function MapListStateView({
           onImport={onImport}
           onEditMap={setEditingMap}
           levelOfMap={(mapId) => (levels ? latestLevelByMapId.get(mapId) ?? null : undefined)}
+          chapterOrderOfMap={chapterOrderOfMap}
         />
         {showNew && <NewMapDialog onClose={onCloseNew} onCreate={onCreateNewMap} />}
         {showBundleImport && <MapBundleDialog onClose={() => setShowBundleImport(false)} onImport={onImportBundle} />}

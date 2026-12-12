@@ -11,6 +11,11 @@ const RIPPLE_REDRAW_INTERVAL := 1.0 / 30.0
 const TOP_UV := [Vector2(16, 6), Vector2(32, 14), Vector2(16, 22), Vector2(0, 14)]
 const RIGHT_SIDE_UV := [Vector2(32, 14), Vector2(16, 22), Vector2(16, 32), Vector2(32, 24)]
 const LEFT_SIDE_UV := [Vector2(0, 14), Vector2(16, 22), Vector2(16, 32), Vector2(0, 24)]
+const TOP_EDGE_NEIGHBORS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+const SIDE_UVS := [LEFT_SIDE_UV, RIGHT_SIDE_UV, RIGHT_SIDE_UV, LEFT_SIDE_UV]
+const TOP_EDGE_WIDTH := 0.035 # 占顶面边长的比例
+const VERTICAL_EDGE_FACE_WIDTH := TOP_EDGE_WIDTH * 0.5
+const EDGE_LIFT := 0.002
 ## 植物遮挡淡出的指数缓动速率（每秒）：淡出更快，恢复稍慢，避免抖动。
 const PROP_FADE_OUT_RATE := 14.0
 const PROP_FADE_IN_RATE := 7.0
@@ -22,6 +27,7 @@ var _override_right_uv := _override_face_uv(1, true)
 var _override_left_uv := _override_face_uv(2, true)
 var _chunks: Dictionary = {}
 var _dirty_chunks: Dictionary = {}
+var _previous_surface_levels: Dictionary = {}
 var _materials: Dictionary = {}
 var _last_build_ms := 0.0
 var _water_ripples: Array[Dictionary] = []
@@ -45,25 +51,36 @@ var _prop_fade_holds: Dictionary = {}
 
 
 func set_cell(cell: Vector2i, blocks: Array, stand_level: float = 0.0) -> void:
+	var previous_top := _visible_surface_level(cell)
+	var top := -INF
+	for block: Dictionary in blocks:
+		if block.get("texture") == null or _is_prop(block):
+			continue
+		var water_part: StringName = block.get("water_part", &"")
+		if water_part == &"" or water_part == &"surface":
+			top = maxf(top, float(block.get("level", 0)))
 	_cells[cell] = {
 		"blocks": blocks.duplicate(true),
 		"stand_level": stand_level,
+		"surface_level": top,
 	}
-	_mark_chunk_dirty(cell)
+	_mark_surface_dirty(cell, previous_top)
 
 
 func remove_cell(cell: Vector2i) -> void:
 	if not _cells.has(cell):
 		return
+	var previous_top := _visible_surface_level(cell)
 	_cells.erase(cell)
 	_remove_ripples_for_cell(cell)
 	_clear_prop_cell(cell)
-	_mark_chunk_dirty(cell)
+	_mark_surface_dirty(cell, previous_top)
 
 
 func clear() -> void:
 	_cells.clear()
 	_dirty_chunks.clear()
+	_previous_surface_levels.clear()
 	_water_ripples.clear()
 	_refresh_ripple_multimesh()
 	_hidden_columns.clear()
@@ -150,11 +167,12 @@ func has_prop_fade_hold(cell: Vector2i) -> bool:
 func set_column_hidden(cell: Vector2i, hidden: bool) -> void:
 	if _hidden_columns.has(cell) == hidden:
 		return
+	var previous_top := _visible_surface_level(cell)
 	if hidden:
 		_hidden_columns[cell] = true
 	else:
 		_hidden_columns.erase(cell)
-	_mark_chunk_dirty(cell)
+	_mark_surface_dirty(cell, previous_top)
 
 
 func is_column_hidden(cell: Vector2i) -> bool:
@@ -240,6 +258,7 @@ func flush() -> int:
 	if _dirty_chunks.is_empty():
 		return 0
 	var started := Time.get_ticks_usec()
+	_mark_neighbor_edges_dirty()
 	var chunks_to_build := _dirty_chunks.keys()
 	_dirty_chunks.clear()
 	for chunk_value in chunks_to_build:
@@ -399,6 +418,39 @@ func _mark_chunk_dirty(cell: Vector2i) -> void:
 	_dirty_chunks[chunk] = true
 
 
+func _visible_surface_level(cell: Vector2i) -> float:
+	if _hidden_columns.has(cell):
+		return -INF
+	return float((_cells.get(cell, {}) as Dictionary).get("surface_level", -INF))
+
+
+func _mark_surface_dirty(cell: Vector2i, previous_top: float) -> void:
+	_mark_chunk_dirty(cell)
+	if previous_top != _visible_surface_level(cell) and not _previous_surface_levels.has(cell):
+		_previous_surface_levels[cell] = previous_top
+
+
+## 同一批次内移除后重建同高地块时，邻格轮廓无需重建。
+func _mark_neighbor_edges_dirty() -> void:
+	for cell: Vector2i in _previous_surface_levels:
+		var previous_top: float = _previous_surface_levels[cell]
+		var top := _visible_surface_level(cell)
+		if previous_top == top:
+			continue
+		# 竖棱是否转折还取决于角对面的斜邻格。
+		var lower_top := minf(previous_top, top)
+		for y in range(-1, 2):
+			for x in range(-1, 2):
+				var neighbor := cell + Vector2i(x, y)
+				if neighbor != cell and _visible_surface_level(neighbor) > lower_top:
+					_mark_chunk_dirty(neighbor)
+	_previous_surface_levels.clear()
+
+
+func _is_prop(block: Dictionary) -> bool:
+	return block.has("flora_species_id") or StringName(block.get("occluder_class", &"")) == &"prop"
+
+
 func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 	if _chunks.has(chunk_coord):
 		var previous: Node3D = _chunks[chunk_coord]
@@ -421,12 +473,19 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 			if not _cells.has(cell):
 				continue
 			var blocks: Array = _cells[cell]["blocks"]
+			var side_levels := PackedFloat64Array()
+			var corner_levels := PackedFloat64Array()
+			for edge in TOP_EDGE_NEIGHBORS.size():
+				var direction: Vector2i = TOP_EDGE_NEIGHBORS[edge]
+				var next_direction: Vector2i = TOP_EDGE_NEIGHBORS[(edge + 1) % 4]
+				side_levels.append(_visible_surface_level(cell + direction))
+				corner_levels.append(_visible_surface_level(cell + direction + next_direction))
 			for block_value in blocks:
 				var block: Dictionary = block_value
-				if block.has("flora_species_id") or StringName(block.get("occluder_class", &"")) == &"prop":
+				if _is_prop(block):
 					_append_prop(props, cell, block)
 				else:
-					_append_block(groups, cell, block)
+					_append_block(groups, cell, block, side_levels, corner_levels)
 	for group_value in groups.values():
 		_commit_mesh_group(chunk, group_value)
 	for prop_value in props.values():
@@ -440,7 +499,10 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 				_apply_prop_fade_target(held, float(_prop_fade_holds[held]))
 
 
-func _append_block(groups: Dictionary, cell: Vector2i, block: Dictionary) -> void:
+func _append_block(
+	groups: Dictionary, cell: Vector2i, block: Dictionary,
+	side_levels: PackedFloat64Array, corner_levels: PackedFloat64Array
+) -> void:
 	var texture: Texture2D = block.get("texture")
 	if texture == null:
 		return
@@ -489,11 +551,80 @@ func _append_block(groups: Dictionary, cell: Vector2i, block: Dictionary) -> voi
 		return
 	# 实心柱四个侧面都是真实几何；旋转相机不会触发任何顶点重建。
 	var override_faces: bool = block.get("terrain_override_faces", false)
-	_add_quad(group, top, _override_top_uv if override_faces else TOP_UV, texture, tint)
-	_add_quad(group, [top[1], top[2], top[2] + down, top[1] + down], _override_right_uv if override_faces else RIGHT_SIDE_UV, texture, tint)
-	_add_quad(group, [top[3], top[0], top[0] + down, top[3] + down], _override_right_uv if override_faces else LEFT_SIDE_UV, texture, tint)
-	_add_quad(group, [top[0], top[1], top[1] + down, top[0] + down], _override_left_uv if override_faces else LEFT_SIDE_UV, texture, tint)
-	_add_quad(group, [top[2], top[3], top[3] + down, top[2] + down], _override_left_uv if override_faces else RIGHT_SIDE_UV, texture, tint)
+	var top_uv: Array = _override_top_uv if override_faces else TOP_UV
+	var edge_tint := tint.darkened(0.64)
+	_add_quad(group, top, top_uv, texture, tint)
+	if not transparent and level == _visible_surface_level(cell):
+		_add_top_edges(group, side_levels, level, top, top_uv, texture, edge_tint)
+	for edge in TOP_EDGE_NEIGHBORS.size():
+		var next := (edge + 1) % 4
+		var side := [top[edge], top[next], top[next] + down, top[edge] + down]
+		var uvs: Array = SIDE_UVS[edge]
+		if override_faces:
+			uvs = _override_left_uv if edge % 2 == 0 else _override_right_uv
+		_add_quad(group, side, uvs, texture, tint)
+		if transparent or side_levels[edge] >= level:
+			continue
+		var direction: Vector2i = TOP_EDGE_NEIGHBORS[edge]
+		var offset := Vector3(direction.x, 0, direction.y) * EDGE_LIFT
+		var previous := (edge + 3) % 4
+		# 另一侧也外露是凸角；隔着空格的斜邻格仍在则是凹角。
+		var start_convex := side_levels[previous] < level
+		var end_convex := side_levels[next] < level
+		if start_convex or corner_levels[previous] >= level:
+			_add_vertical_edge(group, side, uvs, texture, edge_tint, offset, true, start_convex)
+		if end_convex or corner_levels[edge] >= level:
+			_add_vertical_edge(group, side, uvs, texture, edge_tint, offset, false, end_convex)
+
+
+func _add_vertical_edge(
+	group: Dictionary, side: Array, uvs: Array, texture: Texture2D,
+	tint: Color, offset: Vector3, at_start: bool, convex: bool
+) -> void:
+	var start := 0.0 if at_start else 1.0 - VERTICAL_EDGE_FACE_WIDTH
+	var end := VERTICAL_EDGE_FACE_WIDTH if at_start else 1.0
+	# 两面的半宽描边在同一条抬高的棱线上相接，侧面纹理不会从中间露出。
+	var tangent: Vector3 = (side[1] - side[0]).normalized() * EDGE_LIFT
+	var corner_offset := offset - tangent if at_start == convex else offset + tangent
+	var start_offset := corner_offset if at_start else offset
+	var end_offset := offset if at_start else corner_offset
+	var points := [
+		side[0].lerp(side[1], start) + start_offset,
+		side[0].lerp(side[1], end) + end_offset,
+		side[3].lerp(side[2], end) + end_offset,
+		side[3].lerp(side[2], start) + start_offset,
+	]
+	var edge_uvs := [
+		uvs[0].lerp(uvs[1], start),
+		uvs[0].lerp(uvs[1], end),
+		uvs[3].lerp(uvs[2], end),
+		uvs[3].lerp(uvs[2], start),
+	]
+	_add_quad(group, points, edge_uvs, texture, tint)
+
+
+## 沿较低邻格和空格的交界，在高处顶面内侧加窄边。沿用顶面纹理和光照。
+func _add_top_edges(
+	group: Dictionary, side_levels: PackedFloat64Array, level: float, top: Array, top_uv: Array,
+	texture: Texture2D, tint: Color
+) -> void:
+	for edge in TOP_EDGE_NEIGHBORS.size():
+		if side_levels[edge] >= level:
+			continue
+		var next := (edge + 1) % 4
+		var opposite := (edge + 2) % 4
+		var previous := (edge + 3) % 4
+		var start: Vector3 = top[edge] + Vector3.UP * EDGE_LIFT
+		var end: Vector3 = top[next] + Vector3.UP * EDGE_LIFT
+		var inward: Vector3 = (top[previous] - top[edge]) * TOP_EDGE_WIDTH
+		var uv_start: Vector2 = top_uv[edge]
+		var uv_end: Vector2 = top_uv[next]
+		var uvs := [
+			uv_start, uv_end,
+			uv_end.lerp(top_uv[opposite], TOP_EDGE_WIDTH),
+			uv_start.lerp(top_uv[previous], TOP_EDGE_WIDTH),
+		]
+		_add_quad(group, [start, end, end + inward, start + inward], uvs, texture, tint)
 
 
 func _override_face_uv(face: int, flip := false) -> Array:

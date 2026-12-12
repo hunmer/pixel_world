@@ -1,4 +1,4 @@
-## studio_install_contract.gd — P2 安装核心契约（独立运行，不登记 contract_manifest.json）
+## studio_install_contract.gd — 安装核心与离线战役恢复契约
 ## 覆盖：manifest v1 纯逻辑校验 / 路径与 SHA-256 规则 / 大小上限 / 哈希缓存 /
 ## 安装成功布局与入口加载（经 BattlefieldLoader 真实管线）/ 缓存复用免下载 /
 ## 失败回滚（不覆盖已有安装）/ server·project·version 三级隔离 / 幂等重装。
@@ -11,6 +11,8 @@ const CampaignFixture := preload("res://tests/studio_campaign_fixture.gd")
 const ManifestScript := preload("res://scripts/studio/studio_manifest.gd")
 const CacheScript := preload("res://scripts/studio/studio_blob_cache.gd")
 const InstallerScript := preload("res://scripts/studio/studio_installer.gd")
+const SessionScript := preload("res://scripts/campaign/campaign_session.gd")
+const SrpgAdapter := preload("res://scripts/campaign/srpg_campaign_adapter.gd")
 
 ## 本机（Windows workspace-write 沙箱）user:// 不可写；模块默认 user:// 是产品语义，
 ## 测试注入 res://.tmp/（项目跨机调试目录，gitignore，源码模式下可写）。
@@ -45,6 +47,7 @@ func _run() -> void:
 	_test_entry_reject_leaves_no_registry()
 	_test_failed_upgrade_keeps_active()
 	_test_obsolete_active_version()
+	_test_restore_installed_campaign()
 	_test_isolation_servers_projects_versions()
 	_test_reinstall_idempotent()
 	_teardown()
@@ -464,6 +467,35 @@ func _test_obsolete_active_version() -> void:
 	_expect(not installer.set_active_version("srv-up", "proj-up", "3").get("ok", false), "旧单场不能重新激活")
 	var unchanged: Dictionary = installer.installed_registry("srv-up", "proj-up")["registry"]
 	_expect(unchanged["active_version"] == "3" and unchanged["versions"].has("3"), "读取不修改历史登记")
+
+
+func _test_restore_installed_campaign() -> void:
+	var save_dir := TMP.path_join("saves")
+	var session := SessionScript.new()
+	session.configure_store_dir(save_dir)
+	session.restore_installed_campaign(installer)
+	_expect(not session.is_studio_campaign(), "只安装过且没有存档的版本不会自动进入")
+	var installed := installer.load_entry_chapter("srv-up", "proj-up", "1")
+	var opened := session.open_studio_campaign(installed, func(source: String) -> Dictionary:
+		return installer.load_campaign_level(installed, source))
+	_expect(opened.get("ok", false), "进入已安装的 v1 战役")
+	var created := session.create_profile("离线战役")
+	_expect(created.get("ok", false), "创建 v1 存档")
+	_expect(session.prepare_battle("studio_up_v1").get("ok", false), "出征后保留挂起战斗")
+	session.leave_studio_campaign()
+	session.free()
+
+	var restarted := SessionScript.new()
+	restarted.configure_store_dir(save_dir)
+	restarted.restore_installed_campaign(installer)
+	_expect(restarted.is_studio_campaign(), "冷启动恢复已安装战役")
+	var loaded := restarted.load_profile(str(created.get("profile_id", "")))
+	_expect(loaded.get("ok", false), "从恢复后的版本目录读取原进度")
+	var map := SrpgAdapter.worldmap_model(restarted)
+	_expect(map.current_chapter_id == "studio_up_v1", "地图列出存档所用 v1 的关卡")
+	_expect(restarted.get_interrupted_battle().get("level_id") == "studio_up_v1", "恢复挂起战斗")
+	restarted.leave_studio_campaign()
+	restarted.free()
 
 
 # ============================================================

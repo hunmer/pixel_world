@@ -1,13 +1,10 @@
 ---
 name: battlefield-from-image
 description: >-
-  End-to-end pipeline that turns a generated 4K isometric tactical map PNG (from iso-tactical-map)
-  into a self-contained per-map bundle folder (<bundle-root>/<map_id>/) holding the 4K map, all
-  used terrain tiles, extracted transparent RGBA buildings, 1x4 clockwise 90-degree four-direction
-  building sheets, and BattlefieldLoader-compatible JSON for game-archive import and web preview.
-  Use when the user asks to extract buildings from a
-  tactical map image, generate 4-direction building sheets from a map, convert a map image into a
-  playable battlefield JSON, or package a map and its assets into a per-map folder.
+  将等距战棋原图转成含地块、透明建筑、四向图和 BattlefieldLoader JSON 的 game-archive 地图包。
+  用于从地图提取建筑、复原方块和小物件、按截图修复局部缺失、渲染核对与打包。
+  Convert isometric tactical maps into playable battlefield bundles, extract four-direction building sheets,
+  or restore missing props and terrain from reference images.
 ---
 
 # Battlefield from Tactical Map Image (`libtv` + Godot)
@@ -43,6 +40,10 @@ BUNDLE="tactical_maps/$MAP_ID"
 
 ## Pipeline
 
+### Stage 0 — 按原图分区清点与校准
+
+整图复原或局部补件时，先读 [建筑与地块复原指南](references/restoration.md)。从原图独立记录关键区域的物件数量、相对位置和地块采样点，写入 `$BUNDLE/map/restoration.json`。先确认实际网格尺寸，按建筑落地点定位。示例尺寸和素材 ID 只适用于对应示例。已有包保留主 spec 与校准，按缺件分批补提。
+
 ### Stage 1 — Extract Buildings to Transparent RGBA (`extract_buildings.py`)
 Uses **General Image 3** (`modeType=image2image`, `4K`, `thinking=HIGH`, `ratio=3:2` for 2×3 or `1:1` for 2×2 / 3×3) to extract up to 9 structures from the map onto pure `#FFFFFF` background, splits cells, and strips both outer white background and enclosed white holes (windows, rope railings, palisade gaps).
 
@@ -63,7 +64,7 @@ python3 "$S/gen_building_rotations.py" \
   --out-dir "$BUNDLE/buildings/rotations" \
   --archive-dir "$BUNDLE/buildings/sheets_2048x512"
 ```
-- **Verify**: view `$BUNDLE/buildings/rotations/rotations_overview.png` to confirm true 3D clockwise 90° rotation. Pass `--only <building_name>` to selectively regenerate any single building.
+- **Verify**: view `$BUNDLE/buildings/rotations/rotations_overview.png` to confirm four distinct views where geometry permits. Raw frames are clockwise. The packed overview uses engine CCW order by default. Pass `--only <building_name>` to selectively regenerate any single building.
 
 ### Stage 3 — Sample Isometric Grid Coordinates (`sample_grid.py`)
 Detects the floating-island diamond bounds in the 4K PNG, renders a labeled `(x, y)` coordinate grid aligned to Godot's `yaw=45°` isometric convention (`(0,0)` at top corner, `x` down-right, `y` down-left), and prints per-cell color heuristics.
@@ -101,9 +102,17 @@ python3 "$S/semantic_compare.py" --bundle "$BUNDLE" --skip-generate --extract-gr
 
 Open `map/rendered.png` and `map/semantic_compare.png` and compare them with the source image. Check the tile thickness and heights (water blocks automatically drop by half a level for shoreline depth parallax), seamless tile continuity (`seamless_tile.py` runs automatically in Stage 4 unless `--raw-tiles` is passed), building footprints, CCW 4-dir rotations, auto-calibrated base pivots (`calibration.json`), and usable bridge crossings (`interior` enabled bridges keep rails blocking while bridge deck `D...D` stays walkable). Review the JSON report's `unplacedAssets`, then update `spec.json`, rebuild, and render again as needed. The render command needs installed `game-archive` dependencies and Chrome or Chromium (`CHROME_BIN` can point to the executable).
 
+**复原自检** 用 Python 3.9+ 检查构建后的成品。交付 ZIP 时加 `--zip "$BUNDLE.zip"`。要求保持战斗配置时，在改动前另存原始战场 JSON，并用 `--baseline` 指向该副本。按[复原指南](references/restoration.md)给关键路线和易漏物件设约束。失败时按坐标修源配置、重建、重打包，再检查同一交付物。报告已核对的范围，路线数为 0 表示未验证通路。
+
+```bash
+python3 "$S/check_restoration.py" --bundle "$BUNDLE" --reference "$BUNDLE/map/restoration.json"
+```
+
+再对照原图和双视角局部实渲，检查物件遗漏、遮挡和纹理接缝。即使 `unplacedAssets` 为空，也可能漏掉未登记物件。局部修复交付对应区域的实渲截图。
+
 ### Stage 6 — Import and Publish in Game Archive
 
-In the game-archive map list, choose **导入地图包** and select the reviewed `tactical_maps/<map_id>/` folder. The importer reads the manifest, validates the battlefield and image bytes, and creates a map draft with its textures in the project asset library. Link the draft to a campaign level and publish through game-archive. Godot downloads and installs that published release through the Studio project screen.
+Only import or publish when requested. In the game-archive map list, choose **导入地图包** and select the reviewed `tactical_maps/<map_id>/` folder. The importer reads the manifest, validates the battlefield and image bytes, and creates a map draft with its textures in the project asset library. Link the draft to a campaign level and publish through game-archive. Godot downloads and installs that published release through the Studio project screen.
 
 ## Critical Engine & Pipeline Gotchas
 

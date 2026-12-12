@@ -1,0 +1,36 @@
+{
+  "size": [56, 56],
+  "source": "map/map_12a_east_highland_camp_4k.png",
+  "calibration": {"origin_zero": [2716, 263], "u_per_cell": [42.39, 21.89], "v_per_cell": [-42.23, 21.13], "note": "以东坡脚近零层平面校准；原图坐标为5440×3060像素。营地为高台，数量清点不依赖屋顶位置。"},
+  "regions": [
+    {"name": "坡顶营寨", "rect": [0, 8, 23, 55], "counts": {"ch12a_command_tent": 1, "ch12a_medic_tent": 2, "ch12a_watchtower": 1, "ch12a_crate_stack": 2, "ch12a_barrel": 4, "ch12a_low_stone_wall": 3}},
+    {"name": "北木栅", "rect": [18, 6, 29, 24], "counts": {"ch12a_palisade_segment": 2, "ch12a_broken_palisade": 2, "ch12a_wooden_barricade": 1}},
+    {"name": "中央石阶咽喉", "rect": [22, 22, 34, 37], "counts": {"ch12a_stone_throat_tower": 1, "ch12a_broken_palisade": 1, "ch12a_wooden_barricade": 2, "ch12a_stair_stools": 1}},
+    {"name": "界哨与东坡脚工事", "rect": [35, 18, 52, 48], "counts": {"ch12a_outpost_hut": 1, "ch12a_low_stone_wall": 4, "ch12a_barrel": 1, "ch12a_shield_wreckage": 3, "ch12a_sword_wreckage": 2}},
+    {"name": "原图界哨落地位置", "rect": [37, 21, 40, 24], "counts": {"ch12a_outpost_hut": 1}},
+    {"name": "南木栅", "rect": [18, 32, 29, 48], "counts": {"ch12a_palisade_segment": 2, "ch12a_broken_palisade": 2, "ch12a_wooden_barricade": 1}}
+  ],
+  "tiles": [
+    [52, 28, "ch12a_mud_slope"],
+    [40, 28, "ch12a_stone_stair"],
+    [34, 28, "ch12a_stone_stair"],
+    [30, 20, "ch12a_stone_stair"],
+    [28, 36, "ch12a_stone_stair"],
+    [12, 28, "ch12a_camp_cobble"],
+    [48, 16, "ch12a_gravel_slope"],
+    [48, 42, "ch12a_gravel_slope"],
+    [39, 28, "ch12a_ember_scorched"],
+    [46, 24, "ch12a_twin_rut_mud"],
+    [50, 28, "ch12a_twin_rut_mud"],
+    [52, 32, "ch12a_twin_rut_mud"]
+  ],
+  "routes": [
+    {"name": "北翼碎石坡", "start": [54, 12], "end": [10, 12], "rect": [10, 10, 55, 19]},
+    {"name": "中央石阶", "start": [55, 26], "end": [10, 26], "rect": [10, 24, 55, 32]},
+    {"name": "南翼碎石坡", "start": [54, 42], "end": [10, 42], "rect": [10, 37, 55, 48]}
+  ],
+  "anchors": [
+    ["ch12a_palisade_segment", 23, 8, 0],
+    ["ch12a_outpost_hut", 38, 22, 0]
+  ]
+}

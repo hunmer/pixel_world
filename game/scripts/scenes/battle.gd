@@ -2046,7 +2046,10 @@ func _resolve_skill(caster: Dictionary, targets: Array, skill_id: StringName) ->
 	if action_anim != null and not event.is_empty():
 		var animation_speed := float(options.get(&"anim_speed", 1.0))
 		var skipped := bool(options.get(&"skip", false))
-		if _use_immersive_stage(event, skipped):
+		var impacts: Array = event.get(&"impacts", [])
+		var self_only := impacts.all(func(impact: Dictionary) -> bool:
+			return impact[&"target_id"] == caster.id)
+		if not self_only and _use_immersive_stage(event, skipped):
 			# 独立舞台路径：隔离 World3D 内逐 impact 演出，真实战场链路不被驱动。
 			await _immersive_stage.present(event, _unit_sprites, animation_speed, skipped)
 			if not is_inside_tree():

@@ -50,7 +50,7 @@ func open_studio_campaign(installed: Dictionary, level_loader: Callable) -> Dict
 	var identity := [str(installed.get("server_id", "")), str(installed.get("project_id", "")), str(installed.get("version", ""))]
 	if identity.has("") or not installed.get("campaign_document") is Dictionary:
 		return {"ok": false, "error": "战役版本标识不完整。"}
-	var scope := JSON.stringify(identity).sha256_text()
+	var scope := _studio_scope(identity)
 	var snapshot: Dictionary = installed.get("content_snapshot", {})
 	var result := GameContentContext.with_snapshot(snapshot, scope, func() -> Dictionary:
 		return CampaignConfigScript.set_context(installed.campaign_document, scope, {"source_loader": level_loader})
@@ -59,9 +59,50 @@ func open_studio_campaign(installed: Dictionary, level_loader: Callable) -> Dict
 		return result
 	if not _studio_level_loader.is_valid():
 		_builtin_store_dir = base_dir
-	configure_store_dir(_builtin_store_dir.path_join("studio").path_join(scope))
+	configure_store_dir(_studio_store_dir(_builtin_store_dir, scope))
 	_studio_level_loader = level_loader
 	return {"ok": true}
+
+
+## 冷启动时按已安装版本查找存档，优先恢复最近保存且内容仍可用的战役。
+func restore_installed_campaign(installer: StudioInstaller = null) -> void:
+	if is_studio_campaign() or has_campaign_content():
+		return
+	if installer == null:
+		installer = StudioInstaller.new()
+	var candidates: Array[Dictionary] = []
+	for project: Dictionary in installer.list_installed().projects:
+		for version: String in project.versions:
+			var identity := [project.server_id, project.project_id, version]
+			var store := StoreScript.new()
+			store.base_dir = _studio_store_dir(base_dir, _studio_scope(identity))
+			var profiles := _list_profiles(store)
+			for profile: Dictionary in profiles:
+				if profile.loadable:
+					candidates.append({"identity": identity, "saved_at": profile.saved_at})
+					break
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.saved_at > b.saved_at)
+	for candidate: Dictionary in candidates:
+		var identity: Array = candidate.identity
+		var installed := installer.load_entry_chapter(identity[0], identity[1], identity[2])
+		if not installed.get("ok", false):
+			continue
+		var opened := open_studio_campaign(installed, func(source: String) -> Dictionary:
+			return installer.load_campaign_level(installed, source))
+		if opened.get("ok", false):
+			return
+
+
+func has_campaign_content() -> bool:
+	return CampaignConfigScript.level_count() > 0
+
+
+static func _studio_scope(identity: Array) -> String:
+	return JSON.stringify(identity).sha256_text()
+
+
+static func _studio_store_dir(root: String, scope: String) -> String:
+	return root.path_join("studio").path_join(scope)
 
 
 func is_studio_campaign() -> bool:
@@ -135,7 +176,11 @@ func get_last_opened_level() -> Dictionary:
 ## 结构坏主档+合法备份 → loadable=true + 备份恢复 notice；新版本/双损坏 →
 ## loadable=false + notice。保证列表与实际加载结果一致。
 func list_profiles() -> Array:
-	var entries: Array = _ensure_store().list_records()
+	return _list_profiles(_ensure_store())
+
+
+func _list_profiles(store: StoreScript) -> Array:
+	var entries: Array = store.list_records()
 	var out: Array = []
 	for entry: Variant in entries:
 		if entry is Dictionary:
@@ -143,7 +188,7 @@ func list_profiles() -> Array:
 	out.sort_custom(func(a, b): return float(a.saved_at) > float(b.saved_at))
 	# 最近使用标记（UI 聚焦用）：优先磁盘索引记录的最近加载/新建档；
 	# 索引缺失/失配时回退最新保存的可读档案。
-	var recent_id := _ensure_store().load_latest_profile()
+	var recent_id := store.load_latest_profile()
 	var stamped := false
 	for s: Variant in out:
 		s["is_recent"] = false

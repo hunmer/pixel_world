@@ -1,0 +1,31 @@
+{
+  "size": [56, 56],
+  "regions": [
+    {
+      "name": "西营",
+      "rect": [0, 14, 10, 40],
+      "counts": {
+        "ch13a_main_tent": 1, "ch13a_tent": 3,
+        "ch13a_wagon": 1, "ch13a_handcart": 1,
+        "ch13a_barrels": 1, "ch13a_crates": 1,
+        "ch13a_stores": 1, "ch13a_firepit": 1
+      }
+    },
+    {"name": "主帐右侧", "rect": [6, 32, 10, 37], "counts": {"ch13a_tent": 1}},
+    {"name": "车队旁", "rect": [6, 15, 10, 20], "counts": {"ch13a_stores": 1}},
+    {"name": "车辙北侧", "rect": [6, 22, 9, 25], "counts": {"ch13a_firepit": 1}}
+  ],
+  "anchors": [["ch13a_tent", 2, 23, 1], ["ch13a_gate", 46, 26, 0]],
+  "tile_rects": [[5, 27, 20, 28, "ch13a_rut"]],
+  "routes": [
+    {"name": "北侧矿径", "start": [18, 15], "end": [42, 15], "rect": [18, 15, 42, 16]},
+    {"name": "中央隘口至东闸外", "start": [9, 28], "end": [51, 28], "rect": [9, 26, 51, 29]},
+    {"name": "南侧冰河床", "start": [18, 39], "end": [45, 39], "rect": [18, 36, 45, 43], "via_tiles": ["ch13a_frozen"]}
+  ],
+  "tiles": [
+    [5, 25, "ch13a_camp"], [5, 26, "ch13a_packed"],
+    [5, 27, "ch13a_rut"], [5, 28, "ch13a_rut"], [5, 29, "ch13a_packed"],
+    [15, 27, "ch13a_rut"], [20, 28, "ch13a_rut"],
+    [24, 15, "ch13a_dirt"], [29, 40, "ch13a_frozen"]
+  ]
+}
