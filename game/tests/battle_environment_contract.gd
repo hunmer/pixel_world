@@ -38,6 +38,7 @@ func _run() -> void:
 	check(renderer.atmosphere.get_node("Grass").multimesh.instance_count == 8, "草地密度及重建")
 	check(renderer.atmosphere.layers.Leaves.multimesh.instance_count == 2, "树冠落叶")
 	check(renderer.atmosphere.layers.Dust.multimesh.instance_count == 1, "微尘采样")
+	check(not renderer.atmosphere.grounds.is_empty(), "不透明柱体云影")
 	renderer.free()
 	camera.free()
 	field.free()

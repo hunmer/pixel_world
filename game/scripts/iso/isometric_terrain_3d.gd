@@ -28,6 +28,7 @@ var _override_left_uv := _override_face_uv(2, true)
 var _chunks: Dictionary = {}
 var _dirty_chunks: Dictionary = {}
 var _previous_surface_levels: Dictionary = {}
+var atmosphere: Node3D
 var _materials: Dictionary = {}
 var _last_build_ms := 0.0
 var _water_ripples: Array[Dictionary] = []
@@ -520,7 +521,7 @@ func _append_block(
 			"uvs": [],
 			"colors": [],
 			"transparent": transparent,
-			"material": _mesh_material(atlas, transparent),
+			"material": atmosphere.ground(atlas) if atmosphere != null and not transparent else _mesh_material(atlas, transparent),
 		}
 	var group: Dictionary = groups[key]
 	var level := float(block.get("level", 0))

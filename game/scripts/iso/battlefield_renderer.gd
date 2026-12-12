@@ -188,6 +188,7 @@ func _ensure_terrain_3d() -> void:
 		return
 	_terrain_3d = Terrain3DScript.new()
 	_terrain_3d.name = "BattlefieldTerrain3D"
+	_terrain_3d.atmosphere = atmosphere
 	add_child(_terrain_3d)
 
 
@@ -197,6 +198,8 @@ func enable_environment() -> void:
 		atmosphere = preload("res://scripts/iso/battle_environment.gd").new()
 		atmosphere.name = "BattleEnvironment"
 		add_child(atmosphere)
+		if _terrain_3d != null:
+			_terrain_3d.atmosphere = atmosphere
 
 
 func setup(p_grid: GridSystem) -> void:

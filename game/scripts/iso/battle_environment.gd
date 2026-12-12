@@ -90,3 +90,16 @@ func batch(label: String, points: Array[Vector3], size: Vector2, shader: Shader)
 	layer.material_override = material
 	add_child(layer)
 	layers[label] = layer
+
+
+var grounds := {}
+
+
+func ground(texture: Texture2D) -> ShaderMaterial:
+	if not grounds.has(texture):
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://shaders/battle_ground.gdshader")
+		material.set_shader_parameter("tiles", texture)
+		grounds[texture] = material
+		materials.append(material)
+	return grounds[texture]
