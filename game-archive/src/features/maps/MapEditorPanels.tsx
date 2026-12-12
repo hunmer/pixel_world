@@ -314,6 +314,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
       </TabsContent>
       <TabsContent value="entities" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
         <EntitiesPanel
+          projectId={projectId}
           buildings={docBuildings}
           assets={assets}
           hiddenBuildingIds={props.hiddenBuildingIds}

@@ -15,7 +15,7 @@ import { listProfessions } from "./professions"
 import type { SceneAssetRenderMeta } from "./sceneBillboard.mjs"
 import type { UnitSide } from "./types"
 
-function AssetThumbnail({ path, kind }: { path: string | null; kind?: string }) {
+export function AssetThumbnail({ path, kind }: { path: string | null; kind?: string }) {
   const src = useAssetImage(path)
   if (src && kind === "building") {
     return (

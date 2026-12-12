@@ -1,9 +1,11 @@
 import { Eye, EyeOff, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import type { AssetLibraryEntry } from "./AssetBrushPanel"
+import { assetThumbnailUrl } from "../assets/api"
+import { AssetThumbnail, type AssetLibraryEntry } from "./AssetBrushPanel"
 import type { DocumentBuildingRef } from "./useDocumentProjections"
 
 interface EntitiesPanelProps {
+  projectId: string
   buildings: DocumentBuildingRef[]
   assets: AssetLibraryEntry[]
   hiddenBuildingIds: ReadonlySet<string>
@@ -12,15 +14,17 @@ interface EntitiesPanelProps {
 }
 
 export function EntitiesPanel({
-  buildings, assets, hiddenBuildingIds, onToggleBuildingVisibility, onRemoveBuilding,
+  projectId, buildings, assets, hiddenBuildingIds, onToggleBuildingVisibility, onRemoveBuilding,
 }: EntitiesPanelProps) {
   if (!buildings.length) return <p className="p-3 text-xs text-muted-foreground">地图上还没有建筑。</p>
 
-  const assetNames = new Map(assets.map(({ id, name }) => [id, name]))
+  const assetsById = new Map(assets.map((asset) => [asset.id, asset]))
   return (
     <ul className="divide-y rounded-md border" aria-label="地图建筑">
       {buildings.map(({ instance_id, asset_id, x, y }) => {
-        const name = assetNames.get(asset_id) ?? asset_id
+        const asset = assetsById.get(asset_id)
+        const name = asset?.name ?? asset_id
+        const thumbnailPath = asset?.sha256 ? assetThumbnailUrl(projectId, asset.id, asset.sha256) : null
         const hidden = hiddenBuildingIds.has(instance_id)
         const visibilityLabel = hidden ? "显示建筑" : "隐藏建筑"
         return (
@@ -36,6 +40,7 @@ export function EntitiesPanel({
             >
               {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
             </Button>
+            <AssetThumbnail path={thumbnailPath} kind="building" />
             <div className="min-w-0 flex-1" title={name}>
               <p className="truncate text-sm font-medium">{name}</p>
               <p className="truncate text-xs text-muted-foreground">{instance_id} · X{x + 1} / Y{y + 1}</p>
