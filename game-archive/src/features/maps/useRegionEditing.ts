@@ -33,7 +33,7 @@ import {
   rotatedRegionRect,
   snapshotRegion,
 } from "./regionOps.mjs"
-import type { Rect, RegionSnapshot } from "./regionOps.mjs"
+import type { Rect, RegionMoveSourceFill, RegionSnapshot } from "./regionOps.mjs"
 import { standLevelAt } from "./isoProjection.mjs"
 import { eraseScenery, setTileOverride, toSharedFailure, tryInspectEditor } from "./shared"
 import type { NotifyFn } from "./feedback"
@@ -69,6 +69,7 @@ export interface RegionEditingOptions {
   markTerrainUsed: (terrainId: string) => void
   buildingFootprints: Record<string, { w: number; h: number }>
   plantFootprints: Record<string, { w: number; h: number }>
+  moveSourceFill: RegionMoveSourceFill
   applyEdit: ApplyEdit
   notify: NotifyFn
 }
@@ -87,6 +88,7 @@ export function useRegionEditing({
   markTerrainUsed,
   buildingFootprints,
   plantFootprints,
+  moveSourceFill,
   applyEdit,
   notify,
 }: RegionEditingOptions) {
@@ -170,7 +172,7 @@ export function useRegionEditing({
     let dropped = 0
     let selectionOnly = false
     const applied = applyEdit(`移动区域（${dx},${dy}）`, (doc) => {
-      const result = applyRegionMove(doc, regionRect, dx, dy, buildingFootprints)
+      const result = applyRegionMove(doc, regionRect, dx, dy, buildingFootprints, moveSourceFill)
       dropped = result.droppedUnits
       selectionOnly = result.moved && result.document === doc
       return result.document
@@ -179,7 +181,7 @@ export function useRegionEditing({
       setRegionRect({ ...regionRect, x: regionRect.x + dx, y: regionRect.y + dy })
       if (dropped > 0) notify("warning", `区域移动已丢弃 ${dropped} 个单位（落点不可驻留）。`)
     }
-  }, [regionRect, applyEdit, notify, buildingFootprints])
+  }, [regionRect, applyEdit, notify, buildingFootprints, moveSourceFill])
 
   useEffect(cancelMoveDrag, [cancelMoveDrag, mapId, tool, regionRect, pasteArmed, seizePicking])
 

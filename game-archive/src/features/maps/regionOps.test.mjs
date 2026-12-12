@@ -574,6 +574,50 @@ test("applyRegionMove：区域整体平移（五层随行，源区域清空）",
   assert.deepEqual(next.props.map((p) => [p.x, p.y, p.asset_id]), [[2, 1, "prop1"]], "植物随行")
 })
 
+test("applyRegionMove：方块填充只写腾出的格子，支持内置地形和素材覆盖", () => {
+  const draft = deepFreeze({
+    ...rowsDraft,
+    rows: ["mf.", "...", "..."],
+    tile_overrides: { "0,0": { asset_id: "original" } },
+  })
+  const source = { x: 0, y: 0, width: 2, height: 1 }
+  const move = (block) => applyRegionMove(draft, source, 1, 0, undefined, { mode: "block", block }).document
+  const terrain = move({ kind: "terrain", id: "water" })
+  assert.deepEqual(terrainGrid(terrain).grid[0], ["water", "mountain", "forest"])
+  assert.equal(blockLayoutLevelAt(terrain.block_layout, 0, 0), 1)
+  assert.equal(blockLayoutLevelAt(terrain.block_layout, 1, 0), 5)
+  assert.deepEqual(terrain.tile_overrides, { "1,0": { asset_id: "original" } })
+
+  const asset = move({ kind: "asset", id: "fill" })
+  assert.deepEqual(terrainGrid(asset).grid[0], ["plain", "mountain", "forest"])
+  assert.equal(blockLayoutLevelAt(asset.block_layout, 0, 0), 2)
+  assert.deepEqual(asset.tile_overrides, { "0,0": { asset_id: "fill" }, "1,0": { asset_id: "original" } })
+})
+
+test("applyRegionMove：边缘填充从未被覆盖的外围格向内延伸地形、高度和覆盖", () => {
+  const draft = deepFreeze({
+    ...rowsDraft,
+    rows: ["m..w", "...w", "...w", "f..."],
+    block_layout: { version: 1, default_z: 3, cells: [{ x: 0, y: 3, z: 7 }] },
+    tile_overrides: { "0,3": { asset_id: "edge" }, "0,0": { asset_id: "moving" } },
+    props: [{ x: 0, y: 3, asset_id: "tree" }],
+  })
+  const source = { x: 0, y: 0, width: 3, height: 3 }
+  const { document } = applyRegionMove(draft, source, 1, 0, undefined, { mode: "edge" })
+  assert.equal(terrainGrid(document).grid[0][1], "mountain")
+  assert.equal(document.tile_overrides["1,0"].asset_id, "moving")
+  for (let y = 0; y < 3; y++) {
+    assert.equal(terrainGrid(document).grid[y][0], "forest")
+    assert.equal(blockLayoutLevelAt(document.block_layout, 0, y), 7)
+    assert.equal(document.tile_overrides[`0,${y}`].asset_id, "edge")
+  }
+  assert.deepEqual(document.props, draft.props)
+
+  const noEdge = { ...rowsDraft, rows: draft.rows.slice(0, 3) }
+  const move = (mode) => applyRegionMove(noEdge, source, 1, 0, undefined, { mode }).document
+  assert.deepEqual(move("edge"), move("empty"))
+})
+
 test("applyBuildingMove：仅平移指定的旋转缩放建筑，越界和占用冲突整笔拒绝", () => {
   const draft = deepFreeze({
     rows: ["......", "......", "......", "......", "......"],

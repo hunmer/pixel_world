@@ -95,6 +95,10 @@ export interface RegionMoveResult {
   moved: boolean
 }
 
+export type RegionMoveSourceFill =
+  | { mode: "empty" | "edge" }
+  | { mode: "block"; block: { kind: "terrain" | "asset"; id: string } }
+
 export function cellKey(x: number, y: number): string
 export function parseCellKey(key: string): CellPosition
 export function dedupeCellKeys(keys: ReadonlyArray<string>): string[]
@@ -126,6 +130,7 @@ export function isRegionPasteValid(
 /** 区域移动：标准区域层、原始植物记录和完整落在源区内的建筑一起平移。 */
 export function applyRegionMove(
   document: object, rect: Rect, dx: number, dy: number, footprints?: Record<string, BuildingFootprint>,
+  sourceFill?: RegionMoveSourceFill,
 ): RegionMoveResult
 export function applyBuildingMove(
   document: object, instanceId: string, x: number, y: number, footprints?: Record<string, BuildingFootprint>,

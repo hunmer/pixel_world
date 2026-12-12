@@ -23,7 +23,7 @@ import { Map3DView } from "./Map3DView"
 import { MapGridView } from "./MapGridView"
 import { RecentTerrainPalette } from "./RecentTerrainPalette"
 import { useUnitPortraits } from "./unitPortraits"
-import { normalizeRect, rectWithinGrid } from "./regionOps.mjs"
+import { normalizeRect, rectWithinGrid, type RegionMoveSourceFill } from "./regionOps.mjs"
 import { standLevelAt } from "./isoProjection.mjs"
 import { clearRegion } from "./paintOps.mjs"
 import { BIOMES, generateBattlefieldDocument } from "./biomes/generate.mjs"
@@ -111,6 +111,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [preferAssetBlock, setPreferAssetBlock] = useState(false)
   const [brushSize, setBrushSize] = useState(1)
   const [heightBrushSizes, setHeightBrushSizes] = useState<Record<HeightBrushTool, number>>({ "height-raise": 1, "height-lower": 1 })
+  const [moveSourceMode, setMoveSourceMode] = useState<RegionMoveSourceFill["mode"]>("empty")
   const activeBrushSize = tool === "height-raise" || tool === "height-lower"
     ? heightBrushSizes[tool]
     : tool === "terrain" ? brushSize : 1
@@ -133,9 +134,12 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     placement.setSelectedAssetId(id)
   }, [placement.setSelectedAssetId])
   const terrainAsset = placement.selectedAsset?.kind === "terrain" ? placement.selectedAsset : null
-  const presetDefaultBlock = terrainAsset && preferAssetBlock
+  const presetDefaultBlock = useMemo(() => terrainAsset && preferAssetBlock
     ? { kind: "asset" as const, id: terrainAsset.id }
-    : { kind: "terrain" as const, id: selectedTerrain }
+    : { kind: "terrain" as const, id: selectedTerrain }, [terrainAsset, preferAssetBlock, selectedTerrain])
+  const moveSourceFill = useMemo<RegionMoveSourceFill>(() => moveSourceMode === "block"
+    ? { mode: moveSourceMode, block: presetDefaultBlock }
+    : { mode: moveSourceMode }, [moveSourceMode, presetDefaultBlock])
 
   // —— 文档投影（单位/胜利条件/引用统计）与头像 ——
   const document = editor.document
@@ -162,6 +166,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     markTerrainUsed,
     buildingFootprints: placement.buildingFootprints,
     plantFootprints: placement.plantFootprints,
+    moveSourceFill,
     applyEdit,
     notify,
   })
@@ -779,6 +784,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onToolChange={setTool}
           heightBrushSizes={heightBrushSizes}
           onHeightBrushSizeChange={(heightTool, size) => setHeightBrushSizes((current) => ({ ...current, [heightTool]: size }))}
+          moveSourceMode={moveSourceMode}
+          onMoveSourceModeChange={setMoveSourceMode}
+          moveFillBlockLabel={blockOptions.find(({ kind, id }) => kind === presetDefaultBlock.kind && id === presetDefaultBlock.id)?.label ?? presetDefaultBlock.id}
         />
 
         <MapEditorPanels

@@ -22,7 +22,7 @@ import {
   terrainStandLevel,
 } from "../../../shared/battlefield.mjs"
 import { standLevelAt } from "./isoProjection.mjs"
-import { clearRegion } from "./paintOps.mjs"
+import { clearRegion, writeCells } from "./paintOps.mjs"
 
 const SIDES = ["playerUnits", "enemyUnits"]
 
@@ -476,13 +476,52 @@ export function applyBuildingMove(document, instanceId, x, y, footprints) {
     buildings.filter((item) => item !== building), footprints)
 }
 
+function fillVacatedRegion(next, original, grid, source, target, sourceFill, zAt) {
+  if (!sourceFill || sourceFill.mode === "empty") return next
+  const cells = rectCells(source).filter(({ x, y }) => !rectContains(target, x, y))
+  if (sourceFill.mode === "block") {
+    const { kind, id } = sourceFill.block
+    next = writeCells(next, cells, kind, id).document
+    const level = terrainStandLevel(kind === "terrain" ? id : "plain")
+    for (const { x, y } of cells) next = setBlockHeight(next, x, y, level)
+    return next
+  }
+
+  // 从保留下来的外围格同时向内扩散，最近的相邻地块优先。
+  const directions = [[0, -1], [-1, 0], [1, 0], [0, 1]]
+  const remaining = new Set(cells.map(({ x, y }) => cellKey(x, y)))
+  const queue = []
+  for (const { x, y } of cells) {
+    for (const [dx, dy] of directions) {
+      const edgeX = x + dx
+      const edgeY = y + dy
+      const terrain = grid[edgeY]?.[edgeX]
+      if (terrain === undefined || rectContains(source, edgeX, edgeY) || rectContains(target, edgeX, edgeY)) continue
+      const assetId = original.tile_overrides?.[cellKey(edgeX, edgeY)]?.asset_id
+      queue.push({ x, y, fill: { terrain, assetId, z: zAt(edgeX, edgeY) } })
+      remaining.delete(cellKey(x, y))
+      break
+    }
+  }
+  for (let index = 0; index < queue.length; index++) {
+    const { x, y, fill } = queue[index]
+    next = setTerrain(next, x, y, fill.terrain, { allowWithBlockLayout: true })
+    next = setBlockHeight(next, x, y, fill.z)
+    if (typeof fill.assetId === "string" && fill.assetId !== "") next = setTileOverride(next, x, y, fill.assetId)
+    for (const [dx, dy] of directions) {
+      if (remaining.delete(cellKey(x + dx, y + dy))) queue.push({ x: x + dx, y: y + dy, fill })
+    }
+  }
+  return next
+}
+
 /**
  * 区域移动：平移地形、高度、覆盖、植物、单位和完整落在源区的建筑。
  * 源/目标必须界内，建筑目标占用必须合法；不可站地形上的单位丢弃并计数。
  * dx=dy=0 为 no-op（moved: false）。
  * 返回 { document, droppedUnits, moved }。
  */
-export function applyRegionMove(document, rect, dx, dy, footprints) {
+export function applyRegionMove(document, rect, dx, dy, footprints, sourceFill) {
   const shape = terrainGrid(document)
   if (dx === 0 && dy === 0) return { document, droppedUnits: 0, moved: false }
   if (!Number.isInteger(dx) || !Number.isInteger(dy)) {
@@ -527,7 +566,12 @@ export function applyRegionMove(document, rect, dx, dy, footprints) {
   const withBuildings = transformRegionBuildings(pasted.document, rect, footprints, (building) => ({
     ...building, x: building.x + dx, y: building.y + dy,
   }))
-  return { document: moveRegionProps(withBuildings, rect, target, dx, dy), droppedUnits: pasted.droppedUnits, moved: true }
+  const moved = moveRegionProps(withBuildings, rect, target, dx, dy)
+  return {
+    document: fillVacatedRegion(moved, document, shape.grid, rect, target, sourceFill, zAt),
+    droppedUnits: pasted.droppedUnits,
+    moved: true,
+  }
 }
 
 /** 奇数个四分之一圈会交换宽高，左上角仍是目标锚点。 */
