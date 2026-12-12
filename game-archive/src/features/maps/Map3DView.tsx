@@ -8,7 +8,8 @@
 //   和四朝向帧，贴图缺失时回退树锥与色块体块。
 // 交互：左键绘制、Ctrl 拖拽复制建筑、Ctrl/⌘ 框选、滚轮缩放及平移；Q/E/R 控制旋转。
 
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
+import { Box3, Matrix4, Mesh, Vector3 } from "three"
 import { Map3DCoordinateLayer } from "./map3d/Map3DCoordinateLayer"
 import { Map3DRegionHandles } from "./map3d/Map3DRegionHandles"
 import { Map3DStatusBar } from "./map3d/Map3DStatusBar"
@@ -66,6 +67,7 @@ export function Map3DView({
   onRotate,
   propsList,
   buildings,
+  buildingFocus,
   assetSources,
   onPreviewCapture,
   previewCaptureOptions,
@@ -118,6 +120,36 @@ export function Map3DView({
     targetCell, selectedBuildingIds, columnTop, flatColor, spriteTick, preserveRotationCenter: Boolean(onRotate), hovered,
     buildingDragPreview: copyPreview ? [copyPreview] : buildingMovePreview,
   })
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!buildingFocus || !bundle) return
+    const { buildingsGroup, camera, world, panOffset, basePosition } = bundle
+    world.updateMatrixWorld(true)
+    camera.updateMatrixWorld(true)
+    const bounds = new Box3()
+    const cameraTransform = new Matrix4()
+    for (const mesh of buildingsGroup.children) {
+      if (!(mesh instanceof Mesh) || mesh.userData.cell?.instanceId !== buildingFocus.instanceId) continue
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+      const box = mesh.geometry.boundingBox
+      if (box) {
+        cameraTransform.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld)
+        bounds.union(box.clone().applyMatrix4(cameraTransform))
+      }
+    }
+    if (bounds.isEmpty()) return
+    const size = bounds.getSize(new Vector3())
+    camera.zoom = Math.min(
+      (camera.right - camera.left) / Math.max(5, size.x * 1.8),
+      (camera.top - camera.bottom) / Math.max(5, size.y * 1.8),
+    )
+    edgePan.current.set(0, 0)
+    panOffset.copy(camera.localToWorld(bounds.getCenter(new Vector3())))
+    camera.position.copy(basePosition).add(panOffset)
+    camera.lookAt(panOffset)
+    camera.updateProjectionMatrix()
+    setZoomPct(Math.round(camera.zoom * 100))
+  }, [buildingFocus, edgePan, setZoomPct])
   useMap3DPreviewCapture(bundleRef, topListRef, {
     ...dimensions, onPreviewCapture, previewCaptureOptions, tileOverrides, buildings, propsList, blockLayout,
     neededSpriteIds, fixedPreviewCamera, surfaceTop, flatColor,

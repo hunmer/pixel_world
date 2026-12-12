@@ -100,7 +100,10 @@ export interface MapEditorPanelsProps {
   docProps: DocumentPropRef[]
   docBuildings: DocumentBuildingRef[]
   hiddenBuildingIds: ReadonlySet<string>
+  lockedBuildingIds: ReadonlySet<string>
   onToggleBuildingVisibility: (instanceId: string) => void
+  onToggleBuildingLock: (instanceId: string) => void
+  onFocusBuilding: (instanceId: string) => void
   onRemoveBuilding: (instanceId: string) => void
   /** 地皮覆盖明细（cellKey → asset_id），「已使用」页签的聚合数据源。 */
   docTileOverrides: Map<string, string>
@@ -318,7 +321,10 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
           buildings={docBuildings}
           assets={assets}
           hiddenBuildingIds={props.hiddenBuildingIds}
+          lockedBuildingIds={props.lockedBuildingIds}
           onToggleBuildingVisibility={props.onToggleBuildingVisibility}
+          onToggleBuildingLock={props.onToggleBuildingLock}
+          onFocusBuilding={props.onFocusBuilding}
           onRemoveBuilding={props.onRemoveBuilding}
         />
       </TabsContent>

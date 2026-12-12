@@ -69,6 +69,8 @@ export interface RegionEditingOptions {
   markTerrainUsed: (terrainId: string) => void
   buildingFootprints: Record<string, { w: number; h: number }>
   selectedBuildingIds: ReadonlySet<string> | undefined
+  lockedBuildingIds: ReadonlySet<string>
+  lockedBuildingError: (next: BattlefieldDocument) => string | undefined
   plantFootprints: Record<string, { w: number; h: number }>
   moveSourceFill: RegionMoveSourceFill
   applyEdit: ApplyEdit
@@ -89,6 +91,8 @@ export function useRegionEditing({
   markTerrainUsed,
   buildingFootprints,
   selectedBuildingIds,
+  lockedBuildingIds,
+  lockedBuildingError,
   plantFootprints,
   moveSourceFill,
   applyEdit,
@@ -147,6 +151,8 @@ export function useRegionEditing({
     if (!document || !regionRect || rotationTurns === 0 || pasteArmed || seizePicking) return null
     try {
       const result = applyRegionRotation(document, regionRect, rotationTurns, buildingFootprints)
+      const error = lockedBuildingError(result.document)
+      if (error) return { ok: false, rect: result.rect, error }
       const inspected = tryInspectEditor(result.document)
       return inspected.ok
         ? { ok: true, rect: result.rect, document: result.document, grid: inspected.grid }
@@ -154,7 +160,7 @@ export function useRegionEditing({
     } catch (error) {
       return { ok: false, rect: rotatedRegionRect(regionRect, rotationTurns), error: toSharedFailure(error).message }
     }
-  }, [document, regionRect, rotationTurns, buildingFootprints, pasteArmed, seizePicking])
+  }, [document, regionRect, rotationTurns, buildingFootprints, lockedBuildingError, pasteArmed, seizePicking])
 
   function turnRegion(direction: -1 | 1) {
     if (!regionRect || pasteArmed || seizePicking) return
@@ -234,7 +240,7 @@ export function useRegionEditing({
       if (keys) {
         updateStroke(null)
         if (tool === "erase") {
-          applyEdit("擦除建筑和植物", (doc) => eraseScenery(doc, keys, buildingFootprints))
+          applyEdit("擦除建筑和植物", (doc) => eraseScenery(doc, keys, buildingFootprints, lockedBuildingIds))
         } else if (tool === "height-raise" || tool === "height-lower") {
           const delta = tool === "height-raise" ? 1 : -1
           applyEdit(
@@ -267,7 +273,7 @@ export function useRegionEditing({
       window.removeEventListener("pointerup", onPointerUp)
       window.removeEventListener("pointercancel", onPointerCancel)
     }
-  }, [band, tool, applyEdit, markTerrainUsed, updateStroke, buildingFootprints, plantFootprints, moveBuildings, moveRegion, cancelMoveDrag, pasteArmed, seizePicking, selectRegion])
+  }, [band, tool, applyEdit, markTerrainUsed, updateStroke, buildingFootprints, lockedBuildingIds, plantFootprints, moveBuildings, moveRegion, cancelMoveDrag, pasteArmed, seizePicking, selectRegion])
 
   // 网格指针流程（配合两种画布的拖动抑制 click）：
   // pointerdown 开启一笔；pointerenter 累积笔刷/推进橡皮筋/更新粘贴悬停。

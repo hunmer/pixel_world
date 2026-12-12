@@ -179,9 +179,14 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
   }
 
   /** 撤销上一步编辑；返回该步的标签（无步可撤销返回 null）。 */
-  function undo(): string | null {
+  function undo(validate?: (next: BattlefieldDocument) => string | undefined): string | null {
     if (undoStack.length === 0 || !document) return null
     const previous = undoStack[undoStack.length - 1]
+    const error = validate?.(previous.document)
+    if (error) {
+      feedback.notify("error", error)
+      return null
+    }
     setUndoStack((stack) => stack.slice(0, -1))
     setRedoStack((stack) => [...stack, { document, label: previous.label }])
     setDocument(previous.document)
@@ -189,9 +194,14 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
   }
 
   /** 重做被撤销的编辑；返回该步的标签（无步可重做返回 null）。 */
-  function redo(): string | null {
+  function redo(validate?: (next: BattlefieldDocument) => string | undefined): string | null {
     if (redoStack.length === 0 || !document) return null
     const next = redoStack[redoStack.length - 1]
+    const error = validate?.(next.document)
+    if (error) {
+      feedback.notify("error", error)
+      return null
+    }
     setRedoStack((stack) => stack.slice(0, -1))
     setUndoStack((stack) => [...stack, { document, label: next.label }])
     setDocument(next.document)

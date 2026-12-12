@@ -189,7 +189,7 @@ export interface PlaceBuildingOptions {
 export function placeBuilding(document: object, entry: BuildingEntryInput, options?: PlaceBuildingOptions): object
 /** 按 instance_id 删除建筑；删空后移除 buildings 字段。 */
 export function removeBuilding(document: object, instanceId: string): object
-export function eraseScenery(document: object, keys: readonly string[], footprints: Record<string, BuildingFootprint>): object
+export function eraseScenery(document: object, keys: readonly string[], footprints: Record<string, BuildingFootprint>, lockedBuildingIds?: ReadonlySet<string>): object
 /** 给单位附加/清除角色素材引用（unit.asset_id；null 删除）。 */
 export function attachUnitAsset(
   document: object,

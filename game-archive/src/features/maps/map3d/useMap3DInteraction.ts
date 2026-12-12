@@ -225,7 +225,8 @@ export function useMap3DInteraction(
 
   function buildingFromPointer(bundle: SceneBundle, clientX: number, clientY: number): BuildingView | null {
     const object = sceneryFromPointer(bundle, clientX, clientY)
-    return object?.parent === bundle.buildingsGroup ? object.userData.cell as BuildingView : null
+    const building = object?.parent === bundle.buildingsGroup ? object.userData.cell as BuildingView : null
+    return building?.locked ? null : building
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
@@ -281,7 +282,8 @@ export function useMap3DInteraction(
       const scenery = ctrlSelect && bundle && (onCopyBuilding || onToggleScenery)
         ? sceneryFromPointer(bundle, event.clientX, event.clientY)
         : null
-      const source = scenery && scenery.parent === bundle?.buildingsGroup ? scenery.userData.cell as BuildingView : null
+      const hitBuilding = scenery && scenery.parent === bundle?.buildingsGroup ? scenery.userData.cell as BuildingView : null
+      const source = hitBuilding?.locked ? null : hitBuilding
       const plant = scenery && scenery.parent === bundle?.trees ? (scenery.userData.cell as CanvasPlant).documentProp : undefined
       const footprintBuilding = !scenery && ctrlSelect && onToggleScenery && cell ? buildingAtCell(buildings, cell.x, cell.y) : undefined
       const instanceId = source?.instanceId ?? footprintBuilding?.instanceId

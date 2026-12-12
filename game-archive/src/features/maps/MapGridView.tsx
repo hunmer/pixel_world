@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { cn } from "@/lib/utils"
 import { isBlockCellEmpty, type BlockLayoutLike } from "../../../shared/battlefield.mjs"
 import { sideLabel, unitLabel } from "./documentView"
@@ -9,7 +9,7 @@ import { projectShapePreset, type ShapePresetPreview } from "./shapePresets.mjs"
 import type { RegionResize } from "./regionResize"
 import { terrainMeta } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
-import type { BuildingMoveFootprint, CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "./types"
+import type { BuildingFocusRequest, BuildingMoveFootprint, CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "./types"
 import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
 import { buildingAtCell } from "./workspaceTools"
 
@@ -40,6 +40,7 @@ interface MapGridViewProps {
   placementFootprint?: { w: number; h: number } | null
   plants?: readonly CanvasPlant[]
   buildings?: ReadonlyArray<CanvasBuildingFootprint>
+  buildingFocus?: BuildingFocusRequest | null
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number, building?: CanvasBuildingFootprint) => void
@@ -82,6 +83,7 @@ export function MapGridView({
   placementFootprint = null,
   plants,
   buildings,
+  buildingFocus,
   movementCosts,
   movementPath,
   onPointerDownCell,
@@ -103,6 +105,36 @@ export function MapGridView({
     : null
   const [regionDrag, setRegionDrag] = useState<Rect | null>(null)
   const cellRefs = useRef(new Map<string, HTMLButtonElement>())
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const handledFocus = useRef<BuildingFocusRequest | null>(null)
+  const [buildingFrame, setBuildingFrame] = useState<{ building: CanvasBuildingFootprint; cellSize: number } | null>(null)
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    if (!buildingFocus || buildingFocus === handledFocus.current || !viewport) return
+    const building = buildings?.find(({ instanceId }) => instanceId === buildingFocus.instanceId)
+    if (!building) return
+    handledFocus.current = buildingFocus
+    const cellSize = Math.max(10, Math.floor(Math.min(
+      viewport.clientWidth * 0.55 / building.w,
+      viewport.clientHeight * 0.55 / building.h,
+      72,
+    )))
+    setBuildingFrame({ building, cellSize })
+  }, [buildingFocus, buildings])
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    if (!buildingFrame || !viewport) return
+    const { x, y, w, h } = buildingFrame.building
+    const first = cellRefs.current.get(`${x},${y}`)?.getBoundingClientRect()
+    const last = cellRefs.current.get(`${x + w - 1},${y + h - 1}`)?.getBoundingClientRect()
+    if (!first || !last) return
+    const bounds = viewport.getBoundingClientRect()
+    viewport.scrollTo({
+      left: viewport.scrollLeft + (first.left + last.right - viewport.clientWidth) / 2 - bounds.left - viewport.clientLeft,
+      top: viewport.scrollTop + (first.top + last.bottom - viewport.clientHeight) / 2 - bounds.top - viewport.clientTop,
+    })
+  }, [buildingFrame])
   // 指针流程：按住拖动（跨格）后抑制紧随的 click——单击路径完全不变，
   // 拖动路径由父级在 window pointerup 时整笔提交。
   const draggingRef = useRef(false)
@@ -288,10 +320,12 @@ export function MapGridView({
   for (const unit of units) {
     if (unit.x >= 0 && unit.y >= 0) unitByCell.set(`${unit.x},${unit.y}`, unit)
   }
+  const cellWidth = buildingFrame ? `${buildingFrame.cellSize}px` : "minmax(22px, 44px)"
 
   return (
     <div
-      className="overflow-auto rounded-lg border bg-card p-2 lg:h-full"
+      ref={viewportRef}
+      className="h-[420px] overflow-auto rounded-lg border bg-card p-2 [container-type:size] md:h-[480px] lg:h-full"
       onDoubleClick={(event) => {
         if (event.ctrlKey || event.metaKey) return
         event.preventDefault()
@@ -304,6 +338,7 @@ export function MapGridView({
       }}
     >
       {regionDrag && <p className="mb-1 px-1 text-xs text-muted-foreground">框选中：{regionDrag.width}×{regionDrag.height}</p>}
+      <div className={buildingFrame ? "w-max px-[50cqw] py-[50cqh]" : undefined}>
       <div
         role="grid"
         aria-label="战场网格"
@@ -312,8 +347,8 @@ export function MapGridView({
         className="relative inline-grid gap-px rounded-[4px] bg-border"
         style={{
           gridTemplateColumns: showCoordinates
-            ? `24px repeat(${cols}, minmax(22px, 44px)) 24px`
-            : `repeat(${cols}, minmax(22px, 44px))`,
+            ? `24px repeat(${cols}, ${cellWidth}) 24px`
+            : `repeat(${cols}, ${cellWidth})`,
         }}
         onKeyDown={handleKeyDown}
         onPointerLeave={() => {
@@ -492,6 +527,7 @@ export function MapGridView({
             }}
           />
         )}
+      </div>
       </div>
       <p className="mt-1 px-1 text-xs text-muted-foreground" aria-live="off">
         {hovered

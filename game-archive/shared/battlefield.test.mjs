@@ -61,6 +61,21 @@ test("擦除植物与旋转建筑的任意占地格，保留地形、单位和�
   assert.equal(eraseScenery(next, ["3,2"], footprints).props, undefined)
 })
 
+test("擦除笔划保留锁定建筑，同时擦除命中的其他景物", () => {
+  const locked = { instance_id: "b1", asset_id: "shed", x: 0, y: 1, rotation: 1 }
+  const document = deepFreeze({
+    rows: ["....", "...."],
+    props: [{ x: 3, y: 1, asset_id: "tree" }],
+    buildings: [locked, { instance_id: "b2", asset_id: "shed", x: 2, y: 0, rotation: 0 }],
+  })
+  const footprints = { shed: { w: 1, h: 2 } }
+  const lockedIds = new Set(["b1"])
+  assert.equal(eraseScenery(document, ["1,1"], footprints, lockedIds), document)
+  const next = eraseScenery(document, ["1,1", "2,1", "3,1"], footprints, lockedIds)
+  assert.deepEqual(next.buildings, [locked])
+  assert.equal(next.props, undefined)
+})
+
 test("建筑缩放按比例向上取整，并参与重叠、越界和擦除校验", () => {
   assert.deepEqual(scaledBuildingFootprint({ w: 2, h: 3 }, 1.5), { w: 3, h: 5 })
   const base = { rows: ["......", "......", "......", "......"], playerUnits: [], enemyUnits: [] }

@@ -48,7 +48,7 @@ export function buildingContainsCell(building: CanvasBuildingFootprint, x: numbe
 export function buildingAtCell<T extends CanvasBuildingFootprint>(
   buildings: ReadonlyArray<T> | undefined, x: number, y: number,
 ) {
-  return buildings?.find((building) => buildingContainsCell(building, x, y))
+  return buildings?.find((building) => !building.locked && buildingContainsCell(building, x, y))
 }
 
 // 快捷键监听里忽略文本输入控件，避免打字触发工具切换。

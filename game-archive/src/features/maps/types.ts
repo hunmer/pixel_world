@@ -38,10 +38,15 @@ export interface UnitView {
 
 export interface CanvasBuildingFootprint {
   instanceId?: string
+  locked?: boolean
   x: number
   y: number
   w: number
   h: number
+}
+
+export interface BuildingFocusRequest {
+  instanceId: string
 }
 
 export interface BuildingMoveFootprint {

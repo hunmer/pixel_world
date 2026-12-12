@@ -390,7 +390,7 @@ export function buildingOccupiedCells(entry, footprints) {
 }
 
 /** 擦除笔划经过的植物和建筑。旧版 texture 植物也按格处理。 */
-export function eraseScenery(document, keys, footprints) {
+export function eraseScenery(document, keys, footprints, lockedBuildingIds) {
   assertDocument(document)
   const cells = new Set(keys)
   const props = document.props
@@ -399,7 +399,7 @@ export function eraseScenery(document, keys, footprints) {
     ? props.filter((item) => !isPlainObject(item) || !cells.has(`${item.x},${item.y}`))
     : null
   const remainingBuildings = Array.isArray(buildings)
-    ? buildings.filter((item) => !isPlainObject(item) || !buildingOccupiedCells(item, footprints)
+    ? buildings.filter((item) => !isPlainObject(item) || lockedBuildingIds?.has(item.instance_id) || !buildingOccupiedCells(item, footprints)
       .some(([x, y]) => cells.has(`${x},${y}`)))
     : null
   const removedProps = remainingProps && remainingProps.length !== props.length

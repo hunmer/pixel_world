@@ -6,7 +6,7 @@ import type { ShapePresetPreview } from "../shapePresets.mjs"
 import type { RegionResize } from "../regionResize"
 import type { PixelBounds, SceneAssetRenderMeta, SceneAssetSource } from "../sceneBillboard.mjs"
 import type { createTerrainMaterial } from "../terrainMaterial"
-import type { BuildingMoveFootprint, CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "../types"
+import type { BuildingFocusRequest, BuildingMoveFootprint, CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "../types"
 import type { UnitPortraits } from "../unitPortraits"
 
 export interface BuildingView extends CanvasBuildingFootprint {
@@ -67,6 +67,7 @@ export interface Map3DViewProps {
   // 场景实体：植物与建筑（占地已含旋转展宽；assetId 命中素材贴图时用真实 billboard）。
   propsList: CanvasPlant[]
   buildings: BuildingView[]
+  buildingFocus?: BuildingFocusRequest | null
   // 素材贴图来源（assetId → blob URL + render 元数据）；缺省时全部回退几何色块。
   assetSources?: ReadonlyMap<string, SceneAssetSource>
   /** 地图包自审：在所需纹理和实体都已绘制后捕获画布。 */

@@ -48,6 +48,7 @@ export interface CellActivationContext {
   selectedAsset: AssetLibraryEntry | null
   buildingRotation: 0 | 1 | 2 | 3
   buildingFootprints: Record<string, { w: number; h: number }>
+  lockedBuildingIds: ReadonlySet<string>
   placeSide: UnitSide
   placeClassId: string
   units: UnitView[]
@@ -82,6 +83,7 @@ export function useCellActivation(ctx: CellActivationContext) {
     selectedAsset,
     buildingRotation,
     buildingFootprints,
+    lockedBuildingIds,
     placeSide,
     placeClassId,
     units,
@@ -161,7 +163,7 @@ export function useCellActivation(ctx: CellActivationContext) {
         return
       }
       if (tool === "erase") {
-        if (fromKeyboard) applyEdit("擦除建筑和植物", (doc) => eraseScenery(doc, [cellKey(x, y)], buildingFootprints))
+        if (fromKeyboard) applyEdit("擦除建筑和植物", (doc) => eraseScenery(doc, [cellKey(x, y)], buildingFootprints, lockedBuildingIds))
         return
       }
       if (tool === "place") {
@@ -234,6 +236,6 @@ export function useCellActivation(ctx: CellActivationContext) {
         setSelection(null)
       }
     },
-    [picking, changeReplaceBlock, seizePicking, pasteArmed, clipboard, victory, tool, notify, applyEdit, markTerrainUsed, selectedTerrain, brushSize, placeSide, placeClassId, units, selection, selectedAsset, buildingRotation, buildingFootprints, inspectGrid, docTileOverrides, docProps, assetLibrary, selectRecentTerrain],
+    [picking, changeReplaceBlock, seizePicking, pasteArmed, clipboard, victory, tool, notify, applyEdit, markTerrainUsed, selectedTerrain, brushSize, placeSide, placeClassId, units, selection, selectedAsset, buildingRotation, buildingFootprints, lockedBuildingIds, inspectGrid, docTileOverrides, docProps, assetLibrary, selectRecentTerrain],
   )
 }
