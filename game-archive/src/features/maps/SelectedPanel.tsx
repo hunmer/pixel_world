@@ -1,6 +1,8 @@
+import { useId, useState } from "react"
 import { useAssetImage } from "../assets/useAssetImage"
 import { assetThumbnailUrl } from "../assets/api"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { RotateCcw, RotateCw, Trash2 } from "lucide-react"
 import { scaledBuildingFootprint } from "../../../shared/battlefield.mjs"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
@@ -22,6 +24,50 @@ interface SelectedPanelProps {
 }
 
 const ROTATION_LABELS = ["0°", "90°", "180°", "270°"] as const
+const MIN_BUILDING_SCALE = 0.5
+const MAX_BUILDING_SCALE = 4
+
+function BuildingSizeField({ baseWidth, baseHeight, scale, onScaleChange }: {
+  baseWidth: number
+  baseHeight: number
+  scale: number
+  onScaleChange: (scale: number) => void
+}) {
+  const inputId = useId()
+  const [draftWidth, setDraftWidth] = useState<string | null>(null)
+  const minWidth = baseWidth * MIN_BUILDING_SCALE
+  const maxWidth = baseWidth * MAX_BUILDING_SCALE
+
+  return (
+    <div className="grid gap-1 text-xs">
+      <label htmlFor={inputId} className="text-muted-foreground">网格宽度（格）</label>
+      <Input
+        id={inputId}
+        type="number"
+        inputMode="decimal"
+        min={minWidth}
+        max={maxWidth}
+        step="0.01"
+        value={draftWidth ?? Number((baseWidth * scale).toFixed(2))}
+        onChange={(event) => setDraftWidth(event.currentTarget.value)}
+        onBlur={(event) => {
+          const width = event.currentTarget.valueAsNumber
+          if (draftWidth !== null && width >= minWidth && width <= maxWidth) {
+            onScaleChange(width / baseWidth)
+          }
+          setDraftWidth(null)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault()
+            event.currentTarget.blur()
+          }
+        }}
+      />
+      <span className="text-muted-foreground">网格高度 {Number((baseHeight * scale).toFixed(2))} 格（等比联动）</span>
+    </div>
+  )
+}
 
 function AssetPreview({ projectId, asset }: { projectId: string; asset: AssetLibraryEntry | null }) {
   const path = asset?.sha256 ? assetThumbnailUrl(projectId, asset.id, asset.sha256) : null
@@ -56,8 +102,10 @@ export function SelectedPanel({
     const scale = building.scale ?? 1
     const footprint = scaledBuildingFootprint(buildingAsset?.footprint, scale)
     const isRotated = building.rotation % 2 === 1
-    const footprintWidth = footprint ? (isRotated ? footprint.h : footprint.w) : 1
-    const footprintHeight = footprint ? (isRotated ? footprint.w : footprint.h) : 1
+    const baseWidth = (isRotated ? buildingAsset?.footprint?.h : buildingAsset?.footprint?.w) ?? 1
+    const baseHeight = (isRotated ? buildingAsset?.footprint?.w : buildingAsset?.footprint?.h) ?? 1
+    const footprintWidth = isRotated ? footprint.h : footprint.w
+    const footprintHeight = isRotated ? footprint.w : footprint.h
     return (
       <section className="grid content-start gap-3 text-sm" aria-label="选中建筑信息">
         <div className="flex items-center gap-3 rounded-md border p-3">
@@ -72,25 +120,16 @@ export function SelectedPanel({
           <dt className="text-muted-foreground">位置</dt><dd>X{building.x + 1} / Y{building.y + 1}</dd>
           <dt className="text-muted-foreground">角度</dt><dd>{ROTATION_LABELS[building.rotation % 4]}</dd>
           <dt className="text-muted-foreground">缩放</dt><dd>×{scale.toFixed(2)}</dd>
-          <dt className="text-muted-foreground">占地</dt>
-          <dd>{footprintWidth}×{footprintHeight}</dd>
+          <dt className="text-muted-foreground">占地（向上取整）</dt>
+          <dd>{footprintWidth}×{footprintHeight} 格</dd>
         </dl>
-        <label className="grid gap-1 text-xs">
-          <span className="flex items-center justify-between">
-            <span className="text-muted-foreground">建筑缩放比例</span>
-            <span className="font-medium">×{scale.toFixed(2)}</span>
-          </span>
-          <input
-            type="range"
-            min="0.5"
-            max="4"
-            step="0.25"
-            value={scale}
-            aria-label="建筑缩放比例"
-            onChange={(event) => onBuildingScaleChange(Number(event.target.value))}
-          />
-          <span className="flex justify-between text-[10px] text-muted-foreground"><span>×0.5</span><span>每格向上取整占地</span><span>×4</span></span>
-        </label>
+        <BuildingSizeField
+          key={`${building.instance_id}:${building.rotation}`}
+          baseWidth={baseWidth}
+          baseHeight={baseHeight}
+          scale={scale}
+          onScaleChange={onBuildingScaleChange}
+        />
         <div className="grid grid-cols-4 gap-1" aria-label="建筑角度">
           {ROTATION_LABELS.map((label, rotation) => (
             <Button
