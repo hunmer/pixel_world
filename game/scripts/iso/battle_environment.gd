@@ -112,6 +112,7 @@ var sky: Environment
 
 
 func use_sky(environment: Environment) -> void:
+	install_focus()
 	sky = environment
 	sky.fog_enabled = true
 	sky.fog_mode = Environment.FOG_MODE_DEPTH
@@ -122,5 +123,27 @@ func use_sky(environment: Environment) -> void:
 
 func update_haze(camera: Camera3D) -> void:
 	var focus := float(camera.get("presentation_distance"))
+	var closeup := smoothstep(35.0, 8.0, focus)
+	focus_material.set_shader_parameter("max_blur_lod", lerpf(0.85, 2.1, closeup))
+	focus_material.set_shader_parameter("focus_half_height", lerpf(0.33, 0.22, closeup))
 	sky.fog_depth_begin = focus + 1.5
 	sky.fog_depth_end = focus + 15.0
+
+
+var focus_material := ShaderMaterial.new()
+
+
+func install_focus() -> void:
+	if focus_material.shader != null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "LandscapeFocus"
+	layer.layer = -1
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	focus_material.shader = preload("res://shaders/tilt_shift_dof.gdshader")
+	focus_material.set_shader_parameter("focus_feather", 0.19)
+	rect.material = focus_material
+	layer.add_child(rect)

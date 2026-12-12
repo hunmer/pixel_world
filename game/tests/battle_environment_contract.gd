@@ -43,6 +43,10 @@ func _run() -> void:
 	field.use_sky(sky)
 	field.update_haze(camera)
 	check(sky.fog_enabled and sky.fog_depth_begin > camera.presentation_distance, "远景雾在焦点后开始")
+	var wide: float = field.focus_material.get_shader_parameter("max_blur_lod")
+	camera.presentation_distance = 7
+	field.update_haze(camera)
+	check(field.focus_material.get_shader_parameter("max_blur_lod") > wide, "近景加深移轴虚化")
 	renderer.free()
 	camera.free()
 	field.free()
