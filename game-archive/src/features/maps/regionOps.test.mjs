@@ -7,6 +7,7 @@ import { BattlefieldError, blockLayoutLevelAt, ensureBlockLayout, inspectBattlef
 import {
   applyBuildingBatchAdjustment,
   applyBuildingMove,
+  applyBuildingsMove,
   applyHeightStroke,
   applyRegionMove,
   applyRegionPaste,
@@ -664,6 +665,45 @@ test("批量删除只移除选中的建筑和植物，同格植物按原索引�
   const deleted = removeSelectedScenery(draft, ["b"], [0, 2])
   assert.deepEqual(deleted.buildings, [draft.buildings[0]])
   assert.deepEqual(deleted.props, [draft.props[1]])
+})
+
+test("批量移动建筑保留相对位置和实例字段，允许进入其他已选建筑原来的占地", () => {
+  const draft = deepFreeze({
+    rows: Array(5).fill("......"),
+    buildings: [
+      { instance_id: "a", asset_id: "hall", x: 0, y: 0, rotation: 1, scale: 1.5 },
+      { instance_id: "b", asset_id: "hut", x: 2, y: 1, rotation: 0 },
+      { instance_id: "c", asset_id: "hut", x: 5, y: 4, rotation: 0 },
+    ],
+    props: [{ x: 0, y: 2, asset_id: "tree" }],
+  })
+  const footprints = { hall: { w: 2, h: 1 } }
+  const moved = applyBuildingsMove(draft, ["a", "b"], 2, 1, footprints)
+  assert.deepEqual(moved.buildings, [
+    { ...draft.buildings[0], x: 2, y: 1 },
+    { ...draft.buildings[1], x: 4, y: 2 },
+    draft.buildings[2],
+  ])
+  assert.strictEqual(moved.buildings[2], draft.buildings[2])
+  assert.strictEqual(moved.props, draft.props)
+  assert.strictEqual(applyBuildingsMove(draft, ["a", "b"], 0, 0, footprints), draft)
+})
+
+test("批量移动建筑在任一目标越界或与建筑、单位碰撞时整笔拒绝", () => {
+  const draft = deepFreeze({
+    rows: Array(4).fill("....."),
+    buildings: [
+      { instance_id: "a", asset_id: "hut", x: 0, y: 0, rotation: 0 },
+      { instance_id: "b", asset_id: "hut", x: 2, y: 0, rotation: 0 },
+      { instance_id: "c", asset_id: "hut", x: 3, y: 1, rotation: 0 },
+    ],
+    playerUnits: [{ class: "swordsman", x: 3, y: 2 }],
+  })
+  const move = (dx, dy) => applyBuildingsMove(draft, ["a", "b"], dx, dy)
+  assertBattlefieldError(() => move(3, 0), "buildings.x", "越界")
+  assertBattlefieldError(() => move(1, 1), "buildings.instance_id", "既有建筑")
+  assertBattlefieldError(() => move(1, 2), "buildings.instance_id", "playerUnits")
+  assert.deepEqual(draft.buildings.map(({ x, y }) => [x, y]), [[0, 0], [2, 0], [3, 1]])
 })
 
 test("applyBuildingMove：仅平移指定的旋转缩放建筑，越界和占用冲突整笔拒绝", () => {

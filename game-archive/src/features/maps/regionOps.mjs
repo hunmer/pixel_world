@@ -479,6 +479,26 @@ export function applyBuildingMove(document, instanceId, x, y, footprints) {
     buildings.filter((item) => item !== building), footprints)
 }
 
+/** 等距平移选中的建筑，统一验证目标占地。 */
+export function applyBuildingsMove(document, instanceIds, dx, dy, footprints) {
+  if (!Number.isInteger(dx) || !Number.isInteger(dy)) {
+    throw new BattlefieldError("移动偏移 dx/dy 必须是整数", "buildings.x")
+  }
+  const missing = new Set(instanceIds)
+  const moved = new Map()
+  const stationary = []
+  for (const building of Array.isArray(document.buildings) ? document.buildings : []) {
+    if (isPlainObject(building) && missing.delete(building.instance_id)) {
+      moved.set(building, { ...building, x: building.x + dx, y: building.y + dy })
+    } else {
+      stationary.push(building)
+    }
+  }
+  if (missing.size) throw new BattlefieldError(`建筑不存在: "${missing.values().next().value}"`, "buildings.instance_id")
+  if (!moved.size || (dx === 0 && dy === 0)) return document
+  return applyBuildingTransforms(document, moved, stationary, footprints)
+}
+
 /** 批量旋转或等比调整一格宽度，按所有建筑的最终占地统一校验。 */
 export function applyBuildingBatchAdjustment(document, instanceIds, action, footprints) {
   if (!Array.isArray(document.buildings)) return document

@@ -47,7 +47,8 @@ export function Map3DView({
   regionResize,
   pasteRect = null,
   buildingBrush = null,
-  buildingMovePreview = null,
+  buildingMovePreview,
+  buildingMoveFootprint,
   pickBuildingForMove = false,
   plantBrush = false,
   pickScenery = false,
@@ -104,11 +105,12 @@ export function Map3DView({
   useMap3DOverlays(bundleRef, topListRef, {
     ...dimensions, hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys,
     bandRect: regionDrag ?? bandRect, regionRect: visibleRegionRect, pasteRect, grid, blockLayout, selectedSceneryCells,
+    buildingMoveFootprint,
   })
   useMap3DEntities(bundleRef, interactionRef, {
     ...dimensions, grid, blockLayout, quadrant, propsList, buildings, buildingBrush, assetSources, units, portraits, selection,
     targetCell, selectedBuildingIds, columnTop, flatColor, spriteTick, preserveRotationCenter: Boolean(onRotate), hovered,
-    buildingDragPreview: copyPreview ?? buildingMovePreview,
+    buildingDragPreview: copyPreview ? [copyPreview] : buildingMovePreview,
   })
   useMap3DPreviewCapture(bundleRef, topListRef, {
     ...dimensions, onPreviewCapture, previewCaptureOptions, tileOverrides, buildings, propsList, blockLayout,

@@ -35,7 +35,7 @@ export const TOOLS: ToolSpec[] = [
   { value: "height-lower", label: "8 降低高度", hint: "点击或拖动降低一层。命中建筑或植物时，整片占地同步降低，任一格达到 0 层时停止。", icon: ArrowDownFromLine, shortcut: "8" },
   { value: "erase", label: "E 橡皮擦", hint: "点击或拖过植物、建筑及其占地即可擦除。每笔可撤销。", icon: Eraser, shortcut: "e" },
   { value: "asset", label: "9 素材摆放", hint: "从项目素材库选择地皮/植物/建筑/角色，点击画布应用引用；建筑按所选朝向占旋转后占地（T 键旋转）。", icon: Package, shortcut: "9" },
-  { value: "move", label: "M 区域移动", hint: "拖动建筑可单独移动。框选后可拖动选区或按方向键平移，右键工具可设置原区域的处理方式。", icon: Move, shortcut: "m" },
+  { value: "move", label: "M 区域移动", hint: "拖动任一选中建筑可整组平移，也可按方向键移动。框选区域后可整体移动，右键可设置原区域的处理方式。", icon: Move, shortcut: "m" },
 ]
 
 export const TERRAIN_SLOT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Shift+1"] as const

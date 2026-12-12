@@ -5,7 +5,7 @@ import type { Rect } from "../regionOps.mjs"
 import type { RegionResize } from "../regionResize"
 import type { PixelBounds, SceneAssetRenderMeta, SceneAssetSource } from "../sceneBillboard.mjs"
 import type { createTerrainMaterial } from "../terrainMaterial"
-import type { CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "../types"
+import type { BuildingMoveFootprint, CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "../types"
 import type { UnitPortraits } from "../unitPortraits"
 
 export interface BuildingView extends CanvasBuildingFootprint {
@@ -44,7 +44,8 @@ export interface Map3DViewProps {
   regionResize?: RegionResize
   pasteRect?: { rect: Rect; valid: boolean } | null
   buildingBrush?: Omit<BuildingView, "x" | "y"> | null
-  buildingMovePreview?: BuildingView | null
+  buildingMovePreview?: readonly BuildingView[]
+  buildingMoveFootprint?: BuildingMoveFootprint
   pickBuildingForMove?: boolean
   plantBrush?: boolean
   pickScenery?: boolean

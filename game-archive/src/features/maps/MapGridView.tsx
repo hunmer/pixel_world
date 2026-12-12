@@ -7,7 +7,7 @@ import { RegionCornerHandles } from "./RegionCornerHandles"
 import type { RegionResize } from "./regionResize"
 import { terrainMeta } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
-import type { CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "./types"
+import type { BuildingMoveFootprint, CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "./types"
 import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
 import { buildingAtCell } from "./workspaceTools"
 
@@ -32,6 +32,7 @@ interface MapGridViewProps {
   pasteRect?: { rect: Rect; valid: boolean } | null
   moveRegionWithArrows?: boolean
   pickBuildingForMove?: boolean
+  buildingMoveFootprint?: BuildingMoveFootprint
   placementFootprint?: { w: number; h: number } | null
   plants?: readonly CanvasPlant[]
   buildings?: ReadonlyArray<CanvasBuildingFootprint>
@@ -71,6 +72,7 @@ export function MapGridView({
   pasteRect = null,
   moveRegionWithArrows = false,
   pickBuildingForMove = false,
+  buildingMoveFootprint,
   placementFootprint = null,
   plants,
   buildings,
@@ -333,7 +335,8 @@ export function MapGridView({
                 const inStroke = strokeSet.has(key)
                 const inBand = regionDrag !== null ? rectContains(regionDrag, x, y) : bandRect !== null && rectContains(bandRect, x, y)
               const inRegion = regionRect !== null && rectContains(regionRect, x, y)
-              const inPaste = pasteRect !== null && rectContains(pasteRect.rect, x, y)
+              const targetValid = buildingMoveFootprint?.cells.has(key) ? buildingMoveFootprint.valid
+                : pasteRect && rectContains(pasteRect.rect, x, y) ? pasteRect.valid : undefined
               const inPreview = previewRect !== null && rectContains(previewRect, x, y)
               const inBrushPreview = brushPreview !== null && rectContains(brushPreview, x, y)
               const scenery = sceneryByCell.get(key)
@@ -381,10 +384,10 @@ export function MapGridView({
                     isTarget && "ring-2 ring-primary ring-offset-1",
                     inBand && "ring-2 ring-primary/40",
                     inRegion && "ring-2 ring-primary",
-                    inPaste && pasteRect?.valid === false && "ring-2 ring-destructive",
-                    inPaste && pasteRect?.valid === true && "ring-2 ring-emerald-600/70",
                     inPreview && "ring-2 ring-emerald-500/60",
                     scenerySelected && "ring-2 ring-cyan-500",
+                    targetValid === false && "ring-2 ring-destructive",
+                    targetValid === true && "ring-2 ring-emerald-600/70",
                   )}
                   style={terrainTileStyle(cell)}
                 >

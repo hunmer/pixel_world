@@ -27,7 +27,7 @@ export function useMap3DRegionBox(
 }
 
 type OverlayOptions = GridDimensions & Pick<Map3DViewProps, "strokeKeys" | "selectedSceneryCells" | "bandRect" | "regionRect" |
-  "pasteRect" | "grid" | "blockLayout"> & Required<Pick<Map3DViewProps, "plantBrush" | "brushPreviewSize">> & {
+  "pasteRect" | "buildingMoveFootprint" | "grid" | "blockLayout"> & Required<Pick<Map3DViewProps, "plantBrush" | "brushPreviewSize">> & {
   hovered: Cell | null
   buildingBrush: Map3DViewProps["buildingBrush"]
 }
@@ -35,7 +35,7 @@ type OverlayOptions = GridDimensions & Pick<Map3DViewProps, "strokeKeys" | "sele
 export function useMap3DOverlays(
   bundleRef: SceneRef,
   topListRef: RefObject<number[]>,
-  { hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys, selectedSceneryCells, bandRect, regionRect, pasteRect, grid, blockLayout,
+  { hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys, selectedSceneryCells, bandRect, regionRect, pasteRect, buildingMoveFootprint, grid, blockLayout,
     hasGrid, rows, cols }: OverlayOptions,
 ) {
   const previewRect = useMemo(() => {
@@ -78,6 +78,7 @@ export function useMap3DOverlays(
         entries.push({ key, x, y, color })
       }
     }
+    pushKeys(buildingMoveFootprint?.cells, buildingMoveFootprint?.valid === false ? "#a32b37" : "#057a55")
     pushKeys(selectedSceneryCells, "#0891b2")
     pushKeys(strokeKeys, "#3b5b8c")
     push(bandRect, "#3b5b8c")
@@ -101,5 +102,5 @@ export function useMap3DOverlays(
     }
     overlay.instanceMatrix.needsUpdate = true
     if (overlay.instanceColor) overlay.instanceColor.needsUpdate = true
-  }, [strokeKeys, selectedSceneryCells, bandRect, regionRect, pasteRect, previewRect, brushPreview, grid, blockLayout, hasGrid, rows, cols])
+  }, [strokeKeys, selectedSceneryCells, bandRect, regionRect, pasteRect, buildingMoveFootprint, previewRect, brushPreview, grid, blockLayout, hasGrid, rows, cols])
 }

@@ -155,6 +155,17 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // 钩子/回调里可安全使用的网格与布局（render 段的窄化不影响这里）。
   const inspectGrid = inspect !== null && inspect.ok ? inspect.grid : ([] as string[][])
 
+  const selectedScenery = useMemo(() => selectedMapItem?.kind === "scenery" ? {
+    ...selectedMapItem,
+    buildingIds: selectedMapItem.buildingIds.filter((id) => docBuildings.some((building) => building.instance_id === id)),
+    plants: selectedMapItem.plants.filter((plant) => docProps.includes(plant)),
+  } : null, [selectedMapItem, docBuildings, docProps])
+  const selectedBuildingIds = useMemo(() => {
+    if (selectedMapItem?.kind === "building") return new Set([selectedMapItem.instanceId])
+    if (selectedScenery?.buildingIds.length) return new Set(selectedScenery.buildingIds)
+    return undefined
+  }, [selectedMapItem, selectedScenery])
+
   // —— 区域与笔刷编辑（含区域预设）/ 画布场景层 / 移动预览 / 方块替换面板 ——
   const region = useRegionEditing({
     workspaceRef,
@@ -169,6 +180,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     brushSize: activeBrushSize,
     markTerrainUsed,
     buildingFootprints: placement.buildingFootprints,
+    selectedBuildingIds,
     plantFootprints: placement.plantFootprints,
     moveSourceFill,
     applyEdit,
@@ -279,16 +291,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       return buildingIds.length || plants.length ? { kind: "scenery", buildingIds, plants } : null
     })
   }, [docProps])
-  const selectedScenery = useMemo(() => selectedMapItem?.kind === "scenery" ? {
-    ...selectedMapItem,
-    buildingIds: selectedMapItem.buildingIds.filter((id) => docBuildings.some((building) => building.instance_id === id)),
-    plants: selectedMapItem.plants.filter((plant) => docProps.includes(plant)),
-  } : null, [selectedMapItem, docBuildings, docProps])
-  const selectedBuildingIds = useMemo(() => {
-    if (selectedMapItem?.kind === "building") return new Set([selectedMapItem.instanceId])
-    if (selectedScenery?.buildingIds.length) return new Set(selectedScenery.buildingIds)
-    return undefined
-  }, [selectedMapItem, selectedScenery])
   const selectedPlantCells = useMemo(() =>
     selectedScenery?.plants.length ? new Set(selectedScenery.plants.map(({ x, y }) => cellKey(x, y))) : undefined,
   [selectedScenery])
@@ -700,14 +702,18 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const canvasRegion = rotatedView?.rect ?? regionRect
   const targetPreview = rotationActive && rotationPreview && !rotationPreview.ok
     ? { rect: rotationPreview.rect, valid: false }
-    : movePreview ?? pasteRect
+    : movePreview && !movePreview.buildingMove ? movePreview : pasteRect
   const pickBuildingForMove = !rotationActive && tool === "move" && !pasteArmed && !seizePicking
-  const draggedBuilding = pickBuildingForMove && movePreview?.valid && movePreview.buildingId
-    ? sceneBuildings.find((building) => building.instanceId === movePreview.buildingId)
+  const buildingMove = pickBuildingForMove ? movePreview?.buildingMove : undefined
+  const movedBuildings = buildingMove
+    ? sceneBuildings.filter((building) => buildingMove.ids.includes(building.instanceId)).map((building) => ({
+        ...building, x: building.x + buildingMove.dx, y: building.y + buildingMove.dy,
+      }))
     : undefined
-  const buildingMovePreview = draggedBuilding && movePreview
-    ? { ...draggedBuilding, x: movePreview.rect.x, y: movePreview.rect.y }
-    : null
+  const buildingMoveFootprint = movedBuildings && movePreview ? {
+    cells: new Set(movedBuildings.flatMap(({ x, y, w, h }) => rectCellKeys({ x, y, width: w, height: h }))),
+    valid: movePreview.valid,
+  } : undefined
   const canvasActivate = !rotationActive && movementActive ? chooseMovementCell : activateCanvasCell
   const canvasPointerDown = rotationActive || movementActive ? undefined : handlePointerDownCell
   const canvasPointerEnter = rotationActive ? undefined
@@ -808,7 +814,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   regionResize={resizeHandles}
                   pasteRect={targetPreview}
                   buildingBrush={rotationActive ? null : buildingBrush}
-                  buildingMovePreview={buildingMovePreview}
+                  buildingMoveFootprint={buildingMoveFootprint}
+                  buildingMovePreview={movePreview?.valid ? movedBuildings : undefined}
                   pickBuildingForMove={pickBuildingForMove}
                   plantBrush={!rotationActive && plantBrush}
                   pickScenery={(tool === "erase" || tool === "height-raise" || tool === "height-lower") && !seizePicking && !pasteArmed}
@@ -846,7 +853,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   regionRect={canvasRegion}
                   regionResize={resizeHandles}
                   pasteRect={targetPreview}
-                  moveRegionWithArrows={!rotationActive && tool === "move" && regionRect !== null && !pasteArmed && !seizePicking}
+                  buildingMoveFootprint={buildingMoveFootprint}
+                  moveRegionWithArrows={pickBuildingForMove && (regionRect !== null || Boolean(selectedBuildingIds?.size))}
                   pickBuildingForMove={pickBuildingForMove}
                   placementFootprint={rotationActive ? null : placementFootprint}
                   plants={sceneProps}

@@ -44,6 +44,11 @@ export interface CanvasBuildingFootprint {
   h: number
 }
 
+export interface BuildingMoveFootprint {
+  cells: ReadonlySet<string>
+  valid: boolean
+}
+
 export type OpenBuildingActions = (instanceId: string, clientX: number, clientY: number) => void
 
 export type SceneryTarget = { kind: "building"; instanceId: string } | { kind: "plant"; plant: DocumentPropRef }

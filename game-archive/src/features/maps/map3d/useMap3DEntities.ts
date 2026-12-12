@@ -102,7 +102,7 @@ type EntityOptions = GridDimensions & Pick<Map3DViewProps, "grid" | "blockLayout
   spriteTick: number
   preserveRotationCenter: boolean
   hovered: Cell | null
-  buildingDragPreview: BuildingView | null
+  buildingDragPreview: readonly BuildingView[] | undefined
 }
 
 export function useMap3DEntities(
@@ -265,11 +265,11 @@ export function useMap3DEntities(
   useEffect(() => {
     const bundle = bundleRef.current
     if (!bundle || !hasGrid) return
-    const previewBuilding = buildingDragPreview ?? (buildingBrush && hovered ? { ...buildingBrush, ...hovered } : null)
-    if (!previewBuilding || previewBuilding.x + previewBuilding.w > cols || previewBuilding.y + previewBuilding.h > rows) return
+    const previewBuildings = buildingDragPreview ?? (buildingBrush && hovered ? [{ ...buildingBrush, ...hovered }] : [])
+    if (!previewBuildings.length) return
     const preview = new THREE.Group()
     const materials: THREE.Material[] = []
-    drawBuilding(bundle, preview, previewBuilding, (material) => {
+    function ghostMaterial(material: THREE.Material) {
       const ghost = material.clone()
       ghost.transparent = true
       ghost.opacity = 0.45
@@ -277,7 +277,13 @@ export function useMap3DEntities(
       ghost.depthWrite = false
       materials.push(ghost)
       return ghost
-    })
+    }
+    for (const building of previewBuildings) {
+      if (building.x + building.w <= cols && building.y + building.h <= rows) {
+        drawBuilding(bundle, preview, building, ghostMaterial)
+      }
+    }
+    if (!preview.children.length) return
     bundle.world.add(preview)
     return () => {
       bundle.world.remove(preview)

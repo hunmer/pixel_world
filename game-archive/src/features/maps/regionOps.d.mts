@@ -135,6 +135,9 @@ export function applyRegionMove(
 export function applyBuildingMove(
   document: object, instanceId: string, x: number, y: number, footprints?: Record<string, BuildingFootprint>,
 ): object
+export function applyBuildingsMove(
+  document: object, instanceIds: readonly string[], dx: number, dy: number, footprints?: Record<string, BuildingFootprint>,
+): object
 export type BuildingBatchAction = "clockwise" | "counterclockwise" | "grow" | "shrink"
 export function applyBuildingBatchAdjustment(
   document: object, instanceIds: readonly string[], action: BuildingBatchAction, footprints?: Record<string, BuildingFootprint>,
