@@ -192,7 +192,7 @@ func _ensure_terrain_3d() -> void:
 	add_child(_terrain_3d)
 
 
-## 构建整张地图的地形柱。grid: GridSystem。
+## 战场在 setup 前启用，保留编辑器的静态渲染。
 func enable_environment() -> void:
 	if atmosphere == null:
 		atmosphere = preload("res://scripts/iso/battle_environment.gd").new()
@@ -228,7 +228,7 @@ func rebuild_all() -> void:
 
 
 ## 重建单格并刷新渲染批次。
-func refresh_cell(x: int, y: int) -> void:
+func refresh_cell(x: int, y: int, refresh_environment := true) -> void:
 	var cell := Vector2i(x, y)
 	if _columns.has(cell):
 		var old: Variant = _columns[cell]
@@ -241,7 +241,7 @@ func refresh_cell(x: int, y: int) -> void:
 		_build_column(cell)
 	if _terrain_3d != null:
 		_terrain_3d.flush()
-		if atmosphere != null:
+		if refresh_environment and atmosphere != null:
 			atmosphere.populate(self)
 
 
@@ -387,7 +387,7 @@ func set_camera_quadrant(quadrant: int) -> void:
 			affected[cell] = true
 	for cell in affected:
 		if _columns.has(cell):
-			refresh_cell(cell.x, cell.y)
+			refresh_cell(cell.x, cell.y, false)
 
 
 func building_visuals_snapshot() -> Array:

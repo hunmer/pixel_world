@@ -47,14 +47,10 @@ func _ready() -> void:
 	await capture("impact", 0.18)
 	await rig.end()
 	await capture("restored")
-	var original := camera.global_transform
-	camera.yaw_radians += PI * 0.5
-	camera.target_yaw_radians = camera.yaw_radians
-	camera._apply_view()
+	battle._rotate_camera(1)
 	await capture("rotated")
-	camera.yaw_radians -= PI * 0.5
-	camera.target_yaw_radians = camera.yaw_radians
-	camera.global_transform = original
+	battle._reset_camera_rotation()
+	await get_tree().create_timer(0.72).timeout
 	for mode in ["rain", "snow"]:
 		field.set_weather(mode)
 		await capture(mode)

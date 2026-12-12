@@ -23,7 +23,10 @@ void vertex() {
 
 void fragment() {
 	vec2 p = floor(UV * vec2(8., 6.));
-	float blade = abs(p.x - 3.5);
-	if (blade > 1.0 + p.y * 0.4 || (p.y < 3.0 && mod(p.x, 2.0) < 1.0)) { discard; }
-	ALBEDO = mix(vec3(0.55,0.72,0.21), vec3(0.15,0.35,0.09), p.y / 5.0);
+	// 三片不同高度的折线叶，底边留出负空间。
+	bool left = p.y >= 2. && p.x == 1. + floor((p.y - 2.) * 0.55);
+	bool middle = p.x == 4. - step(3., p.y);
+	bool right = p.y >= 1. && p.x == 7. - floor(p.y * 0.6);
+	if (!left && !middle && !right && !(p.y == 5. && p.x == 4.)) { discard; }
+	ALBEDO = mix(vec3(0.55,0.72,0.21), vec3(0.23,0.43,0.09), p.y / 5.0);
 }

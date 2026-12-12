@@ -17,6 +17,7 @@ void fragment() {
 	float drift = dot(wind, INV_VIEW_MATRIX[0].xz);
 	vec2 uv = UV;
 	uv.x -= tip * (drift + length(wind) * sway) * 1.45 / float(textureSize(leaves, 0).x);
+	if (uv.x < 0.0 || uv.x > 1.0) { discard; }
 	vec4 pixel = texture(leaves, uv) * COLOR;
 	ALBEDO = pixel.rgb;
 	ALPHA = pixel.a;

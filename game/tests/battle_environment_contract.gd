@@ -117,6 +117,11 @@ func _run() -> void:
 	var pos := Field.Iso.grid_to_world(cell, terrain.visual_top_level(cell.x, cell.y))
 	var screen := board_camera.unproject_position(pos)
 	check(terrain.pick_cell(screen, root.get_visible_rect().size) == cell, "测试图投影拾取")
+	var original_grass: Node = terrain.atmosphere.layers.Grass
+	board_camera.rotate_step(1, false)
+	demo.battle._sync_building_view()
+	check(terrain.atmosphere.layers.Grass == original_grass, "转向只更新建筑，不重建草丛")
+	check(terrain.pick_cell(board_camera.unproject_position(pos), root.get_visible_rect().size) == cell, "转向后选格")
 	demo.queue_free()
 	await process_frame
 	print("battle_environment failures=", failures)

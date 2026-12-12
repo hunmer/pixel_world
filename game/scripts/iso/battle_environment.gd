@@ -24,7 +24,7 @@ func advance(delta: float) -> void:
 func _process(delta: float) -> void:
 	advance(delta)
 	var camera := get_viewport().get_camera_3d()
-	if camera != null and sky != null:
+	if camera != null and sky != null and "presentation_distance" in camera:
 		update_haze(camera)
 
 
@@ -149,13 +149,14 @@ func use_sky(environment: Environment) -> void:
 
 func update_haze(camera: Camera3D) -> void:
 	var focus := float(camera.get("presentation_distance"))
-	var closeup := smoothstep(35.0, 8.0, focus)
+	var closeup := 1.0 - smoothstep(8.0, 35.0, focus)
 	focus_material.set_shader_parameter("max_blur_lod", lerpf(0.85, 2.1, closeup))
 	focus_material.set_shader_parameter("focus_half_height", lerpf(0.33, 0.22, closeup))
 	sky.fog_depth_begin = focus + 1.5
 	sky.fog_depth_end = focus + 15.0
 
 
+var weather_material := ShaderMaterial.new()
 var focus_material := ShaderMaterial.new()
 
 
@@ -173,6 +174,12 @@ func install_focus() -> void:
 	focus_material.set_shader_parameter("focus_feather", 0.19)
 	rect.material = focus_material
 	layer.add_child(rect)
+	var veil := ColorRect.new()
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	weather_material.shader = preload("res://shaders/weather_overlay.gdshader")
+	veil.material = weather_material
+	layer.add_child(veil)
 
 
 func attach_glow(light: OmniLight3D) -> void:
@@ -214,6 +221,8 @@ func set_weather(mode: String) -> void:
 	weather = mode if mode in ["snow", "rain"] else "clear"
 	strength = 1.7 if weather == "rain" else (1.2 if weather == "snow" else 1.0)
 	if sky != null:
+		weather_material.set_shader_parameter("rain_amount", 1.0 if weather == "rain" else 0.0)
+		weather_material.set_shader_parameter("snow_amount", 1.0 if weather == "snow" else 0.0)
 		sky.fog_density = 0.22 if weather == "clear" else 0.45
 	if layers.has("Weather"):
 		materials.erase(layers.Weather.material_override)
