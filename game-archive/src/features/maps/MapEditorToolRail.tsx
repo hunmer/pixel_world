@@ -11,7 +11,7 @@ export type HeightBrushTool = "height-raise" | "height-lower"
 type MoveSourceMode = RegionMoveSourceFill["mode"]
 
 const MOVE_SOURCE_MODES = [
-  ["empty", "留空"],
+  ["empty", "清空方块"],
   ["block", "方块填充"],
   ["edge", "边缘填充"],
 ] as const
