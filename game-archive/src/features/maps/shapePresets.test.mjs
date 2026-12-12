@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { BattlefieldError, TERRAIN_STAND_LEVELS, terrainGrid } from "../../../shared/battlefield.mjs"
 import { generateBattlefieldDocument } from "./biomes/generate.mjs"
-import { SHAPE_PRESETS, applyShapePreset, generateShapeZ } from "./shapePresets.mjs"
+import { SHAPE_PRESETS, applyShapePreset, generateShapeZ, projectShapePreset } from "./shapePresets.mjs"
 
 // shapePresets.test.mjs — 参数化方块预设的契约测试：
 //   * generateShapeZ：形状语义（峰心最高/边缘归零/山脊沿长轴/火山口环形内凹/
@@ -126,6 +126,29 @@ test("applyShapePreset：水池只写水面格，清除水面覆盖并按水面�
   assert.equal(clipped.count, 4)
   assert.equal(clipped.clipped, 1)
   assert.equal(standAt(clipped.document, 4, 2), 0)
+})
+
+test("projectShapePreset：移动锚点重算高度和裁剪，预览与点击写入一致", () => {
+  const document = deepFreeze({
+    rows: [".....", ".....", ".....", ".....", "....."],
+    block_layout: { version: 1, default_z: 2, cells: [{ x: 2, y: 2, z: 15 }] },
+  })
+  const { grid } = terrainGrid(document)
+  const params = { width: 5, height: 5, maxZ: 4 }
+  const field = generateShapeZ("dome", params)
+  const first = projectShapePreset(field, { x: 0, y: 0 }, grid, document.block_layout)
+  assert.equal(first.clipped, 0)
+  assert.equal(first.cells.find(({ x, y }) => x === 2 && y === 2).z, 6)
+
+  const anchor = { x: 2, y: 2 }
+  const preview = projectShapePreset(field, anchor, grid, document.block_layout)
+  const applied = applyShapePreset(document, anchor, "dome", params)
+  assert.equal(preview.clipped, 16)
+  assert.equal(applied.clipped, preview.clipped)
+  assert.equal(applied.count, preview.cells.length)
+  assert.equal(preview.cells.at(-1).z, 16)
+  for (const { x, y, z } of preview.cells) assert.equal(standAt(applied.document, x, y), z)
+  assert.equal(standAt(document, 4, 4), 2)
 })
 
 test("generateShapeZ：未知预设抛 BattlefieldError", () => {

@@ -170,6 +170,28 @@ export function generateShapeZ(presetId, params = {}) {
   return field
 }
 
+/** 将相对高度投影到地图格，供画布预览和实际写入共用。 */
+export function projectShapePreset(field, anchor, grid, blockLayout) {
+  const baseZ = standLevelAt(grid, blockLayout, anchor.x, anchor.y)
+  const cells = []
+  let clipped = 0
+  for (let y = 0; y < field.length; y += 1) {
+    for (let x = 0; x < field[y].length; x += 1) {
+      const offset = field[y][x]
+      if (offset === null) continue
+      const tx = anchor.x + x
+      const ty = anchor.y + y
+      if (tx < 0 || tx >= (grid[ty]?.length ?? 0)) {
+        clipped += 1
+        continue
+      }
+      const z = Math.max(BLOCK_LAYOUT_MIN_Z, Math.min(BLOCK_LAYOUT_MAX_Z, baseZ + offset))
+      cells.push({ x: tx, y: ty, z, offset })
+    }
+  }
+  return { cells, clipped }
+}
+
 /**
  * 把预设高度场写入文档：以 rect 左上角为锚点，按参数宽高逐格 setBlockHeight
  * （隐式地图自动升级为显式 block_layout）。高度以锚点原有的站立层为基准，
@@ -190,38 +212,24 @@ export function applyShapePreset(document, rect, presetId, params = {}, placemen
   if (!preset) throw new BattlefieldError(`未知方块预设：${presetId}`)
 
   const field = generateShapeZ(presetId, params)
-  const height = field.length
-  const width = height > 0 ? field[0].length : 0
-  const shape = terrainGrid(document)
-  const baseZ = standLevelAt(shape.grid, document.block_layout, rect.x, rect.y)
+  const { grid } = terrainGrid(document)
+  const { cells, clipped } = projectShapePreset(field, rect, grid, document.block_layout)
+  if (preset.water && cells.length === 0) return { document, count: 0, clipped }
   let next = ensureBlockLayout(document)
   const cellsByBlock = new Map()
   const candidates = Array.isArray(placement) ? placement : null
-  let count = 0
-  let clipped = 0
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const z = field[y][x]
-      if (z === null) continue
-      const tx = rect.x + x
-      const ty = rect.y + y
-      if (tx < 0 || ty < 0 || tx >= shape.width || ty >= shape.height) {
-        clipped += 1
-        continue
-      }
-      next = setBlockHeight(next, tx, ty, Math.max(BLOCK_LAYOUT_MIN_Z, Math.min(BLOCK_LAYOUT_MAX_Z, baseZ + z)))
-      const block = preset.water ? WATER_BLOCK : candidates
-        ? candidates[Math.floor(Math.random() * candidates.length)]
-        : placement[z]
-      if (block) {
-        if (!cellsByBlock.has(block)) cellsByBlock.set(block, [])
-        cellsByBlock.get(block).push({ x: tx, y: ty })
-      }
-      count += 1
+  for (const { x, y, z, offset } of cells) {
+    next = setBlockHeight(next, x, y, z)
+    const block = preset.water ? WATER_BLOCK : candidates
+      ? candidates[Math.floor(Math.random() * candidates.length)]
+      : placement[offset]
+    if (block) {
+      if (!cellsByBlock.has(block)) cellsByBlock.set(block, [])
+      cellsByBlock.get(block).push({ x, y })
     }
   }
   for (const [{ kind, id }, cells] of cellsByBlock) {
     next = writeCells(next, cells, kind, id).document
   }
-  return { document: preset.water && count === 0 ? document : next, count, clipped }
+  return { document: next, count: cells.length, clipped }
 }

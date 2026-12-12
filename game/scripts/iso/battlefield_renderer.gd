@@ -22,6 +22,7 @@ const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 const TerrainMaterialRegistryScript = preload("res://scripts/world/terrain_material_registry.gd")
 const BlockLayoutScript = preload("res://scripts/core/block_layout.gd")
 const TerrainOverrideFaces = preload("res://scripts/iso/terrain_override_faces.gd")
+const TorchBlockScript = preload("res://scripts/iso/torch_block.gd")
 
 ## 材质配置来源（只读 materials 段，不加载整套生态配置）
 const MATERIALS_CONFIG_PATH := "res://config/battlefield_materials.json"
@@ -94,6 +95,8 @@ var _building_occlusion := preload("res://scripts/iso/building_occlusion_control
 var _interior_view: Node3D = null
 var _interior_dirty: bool = true
 var _interior_revealed: Dictionary = {}
+var _torch_lights: Array[OmniLight3D] = []
+var _torch_blocks: Array[Dictionary] = []
 ## 调试断言入口：缩放展示状态不会写回地图或修改碰撞。
 var interior_revealed_count: int = 0
 
@@ -198,6 +201,8 @@ func setup(p_grid: GridSystem) -> void:
 			_build_column(Vector2i(x, y))
 	if _terrain_3d != null:
 		_terrain_3d.flush()
+	if not _torch_blocks.is_empty():
+		set_torch_blocks(_torch_blocks)
 	print("[battlefield-render] 等距 3D 方块渲染完成: %dx%d, %d 柱" % [
 		grid.width, grid.height, _columns.size()
 	])
@@ -276,6 +281,37 @@ func set_custom_assets(entries: Array) -> void:
 
 
 ## 注入单实例建筑；更新占地内植物遮盖，整图 setup 前可传 refresh_existing=false。
+## 设置测试场景的四向火把，并在 3D 渲染器下挂载暖色 OmniLight3D。
+## torch_entries: [{cell: Vector2i, level: int, energy: float, range: float}]
+func set_torch_blocks(torch_entries: Array) -> void:
+	var incoming := torch_entries.duplicate(true)
+	for light in _torch_lights:
+		if is_instance_valid(light):
+			light.queue_free()
+	_torch_lights.clear()
+	_torch_blocks.clear()
+	for raw in incoming:
+		if not raw is Dictionary:
+			continue
+		var entry: Dictionary = raw
+		var cell := Vector2i(entry.get("cell", Vector2i(-1, -1)))
+		if cell.x < 0 or cell.y < 0:
+			continue
+		var level := int(entry.get("level", 2))
+		var block := TorchBlockScript.descriptor(cell, level, int(entry.get("rotation", 0)))
+		block["energy"] = float(entry.get("energy", block["light_energy"]))
+		block["range"] = float(entry.get("range", block["light_range"]))
+		_torch_blocks.append(block)
+		if _terrain_3d != null:
+			var world := IsoProjection.grid_to_world(cell, level)
+			_torch_lights.append(TorchBlockScript.make_light(_terrain_3d, world, block["energy"], block["range"]))
+	if grid != null:
+		for block in _torch_blocks:
+			var cell: Vector2i = block["cell"]
+			if cell.x >= 0 and cell.y >= 0 and cell.x < grid.width and cell.y < grid.height:
+				_build_column(cell)
+
+
 func set_building_visuals(entries: Array, refresh_existing := true) -> void:
 	var affected := {}
 	for old_entry in _building_visuals:
@@ -563,6 +599,7 @@ func _commit_column(cell: Vector2i, blocks: Array[Dictionary], height: int) -> v
 			if StringName(blocks[index].get("occluder_class", &"")) == &"prop":
 				blocks.remove_at(index)
 	_append_building_blocks(cell, blocks)
+	_append_torch_block(cell, blocks)
 	if _active_camera() != null:
 		_ensure_terrain_3d()
 	if _terrain_3d != null:
@@ -775,6 +812,29 @@ func _inside_enterable_house(cell: Vector2i) -> bool:
 
 
 ## 建筑只追加在 origin 列，并保留列里已有地形 blocks。
+func _append_torch_block(cell: Vector2i, blocks: Array[Dictionary]) -> void:
+	for torch in _torch_blocks:
+		if torch.get("cell", Vector2i(-1, -1)) != cell:
+			continue
+		var texture := load(String(torch["texture_path"])) as Texture2D
+		if texture == null:
+			continue
+		var direction := posmod(_camera_quadrant - int(torch.get("rotation", 0)), 4)
+		var frame_size := int(texture.get_height())
+		var atlas := AtlasTexture.new()
+		atlas.atlas = texture
+		atlas.region = Rect2(Vector2(direction * frame_size, 0), Vector2(frame_size, frame_size))
+		var frame_texture: Texture2D = atlas
+		var top_level := int(torch.get("level", visual_top_level(cell.x, cell.y)))
+		var block := _block(frame_texture, top_level, Color.WHITE, 3)
+		block["occluder_class"] = &"prop"
+		block["torch"] = true
+		block["emissive"] = true
+		block["display_scale"] = 0.8
+		block["render_offset"] = Vector2(0.0, -12.0)
+		blocks.append(block)
+
+
 func _append_building_blocks(cell: Vector2i, blocks: Array[Dictionary]) -> void:
 	for raw in _building_visuals:
 		if not raw is Dictionary:
@@ -826,6 +886,7 @@ func _building_block_for(
 	block["occluder_class"] = &"prop"
 	block["asset_id"] = String(visual.get("asset_id", ""))
 	block["building"] = true
+	block["normal_texture"] = visual.get("normal_texture", null)
 	block["display_scale"] = float(visual.get("display_scale", 1.0))
 	block["building_instance_id"] = String(entry.get("instance_id", ""))
 	block["building_rotation"] = rotation

@@ -5,6 +5,7 @@ import { sideLabel, unitLabel } from "./documentView"
 import { brushRect, rectContains } from "./regionOps.mjs"
 import type { Rect } from "./regionOps.mjs"
 import { RegionCornerHandles } from "./RegionCornerHandles"
+import { projectShapePreset, type ShapePresetPreview } from "./shapePresets.mjs"
 import type { RegionResize } from "./regionResize"
 import { terrainMeta } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
@@ -32,6 +33,7 @@ interface MapGridViewProps {
   regionRect?: Rect | null
   regionResize?: RegionResize
   pasteRect?: { rect: Rect; valid: boolean } | null
+  shapePresetPreview?: ShapePresetPreview
   moveRegionWithArrows?: boolean
   pickBuildingForMove?: boolean
   buildingMoveFootprint?: BuildingMoveFootprint
@@ -73,6 +75,7 @@ export function MapGridView({
   regionRect = null,
   regionResize,
   pasteRect = null,
+  shapePresetPreview,
   moveRegionWithArrows = false,
   pickBuildingForMove = false,
   buildingMoveFootprint,
@@ -90,6 +93,11 @@ export function MapGridView({
 }: MapGridViewProps) {
   const [focused, setFocused] = useState<CellPosition>({ x: 0, y: 0 })
   const [hovered, setHovered] = useState<CellPosition | null>(null)
+  const shapePreviewCells = useMemo(() => {
+    if (!hovered || !shapePresetPreview) return null
+    const { cells } = projectShapePreset(shapePresetPreview.field, hovered, grid, blockLayout)
+    return new Map(cells.map(({ x, y, z }) => [`${x},${y}`, z]))
+  }, [hovered, shapePresetPreview, grid, blockLayout])
   const brushPreview = hovered && brushPreviewSize > 1
     ? brushRect(hovered.x, hovered.y, brushPreviewSize)
     : null
@@ -184,7 +192,7 @@ export function MapGridView({
     suppressClickRef.current = false
     sceneryClick.current = null
     const ctrlSelect = event.ctrlKey && !isTerrainShortcutHeld?.()
-    if (ctrlSelect || event.metaKey) {
+    if (!shapePresetPreview && (ctrlSelect || event.metaKey)) {
       if (ctrlSelect && onToggleScenery) {
         const instanceId = buildingAtCell(buildings, x, y)?.instanceId
         const plant = plants?.find((item) => item.x === x && item.y === y)?.documentProp
@@ -349,6 +357,7 @@ export function MapGridView({
                 : pasteRect && rectContains(pasteRect.rect, x, y) ? pasteRect.valid : undefined
               const inPreview = previewRect !== null && rectContains(previewRect, x, y)
               const inBrushPreview = brushPreview !== null && rectContains(brushPreview, x, y)
+              const previewZ = shapePreviewCells?.get(key)
               const scenery = sceneryByCell.get(key)
               const scenerySelected = selectedSceneryCells?.has(key)
               const label = `第${y + 1}行第${x + 1}列 ${empty ? "空格" : meta?.label ?? `未知地形 ${cell}`}${
@@ -366,7 +375,7 @@ export function MapGridView({
                   tabIndex={isFocused ? 0 : -1}
                   aria-selected={isSelected || scenerySelected || undefined}
                   aria-label={label}
-                  title={movementCosts?.has(key) ? `${label}，移动消耗 ${movementCosts.get(key)}` : label}
+                  title={previewZ !== undefined ? `${label}，预览高度 z=${previewZ}` : movementCosts?.has(key) ? `${label}，移动消耗 ${movementCosts.get(key)}` : label}
                   onPointerDown={(event) => handlePointerDown(event, x, y)}
                   onPointerEnter={(event) => handlePointerEnter(event, x, y)}
                    onClick={(event) => {
@@ -413,6 +422,9 @@ export function MapGridView({
                   )}
                   {inBrushPreview && !inStroke && (
                     <span className="pointer-events-none absolute inset-0 rounded-[2px] bg-white/35" aria-hidden />
+                  )}
+                  {previewZ !== undefined && (
+                    <span className={cn("pointer-events-none absolute inset-0 rounded-[2px] border border-white/70", shapePresetPreview?.water ? "bg-sky-500/50" : "bg-teal-400/50")} aria-hidden />
                   )}
                   {scenery && (
                     <span className="pointer-events-none absolute inset-0.5 rounded-[2px] border border-white/80 bg-black/25" aria-hidden>

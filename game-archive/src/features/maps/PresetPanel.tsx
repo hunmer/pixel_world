@@ -24,15 +24,17 @@ function zColor(z: number, maxFieldZ: number): string {
 }
 
 export interface PresetPanelProps {
-	/** 选中区域：左上角作为预设锚点；无选中时禁用应用。 */
+	/** 有选区时直接使用左上角，否则在地图上点选锚点。 */
 	regionRect: Rect | null
 	baseZ: number | null
+	placing: boolean
+	onCancelPlacement: () => void
 	blockOptions: BlockOption[]
 	defaultBlock: MapBlock
 	onApplyShapePreset: (presetId: string, params: ShapePresetParams, placement: ShapePresetPlacement) => void
 }
 
-export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onApplyShapePreset }: PresetPanelProps) {
+export function PresetPanel({ regionRect, baseZ, placing, onCancelPlacement, blockOptions, defaultBlock, onApplyShapePreset }: PresetPanelProps) {
 	const [activeId, setActiveId] = useState(PRESETS[0]?.id ?? "peak")
 	const active = PRESETS.find((preset) => preset.id === activeId) ?? PRESETS[0]
 	const [widthText, setWidthText] = useState(String(active.params.width))
@@ -92,11 +94,10 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 					<h2 className="text-sm font-semibold">方块预设</h2>
 				</header>
 				<p className="text-xs text-muted-foreground">
-					参数化高度造型：以<span className="font-medium text-foreground">选中区域的左上角为锚点</span>
-					从锚点当前高度开始填充。宽高独立于选区大小，越出地图边界的部分自动裁剪。
+					宽高决定预设范围。选区左上角或地图上点选的格子作为锚点，越界部分自动裁剪。
 				</p>
 
-				<div className="grid grid-cols-2 gap-2">
+				<div inert={placing} className="grid grid-cols-2 gap-2">
 					{PRESETS.map((preset) => {
 						const selected = preset.id === activeId
 						return (
@@ -120,7 +121,7 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 					})}
 				</div>
 
-				<div className="grid grid-cols-2 gap-2">
+				<div inert={placing} className="grid grid-cols-2 gap-2">
 					<label className="grid gap-1">
 						<span className="text-xs text-muted-foreground">宽（1-{PRESET_MAX_SIZE} 格）</span>
 						<Input
@@ -148,7 +149,7 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 					<p className="text-xs text-destructive">宽高需为 1-{PRESET_MAX_SIZE} 的整数。</p>
 				)}
 
-				<div className="grid gap-1.5">
+				<div inert={placing} className="grid gap-1.5">
 					<span className="text-xs text-muted-foreground">
 						{heightLabel} {maxZ} 层{baseZ !== null && ` · 起始高度 z=${baseZ}`}
 					</span>
@@ -161,7 +162,7 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 						onValueChange={(values) => setMaxZ(values[0] ?? maxZ)}
 					/>
 				</div>
-				<div className="grid gap-1.5">
+				<div inert={placing} className="grid gap-1.5">
 						<span className="text-xs text-muted-foreground">{steepnessLabel} {steepness.toFixed(1)}</span>
 					<Slider
 						aria-label={steepnessLabel}
@@ -202,7 +203,7 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 					</div>
 				)}
 
-				<Accordion type="single" collapsible className="rounded-md border px-3" hidden={active.water}>
+				<Accordion type="single" collapsible className="rounded-md border px-3" hidden={active.water} inert={placing}>
 					<AccordionItem value="blocks">
 						<AccordionTrigger className="items-center py-2.5 text-xs">方块配置</AccordionTrigger>
 						<AccordionContent className="grid gap-2 pb-3">
@@ -263,17 +264,16 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 					</AccordionItem>
 				</Accordion>
 
-				<Button
-					size="sm"
-					disabled={!regionRect || !sizeValid}
-					onClick={() => onApplyShapePreset(activeId, { width, height, maxZ, steepness }, placement)}
-				>
-					应用「{active.label}」到选中区域
-				</Button>
-				{!regionRect && (
-					<p className="text-xs text-muted-foreground">
-						先用区域工具在地图上框选锚点：区域的左上角即预设的左上角。
-					</p>
+				{placing ? (
+					<Button size="sm" variant="outline" onClick={onCancelPlacement}>取消放置</Button>
+				) : (
+					<Button
+						size="sm"
+						disabled={!sizeValid}
+						onClick={() => onApplyShapePreset(activeId, { width, height, maxZ, steepness }, placement)}
+					>
+						{regionRect ? `应用「${active.label}」到选中区域` : `在地图上放置「${active.label}」`}
+					</Button>
 				)}
 			</div>
 		</section>

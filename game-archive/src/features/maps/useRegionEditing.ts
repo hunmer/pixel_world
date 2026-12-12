@@ -493,9 +493,8 @@ export function useRegionEditing({
 
   // 方块预设（参数化高度场）：区域左上角为锚点，宽高独立于区域大小；
   // 高度与方块一次提交，越界格由内核裁剪。
-  const applyShapePresetToRegion = useCallback(
-    (presetId: string, params: ShapePresetParams, placement: ShapePresetPlacement) => {
-      if (!regionRect) return
+  const applyShapePresetAt = useCallback(
+    (anchor: Pick<Rect, "x" | "y">, presetId: string, params: ShapePresetParams, placement: ShapePresetPlacement) => {
       const preset = SHAPE_PRESETS.find((item) => item.id === presetId)
       const label = preset ? preset.label : presetId
       const heightLabel = preset?.water ? "水面下沉" : "最大抬升"
@@ -503,7 +502,7 @@ export function useRegionEditing({
       const applied = applyEdit(
         `应用方块预设 ${label}（${params.width}×${params.height}，${heightLabel} ${params.maxZ} 层）`,
         (doc) => {
-          const result = applyShapePreset(doc as BattlefieldDocument, regionRect as Rect, presetId, params, placement)
+          const result = applyShapePreset(doc as BattlefieldDocument, anchor, presetId, params, placement)
           outcome.count = result.count
           outcome.clipped = result.clipped
           return result.document as BattlefieldDocument
@@ -518,7 +517,7 @@ export function useRegionEditing({
         )
       }
     },
-    [regionRect, applyEdit, notify],
+    [applyEdit, notify],
   )
 
   // Shift+上下调整选区高度；M 工具的方向键移动选中的建筑或区域。
@@ -609,7 +608,7 @@ export function useRegionEditing({
     cutRegion,
     clearRegionContent,
     applyVolumeFill,
-    applyShapePresetToRegion,
+    applyShapePresetAt,
     applyRegionOverride,
     clearRegionOverride,
   }

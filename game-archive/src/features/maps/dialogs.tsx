@@ -13,7 +13,9 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { getMap } from "./api"
 import { BIOMES, MAP_GENERATION_MAX_CELLS, type BiomeId } from "./biomes/generate.mjs"
+import type { ResizeAnchor, ResizeCanvasPlan } from "./canvasResize.mjs"
 import { prepareMapBundle, zipBundleFiles, type MapBundle } from "./mapBundle.mjs"
+import { MAP_MIN_SIZE } from "./paintOps.mjs"
 import { tryInspectEditor, type BattlefieldDocument } from "./shared"
 import type { MapMeta } from "./types"
 import type { NewMapInput, ConflictState } from "./useMapEditor"
@@ -549,4 +551,159 @@ export function ConflictDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+// 锚点九宫格（Photoshop「画布大小」口径）：absolute 模式下原内容按锚点对齐。
+const RESIZE_ANCHORS: ReadonlyArray<ReadonlyArray<{ id: ResizeAnchor; label: string }>> = [
+	[{ id: "top-left", label: "左上" }, { id: "top", label: "上" }, { id: "top-right", label: "右上" }],
+	[{ id: "left", label: "左" }, { id: "center", label: "中" }, { id: "right", label: "右" }],
+	[{ id: "bottom-left", label: "左下" }, { id: "bottom", label: "下" }, { id: "bottom-right", label: "右下" }],
+]
+
+// 调整画布尺寸：固定大小（锚点对齐）/ 指定边扩展（四边增量，可负）。
+// 被裁出界的单位、植物、建筑与占领格由 resizeCanvas 移除，统计在 applyResize 侧提示。
+export function ResizeDialog({
+	currentWidth,
+	currentHeight,
+	onClose,
+	onResize,
+}: {
+	currentWidth: number
+	currentHeight: number
+	onClose: () => void
+	onResize: (plan: ResizeCanvasPlan) => void
+}) {
+	const [opener] = useOpener()
+	const [mode, setMode] = useState<"absolute" | "edges">("absolute")
+	const [width, setWidth] = useState(String(currentWidth))
+	const [height, setHeight] = useState(String(currentHeight))
+	const [anchor, setAnchor] = useState<ResizeAnchor>("center")
+	const [edges, setEdges] = useState({ left: "0", top: "0", right: "0", bottom: "0" })
+	const [error, setError] = useState("")
+
+	const target = (() => {
+		if (mode === "absolute") {
+			const w = Number(width)
+			const h = Number(height)
+			return Number.isSafeInteger(w) && Number.isSafeInteger(h) ? { w, h } : null
+		}
+		const values = { left: Number(edges.left), top: Number(edges.top), right: Number(edges.right), bottom: Number(edges.bottom) }
+		if (!Object.values(values).every((value) => Number.isSafeInteger(value))) return null
+		return { w: currentWidth + values.left + values.right, h: currentHeight + values.top + values.bottom }
+	})()
+
+	function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault()
+		const validate = (w: number, h: number) => {
+			if (w < MAP_MIN_SIZE || h < MAP_MIN_SIZE) {
+				setError(`调整后画布至少需为 ${MAP_MIN_SIZE}×${MAP_MIN_SIZE}（得到 ${w}×${h}）。`)
+				return false
+			}
+			if (w * h > MAP_GENERATION_MAX_CELLS) {
+				setError(`调整后面积最多为 ${MAP_GENERATION_MAX_CELLS.toLocaleString()} 格。`)
+				return false
+			}
+			return true
+		}
+		if (mode === "absolute") {
+			const w = Number(width)
+			const h = Number(height)
+			if (!Number.isSafeInteger(w) || !Number.isSafeInteger(h)) return setError("宽高需为整数。")
+			if (!validate(w, h)) return
+			setError("")
+			onResize({ mode, width: w, height: h, anchor })
+		} else {
+			const values = { left: Number(edges.left), top: Number(edges.top), right: Number(edges.right), bottom: Number(edges.bottom) }
+			if (!Object.values(values).every((value) => Number.isSafeInteger(value))) return setError("边增量需为整数（正=扩展，负=裁剪）。")
+			if (!validate(currentWidth + values.left + values.right, currentHeight + values.top + values.bottom)) return
+			setError("")
+			onResize({ mode, ...values })
+		}
+		onClose()
+	}
+
+	return (
+		<Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+			<DialogContent showCloseButton onCloseAutoFocus={returnFocus(opener)}>
+				<DialogHeader>
+					<DialogTitle>调整画布尺寸</DialogTitle>
+					<DialogDescription>
+						内容按锚点/边整体平移；被裁出界的单位、植物、建筑与占领格会被移除，可撤销。
+					</DialogDescription>
+				</DialogHeader>
+				<form className="grid gap-4" onSubmit={submit}>
+					<div className="grid grid-cols-2 gap-2">
+						<Button type="button" variant={mode === "absolute" ? "default" : "outline"} onClick={() => setMode("absolute")}>固定大小</Button>
+						<Button type="button" variant={mode === "edges" ? "default" : "outline"} onClick={() => setMode("edges")}>指定边扩展</Button>
+					</div>
+					{mode === "absolute" ? (
+						<div className="grid gap-3">
+							<div className="grid grid-cols-2 gap-3">
+								<div className="grid gap-2">
+									<Label htmlFor="resize-width">宽度（格）</Label>
+									<Input id="resize-width" type="number" min={MAP_MIN_SIZE} value={width} onChange={(event) => setWidth(event.target.value)} />
+								</div>
+								<div className="grid gap-2">
+									<Label htmlFor="resize-height">高度（格）</Label>
+									<Input id="resize-height" type="number" min={MAP_MIN_SIZE} value={height} onChange={(event) => setHeight(event.target.value)} />
+								</div>
+							</div>
+							<div className="grid gap-2">
+								<Label>锚点（原内容对齐方向）</Label>
+								<div className="grid w-max grid-cols-3 gap-1">
+									{RESIZE_ANCHORS.flatMap((row) => row.map(({ id, label }) => (
+										<Button
+											key={id}
+											type="button"
+											variant="outline"
+											size="icon"
+											aria-label={label}
+											aria-pressed={anchor === id}
+											className={anchor === id ? "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : undefined}
+											onClick={() => setAnchor(id)}
+										>
+											<span className="size-1.5 rounded-full bg-current" />
+										</Button>
+									)))}
+								</div>
+							</div>
+						</div>
+					) : (
+						<div className="grid gap-2">
+							<div className="grid grid-cols-2 gap-3">
+								<div className="grid gap-2">
+									<Label htmlFor="resize-left">左（格）</Label>
+									<Input id="resize-left" type="number" value={edges.left} onChange={(event) => setEdges({ ...edges, left: event.target.value })} />
+								</div>
+								<div className="grid gap-2">
+									<Label htmlFor="resize-top">上（格）</Label>
+									<Input id="resize-top" type="number" value={edges.top} onChange={(event) => setEdges({ ...edges, top: event.target.value })} />
+								</div>
+								<div className="grid gap-2">
+									<Label htmlFor="resize-right">右（格）</Label>
+									<Input id="resize-right" type="number" value={edges.right} onChange={(event) => setEdges({ ...edges, right: event.target.value })} />
+								</div>
+								<div className="grid gap-2">
+									<Label htmlFor="resize-bottom">下（格）</Label>
+									<Input id="resize-bottom" type="number" value={edges.bottom} onChange={(event) => setEdges({ ...edges, bottom: event.target.value })} />
+								</div>
+							</div>
+							<p className="text-xs text-muted-foreground">正数向外扩展，负数向内裁剪。</p>
+						</div>
+					)}
+					<p className="text-sm text-muted-foreground">
+						当前 {currentWidth}×{currentHeight} → 调整后{" "}
+						<span className="font-medium text-foreground">
+							{target ? `${target.w}×${target.h}（${target.w * target.h} 格）` : "—"}
+						</span>
+					</p>
+					{error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+					<DialogFooter>
+						<Button type="button" variant="outline" onClick={onClose}>取消</Button>
+						<Button type="submit">调整画布</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
+	)
 }

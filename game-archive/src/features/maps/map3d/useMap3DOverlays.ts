@@ -1,7 +1,8 @@
-import { useEffect, useMemo, type RefObject } from "react"
+import { useEffect, useMemo, useRef, type RefObject } from "react"
 import * as THREE from "three"
 import { LEVEL_HEIGHT_3D as LEVEL } from "../isoProjection.mjs"
 import { brushRect, type Rect } from "../regionOps.mjs"
+import { projectShapePreset } from "../shapePresets.mjs"
 import { cellKeyOf } from "./geometry"
 import type { Cell, GridDimensions, Map3DViewProps, SceneRef } from "./types"
 
@@ -24,6 +25,57 @@ export function useMap3DRegionBox(
     box.scale.set(regionRect.width, (regionHigh - regionLow) * LEVEL, regionRect.height)
   }, [regionRect, regionLow, regionHigh, cols, rows, hasGrid])
 
+}
+
+export function useMap3DShapePresetPreview(
+  bundleRef: SceneRef,
+  topListRef: RefObject<number[]>,
+  { hovered, shapePresetPreview, grid, blockLayout, hasGrid, cols, rows }: GridDimensions &
+    Pick<Map3DViewProps, "shapePresetPreview" | "grid" | "blockLayout"> & { hovered: Cell | null },
+) {
+  const meshRef = useRef<THREE.InstancedMesh | null>(null)
+  useEffect(() => {
+    const world = bundleRef.current?.world
+    if (!world || !hasGrid || !shapePresetPreview) return
+    const { field, water } = shapePresetPreview
+    const geometry = new THREE.BoxGeometry(0.94, 1, 0.94)
+    const material = new THREE.MeshBasicMaterial({ color: water ? "#38bdf8" : "#5eead4", opacity: 0.45, transparent: true, depthWrite: false })
+    const mesh = new THREE.InstancedMesh(geometry, material, field.length * field[0].length)
+    mesh.count = 0
+    mesh.frustumCulled = false
+    mesh.renderOrder = 2
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    world.add(mesh)
+    meshRef.current = mesh
+    return () => {
+      meshRef.current = null
+      world.remove(mesh)
+      mesh.dispose()
+      geometry.dispose()
+      material.dispose()
+    }
+  }, [bundleRef, hasGrid, shapePresetPreview])
+
+  useEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh || !shapePresetPreview) return
+    mesh.count = 0
+    if (!hovered) return
+    const { cells } = projectShapePreset(shapePresetPreview.field, hovered, grid, blockLayout)
+    const dummy = new THREE.Object3D()
+    for (const [index, { x, y, z }] of cells.entries()) {
+      const surface = topListRef.current[y * cols + x]
+      const target = (z - (shapePresetPreview.water ? 0.5 : 0)) * LEVEL
+      // 下沉目标在原地表以下，用贴近地表的色块标记挖切范围。
+      const height = Math.max(0.04, target - surface)
+      dummy.position.set(x + 0.5 - cols / 2, surface + height / 2 + 0.02, y + 0.5 - rows / 2)
+      dummy.scale.y = height
+      dummy.updateMatrix()
+      mesh.setMatrixAt(index, dummy.matrix)
+    }
+    mesh.count = cells.length
+    mesh.instanceMatrix.needsUpdate = true
+  }, [hovered, shapePresetPreview, grid, blockLayout, cols, rows, topListRef])
 }
 
 type OverlayOptions = GridDimensions & Pick<Map3DViewProps, "strokeKeys" | "selectedSceneryCells" | "bandRect" | "regionRect" |

@@ -421,6 +421,22 @@ func _building_visual(aid: String, descriptor: Dictionary) -> Dictionary:
 	visual["asset_id"] = aid
 	visual["footprint"] = source.get("render", {}).get("footprint", {"w": 1, "h": 1})
 	visual["direction_mode"] = "four_directions"
+	if aid.begins_with("medieval_watchtower"):
+		var normal_texture := load("res://assets/buildings/medieval_watchtower/normal.png") as Texture2D
+		var normal_frames: Array = []
+		if normal_texture != null:
+			var frame_size := int(normal_texture.get_height())
+			for direction: int in 4:
+				var atlas := AtlasTexture.new()
+				atlas.atlas = normal_texture
+				atlas.region = Rect2(Vector2(direction * frame_size, 0), Vector2(frame_size, frame_size))
+				normal_frames.append(atlas)
+			var directions: Array = visual.get("directions", [])
+			for direction: int in mini(directions.size(), normal_frames.size()):
+				var frame: Dictionary = directions[direction]
+				frame["normal_texture"] = normal_frames[direction]
+				frame["normal_map"] = true
+				visual["directions"][direction] = frame
 	if bool(visual.get("missing", false)):
 		var frames: Array[Dictionary] = []
 		for direction: int in 4:

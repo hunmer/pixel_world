@@ -13,12 +13,17 @@ interface VictoryPanelProps {
   onChange: (victory: VictoryPlan) => void
   onToggleSeize: () => void
   onRequestSwitchFromBoss: () => void
+  /** 嵌入对话框时置 true：去掉自带卡片外壳与标题（由 DialogHeader 承担）。 */
+  embedded?: boolean
 }
 
-export function VictoryPanel({ victory, bosses, seizing, onChange, onToggleSeize, onRequestSwitchFromBoss }: VictoryPanelProps) {
+export function VictoryPanel({ victory, bosses, seizing, onChange, onToggleSeize, onRequestSwitchFromBoss, embedded = false }: VictoryPanelProps) {
   return (
-    <section aria-labelledby="victory-heading" className="rounded-lg border bg-card p-4">
-      <h3 id="victory-heading" className="text-sm font-semibold">胜利条件</h3>
+    <section
+      aria-labelledby={embedded ? undefined : "victory-heading"}
+      className={embedded ? "grid gap-2" : "rounded-lg border bg-card p-4"}
+    >
+      {!embedded && <h3 id="victory-heading" className="text-sm font-semibold">胜利条件</h3>}
 
       {!victory.editable ? (
         <div className="mt-3 grid gap-2 rounded-md border bg-accent/40 p-3">
@@ -44,8 +49,8 @@ export function VictoryPanel({ victory, bosses, seizing, onChange, onToggleSeize
           </Button>
         </div>
       ) : (
-        <div className="mt-3 grid gap-2">
-          <p className="text-xs text-muted-foreground">设置玩家达成何种条件即胜利。</p>
+        <div className="grid gap-2">
+          {!embedded && <p className="text-xs text-muted-foreground">设置玩家达成何种条件即胜利。</p>}
           <div role="radiogroup" aria-label="胜利条件类型" className="grid gap-1.5">
             <VictoryOption
               label="歼灭全敌（rout）"

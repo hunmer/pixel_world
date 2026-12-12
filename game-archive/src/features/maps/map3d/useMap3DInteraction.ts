@@ -17,7 +17,7 @@ const EDGE_PAN_MARGIN = 28
 type InteractionOptions = Pick<Map3DViewProps, "pickPortraits" | "pickScenery" | "pickBuildingForMove" | "buildings" | "onActivate" |
   "onSelectBuilding" | "onOpenBuildingActions" | "onToggleScenery" | "onCopyBuilding" | "onPointerDownCell" | "onPointerEnterCell" | "onPointerLeaveCell" |
   "onRegionSelect" | "isTerrainShortcutHeld" | "onClearRegionSelection" | "onRotate" | "onPreviewCapture"> &
-  Pick<GridDimensions, "rows" | "cols"> & { fixedPreviewCamera: boolean }
+  Pick<GridDimensions, "rows" | "cols"> & { fixedPreviewCamera: boolean; placingShape: boolean }
 
 export function useMap3DInteraction(
   bundleRef: SceneRef,
@@ -27,7 +27,7 @@ export function useMap3DInteraction(
     pickPortraits, pickScenery, pickBuildingForMove, buildings, onActivate, onSelectBuilding, onOpenBuildingActions, onCopyBuilding,
     onPointerDownCell, onPointerEnterCell, onToggleScenery,
     onPointerLeaveCell, onRegionSelect, isTerrainShortcutHeld, onClearRegionSelection, onRotate, onPreviewCapture,
-    fixedPreviewCamera, cols, rows,
+    fixedPreviewCamera, placingShape, cols, rows,
   }: InteractionOptions,
 ) {
   const [hovered, setHovered] = useState<Cell | null>(null)
@@ -60,6 +60,8 @@ export function useMap3DInteraction(
   })
   const onActivateRef = useRef(onActivate)
   onActivateRef.current = onActivate
+  const placingShapeRef = useRef(placingShape)
+  placingShapeRef.current = placingShape
   const onSelectBuildingRef = useRef(onSelectBuilding)
   onSelectBuildingRef.current = onSelectBuilding
   const onRegionSelectRef = useRef(onRegionSelect)
@@ -122,8 +124,15 @@ export function useMap3DInteraction(
     }
     if (state.dragging) {
       if (!state.suppressClick && state.downCell) {
-        if (state.downBuildingId) onSelectBuildingRef.current?.(state.downBuildingId)
-        else onActivateRef.current(state.downCell.x, state.downCell.y)
+        const { x, y } = state.downCell
+        if (placingShapeRef.current) {
+          const bounds = bundleRef.current?.renderer.domElement.getBoundingClientRect()
+          const inside = bounds && event.clientX >= bounds.left && event.clientX < bounds.right &&
+            event.clientY >= bounds.top && event.clientY < bounds.bottom
+          const end = inside ? cellFromPointer(event.clientX, event.clientY, false) : null
+          if (end?.x === x && end.y === y) onActivateRef.current(x, y)
+        } else if (state.downBuildingId) onSelectBuildingRef.current?.(state.downBuildingId)
+        else onActivateRef.current(x, y)
       }
       state.dragging = false
       state.suppressClick = false
@@ -252,6 +261,7 @@ export function useMap3DInteraction(
     const state = interactionRef.current
     if (event.button === 1 || event.button === 2 || (event.button === 0 && spacePan)) {
       event.preventDefault()
+      if (placingShape) setHovered(null)
       if (bundle) {
         state.pan = { x: event.clientX, y: event.clientY, offset: bundle.panOffset.clone() }
         setIsPanning(true)
@@ -264,7 +274,7 @@ export function useMap3DInteraction(
     state.suppressClick = false
     state.downBuildingId = null
     const ctrlSelect = event.ctrlKey && !isTerrainShortcutHeld?.()
-    const regionModifier = ctrlSelect || event.metaKey
+    const regionModifier = !placingShape && (ctrlSelect || event.metaKey)
     const cell = cellFromPointer(event.clientX, event.clientY, !regionModifier)
     if (regionModifier) {
       const scenery = ctrlSelect && bundle && (onCopyBuilding || onToggleScenery)
@@ -343,7 +353,7 @@ export function useMap3DInteraction(
       setCopyPreview((current) => current?.x === next?.x && current?.y === next?.y ? current : next)
       return
     }
-    if (bundle && event.pointerType === "mouse" && event.buttons === 0 && !state.pan && !fixedPreviewCamera && !onPreviewCapture) {
+    if (bundle && event.pointerType === "mouse" && event.buttons === 0 && !state.pan && !fixedPreviewCamera && !onPreviewCapture && !placingShape) {
       const rect = event.currentTarget.getBoundingClientRect()
       const x = event.clientX - rect.left
       const y = event.clientY - rect.top
@@ -376,7 +386,7 @@ export function useMap3DInteraction(
       return
     }
     const regionModifier = (event.ctrlKey && !isTerrainShortcutHeld?.()) || event.metaKey
-    const includeEntities = !state.regionStart && !regionModifier
+    const includeEntities = !placingShape && !state.regionStart && !regionModifier
     if (bundle) {
       updateBuildingHover(bundle, includeEntities ? buildingFromPointer(bundle, event.clientX, event.clientY) : null)
     }
@@ -473,7 +483,7 @@ export function useMap3DInteraction(
   }
 
   function handleDoubleClick(event: ReactMouseEvent<HTMLDivElement>) {
-    if (event.ctrlKey || event.metaKey) return
+    if (placingShape || event.ctrlKey || event.metaKey) return
     event.preventDefault()
     const building = bundleRef.current
       ? buildingFromPointer(bundleRef.current, event.clientX, event.clientY)

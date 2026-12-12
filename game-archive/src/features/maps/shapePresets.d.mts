@@ -29,6 +29,18 @@ export const SHAPE_PRESET_MAX_SIZE: 40
 /** 生成相对高度矩阵。水域预设中 null 表示水面范围外。 */
 export function generateShapeZ(presetId: string, params?: Partial<ShapePresetParams>): (number | null)[][]
 
+export interface ShapePresetPreview {
+	field: (number | null)[][]
+	water?: boolean
+}
+
+export function projectShapePreset(
+	field: ShapePresetPreview["field"],
+	anchor: Pick<Rect, "x" | "y">,
+	grid: string[][],
+	blockLayout?: object | null,
+): { cells: Array<{ x: number; y: number; z: number; offset: number }>; clipped: number }
+
 export interface ApplyShapePresetResult {
 	document: object
 	count: number
@@ -46,7 +58,7 @@ export type ShapePresetPlacement = ShapePresetBlocks | readonly MapBlock[]
  */
 export function applyShapePreset(
 	document: object,
-	rect: Rect,
+	rect: Pick<Rect, "x" | "y">,
 	presetId: string,
 	params?: Partial<ShapePresetParams>,
 	placement?: ShapePresetPlacement,

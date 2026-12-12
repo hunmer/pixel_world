@@ -5,10 +5,19 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 
+// 根组件的 modal 状态经 context 传给 DialogContent：非模态（modal={false}）
+// 时不渲染遮罩、不锁外部交互，供「打开对话框的同时操作画布」的场景使用。
+const DialogModalContext = React.createContext(true)
+
 function Dialog({
+  modal = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  return (
+    <DialogModalContext value={modal}>
+      <DialogPrimitive.Root data-slot="dialog" modal={modal} {...props} />
+    </DialogModalContext>
+  )
 }
 
 function DialogTrigger({
@@ -53,9 +62,10 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const modal = React.useContext(DialogModalContext)
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      {modal && <DialogOverlay />}
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(

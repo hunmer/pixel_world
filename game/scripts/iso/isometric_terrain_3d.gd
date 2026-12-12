@@ -516,10 +516,12 @@ func _append_prop(props: Dictionary, cell: Vector2i, block: Dictionary) -> void:
 	var region := _texture_region(texture)
 	var tint: Color = block.get("modulate", Color.WHITE)
 	var display_scale: float = float(block.get("display_scale", 1.0))
-	var key := "%d:%s:%s" % [atlas.get_instance_id(), str(region), str(display_scale)]
+	var normal_texture: Texture2D = block.get("normal_texture", null)
+	var key := "%d:%s:%s:%d" % [atlas.get_instance_id(), str(region), str(display_scale), normal_texture.get_instance_id() if normal_texture != null else 0]
 	if not props.has(key):
 		props[key] = {
 			"atlas": atlas,
+			"normal_texture": normal_texture,
 			"display_scale": display_scale,
 			"region": region,
 			"transforms": [],
@@ -578,7 +580,7 @@ func _commit_prop_group(chunk: Node3D, group: Dictionary) -> void:
 		return
 	var quad := QuadMesh.new()
 	quad.size = (group["region"] as Rect2).size * float(group.get("display_scale", 1.0)) / IsoProjection.TILE_PIXELS
-	var material := _prop_material(group["atlas"], group["region"])
+	var material := _prop_material(group["atlas"], group["region"], group.get("normal_texture", null))
 	quad.material = material
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -759,14 +761,20 @@ func _mesh_material(atlas: Texture2D, transparent: bool) -> StandardMaterial3D:
 	return material
 
 
-func _prop_material(atlas: Texture2D, region: Rect2) -> StandardMaterial3D:
-	var key := "prop:%d:%s" % [atlas.get_instance_id(), str(region)]
+func _prop_material(atlas: Texture2D, region: Rect2, normal_texture: Texture2D = null) -> StandardMaterial3D:
+	var key := "prop:%d:%s:%d" % [atlas.get_instance_id(), str(region), normal_texture.get_instance_id() if normal_texture != null else 0]
 	if _materials.has(key):
 		return _materials[key]
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = atlas
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if normal_texture != null:
+		material.normal_enabled = true
+		material.normal_texture = normal_texture
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	else:
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.vertex_color_use_as_albedo = true
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR

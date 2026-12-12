@@ -68,6 +68,12 @@ func _run() -> void:
 	var builtin_visual: Dictionary = adapter.resolve_snapshot(builtin)
 	_expect(not bool(builtin_visual.get("missing", true)) and builtin_visual.get("directions", []).size() == 4,
 		"内置示例在空素材库中离线读取原图并拆成四方向")
+	var builtin_building_entries: Array = adapter.visual_for_buildings([{
+		"instance_id": "watchtower-normal-test", "asset_id": String(builtin.get("id", "")), "x": 1, "y": 1,
+	}], {String(builtin.get("id", "")): builtin})
+	var normal_directions: Array = builtin_building_entries[0]["visual"].get("directions", []) if not builtin_building_entries.is_empty() else []
+	_expect(normal_directions.size() == 4 and normal_directions[0].get("normal_texture") is Texture2D,
+		"瞭望塔生成法线图按四方向帧附着到建筑 visual")
 	var builtin_frames: Array = builtin_visual.get("directions", [])
 	for direction: int in builtin_frames.size():
 		var frame: Dictionary = builtin_frames[direction]
@@ -140,6 +146,17 @@ func _run() -> void:
 	_expect(initial_blocks.size() > 1 and not initial_building.is_empty(),
 		"建筑追加到 origin 列且保留原地形 blocks")
 	_expect(renderer._terrain_3d != null, "相机先于 setup 存在时建筑进入真实 3D 通路")
+	var torch_entries: Array = [{"cell": origin, "level": 2, "rotation": 0}]
+	renderer.set_torch_blocks(torch_entries)
+	var torch_block := {}
+	for raw_block in renderer.cell_blocks_snapshot(origin):
+		if bool(raw_block.get("torch", false)):
+			torch_block = raw_block
+			break
+	_expect(not torch_block.is_empty() and bool(torch_block.get("emissive", false)),
+		"四向火把作为发光方块进入真实地图列")
+	_expect(renderer._torch_lights.size() == 1 and renderer._torch_lights[0] is OmniLight3D,
+		"火把在真实 3D 地形上创建 OmniLight3D 局部光")
 	var initial_offset: Vector2 = frames[3].get("render_offset", Vector2.ZERO)
 	_expect((initial_building.get("render_offset", Vector2.ZERO) as Vector2).distance_to(initial_offset) < 0.001,
 		"首次3D setup不混入2D占地中心偏移")

@@ -15,7 +15,7 @@ import { Map3DStatusBar } from "./map3d/Map3DStatusBar"
 import type { Map3DViewProps, SceneBundle } from "./map3d/types"
 import { useMap3DEntities, useMap3DSpriteAssets } from "./map3d/useMap3DEntities"
 import { useMap3DInteraction } from "./map3d/useMap3DInteraction"
-import { useMap3DOverlays, useMap3DRegionBox } from "./map3d/useMap3DOverlays"
+import { useMap3DOverlays, useMap3DRegionBox, useMap3DShapePresetPreview } from "./map3d/useMap3DOverlays"
 import { useMap3DPreviewCapture } from "./map3d/useMap3DPreviewCapture"
 import { useMap3DScene } from "./map3d/useMap3DScene"
 import { useMap3DTerrain, useMap3DTerrainState } from "./map3d/useMap3DTerrain"
@@ -48,6 +48,7 @@ export function Map3DView({
   regionRect = null,
   regionResize,
   pasteRect = null,
+  shapePresetPreview,
   buildingBrush = null,
   buildingMovePreview,
   buildingMoveFootprint,
@@ -93,7 +94,7 @@ export function Map3DView({
     pickPortraits, pickScenery, pickBuildingForMove, buildings, onActivate, onSelectBuilding, onOpenBuildingActions, onCopyBuilding,
     onPointerDownCell, onPointerEnterCell, onToggleScenery,
     onPointerLeaveCell, onRegionSelect, isTerrainShortcutHeld, onClearRegionSelection, onRotate, onPreviewCapture,
-    fixedPreviewCamera, cols, rows,
+    fixedPreviewCamera, placingShape: Boolean(shapePresetPreview), cols, rows,
   })
   const visibleRegionRect = regionDrag ? null : regionRect
 
@@ -103,6 +104,9 @@ export function Map3DView({
   })
   useMap3DRegionBox(bundleRef, { ...dimensions, regionRect: visibleRegionRect, regionResize })
   useMap3DTerrain(bundleRef, terrain, { ...dimensions, grid, blockLayout, tileOverrides, assetSources, movementCosts, movementPath })
+  useMap3DShapePresetPreview(bundleRef, topListRef, {
+    ...dimensions, grid, blockLayout, hovered, shapePresetPreview,
+  })
   const { neededSpriteIds, spriteTick } = useMap3DSpriteAssets(bundleRef, { hasGrid, propsList, buildings, buildingBrush, assetSources })
   useMap3DOverlays(bundleRef, topListRef, {
     ...dimensions, hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys,
@@ -140,7 +144,7 @@ export function Map3DView({
         className="relative h-[420px] w-full select-none overflow-hidden rounded-lg md:h-[480px] lg:min-h-0 lg:flex-1"
         style={{
           ...(onPreviewCapture ? { width: "100%", height: "100%" } : {}),
-          cursor: spacePan ? (isPanning ? "grabbing" : "grab") : undefined,
+          cursor: spacePan ? (isPanning ? "grabbing" : "grab") : shapePresetPreview ? "crosshair" : undefined,
         }}
         onKeyDown={handleKeyDown}
         onPointerDown={handlePointerDown}

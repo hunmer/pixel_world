@@ -2,6 +2,7 @@ import type { RefObject } from "react"
 import type * as THREE from "three"
 import type { PreviewCaptureOptions } from "../mapPreviewCapture"
 import type { Rect } from "../regionOps.mjs"
+import type { ShapePresetPreview } from "../shapePresets.mjs"
 import type { RegionResize } from "../regionResize"
 import type { PixelBounds, SceneAssetRenderMeta, SceneAssetSource } from "../sceneBillboard.mjs"
 import type { createTerrainMaterial } from "../terrainMaterial"
@@ -46,6 +47,7 @@ export interface Map3DViewProps {
   regionRect?: Rect | null
   regionResize?: RegionResize
   pasteRect?: { rect: Rect; valid: boolean } | null
+  shapePresetPreview?: ShapePresetPreview
   buildingBrush?: Omit<BuildingView, "x" | "y"> | null
   buildingMovePreview?: readonly BuildingView[]
   buildingMoveFootprint?: BuildingMoveFootprint

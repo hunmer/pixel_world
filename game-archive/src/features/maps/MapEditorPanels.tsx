@@ -1,6 +1,6 @@
 // MapEditorPanels.tsx — 编辑态右栏 Tabs 装配：单位 / 区域（方块替换 + 区域
-// 五件套与预设）/ 预设（参数化方块高度场）/ 批量 / 素材 / 选中 / 胜利条件七
-// 页签。各页签的具体实现已有独立面板组件（UnitsPanel/ReplacePanel/RegionPanel/
+// 五件套与预设 + 批量指令）/ 预设（参数化方块高度场）/ 素材 / 选中 / 胜利条件
+// 六页签。各页签的具体实现已有独立面板组件（UnitsPanel/ReplacePanel/RegionPanel/
 // PresetPanel/BatchPanel/AssetBrushPanel/VictoryPanel），这里只做装配与
 // applyEdit 包装（整笔撤销）。切离「区域」页签时退出吸管模式（保留 brush 取色）。
 import type { ReactNode } from "react"
@@ -66,6 +66,8 @@ export interface MapEditorPanelsProps {
   onVolumeFill: (zLow: number, zHigh: number) => void
   presetDefaultBlock: MapBlock
   presetBaseZ: number | null
+  placingShapePreset: boolean
+  onCancelShapePlacement: () => void
   onApplyShapePreset: PresetPanelProps["onApplyShapePreset"]
   onTogglePaste: () => void
   onClearRegionSelection: () => void
@@ -206,7 +208,6 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
         <TabsTrigger value="units">单位</TabsTrigger>
         <TabsTrigger value="region">区域</TabsTrigger>
         <TabsTrigger value="preset">预设</TabsTrigger>
-        <TabsTrigger value="batch">批量</TabsTrigger>
         <TabsTrigger value="asset">素材</TabsTrigger>
         <TabsTrigger value="selected">选中</TabsTrigger>
         <TabsTrigger value="victory">胜利</TabsTrigger>
@@ -271,24 +272,24 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
         onApplyOverride={onApplyOverride}
         onClearOverride={onClearOverride}
        />
-      </TabsContent>
-      <TabsContent value="preset" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-         <PresetPanel
-           regionRect={regionRect}
-           baseZ={presetBaseZ}
-           blockOptions={blockOptions}
-           defaultBlock={presetDefaultBlock}
-           onApplyShapePreset={onApplyShapePreset}
-         />
-      </TabsContent>
-      <TabsContent value="batch" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-      <BatchPanel
+       <BatchPanel
         document={document as never}
         revision={revision}
         selection={regionRect}
         assetIds={assetIds}
         onApply={onApplyBatch}
       />
+      </TabsContent>
+      <TabsContent value="preset" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+         <PresetPanel
+           regionRect={regionRect}
+           baseZ={presetBaseZ}
+           placing={props.placingShapePreset}
+           onCancelPlacement={props.onCancelShapePlacement}
+           blockOptions={blockOptions}
+           defaultBlock={presetDefaultBlock}
+           onApplyShapePreset={onApplyShapePreset}
+         />
       </TabsContent>
       <TabsContent value="asset" className="flex min-h-0 flex-col gap-4 text-sm">
       <AssetBrushPanel

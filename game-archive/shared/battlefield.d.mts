@@ -109,6 +109,16 @@ export function terrainGrid(document: object): {
 }
 
 /**
+ * 反查地形的主字形（合并图例第一个映射键；无映射时铸新单字符并返回
+ * 写入新键的 legend 浅拷贝）。画布整批重建（canvasResize.mjs）复用。
+ */
+export function glyphForTerrain(
+  document: object,
+  terrain: { legend: Record<string, string> },
+  terrainId: string,
+): { glyph: string; legend?: Record<string, string> }
+
+/**
  * 隐式高度地图升级为显式 block_layout（每格 z 取地形默认站立层）；
  * 已显式返回原引用（幂等）。
  */

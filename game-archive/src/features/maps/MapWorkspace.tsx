@@ -15,10 +15,12 @@ import {
   GenerateDialog,
   ImportDialog,
   NewMapDialog,
+  ResizeDialog,
   SaveAsDialog,
   type ConfirmConfig,
   type GenerateInput,
 } from "./dialogs"
+import { resizeCanvas, type ResizeCanvasPlan } from "./canvasResize.mjs"
 import { Map3DView } from "./Map3DView"
 import { MapGridView } from "./MapGridView"
 import { RecentTerrainPalette } from "./RecentTerrainPalette"
@@ -28,6 +30,7 @@ import {
   type BuildingBatchAction, type RegionMoveSourceFill,
 } from "./regionOps.mjs"
 import { standLevelAt } from "./isoProjection.mjs"
+import { generateShapeZ, projectShapePreset, SHAPE_PRESETS, type ShapePresetParams, type ShapePresetPlacement, type ShapePresetPreview } from "./shapePresets.mjs"
 import { clearRegion } from "./paintOps.mjs"
 import { BIOMES, generateBattlefieldDocument } from "./biomes/generate.mjs"
 import { applyAiBatch, placeBuilding, removeBuilding, setVictory, type BattlefieldDocument, type BatchCommand } from "./shared"
@@ -49,6 +52,15 @@ import { useWorkspaceShortcuts } from "./useWorkspaceShortcuts"
 import { useExitGuards } from "./useExitGuards"
 import { MapErrorStateView, MapListStateView } from "./MapWorkspaceStates"
 import { Button } from "@/components/ui/button"
+import {
+  Menubar,
+  MenubarContent,
+  MenubarItem,
+  MenubarMenu,
+  MenubarSeparator,
+  MenubarShortcut,
+  MenubarTrigger,
+} from "@/components/ui/menubar"
 import { MapCanvasToolbar } from "./MapCanvasToolbar"
 import { MapEditorToolRail, type HeightBrushTool } from "./MapEditorToolRail"
 import { MapEditorPanels } from "./MapEditorPanels"
@@ -99,9 +111,16 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [showNew, setShowNew] = useState(false)
   const [showSaveAs, setShowSaveAs] = useState(false)
   const [showGenerate, setShowGenerate] = useState(false)
+  const [showResize, setShowResize] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmConfig | null>(null)
   const [editorTab, setEditorTab] = useState("units")
+  const [pendingShape, setPendingShape] = useState<{
+    id: string
+    params: ShapePresetParams
+    placement: ShapePresetPlacement
+    preview: ShapePresetPreview
+  } | null>(null)
   const workspaceRef = useRef<HTMLDivElement | null>(null)
 
   // —— 视图状态：3D / 俯视（3D 本身就是等距视图，支持四象限旋转，对照 Godot 视角规则）。——
@@ -219,11 +238,25 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     cutRegion,
     clearRegionContent,
     applyVolumeFill,
-    applyShapePresetToRegion,
+    applyShapePresetAt,
     applyRegionOverride,
     clearRegionOverride,
   } = region
   const rotationActive = editorTab === "region" && rotationPreview !== null
+  const cancelShapePlacement = useCallback(() => setPendingShape(null), [])
+
+  useEffect(cancelShapePlacement, [cancelShapePlacement, mapId, editorTab, tool, regionRect, pasteArmed, seizePicking])
+
+  const requestShapePreset = useCallback((id: string, params: ShapePresetParams, placement: ShapePresetPlacement) => {
+    if (regionRect) {
+      applyShapePresetAt(regionRect, id, params, placement)
+      return
+    }
+    setPendingShape({
+      id, params, placement,
+      preview: { field: generateShapeZ(id, params), water: SHAPE_PRESETS.find((preset) => preset.id === id)?.water },
+    })
+  }, [applyShapePresetAt, regionRect])
   const rotatedView = rotationActive && rotationPreview?.ok ? rotationPreview : null
   const previewProjections = useDocumentProjections(rotatedView?.document ?? null)
   const canvasProjections = rotatedView ? previewProjections : projections
@@ -307,7 +340,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     return cells
   }, [selectedPlantCells, selectedBuildingIds, sceneBuildings])
 
-  const canSelectBuilding = tool === "select" && !movementActive && !seizePicking && !pasteArmed
+  const canSelectBuilding = !pendingShape && tool === "select" && !movementActive && !seizePicking && !pasteArmed
 
   // 素材摆放笔刷：建筑（含旋转展宽）/ 植物（1×1）。两种画布共用。
   const buildingBrush = useMemo(() => {
@@ -354,13 +387,23 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   })
 
   const activateCanvasCell = useCallback((x: number, y: number, fromKeyboard?: boolean) => {
+    if (pendingShape) {
+      const anchor = { x, y }
+      if (projectShapePreset(pendingShape.preview.field, anchor, inspectGrid, blockLayout).cells.length === 0) {
+        notify("info", "预设范围没有可写入的格子，请换一个位置。")
+        return
+      }
+      cancelShapePlacement()
+      applyShapePresetAt(anchor, pendingShape.id, pendingShape.params, pendingShape.placement)
+      return
+    }
     if (rotationActive) return
     if (tool === "select" && !movementActive && !seizePicking && !pasteArmed) {
       const unitAtCell = units.some((unit) => unit.x === x && unit.y === y)
       setSelectedMapItem(selection || unitAtCell ? null : { kind: "cell", x, y })
     }
     activateCell(x, y, fromKeyboard)
-  }, [activateCell, rotationActive, movementActive, pasteArmed, seizePicking, selection, tool, units])
+  }, [pendingShape, inspectGrid, blockLayout, notify, cancelShapePlacement, applyShapePresetAt, activateCell, rotationActive, movementActive, pasteArmed, seizePicking, selection, tool, units])
 
   const applyBatchCommands = useCallback(
     (commands: BatchCommand[], label: string) => {
@@ -395,6 +438,28 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       }
     },
     [applyEdit, notify],
+  )
+
+  // 画布调整尺寸（menubar「地图 → 调整尺寸」）：被裁出界的内容统计在编辑事务内提示。
+  const applyResize = useCallback(
+    (plan: ResizeCanvasPlan) => {
+      applyEdit("调整画布尺寸", (doc) => {
+        const result = resizeCanvas(doc, plan, { footprints: placement.buildingFootprints })
+        const { removed } = result
+        const parts: string[] = []
+        if (removed.playerUnits) parts.push(`${removed.playerUnits} 个单位`)
+        if (removed.props) parts.push(`${removed.props} 个植物`)
+        if (removed.buildings) parts.push(`${removed.buildings} 栋建筑`)
+        if (removed.seizeCleared) parts.push("占领目标格")
+        notify(
+          "success",
+          `画布已调整为 ${result.width}×${result.height}。`,
+          parts.length ? `越界内容已移除：${parts.join("、")}（可撤销）。` : undefined,
+        )
+        return result.document as unknown as BattlefieldDocument
+      })
+    },
+    [applyEdit, placement.buildingFootprints, notify],
   )
 
   const requestSwitchFromBoss = () => {
@@ -614,9 +679,13 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   // Esc 优先退出吸管，保留当前选区以便继续替换。
   useEffect(() => {
-    if (!picking && !seizePicking && !selection && !pasteArmed && !regionRect && !selectedScenery && !selectedBuildingIds) return
+    if (!pendingShape && !picking && !seizePicking && !selection && !pasteArmed && !regionRect && !selectedScenery && !selectedBuildingIds) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !event.defaultPrevented && !isTypingTarget(event.target)) {
+        if (pendingShape) {
+          cancelShapePlacement()
+          return
+        }
         if (rotationActive) {
           clearRotation()
           return
@@ -634,7 +703,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [picking, seizePicking, selection, pasteArmed, regionRect, rotationActive, selectedScenery, selectedBuildingIds, clearRotation])
+  }, [pendingShape, cancelShapePlacement, picking, seizePicking, selection, pasteArmed, regionRect, rotationActive, selectedScenery, selectedBuildingIds, clearRotation])
 
   const clearRegionSelection = useCallback(() => {
     setRegionRect(null)
@@ -644,34 +713,40 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // 列表态副标题里的地图计数（原属 MapListPanel 面板 header，面板 header 已移除）。
   const mapsCountLabel = editor.maps ? ` · 共 ${editor.maps.length} 张` : ""
 
+  // 导入对话框抽离到两态公共层：列表态与编辑态（menubar「文件 → 导入」）共用，
+  // 导入成功后 useMapEditor 内部 adopt 会自动切换到新地图的编辑态。
+  const importDialog = showImport ? (
+    <ImportDialog onClose={() => setShowImport(false)} onImport={editor.importJson} />
+  ) : null
+
   if (editor.record === null) {
     return (
-      <MapListStateView
-        projectName={project.name}
-        projectId={project.id}
-        mapsCountLabel={mapsCountLabel}
-        maps={editor.maps}
-        mapsError={editor.mapsError}
-        onRefresh={() => void editor.refreshMaps()}
-        onOpen={(mapId) => void editor.openMap(mapId)}
-        onNew={() => setShowNew(true)}
-        onImport={() => setShowImport(true)}
-        showNew={showNew}
-        onCloseNew={() => setShowNew(false)}
-        onCreateNewMap={editor.createNewMap}
-        showImport={showImport}
-        onCloseImport={() => setShowImport(false)}
-        onImportJson={editor.importJson}
-        onImportBundle={async (bundle) => {
-          try {
-            await editor.importBundle(bundle)
-          } finally {
-            reloadAssets()
-          }
-        }}
-        onUpdateMapName={editor.renameMap}
-        onDeleteMap={editor.removeMap}
-      />
+      <>
+        <MapListStateView
+          projectName={project.name}
+          projectId={project.id}
+          mapsCountLabel={mapsCountLabel}
+          maps={editor.maps}
+          mapsError={editor.mapsError}
+          onRefresh={() => void editor.refreshMaps()}
+          onOpen={(mapId) => void editor.openMap(mapId)}
+          onNew={() => setShowNew(true)}
+          onImport={() => setShowImport(true)}
+          showNew={showNew}
+          onCloseNew={() => setShowNew(false)}
+          onCreateNewMap={editor.createNewMap}
+          onImportBundle={async (bundle) => {
+            try {
+              await editor.importBundle(bundle)
+            } finally {
+              reloadAssets()
+            }
+          }}
+          onUpdateMapName={editor.renameMap}
+          onDeleteMap={editor.removeMap}
+        />
+        {importDialog}
+      </>
     )
   }
 
@@ -700,9 +775,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       : null
   const undoLabel = editor.undoCount > 0 ? `撤销（${editor.undoCount}）` : "撤销"
   const redoLabel = editor.redoCount > 0 ? `重做（${editor.redoCount}）` : "重做"
-  const brushPreviewSize = !movementActive && !pasteArmed && !seizePicking ? activeBrushSize : 1
+  const brushPreviewSize = !pendingShape && !movementActive && !pasteArmed && !seizePicking ? activeBrushSize : 1
   const canvasRegion = rotatedView?.rect ?? regionRect
-  const targetPreview = rotationActive && rotationPreview && !rotationPreview.ok
+  const targetPreview = pendingShape ? null : rotationActive && rotationPreview && !rotationPreview.ok
     ? { rect: rotationPreview.rect, valid: false }
     : movePreview && !movePreview.buildingMove ? movePreview : pasteRect
   const pickBuildingForMove = !rotationActive && tool === "move" && !pasteArmed && !seizePicking
@@ -716,9 +791,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     cells: new Set(movedBuildings.flatMap(({ x, y, w, h }) => rectCellKeys({ x, y, width: w, height: h }))),
     valid: movePreview.valid,
   } : undefined
-  const canvasActivate = !rotationActive && movementActive ? chooseMovementCell : activateCanvasCell
-  const canvasPointerDown = rotationActive || movementActive ? undefined : handlePointerDownCell
-  const canvasPointerEnter = rotationActive ? undefined
+  const canvasActivate = !pendingShape && !rotationActive && movementActive ? chooseMovementCell : activateCanvasCell
+  const canvasPointerDown = pendingShape || rotationActive || movementActive ? undefined : handlePointerDownCell
+  const canvasPointerEnter = pendingShape || rotationActive ? undefined
     : movementActive ? (x: number, y: number) => setMovementTarget({ x, y }) : handlePointerEnterCell
   const canvasSelectBuilding = !rotationActive && canSelectBuilding ? selectMapBuilding : undefined
   const canvasBuildingActions = canvasSelectBuilding ? openBuildingActions : undefined
@@ -735,11 +810,40 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     // 编辑态锁定为视口高度（外层 StudioShell workspace 已是 h-dvh + overflow-hidden）：
     // 画布自适应，右栏页签内容内部滚动，操作按钮固定在右栏底部。
     <div ref={workspaceRef} className="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-5 pt-6 sm:px-9 lg:pt-7">
+      <Menubar>
+        <MenubarMenu>
+          <MenubarTrigger>文件</MenubarTrigger>
+          <MenubarContent>
+            <MenubarItem onClick={() => setShowImport(true)}>导入…</MenubarItem>
+            <MenubarItem disabled={editor.saving} onClick={() => void editor.downloadExport()}>导出</MenubarItem>
+            <MenubarSeparator />
+            <MenubarItem disabled={editor.saving || !editor.dirty} onClick={saveMap} aria-keyshortcuts="Control+S Meta+S">
+              保存
+              <MenubarShortcut>Ctrl+S</MenubarShortcut>
+            </MenubarItem>
+          </MenubarContent>
+        </MenubarMenu>
+        <MenubarMenu>
+          <MenubarTrigger>地图</MenubarTrigger>
+          <MenubarContent>
+            <MenubarItem onClick={() => setShowResize(true)}>调整尺寸…</MenubarItem>
+          </MenubarContent>
+        </MenubarMenu>
+        <MenubarMenu>
+          <MenubarTrigger>调试</MenubarTrigger>
+          <MenubarContent>
+            <MenubarItem disabled={editor.previewing} onClick={() => void editor.openGodotPreview()}>
+              在 Godot 测试
+            </MenubarItem>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>
       <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(320px,360px)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 lg:overflow-hidden">
         <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
           {activeTool && (
             <p className="min-w-0 truncate text-xs text-muted-foreground">
-              {picking === "source" || picking === "target"
+              {pendingShape ? "移动鼠标预览，点击地图放置（Esc 取消）。"
+                : picking === "source" || picking === "target"
                 ? `点击地图吸取${picking === "source" ? "源方块" : "目标方块"}（Esc 取消）。`
                 : seizePicking ? "点击网格选择目标格（Esc 取消）。" : activeTool.hint}
             </p>
@@ -795,7 +899,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   }}
                   units={canvasProjections.units}
                   portraits={portraits}
-                  pickPortraits={tool === "select" && !seizePicking && !pasteArmed}
+                  pickPortraits={!pendingShape && tool === "select" && !seizePicking && !pasteArmed}
                   blockPicking={picking === "brush"}
                   onToggleBlockPicking={picking === "brush" ? cancelBlockPicking : startBlockPicking}
                   showHelp={showHelp}
@@ -809,24 +913,25 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   selectedSceneryCells={rotationActive ? undefined : selectedPlantCells}
                   selectedBuildingIds={rotationActive ? undefined : selectedBuildingIds}
                   onCopyBuilding={!rotationActive && canSelectBuilding ? copyBuilding : undefined}
-                  movementCosts={rotationActive ? undefined : movementPreview.movement?.costs}
-                  movementPath={rotationActive ? undefined : movementPath}
+                  movementCosts={pendingShape || rotationActive ? undefined : movementPreview.movement?.costs}
+                  movementPath={pendingShape || rotationActive ? undefined : movementPath}
                   strokeKeys={strokeKeys}
                   brushPreviewSize={rotationActive ? 1 : brushPreviewSize}
                   bandRect={bandRect}
                   regionRect={canvasRegion}
                   regionResize={resizeHandles}
                   pasteRect={targetPreview}
-                  buildingBrush={rotationActive ? null : buildingBrush}
+                  shapePresetPreview={pendingShape?.preview}
+                  buildingBrush={pendingShape || rotationActive ? null : buildingBrush}
                   buildingMoveFootprint={buildingMoveFootprint}
                   buildingMovePreview={movePreview?.valid ? movedBuildings : undefined}
-                  pickBuildingForMove={pickBuildingForMove}
-                  plantBrush={!rotationActive && plantBrush}
-                  pickScenery={(tool === "erase" || tool === "height-raise" || tool === "height-lower") && !seizePicking && !pasteArmed}
+                  pickBuildingForMove={!pendingShape && pickBuildingForMove}
+                  plantBrush={!pendingShape && !rotationActive && plantBrush}
+                  pickScenery={!pendingShape && (tool === "erase" || tool === "height-raise" || tool === "height-lower") && !seizePicking && !pasteArmed}
                   onPointerDownCell={canvasPointerDown}
                   onPointerEnterCell={canvasPointerEnter}
                   onPointerLeaveCell={clearMoveTarget}
-                  onRegionSelect={rotationActive ? undefined : (rect) => {
+                  onRegionSelect={pendingShape || rotationActive ? undefined : (rect) => {
                     setSelectedMapItem(null)
                     selectRegion(rect)
                   }}
@@ -850,24 +955,25 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   onOpenBuildingActions={canvasBuildingActions}
                   onToggleScenery={canvasSelectBuilding ? toggleScenery : undefined}
                   selectedSceneryCells={rotationActive ? undefined : selectedSceneryCells}
-                  movementCosts={rotationActive ? undefined : movementPreview.movement?.costs}
-                  movementPath={rotationActive ? undefined : movementPath}
+                  movementCosts={pendingShape || rotationActive ? undefined : movementPreview.movement?.costs}
+                  movementPath={pendingShape || rotationActive ? undefined : movementPath}
                   strokeKeys={strokeKeys}
                   brushPreviewSize={rotationActive ? 1 : brushPreviewSize}
                   bandRect={bandRect}
                   regionRect={canvasRegion}
                   regionResize={resizeHandles}
                   pasteRect={targetPreview}
+                  shapePresetPreview={pendingShape?.preview}
                   buildingMoveFootprint={buildingMoveFootprint}
                   moveRegionWithArrows={pickBuildingForMove && (regionRect !== null || Boolean(selectedBuildingIds?.size))}
-                  pickBuildingForMove={pickBuildingForMove}
-                  placementFootprint={rotationActive ? null : placementFootprint}
+                  pickBuildingForMove={!pendingShape && pickBuildingForMove}
+                  placementFootprint={pendingShape || rotationActive ? null : placementFootprint}
                   plants={sceneProps}
                   buildings={sceneBuildings}
                   onPointerDownCell={canvasPointerDown}
                   onPointerEnterCell={canvasPointerEnter}
                   onPointerLeaveCell={clearMoveTarget}
-                  onRegionSelect={rotationActive ? undefined : (rect) => {
+                  onRegionSelect={pendingShape || rotationActive ? undefined : (rect) => {
                     setSelectedMapItem(null)
                     selectRegion(rect)
                   }}
@@ -907,13 +1013,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           footerActions={
             <>
               <Button size="sm" variant="outline" onClick={() => setShowGenerate(true)}>按群系生成…</Button>
-              <Button size="sm" disabled={editor.saving || !editor.dirty} onClick={saveMap} aria-keyshortcuts="Control+S Meta+S">
-                {editor.saving ? "保存中…" : "保存"}
-              </Button>
-              <Button size="sm" variant="outline" disabled={editor.previewing} onClick={() => void editor.openGodotPreview()}>
-                {editor.previewing ? "启动中…" : "Godot 预览"}
-              </Button>
-              <Button size="sm" variant="outline" disabled={editor.saving} onClick={() => void editor.downloadExport()}>导出文件</Button>
             </>
           }
           onTabChange={(tab) => {
@@ -959,7 +1058,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onVolumeFill={applyVolumeFill}
           presetDefaultBlock={presetDefaultBlock}
           presetBaseZ={regionRect ? standLevelAt(inspect.grid, blockLayout, regionRect.x, regionRect.y) : null}
-          onApplyShapePreset={applyShapePresetToRegion}
+          placingShapePreset={pendingShape !== null}
+          onCancelShapePlacement={cancelShapePlacement}
+          onApplyShapePreset={requestShapePreset}
           onTogglePaste={() => setPasteArmed((value) => !value)}
           onClearRegionSelection={clearRegionSelection}
           onSavePreset={savePresetFromRegion}
@@ -1007,6 +1108,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onGenerate={applyGenerate}
         />
       )}
+      {showResize && (
+        <ResizeDialog
+          currentWidth={gridWidth}
+          currentHeight={gridHeight}
+          onClose={() => setShowResize(false)}
+          onResize={applyResize}
+        />
+      )}
+      {importDialog}
       {showHelp && <HelpOverlay onClose={() => setShowHelp(false)} />}
       {showSaveAs && (
         <SaveAsDialog defaultName={documentName(document)} onClose={() => setShowSaveAs(false)} onSaveAs={editor.saveAs} />

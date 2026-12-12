@@ -4,7 +4,7 @@
 // 编辑态（页头 + 画布 + 工具栏 + 右栏 Tabs）见 MapWorkspace。
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { EditMapDialog, ImportDialog, MapBundleDialog, NewMapDialog } from "./dialogs"
+import { EditMapDialog, MapBundleDialog, NewMapDialog } from "./dialogs"
 import type { MapBundle } from "./mapBundle.mjs"
 import { MapListPanel } from "./MapListPanel"
 import type { MapMeta, SharedFailure } from "./types"
@@ -23,9 +23,6 @@ export interface MapListStateViewProps {
   showNew: boolean
   onCloseNew: () => void
   onCreateNewMap: (input: NewMapInput) => Promise<boolean>
-  showImport: boolean
-  onCloseImport: () => void
-  onImportJson: (text: string, name: string) => Promise<boolean>
   onImportBundle: (bundle: MapBundle) => Promise<void>
   onUpdateMapName: (mapId: string, name: string) => Promise<boolean>
   onDeleteMap: (mapId: string) => Promise<boolean>
@@ -44,9 +41,6 @@ export function MapListStateView({
   showNew,
   onCloseNew,
   onCreateNewMap,
-  showImport,
-  onCloseImport,
-  onImportJson,
   onImportBundle,
   onUpdateMapName,
   onDeleteMap,
@@ -84,7 +78,6 @@ export function MapListStateView({
           onEditMap={setEditingMap}
         />
         {showNew && <NewMapDialog onClose={onCloseNew} onCreate={onCreateNewMap} />}
-        {showImport && <ImportDialog onClose={onCloseImport} onImport={onImportJson} />}
         {showBundleImport && <MapBundleDialog onClose={() => setShowBundleImport(false)} onImport={onImportBundle} />}
         {editingMap && (
           <EditMapDialog

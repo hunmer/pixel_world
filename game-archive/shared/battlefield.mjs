@@ -1132,7 +1132,8 @@ function terrainCellPath(terrain, x, y) {
 
 // 反查地形的主字形：合并图例中第一个映射到该地形的键（默认表顺序优先）。
 // 没有可用字形时铸一个新单字符，并返回写入了新键的 legend 浅拷贝。
-function glyphForTerrain(document, terrain, terrainId) {
+// （画布整批重建等编辑内核复用，见 canvasResize.mjs。）
+export function glyphForTerrain(document, terrain, terrainId) {
   for (const key of Object.keys(terrain.legend)) {
     if (String(terrain.legend[key]) === terrainId) return { glyph: key }
   }
