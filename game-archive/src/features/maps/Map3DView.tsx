@@ -31,6 +31,8 @@ export function Map3DView({
   pickPortraits,
   blockPicking,
   onToggleBlockPicking,
+  showHelp,
+  onToggleHelp,
   selection,
   targetCell,
   onActivate,
@@ -179,6 +181,8 @@ export function Map3DView({
         hovered={hovered}
         blockPicking={blockPicking}
         onToggleBlockPicking={onToggleBlockPicking}
+        showHelp={showHelp}
+        onToggleHelp={onToggleHelp}
         zoomPct={zoomPct}
         resetView={resetView}
       />

@@ -796,6 +796,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   pickPortraits={tool === "select" && !seizePicking && !pasteArmed}
                   blockPicking={picking === "brush"}
                   onToggleBlockPicking={picking === "brush" ? cancelBlockPicking : startBlockPicking}
+                  showHelp={showHelp}
+                  onToggleHelp={() => setShowHelp((value) => !value)}
                   selection={selection}
                   targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
                   onActivate={canvasActivate}
@@ -903,7 +905,6 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           footerActions={
             <>
               <Button size="sm" variant="outline" onClick={() => setShowGenerate(true)}>按群系生成…</Button>
-              <Button size="sm" variant="outline" onClick={() => setShowHelp((value) => !value)} aria-pressed={showHelp}>快捷键 ?</Button>
               <Button size="sm" disabled={editor.saving || !editor.dirty} onClick={saveMap} aria-keyshortcuts="Control+S Meta+S">
                 {editor.saving ? "保存中…" : "保存"}
               </Button>

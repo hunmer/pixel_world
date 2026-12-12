@@ -28,6 +28,9 @@ export interface Map3DViewProps {
   pickPortraits: boolean
   blockPicking?: boolean
   onToggleBlockPicking?: () => void
+  /** 快捷键帮助浮层开关（状态栏图标按钮）。 */
+  showHelp?: boolean
+  onToggleHelp?: () => void
   selection: { side: UnitSide; index: number } | null
   targetCell: [number, number] | null
   onActivate: (x: number, y: number) => void

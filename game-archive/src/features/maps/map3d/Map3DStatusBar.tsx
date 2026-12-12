@@ -1,11 +1,11 @@
-import { Pipette } from "lucide-react"
+import { Keyboard, Pipette } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { standLevelAt } from "../isoProjection.mjs"
 import { terrainMeta } from "../terrain"
 import type { Cell, GridDimensions, Map3DViewProps } from "./types"
 
 type Map3DStatusBarProps = Pick<GridDimensions, "cols" | "rows"> & Pick<Map3DViewProps,
-  "quadrant" | "grid" | "blockLayout" | "regionRect" | "regionResize" | "blockPicking" | "onToggleBlockPicking"
+  "quadrant" | "grid" | "blockLayout" | "regionRect" | "regionResize" | "blockPicking" | "onToggleBlockPicking" | "showHelp" | "onToggleHelp"
 > & {
   hovered: Cell | null
   zoomPct: number
@@ -14,7 +14,7 @@ type Map3DStatusBarProps = Pick<GridDimensions, "cols" | "rows"> & Pick<Map3DVie
 
 export function Map3DStatusBar({
   quadrant, cols, rows, grid, blockLayout, regionRect, regionResize, hovered,
-  blockPicking, onToggleBlockPicking, zoomPct, resetView,
+  blockPicking, onToggleBlockPicking, showHelp, onToggleHelp, zoomPct, resetView,
 }: Map3DStatusBarProps) {
   return (
     <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5">
@@ -44,6 +44,20 @@ export function Map3DStatusBar({
             onClick={onToggleBlockPicking}
           >
             <Pipette aria-hidden />
+          </Button>
+        )}
+        {onToggleHelp && (
+          <Button
+            type="button"
+            size="icon-xs"
+            variant={showHelp ? "secondary" : "ghost"}
+            aria-label="快捷键"
+            aria-pressed={showHelp}
+            aria-keyshortcuts="?"
+            title="快捷键（?）"
+            onClick={onToggleHelp}
+          >
+            <Keyboard aria-hidden />
           </Button>
         )}
         <span className="font-mono text-xs text-muted-foreground">
