@@ -52,7 +52,6 @@ import {
 } from "./showcase"
 import {
   HeroBanner,
-  ProjectAvatar,
   ProjectSwitcher,
   ProtectedImage,
   SearchBox,
@@ -711,11 +710,6 @@ function ProjectCard({
       {project ? (
         <div className="flex flex-col gap-4 rounded-[22px] border border-slate-100/80 bg-white p-4 shadow-card transition-shadow hover:shadow-card-hover sm:flex-row sm:items-center">
           <div className="flex shrink-0 items-center gap-3.5">
-            <ProjectAvatar
-              name={project.name}
-              id={project.id}
-              className="size-14 rounded-2xl text-lg ring-0 sm:rounded-full sm:ring-2"
-            />
             <div className="min-w-0">
               <h3 id="current-project" className="truncate text-[13.5px] font-bold text-ink">
                 {project.name}
