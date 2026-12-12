@@ -48,6 +48,11 @@ func _run() -> void:
 	check(not renderer.atmosphere.layers.Rays.visible and renderer.atmosphere.layers.Glints.visible, "午夜关闭日光束，保留月光")
 	renderer.atmosphere.set_night(0.0)
 	check(renderer.atmosphere.layers.Rays.visible, "日出恢复光束")
+	for weather in ["rain", "snow"]:
+		renderer.atmosphere.set_weather(weather)
+		check(renderer.atmosphere.strength > 1.0 and renderer.atmosphere.layers.Weather.multimesh.instance_count == 6, weather)
+	renderer.atmosphere.set_weather("clear")
+	check(not renderer.atmosphere.layers.has("Weather") and renderer.atmosphere.layers.Rays.visible, "放晴")
 	var sky := Environment.new()
 	field.use_sky(sky)
 	field.update_haze(camera)

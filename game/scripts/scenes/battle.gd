@@ -577,6 +577,7 @@ func _setup_b2_render() -> void:
 	renderer.enable_environment()
 	renderer.atmosphere.use_sky(_sunlight.world_environment.environment)
 	renderer.setup(grid)
+	renderer.atmosphere.set_weather(chapter.get("weather", "clear"))
 	renderer.set_torch_blocks(chapter.get("torches", []))
 	set_lighting_cycle_progress(_lighting_progress)
 	_sync_building_view()

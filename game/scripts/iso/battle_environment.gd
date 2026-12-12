@@ -45,6 +45,7 @@ func populate(renderer: Node) -> void:
 		materials.erase(layer.material_override)
 		layer.free()
 	layers.clear()
+	drops.clear()
 	var leaves: Array[Vector3] = []
 	var dust: Array[Vector3] = []
 	var rays: Array[Vector3] = []
@@ -58,6 +59,7 @@ func populate(renderer: Node) -> void:
 			continue
 		var kind: StringName = renderer._tile_type(cell.x, cell.y)
 		var top := Iso.grid_to_world(cell, renderer.visual_top_level(cell.x, cell.y))
+		drops.append(top)
 		for block in blocks:
 			if block.has("canopy"):
 				var height: float = -block.render_offset.y * 1.65 / Iso.TILE_PIXELS
@@ -78,7 +80,7 @@ func populate(renderer: Node) -> void:
 	batch("Grass", grass, Vector2(0.25, 0.19), preload("res://shaders/battle_grass.gdshader"))
 
 
-	set_night(night)
+	set_weather(weather)
 
 
 func batch(label: String, points: Array[Vector3], size: Vector2, shader: Shader) -> void:
@@ -185,4 +187,23 @@ func set_night(value: float) -> void:
 	for label in ["Rays", "Dust", "Glints", "Leaves"]:
 		if layers.has(label):
 			layers[label].material_override.set_shader_parameter("night", night)
-			layers[label].visible = night < 0.999 or label in ["Leaves", "Glints"]
+			layers[label].visible = (night < 0.999 and weather == "clear") or label in ["Leaves", "Glints"]
+
+
+var weather := "clear"
+var drops: Array[Vector3] = []
+
+
+func set_weather(mode: String) -> void:
+	weather = mode if mode in ["snow", "rain"] else "clear"
+	strength = 1.7 if weather == "rain" else (1.2 if weather == "snow" else 1.0)
+	if sky != null:
+		sky.fog_density = 0.22 if weather == "clear" else 0.45
+	if layers.has("Weather"):
+		materials.erase(layers.Weather.material_override)
+		layers.Weather.free()
+		layers.erase("Weather")
+	if weather != "clear" and not drops.is_empty():
+		batch("Weather", drops, Vector2(0.048, 0.16), preload("res://shaders/battle_weather.gdshader"))
+		layers.Weather.material_override.set_shader_parameter("snow", weather == "snow")
+	set_night(night)

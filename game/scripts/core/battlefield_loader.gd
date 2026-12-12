@@ -231,6 +231,8 @@ static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := 
 		"enemyUnits": eu["units"],
 		"props": props,
 	}
+	if d.get("weather") in ["rain", "snow", "clear"]:
+		chapter["weather"] = d.weather
 	var torches := _parse_torches(d.get("torches", []), width, height)
 	if not torches.is_empty():
 		chapter["torches"] = torches
