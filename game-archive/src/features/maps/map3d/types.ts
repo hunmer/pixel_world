@@ -5,7 +5,7 @@ import type { Rect } from "../regionOps.mjs"
 import type { RegionResize } from "../regionResize"
 import type { PixelBounds, SceneAssetRenderMeta, SceneAssetSource } from "../sceneBillboard.mjs"
 import type { createTerrainMaterial } from "../terrainMaterial"
-import type { CanvasBuildingFootprint, UnitSide, UnitView } from "../types"
+import type { CanvasBuildingFootprint, OpenBuildingActions, UnitSide, UnitView } from "../types"
 import type { UnitPortraits } from "../unitPortraits"
 
 export interface BuildingView extends CanvasBuildingFootprint {
@@ -32,6 +32,7 @@ export interface Map3DViewProps {
   targetCell: [number, number] | null
   onActivate: (x: number, y: number) => void
   onSelectBuilding?: (instanceId: string) => void
+  onOpenBuildingActions?: OpenBuildingActions
   onCopyBuilding?: (instanceId: string, x: number, y: number) => void
   strokeKeys?: readonly string[] | null
   brushPreviewSize?: number

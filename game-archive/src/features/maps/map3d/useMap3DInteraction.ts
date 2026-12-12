@@ -14,7 +14,7 @@ import type { BuildingView, Cell, GridDimensions, InteractionState, Map3DViewPro
 const EDGE_PAN_MARGIN = 28
 
 type InteractionOptions = Pick<Map3DViewProps, "pickPortraits" | "pickScenery" | "pickBuildingForMove" | "buildings" | "onActivate" |
-  "onSelectBuilding" | "onCopyBuilding" | "onPointerDownCell" | "onPointerEnterCell" | "onPointerLeaveCell" |
+  "onSelectBuilding" | "onOpenBuildingActions" | "onCopyBuilding" | "onPointerDownCell" | "onPointerEnterCell" | "onPointerLeaveCell" |
   "onRegionSelect" | "isTerrainShortcutHeld" | "onClearRegionSelection" | "onRotate" | "onPreviewCapture"> &
   Pick<GridDimensions, "rows" | "cols"> & { fixedPreviewCamera: boolean }
 
@@ -23,7 +23,8 @@ export function useMap3DInteraction(
   cellListRef: RefObject<Cell[]>,
   topListRef: RefObject<number[]>,
   {
-    pickPortraits, pickScenery, pickBuildingForMove, buildings, onActivate, onSelectBuilding, onCopyBuilding, onPointerDownCell, onPointerEnterCell,
+    pickPortraits, pickScenery, pickBuildingForMove, buildings, onActivate, onSelectBuilding, onOpenBuildingActions, onCopyBuilding,
+    onPointerDownCell, onPointerEnterCell,
     onPointerLeaveCell, onRegionSelect, isTerrainShortcutHeld, onClearRegionSelection, onRotate, onPreviewCapture,
     fixedPreviewCamera, cols, rows,
   }: InteractionOptions,
@@ -441,7 +442,10 @@ export function useMap3DInteraction(
     const building = bundleRef.current
       ? buildingFromPointer(bundleRef.current, event.clientX, event.clientY)
       : null
-    if (building?.instanceId) onSelectBuildingRef.current?.(building.instanceId)
+    if (building?.instanceId) {
+      if (onOpenBuildingActions) onOpenBuildingActions(building.instanceId, event.clientX, event.clientY)
+      else onSelectBuildingRef.current?.(building.instanceId)
+    }
     interactionRef.current.regionStart = null
     interactionRef.current.regionRect = null
     setRegionDrag(null)

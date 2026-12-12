@@ -7,7 +7,7 @@ import { RegionCornerHandles } from "./RegionCornerHandles"
 import type { RegionResize } from "./regionResize"
 import { terrainMeta } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
-import type { CanvasBuildingFootprint, UnitSide, UnitView } from "./types"
+import type { CanvasBuildingFootprint, OpenBuildingActions, UnitSide, UnitView } from "./types"
 import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
 import { buildingAtCell } from "./workspaceTools"
 
@@ -20,6 +20,7 @@ interface MapGridViewProps {
   showCoordinates?: boolean
   onActivate: (x: number, y: number, fromKeyboard?: boolean) => void
   onSelectBuilding?: (instanceId: string) => void
+  onOpenBuildingActions?: OpenBuildingActions
   // 笔刷/区域扩展（可选，缺省保持纯点击行为）：
   strokeKeys?: readonly string[] | null
   brushPreviewSize?: number
@@ -57,6 +58,7 @@ export function MapGridView({
   showCoordinates = false,
   onActivate,
   onSelectBuilding,
+  onOpenBuildingActions,
   strokeKeys = null,
   brushPreviewSize = 1,
   bandRect = null,
@@ -343,7 +345,10 @@ export function MapGridView({
                    onDoubleClick={(event) => {
                      event.preventDefault()
                      const building = buildingAtCell(buildings, x, y)
-                     if (building?.instanceId && onSelectBuilding) onSelectBuilding(building.instanceId)
+                     if (building?.instanceId) {
+                       if (onOpenBuildingActions) onOpenBuildingActions(building.instanceId, event.clientX, event.clientY)
+                       else onSelectBuilding?.(building.instanceId)
+                     }
                    }}
                    className={cn(
                     "relative aspect-square w-full rounded-[2px] text-[11px] font-semibold leading-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",

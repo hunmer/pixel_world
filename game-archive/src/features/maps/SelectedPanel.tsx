@@ -3,7 +3,8 @@ import { useAssetImage } from "../assets/useAssetImage"
 import { assetThumbnailUrl } from "../assets/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { RotateCcw, RotateCw, Trash2 } from "lucide-react"
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
+import { RotateCcw, RotateCw, Trash2, ZoomIn, ZoomOut } from "lucide-react"
 import { scaledBuildingFootprint } from "../../../shared/battlefield.mjs"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
 import type { DocumentBuildingRef } from "./useDocumentProjections"
@@ -26,6 +27,74 @@ interface SelectedPanelProps {
 const ROTATION_LABELS = ["0°", "90°", "180°", "270°"] as const
 const MIN_BUILDING_SCALE = 0.5
 const MAX_BUILDING_SCALE = 4
+
+function buildingGridWidth(rotation: number, footprint: AssetLibraryEntry["footprint"]) {
+  return (rotation % 2 === 1 ? footprint?.h : footprint?.w) ?? 1
+}
+
+interface BuildingActionsPopoverProps extends Pick<SelectedPanelProps, "onBuildingRotationChange" | "onBuildingScaleChange" | "onDelete"> {
+  building: DocumentBuildingRef
+  footprint: AssetLibraryEntry["footprint"]
+  clientX: number
+  clientY: number
+  onClose: () => void
+}
+
+export function BuildingActionsPopover({
+  building, footprint, clientX, clientY, onBuildingRotationChange, onBuildingScaleChange, onDelete, onClose,
+}: BuildingActionsPopoverProps) {
+  const scale = building.scale ?? 1
+  const baseWidth = buildingGridWidth(building.rotation, footprint)
+  const width = Math.ceil(baseWidth * scale)
+  const actions = [
+    {
+      label: "顺时针旋转",
+      icon: RotateCw,
+      run: () => onBuildingRotationChange(((building.rotation + 1) % 4) as 0 | 1 | 2 | 3),
+    },
+    {
+      label: "逆时针旋转",
+      icon: RotateCcw,
+      run: () => onBuildingRotationChange(((building.rotation + 3) % 4) as 0 | 1 | 2 | 3),
+    },
+    {
+      label: "放大尺寸",
+      icon: ZoomIn,
+      disabled: width >= baseWidth * MAX_BUILDING_SCALE,
+      run: () => onBuildingScaleChange((width + 1) / baseWidth),
+    },
+    {
+      label: "缩小尺寸",
+      icon: ZoomOut,
+      disabled: width <= Math.ceil(baseWidth * MIN_BUILDING_SCALE),
+      run: () => onBuildingScaleChange((width - 1) / baseWidth),
+    },
+    { label: "删除建筑", icon: Trash2, run: onDelete, destructive: true },
+  ]
+  return (
+    <Popover open onOpenChange={(open) => { if (!open) onClose() }}>
+      <PopoverAnchor asChild>
+        <span aria-hidden className="pointer-events-none fixed size-px" style={{ left: clientX, top: clientY }} />
+      </PopoverAnchor>
+      <PopoverContent side="top" sideOffset={8} collisionPadding={8} aria-label="建筑常用操作" className="flex w-auto gap-1 p-1.5">
+        {actions.map(({ label, icon: Icon, run, disabled, destructive }) => (
+          <Button
+            key={label}
+            type="button"
+            variant={destructive ? "destructive" : "ghost"}
+            size="icon-sm"
+            aria-label={label}
+            title={label}
+            disabled={disabled}
+            onClick={run}
+          >
+            <Icon aria-hidden />
+          </Button>
+        ))}
+      </PopoverContent>
+    </Popover>
+  )
+}
 
 function BuildingSizeField({ baseWidth, footprintWidth, footprintHeight, onScaleChange }: {
   baseWidth: number
@@ -103,7 +172,7 @@ export function SelectedPanel({
     const scale = building.scale ?? 1
     const footprint = scaledBuildingFootprint(buildingAsset?.footprint, scale)
     const isRotated = building.rotation % 2 === 1
-    const baseWidth = (isRotated ? buildingAsset?.footprint?.h : buildingAsset?.footprint?.w) ?? 1
+    const baseWidth = buildingGridWidth(building.rotation, buildingAsset?.footprint)
     const footprintWidth = isRotated ? footprint.h : footprint.w
     const footprintHeight = isRotated ? footprint.w : footprint.h
     return (

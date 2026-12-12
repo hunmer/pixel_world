@@ -49,11 +49,11 @@ import { Button } from "@/components/ui/button"
 import { MapCanvasToolbar } from "./MapCanvasToolbar"
 import { MapEditorToolRail, type HeightBrushTool } from "./MapEditorToolRail"
 import { MapEditorPanels } from "./MapEditorPanels"
-import type { SelectedMapItem } from "./SelectedPanel"
+import { BuildingActionsPopover, type SelectedMapItem } from "./SelectedPanel"
 import { HelpOverlay } from "./HelpOverlay"
 import type { Project } from "@/features/projects/types"
 import type { ReplaceSlot } from "./ReplacePanel"
-import type { EditorTool, UnitSelection, UnitSide } from "./types"
+import type { EditorTool, OpenBuildingActions, UnitSelection, UnitSide } from "./types"
 
 interface MapWorkspaceProps {
   project: Project
@@ -86,6 +86,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   // —— 单位选择 / 放置参数 / 目标格拾取 ——
   const [selection, setSelection] = useState<UnitSelection | null>(null)
   const [selectedMapItem, setSelectedMapItem] = useState<SelectedMapItem | null>(null)
+  const [buildingActions, setBuildingActions] = useState<{ instanceId: string; clientX: number; clientY: number } | null>(null)
   const [placeSide, setPlaceSide] = useState<UnitSide>("playerUnits")
   const [placeClassId, setPlaceClassId] = useState(defaultProfessionId())
   const [seizePicking, setSeizePicking] = useState(false)
@@ -244,10 +245,16 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   })
 
   const selectMapBuilding = useCallback((instanceId: string) => {
+    setBuildingActions(null)
     setSelectedMapItem({ kind: "building", instanceId })
     setSelection(null)
     setEditorTab("selected")
   }, [])
+
+  const openBuildingActions = useCallback<OpenBuildingActions>((instanceId, clientX, clientY) => {
+    selectMapBuilding(instanceId)
+    setBuildingActions({ instanceId, clientX, clientY })
+  }, [selectMapBuilding])
 
   const canSelectBuilding = tool === "select" && !movementActive && !seizePicking && !pasteArmed
 
@@ -411,9 +418,11 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       if (exists) {
         if (applyEdit(`删除建筑 ${selectedMapItem.instanceId}`, (doc) => removeBuilding(doc, selectedMapItem.instanceId) as BattlefieldDocument)) {
           setSelectedMapItem(null)
+          setBuildingActions(null)
         }
       } else {
         setSelectedMapItem(null)
+        setBuildingActions(null)
       }
       return
     }
@@ -534,6 +543,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     cancelMoveDrag()
   }, [tool, viewMode, updateStroke, cancelMoveDrag])
 
+  useEffect(() => setBuildingActions(null), [mapId, viewMode, canSelectBuilding, rotationActive])
+
   // Esc 优先退出吸管，保留当前选区以便继续替换。
   useEffect(() => {
     if (!picking && !seizePicking && !selection && !pasteArmed && !regionRect) return
@@ -638,6 +649,11 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const canvasPointerEnter = rotationActive ? undefined
     : movementActive ? (x: number, y: number) => setMovementTarget({ x, y }) : handlePointerEnterCell
   const canvasSelectBuilding = !rotationActive && canSelectBuilding ? selectMapBuilding : undefined
+  const canvasBuildingActions = canvasSelectBuilding ? openBuildingActions : undefined
+  const actionBuilding = canvasBuildingActions && buildingActions && selectedMapItem?.kind === "building" &&
+    selectedMapItem.instanceId === buildingActions.instanceId
+    ? docBuildings.find((building) => building.instance_id === buildingActions.instanceId)
+    : undefined
   const resizeHandles = {
     ...regionResize,
     interactive: !rotationActive && (tool === "select" || tool === "move") && !movementActive && !pasteArmed && !seizePicking,
@@ -714,6 +730,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   targetCell={victory?.type === "seize" ? victory.cell ?? null : null}
                   onActivate={canvasActivate}
                   onSelectBuilding={canvasSelectBuilding}
+                  onOpenBuildingActions={canvasBuildingActions}
                   onCopyBuilding={!rotationActive && canSelectBuilding ? copyBuilding : undefined}
                   movementCosts={rotationActive ? undefined : movementPreview.movement?.costs}
                   movementPath={rotationActive ? undefined : movementPath}
@@ -751,6 +768,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   showCoordinates={showCoordinates}
                   onActivate={canvasActivate}
                   onSelectBuilding={canvasSelectBuilding}
+                  onOpenBuildingActions={canvasBuildingActions}
                   movementCosts={rotationActive ? undefined : movementPreview.movement?.costs}
                   movementPath={rotationActive ? undefined : movementPath}
                   strokeKeys={strokeKeys}
@@ -788,6 +806,19 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onMoveSourceModeChange={setMoveSourceMode}
           moveFillBlockLabel={blockOptions.find(({ kind, id }) => kind === presetDefaultBlock.kind && id === presetDefaultBlock.id)?.label ?? presetDefaultBlock.id}
         />
+
+        {actionBuilding && buildingActions && (
+          <BuildingActionsPopover
+            building={actionBuilding}
+            footprint={placement.buildingFootprints[actionBuilding.asset_id]}
+            clientX={buildingActions.clientX}
+            clientY={buildingActions.clientY}
+            onBuildingRotationChange={rotateSelectedBuilding}
+            onBuildingScaleChange={scaleSelectedBuilding}
+            onDelete={deleteSelectedMapContent}
+            onClose={() => setBuildingActions(null)}
+          />
+        )}
 
         <MapEditorPanels
           editorTab={editorTab}

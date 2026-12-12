@@ -35,6 +35,7 @@ export function Map3DView({
   targetCell,
   onActivate,
   onSelectBuilding,
+  onOpenBuildingActions,
   onCopyBuilding,
   strokeKeys = null,
   brushPreviewSize = 1,
@@ -83,7 +84,7 @@ export function Map3DView({
     handleKeyDown, handlePointerDown, handlePointerMove, handlePointerUp,
     handleLostPointerCapture, handlePointerLeave, handleDoubleClick,
   } = useMap3DInteraction(bundleRef, cellListRef, topListRef, {
-    pickPortraits, pickScenery, pickBuildingForMove, buildings, onActivate, onSelectBuilding, onCopyBuilding,
+    pickPortraits, pickScenery, pickBuildingForMove, buildings, onActivate, onSelectBuilding, onOpenBuildingActions, onCopyBuilding,
     onPointerDownCell, onPointerEnterCell,
     onPointerLeaveCell, onRegionSelect, isTerrainShortcutHeld, onClearRegionSelection, onRotate, onPreviewCapture,
     fixedPreviewCamera, cols, rows,
