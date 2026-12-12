@@ -113,19 +113,59 @@ function stripField(document, field) {
   return next
 }
 
-/** 以每个命中格的原高度为基准升降一层，有改动时才写入显式布局。 */
-export function applyHeightStroke(document, keys, delta) {
+function sceneryFootprintsByCell(document, grid, { buildingFootprints, plantFootprints }) {
+  const byCell = new Map()
+  function add(cells) {
+    const footprint = cells.filter(([x, y]) => grid[y]?.[x] !== undefined).map(([x, y]) => cellKey(x, y))
+    if (footprint.length < 2) return
+    for (const key of footprint) {
+      if (!byCell.has(key)) byCell.set(key, [])
+      byCell.get(key).push(footprint)
+    }
+  }
+  for (const building of Array.isArray(document.buildings) ? document.buildings : []) {
+    if (isPlainObject(building) && Number.isInteger(building.x) && Number.isInteger(building.y)) {
+      add(buildingOccupiedCells(building, buildingFootprints))
+    }
+  }
+  for (const plant of Array.isArray(document.props) ? document.props : []) {
+    if (isPlainObject(plant) && Number.isInteger(plant.x) && Number.isInteger(plant.y)) {
+      const { w, h } = plantFootprints?.[plant.asset_id] ?? { w: 1, h: 1 }
+      add(rectCells({ x: plant.x, y: plant.y, width: w, height: h }).map(({ x, y }) => [x, y]))
+    }
+  }
+  return byCell
+}
+
+/** 占地重叠的景物同步升降，任一格到界则整片停止。 */
+export function applyHeightStroke(document, keys, delta, footprints = {}) {
   if (keys.length === 0) return document
   const { grid } = terrainGrid(document)
+  const footprintsByCell = sceneryFootprintsByCell(document, grid, footprints)
+  const visited = new Set()
+  const visitedFootprints = new Set()
   let next = document
-  for (const key of dedupeCellKeys(keys)) {
-    const { x, y } = parseCellKey(key)
-    if (grid[y]?.[x] === undefined) {
-      throw new BattlefieldError(`坐标越界: (${x},${y})`, "block_layout")
+  for (const key of keys) {
+    if (visited.has(key)) continue
+    const group = new Set([key])
+    // 遍历时加入重叠占地，直到整片需要同步升降的格子都被收集。
+    for (const member of group) {
+      for (const footprint of footprintsByCell.get(member) ?? []) {
+        if (visitedFootprints.has(footprint)) continue
+        visitedFootprints.add(footprint)
+        for (const cell of footprint) group.add(cell)
+      }
     }
-    const current = standLevelAt(grid, document.block_layout, x, y)
-    const target = Math.min(BLOCK_LAYOUT_MAX_Z, Math.max(BLOCK_LAYOUT_MIN_Z, current + delta))
-    if (target !== current) next = setBlockHeight(ensureBlockLayout(next), x, y, target)
+    const targets = Array.from(group, (member) => {
+      visited.add(member)
+      const { x, y } = parseCellKey(member)
+      if (grid[y]?.[x] === undefined) {
+        throw new BattlefieldError(`坐标越界: (${x},${y})`, "block_layout")
+      }
+      return { x, y, z: standLevelAt(grid, document.block_layout, x, y) + delta }
+    })
+    if (targets.some(({ z }) => z < BLOCK_LAYOUT_MIN_Z || z > BLOCK_LAYOUT_MAX_Z)) continue
+    for (const { x, y, z } of targets) next = setBlockHeight(ensureBlockLayout(next), x, y, z)
   }
   return next
 }

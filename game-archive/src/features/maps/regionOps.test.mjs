@@ -216,6 +216,37 @@ test("applyHeightStroke：稀疏布局按 default_z 升降，达到边界时不�
   assert.deepEqual(lowered.block_layout.cells, [...draft.block_layout.cells, { x: 2, y: 0, z: 3 }])
 })
 
+test("applyHeightStroke：拖过旋转缩放建筑和多格植物时，整个重叠占地只升降一层", () => {
+  const draft = deepFreeze({
+    ...rowsDraft,
+    buildings: [{ x: 0, y: 0, asset_id: "hall", rotation: 1, scale: 1.5 }],
+    props: [{ x: 1, y: 2, asset_id: "hedge" }, { x: 2, y: 0, texture: "legacy.png" }],
+    block_layout: { version: 1, default_z: 4, cells: [{ x: 0, y: 0, z: 6 }] },
+  })
+  const footprints = { buildingFootprints: { hall: { w: 2, h: 1 } }, plantFootprints: { hedge: { w: 2, h: 1 } } }
+  const keys = ["2,2", "1,1", "2,0", "2,2"]
+  const raised = applyHeightStroke(draft, keys, 1, footprints)
+  const grid = terrainGrid(draft).grid
+  const levels = (document) => grid.map((row, y) => row.map((_, x) => blockLayoutLevelAt(document.block_layout, x, y)))
+  assert.deepEqual(levels(raised), [[7, 5, 5], [5, 5, 4], [5, 5, 5]])
+  assert.deepEqual(levels(applyHeightStroke(raised, keys, -1, footprints)), levels(draft))
+  assert.strictEqual(raised.buildings, draft.buildings)
+  assert.strictEqual(raised.props, draft.props)
+})
+
+test("applyHeightStroke：占地一格到界时整片保持原高，其他笔刷格继续升降", () => {
+  const draft = deepFreeze({
+    ...rowsDraft,
+    props: [{ x: 0, y: 0, asset_id: "hedge" }],
+    block_layout: { version: 1, default_z: 4, cells: [{ x: 0, y: 0, z: 16 }, { x: 1, y: 0, z: 0 }] },
+  })
+  const footprints = { plantFootprints: { hedge: { w: 3, h: 1 } } }
+  for (const delta of [1, -1]) {
+    const edited = applyHeightStroke(draft, ["2,0", "2,2"], delta, footprints)
+    assert.deepEqual(edited.block_layout.cells, [...draft.block_layout.cells, { x: 2, y: 2, z: 4 + delta }])
+  }
+})
+
 test("applyTerrainStroke：任一格越界 → 整笔抛错，输入完好（不部分落盘）", () => {
   const draft = JSON.parse(JSON.stringify(rowsDraft))
   const before = JSON.parse(JSON.stringify(draft))

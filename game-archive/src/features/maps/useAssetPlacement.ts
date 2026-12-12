@@ -28,12 +28,14 @@ export function useAssetPlacement({ assetLibrary, mapId }: AssetPlacementOptions
     () => (assetLibrary ?? []).find((item) => item.id === selectedAssetId) ?? null,
     [assetLibrary, selectedAssetId],
   )
-  const buildingFootprints = useMemo(() => {
-    const table: Record<string, { w: number; h: number }> = {}
+  const { buildingFootprints, plantFootprints } = useMemo(() => {
+    const buildings: Record<string, { w: number; h: number }> = {}
+    const plants: Record<string, { w: number; h: number }> = {}
     for (const entry of assetLibrary ?? []) {
-      if (entry.kind === "building") table[entry.id] = entry.footprint ?? { w: 1, h: 1 }
+      if (entry.kind === "building") buildings[entry.id] = entry.footprint ?? { w: 1, h: 1 }
+      if (entry.kind === "plant" && entry.footprint) plants[entry.id] = entry.footprint
     }
-    return table
+    return { buildingFootprints: buildings, plantFootprints: plants }
   }, [assetLibrary])
   const assetIdOptions = useMemo(() => (assetLibrary ?? []).map((entry) => entry.id), [assetLibrary])
 
@@ -54,6 +56,7 @@ export function useAssetPlacement({ assetLibrary, mapId }: AssetPlacementOptions
     changeAssetKind,
     selectedAsset,
     buildingFootprints,
+    plantFootprints,
     assetIdOptions,
   }
 }

@@ -161,6 +161,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     brushSize: activeBrushSize,
     markTerrainUsed,
     buildingFootprints: placement.buildingFootprints,
+    plantFootprints: placement.plantFootprints,
     applyEdit,
     notify,
   })
@@ -721,7 +722,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   buildingMovePreview={buildingMovePreview}
                   pickBuildingForMove={pickBuildingForMove}
                   plantBrush={!rotationActive && plantBrush}
-                  pickScenery={tool === "erase" && !seizePicking && !pasteArmed}
+                  pickScenery={(tool === "erase" || tool === "height-raise" || tool === "height-lower") && !seizePicking && !pasteArmed}
                   onPointerDownCell={canvasPointerDown}
                   onPointerEnterCell={canvasPointerEnter}
                   onPointerLeaveCell={clearMoveTarget}

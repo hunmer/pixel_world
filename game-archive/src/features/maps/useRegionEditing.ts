@@ -5,7 +5,7 @@
 // · 笔刷在松开指针时整笔提交（一次拖动 = 一条撤销记录）：地形笔刷与高度笔
 //   刷逐格复用共享命令，任一格失败即整笔回滚（applyEdit 捕获后提示，不落盘
 //   不入撤销栈）；高度笔刷先把隐式地图升级为显式 block_layout
-//   （applyHeightStroke），再逐格 ±1 并截断到 0..16。
+//   （applyHeightStroke），命中景物时整片占地同步 ±1。
 // · 区域预设与贴图覆盖：预设按地图 id 隔离存 localStorage，不进地图文档
 //   （内置地图导出形状零变化）；应用预设复用粘贴链路（点击落点 + 整笔撤销）。
 //   贴图覆盖走 setTileOverride，与地形类型/通行完全独立。
@@ -68,6 +68,7 @@ export interface RegionEditingOptions {
   brushSize: number
   markTerrainUsed: (terrainId: string) => void
   buildingFootprints: Record<string, { w: number; h: number }>
+  plantFootprints: Record<string, { w: number; h: number }>
   applyEdit: ApplyEdit
   notify: NotifyFn
 }
@@ -85,6 +86,7 @@ export function useRegionEditing({
   brushSize,
   markTerrainUsed,
   buildingFootprints,
+  plantFootprints,
   applyEdit,
   notify,
 }: RegionEditingOptions) {
@@ -201,9 +203,7 @@ export function useRegionEditing({
 
   // 笔刷/橡皮筋在松开指针时整笔提交：一次拖动 = 一条撤销记录。
   // 地形笔刷与高度笔刷都逐格复用共享命令，任一格失败（越界/未知地形）
-  // 即整笔回滚（applyEdit 捕获后提示，不落盘不入撤销栈）。高度笔刷会把
-  // 隐式地图先升级为显式 block_layout（ensureBlockLayout），再逐格 ±1 并
-  // 截断到 0..16。
+  // 即整笔回滚（applyEdit 捕获后提示，不落盘不入撤销栈）。
   useEffect(() => {
     function onPointerUp(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0) return
@@ -228,8 +228,8 @@ export function useRegionEditing({
         } else if (tool === "height-raise" || tool === "height-lower") {
           const delta = tool === "height-raise" ? 1 : -1
           applyEdit(
-            `笔刷${delta > 0 ? "升高" : "降低"}高度（${keys.length} 格）`,
-            (doc) => applyHeightStroke(doc, keys, delta),
+            `笔刷${delta > 0 ? "升高" : "降低"}高度`,
+            (doc) => applyHeightStroke(doc, keys, delta, { buildingFootprints, plantFootprints }),
           )
         } else {
           const terrainId = strokeTerrain.current
@@ -257,7 +257,7 @@ export function useRegionEditing({
       window.removeEventListener("pointerup", onPointerUp)
       window.removeEventListener("pointercancel", onPointerCancel)
     }
-  }, [band, tool, applyEdit, markTerrainUsed, updateStroke, buildingFootprints, regionRect, moveRegion, cancelMoveDrag, pasteArmed, seizePicking, selectRegion])
+  }, [band, tool, applyEdit, markTerrainUsed, updateStroke, buildingFootprints, plantFootprints, regionRect, moveRegion, cancelMoveDrag, pasteArmed, seizePicking, selectRegion])
 
   // 网格指针流程（配合两种画布的拖动抑制 click）：
   // pointerdown 开启一笔；pointerenter 累积笔刷/推进橡皮筋/更新粘贴悬停。

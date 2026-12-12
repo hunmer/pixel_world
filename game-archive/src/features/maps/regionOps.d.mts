@@ -105,7 +105,10 @@ export function rectWithinGrid(rect: Rect, width: number, height: number): boole
 export function rectContains(rect: Rect, x: number, y: number): boolean
 export function snapshotRegion(input: RegionSnapshotInput): RegionSnapshot
 export function applyTerrainStroke(document: object, keys: ReadonlyArray<string>, terrainId: string): object
-export function applyHeightStroke(document: object, keys: ReadonlyArray<string>, delta: 1 | -1): object
+export function applyHeightStroke(
+  document: object, keys: ReadonlyArray<string>, delta: 1 | -1,
+  footprints?: { buildingFootprints?: Record<string, BuildingFootprint>; plantFootprints?: Record<string, BuildingFootprint> },
+): object
 export function applyRegionPaste(
   document: object,
   snapshot: RegionSnapshot,
