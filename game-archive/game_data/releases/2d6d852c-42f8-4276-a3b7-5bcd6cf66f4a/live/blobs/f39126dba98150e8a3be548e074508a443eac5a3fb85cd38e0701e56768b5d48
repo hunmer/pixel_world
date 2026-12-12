@@ -1,0 +1,1382 @@
+{
+	"version": 1,
+	"updated_ms": 1797098493130,
+	"settings": {},
+	"assets": [
+		{
+			"id": "ch05_basalt_pillar",
+			"name": "柱状玄武岩基",
+			"kind": "terrain",
+			"image": "tiles/ch05_basalt_pillar.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8898,
+			"sha256": "2623731f050c2fa67f18c1d262c427f17eaccf2ad0542a4cc09bd800080057d7",
+			"saved": true,
+			"tags": [
+				"rocky",
+				"mountain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_beacon_tower",
+			"name": "古边防石砌烽燧",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch05_beacon_tower_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 659334,
+			"sha256": "4ba38c52688509122a185a3b4348658f7415a85542a0c9452497d372580d95ed",
+			"saved": true,
+			"tags": [
+				"ch05",
+				"fort",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 3
+				},
+				"ground_width_px": 280,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.791
+				},
+				"pivot_space": "frame",
+				"scale": 0.85
+			}
+		},
+		{
+			"id": "ch05_broken_wagon",
+			"name": "驿站破损木马车残骸",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch05_broken_wagon_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 681650,
+			"sha256": "56ce74cd6ae92f894e90f205e035f96f1f3796e758172254385a0540e09246f5",
+			"saved": true,
+			"tags": [
+				"ch05",
+				"prop",
+				"wood"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 4,
+					"h": 3
+				},
+				"ground_width_px": 411.5,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7188
+				},
+				"pivot_space": "frame",
+				"scale": 0.9
+			}
+		},
+		{
+			"id": "ch05_dark_crack_rock",
+			"name": "深灰裂岩坡",
+			"kind": "terrain",
+			"image": "tiles/ch05_dark_crack_rock.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 10240,
+			"sha256": "29336462354ede701f80705992be5f4476631078b59851376ee21ff6b812fe15",
+			"saved": true,
+			"tags": [
+				"rocky"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_gravel_road",
+			"name": "风蚀碎砾古道",
+			"kind": "terrain",
+			"image": "tiles/ch05_gravel_road.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 11137,
+			"sha256": "4be23a61607b6373a71c4e81b847481520c0c061e08f6f00d7da2d9253fb3997",
+			"saved": true,
+			"tags": [
+				"plain",
+				"road"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_orange_badlands",
+			"name": "橙红层状风蚀砂岩",
+			"kind": "terrain",
+			"image": "tiles/ch05_orange_badlands.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9189,
+			"sha256": "ce2e0213ad42a941b5504d188af302156c7b4c7982436f28a2e769fabe16bc49",
+			"saved": true,
+			"tags": [
+				"rocky",
+				"mountain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_post_station_ruin",
+			"name": "残破古驿站与淡蓝提灯",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch05_post_station_ruin_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 994898,
+			"sha256": "0345aa1e8efd1d3ba1ba2076a7ecdd32e01ecae140eacb9fc501c50b269da729",
+			"saved": true,
+			"tags": [
+				"ch05",
+				"village",
+				"shop",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 8,
+					"h": 7
+				},
+				"ground_width_px": 456.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7246
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_red_sandstone",
+			"name": "风蚀红砂岩崖",
+			"kind": "terrain",
+			"image": "tiles/ch05_red_sandstone.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9398,
+			"sha256": "c8ccd06d5cba0fcc0367983cf69ceb297d294f3255bc7978551f9cca42b6e434",
+			"saved": true,
+			"tags": [
+				"rocky",
+				"mountain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_ruined_stone_wall",
+			"name": "断续旧边防石墙段",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch05_ruined_stone_wall_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 438528,
+			"sha256": "2ef7380eb5abef8d7ff04f5b0180379816073e44b8224608ab36fc60056ca7a7",
+			"saved": true,
+			"tags": [
+				"ch05",
+				"wall",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 4,
+					"h": 2
+				},
+				"ground_width_px": 325.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7617
+				},
+				"pivot_space": "frame",
+				"scale": 0.88
+			}
+		},
+		{
+			"id": "ch05_sand_dune",
+			"name": "波纹风沙坡",
+			"kind": "terrain",
+			"image": "tiles/ch05_sand_dune.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 10067,
+			"sha256": "b29b27709c51e7526848f71a8aebe03117509dad898d22f9518e7d6aa06885dc",
+			"saved": true,
+			"tags": [
+				"sand",
+				"plain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_stone_brick_stairs",
+			"name": "东山道灰石砖阶",
+			"kind": "terrain",
+			"image": "tiles/ch05_stone_brick_stairs.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9467,
+			"sha256": "77554311e7b533e69e1580792ebd216bdad03a9eaef79485928bb55ae8ab8784",
+			"saved": true,
+			"tags": [
+				"road",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_valley_sand",
+			"name": "荒谷暖黄沙地",
+			"kind": "terrain",
+			"image": "tiles/ch05_valley_sand.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9248,
+			"sha256": "b7c7d473a6772ee1642415c8e8861c1f2cfd664b846189d628007cc99e74f44b",
+			"saved": true,
+			"tags": [
+				"plain",
+				"sand"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_battering_ram_wreck",
+			"name": "倾覆燃烧包铁冲车",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_battering_ram_wreck_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 811941,
+			"sha256": "321a631a433c1be922f1741f230cd925060117b1a82c97a76430dd971ac68252",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"ram",
+				"wreck"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 1
+				},
+				"ground_width_px": 454.5,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.6934
+				},
+				"pivot_space": "frame",
+				"scale": 0.8
+			}
+		},
+		{
+			"id": "ch07_battlement_fort",
+			"name": "城垛防御砖台",
+			"kind": "terrain",
+			"image": "tiles/ch07_battlement_fort.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9910,
+			"sha256": "8c1ab3f1276a6340b39183a1dc94aa1edc81c3fd57f23b50e609cdaf6ed9cfe5",
+			"saved": true,
+			"tags": [
+				"fort",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_bell_tower_ruin",
+			"name": "坍塌警钟塔废墟",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_bell_tower_ruin_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 822825,
+			"sha256": "7bafe3b49825f6607495cf247c5cf54858ee482f3ad1b1144e70bcefccc29e7e",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"tower",
+				"ruin"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 2
+				},
+				"ground_width_px": 460,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7344
+				},
+				"pivot_space": "frame",
+				"scale": 0.95
+			}
+		},
+		{
+			"id": "ch07_dark_slate_cliff",
+			"name": "北岸粗粒深板岩",
+			"kind": "terrain",
+			"image": "tiles/ch07_dark_slate_cliff.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8507,
+			"sha256": "734f0ed70b4f567918092e633db35829cf87a9515ee06cb17ce9e1e2daa78695",
+			"saved": true,
+			"tags": [
+				"mountain",
+				"cliff"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_gabled_infirmary",
+			"name": "内堡伤兵站与军械石屋",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_gabled_infirmary_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 1044632,
+			"sha256": "5523e75cece5b7f4a99b50aa25139f9e8b45e34fa21f947b47049ea05ceef205",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"infirmary",
+				"armory"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 4,
+					"h": 3
+				},
+				"ground_width_px": 409.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7227
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_gate_breach",
+			"name": "外门破损缺口与木梁沙袋",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_gate_breach_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 791148,
+			"sha256": "7ac15910b7c673543529bcfbfa9fb50b8af64ad4b4026bcd5fef9785cee0a1ff",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"breach",
+				"barricade"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 2
+				},
+				"ground_width_px": 427,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7441
+				},
+				"pivot_space": "frame",
+				"scale": 1,
+				"interior": {
+					"enabled": true,
+					"rows": [
+						"DDD",
+						"DDD"
+					],
+					"reveal_zoom": 3.9,
+					"hide_zoom": 3.8
+				}
+			}
+		},
+		{
+			"id": "ch07_gravel_slope",
+			"name": "灰岩碎石坡地",
+			"kind": "terrain",
+			"image": "tiles/ch07_gravel_slope.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9638,
+			"sha256": "6313c2f215b9b2e05b04efc2930981bf7560dac26570acb9665745efac088d80",
+			"saved": true,
+			"tags": [
+				"rocky",
+				"slope"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_inner_gatehouse_open",
+			"name": "敞升内闸双塔门楼",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_inner_gatehouse_open_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 945732,
+			"sha256": "08a74d9bdd32da62a612651e2dbd85f0dfc8c1f0ea1d73d6cd4665dedd50a300",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"gatehouse",
+				"open"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 2
+				},
+				"ground_width_px": 402.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7266
+				},
+				"pivot_space": "frame",
+				"scale": 0.96,
+				"interior": {
+					"enabled": true,
+					"rows": [
+						"#D#",
+						"#D#"
+					],
+					"reveal_zoom": 3.9,
+					"hide_zoom": 3.8
+				}
+			}
+		},
+		{
+			"id": "ch07_inner_keep_hall",
+			"name": "雨晨内堡石木大厅",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_inner_keep_hall_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 1105172,
+			"sha256": "bfe0d0d888b736e63cc5e942e032823c3be148261c96512fab3c9e1f2c0e4a06",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"keep",
+				"hall"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 5,
+					"h": 5
+				},
+				"ground_width_px": 460,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.6992
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_inner_slab",
+			"name": "内堡深蓝灰石板",
+			"kind": "terrain",
+			"image": "tiles/ch07_inner_slab.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8935,
+			"sha256": "9a56455fb7779e281d5e5bfe32436824a634f69ffb1ab498a6c830bf16ec686c",
+			"saved": true,
+			"tags": [
+				"stone",
+				"inner"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_moon_river",
+			"name": "碎月深青河水",
+			"kind": "terrain",
+			"image": "tiles/ch07_moon_river.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9563,
+			"sha256": "0acd60fce35dcd7bb54e5cdead3abea829176bf515eb53377289a68db1838d82",
+			"saved": true,
+			"tags": [
+				"water",
+				"river"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_mud_slope",
+			"name": "前场砾石泥土坡",
+			"kind": "terrain",
+			"image": "tiles/ch07_mud_slope.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 10715,
+			"sha256": "cd61f0bfd60e3cedf9ce159c9cbf92c6dbe5510b5ad8989456fad5704e30d765",
+			"saved": true,
+			"tags": [
+				"dirt",
+				"mud"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_pier_stone",
+			"name": "走私码头条石板",
+			"kind": "terrain",
+			"image": "tiles/ch07_pier_stone.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 10151,
+			"sha256": "8b7a55033b17bbcb4c8992ef121555f29af886d27bfbd785e1be04d1956c1e5d",
+			"saved": true,
+			"tags": [
+				"stone",
+				"dock"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_plaza_stone",
+			"name": "要塞广场灰白砖板",
+			"kind": "terrain",
+			"image": "tiles/ch07_plaza_stone.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 10262,
+			"sha256": "7edc285387659b6fbe4e5ae6a0b0f43b18fcdc8e8d374118e066d814945ea442",
+			"saved": true,
+			"tags": [
+				"stone",
+				"plaza"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_wall_postern",
+			"name": "无缝灰石拱门城墙",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_wall_postern_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 19908,
+			"sha256": "d7d93a19409a9f561a332f699db53fb42d496cd7e3f42195699625f29db16067",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"wall",
+				"gate",
+				"modular"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 448,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.75
+				},
+				"pivot_space": "frame",
+				"scale": 1,
+				"interior": {
+					"enabled": true,
+					"rows": [
+						"D"
+					],
+					"reveal_zoom": 3.9,
+					"hide_zoom": 3.8
+				}
+			}
+		},
+		{
+			"id": "ch07_wall_segment",
+			"name": "无缝灰石城垛直墙",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_wall_segment_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 19559,
+			"sha256": "83aca95b5629900f81f1d695a5a6eafdc1d841be9018f8fa78fad6f9c06fad90",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"wall",
+				"modular"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 448,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.75
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch07_watch_bastion",
+			"name": "方形城垛箭塔哨台",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_watch_bastion_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 846269,
+			"sha256": "45398e89401455691336adf49e03e4d51221d7f3efa202bd7fadf70f7d25854d",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"bastion",
+				"tower"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 240,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.84
+				},
+				"pivot_space": "frame",
+				"scale": 1.18
+			}
+		},
+		{
+			"id": "ch07_west_breach",
+			"name": "西墙小型缺口与沙袋",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch07_west_breach_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 791148,
+			"sha256": "7ac15910b7c673543529bcfbfa9fb50b8af64ad4b4026bcd5fef9785cee0a1ff",
+			"saved": true,
+			"tags": [
+				"ch07",
+				"breach",
+				"barricade"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 260,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7441
+				},
+				"pivot_space": "frame",
+				"scale": 0.62,
+				"interior": {
+					"enabled": true,
+					"rows": [
+						"D"
+					],
+					"reveal_zoom": 3.9,
+					"hide_zoom": 3.8
+				}
+			}
+		},
+		{
+			"id": "ch09_altar_arch_ruin",
+			"name": "祭坛主单拱残门",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch09_altar_arch_ruin_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 741162,
+			"sha256": "1fd412acc703aa79bcd0a2dabda03f1f970a0e439eb65e6d91e83844a5e68c0d",
+			"saved": true,
+			"tags": [
+				"ch09",
+				"altar",
+				"arch"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 4,
+					"h": 3
+				},
+				"ground_width_px": 387,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.752
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_altar_arch_side",
+			"name": "祭坛右侧小型单拱残门",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch09_altar_arch_side_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 523196,
+			"sha256": "40ec89036ad634beaeb7b11f6f044611843095a51ffebcac32a86cd95cb9288c",
+			"saved": true,
+			"tags": [
+				"ch09",
+				"altar",
+				"arch",
+				"side"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 3
+				},
+				"ground_width_px": 345,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7559
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_altar_stair",
+			"name": "祭坛三面石阶砖",
+			"kind": "terrain",
+			"image": "tiles/ch09_altar_stair.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8285,
+			"sha256": "d26bbaed88872297a98072f0fc8156594c27e4bfd50fbad6407259ba65b6cfde",
+			"saved": true,
+			"tags": [
+				"altar",
+				"stairs"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_altar_stele",
+			"name": "阵亡者铭文石碑与阵眼",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch09_altar_stele_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 595218,
+			"sha256": "28261d4b990371d5e107d81a8768da462c7ecf9ba1b5dc862ffbf934a7ba25ba",
+			"saved": true,
+			"tags": [
+				"ch09",
+				"altar",
+				"stele"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 2
+				},
+				"ground_width_px": 381.2,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7363
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_ash_crust",
+			"name": "烬海板结灰石壳",
+			"kind": "terrain",
+			"image": "tiles/ch09_ash_crust.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8802,
+			"sha256": "47c7284eb02276d7e14694e476bf8ba222d23580c14fa13a8c95e292ffb3a1eb",
+			"saved": true,
+			"tags": [
+				"ash",
+				"plain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_dark_slate_cliff",
+			"name": "烬海粗粒深板岩断崖",
+			"kind": "terrain",
+			"image": "tiles/ch09_dark_slate_cliff.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8251,
+			"sha256": "a29d17a8b02707d61d891759eaf37a2527dea08b9674af643df93f985c6c1c45",
+			"saved": true,
+			"tags": [
+				"mountain",
+				"cliff"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_dead_snow_dust",
+			"name": "死雪石粉积洼",
+			"kind": "terrain",
+			"image": "tiles/ch09_dead_snow_dust.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 5909,
+			"sha256": "3765b44235a06b63e84d6b7b8b89d9a14529b6a1458fae6ae34caf07ea5610ed",
+			"saved": true,
+			"tags": [
+				"ash",
+				"dust"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_petrified_house_ruin",
+			"name": "石化废村断壁房屋",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch09_petrified_house_ruin_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 735165,
+			"sha256": "b0f96b50950f8df7551efe78f8095e3656f927da9ce5ec2c0a188a2c36d3dc8b",
+			"saved": true,
+			"tags": [
+				"ch09",
+				"village",
+				"ruin"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 4,
+					"h": 4
+				},
+				"ground_width_px": 455.5,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.707
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_petrified_rubble",
+			"name": "灰岩石化碎石坡",
+			"kind": "terrain",
+			"image": "tiles/ch09_petrified_rubble.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9557,
+			"sha256": "7535476433727906a37bf0f8fb38c24eec176037caf16075310ed0c220acca2b",
+			"saved": true,
+			"tags": [
+				"rocky",
+				"rubble"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_petrified_villager",
+			"name": "灰白石化村民雕像",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch09_petrified_villager_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 421067,
+			"sha256": "45041392140357bc3705a9cffeca1ea8c9a00f5d8a9aa0e9ab582ad27b139375",
+			"saved": true,
+			"tags": [
+				"ch09",
+				"statue",
+				"villager"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 203,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.8516
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_ruin_cobble",
+			"name": "石化废村碎砖",
+			"kind": "terrain",
+			"image": "tiles/ch09_ruin_cobble.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8352,
+			"sha256": "393c5a0de57e04d92dbf22171e05e30214f6dc464208f60919a6e3b560b55e1f",
+			"saved": true,
+			"tags": [
+				"village",
+				"ruin"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_standing_pillar",
+			"name": "北缘石林灰白石柱",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch09_standing_pillar_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 324924,
+			"sha256": "8eca8bfcd22709be7274a1ec4765ba60e4560b859f1fddf8b4f82bc2bd42cca9",
+			"saved": true,
+			"tags": [
+				"ch09",
+				"pillar",
+				"wall"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 168,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.8379
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_stone_corridor",
+			"name": "灰母避险残破石廊",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch09_stone_corridor_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 713918,
+			"sha256": "b7bf8e76460f1a33c54b83e71e261b0cb71e8f7a9ed1d19f4400bda3f22b70d7",
+			"saved": true,
+			"tags": [
+				"ch09",
+				"corridor",
+				"cover"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 5,
+					"h": 4
+				},
+				"ground_width_px": 421,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7109
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch09_white_altar_stone",
+			"name": "纯白祭坛灰岩砖",
+			"kind": "terrain",
+			"image": "tiles/ch09_white_altar_stone.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 4908,
+			"sha256": "4154ee59aed5bdc7cd1a17d87f17bf74764451685aa2795cd5fa0164d0fcccdd",
+			"saved": true,
+			"tags": [
+				"altar",
+				"fort"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		}
+	]
+}

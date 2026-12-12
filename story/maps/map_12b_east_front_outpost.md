@@ -1,4 +1,4 @@
-# 战役地图 12B · 东线前哨营地与东侧山道（`map_12b_east_front_outpost`）
+ # 战役地图 12B · 东线前哨营地与东侧山道（`map_12b_east_front_outpost`）
 
 | 字段 | 内容 |
 |---|---|

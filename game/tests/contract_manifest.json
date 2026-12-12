@@ -28,7 +28,7 @@
   "battle-automation": 2,
   "battle-presentation": 10,
    "battle-persistence": 3,
-  "campaign": 7,
+   "campaign": 8,
   "config": 2,
   "dialogue": 2,
   "terrain": 1,
@@ -274,6 +274,18 @@
    "parallel_safe": false,
    "fast_flag_safe": true,
    "evidence": "2026-12-13 headless exit=0 CAMPAIGN_SAVE_RECOVERY_OK；8组覆盖隔离档四时点（战前/己方行动后/敌方回合后/结算时）退出恢复、恢复路径（继续对局/重战/返回选图/备份恢复/结算与快照写失败后重试）、数值对拍矩阵（金币/装备四槽/物品/限购次数/经验等级/解锁状态）、settle_battle幂等（同会话重放already_settled与跨会话旧token拒绝）、campaign与battle_saves隔离（全程零写user://battle_saves+快照identity为campaign命名空间）；独立user://临时目录，串行以避runtime桥端口冲突"
+  },
+  {
+   "name": "campaign_content_refs",
+   "path": "tests/campaign_content_refs_contract.gd",
+   "group": "campaign",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "2026-12-13 headless exit=0 CAMPAIGN_CONTENT_REFS_CONTRACT_OK checks=688；7组锁定战役→内容表引用闭环：关卡source存在可装载且playerUnits非空（≥6关底线）、单位classId/skills/items/drop_table全落已知表、无defaultSkills职业weaponType必命中默认技能表、registry角色class_id已知且class_defaults指向存在行、rewards_for首胜+重复物品id存在且name可解析、EquipmentData目录装载ok（装备反向闭环激活）、关卡id/章内单位id不重复；负向守卫：幽灵奖励物品/幽灵source/重复关卡id被set_context拒绝、幽灵characterId被load_battlefield拒绝（user://campaign_content_refs_tmp临时战场，前后清理）；与project_content_context（内容表级）和game_archive_battlefield（战场可加载）互补不重复；写user://临时目录，按campaign族串行"
   },
   {
    "name": "shop_catalog",

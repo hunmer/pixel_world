@@ -2,11 +2,34 @@
 	"schemaVersion": 1,
 	"kind": "campaign",
 	"projectId": "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a",
-	"version": "live",
-	"levelsKey": "live",
+	"version": "8",
+	"levelsKey": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9@lvl1@57c5b657-72a1-4508-b9ab-a8260d5459e1@4@|db2af9e3-e550-434c-b69e-8799c8447551@lvl1@5ad94a76-61e7-4c52-a746-179801d9f07c@1@|9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e@lvl4@8ccff09c-74b5-4c3a-b037-69320cfacbcb@4@",
 	"record": {
-		"kind": "live",
-		"sourceVersion": "6"
+		"kind": "campaign",
+		"levelsKey": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9@lvl1@57c5b657-72a1-4508-b9ab-a8260d5459e1@4@|db2af9e3-e550-434c-b69e-8799c8447551@lvl1@5ad94a76-61e7-4c52-a746-179801d9f07c@1@|9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e@lvl4@8ccff09c-74b5-4c3a-b037-69320cfacbcb@4@",
+		"levels": [
+			{
+				"levelId": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9",
+				"levelRevision": 1,
+				"mapId": "57c5b657-72a1-4508-b9ab-a8260d5459e1",
+				"mapRevision": 4
+			},
+			{
+				"levelId": "db2af9e3-e550-434c-b69e-8799c8447551",
+				"levelRevision": 1,
+				"mapId": "5ad94a76-61e7-4c52-a746-179801d9f07c",
+				"mapRevision": 1
+			},
+			{
+				"levelId": "9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e",
+				"levelRevision": 4,
+				"mapId": "8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+				"mapRevision": 4
+			}
+		],
+		"createdAt": "2026-12-12T18:01:03.868Z",
+		"depsFingerprint": "4a1931c52abae7ca95d5df3c1610fcb819eb741b9c6b4906c84067c8c67e94de",
+		"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
 	},
 	"requires": [
 		"battlefield.b2.v1",
@@ -40,9 +63,9 @@
 		},
 		{
 			"levelId": "9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e",
-			"levelRevision": 2,
+			"levelRevision": 4,
 			"mapId": "8ccff09c-74b5-4c3a-b037-69320cfacbcb",
-			"mapRevision": 3,
+			"mapRevision": 4,
 			"path": "campaign/levels/3.json",
 			"id": "9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e",
 			"name": "第九章 · 东南烬海 · 纯白祭坛遗址"
@@ -69,8 +92,8 @@
 		},
 		{
 			"path": "campaign/levels/3.json",
-			"sha256": "069409c9417106c4668507f73eb6f285bdbc053adf2fb03d0b5246be4f5ffd59",
-			"size": 356897,
+			"sha256": "96fdd61b73a8e44f33837574acf168ea1cbb8a1949ccbd113c16413cadae6e3d",
+			"size": 358120,
 			"mediaType": "application/json"
 		},
 		{
@@ -81,7 +104,7 @@
 		},
 		{
 			"path": "assets/library.json",
-			"sha256": "6615874909146ad67be8297477718d55dc3b63a5449b903496ece99a313a956b",
+			"sha256": "5e6762c73f7336a261986180d9a39d163aaca0b41de06062b730c640dd3d7547",
 			"size": 26933,
 			"mediaType": "application/json"
 		},

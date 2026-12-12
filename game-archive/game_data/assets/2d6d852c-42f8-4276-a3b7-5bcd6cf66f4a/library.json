@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"updated_ms": 1797096111324,
+	"updated_ms": 1797098493542,
 	"settings": {},
 	"assets": [
 		{
@@ -7331,6 +7331,346 @@
 					"y": 0.7559
 				},
 				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch10_black_pine",
+			"name": "深夜黑松",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch10_black_pine_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 410618,
+			"sha256": "75e99c89927a006c257e39ee84e07d9f2e7db6828a6c9dcc2440db603886fdc5",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"pine",
+				"forest"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 262.5,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7695
+				},
+				"pivot_space": "frame",
+				"scale": 0.82
+			}
+		},
+		{
+			"id": "ch10_covered_convoy_wagon",
+			"name": "蒙黑布重型突袭马车",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch10_covered_convoy_wagon_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 581901,
+			"sha256": "0a492f835c2edc1cbd4ac24ce949782f658639a8d764384b8a8c0a5efe6f61c0",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"wagon",
+				"convoy"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 1
+				},
+				"ground_width_px": 411.5,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7324
+				},
+				"pivot_space": "frame",
+				"scale": 0.82
+			}
+		},
+		{
+			"id": "ch10_overturned_lead_wagon",
+			"name": "侧翻堵路头车",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch10_overturned_lead_wagon_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 712599,
+			"sha256": "4bf57f79dee259d792b5a077ad61fe2634115dc0ce32fcd61568c3cd23d4c58e",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"wagon",
+				"barricade"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 2
+				},
+				"ground_width_px": 436.2,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.6895
+				},
+				"pivot_space": "frame",
+				"scale": 0.88
+			}
+		},
+		{
+			"id": "ch10_burning_oil_barrels",
+			"name": "连锁爆燃火油桶组",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch10_burning_oil_barrels_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 749335,
+			"sha256": "611e675648ae8e9755a5d0cddb2dbd0d9690d607da8acaa2e8f670b39105d19b",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"oil",
+				"fire",
+				"barricade"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 3
+				},
+				"ground_width_px": 400,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7227
+				},
+				"pivot_space": "frame",
+				"scale": 0.92
+			}
+		},
+		{
+			"id": "ch10_gravel_road",
+			"name": "冷夜灰砾官道",
+			"kind": "terrain",
+			"image": "tiles/ch10_gravel_road.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8856,
+			"sha256": "9fc294fd8b3ae6cd4840dcbf78e9c87c6c4f1550ac0946d8a91e8ee1ff47335b",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"road",
+				"gravel"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch10_black_pine_floor",
+			"name": "露湿黑松针林地",
+			"kind": "terrain",
+			"image": "tiles/ch10_black_pine_floor.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9124,
+			"sha256": "a51c21273f9a51dc86481e09a20a03b1462d42f79a3feb4baa8e4879eb8c36d4",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"forest",
+				"pine"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch10_dark_slate_cliff",
+			"name": "苍脊深板岩崖坡",
+			"kind": "terrain",
+			"image": "tiles/ch10_dark_slate_cliff.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8251,
+			"sha256": "a29d17a8b02707d61d891759eaf37a2527dea08b9674af643df93f985c6c1c45",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"mountain",
+				"cliff"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch10_basalt_wall",
+			"name": "黑玄武岩绝壁",
+			"kind": "terrain",
+			"image": "tiles/ch10_basalt_wall.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8144,
+			"sha256": "748a72f9e082565b93f14e2cdfcf3f3a1a5f0ae6ae0a02e4f10f770ef1e40b6c",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"wall",
+				"basalt"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch10_dark_stone_stair",
+			"name": "峡谷暗色阶梯石",
+			"kind": "terrain",
+			"image": "tiles/ch10_dark_stone_stair.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9596,
+			"sha256": "1906ce2a1ebff9e4950ed55bf84b6a4cac32c71c6d679e402a10c3c6ea4a752a",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"stairs",
+				"pass"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch10_dirt_detour",
+			"name": "西南麓泥泞迂回道",
+			"kind": "terrain",
+			"image": "tiles/ch10_dirt_detour.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9812,
+			"sha256": "49e389b5bcf310641f725494af4ff41dfaca86c8741bbd448941d1203bcfdb1b",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"dirt",
+				"detour"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch10_ember_scorched_road",
+			"name": "火油爆燃焦黑碎石",
+			"kind": "terrain",
+			"image": "tiles/ch10_ember_scorched_road.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9481,
+			"sha256": "e92617acd69422a16b23a3839824b30cfc3d6e18c0b066f5bcc51798465e325c",
+			"saved": true,
+			"tags": [
+				"ch10",
+				"fire",
+				"ember",
+				"scorched"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
 				"scale": 1
 			}
 		}
