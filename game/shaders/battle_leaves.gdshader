@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, unshaded;
 uniform vec2 wind;
+uniform float night;
 varying flat float seed;
 
 void vertex() {
@@ -19,4 +20,5 @@ void vertex() {
 void fragment() {
 	if (abs(UV.x - 0.5) + abs(UV.y - 0.5) > 0.72) { discard; }
 	ALBEDO = seed > 0.72 ? vec3(1.,0.56,0.56) : mix(vec3(0.45,0.63,0.12), vec3(0.95,0.58,0.15),seed);
+	ALBEDO *= mix(vec3(1.), vec3(0.18,0.24,0.34), night);
 }

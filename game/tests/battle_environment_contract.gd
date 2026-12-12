@@ -44,6 +44,10 @@ func _run() -> void:
 	var torch: OmniLight3D = renderer._torch_lights[0]
 	check(torch.light_energy > 0.0 and torch.has_node("Glow"), "火把局部光晕")
 	check(torch.get_node("Glow").material_override.get_shader_parameter("energy") == torch.light_energy, "光晕随火光亮度")
+	renderer.atmosphere.set_night(1.0)
+	check(not renderer.atmosphere.layers.Rays.visible and renderer.atmosphere.layers.Glints.visible, "午夜关闭日光束，保留月光")
+	renderer.atmosphere.set_night(0.0)
+	check(renderer.atmosphere.layers.Rays.visible, "日出恢复光束")
 	var sky := Environment.new()
 	field.use_sky(sky)
 	field.update_haze(camera)

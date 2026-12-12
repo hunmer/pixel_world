@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 uniform vec2 wind;
+uniform float night;
 varying vec2 stream;
 
 void vertex() {
@@ -14,4 +15,5 @@ void fragment() {
 	float crest = sin(p.x * 12. - TIME * 2.3 + sin(p.y * 23.));
 	ALBEDO = vec3(0.72,0.93,1.);
 	ALPHA = smoothstep(1.46,1.99,wave + crest) * (0.37 + 0.14 * length(wind));
+	ALBEDO *= mix(vec3(1.), vec3(0.22,0.42,0.72), night);
 }

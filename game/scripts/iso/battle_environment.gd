@@ -78,6 +78,9 @@ func populate(renderer: Node) -> void:
 	batch("Grass", grass, Vector2(0.25, 0.19), preload("res://shaders/battle_grass.gdshader"))
 
 
+	set_night(night)
+
+
 func batch(label: String, points: Array[Vector3], size: Vector2, shader: Shader) -> void:
 	if points.is_empty():
 		return
@@ -170,3 +173,16 @@ func attach_glow(light: OmniLight3D) -> void:
 	material.set_shader_parameter("energy", light.light_energy)
 	glow.material_override = material
 	light.add_child(glow)
+
+
+var night := 0.0
+
+
+func set_night(value: float) -> void:
+	night = clampf(value, 0.0, 1.0)
+	if sky != null:
+		sky.fog_light_color = Color("c3d5df").lerp(Color("253452"), night)
+	for label in ["Rays", "Dust", "Glints", "Leaves"]:
+		if layers.has(label):
+			layers[label].material_override.set_shader_parameter("night", night)
+			layers[label].visible = night < 0.999 or label in ["Leaves", "Glints"]

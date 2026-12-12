@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
 uniform vec2 wind;
+uniform float night;
 varying float lightness;
 
 void vertex() {
@@ -15,4 +16,5 @@ void vertex() {
 void fragment() {
 	ALBEDO = vec3(1.,0.91,0.58);
 	ALPHA = lightness;
+	ALBEDO *= mix(vec3(1.), vec3(0.), night);
 }

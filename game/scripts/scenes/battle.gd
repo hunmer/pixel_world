@@ -1380,6 +1380,8 @@ func set_lighting_cycle_progress(progress: float) -> void:
 		_sunlight.apply_time(_lighting_progress, night)
 	if is_instance_valid(renderer):
 		renderer.set_torch_night_amount(night)
+		if renderer.atmosphere != null:
+			renderer.atmosphere.set_night(night)
 
 
 ## 鼠标静止时也更新指针，保证镜头移动、死亡和演出切换后不会留下旧目标。

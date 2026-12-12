@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 uniform vec2 wind;
+uniform float night;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -15,4 +16,5 @@ void fragment() {
 	float shafts = 0.36 + 0.64 * pow(abs(sin(15.0*x + sin(41.0*x))), 4.);
 	ALBEDO = vec3(1.,0.88,0.57);
 	ALPHA = halo * shafts * sin(UV.y * 3.14159) * 0.13;
+	ALBEDO *= mix(vec3(1.), vec3(0.), night);
 }
