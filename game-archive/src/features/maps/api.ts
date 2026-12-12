@@ -98,6 +98,14 @@ export async function deleteMap(projectId: string, mapId: string): Promise<void>
   await requestJson<void>(mapsPath(projectId, mapId), { method: "DELETE" })
 }
 
+export async function previewMapInGodot(projectId: string, mapId: string, document: BattlefieldDocument): Promise<void> {
+  await requestJson<void>(`${mapsPath(projectId, mapId)}/godot-preview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ document }),
+  })
+}
+
 export async function exportMapBlob(projectId: string, mapId: string): Promise<{ blob: Blob; filename: string }> {
   let response: Response
   try {

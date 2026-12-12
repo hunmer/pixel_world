@@ -149,10 +149,10 @@ export function scaledBuildingFootprint(footprint, scale = 1) {
  *   warnings        string[]    原样保留字段的提示（可展示，不阻塞编辑）
  *   terrainReadOnly boolean     含显式 block_layout 时为 true（setTerrain 默认拒绝）
  */
-export function inspectBattlefield(document) {
+export function inspectBattlefield(document, { allowEmptySides = false } = {}) {
   assertDocument(document)
   const terrain = parseTerrain(document)
-  const units = parseUnits(document, terrain) // strict：双方至少各 1 个单位
+  const units = parseUnits(document, terrain, { strict: !allowEmptySides })
   if (document.victory !== undefined) {
     if (!isPlainObject(document.victory)) throw fail("\"victory\" 必须是对象", "victory")
     validateVictoryValue(document.victory, terrain, units)

@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFile
 import { dirname, join } from "node:path"
 import express from "express"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
+import { collectReferencedAssetIds, readLibrary } from "./assets.mjs"
 import { stripRetiredMapMetadata } from "./legacy-map-document.mjs"
 import { renderMapThumbnail } from "./mapThumbnail.mjs"
 
@@ -104,9 +105,9 @@ function ensureThumbnail(mapsRoot, projectId, envelope) {
 }
 
 // 结构校验委托 shared/battlefield.mjs：BattlefieldError 映射为 400 { error, path }。
-function inspectDocument(document) {
+function inspectDocument(document, options) {
   try {
-    inspectBattlefield(document)
+    inspectBattlefield(document, options)
     return null
   } catch (error) {
     if (error instanceof BattlefieldError) return { error: error.message, path: error.path }
@@ -133,7 +134,7 @@ function contentDisposition(fileName) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL, live, projectChanges }) {
+export function registerMapRoutes(app, { mapsRoot, assetsRoot, launchMapPreview, projectExists, authorize = PERMIT_ALL, live, projectChanges }) {
   const parseMapBody = express.json({ limit: MAP_BODY_LIMIT })
   // 草稿保存后即时重建实时本地视图（失败仅告警，不影响保存响应）。
   const rebuildLive = (projectId) => live?.rebuild(projectId)
@@ -268,5 +269,38 @@ export function registerMapRoutes(app, { mapsRoot, projectExists, authorize = PE
     response.setHeader("Content-Type", "application/json; charset=utf-8")
     response.setHeader("Content-Disposition", contentDisposition(exportFileName(envelope.document, envelope.id)))
     response.send(JSON.stringify(stripRetiredMapMetadata(envelope.document), null, "\t") + "\n")
+  })
+
+  app.post("/api/v1/projects/:projectId/maps/:mapId/godot-preview", parseMapBody, async (request, response) => {
+    const { projectId } = request.params
+    if (!requireProject(request, response) || !authorize.preview(request, response, projectId)) return
+    if (!requireMap(request, response)) return
+    if (!request.is("application/json")) {
+      return response.status(415).json({ error: "Godot 预览需要 JSON 地图文档。" })
+    }
+
+    const draft = stripRetiredMapMetadata(request.body?.document)
+    if (!isPlainObject(draft)) {
+      return response.status(400).json(inspectDocument(draft))
+    }
+    // 浏览地图允许没有单位，也不需要战斗流程字段。
+    const { victory, defeat, reinforcements, dialogues, ...document } = draft
+    const references = collectReferencedAssetIds(document)
+    if (references.size > 0) {
+      const { assets } = readLibrary(assetsRoot, projectId)
+      document.user_assets = {
+        ...document.user_assets,
+        ...Object.fromEntries(assets.filter(({ id }) => references.has(id)).map((asset) => [asset.id, asset])),
+      }
+    }
+    const failure = inspectDocument(document, { allowEmptySides: true })
+    if (failure) return response.status(400).json(failure)
+
+    try {
+      await launchMapPreview(document)
+      response.status(204).end()
+    } catch (error) {
+      response.status(503).json({ error: error.message })
+    }
   })
 }

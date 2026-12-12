@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 import { createApp } from "./app.mjs"
 import { defaultDatabasePath } from "./data-root.mjs"
 import { seedBuiltinContent } from "./seed-builtin.mjs"
-import { GAME_ROOT } from "../game-paths.mjs"
+import { resolveGodotProject } from "./godot-preview.mjs"
 
 try {
   process.loadEnvFile(fileURLToPath(new URL("../.env", import.meta.url)))
@@ -15,15 +15,15 @@ try {
 const database = process.env.STUDIO_DATABASE
   ? resolve(process.env.STUDIO_DATABASE)
   : defaultDatabasePath()
-const gameRoot = process.env.STUDIO_GAME_ROOT
-  ? resolve(process.env.STUDIO_GAME_ROOT)
-  : GAME_ROOT
+const gameRoot = resolveGodotProject(process.env.STUDIO_GAME_ROOT)
 // 种子内容根（建筑/角色图集字节源）：默认服务端 seed/content，可注入覆盖。
 const seedContentRoot = process.env.STUDIO_SEED_CONTENT
   ? resolve(process.env.STUDIO_SEED_CONTENT)
   : undefined
 const app = createApp({
   database,
+  gameRoot,
+  godotBin: process.env.GODOT_BIN,
   webRoot: fileURLToPath(new URL("../dist", import.meta.url)),
   mapsRoot: process.env.STUDIO_MAPS_ROOT ? resolve(process.env.STUDIO_MAPS_ROOT) : undefined,
   releasesRoot: process.env.STUDIO_RELEASES_ROOT ? resolve(process.env.STUDIO_RELEASES_ROOT) : undefined,

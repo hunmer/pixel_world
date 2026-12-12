@@ -50,6 +50,7 @@ async function startStudio(options = {}) {
   const database = options.database ?? join(directory, "projects.json")
   const settings = { database }
   if (options.mapsRoot !== undefined) settings.mapsRoot = options.mapsRoot
+  if (options.launchMapPreview !== undefined) settings.launchMapPreview = options.launchMapPreview
   const server = createApp(settings).listen(0, "127.0.0.1")
   await once(server, "listening")
   const base = `http://127.0.0.1:${server.address().port}`
@@ -481,13 +482,44 @@ test("mapsRoot 默认落在 database 同级 projects，显式指定优先", asyn
   }
 })
 
-test("入口支持 STUDIO_DATABASE 与 STUDIO_MAPS_ROOT", async () => {
+test("Godot 预览使用编辑快照并保留已保存草稿", async () => {
+  const previews = []
+  const studio = await startStudio({ launchMapPreview: async (document) => previews.push(document) })
+  try {
+    const projectId = await createProject(studio.base)
+    const map = await createMap(studio.base, projectId, rowsDocument)
+    const path = mapsPath(projectId, `/${map.id}/godot-preview`)
+    const edited = { ...rowsDocument, name: "未保存的地图", rows: ["...", "...", "..."], enemyUnits: [] }
+    assert.equal((await request(studio.base, "POST", path, { document: edited })).status, 204)
+    assert.deepEqual(previews, [edited])
+    const saved = await request(studio.base, "GET", mapsPath(projectId, `/${map.id}`))
+    assert.deepEqual(await saved.json(), map)
+
+    const invalid = await request(studio.base, "POST", path, { document: { ...edited, rows: ["?"] } })
+    assert.equal(invalid.status, 400)
+    assert.equal(previews.length, 1)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("入口支持 STUDIO_DATABASE、STUDIO_MAPS_ROOT 与 STUDIO_GAME_ROOT", async () => {
   const directory = await mkdtemp(join(tmpdir(), "game-archive-entry-"))
   const database = join(directory, "db", "projects.json")
   const mapsRoot = join(directory, "storage")
+  const gameRoot = join(directory, "engine", "game")
+  await mkdir(gameRoot, { recursive: true })
+  await writeFile(join(gameRoot, "project.godot"), "")
   const entry = fileURLToPath(new URL("./index.mjs", import.meta.url))
   const child = spawn(process.execPath, [entry], {
-    env: { ...process.env, STUDIO_DATABASE: database, STUDIO_MAPS_ROOT: mapsRoot, STUDIO_PORT: "0" },
+    env: {
+      ...process.env,
+      STUDIO_DATABASE: database,
+      STUDIO_MAPS_ROOT: mapsRoot,
+      STUDIO_GAME_ROOT: join(directory, "engine"),
+      STUDIO_PORT: "0",
+      STUDIO_SEED_BUILTIN: "0",
+    },
     stdio: ["ignore", "pipe", "pipe"],
   })
   try {
@@ -522,6 +554,7 @@ test("入口支持 STUDIO_DATABASE 与 STUDIO_MAPS_ROOT", async () => {
       assets: join(directory, "db", "assets"),
       resources: join(directory, "db", "resources", projectId),
       releases: join(directory, "db", "releases", projectId),
+      godot: gameRoot,
     })
   } finally {
     child.kill("SIGTERM")

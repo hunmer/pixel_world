@@ -53,7 +53,7 @@ export interface BattlefieldInspection {
  * 严格模式：`playerUnits` / `enemyUnits` 各至少 1 人、落点不重叠且不在非站立地形上、
  * `victory` / `defeat` 字段合法。不设尺寸上限（线性解析，6000 宽大图同样支持）。
  */
-export function inspectBattlefield(document: unknown): BattlefieldInspection
+export function inspectBattlefield(document: unknown, options?: { allowEmptySides?: boolean }): BattlefieldInspection
 
 /**
  * 设置格子地形（纯函数：返回新文档，输入不变）。

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { useProjectChanges } from "../../projectChanges"
-import { ApiError, createMap, deleteMap, exportMapBlob, getMap, listMaps, updateMap } from "./api"
+import { ApiError, createMap, deleteMap, exportMapBlob, getMap, listMaps, previewMapInGodot, updateMap } from "./api"
 import { defaultProfessionId, listProfessions } from "./professions"
 import { toSharedFailure, tryInspectEditor, type BattlefieldDocument, type InspectOutcome } from "./shared"
 import type { MapMeta, MapRecord } from "./types"
@@ -74,6 +74,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
   const [undoStack, setUndoStack] = useState<HistoryEntry[]>([])
   const [redoStack, setRedoStack] = useState<HistoryEntry[]>([])
   const [saving, setSaving] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   const [conflict, setConflict] = useState<ConflictState | null>(null)
   const listRequest = useRef(0)
   const [remoteCheck, setRemoteCheck] = useState(0)
@@ -343,6 +344,19 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     }
   }
 
+  async function openGodotPreview(): Promise<void> {
+    if (!record || !document || previewing) return
+    setPreviewing(true)
+    try {
+      await previewMapInGodot(projectId, record.id, document)
+      feedback.notify("success", "已启动 Godot 地图预览。")
+    } catch (error) {
+      notifyApiError("Godot 预览失败：", error)
+    } finally {
+      setPreviewing(false)
+    }
+  }
+
   async function downloadExport(): Promise<void> {
     if (!record) return
     if (dirty) {
@@ -449,6 +463,8 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     removeMap,
     reloadFromServer,
     downloadExport,
+    openGodotPreview,
+    previewing,
   }
 }
 

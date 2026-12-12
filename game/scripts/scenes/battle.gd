@@ -144,6 +144,7 @@ var _save_state: Dictionary = {}
 var _save_notice := ""
 var _campaign_token := ""
 var _args_difficulty: StringName = &""
+var _studio_map_preview := false
 var _campaign_result: StringName = &""
 var _campaign_receipt: Dictionary = {}
 # 击杀掉落（W4）：独立 RNG + pending 数组（挂 chapter.pending_loot，胜利结算随收据入账；
@@ -159,6 +160,16 @@ func _ready() -> void:
 	if not _configure_scene_args():
 		set_process_input(false)
 		set_process_unhandled_input(false)
+		return
+	_configure_battle_grid()
+	if _studio_map_preview:
+		_setup_b2_render()
+		for unit in grid.units.values():
+			_spawn_unit_sprite(unit)
+		_orient_units_toward_opponents()
+		get_window().title = "地图预览 · %s" % chapter.get("name", "")
+		set_process(false)
+		set_process_input(false)
 		return
 	_configure_battle_core()
 	_configure_render_layer()
@@ -207,6 +218,20 @@ func _reset_debug_battle() -> void:
 	get_tree().reload_current_scene()
 
 func _configure_scene_args() -> bool:
+	var preview_path := CmdArgs.get_string("studio-map-preview", "")
+	if not preview_path.is_empty():
+		var loaded := BattlefieldLoaderScript.load_battlefield(preview_path, true)
+		if not loaded.get("ok", false):
+			var message := "地图预览加载失败：%s" % loaded.get("error", "未知错误")
+			push_error(message)
+			if DisplayServer.get_name() != "headless":
+				OS.alert(message, "Godot 地图预览")
+			get_tree().quit(1)
+			return false
+		chapter = loaded.chapter
+		chapter["studio_asset_root"] = CmdArgs.get_string("studio-assets-root", "")
+		_studio_map_preview = true
+		return true
 	if chapter.is_empty() and SceneArgs.battle_args.is_empty():
 		var sample := BattlefieldLoaderScript.load_battlefield(DEBUG_BATTLEFIELD)
 		if not sample.get("ok", false):
@@ -244,14 +269,17 @@ func _configure_scene_args() -> bool:
 
 
 ## _ready 拆分件②：网格 + 单位 + 回合 + 回合编排器 + 战旗持久化 + 托管接管。
-func _configure_battle_core() -> void:
-	# 1. 网格 + 单位 + 回合（与模式无关）；死亡单位只在恢复局出现——不放入 grid
+func _configure_battle_grid() -> void:
+	# 死亡单位只在恢复局出现，跳过入格。
 	grid = GridSystem.new(chapter.width, chapter.height, chapter.map)
 
 	grid.apply_buildings(chapter.get("buildings", []), chapter.get("user_assets", {}))
 	for u in chapter.playerUnits + chapter.enemyUnits:
 		if not u.isDead:
 			grid.place_unit(u, u.position.x, u.position.y)
+
+
+func _configure_battle_core() -> void:
 	turn = TurnManager.new(chapter.playerUnits + chapter.enemyUnits)
 	turn.victory = chapter.get("victory", { &"type": &"rout" })
 	turn.defeat = chapter.get("defeat", {})
@@ -1142,6 +1170,9 @@ var _key_handlers: Dictionary = {}
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _studio_map_preview:
+		_handle_studio_preview_input(event)
+		return
 	if mode == Mode.ANIMATING:
 		_handle_input_while_animating(event)
 		return
@@ -1168,6 +1199,27 @@ func _handle_input_while_animating(event: InputEvent) -> void:
 	elif _is_presentation_skip_event(event):
 		_skip_action_presentation()
 	get_viewport().set_input_as_handled()
+
+
+func _handle_studio_preview_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
+				_handle_middle_click(event)
+			MOUSE_BUTTON_WHEEL_UP:
+				_handle_wheel_zoom(event, 0.9)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				_handle_wheel_zoom(event, 1.1)
+	elif event is InputEventMouseMotion and _panning:
+		board.pan(event.relative.x, event.relative.y)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_X:
+				_rotate_camera(1)
+			KEY_R:
+				_reset_camera_rotation()
+			KEY_ESCAPE:
+				get_tree().quit()
 
 
 func _handle_key_input(k: InputEventKey) -> void:

@@ -136,11 +136,11 @@ static func _scan_dir_into(dir_path: String, out: Array, seen_files: Dictionary)
 
 
 ## 加载单个战场 JSON → { ok, chapter, info } 或 { ok:false, error }。
-static func load_battlefield(path: String) -> Dictionary:
+static func load_battlefield(path: String, allow_empty_sides := false) -> Dictionary:
 	var res := _parse_json_file(path)
 	if not bool(res.get("ok", false)):
 		return { "ok": false, "error": res.get("error", "") }
-	return _build_chapter(res["data"], path.get_file().get_basename())
+	return _build_chapter(res["data"], path.get_file().get_basename(), allow_empty_sides)
 
 
 ## 内联战场声明（与 data/battlefields/*.json 同 schema 的 dict）→ chapter。
@@ -151,7 +151,7 @@ static func load_battlefield_inline(d: Dictionary, fallback_id: String = "inline
 	return _build_chapter(d, fallback_id)
 
 
-static func _build_chapter(d: Dictionary, file_id: String) -> Dictionary:
+static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := false) -> Dictionary:
 	var info := {
 		"id": String(d.get("id", file_id)),
 		"name": String(d.get("name", file_id)),
@@ -178,10 +178,10 @@ static func _build_chapter(d: Dictionary, file_id: String) -> Dictionary:
 				return { "ok": false, "error": "未知地形 \"%s\"（第 %d 行第 %d 列）；可用: plain/forest/mountain/water/fort/village/wall/sand/snow/grass/rocky" % [String(t), y + 1, x + 1] }
 	# 3) 单位（两阵营共享 occupied 做重叠检查）
 	var occupied: Dictionary = {}
-	var pu := _parse_units(d, "playerUnits", &"player", map, width, height, occupied, "u_p")
+	var pu := _parse_units(d, "playerUnits", &"player", map, width, height, occupied, "u_p", allow_empty_sides)
 	if not bool(pu.get("ok", false)):
 		return { "ok": false, "error": pu.get("error", "") }
-	var eu := _parse_units(d, "enemyUnits", &"enemy", map, width, height, occupied, "u_e")
+	var eu := _parse_units(d, "enemyUnits", &"enemy", map, width, height, occupied, "u_e", allow_empty_sides)
 	if not bool(eu.get("ok", false)):
 		return { "ok": false, "error": eu.get("error", "") }
 	# 4) 植物层（可选 "props"：{x,y,texture} 或 {x,y,asset_id}；越界/贴图缺失的 texture 条目跳过）
@@ -473,12 +473,14 @@ static func _parse_fullname_terrain(d: Dictionary) -> Dictionary:
 static func _parse_units(
 		d: Dictionary, key: String, faction: StringName,
 		map: Array, width: int, height: int,
-		occupied: Dictionary, id_prefix: String
+		occupied: Dictionary, id_prefix: String, allow_empty := false
 		) -> Dictionary:
 	var raw_list = d.get(key, [])
 	if not (raw_list is Array):
 		return { "ok": false, "error": "\"%s\" 必须是数组" % key }
 	if (raw_list as Array).is_empty():
+		if allow_empty:
+			return { "ok": true, "units": [] }
 		return { "ok": false, "error": "\"%s\" 为空（双方至少各 1 个单位）" % key }
 	return _parse_unit_entries(raw_list, "\"%s\"" % key, faction, map, width, height, occupied, id_prefix)
 

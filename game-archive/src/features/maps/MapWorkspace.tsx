@@ -910,6 +910,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               <Button size="sm" disabled={editor.saving || !editor.dirty} onClick={saveMap} aria-keyshortcuts="Control+S Meta+S">
                 {editor.saving ? "保存中…" : "保存"}
               </Button>
+              <Button size="sm" variant="outline" disabled={editor.previewing} onClick={() => void editor.openGodotPreview()}>
+                {editor.previewing ? "启动中…" : "Godot 预览"}
+              </Button>
               <Button size="sm" variant="outline" disabled={editor.saving} onClick={() => void editor.downloadExport()}>导出文件</Button>
             </>
           }

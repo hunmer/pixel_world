@@ -18,6 +18,7 @@ import { createProjectChanges } from "./project-changes.mjs"
 import { createStateStore, createUser, findUserById } from "./state.mjs"
 import { createAccessGuard } from "./access.mjs"
 import { movePathsToTrash } from "./trash.mjs"
+import { createGodotPreview, resolveGodotProject } from "./godot-preview.mjs"
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -45,6 +46,9 @@ export function createApp({
 	assetsRoot,
 	resourcesRoot,
 	pluginsRoot,
+	gameRoot = resolveGodotProject(),
+	godotBin,
+	launchMapPreview,
 	seedContentRoot,
 	seedTerrainRoot = defaultSeedTerrainRoot,
 	access,
@@ -105,6 +109,8 @@ export function createApp({
   // 地图草稿路由必须先于 /api/v1 的 16KB 解析器注册：地图负载走独立上限（见 maps.mjs）。
   registerMapRoutes(app, {
     mapsRoot: mapsDirectory,
+    assetsRoot: assetsDirectory,
+    launchMapPreview: launchMapPreview ?? createGodotPreview({ gameRoot, godotBin, assetsRoot: assetsDirectory }),
     projectExists,
     authorize,
     live,
@@ -233,6 +239,7 @@ export function createApp({
       assets: resolve(assetsDirectory),
       resources: resolve(resourcesDirectory, id),
       releases: resolve(releaseDirectory, id),
+      godot: gameRoot,
     })
   })
 

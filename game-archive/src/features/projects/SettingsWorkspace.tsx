@@ -36,6 +36,7 @@ const STORAGE_LOCATIONS = [
   ["assets", "素材库"],
   ["resources", "档案资源"],
   ["releases", "版本发布"],
+  ["godot", "Godot 工程目录"],
 ] as const
 
 type StorageLocations = Record<(typeof STORAGE_LOCATIONS)[number][0], string>

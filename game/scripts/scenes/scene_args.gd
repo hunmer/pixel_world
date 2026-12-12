@@ -15,6 +15,8 @@ func _ready() -> void:
 
 
 func _record_current_scene() -> void:
+	if not CmdArgs.get_string("studio-map-preview", "").is_empty():
+		return
 	var scene: Node = get_tree().current_scene
 	if scene == null or scene.scene_file_path == StartupConfigScript.GAME_SCENE:
 		return
