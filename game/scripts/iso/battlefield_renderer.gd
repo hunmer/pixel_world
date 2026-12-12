@@ -21,6 +21,7 @@ const Terrain3DScript = preload("res://scripts/iso/isometric_terrain_3d.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 const TerrainMaterialRegistryScript = preload("res://scripts/world/terrain_material_registry.gd")
 const BlockLayoutScript = preload("res://scripts/core/block_layout.gd")
+const TerrainOverrideFaces = preload("res://scripts/iso/terrain_override_faces.gd")
 
 ## 材质配置来源（只读 materials 段，不加载整套生态配置）
 const MATERIALS_CONFIG_PATH := "res://config/battlefield_materials.json"
@@ -81,9 +82,10 @@ var _custom_props: Dictionary = {}
 var _block_layout: Dictionary = {}
 ## 用户素材视觉覆盖表（运行时 Texture，不参与序列化）：cell -> {layer:"tile"|"prop", visual}。
 ## visual 来自 UserAssetVisualAdapter：{texture, render_offset, canvas_size, asset_id, kind, missing}。
-## layer="tile"：整图替换该格地块视觉（隐藏常规柱/装饰，避免与预渲染场景块重复叠画），
+## layer="tile"：3D 使用素材柱体，2D 使用整图地块。
 ##               逻辑地形/高度/拾取不变；layer="prop"：素材植物块替代该格装饰物选取。
 var _asset_overrides: Dictionary = {}
+var _terrain_override_textures: Dictionary = {}
 ## 单实例建筑：每项 {cell,instance_id,asset_id,rotation,visual}。
 ## 只挂在占地包围矩形 origin 格，grid_anchor 指向整片占地中心，绝不逐格复制。
 var _building_visuals: Array = []
@@ -258,6 +260,7 @@ func set_cell_prop(cell: Vector2i, texture: String) -> void:
 ## 同格允许 tile+prop 两层并存（地块整图 + 素材植物叠加）。
 func set_custom_assets(entries: Array) -> void:
 	_asset_overrides.clear()
+	_terrain_override_textures.clear()
 	for e in entries:
 		if not (e is Dictionary):
 			continue
@@ -492,11 +495,23 @@ func _build_column(cell: Vector2i) -> void:
 	var style: Dictionary = TERRAIN_STYLES.get(tile_type, TERRAIN_STYLES[&"plain"])
 	var height := stand_level(cell.x, cell.y) if has_explicit_block_layout() else int(style["height"])
 
-	# 用户素材地块整图覆盖：隐藏常规柱与装饰（预渲染场景块自带块体，
-	# 与常规柱重复叠画会穿帮）；素材植物层仍叠加。逻辑高度/拾取不变（stand_level 照传）
 	var asset_rec: Dictionary = _asset_overrides.get(cell, {})
 	var tile_visual: Dictionary = asset_rec.get("tile", {})
-	if not tile_visual.is_empty():
+	var empty := has_explicit_block_layout() and BlockLayoutScript.is_empty_cell(_block_layout, cell, grid.width)
+	if not tile_visual.is_empty() and _terrain_3d != null and not empty:
+		var texture := _terrain_override_texture(tile_visual)
+		if texture != null:
+			for level in range(visual_top_level(cell.x, cell.y) + 1):
+				var block := _block(texture, level)
+				block["asset_id"] = String(tile_visual.get("asset_id", ""))
+				block["terrain_override_faces"] = true
+				blocks.append(block)
+			var prop := _explicit_prop_for(cell, asset_rec, tile_type)
+			if not prop.is_empty():
+				blocks.append(prop)
+			_commit_column(cell, blocks, height)
+			return
+	elif not tile_visual.is_empty() and _terrain_3d == null:
 		var tile_asset := _asset_block_for(cell, tile_visual, true)
 		if not tile_asset.is_empty():
 			blocks.append(tile_asset)
@@ -509,7 +524,7 @@ func _build_column(cell: Vector2i) -> void:
 			return
 
 	if has_explicit_block_layout():
-		if BlockLayoutScript.is_empty_cell(_block_layout, cell, grid.width):
+		if empty:
 			var prop := _explicit_prop_for(cell, asset_rec, tile_type)
 			if not prop.is_empty():
 				blocks.append(prop)
@@ -529,6 +544,16 @@ func _build_column(cell: Vector2i) -> void:
 			blocks.append(prop)
 
 	_commit_column(cell, blocks, height)
+
+
+func _terrain_override_texture(visual: Dictionary) -> Texture2D:
+	var source: Texture2D = visual.get("texture")
+	if source == null or visual.get("missing", false):
+		return null
+	var key := source.get_instance_id()
+	if not _terrain_override_textures.has(key):
+		_terrain_override_textures[key] = TerrainOverrideFaces.bake(source)
+	return _terrain_override_textures[key]
 
 
 func _commit_column(cell: Vector2i, blocks: Array[Dictionary], height: int) -> void:

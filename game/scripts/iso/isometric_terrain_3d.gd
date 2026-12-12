@@ -2,6 +2,7 @@ extends Node3D
 ## isometric_terrain_3d.gd — 消费既有 render_blocks，按 chunk/图集合批真实 3D 柱地形。
 
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
+const FACE_SIZE := preload("res://scripts/iso/terrain_override_faces.gd").FACE_SIZE
 const CHUNK_SIZE := 2
 const MAX_WATER_RIPPLES := 48
 const MAX_CELL_WATER_RIPPLES := 4
@@ -16,6 +17,9 @@ const PROP_FADE_IN_RATE := 7.0
 const PROP_FADE_SETTLE := 0.001
 
 var _cells: Dictionary = {}
+var _override_top_uv := _override_face_uv(0)
+var _override_right_uv := _override_face_uv(1, true)
+var _override_left_uv := _override_face_uv(2, true)
 var _chunks: Dictionary = {}
 var _dirty_chunks: Dictionary = {}
 var _materials: Dictionary = {}
@@ -484,11 +488,22 @@ func _append_block(groups: Dictionary, cell: Vector2i, block: Dictionary) -> voi
 				_add_quad(group, [top[0], top[1], top[1] + down, top[0] + down], LEFT_SIDE_UV, texture, tint)
 		return
 	# 实心柱四个侧面都是真实几何；旋转相机不会触发任何顶点重建。
-	_add_quad(group, top, TOP_UV, texture, tint)
-	_add_quad(group, [top[1], top[2], top[2] + down, top[1] + down], RIGHT_SIDE_UV, texture, tint)
-	_add_quad(group, [top[3], top[0], top[0] + down, top[3] + down], LEFT_SIDE_UV, texture, tint)
-	_add_quad(group, [top[0], top[1], top[1] + down, top[0] + down], LEFT_SIDE_UV, texture, tint)
-	_add_quad(group, [top[2], top[3], top[3] + down, top[2] + down], RIGHT_SIDE_UV, texture, tint)
+	var override_faces: bool = block.get("terrain_override_faces", false)
+	_add_quad(group, top, _override_top_uv if override_faces else TOP_UV, texture, tint)
+	_add_quad(group, [top[1], top[2], top[2] + down, top[1] + down], _override_right_uv if override_faces else RIGHT_SIDE_UV, texture, tint)
+	_add_quad(group, [top[3], top[0], top[0] + down, top[3] + down], _override_right_uv if override_faces else LEFT_SIDE_UV, texture, tint)
+	_add_quad(group, [top[0], top[1], top[1] + down, top[0] + down], _override_left_uv if override_faces else LEFT_SIDE_UV, texture, tint)
+	_add_quad(group, [top[2], top[3], top[3] + down, top[2] + down], _override_left_uv if override_faces else RIGHT_SIDE_UV, texture, tint)
+
+
+func _override_face_uv(face: int, flip := false) -> Array:
+	var left := face * FACE_SIZE + 0.5
+	var right := left + FACE_SIZE - 1.0
+	if flip:
+		var original_left := left
+		left = right
+		right = original_left
+	return [Vector2(left, 0.5), Vector2(right, 0.5), Vector2(right, FACE_SIZE - 0.5), Vector2(left, FACE_SIZE - 0.5)]
 
 
 func _append_prop(props: Dictionary, cell: Vector2i, block: Dictionary) -> void:

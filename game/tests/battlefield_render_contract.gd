@@ -300,4 +300,26 @@ func _test_explicit_layout(root: Node2D, grid: GridSystem) -> void:
 	var water_3d: Dictionary = renderer_3d._terrain_3d._cells[Vector2i(4, 4)]
 	_expect((water_3d.blocks as Array).size() == 1
 		and water_3d.blocks[0].get("water_part", &"") == &"surface", "3D 显式水面同样无湖床")
+
+	var tile_image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	tile_image.fill_rect(Rect2i(2, 2, 28, 28), Color.SANDY_BROWN)
+	tile_image.set_pixel(15, 15, Color.TRANSPARENT)
+	var tile_visual := {"asset_id": "contract_sand", "texture": ImageTexture.create_from_image(tile_image)}
+	renderer_3d.set_custom_assets([
+		{"x": 4, "y": 3, "layer": "tile", "visual": tile_visual},
+		{"x": empty_cell.x, "y": empty_cell.y, "layer": "tile", "visual": tile_visual},
+	])
+	renderer_3d.rebuild_all()
+	var covered_pillar: Array = renderer_3d.cell_blocks_snapshot(Vector2i(4, 3))
+	var levels := covered_pillar.map(func(block: Dictionary) -> int: return block.level)
+	_expect(levels == range(17), "自定义贴图的 3D 高柱仍连续覆盖 0..16 层")
+	var opaque_faces := covered_pillar.all(func(block: Dictionary) -> bool:
+		return (
+			block.get("asset_id") == "contract_sand"
+			and block.get("terrain_override_faces", false)
+			and block.texture.get_image().detect_alpha() == Image.ALPHA_NONE
+		)
+	)
+	_expect(not covered_pillar.is_empty() and opaque_faces, "自定义贴图透明像素不会在 3D 柱面形成孔洞")
+	_expect(renderer_3d.cell_blocks_snapshot(empty_cell).is_empty(), "自定义贴图不会填实显式空气格")
 	renderer_3d.free()
