@@ -6,7 +6,7 @@ import atlasLayout from "../terrain-atlas.json"
 import atlasUrl from "../terrain-atlas.png"
 import { configureTerrainAtlasTexture, createTerrainMaterial } from "../terrainMaterial"
 import { createBakedBoxGeometry, YAW } from "./geometry"
-import { clearBuildingHover, disposePortraitMaterial, disposeSpriteVisual } from "./entityVisuals"
+import { clearBuildingHighlights, disposePortraitMaterial, disposeSpriteVisual } from "./entityVisuals"
 import type { Map3DViewProps, SceneBundle, SceneRef } from "./types"
 
 const CAMERA_DISTANCE = 60
@@ -94,9 +94,9 @@ export function useMap3DScene({
 
     const trees = new THREE.Group()
     const buildingsGroup = new THREE.Group()
-    const buildingHoverGroup = new THREE.Group()
+    const buildingHighlightGroup = new THREE.Group()
     const unitsGroup = new THREE.Group()
-    world.add(trees, buildingsGroup, buildingHoverGroup, unitsGroup)
+    world.add(trees, buildingsGroup, buildingHighlightGroup, unitsGroup)
 
     const ringGeo = new THREE.TorusGeometry(0.34, 0.04, 8, 32)
     ringGeo.rotateX(Math.PI / 2)
@@ -134,7 +134,9 @@ export function useMap3DScene({
       overlayCapacity: 0,
       trees,
       buildingsGroup,
-      buildingHoverGroup,
+      buildingHighlightGroup,
+      buildingHighlights: new Map(),
+      selectedBuildingIds: undefined,
       hoveredBuilding: null,
       unitsGroup,
       portraitMaterials: new Map(),
@@ -359,7 +361,7 @@ export function useMap3DScene({
         bundle.overlay.dispose()
       }
       for (const material of bundle.materials) material.dispose()
-      clearBuildingHover(bundle)
+      clearBuildingHighlights(bundle)
       for (const material of bundle.portraitMaterials.values()) disposePortraitMaterial(material)
       for (const visual of bundle.sprites.values()) disposeSpriteVisual(visual)
       bundle.sprites.clear()

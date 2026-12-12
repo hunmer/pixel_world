@@ -6,11 +6,12 @@ import { CAMERA_PITCH_3D as PITCH } from "../isoProjection.mjs"
 import { billboardPlacement, depthLift, disposeSpriteSheet, frameForDirection, loadSpriteSheet } from "../sceneBillboard.mjs"
 import { unitKey } from "../unitPortraits"
 import {
-  clearBuildingHover,
+  clearBuildingHighlights,
   contentWidthPxOf,
   createPortraitMaterial,
   createSpriteVisual,
   disposePortraitMaterial,
+  syncBuildingHighlights,
   disposeSpriteVisual,
   portraitUvCenter,
   toLayoutInput,
@@ -95,7 +96,7 @@ export function useMap3DSpriteAssets(
 }
 
 type EntityOptions = GridDimensions & Pick<Map3DViewProps, "grid" | "blockLayout" | "quadrant" |
-  "propsList" | "buildings" | "buildingBrush" | "assetSources" | "units" | "portraits" | "selection" | "targetCell"> & {
+  "propsList" | "buildings" | "buildingBrush" | "assetSources" | "units" | "portraits" | "selection" | "targetCell" | "selectedBuildingIds"> & {
   columnTop: (x: number, y: number) => number
   flatColor: boolean
   spriteTick: number
@@ -108,7 +109,7 @@ export function useMap3DEntities(
   bundleRef: SceneRef,
   interactionRef: RefObject<InteractionState>,
   {
-    grid, blockLayout, quadrant, propsList, buildings, buildingBrush, assetSources, units, portraits, selection, targetCell,
+    grid, blockLayout, quadrant, propsList, buildings, buildingBrush, assetSources, units, portraits, selection, targetCell, selectedBuildingIds,
     rows, cols, hasGrid, columnTop, flatColor, spriteTick, preserveRotationCenter, hovered, buildingDragPreview,
   }: EntityOptions,
 ) {
@@ -248,10 +249,18 @@ export function useMap3DEntities(
   useEffect(() => {
     const bundle = bundleRef.current
     if (!bundle || !hasGrid) return
-    clearBuildingHover(bundle)
+    clearBuildingHighlights(bundle)
     bundle.buildingsGroup.clear()
     for (const building of buildings) drawBuilding(bundle, bundle.buildingsGroup, building)
+    syncBuildingHighlights(bundle)
   }, [buildings, grid, blockLayout, hasGrid, drawBuilding, spriteTick])
+
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !hasGrid) return
+    bundle.selectedBuildingIds = selectedBuildingIds
+    syncBuildingHighlights(bundle)
+  }, [selectedBuildingIds, hasGrid])
 
   useEffect(() => {
     const bundle = bundleRef.current

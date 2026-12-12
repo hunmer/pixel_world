@@ -38,6 +38,7 @@ export function Map3DView({
   onOpenBuildingActions,
   onToggleScenery,
   selectedSceneryCells,
+  selectedBuildingIds,
   onCopyBuilding,
   strokeKeys = null,
   brushPreviewSize = 1,
@@ -106,7 +107,7 @@ export function Map3DView({
   })
   useMap3DEntities(bundleRef, interactionRef, {
     ...dimensions, grid, blockLayout, quadrant, propsList, buildings, buildingBrush, assetSources, units, portraits, selection,
-    targetCell, columnTop, flatColor, spriteTick, preserveRotationCenter: Boolean(onRotate), hovered,
+    targetCell, selectedBuildingIds, columnTop, flatColor, spriteTick, preserveRotationCenter: Boolean(onRotate), hovered,
     buildingDragPreview: copyPreview ?? buildingMovePreview,
   })
   useMap3DPreviewCapture(bundleRef, topListRef, {

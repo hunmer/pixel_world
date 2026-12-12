@@ -284,16 +284,24 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     buildingIds: selectedMapItem.buildingIds.filter((id) => docBuildings.some((building) => building.instance_id === id)),
     plants: selectedMapItem.plants.filter((plant) => docProps.includes(plant)),
   } : null, [selectedMapItem, docBuildings, docProps])
+  const selectedBuildingIds = useMemo(() => {
+    if (selectedMapItem?.kind === "building") return new Set([selectedMapItem.instanceId])
+    if (selectedScenery?.buildingIds.length) return new Set(selectedScenery.buildingIds)
+    return undefined
+  }, [selectedMapItem, selectedScenery])
+  const selectedPlantCells = useMemo(() =>
+    selectedScenery?.plants.length ? new Set(selectedScenery.plants.map(({ x, y }) => cellKey(x, y))) : undefined,
+  [selectedScenery])
   const selectedSceneryCells = useMemo(() => {
-    if (!selectedScenery) return undefined
-    const cells = new Set(selectedScenery.plants.map(({ x, y }) => cellKey(x, y)))
+    if (!selectedBuildingIds && !selectedPlantCells) return undefined
+    const cells = new Set(selectedPlantCells)
     for (const { instanceId, x, y, w, h } of sceneBuildings) {
-      if (selectedScenery.buildingIds.includes(instanceId)) {
+      if (selectedBuildingIds?.has(instanceId)) {
         for (const key of rectCellKeys({ x, y, width: w, height: h })) cells.add(key)
       }
     }
     return cells
-  }, [selectedScenery, sceneBuildings])
+  }, [selectedPlantCells, selectedBuildingIds, sceneBuildings])
 
   const canSelectBuilding = tool === "select" && !movementActive && !seizePicking && !pasteArmed
 
@@ -602,7 +610,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   // Esc 优先退出吸管，保留当前选区以便继续替换。
   useEffect(() => {
-    if (!picking && !seizePicking && !selection && !pasteArmed && !regionRect && !selectedScenery) return
+    if (!picking && !seizePicking && !selection && !pasteArmed && !regionRect && !selectedScenery && !selectedBuildingIds) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !event.defaultPrevented && !isTypingTarget(event.target)) {
         if (rotationActive) {
@@ -615,14 +623,14 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         }
         setSeizePicking(false)
         setSelection(null)
-        if (selectedScenery) setSelectedMapItem(null)
+        if (selectedScenery || selectedBuildingIds) setSelectedMapItem(null)
         setPasteArmed(false)
         setRegionRect(null)
       }
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [picking, seizePicking, selection, pasteArmed, regionRect, rotationActive, selectedScenery, clearRotation])
+  }, [picking, seizePicking, selection, pasteArmed, regionRect, rotationActive, selectedScenery, selectedBuildingIds, clearRotation])
 
   const clearRegionSelection = useCallback(() => {
     setRegionRect(null)
@@ -788,7 +796,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   onSelectBuilding={canvasSelectBuilding}
                   onOpenBuildingActions={canvasBuildingActions}
                   onToggleScenery={canvasSelectBuilding ? toggleScenery : undefined}
-                  selectedSceneryCells={rotationActive ? undefined : selectedSceneryCells}
+                  selectedSceneryCells={rotationActive ? undefined : selectedPlantCells}
+                  selectedBuildingIds={rotationActive ? undefined : selectedBuildingIds}
                   onCopyBuilding={!rotationActive && canSelectBuilding ? copyBuilding : undefined}
                   movementCosts={rotationActive ? undefined : movementPreview.movement?.costs}
                   movementPath={rotationActive ? undefined : movementPath}

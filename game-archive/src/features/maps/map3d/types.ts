@@ -35,6 +35,7 @@ export interface Map3DViewProps {
   onOpenBuildingActions?: OpenBuildingActions
   onToggleScenery?: (target: SceneryTarget) => void
   selectedSceneryCells?: ReadonlySet<string>
+  selectedBuildingIds?: ReadonlySet<string>
   onCopyBuilding?: (instanceId: string, x: number, y: number) => void
   strokeKeys?: readonly string[] | null
   brushPreviewSize?: number
@@ -82,7 +83,9 @@ export interface SceneBundle {
   overlayCapacity: number
   trees: THREE.Group
   buildingsGroup: THREE.Group
-  buildingHoverGroup: THREE.Group
+  buildingHighlightGroup: THREE.Group
+  buildingHighlights: Map<THREE.Object3D, THREE.Object3D>
+  selectedBuildingIds: ReadonlySet<string> | undefined
   hoveredBuilding: BuildingView | null
   unitsGroup: THREE.Group
   portraitMaterials: Map<string, THREE.SpriteMaterial>

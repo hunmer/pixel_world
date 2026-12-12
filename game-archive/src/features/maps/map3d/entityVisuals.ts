@@ -79,27 +79,42 @@ export function visibleSceneryHit(hit: THREE.Intersection): boolean {
   return visual.alpha[y * visual.widthPx + x] / 255 >= SPRITE_ALPHA_TEST
 }
 
-export function clearBuildingHover(bundle: SceneBundle) {
-  for (const root of bundle.buildingHoverGroup.children) {
-    root.traverse((node) => {
-      if (!(node instanceof THREE.Mesh)) return
-      const materials = Array.isArray(node.material) ? node.material : [node.material]
-      for (const material of materials) material.dispose()
-    })
-  }
-  bundle.buildingHoverGroup.clear()
+function disposeBuildingHighlight(highlight: THREE.Object3D) {
+  highlight.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return
+    const materials = Array.isArray(node.material) ? node.material : [node.material]
+    for (const material of materials) material.dispose()
+  })
+}
+
+export function clearBuildingHighlights(bundle: SceneBundle) {
+  for (const highlight of bundle.buildingHighlights.values()) disposeBuildingHighlight(highlight)
+  bundle.buildingHighlights.clear()
+  bundle.buildingHighlightGroup.clear()
   bundle.hoveredBuilding = null
 }
 
 export function updateBuildingHover(bundle: SceneBundle, building: BuildingView | null) {
   if (bundle.hoveredBuilding === building) return
-  clearBuildingHover(bundle)
   bundle.hoveredBuilding = building
-  if (!building) return
+  syncBuildingHighlights(bundle)
+}
 
+export function syncBuildingHighlights(bundle: SceneBundle) {
+  const sources = new Set(bundle.buildingsGroup.children.filter((source) => {
+    const building = source.userData.cell as BuildingView | undefined
+    return building === bundle.hoveredBuilding ||
+      (building?.instanceId !== undefined && bundle.selectedBuildingIds?.has(building.instanceId))
+  }))
+  for (const [source, highlight] of bundle.buildingHighlights) {
+    if (sources.has(source)) continue
+    bundle.buildingHighlightGroup.remove(highlight)
+    bundle.buildingHighlights.delete(source)
+    disposeBuildingHighlight(highlight)
+  }
   const tint = new THREE.Color("#8bdcff")
-  for (const source of bundle.buildingsGroup.children) {
-    if (source.userData.cell !== building) continue
+  for (const source of sources) {
+    if (bundle.buildingHighlights.has(source)) continue
     const highlight = source.clone()
     highlight.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return
@@ -120,7 +135,8 @@ export function updateBuildingHover(bundle: SceneBundle, building: BuildingView 
         : tintMaterial(node.material)
       node.renderOrder = 10
     })
-    bundle.buildingHoverGroup.add(highlight)
+    bundle.buildingHighlights.set(source, highlight)
+    bundle.buildingHighlightGroup.add(highlight)
   }
 }
 
