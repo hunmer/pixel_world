@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b02vh5wlm6qhx"
-path="res://.godot/imported/sheet.png-fb8fe18f8331036f67b7582eba89ebb9.ctex"
+uid="uid://14arft05h1m1"
+path="res://.godot/imported/frame-info.png-147ac51dc4b41152bbde561d5f335e44.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/buildings/medieval_watchtower/sheet.png"
-dest_files=["res://.godot/imported/sheet.png-fb8fe18f8331036f67b7582eba89ebb9.ctex"]
+source_file="res://assets/ui/frames/frame-info.png"
+dest_files=["res://.godot/imported/frame-info.png-147ac51dc4b41152bbde561d5f335e44.ctex"]
 
 [params]
 
