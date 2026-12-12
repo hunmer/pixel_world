@@ -39,7 +39,7 @@ import { PluginManagerDialog } from "@/plugins/PluginManagerDialog"
 import { usePluginRegistry } from "@/plugins/registry"
 import type { PluginNavItem } from "@/plugins/types"
 
-export type NavKey = "home" | "maps" | "assets" | "asset-editor" | "campaigns" | "story" | "settings"
+export type NavKey = "home" | "maps" | "assets" | "asset-editor" | "story" | "settings"
 
 /** 导航激活键：NavKey + 插件视图。插件项的激活态走注册表 activePluginId（openPlugin 通道），
  * 不经 onSelect，所以 onSelect 仍只收 NavKey。 */
@@ -172,7 +172,6 @@ const PRIMARY_NAV: NavItem[] = [
   { key: "maps", label: MAPS_VIEW_PLUGIN_LABEL, icon: MapIcon },
   { key: "assets", label: "素材", icon: Images },
   { key: "asset-editor", label: "素材编辑", icon: Paintbrush },
-  { key: "campaigns", label: "关卡", icon: Swords },
   { key: "story", label: "故事分支", icon: GitBranch },
 ]
 

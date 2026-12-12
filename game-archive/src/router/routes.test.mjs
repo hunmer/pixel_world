@@ -44,7 +44,6 @@ test("向后兼容：无 view 时 map 参数推导 maps 视图（历史 ?project
 
 test("view 参数：合法视图直读，非法视图回退（有 map 归 maps，有 asset 归 asset-editor，有 plugin 归 plugin，否则总览）", () => {
   assert.equal(parseRoute("?view=assets").view, "assets")
-  assert.equal(parseRoute("?view=campaigns").view, "campaigns")
   assert.equal(parseRoute("?view=story").view, "story")
   assert.equal(parseRoute("?view=asset-editor").view, "asset-editor")
   assert.equal(parseRoute("?view=plugin").view, "plugin")
@@ -62,7 +61,17 @@ test("map 仅在 maps 视图保留", () => {
   assert.equal(parseRoute("?view=assets&map=m1").mapId, null)
   assert.equal(parseRoute("?view=overview&map=m1").mapId, null)
   assert.equal(parseRoute("?view=plugin&map=m1").mapId, null)
-  assert.equal(canonicalRoute({ view: "campaigns", mapId: "m1" }).mapId, null)
+})
+
+test("历史 view=campaigns 归一到 maps（关卡并入地图工作区）", () => {
+  assert.equal(parseRoute("?view=campaigns").view, "maps")
+  assert.equal(parseRoute("?project=p1&view=campaigns").projectId, "p1")
+  // 归一为 maps 后，map 参数照常保留；path/plugin 出了各自视图仍丢弃。
+  assert.equal(canonicalRoute({ view: "campaigns", mapId: "m1" }).view, "maps")
+  assert.equal(canonicalRoute({ view: "campaigns", mapId: "m1" }).mapId, "m1")
+  assert.equal(canonicalRoute({ view: "campaigns", path: "folder1" }).path, null)
+  assert.equal(canonicalRoute({ view: "campaigns", pluginId: "tile-painter" }).pluginId, null)
+  assert.equal(serializeRoute({ view: "campaigns", projectId: "p1" }), "?project=p1&view=maps")
 })
 
 test("asset 仅在 asset-editor 视图保留", () => {
@@ -95,7 +104,6 @@ test("path 仅在 assets 视图保留（素材目录深链）", () => {
   assert.equal(parseRoute("?view=asset-editor&path=folder1").path, null)
   assert.equal(parseRoute("?view=plugin&path=folder1").path, null)
   assert.equal(parseRoute("?view=assets").path, null)
-  assert.equal(canonicalRoute({ view: "campaigns", path: "folder1" }).path, null)
 })
 
 test("plugin 仅在 plugin 视图保留（外部插件深链 ?view=plugin&plugin=）", () => {
@@ -114,7 +122,6 @@ test("plugin 仅在 plugin 视图保留（外部插件深链 ?view=plugin&plugin
   assert.equal(parseRoute("?view=assets&plugin=tile-painter").pluginId, null)
   assert.equal(parseRoute("?view=overview&plugin=tile-painter").pluginId, null)
   assert.equal(parseRoute("?view=maps&plugin=tile-painter").pluginId, null)
-  assert.equal(canonicalRoute({ view: "campaigns", pluginId: "tile-painter" }).pluginId, null)
 })
 
 test("序列化：overview 省略 view，参数顺序 project → view → map → asset → path → plugin", () => {
@@ -122,7 +129,6 @@ test("序列化：overview 省略 view，参数顺序 project → view → map �
   assert.equal(serializeRoute({ view: "overview", projectId: "p1" }), "?project=p1")
   assert.equal(serializeRoute({ view: "maps", projectId: "p1" }), "?project=p1&view=maps")
   assert.equal(serializeRoute({ view: "maps", projectId: "p1", mapId: "m1" }), "?project=p1&view=maps&map=m1")
-  assert.equal(serializeRoute({ view: "campaigns", projectId: "p1" }), "?project=p1&view=campaigns")
   assert.equal(serializeRoute({ view: "story", projectId: "p1" }), "?project=p1&view=story")
   assert.equal(serializeRoute({ view: "asset-editor", projectId: "p1" }), "?project=p1&view=asset-editor")
   assert.equal(serializeRoute({ view: "asset-editor", projectId: "p1", assetId: "a1" }), "?project=p1&view=asset-editor&asset=a1")
@@ -223,7 +229,7 @@ test("switchesWorkspace：视图或档案变化才需守卫；仅地图/素材/�
 })
 
 test("ROUTE_VIEWS 与 DEFAULT_VIEW 契约", () => {
-  assert.deepEqual(ROUTE_VIEWS, ["overview", "maps", "assets", "campaigns", "story", "asset-editor", "plugin"])
+  assert.deepEqual(ROUTE_VIEWS, ["overview", "maps", "assets", "story", "asset-editor", "plugin"])
   assert.equal(DEFAULT_VIEW, "overview")
 })
 

@@ -1,4 +1,5 @@
-// CampaignLevelForm.tsx — 关卡编辑表单（纯受控展示，状态由 CampaignWorkspace 持有）。
+// CampaignLevelForm.tsx — 关卡编辑表单（纯受控展示，状态由调用方持有；
+// 现由地图工作台的 MapLevelDialog 挂载：一个地图就是一个关卡）。
 // 按编辑顺序分为六个页签；errorPath 命中的页签显示角标并自动切过去（本地校验与服务端 400 path 同一形状）。
 
 import { useEffect, useState, type ReactNode } from "react"

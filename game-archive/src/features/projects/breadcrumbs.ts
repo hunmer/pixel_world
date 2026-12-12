@@ -40,8 +40,6 @@ export function buildWorkspaceBreadcrumbs(
       return [home, { label: "素材", onClick: () => actions.switchView("assets") }, { label: "素材编辑" }]
     case "assets":
       return [home, { label: "素材" }]
-    case "campaigns":
-      return [home, { label: "关卡" }]
     case "story":
       return [home, { label: "故事分支" }]
     default:

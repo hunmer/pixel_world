@@ -13,6 +13,8 @@ const Animator = preload("res://scripts/characters/free_character_animator.gd")
 var unit: Dictionary
 var portrait: Sprite3D
 var show_profession_icon := false
+## 战场本体受光，演出代理和血条仍保持原有亮度。
+var portrait_receives_battle_light := false
 var _board: IsoBoard
 var _hp_bar: Sprite3D
 var _name_label: Label3D
@@ -171,6 +173,7 @@ func _build_visual() -> void:
 			(anchor.x - float(fw) * 0.5) * portrait.pixel_size,
 			(anchor.y - float(fh) * 0.5) * portrait.pixel_size, 0.0)
 		_configure_billboard(portrait)
+		portrait.shaded = portrait_receives_battle_light and _stage_camera == null
 		add_child(portrait)
 		_head_y = _visible_top_world() + _HP_BAR_GAP_PX / 32.0
 	elif Sheet.sheet_exists(_character_id):
@@ -181,6 +184,7 @@ func _build_visual() -> void:
 		portrait.pixel_size = Sheet.pixel_size()
 		portrait.position.y = Sheet.foot_offset().y * portrait.pixel_size
 		_configure_billboard(portrait)
+		portrait.shaded = portrait_receives_battle_light and _stage_camera == null
 		add_child(portrait)
 		_head_y = _visible_top_world() + _HP_BAR_GAP_PX / 32.0
 	_hp_bar = Sprite3D.new()

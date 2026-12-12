@@ -2,6 +2,7 @@ extends Node3D
 ## scenes/lighting_test.gd — 单建筑、四向火把、日夜循环的最小 3D 光照验收场景。
 
 const SunlightScript = preload("res://scripts/sunlight_system.gd")
+const CelestialDisplayScript = preload("res://scripts/scenes/celestial_display.gd")
 const TorchBlockScript = preload("res://scripts/iso/torch_block.gd")
 const IsometricCameraScript = preload("res://scripts/iso/isometric_camera_3d.gd")
 const BUILDING_SHEET := "res://assets/buildings/medieval_watchtower/sheet.png"
@@ -23,6 +24,7 @@ const NORMAL_SHEET := "res://assets/buildings/medieval_watchtower/normal.png"
 
 var _torch_light: OmniLight3D
 var _sunlight: Node3D
+var _celestial: CanvasLayer
 var _time := 0.35
 
 func _ready() -> void:
@@ -35,7 +37,10 @@ func _ready() -> void:
 
 	_sunlight = SunlightScript.new()
 	add_child(_sunlight)
-	_sunlight.apply_time(_time, 0.0)
+	_celestial = CelestialDisplayScript.new()
+	_celestial.name = "CelestialDisplay"
+	add_child(_celestial)
+	set_cycle_progress(_time)
 
 	var environment := MeshInstance3D.new()
 	var ground := PlaneMesh.new()
@@ -52,9 +57,14 @@ func _ready() -> void:
 	_add_torch()
 
 func _process(delta: float) -> void:
-	_time = fposmod(_time + delta * 0.012, 1.0)
-	var night := 1.0 if _time < 0.18 or _time > 0.82 else 0.0
+	set_cycle_progress(_time + delta * 0.012)
+
+
+func set_cycle_progress(progress: float) -> void:
+	_time = fposmod(progress, 1.0)
+	var night := SunlightScript.night_amount_for_progress(_time)
 	_sunlight.apply_time(_time, night)
+	_celestial.apply_time(_time, night)
 
 func _add_building() -> void:
 	var source := Image.load_from_file(ProjectSettings.globalize_path(BUILDING_SHEET))

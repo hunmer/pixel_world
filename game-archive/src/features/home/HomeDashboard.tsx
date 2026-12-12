@@ -23,7 +23,6 @@ import {
   Plus,
   Puzzle,
   Settings,
-  Swords,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -789,8 +788,7 @@ const WORKSPACES: Array<{
   icon: LucideIcon
   iconClass: string
 }> = [
-  { key: "maps", label: MAPS_VIEW_PLUGIN_LABEL, description: "地形、高度与单位落点", icon: MapIcon, iconClass: "bg-indigo-50 text-indigo-500" },
-  { key: "campaigns", label: "关卡", description: "胜负条件、增援与章节", icon: Swords, iconClass: "bg-rose-50 text-rose-500" },
+  { key: "maps", label: MAPS_VIEW_PLUGIN_LABEL, description: "地形、高度与单位落点；一个地图就是一个关卡（发布战役在地图列表页）", icon: MapIcon, iconClass: "bg-indigo-50 text-indigo-500" },
   { key: "story", label: "故事分支", description: "章节幕次与分支连线", icon: GitBranch, iconClass: "bg-violet-50 text-violet-500" },
   { key: "assets", label: "素材", description: "本地内置媒体只读浏览", icon: Layers3, iconClass: "bg-amber-50 text-amber-500" },
   { key: "asset-editor", label: "素材编辑", description: "素材建档、生成与描述符编辑", icon: Paintbrush, iconClass: "bg-orange-50 text-orange-500" },

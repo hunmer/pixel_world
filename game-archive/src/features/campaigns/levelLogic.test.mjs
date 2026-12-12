@@ -77,6 +77,17 @@ test("name 空串省略，超长报错", () => {
   assert.equal(tooLong.path, "level.name")
 })
 
+test("published 发布标记：默认省略、勾选写入、读取还原", () => {
+  assert.equal(emptyLevelForm("map-1").published, false)
+  assert.equal(levelFormToDocument(emptyLevelForm("map-1")).document.published, undefined)
+  assert.equal(levelFormToDocument({ ...emptyLevelForm("map-1"), published: true }).document.published, true)
+  // 非真值一律视为未发布（false / 非布尔都不写入）。
+  assert.equal(levelFormToDocument({ ...emptyLevelForm("map-1"), published: "yes" }).document.published, undefined)
+  assert.equal(levelDocumentToForm({ mapId: "map-1" }).published, false)
+  assert.equal(levelDocumentToForm({ mapId: "map-1", published: true }).published, true)
+  assert.equal(levelDocumentToForm({ mapId: "map-1", published: false }).published, false)
+})
+
 test("override 的 side 整体替换，inherit 的 side 不出现在 units", () => {
   const form = emptyLevelForm("map-1")
   form.sides.enemyUnits = {

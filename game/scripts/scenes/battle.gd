@@ -97,6 +97,9 @@ var board: IsoBoard
 ## B2 等距方块地形层（复用世界渲染管线：ColumnBatch + TerrainMaterialRegistry）
 var renderer: Node2D = null
 
+## 纯表现时钟：不写战斗回合、地图、存档或随机种子。
+const LIGHTING_CYCLE_SECONDS := 180.0
+var _lighting_progress := 0.35
 var _sunlight: Node3D = null
 var _standalone_debug := false
 var _unit_sprites: Dictionary = {}  # unitId -> UnitSprite3D
@@ -535,7 +538,6 @@ func _setup_b2_render() -> void:
 	_sunlight = SunlightSystemScript.new()
 	_sunlight.name = "BattleSunlight"
 	add_child(_sunlight)
-	_sunlight.apply_time(0.5, 0.0)
 	board = IsoBoard.new()
 	board.name = "Board"
 	add_child(board)
@@ -558,6 +560,7 @@ func _setup_b2_render() -> void:
 	renderer.set_block_layout(chapter.get("block_layout", {}))
 	renderer.setup(grid)
 	renderer.set_torch_blocks(chapter.get("torches", []))
+	set_lighting_cycle_progress(_lighting_progress)
 	_sync_building_view()
 
 	range_overlay = RangeOverlay.new()
@@ -962,6 +965,7 @@ func _on_exit_to_list() -> void:
 # ============================================================
 func _spawn_unit_sprite(u: Dictionary) -> void:
 	var us := UnitSprite3D.new()
+	us.portrait_receives_battle_light = true
 	us.show_profession_icon = true
 	# P3 自定义角色素材：单位带 assetId 且版本快照能解析出 character 帧 → 注入自定义立绘；
 	# 解析失败/缺失 → 不注入，安全走内置图集（新出场与增援共用此路径，读档单位由
@@ -1345,8 +1349,19 @@ func _unit_sprite_at_screen(screen_pos: Vector2) -> UnitSprite3D:
 	return candidate
 
 
+## 供调试和契约冻结在指定时刻；仅驱动表现层。
+func set_lighting_cycle_progress(progress: float) -> void:
+	_lighting_progress = fposmod(progress, 1.0)
+	var night := SunlightSystemScript.night_amount_for_progress(_lighting_progress)
+	if is_instance_valid(_sunlight):
+		_sunlight.apply_time(_lighting_progress, night)
+	if is_instance_valid(renderer):
+		renderer.set_torch_night_amount(night)
+
+
 ## 鼠标静止时也更新指针，保证镜头移动、死亡和演出切换后不会留下旧目标。
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	set_lighting_cycle_progress(_lighting_progress + delta / LIGHTING_CYCLE_SECONDS)
 	_refresh_pointer_hover(get_viewport().get_mouse_position())
 
 

@@ -41,7 +41,12 @@ func _on_night_amount_changed(value: float) -> void:
 		apply_time(float(_clock.get("_cycle_progress")), _night_amount)
 
 
-## 公开入口同时供聚焦契约使用；游戏运行时只由 bind() 的时钟驱动。
+## 让演示与战场共享日出、日落的平滑过渡。
+static func night_amount_for_progress(progress: float) -> float:
+	return smoothstep(0.22, 0.28, absf(fposmod(progress, 1.0) - 0.5))
+
+
+## 公开入口供绑定时钟、场景时钟及聚焦契约共用。
 func apply_time(progress: float, night_amount: float) -> void:
 	if sun == null or world_environment == null:
 		return

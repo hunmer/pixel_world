@@ -108,6 +108,14 @@ export function Map3DView({
   })
   useMap3DRegionBox(bundleRef, { ...dimensions, regionRect: visibleRegionRect, regionResize })
   useMap3DTerrain(bundleRef, terrain, { ...dimensions, grid, blockLayout, tileOverrides, assetSources, movementCosts, movementPath })
+  useEffect(() => {
+    const world = bundleRef.current?.world
+    if (!world || !hasGrid || !torches?.length) return
+    const markers = createTorchMarkers(torches, cols, rows, topListRef.current)
+    if (!markers) return
+    world.add(markers.group)
+    return markers.dispose
+  }, [torches, hasGrid, cols, rows, grid, blockLayout, surfaceTop, topListRef])
   useMap3DShapePresetPreview(bundleRef, topListRef, {
     ...dimensions, grid, blockLayout, hovered, shapePresetPreview,
   })

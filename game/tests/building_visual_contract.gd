@@ -175,6 +175,45 @@ func _run() -> void:
 	_expect(lights.size() == 2 and is_equal_approx(lights[1].light_energy, 1.8)
 		and lights[1].light_color.is_equal_approx(Color(1.0, 0.48, 0.14))
 		and is_equal_approx(lights[1].omni_range, 3.6), "另一支火把仍使用默认暖光")
+	var sunlight := preload("res://scripts/sunlight_system.gd").new()
+	root.add_child(sunlight)
+	var day := sunlight.night_amount_for_progress(0.35)
+	var night := sunlight.night_amount_for_progress(0.0)
+	sunlight.apply_time(0.35, day)
+	renderer.set_torch_night_amount(day)
+	var day_energy := sunlight.sun.light_energy
+	_expect(lights.size() == 2 and is_zero_approx(lights[0].light_energy)
+		and day_energy > 0.0 and absf(sunlight.sun_direction(0.35).y) < 0.9,
+		"白天启用太阳侧光，不叠加火把局部光")
+	renderer.set_torch_night_amount(0.5)
+	_expect(lights.size() == 2 and is_equal_approx(lights[0].light_energy, 0.375),
+		"黄昏按比例恢复火把亮度")
+	sunlight.apply_time(0.0, night)
+	renderer.set_torch_night_amount(night)
+	_expect(lights.size() == 2 and is_equal_approx(lights[0].light_energy, 0.75)
+		and is_zero_approx(sunlight.sun.light_energy), "午夜用火把配置亮度替代日光")
+	sunlight.free()
+	var actor := UnitSprite3D.new()
+	actor.portrait_receives_battle_light = true
+	actor.set_studio_frame({"texture": ImageTexture.create_from_image(_solid_image(8, 8, Color.WHITE))})
+	actor.setup({"stats": {"hp": 10}, "hp": 10, "position": origin}, null)
+	_expect(actor.portrait != null and actor.portrait.shaded and not actor._hp_bar.shaded,
+		"战场人物立绘受光，血条仍不受光")
+	actor.free()
+	var lit_terrain := Terrain3DScript.new()
+	var lit_groups := {}
+	var sample_texture := ImageTexture.create_from_image(_solid_image(8, 8, Color.WHITE))
+	lit_terrain._append_prop(lit_groups, origin, {"texture": sample_texture, "occluder_class": &"prop"})
+	lit_terrain._append_prop(lit_groups, origin, {"texture": sample_texture, "occluder_class": &"prop", "emissive": true})
+	var test_chunk := Node3D.new()
+	for group: Dictionary in lit_groups.values():
+		lit_terrain._commit_prop_group(test_chunk, group)
+	_expect(test_chunk.get_child_count() == 2
+		and test_chunk.get_child(0).multimesh.mesh.material.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		and test_chunk.get_child(1).multimesh.mesh.material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED,
+		"植物启用 3D 受光，火把贴图独立保持不受光")
+	test_chunk.free()
+	lit_terrain.free()
 	var initial_offset: Vector2 = frames[3].get("render_offset", Vector2.ZERO)
 	_expect((initial_building.get("render_offset", Vector2.ZERO) as Vector2).distance_to(initial_offset) < 0.001,
 		"首次3D setup不混入2D占地中心偏移")

@@ -20,6 +20,8 @@ import { stripRetiredMapMetadata } from "./legacy-map-document.mjs"
 //   mapId         必填 UUID，指向项目内存活草稿
 //   mapRevision   可选整数 ≥1；给定时锁定该地图修订（保存与发布时校验），缺省跟随最新
 //   name          可选非空 ≤80
+//   published     可选布尔；studio 侧「发布关卡」标记（一个地图就是一个关卡）：
+//                 勾选后该关卡纳入战役发布选择，不进合成战场文档（compileLevel 不搬运）
 //   units         可选 { playerUnits?, enemyUnits? }，出现的 side 整体替换地图侧
 //   victory/defeat 可选对象，出现即整体替换（结构由 shared/battlefield 校验）
 //   reinforcements 可选数组，整体替换
@@ -33,7 +35,7 @@ const PROJECT_NOT_FOUND = "找不到游戏档案。"
 const LEVEL_NOT_FOUND = "找不到关卡。"
 const MAP_NOT_FOUND = "关卡引用的地图草稿不存在。"
 
-const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards", "backdrop"]
+const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "published", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards", "backdrop"]
 const KNOWN_UNITS_KEYS = ["playerUnits", "enemyUnits"]
 const KNOWN_REWARD_BRANCH_KEYS = ["first_clear", "repeat"]
 const KNOWN_REWARD_ENTRY_KEYS = ["gold", "items", "loot_table", "loot_rolls"]
@@ -102,6 +104,9 @@ export function validateLevelDocument(document) {
   if (document.name !== undefined) {
     const name = typeof document.name === "string" ? document.name.trim() : ""
     if (!name || name.length > 80) return { error: "关卡名需要 1 至 80 个字符。", path: "level.name" }
+  }
+  if (document.published !== undefined && typeof document.published !== "boolean") {
+    return { error: "published 必须是布尔值。", path: "level.published" }
   }
   if (document.units !== undefined) {
     if (!isPlainObject(document.units)) return { error: "units 必须是对象。", path: "level.units" }
@@ -314,6 +319,7 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
         name: levelName(document),
         mapId: document.mapId,
         mapRevision: document.mapRevision ?? null,
+        published: document.published === true,
         revision: envelope.revision,
         updatedAt: envelope.updatedAt,
       })

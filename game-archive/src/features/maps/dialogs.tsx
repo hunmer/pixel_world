@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -11,7 +11,13 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { studioFetch } from "../../studioFetch.mjs"
 import { getMap } from "./api"
+import {
+  CampaignApiError,
+  createCampaignsClient,
+  type LevelSummary,
+} from "../campaigns/api"
 import { BIOMES, MAP_GENERATION_MAX_CELLS, type BiomeId } from "./biomes/generate.mjs"
 import type { ResizeAnchor, ResizeCanvasPlan } from "./canvasResize.mjs"
 import { prepareMapBundle, zipBundleFiles, type MapBundle } from "./mapBundle.mjs"
@@ -212,15 +218,19 @@ export function NewMapDialog({
 
 // 列表态基础属性编辑：复用 NewMapDialog 的表单形态（名称可改，宽高只读展示——
 // 改尺寸=裁剪/扩展网格属破坏性操作，在编辑器内处理）；删除走 ConfirmDialog 二次确认。
+// 「一个地图就是一个关卡」：附带发布关卡开关，保存时同步该地图关卡的 published 标记。
 export function EditMapDialog({
   projectId,
   map,
+  level,
   onClose,
   onSave,
   onDelete,
 }: {
   projectId: string
   map: MapMeta
+  /** 该地图当前最新关卡（列表态按 mapId 匹配）；null = 该地图还没有关卡。 */
+  level: LevelSummary | null
   onClose: () => void
   onSave: (name: string) => Promise<boolean>
   onDelete: () => Promise<boolean>
@@ -231,6 +241,8 @@ export function EditMapDialog({
   const [error, setError] = useState("")
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<ConfirmConfig | null>(null)
+  const [publishLevel, setPublishLevel] = useState(level?.published === true)
+  const levelClient = useMemo(() => createCampaignsClient({ fetchImpl: studioFetch }), [])
 
   // 打开时拉一次文档算当前尺寸（只读展示；失败显示「—」，不阻断改名）。
   useEffect(() => {
@@ -257,8 +269,35 @@ export function EditMapDialog({
     setBusy(true)
     setError("")
     const ok = await onSave(name.trim())
-    if (ok) onClose()
+    if (!ok) {
+      setBusy(false)
+      return
+    }
+    // 地图名保存成功后同步关卡发布标记；失败留在对话框展示错误（名称已生效）。
+    const levelOk = await syncLevelPublish()
+    if (levelOk) onClose()
     else setBusy(false)
+  }
+
+  // 同步「发布关卡」开关到该地图关卡的 published 标记：
+  // 有关卡 → 基于最新修订整体保存（409 等冲突提示后可重试）；无关卡且勾选 → 创建空关卡。
+  async function syncLevelPublish(): Promise<boolean> {
+    if (publishLevel === (level?.published === true)) return true
+    try {
+      if (level) {
+        const envelope = await levelClient.getLevel(projectId, level.id)
+        const document = { ...envelope.document } as Record<string, unknown>
+        if (publishLevel) document.published = true
+        else delete document.published
+        await levelClient.saveLevel(projectId, level.id, envelope.revision, document)
+      } else {
+        await levelClient.createLevel(projectId, { mapId: map.id, ...(publishLevel ? { published: true } : {}) })
+      }
+      return true
+    } catch (error) {
+      setError(error instanceof CampaignApiError ? error.message : "同步关卡发布标记失败。")
+      return false
+    }
   }
 
   function requestDelete() {
@@ -306,6 +345,21 @@ export function EditMapDialog({
               </p>
             </div>
           </div>
+          <label className="flex items-start gap-2 rounded-md border bg-muted/30 px-3 py-2.5 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-primary"
+              checked={publishLevel}
+              disabled={busy}
+              onChange={(event) => setPublishLevel(event.target.checked)}
+            />
+            <span>
+              发布关卡
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                一个地图就是一个关卡：勾选后纳入战役发布选择（详见列表页「发布战役」）；单位与胜利条件在编辑器「关卡设置…」中编排。
+              </span>
+            </span>
+          </label>
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
           <DialogFooter>
             <Button

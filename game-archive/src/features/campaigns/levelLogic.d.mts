@@ -52,6 +52,8 @@ export interface LevelForm {
   lockMapRevision: boolean
   mapRevision: number
   name: string
+  /** 发布标记：勾选后该关卡纳入战役发布选择；只影响 studio 侧，不进战场 JSON。 */
+  published: boolean
   sides: { playerUnits: SideForm; enemyUnits: SideForm }
   victoryMode: "inherit" | "override"
   victory: VictoryForm
@@ -69,6 +71,8 @@ export interface LevelSummary {
   name: string
   mapId: string
   mapRevision?: number
+  /** 列表接口返回的发布标记；旧客户端缺省视为未发布。 */
+  published?: boolean
   revision: number
   updatedAt: string
 }

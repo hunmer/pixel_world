@@ -182,6 +182,54 @@ test("关卡演出背景 backdrop：白名单 ID 保存与透传、路径与自�
   assert.equal((await legacyRead.json()).document.backdrop, undefined)
 })
 
+test("关卡发布标记 published：布尔校验、列表返回与保存透传", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+
+  // 非布尔值拒绝。
+  for (const bad of ["yes", 1, null]) {
+    const rejected = await createLevel(studio.base, projectId, {
+      mapId: map.id,
+      victory: { type: "rout" },
+      published: bad,
+    })
+    assert.equal(rejected.response.status, 400, `应拒绝 published=${JSON.stringify(bad)}`)
+    assert.equal(rejected.body.path, "level.published")
+  }
+
+  // 创建时勾选发布：读取透传、列表返回 published=true；未勾选的关卡为 false。
+  const created = await createLevel(studio.base, projectId, {
+    mapId: map.id,
+    name: "首发关卡",
+    victory: { type: "rout" },
+    published: true,
+  })
+  assert.equal(created.response.status, 201)
+  const read = await request(studio.base, "GET", `/api/v1/projects/${projectId}/levels/${created.body.id}`)
+  assert.equal((await read.json()).document.published, true)
+
+  const plain = await createLevel(studio.base, projectId, { mapId: map.id, victory: { type: "rout" } })
+  assert.equal(plain.response.status, 201)
+
+  const list = await request(studio.base, "GET", `/api/v1/projects/${projectId}/levels`)
+  const levels = (await list.json()).levels
+  assert.equal(levels.find((level) => level.id === created.body.id)?.published, true)
+  assert.equal(levels.find((level) => level.id === plain.body.id)?.published, false)
+
+  // 取消发布：保存新修订后列表翻转为 false；文档中 false 省略（省略即未发布）。
+  const updated = await request(studio.base, "PUT", `/api/v1/projects/${projectId}/levels/${created.body.id}`, {
+    revision: created.body.revision,
+    document: { mapId: map.id, name: "首发关卡", victory: { type: "rout" } },
+  })
+  assert.equal(updated.status, 200)
+  assert.equal((await updated.json()).document.published, undefined)
+  const listAfter = await request(studio.base, "GET", `/api/v1/projects/${projectId}/levels`)
+  const levelsAfter = (await listAfter.json()).levels
+  assert.equal(levelsAfter.find((level) => level.id === created.body.id)?.published, false)
+})
+
 test("两关同图不同目标：战役发布合成声明式产物，固定修订且幂等", async (t) => {
   const studio = await startStudio()
   t.after(() => studio.cleanup())

@@ -53,6 +53,7 @@ import { useCellActivation } from "./useCellActivation"
 import { useWorkspaceShortcuts } from "./useWorkspaceShortcuts"
 import { useExitGuards } from "./useExitGuards"
 import { MapErrorStateView, MapListStateView } from "./MapWorkspaceStates"
+import { MapLevelDialog } from "./MapLevelDialog"
 import { Button } from "@/components/ui/button"
 import {
   Menubar,
@@ -114,6 +115,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [showGenerate, setShowGenerate] = useState(false)
   const [showResize, setShowResize] = useState(false)
   const [showVictory, setShowVictory] = useState(false)
+  const [showLevel, setShowLevel] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmConfig | null>(null)
   const [editorTab, setEditorTab] = useState("units")
@@ -913,6 +915,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           <MenubarContent>
             <MenubarItem onClick={() => setShowResize(true)}>调整尺寸…</MenubarItem>
             <MenubarItem onClick={() => setShowVictory(true)}>胜利条件…</MenubarItem>
+            <MenubarSeparator />
+            <MenubarItem disabled={!mapId} onClick={() => setShowLevel(true)}>关卡设置…</MenubarItem>
           </MenubarContent>
         </MenubarMenu>
         <MenubarMenu>
@@ -1236,6 +1240,14 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       )}
       {importDialog}
       {showHelp && <HelpOverlay onClose={() => setShowHelp(false)} />}
+      {showLevel && mapId && (
+        <MapLevelDialog
+          projectId={project.id}
+          mapId={mapId}
+          mapName={mapTitle ?? ""}
+          onClose={() => setShowLevel(false)}
+        />
+      )}
       {showSaveAs && (
         <SaveAsDialog defaultName={documentName(document)} onClose={() => setShowSaveAs(false)} onSaveAs={editor.saveAs} />
       )}

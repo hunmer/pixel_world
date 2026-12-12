@@ -101,6 +101,7 @@ export function emptyLevelForm(mapId) {
     lockMapRevision: false,
     mapRevision: 1,
     name: "",
+    published: false,
     sides: {
       playerUnits: { mode: "inherit", units: [] },
       enemyUnits: { mode: "inherit", units: [] },
@@ -137,6 +138,7 @@ export function levelDocumentToForm(document) {
     form.mapRevision = document.mapRevision
   }
   if (typeof document.name === "string") form.name = document.name
+  if (document.published === true) form.published = true
   if (isPlainObject(document.units)) {
     for (const side of SIDES) {
       if (Array.isArray(document.units[side])) {
@@ -350,6 +352,9 @@ function toDocumentInternal(form) {
     }
     document.backdrop = backdrop
   }
+
+  // 发布标记：studio 侧「一个地图就是一个关卡」的发布开关；true 才写入，false 省略。
+  if (form.published === true) document.published = true
 
   return { document }
 }

@@ -1,6 +1,6 @@
 // routes.d.mts — 工作室路由纯函数类型声明（对照 routes.mjs）。
 
-export type RouteView = "overview" | "maps" | "assets" | "campaigns" | "story" | "asset-editor" | "plugin"
+export type RouteView = "overview" | "maps" | "assets" | "story" | "asset-editor" | "plugin"
 
 export interface StudioRoute {
   view: RouteView

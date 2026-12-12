@@ -3,19 +3,23 @@
 //   ?project=<档案ID>                                        → 总览
 //   ?project=<档案ID>&view=maps                              → 地图工作区（列表）
 //   ?project=<档案ID>&view=maps&map=<草稿ID>                 → 地图工作区（打开草稿）
-//   ?project=<档案ID>&view=assets|campaigns                  → 素材/关卡工作区
+//   ?project=<档案ID>&view=assets                            → 素材工作区
 //   ?project=<档案ID>&view=story                             → 故事分支工作区（ReactFlow 连线）
 //   ?project=<档案ID>&view=assets&path=folder1/folder2       → 素材工作区（资源目录深链）
 //   ?project=<档案ID>&view=asset-editor                      → 素材编辑工作区（未选择）
 //   ?project=<档案ID>&view=asset-editor&asset=<素材ID>       → 素材编辑工作区（打开素材）
 //   ?project=<档案ID>&view=plugin&plugin=<插件ID>            → 外部编辑器插件工作区（iframe）
 // 规则：view 缺省或非法时按 map/asset/plugin 是否存在推导（有 map → maps，
-// 有 asset → asset-editor，有 plugin → plugin，否则总览）；map 仅在 maps 视图保留、
+// 有 asset → asset-editor，有 plugin → plugin，否则总览）；历史 view=campaigns
+// 归一到 maps（关卡并入地图工作区，一个地图就是一个关卡）；map 仅在 maps 视图保留、
 // asset 仅在 asset-editor 视图保留、path 仅在 assets 视图保留、plugin 仅在 plugin
 // 视图保留；overview 为默认视图，序列化时省略 view 参数。
 
-export const ROUTE_VIEWS = ["overview", "maps", "assets", "campaigns", "story", "asset-editor", "plugin"]
+export const ROUTE_VIEWS = ["overview", "maps", "assets", "story", "asset-editor", "plugin"]
 export const DEFAULT_VIEW = "overview"
+
+// 历史视图别名：老深链/收藏夹里的 view 值 → 现行视图（关卡工作台已并入地图工作区）。
+const LEGACY_VIEW_ALIASES = { campaigns: "maps" }
 
 function param(value) {
   const trimmed = typeof value === "string" ? value.trim() : ""
@@ -26,12 +30,13 @@ function param(value) {
  * asset-editor 视图、path 出了 assets 视图、plugin 出了 plugin 视图即丢弃。 */
 export function canonicalRoute(partial) {
   const requested = typeof partial?.view === "string" ? partial.view : null
+  const aliased = (requested !== null && LEGACY_VIEW_ALIASES[requested]) || requested
   const mapId = param(partial?.mapId)
   const assetId = param(partial?.assetId)
   const path = param(partial?.path)
   const pluginId = param(partial?.pluginId)
-  const view = ROUTE_VIEWS.includes(requested)
-    ? requested
+  const view = ROUTE_VIEWS.includes(aliased)
+    ? aliased
     : mapId
       ? "maps"
       : assetId

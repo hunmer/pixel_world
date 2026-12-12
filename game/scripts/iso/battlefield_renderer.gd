@@ -97,6 +97,7 @@ var _interior_dirty: bool = true
 var _interior_revealed: Dictionary = {}
 var _torch_lights: Array[OmniLight3D] = []
 var _torch_blocks: Array[Dictionary] = []
+var _torch_night_amount := 1.0
 ## 调试断言入口：缩放展示状态不会写回地图或修改碰撞。
 var interior_revealed_count: int = 0
 
@@ -313,13 +314,25 @@ func set_torch_blocks(torch_entries: Array) -> void:
 		if _terrain_3d != null:
 			var world := IsoProjection.grid_to_world(cell, level)
 			_torch_lights.append(TorchBlockScript.make_light(_terrain_3d, world,
-				block["light_energy"], block["light_range"], block["light_color"]))
+				float(block["light_energy"]) * _torch_night_amount, block["light_range"], block["light_color"]))
 	if grid != null:
 		for cell: Vector2i in affected:
 			if _in_bounds(cell):
 				_build_column(cell)
 		if _terrain_3d != null:
 			_terrain_3d.flush()
+
+
+## 仅缩放火把的局部光，不改贴图或已配置的亮度上限。
+func set_torch_night_amount(amount: float) -> void:
+	var next := clampf(amount, 0.0, 1.0)
+	if is_equal_approx(next, _torch_night_amount):
+		return
+	_torch_night_amount = next
+	for index in _torch_lights.size():
+		var light := _torch_lights[index]
+		if is_instance_valid(light):
+			light.light_energy = maxf(0.0, float(_torch_blocks[index]["light_energy"])) * next
 
 
 func set_building_visuals(entries: Array, refresh_existing := true) -> void:
