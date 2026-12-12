@@ -575,6 +575,7 @@ func _setup_b2_render() -> void:
 		chapter.get("buildings", []), snapshot, not asset_root.is_empty()), false)
 	renderer.set_block_layout(chapter.get("block_layout", {}))
 	renderer.enable_environment()
+	renderer.atmosphere.use_sky(_sunlight.world_environment.environment)
 	renderer.setup(grid)
 	renderer.set_torch_blocks(chapter.get("torches", []))
 	set_lighting_cycle_progress(_lighting_progress)

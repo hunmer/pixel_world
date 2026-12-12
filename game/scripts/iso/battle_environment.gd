@@ -18,6 +18,9 @@ func advance(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and sky != null:
+		update_haze(camera)
 
 
 var canopies := {}
@@ -103,3 +106,21 @@ func ground(texture: Texture2D) -> ShaderMaterial:
 		grounds[texture] = material
 		materials.append(material)
 	return grounds[texture]
+
+
+var sky: Environment
+
+
+func use_sky(environment: Environment) -> void:
+	sky = environment
+	sky.fog_enabled = true
+	sky.fog_mode = Environment.FOG_MODE_DEPTH
+	sky.fog_density = 0.22
+	sky.fog_light_color = Color("c3d5df")
+	sky.fog_sky_affect = 0.0
+
+
+func update_haze(camera: Camera3D) -> void:
+	var focus := float(camera.get("presentation_distance"))
+	sky.fog_depth_begin = focus + 1.5
+	sky.fog_depth_end = focus + 15.0
