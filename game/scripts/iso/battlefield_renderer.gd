@@ -74,6 +74,7 @@ const PICK_MAX_LEVEL := BlockLayoutScript.MAX_Z
 
 var grid: GridSystem = null
 var _columns: Dictionary = {}  # 2D 编辑器: Vector2i -> ColumnBatch；3D: cell -> block 记录
+var atmosphere: Node3D
 var _terrain_3d: Node3D = null
 ## 自定义植物覆盖表（编辑器植物层 / JSON 战场 props）：cell -> 贴图路径。
 ## ""=显式无植物（压制该地形默认装饰）；缺省格在旧柱体模式走 TERRAIN_PROPS，
@@ -191,6 +192,13 @@ func _ensure_terrain_3d() -> void:
 
 
 ## 构建整张地图的地形柱。grid: GridSystem。
+func enable_environment() -> void:
+	if atmosphere == null:
+		atmosphere = preload("res://scripts/iso/battle_environment.gd").new()
+		atmosphere.name = "BattleEnvironment"
+		add_child(atmosphere)
+
+
 func setup(p_grid: GridSystem) -> void:
 	grid = p_grid
 	_interior_dirty = true
