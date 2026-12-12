@@ -1,5 +1,4 @@
-// PresetPanel.tsx — 方块预设面板：参数化高度场生成器（山峰/圆丘/高原/山脊/
-// 火山口/台阶）。以当前选中区域的左上角为锚点把高度场写入 block_layout——
+// PresetPanel.tsx — 方块预设面板：参数化高度场与水域。以当前选中区域的左上角为锚点把高度场写入 block_layout，
 // 并按顶面高度或随机候选应用方块；参数宽高独立于区域大小（区域只负责
 // 定位），越出地图边界的格自动裁剪。参数改动实时反映在 z 场色块预览上。
 import { useMemo, useRef, useState } from "react"
@@ -8,7 +7,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
-import { BLOCK_LAYOUT_MAX_Z } from "../../../shared/battlefield.mjs"
+import { BLOCK_LAYOUT_MAX_Z, BLOCK_LAYOUT_MIN_Z } from "../../../shared/battlefield.mjs"
 import { BlockSelector, type BlockOption, type MapBlock } from "./BlockSelector"
 import { SHAPE_PRESETS, SHAPE_PRESET_MAX_SIZE, generateShapeZ, type ShapePresetParams, type ShapePresetBlocks, type ShapePresetPlacement } from "./shapePresets.mjs"
 import type { Rect } from "./regionOps.mjs"
@@ -58,11 +57,11 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 	const field = useMemo(
 		() =>
 			sizeValid
-				? (generateShapeZ(activeId, { width, height, maxZ, steepness }) as number[][])
-				: ([] as number[][]),
+				? generateShapeZ(activeId, { width, height, maxZ, steepness })
+				: [],
 		[activeId, sizeValid, width, height, maxZ, steepness],
 	)
-	const levels = useMemo(() => [...new Set(field.flat())].sort((a, b) => a - b), [field])
+	const levels = useMemo(() => [...new Set(field.flat().filter((z): z is number => z !== null))].sort((a, b) => a - b), [field])
 	const blocks = Object.fromEntries(levels.map((z) => [z, blockOverrides[z] ?? defaultBlock]))
 	const placement: ShapePresetPlacement = randomPlacement
 		? candidates.map(({ block }) => block ?? defaultBlock)
@@ -82,6 +81,8 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 	const fieldCols = fieldRows > 0 ? field[0].length : 0
 	const cell = Math.max(6, Math.min(18, Math.floor(264 / Math.max(fieldRows, fieldCols, 1))))
 	const maxFieldZ = maxZ <= 0 ? 1 : maxZ
+	const heightLabel = active.water ? "水面下沉" : "最大抬升"
+	const steepnessLabel = active.water ? "收窄程度" : "陡峭程度"
 
 	return (
 		<section className="rounded-lg border bg-card text-card-foreground shadow-sm">
@@ -149,10 +150,10 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 
 				<div className="grid gap-1.5">
 					<span className="text-xs text-muted-foreground">
-						最大抬升 {maxZ} 层{baseZ !== null && ` · 起始高度 z=${baseZ}`}
+						{heightLabel} {maxZ} 层{baseZ !== null && ` · 起始高度 z=${baseZ}`}
 					</span>
 					<Slider
-						aria-label="最大抬升层数"
+						aria-label={`${heightLabel}层数`}
 						value={[maxZ]}
 						min={0}
 						max={BLOCK_LAYOUT_MAX_Z}
@@ -161,9 +162,9 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 					/>
 				</div>
 				<div className="grid gap-1.5">
-					<span className="text-xs text-muted-foreground">陡峭程度：{steepness.toFixed(1)}</span>
+						<span className="text-xs text-muted-foreground">{steepnessLabel} {steepness.toFixed(1)}</span>
 					<Slider
-						aria-label="陡峭程度"
+						aria-label={steepnessLabel}
 						value={[steepness]}
 						min={0.4}
 						max={6}
@@ -187,11 +188,11 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 										<div
 											// biome-ignore lint/suspicious/noArrayIndexKey: 纯静态预览网格，索引即坐标。
 											key={`${x}-${y}`}
-											title={`第${y + 1}行 第${x + 1}列 · ${baseZ === null ? `相对高度 +${z}` : `z=${Math.min(BLOCK_LAYOUT_MAX_Z, baseZ + z)}`}`}
+										title={z === null ? "保留原地形" : `第${y + 1}行 第${x + 1}列 · ${baseZ === null ? `相对高度 ${z >= 0 ? "+" : ""}${z}` : `z=${Math.max(BLOCK_LAYOUT_MIN_Z, Math.min(BLOCK_LAYOUT_MAX_Z, baseZ + z))}`}`}
 											style={{
 												width: cell,
 												height: cell,
-												background: zColor(z, maxFieldZ),
+												background: z === null ? "transparent" : active.water ? "hsl(202 66% 50%)" : zColor(z, maxFieldZ),
 											}}
 										/>
 									)),
@@ -201,7 +202,7 @@ export function PresetPanel({ regionRect, baseZ, blockOptions, defaultBlock, onA
 					</div>
 				)}
 
-				<Accordion type="single" collapsible className="rounded-md border px-3">
+				<Accordion type="single" collapsible className="rounded-md border px-3" hidden={active.water}>
 					<AccordionItem value="blocks">
 						<AccordionTrigger className="items-center py-2.5 text-xs">方块配置</AccordionTrigger>
 						<AccordionContent className="grid gap-2 pb-3">

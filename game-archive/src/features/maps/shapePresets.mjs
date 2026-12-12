@@ -1,4 +1,4 @@
-// shapePresets.mjs — 参数化方块（高度场）预设：山峰/圆丘/高原/山脊/火山口/台阶。
+// shapePresets.mjs — 参数化方块（高度场）与水域预设。
 // 纯函数内核：generateShapeZ 生成 z 矩阵（面板预览用），applyShapePreset 以
 // 矩形锚点把高度场写入 block_layout。不可变累积、整笔原子（任一步抛错时输入
 // document 保持原引用，调用方 useMapEditor.applyEdit 捕获后不落盘）。
@@ -20,11 +20,13 @@ import { standLevelAt } from "./isoProjection.mjs"
 /** 形状预设的宽高参数上限。 */
 export const SHAPE_PRESET_MAX_SIZE = 40
 
+const WATER_BLOCK = { kind: "terrain", id: "water" }
+
 /**
  * 预设目录。params 为各参数默认值：
  * · width/height：占地宽高（格）
- * · maxZ：中心/顶面最大高度层（0..16）
- * · steepness：陡峭程度（0.4..6）——控制衰减曲线，语义见各形状公式
+ * · maxZ：最大抬升（0..16），水域预设中表示水面下沉层数
+ * · steepness：陡峭程度（0.4..6），水域预设中越大则水面越窄
  */
 export const SHAPE_PRESETS = [
   {
@@ -62,6 +64,20 @@ export const SHAPE_PRESETS = [
     label: "台阶",
     description: "量化锥形：逐级下降的同心台阶，适合梯田、观礼台；陡峭度越大级数越少。",
     params: { width: 9, height: 9, maxZ: 6, steepness: 2 },
+  },
+  {
+    id: "river",
+    label: "河流",
+    description: "沿长边贯穿预设范围的蜿蜒水道，可通过交换宽高改变流向。",
+    water: true,
+    params: { width: 17, height: 7, maxZ: 1, steepness: 2 },
+  },
+  {
+    id: "pond",
+    label: "水池",
+    description: "在预设中央生成椭圆水面，四周保留原有地形。",
+    water: true,
+    params: { width: 11, height: 9, maxZ: 1, steepness: 2 },
   },
 ]
 
@@ -105,7 +121,7 @@ function shapeZAt(id, r, alongAxis, { maxZ, steepness }) {
 }
 
 /**
- * 生成高度场：返回 z 矩阵（row-major，field[y][x]，已取整并截断到 0..16）。
+ * 生成相对高度矩阵（field[y][x]）。水域内返回负的下沉层数，水域外返回 null。
  * params 缺省时回落到该预设的默认值；越界参数被截断到合法范围。
  */
 export function generateShapeZ(presetId, params = {}) {
@@ -121,6 +137,9 @@ export function generateShapeZ(presetId, params = {}) {
   // 半轴至少 0.5，宽/高为 1 时中心即全场。
   const rx = Math.max(cx, 0.5)
   const ry = Math.max(cy, 0.5)
+  const horizontal = width >= height
+  const shortRadius = horizontal ? cy : cx
+  const waterWidth = 0.85 - (steepness - 0.4) / 10
 
   const field = []
   for (let y = 0; y < height; y += 1) {
@@ -128,6 +147,19 @@ export function generateShapeZ(presetId, params = {}) {
     for (let x = 0; x < width; x += 1) {
       const dx = x - cx
       const dy = y - cy
+      if (presetId === "river") {
+        const along = horizontal ? dx / rx : dy / ry
+        const across = horizontal ? dy : dx
+        const bend = shortRadius > 1 ? 0.45 * shortRadius * Math.sin(Math.PI * along) : 0
+        const halfWidth = shortRadius > 1 ? Math.max(1, shortRadius * waterWidth * 0.65) : 0.5
+        row.push(Math.abs(across - bend) <= halfWidth ? -maxZ : null)
+        continue
+      }
+      if (presetId === "pond") {
+        const pondRadius = Math.hypot(dx / Math.max(0.8, rx * waterWidth), dy / Math.max(0.8, ry * waterWidth))
+        row.push(pondRadius <= 1 ? -maxZ : null)
+        continue
+      }
       const r = Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2)
       // 山脊沿短轴衰减（rx>=ry 时长轴为 x，衰减量看 |dy|/ry；否则反之）。
       const alongAxis = rx >= ry ? Math.abs(dy) / ry : Math.abs(dx) / rx
@@ -142,7 +174,7 @@ export function generateShapeZ(presetId, params = {}) {
  * 把预设高度场写入文档：以 rect 左上角为锚点，按参数宽高逐格 setBlockHeight
  * （隐式地图自动升级为显式 block_layout）。高度以锚点原有的站立层为基准，
  * 方块按预设相对高度配置或逐格随机选取。
- * 越出地图边界的格跳过（clipped 计数）。
+ * 水域预设仅写入水面格。越出地图边界的目标格跳过（clipped 计数）。
  * 返回 { document, count, clipped }；count=实际写入格数。
  */
 export function applyShapePreset(document, rect, presetId, params = {}, placement = {}) {
@@ -166,14 +198,19 @@ export function applyShapePreset(document, rect, presetId, params = {}, placemen
   const cellsByBlock = new Map()
   const candidates = Array.isArray(placement) ? placement : null
   let count = 0
+  let clipped = 0
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
+      const z = field[y][x]
+      if (z === null) continue
       const tx = rect.x + x
       const ty = rect.y + y
-      if (tx < 0 || ty < 0 || tx >= shape.width || ty >= shape.height) continue
-      const z = field[y][x]
-      next = setBlockHeight(next, tx, ty, Math.min(BLOCK_LAYOUT_MAX_Z, baseZ + z))
-      const block = candidates
+      if (tx < 0 || ty < 0 || tx >= shape.width || ty >= shape.height) {
+        clipped += 1
+        continue
+      }
+      next = setBlockHeight(next, tx, ty, Math.max(BLOCK_LAYOUT_MIN_Z, Math.min(BLOCK_LAYOUT_MAX_Z, baseZ + z)))
+      const block = preset.water ? WATER_BLOCK : candidates
         ? candidates[Math.floor(Math.random() * candidates.length)]
         : placement[z]
       if (block) {
@@ -186,5 +223,5 @@ export function applyShapePreset(document, rect, presetId, params = {}, placemen
   for (const [{ kind, id }, cells] of cellsByBlock) {
     next = writeCells(next, cells, kind, id).document
   }
-  return { document: next, count, clipped: width * height - count }
+  return { document: preset.water && count === 0 ? document : next, count, clipped }
 }

@@ -498,9 +498,10 @@ export function useRegionEditing({
       if (!regionRect) return
       const preset = SHAPE_PRESETS.find((item) => item.id === presetId)
       const label = preset ? preset.label : presetId
+      const heightLabel = preset?.water ? "水面下沉" : "最大抬升"
       const outcome = { count: 0, clipped: 0 }
       const applied = applyEdit(
-        `应用方块预设 ${label}（${params.width}×${params.height}，最大抬升 ${params.maxZ} 层）`,
+        `应用方块预设 ${label}（${params.width}×${params.height}，${heightLabel} ${params.maxZ} 层）`,
         (doc) => {
           const result = applyShapePreset(doc as BattlefieldDocument, regionRect as Rect, presetId, params, placement)
           outcome.count = result.count

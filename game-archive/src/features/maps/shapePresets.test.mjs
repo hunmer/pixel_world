@@ -90,6 +90,44 @@ test("generateShapeZ：参数截断与默认回退；宽≠高用椭圆归一不
   assert.equal(odd[3][6], 5, "奇数场中心格 = maxZ（宽≠高不被拉扁）")
 })
 
+test("generateShapeZ：河流沿长轴蜿蜒贯通，水池四周留岸", () => {
+  const river = generateShapeZ("river")
+  const vertical = generateShapeZ("river", { width: 7, height: 17 })
+  const columns = river[0].map((_, x) => river.map((row) => row[x]))
+  assert.deepEqual(vertical, columns)
+  assert.ok(columns.every((column) => column.includes(-1)))
+  assert.ok(columns.slice(1).every((column, x) => column.some((z, y) => z !== null && columns[x][y] !== null)))
+  assert.notDeepEqual(columns[0], columns[4], "水道中心随长轴偏移")
+
+  const pond = generateShapeZ("pond")
+  assert.equal(pond[4][5], -1)
+  assert.ok(pond[0].every((z) => z === null))
+  assert.ok(pond.at(-1).every((z) => z === null))
+  assert.ok(pond.every((row) => row[0] === null && row.at(-1) === null))
+  assert.deepEqual(generateShapeZ("pond", { width: 1, height: 1 }), [[-1]])
+})
+
+test("applyShapePreset：水池只写水面格，清除水面覆盖并按水面范围计裁剪", () => {
+  const base = deepFreeze({
+    rows: ["f....", ".....", ".....", ".....", "....."],
+    tile_overrides: { "0,0": { asset_id: "shore" }, "2,2": { asset_id: "old" } },
+  })
+  const dimensions = { width: 5, height: 5 }
+  const filled = applyShapePreset(base, { x: 0, y: 0 }, "pond", dimensions)
+  assert.equal(filled.count, 5)
+  assert.equal(filled.clipped, 0)
+  assert.equal(terrainGrid(filled.document).grid[2][2], "water")
+  assert.equal(standAt(filled.document, 2, 2), standAt(base, 0, 0) - 1)
+  assert.equal(terrainGrid(filled.document).grid[0][0], "forest")
+  assert.equal(standAt(filled.document, 0, 0), standAt(base, 0, 0))
+  assert.deepEqual(filled.document.tile_overrides, { "0,0": { asset_id: "shore" } })
+
+  const clipped = applyShapePreset(base, { x: 2, y: 0 }, "pond", { ...dimensions, maxZ: 16 })
+  assert.equal(clipped.count, 4)
+  assert.equal(clipped.clipped, 1)
+  assert.equal(standAt(clipped.document, 4, 2), 0)
+})
+
 test("generateShapeZ：未知预设抛 BattlefieldError", () => {
   assert.throws(() => generateShapeZ("volcano", {}), BattlefieldError)
 })

@@ -1,6 +1,5 @@
 // shapePresets.d.mts — shapePresets.mjs 的类型声明（模式同 paintOps.d.mts）。
-// 参数化方块高度场预设（山峰/圆丘/高原/山脊/火山口/台阶）：纯函数生成 +
-// 锚点写入高度与可选方块。
+// 参数化高度场与水域预设：纯函数生成，按锚点写入地图。
 
 import type { MapBlock } from "./BlockSelector"
 import type { Rect } from "./regionOps.d.mts"
@@ -17,6 +16,7 @@ export interface ShapePresetDef {
 	id: string
 	label: string
 	description: string
+	water?: boolean
 	params: ShapePresetParams
 }
 
@@ -26,8 +26,8 @@ export const SHAPE_PRESETS: ShapePresetDef[]
 /** 形状预设的宽高参数上限。 */
 export const SHAPE_PRESET_MAX_SIZE: 40
 
-/** 生成高度场矩阵（椭圆归一半径；值已 clamp 到 0..16）。 */
-export function generateShapeZ(presetId: string, params?: Partial<ShapePresetParams>): number[][]
+/** 生成相对高度矩阵。水域预设中 null 表示水面范围外。 */
+export function generateShapeZ(presetId: string, params?: Partial<ShapePresetParams>): (number | null)[][]
 
 export interface ApplyShapePresetResult {
 	document: object
@@ -41,7 +41,8 @@ export type ShapePresetPlacement = ShapePresetBlocks | readonly MapBlock[]
 
 /**
  * 把预设高度场写入文档：锚点=rect 左上角，宽高取参数（独立于 rect 尺寸），
- * 高度以锚点原有站立层为基准，按相对高度配置或随机候选写入方块；越界格计入 clipped。
+ * 高度以锚点原有站立层为基准。水域仅写入水面格，其他预设按配置写入方块。
+ * 越界目标格计入 clipped。
  */
 export function applyShapePreset(
 	document: object,
