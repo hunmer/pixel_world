@@ -46,7 +46,9 @@ func _run() -> void:
 	check(torch.get_node("Glow").material_override.get_shader_parameter("energy") == torch.light_energy, "光晕随火光亮度")
 	renderer.atmosphere.set_night(1.0)
 	check(not renderer.atmosphere.layers.Rays.visible and renderer.atmosphere.layers.Glints.visible, "午夜关闭日光束，保留月光")
+	check(renderer.atmosphere.layers.Fireflies.visible, "夜间萤火")
 	renderer.atmosphere.set_night(0.0)
+	check(not renderer.atmosphere.layers.Fireflies.visible, "白天隐藏萤火")
 	check(renderer.atmosphere.layers.Rays.visible, "日出恢复光束")
 	for weather in ["rain", "snow"]:
 		renderer.atmosphere.set_weather(weather)
@@ -96,6 +98,7 @@ func _run() -> void:
 		sprite.free()
 	rig.queue_free()
 	await process_frame
+	check(renderer.atmosphere.layers.Fireflies.multimesh.instance_count == 2, "夜林萤火")
 	renderer.free()
 	camera.free()
 	field.free()

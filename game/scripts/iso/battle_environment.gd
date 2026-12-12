@@ -55,6 +55,8 @@ func populate(renderer: Node) -> void:
 	var dust: Array[Vector3] = []
 	var rays: Array[Vector3] = []
 	var water: Array[Vector3] = []
+	var fireflies: Array[Vector3] = []
+	var grains: Array[Vector3] = []
 	var grass: Array[Vector3] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 773
@@ -75,6 +77,10 @@ func populate(renderer: Node) -> void:
 			rays.append(top)
 		if kind == &"water":
 			water.append(top - Vector3.UP * (Iso.LEVEL_HEIGHT * 0.5 - 0.008))
+		if kind in [&"forest", &"grass"] and (cell.x + cell.y) % 2 == 0:
+			fireflies.append(top)
+		elif kind in [&"sand", &"snow"]:
+			grains.append(top + Vector3.UP * (0.12 if kind == &"snow" else 0.0))
 		if kind in [&"plain", &"grass", &"forest"] and not renderer._asset_overrides.get(cell, {}).has("tile"):
 			for j in (5 if kind == &"grass" else 1):
 				grass.append(top + Vector3(rng.randf_range(-0.24, 0.24), 0.0, rng.randf_range(-0.24, 0.24)))
@@ -82,6 +88,8 @@ func populate(renderer: Node) -> void:
 	batch("Dust", dust, Vector2.ONE * 0.028, preload("res://shaders/battle_dust.gdshader"))
 	batch("Rays", rays, Vector2(1.3, 2.6), preload("res://shaders/battle_rays.gdshader"))
 	batch("Glints", water, Vector2.ONE * Iso.GRID_STEP, preload("res://shaders/battle_glints.gdshader"))
+	batch("Fireflies", fireflies, Vector2.ONE * 0.075, preload("res://shaders/battle_fireflies.gdshader"))
+	batch("Spindrift", grains, Vector2(0.08,0.027), preload("res://shaders/battle_spindrift.gdshader"))
 	batch("Grass", grass, Vector2(0.25, 0.19), preload("res://shaders/battle_grass.gdshader"))
 
 
@@ -189,6 +197,9 @@ func set_night(value: float) -> void:
 	night = clampf(value, 0.0, 1.0)
 	if sky != null:
 		sky.fog_light_color = Color("c3d5df").lerp(Color("253452"), night)
+	if layers.has("Fireflies"):
+		layers.Fireflies.visible = night > 0.05 and weather == "clear"
+		layers.Fireflies.material_override.set_shader_parameter("night", night)
 	for label in ["Rays", "Dust", "Glints", "Leaves"]:
 		if layers.has(label):
 			layers[label].material_override.set_shader_parameter("night", night)
