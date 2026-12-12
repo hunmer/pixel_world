@@ -29,7 +29,7 @@ const LoaderScript := preload("res://scripts/core/battlefield_loader.gd")
 const ArchivePaths := preload("res://scripts/studio/archive_paths.gd")
 
 ## 固定内置档案 UUID（与 game-archive/server/seed-builtin.mjs 同一契约，勿改）。
-const FIXED_PROJECT_ID := "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
+const FIXED_PROJECT_ID := ArchivePaths.BUILTIN_PROJECT_ID
 const FIXED_PROJECT_NAME := "内置战棋内容"
 const DEFAULT_BASE_URL := "http://127.0.0.1:4318"
 const SYNC_ROOT_ENV := "STUDIO_SYNC_ROOT"

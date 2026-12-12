@@ -51,6 +51,10 @@ const LevelUpPresentationScript = preload("res://scripts/battle/level_up_present
 const CampaignBattleBridgeScript = preload("res://scripts/battle/campaign_battle_bridge.gd")
 const SrpgBattleAdapterScript = preload("res://scripts/battle/srpg_battle_adapter.gd")
 const ImmersiveStageScript = preload("res://scenes/ImmersiveStage.tscn")
+const StoryBindingsScript = preload("res://scripts/story/story_bindings.gd")
+const StoryCaptionsLoaderScript = preload("res://scripts/story/story_captions_loader.gd")
+const StoryActSchedulerScript = preload("res://scripts/battle/story_act_scheduler.gd")
+const StoryCaptionsOverlayScript = preload("res://scripts/battle/story_captions_overlay.gd")
 
 var action_anim: Node = null
 var _immersive_camera: Node = null
@@ -155,6 +159,14 @@ var _campaign_receipt: Dictionary = {}
 var _drop_rng: RandomNumberGenerator = null
 var _drop_ctx: Dictionary = {}
 
+# ---- 章回剧情幕（story/captions 幕/lines 格式；与 studio_dialogue graph 通道并行）----
+# _story_captions 非空时启用。campaign 战斗（_campaign_token 非空）按绑定表装配；
+# 绑定未命中/文件缺失/解析失败时保持空 → 全部钩子零行为。scheduler 管触发与
+# 幂等（播过一个的幕不再播），标记经 CampaignSession 落战役侧 sidecar。
+var _story_captions: Dictionary = {}
+var _story_scheduler = null
+var _story_chapter_id := ""
+
 
 ## _ready 装配序列（各拆分件内部顺序与拆分前逐句一致，勿调整调用顺序）：
 ## ① SceneArgs 参数 → ② 核心（网格/回合/编排器/存档/托管）→ ③ 渲染层+音效/结算
@@ -201,6 +213,9 @@ func _ready() -> void:
 		})
 		await overlay.finished
 		battle_ui.visible = hud_visible
+	# 章回剧情战前幕（story/captions 幕/lines 格式）：与上方 graph 战前对话并行，
+	# 未装配/已看过的幕为空字典直接跳过。播放期间沿用同一套输入锁与 HUD 遮挡。
+	await _play_story_pre_battle_act()
 	if not is_inside_tree() or _battle_ended:
 		return
 	await _play_encounter_opening()
@@ -268,6 +283,7 @@ func _configure_scene_args() -> bool:
 	if _save_state.is_empty():
 		chapter["pending_loot"] = []
 	_drop_ctx = { "rng": _drop_rng, "loot": chapter["pending_loot"], "rolled": {} }
+	_setup_story_captions()
 	return true
 
 
@@ -854,6 +870,10 @@ func _on_player_phase(turn_num: int) -> void:
 	Sfx.play(&"turn_player")
 	mode = Mode.IDLE
 	battle_ui.set_phase_text("第 %d 轮 · 我方行动" % turn_num, Color(0.29, 0.87, 0.50))
+	# 章回剧情幕：turn_<N>_start 与 boss 幕的回合兜底（boss_engage_or_turn_<N>，
+	# 两条件先到先播，播过一个即不再播）。播完再刷新单位、记 baseline、提交快照，
+	# 幕期间 mode=ANIMATING 锁输入，玩家无法在对话下行动。
+	await _play_story_turn_act(turn_num)
 	_refresh_all_units()
 	# 行动记录：首个玩家回合开始记 baseline，整场战斗累积（跨回合可回退）
 	_action_history.ensure_baseline(turn.units, _drop_ctx.get(&"loot", []), chapter.get("reinforcements", []), turn.turn_number)
@@ -966,6 +986,7 @@ func _on_exit_to_list() -> void:
 func _spawn_unit_sprite(u: Dictionary) -> void:
 	var us := UnitSprite3D.new()
 	us.portrait_receives_battle_light = true
+	us.battle_sun = _sunlight.sun
 	us.show_profession_icon = true
 	# P3 自定义角色素材：单位带 assetId 且版本快照能解析出 character 帧 → 注入自定义立绘；
 	# 解析失败/缺失 → 不注入，安全走内置图集（新出场与增援共用此路径，读档单位由
@@ -1983,6 +2004,10 @@ func _resolve_combat_async(attacker: Dictionary, defender: Dictionary) -> void:
 	atk_us.update_state()
 	# 升级薄演出：结算/死亡收尾后、on_done 返还控制与终局判定前，按 exp.levels 播放。
 	await _present_level_up(attacker, outcome.get(&"exp", {}))
+	# 章回剧情幕：boss 接战（attacker 或 defender 是 boss——被攻击/成为目标/出手
+	# 都算接战）触发 boss_engage_or_turn_<N> 幕；纯表现钩子，结算已由共享
+	# resolver 完成，未装配/已播过为空跳过。
+	await _play_story_boss_engage_act(attacker, defender)
 
 
 # ============================================================
@@ -2548,6 +2573,10 @@ func _on_result_presentation_finished(result: StringName, skipped: bool) -> void
 		if not _settle_campaign(result):
 			return
 		SceneArgs.battle_args = {}
+	# 章回剧情幕：胜利后、离开战斗场景回战役结算前播 post_battle 幕
+	# （幂等：播过/已看过直接跳过；失败/撤退不播）。
+	if result == &"win":
+		await _play_story_post_battle_act()
 	print("[battle] ResultFinished result=%s skipped=%s" % [String(result), str(skipped)])
 	var tree := get_tree()
 	if tree != null and not return_to_scene.is_empty():
@@ -2561,6 +2590,92 @@ func _alive_count(faction: StringName) -> int:
 		if not u.isDead and u.faction == faction:
 			n += 1
 	return n
+
+
+# ============================================================
+# 章回剧情幕（story/captions 幕/lines 通道；与 studio_dialogue graph 通道并行）
+# ============================================================
+
+## 装配剧情幕：campaign 战斗按绑定表（campaign_level_id > 战场 id > 名称包含）
+## 定位章回 captions 并解析（绑定表 res://data/story_bindings.json）。非
+## campaign、绑定未命中、文件缺失/解析失败 → 保持空装配（各钩子零行为），
+## 缺失 push_warning 登记，不阻断战斗。
+func _setup_story_captions() -> void:
+	if _campaign_token.is_empty():
+		return
+	var campaign_level_id := String(SceneArgs.battle_args.get("campaign_level_id", ""))
+	var binding: Dictionary = StoryBindingsScript.match(chapter, campaign_level_id)
+	if binding.is_empty():
+		return
+	var loaded: Dictionary = StoryCaptionsLoaderScript.load_for_binding(binding)
+	if not bool(loaded.get("ok", false)):
+		push_warning("[story] 章回剧情幕禁用：%s" % String(loaded.get("error", "")))
+		return
+	var captions: Dictionary = loaded["captions"]
+	var chapter_id := String(captions.get("chapter_id", ""))
+	if chapter_id.is_empty():
+		return
+	var scheduler = StoryActSchedulerScript.new(captions)
+	# 幂等底座：战役侧已看标记注入调度器（读档/重试不重播）。
+	var session := get_tree().root.get_node_or_null("CampaignSession")
+	if session != null and session.has_method("story_seen_scenes"):
+		scheduler.mark_seen(session.story_seen_scenes(chapter_id))
+	_story_captions = captions
+	_story_scheduler = scheduler
+	_story_chapter_id = chapter_id
+	print("[story] 章回剧情幕已装配 chapter=%s scenes=%d" % [
+		chapter_id, (captions.get("scenes", []) as Array).size()])
+
+
+func _play_story_pre_battle_act() -> void:
+	if _story_scheduler == null:
+		return
+	await _play_story_act(_story_scheduler.pre_battle_act(), "开始战斗")
+
+
+func _play_story_turn_act(turn_num: int) -> void:
+	if _story_scheduler == null:
+		return
+	await _play_story_act(_story_scheduler.act_for_boss_or_turn(turn_num))
+
+
+func _play_story_boss_engage_act(attacker: Dictionary, defender: Dictionary) -> void:
+	if _story_scheduler == null:
+		return
+	if not (bool(attacker.get("is_boss", false)) or bool(defender.get("is_boss", false))):
+		return
+	# boss 接战无视回合门槛（turn -1）：接战本身即命中条件。
+	await _play_story_act(_story_scheduler.boss_engage_act(-1))
+
+
+func _play_story_post_battle_act() -> void:
+	if _story_scheduler == null:
+		return
+	await _play_story_act(_story_scheduler.post_battle_act())
+
+
+## 播一幕（空字典直接返回）：幕标记在播放前落盘（战役侧 sidecar，崩溃/
+## 重试/读档都不重播，跳过也算已看）；幕期间 mode=ANIMATING 锁输入并隐藏
+## 战斗 HUD（与 graph 战前对话同一遮挡理由：HUD layer 101 高于对话层 40 且
+## 参与命中测试），播完精确恢复。纯表现层，不写战斗状态与随机流。
+func _play_story_act(scene: Dictionary, end_label: String = "继续") -> void:
+	if scene.is_empty() or _story_captions.is_empty():
+		return
+	var session := get_tree().root.get_node_or_null("CampaignSession")
+	if session != null and session.has_method("mark_story_scene_seen"):
+		session.mark_story_scene_seen(_story_chapter_id, String(scene.get("id", "")))
+	var hud_visible := battle_ui.visible
+	battle_ui.visible = false
+	var previous_mode := mode
+	mode = Mode.ANIMATING
+	var overlay := StoryCaptionsOverlayScript.new()
+	add_child(overlay)
+	overlay.play(_story_captions, scene, end_label)
+	await overlay.finished
+	if not is_inside_tree():
+		return
+	battle_ui.visible = hud_visible
+	mode = previous_mode
 
 
 # ============================================================

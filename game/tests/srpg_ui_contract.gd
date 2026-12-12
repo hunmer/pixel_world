@@ -1,4 +1,4 @@
-## srpg_ui_contract.gd — SRPG 界面区域、三档布局、素材与 action 路由契约
+## srpg_ui_contract.gd — SRPG 界面区域、四档布局（720 为清单附加档）、素材与 action 路由契约
 extends SceneTree
 
 const Screen = preload("res://ui/srpg/srpg_screen.gd")
@@ -45,7 +45,7 @@ func _run() -> void:
 		var expected: Array = corner_flips[corner_name]
 		_check(corner.flip_h == expected[0] and corner.flip_v == expected[1], "Wrong corner flip: " + corner_name)
 	corner_host.queue_free()
-	for viewport: Vector2i in [Vector2i(1024, 640), Vector2i(1280, 800), Vector2i(1920, 1080)]:
+	for viewport: Vector2i in [Vector2i(1024, 640), Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1920, 1080)]:
 		root.size = viewport
 		var screen := Screen.new()
 		screen.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
@@ -226,7 +226,7 @@ func _assert_character_compendium(bounds: Rect2) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("SRPG_UI_CONTRACT PASS: %d screens × 3 sizes; named bounds; scrolling; 16-unit browse/selection paging; forecast skill slots; 137 UI + 18 portraits; prep.equip/action routing; sheet action + gallery previews; sheet matrix overview; two-second replay hold" % Screen.SCREEN_IDS.size())
+		print("SRPG_UI_CONTRACT PASS: %d screens × 4 sizes; named bounds; scrolling; 16-unit browse/selection paging; forecast skill slots; 137 UI + 18 portraits; prep.equip/action routing; sheet action + gallery previews; sheet matrix overview; two-second replay hold" % Screen.SCREEN_IDS.size())
 		quit(0)
 	else:
 		print("SRPG_UI_CONTRACT FAIL: %d failures" % _failures.size())
@@ -323,11 +323,7 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 					"Prep ornament must preserve its aspect ratio: " + label)
 			else:
 				_check(false, "Prep portrait clipping window or ornament missing: " + label)
-			var deploy_check := _assert_inside(view, "DeployCheck_u0", _scroll_rect(roster), label) as Button
-			if deploy_check != null and viewport == Vector2i(1024, 640):
-				_actions.clear()
-				deploy_check.pressed.emit()
-				_check(_actions.size() == 1 and _actions[0]["action"] == "prep.toggle_deploy", "Roster check emitted the wrong action")
+			_check(view.find_child("DeployCheck_u0", true, false) == null, "Prep roster must not offer a per-unit deploy toggle (all-out sortie): " + label)
 			var grid := view.find_child("PrepInventoryGrid", true, false) as GridContainer
 			var detail_scroll := _first_scroll(detail)
 			_check(grid != null, "Prep inventory must render a grid: " + label)

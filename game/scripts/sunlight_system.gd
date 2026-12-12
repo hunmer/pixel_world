@@ -133,8 +133,8 @@ func _load_config() -> Dictionary:
 		"day_ambient_color": Color(0.92, 0.96, 1.0),
 		"night_ambient_color": Color(0.48, 0.58, 0.78),
 		"shadow_max_distance": 72.0,
-		"shadow_bias": 0.03,
-		"shadow_normal_bias": 0.45,
+		"shadow_bias": 0.12,
+		"shadow_normal_bias": 0.85,
 		"shadow_opacity": 1.0,
 	}
 	if not FileAccess.file_exists(CONFIG_PATH):

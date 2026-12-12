@@ -1,7 +1,7 @@
 #!/bin/bash
 # split_voices.sh — 按 1s 静音把 *_battle_voices_ja.wav 切成 7 条独立语音，保留源文件
 set -euo pipefail
-cd "$(dirname "$0")/../../game-archive/server/seed/content/audio/voice"
+cd "$(dirname "$0")/../../game-archive/game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a/content/audio/voice"
 OUT=cut
 mkdir -p "$OUT"
 

@@ -2,9 +2,7 @@
 import { createHash } from "node:crypto"
 import { readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
-
-const TERRAIN_ROOT = fileURLToPath(new URL("./seed/terrain/", import.meta.url))
+import { BUILTIN_TERRAIN_ROOT } from "../game-paths.mjs"
 // 对齐 BattlefieldDoc.TERRAIN_CN；PNG 从 Godot 的内置方块预览导出。
 const TERRAIN_NAMES = {
   plain: "平原", forest: "森林", mountain: "山地", water: "水域", fort: "要塞",
@@ -40,8 +38,9 @@ function readPlaceable(path, { id, kind, name, image, tags }) {
 
 export function readSeedPlaceables(gameRoot) {
   const terrain = Object.entries(TERRAIN_NAMES).map(([key, name]) =>
-    readPlaceable(join(TERRAIN_ROOT, `${key}.png`), {
+    readPlaceable(join(BUILTIN_TERRAIN_ROOT, `${key}.png`), {
       id: `terrain_${key}`, kind: "terrain", name,
+      // 历史来源标识，实际字节从项目目录读取。
       image: `seed/terrain/${key}.png`, tags: ["战棋内置", "地皮"],
     }),
   )

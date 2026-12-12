@@ -5,7 +5,7 @@ import os, json, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
-VOICE = os.path.join(ROOT, "game-archive", "server", "seed", "content", "audio", "voice")
+VOICE = os.path.join(ROOT, "game-archive", "game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a", "content", "audio", "voice")
 EMOTIONS = ["attack", "hurt", "confused", "laugh", "shy", "cry", "panic"]
 EMOTION_JA = {
     "attack": "攻撃のかけ声「えいっ！」",

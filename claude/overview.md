@@ -52,7 +52,7 @@ scripts/studio/（Godot 端 Studio 客户端，12 文件）
 
 1. **战棋战斗子系统**：`scripts/core/`（纯逻辑 + 存档 codec/store + 增援 + 建筑/室内布局 + 装备四槽 + 技能/状态/物品/装备四图标目录 + professions.json 职业表）+ `scripts/systems/`（战斗结算 + AI 难度 ai_difficulty/ai_difficulty_scoring + 交换 + 背击/夹击 + item_system + attack_event）+ `scripts/iso/`（等距/3D 渲染 18 文件）+ `scripts/battle/`（32 文件：演出/UI/自动化/出征桥/沉浸舞台/SRPG 适配）。地形材质表 `game/config/battlefield_materials.json`。旧 `scripts/editor/` 与 `game/map_editor.gd` 已删除——**战场编辑已整体迁至 game-archive 网页端**。
 2. **冒险模式子系统（默认入口）**：`scripts/campaign/`（8 文件：CampaignSession autoload + 档案 codec/store + 关卡配置 campaign_config + 难度 campaign_difficulty + 队伍 roster + 商店目录 + srpg_campaign_adapter）+ `scripts/scenes/campaign_*.gd`（营地 UI，共享取值格式化走 campaign_format）。权威文档 `docs/campaign_loop.md`：出征令牌 settle 一次、磁盘永远是安全态、掉落独立 RNG、限购周期=通关数。
-3. **game-archive 内容管线子系统**：网页端编辑 → 发布 release（不可变 manifest + blob sha256）→ Godot `studio_projects.gd`（StudioProjects.tscn 工作室项目屏：下载/本地同步/离线安装记录/战斗转场）→ `load_installed_chapter` 进战斗。内置 seed 内容在 `game-archive/server/seed/`（content/terrain），音频等媒体资产已从 `game/assets/` 迁入（见 `docs/asset_entity_migration.md`：不改素材 ID 与存档关联）。角色立绘批量生成流水线见 `docs/character_portraits.md`（LibTV CLI × Niji 8，按 story/04_characters.md 设定）。
+3. **game-archive 内容管线子系统**：网页端编辑 → 发布 release（不可变 manifest + blob sha256）→ Godot `studio_projects.gd`（StudioProjects.tscn 工作室项目屏：下载/本地同步/离线安装记录/战斗转场）→ `load_installed_chapter` 进战斗。内置 seed 内容在 `game-archive/game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a/`（content/terrain），音频等媒体资产已从 `game/assets/` 迁入（见 `docs/asset_entity_migration.md`：不改素材 ID 与存档关联）。角色立绘批量生成流水线见 `docs/character_portraits.md`（LibTV CLI × Niji 8，按 story/04_characters.md 设定）。
 
 ## 重要设计取舍
 

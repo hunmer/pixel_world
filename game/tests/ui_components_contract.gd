@@ -18,8 +18,9 @@
 ##   点击已选按钮不漂移、重复进树稳定；
 ## - PixelPanel：头部可见性、标题/说明/图标刷新、内容槽、实例隔离；
 ## - 画廊：7 个短页签、按钮/页签/输入/下拉/开关/滑块/数值联动/重置、布局页六容器
-##   真实摆位、演示页无说明文本、1024x640 / 1280x800 / 1920x1080 铺满与有效布局、
-##   焦点回归。
+##   真实摆位、演示页无说明文本、1024x640 / 1280x720 / 1280x800 / 1920x1080
+##   铺满与有效布局、焦点回归（720 为发布清单附加档，DESIGN.md 正典三档
+##   仍为 640/800/1080）。
 ##
 ## 只做组件级断言，不启动游戏主场景、不依赖世界/战斗状态。
 extends SceneTree
@@ -1350,7 +1351,7 @@ func _test_gallery() -> void:
 		_expect(root.gui_get_focus_owner() == primary, "重置后焦点回到主操作按钮")
 
 	# 多尺寸：铺满窗口、页签/新组件有有效布局。
-	var sizes: Array[Vector2i] = [Vector2i(1024, 640), Vector2i(1280, 800), Vector2i(1920, 1080)]
+	var sizes: Array[Vector2i] = [Vector2i(1024, 640), Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1920, 1080)]
 	for target: Vector2i in sizes:
 		root.size = target
 		await process_frame

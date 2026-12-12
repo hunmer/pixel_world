@@ -1,7 +1,7 @@
 // resource-tree.mjs — 统一资源树：官方目录与项目资源同一棵树（浏览/上传/文本/移动/删除/元数据）。
 //
 // 虚拟路径为 POSIX 相对路径（拒绝绝对路径/../反斜杠/空段）：
-//   official/ 前缀 → 物理根 server/seed/content/（全局共享，官方文件的
+//   official/ 前缀 → 固定档案的 content/（全局共享，官方文件的
 //                    新增/编辑/删除直接落盘生效——这是明确需求，不是 bug）；
 //   其余路径     → <数据目录>/resources/<projectId>/（项目资源根，与 assets blob 同级）。
 // 每个物理根一份元数据索引 resources.index.json（临时文件+rename 原子写，
@@ -24,7 +24,7 @@ import {
 	statSync,
 	writeFileSync,
 } from "node:fs"
-import { fileURLToPath } from "node:url"
+import { BUILTIN_CONTENT_ROOT } from "../game-paths.mjs"
 import { spawn, spawnSync } from "node:child_process"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import express from "express"
@@ -106,10 +106,6 @@ const PERMIT_ALL = { write: () => true, preview: () => true }
 
 // 索引对象上的脏标记：JSON.stringify 忽略 symbol 键，只用于内存判断是否需要回写。
 const DIRTY = Symbol("dirty")
-
-export function defaultOfficialRoot() {
-	return join(dirname(fileURLToPath(import.meta.url)), "seed", "content")
-}
 
 export function defaultResourcesRoot(database) {
 	return join(dirname(database), "resources")
@@ -461,7 +457,7 @@ export function registerResourceTreeRoutes(
 	app,
 	{
 		resourcesRoot,
-		officialRoot = defaultOfficialRoot(),
+		officialRoot = BUILTIN_CONTENT_ROOT,
 		assetsRoot,
 		projectExists,
 		authorize = PERMIT_ALL,

@@ -121,7 +121,44 @@ func _run() -> void:
 	_expect(sunlight.sun.light_energy == 0.0, "真实 GL 夜晚仍有直射光")
 	night.save_png("user://sunlight_3d_gl/night.png")
 
-	# 90 帧窗口记录稳态开销；阴影始终为一张正交方向光 shadow map。
+	# 远离高柱的浅色平地，检查斜射日光下是否误采样为阴影。
+	var flat_cell := Vector2i(4, 4)
+	for z in range(2, 7):
+		for x in range(2, 7):
+			terrain.set_cell(Vector2i(x, z), [{
+				"level": 1, "texture": texture, "modulate": Color(0.65, 0.65, 0.65),
+				"render_offset": Vector2.ZERO, "occluder_class": &"terrain",
+			}], 1.0)
+	terrain.flush()
+	var flat_center := IsoProjection.grid_to_world(flat_cell, 1.0)
+	camera.focus_position = flat_center
+	camera.zoom = 1.0
+	camera.set_viewport_size(root.get_visible_rect().size)
+	camera.snap_to_angle(225.0)
+	for progress_sample in [0.285, 0.32, 0.35, 0.4, 0.45, 0.5]:
+		sunlight.apply_time(progress_sample, 0.0)
+		sunlight.sun.shadow_enabled = false
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var flat_lit := root.get_texture().get_image()
+		sunlight.sun.shadow_enabled = true
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var flat_shadow := root.get_texture().get_image()
+		var largest_drop := 0.0
+		var center := Vector2i(_image_pixel(camera.unproject_position(flat_center), flat_lit).round())
+		_expect(_luma(flat_lit.get_pixelv(center)) > 0.4, "平地采样点应落在受光顶面内")
+		for y in range(center.y - 12, center.y + 13):
+			for x in range(center.x - 24, center.x + 25):
+				var drop := _luma(flat_lit.get_pixel(x, y)) - _luma(flat_shadow.get_pixel(x, y))
+				largest_drop = maxf(largest_drop, drop)
+		print("SUNLIGHT_GL_FLAT time=", progress_sample, " max_drop=", snappedf(largest_drop, 0.0001))
+		_expect(largest_drop < 0.01, "平坦顶面出现自阴影（时刻 %.3f，亮度差 %.4f）" % [progress_sample, largest_drop])
+
+	# 恢复高柱夹具的构图，记录 90 帧稳态开销。
+	camera.zoom = 2.0
+	camera.focus_position = shadow_point
+	camera.snap_to_angle(45.0)
 	sunlight.apply_time(progress, 0.0)
 	sunlight.sun.shadow_enabled = true
 	var started := Time.get_ticks_usec()
@@ -161,7 +198,10 @@ func _sample_luma(image: Image, point: Vector2) -> float:
 		for x in range(center.x - 1, center.x + 2):
 			if x < 0 or y < 0 or x >= image.get_width() or y >= image.get_height():
 				continue
-			var color := image.get_pixel(x, y)
-			total += color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722
+			total += _luma(image.get_pixel(x, y))
 			count += 1
 	return total / maxi(count, 1)
+
+
+func _luma(color: Color) -> float:
+	return color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722

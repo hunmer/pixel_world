@@ -7,10 +7,9 @@
 // 仅 FIXED_PROJECT_ID 档案挂载本目录；权限沿用项目读（preview）。
 import { spawn, spawnSync } from "node:child_process"
 import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path"
 import express from "express"
-import { FIXED_PROJECT_ID } from "./seed-builtin.mjs"
+import { BUILTIN_CONTENT_ROOT, FIXED_PROJECT_ID } from "../game-paths.mjs"
 import { applyListPaging, parseListPaging } from "../shared/paging.mjs"
 import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
 
@@ -64,10 +63,6 @@ const AUDIO_SUBCATEGORY = {
 	sfx: "audio-sfx",
 	voice: "audio-voice",
 	ambience: "audio-ambience",
-}
-
-export function defaultMediaContentRoot() {
-	return join(dirname(fileURLToPath(import.meta.url)), "seed", "content")
 }
 
 function isPlainObject(value) {
@@ -281,7 +276,7 @@ function readMediaManifest(contentRoot) {
 export function registerMediaRoutes(
 	app,
 	{
-		contentRoot = defaultMediaContentRoot(),
+		contentRoot = BUILTIN_CONTENT_ROOT,
 		assetsRoot = null,
 		projectExists,
 		authorize = PERMIT_ALL,

@@ -2,9 +2,8 @@
 ##
 ## 验证 docs/asset_entity_migration.md 的核心布局不变量：
 ##   1. 游戏侧只保留「静态能力」资产（registry/manifest/recipe 等小型 JSON）；
-##      图集与建筑 sheet 的位图实体由 game-archive 服务端种子内容持有
-##      （同仓库 game-archive/server/seed/content，在 Godot 工程之外；
-##      目录由 tactics-studio 改名而来，历史资料沿用旧名）。
+##      图集与建筑 sheet 的位图实体由 game-archive 内置档案的 content/ 持有
+##      （同仓库 game_data/projects/<内置档案ID>/content，在 Godot 工程之外）。
 ##   2. 消费入口全部原位读取（FileAccess/绝对路径），无客户端内容副本。
 ##   3. 内容寻址完整性：registry 的 sha256 与种子实体字节一致（迁移零改字节）。
 extends SceneTree

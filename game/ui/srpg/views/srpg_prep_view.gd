@@ -192,8 +192,7 @@ func _rebuild() -> void:
 	_rebuild_roster()
 	_rebuild_tabs()
 	_rebuild_inspector(selected)
-	var count := _deployed_ids().size()
-	_deployment.text = "上阵 %d / %s" % [count, str(model.get("deployment_limit", "—"))]
+	_deployment.text = "全员出征"
 	var current_mp := 0
 	var maximum_mp := 0
 	for value: Variant in model.get("units", []):
@@ -297,17 +296,6 @@ func _rebuild_roster() -> void:
 		var profession := Ui.label(str(unit.get("class_name", "—")), ComponentThemeScript.SRPG_GOLD)
 		profession.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		labels.add_child(profession)
-		var check := Ui.button("", "", ComponentThemeScript.SRPG_ROSTER_ROW)
-		check.name = "DeployCheck_%s" % unit_id
-		check.flat = true
-		check.custom_minimum_size = Vector2(30, 30)
-		check.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		check.disabled = not bool(unit.get("can_change_deployment", true))
-		check.tooltip_text = str(model.get("deployment_notice", "切换出击或待命")) if check.disabled else "切换出击或待命"
-		check.pressed.connect(func() -> void: emit_action("prep.toggle_deploy", {"unit_id": unit_id}))
-		row.add_child(check)
-		var check_icon := Ui.icon("checkbox_checked.png" if deployed else "checkbox_unchecked.png", tint, 28)
-		check.add_child(Ui.full_rect(check_icon))
 
 
 func _select_unit(unit_id: String) -> void:

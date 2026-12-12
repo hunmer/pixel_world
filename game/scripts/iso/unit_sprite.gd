@@ -15,7 +15,9 @@ var portrait: Sprite3D
 var show_profession_icon := false
 ## 战场本体受光，演出代理和血条仍保持原有亮度。
 var portrait_receives_battle_light := false
+var battle_sun: DirectionalLight3D
 var _board: IsoBoard
+var _battle_foot_shadow: Sprite3D
 var _hp_bar: Sprite3D
 var _name_label: Label3D
 var _hp_bar_y: float = 0.06
@@ -76,9 +78,10 @@ const _VISIBLE_ALPHA_MIN := 13
 ## 无立绘/扫描失败时的头顶兜底高度（世界单位）。
 const _VISIBLE_TOP_FALLBACK := 1.0
 const _LABEL_Y := 66.0
+const _FOOT_SHADOW_LIFT := 0.012
 
 static var _hp_bar_textures: Dictionary = {}
-static var _stage_shadow_texture: GradientTexture2D
+static var _foot_shadow_texture: GradientTexture2D
 
 func _enter_tree() -> void:
 	add_to_group("building_occlusion_units")
@@ -89,6 +92,8 @@ func setup(p_unit: Dictionary, board: IsoBoard, p_level_fn := Callable()) -> voi
 	_board = board
 	_level_fn = p_level_fn
 	_build_visual()
+	if portrait != null:
+		_battle_foot_shadow = _add_foot_shadow(IsoProjection.GRID_STEP * 0.8)
 
 ## 沉浸舞台代理初始化：坐标走 IsoProjection.grid_to_world(level 0)，
 ## 相机取舞台 SubViewport 的独立相机；unit 为舞台持有的深拷贝，不写回真实数据。
@@ -99,26 +104,38 @@ func setup_stage(p_unit: Dictionary, p_camera: Camera3D, visual_facing := Vector
 	_board = null
 	_build_visual()
 	if portrait != null:
-		_add_stage_shadow()
+		var shadow := _add_foot_shadow(0.95)
+		shadow.scale.y = 0.8
 
-func _add_stage_shadow() -> void:
-	if _stage_shadow_texture == null:
+func _add_foot_shadow(diameter: float) -> Sprite3D:
+	if _foot_shadow_texture == null:
 		var gradient := Gradient.new()
 		gradient.colors = PackedColorArray([Color(0.04, 0.05, 0.03, 0.55), Color(0.04, 0.05, 0.03, 0.0)])
-		_stage_shadow_texture = GradientTexture2D.new()
-		_stage_shadow_texture.gradient = gradient
-		_stage_shadow_texture.fill = GradientTexture2D.FILL_RADIAL
-		_stage_shadow_texture.fill_from = Vector2(0.5, 0.5)
-		_stage_shadow_texture.fill_to = Vector2(1.0, 0.5)
+		_foot_shadow_texture = GradientTexture2D.new()
+		_foot_shadow_texture.gradient = gradient
+		_foot_shadow_texture.fill = GradientTexture2D.FILL_RADIAL
+		_foot_shadow_texture.fill_from = Vector2(0.5, 0.5)
+		_foot_shadow_texture.fill_to = Vector2(1.0, 0.5)
 	var shadow := Sprite3D.new()
 	shadow.name = "FootShadow"
-	shadow.texture = _stage_shadow_texture
-	shadow.pixel_size = 0.95 / float(_stage_shadow_texture.get_width())
-	shadow.scale.y = 0.8
+	shadow.texture = _foot_shadow_texture
+	shadow.pixel_size = diameter / float(_foot_shadow_texture.get_width())
 	shadow.rotation.x = -PI * 0.5
-	shadow.position.y = 0.012
+	shadow.position.y = _FOOT_SHADOW_LIFT
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shadow.render_priority = -1
 	add_child(shadow)
+	return shadow
+
+
+func _sync_battle_foot_shadow() -> void:
+	if _battle_foot_shadow == null or not _level_fn.is_valid():
+		return
+	# 跨高低格移动时，角色高度会插值，阴影仍落在脚下地块顶面。
+	var cell := IsoProjection.world_to_grid(global_position)
+	var surface_y := _b2_cell_world(cell).y + _FOOT_SHADOW_LIFT
+	if not is_equal_approx(_battle_foot_shadow.global_position.y, surface_y):
+		_battle_foot_shadow.global_position.y = surface_y
 
 func _b2_cell_world(pos: Vector2i) -> Vector3:
 	var lvl := 0
@@ -289,6 +306,7 @@ func _build_name_label(u: Dictionary) -> String:
 	return "%s · %s Lv.%d" % [faction_text, prof_name, lv]
 
 func _process(delta: float) -> void:
+	_sync_battle_foot_shadow()
 	_refresh_hp_bar_y()
 	_track_camera_yaw()
 	if _diagonal_clip.y > 0:
@@ -303,10 +321,10 @@ func _process(delta: float) -> void:
 	if portrait != null and _attack_preview_active and not bool(unit.get(&"isDead", false)):
 		_attack_preview_phase += delta * TAU * 4.0
 		var pulse := 0.5 + 0.5 * sin(_attack_preview_phase)
-		var base := 0.58 if bool(unit.get(&"hasActed", false)) else 1.0
+		var base := _portrait_brightness()
 		portrait.modulate = Color(base, base * (0.28 + pulse * 0.48), base * (0.28 + pulse * 0.48), portrait.modulate.a)
 	elif portrait != null:
-		var base := 0.58 if bool(unit.get(&"hasActed", false)) else 1.0
+		var base := _portrait_brightness()
 		portrait.modulate = Color(base, base, base, portrait.modulate.a)
 	if _hover_marker != null and _hover_marker.visible:
 		_hover_phase += delta * TAU
@@ -319,7 +337,15 @@ func _process(delta: float) -> void:
 			_hover_marker.visible = false
 
 
-## 攻击预览目标的轻量红色闪烁；使用 self_modulate 与行动灰度 modulate 解耦。
+func _portrait_brightness() -> float:
+	var base := 0.58 if bool(unit.get(&"hasActed", false)) else 1.0
+	if portrait.shaded and is_instance_valid(battle_sun):
+		# 为白天的直射光预留高光空间，夜间直射归零时恢复原亮度。
+		base *= 1.0 - clampf(battle_sun.light_energy * 0.24, 0.0, 0.15)
+	return base
+
+
+## 攻击预览目标的轻量红色闪烁，与行动灰度叠加。
 func set_attack_preview(value: bool) -> void:
 	value = value and not bool(unit.get(&"isDead", false))
 	if _attack_preview_active == value:
@@ -328,8 +354,8 @@ func set_attack_preview(value: bool) -> void:
 	if _attack_preview_active:
 		_attack_preview_phase = 0.0
 	elif portrait != null:
-		var base := 0.58 if bool(unit.get(&"hasActed", false)) else 1.0
-		portrait.modulate = Color(base, base, base, 1.0)
+		var base := _portrait_brightness()
+		portrait.modulate = Color(base, base, base, portrait.modulate.a)
 
 
 func is_attack_preview_active() -> bool:
@@ -464,6 +490,7 @@ func update_state() -> void:
 		global_position = _b2_cell_world(unit[&"position"])
 	else:
 		return
+	_sync_battle_foot_shadow()
 	_refresh_hp_bar()
 	var faction_key: StringName = unit[&"faction"]
 	_name_label.modulate = FACTION_COLOR.get(faction_key, Color.WHITE)
@@ -472,7 +499,8 @@ func update_state() -> void:
 	_set_children_alpha(1.0)
 	# 无立绘单位（classId 无素材的 fallback 路径）没有可灰度对象，跳过而非崩溃。
 	if portrait != null:
-		portrait.modulate = Color(0.58, 0.58, 0.58, 1.0) if bool(unit[&"hasActed"]) else Color.WHITE
+		var base := _portrait_brightness()
+		portrait.modulate = Color(base, base, base, 1.0)
 	visible = not bool(unit[&"isDead"])
 	# 头顶状态行：死亡清理不残留；存活按 buffs 顺序刷新（签名未变不重建节点）。
 	if _status_badges != null:

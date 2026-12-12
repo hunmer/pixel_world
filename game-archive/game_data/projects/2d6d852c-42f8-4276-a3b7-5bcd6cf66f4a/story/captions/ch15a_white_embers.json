@@ -243,7 +243,7 @@
         {
           "id": "choice_destroy_scrolls",
           "label": "亲手销毁四卷，绝不让这种牺牲重演",
-          "ending_id": "ending_1_oath_of_severing",
+          "ending_id": "ending_1_broken_vein",
           "ending_title": "结局一 · 断脉之誓",
           "description": "斩碎四卷残卷，永绝神级秘法。灰潮停滞但废土犹存，再也没有人能替全世界许愿。",
           "reply_lines": [
@@ -263,7 +263,7 @@
         {
           "id": "choice_overwrite_ash",
           "label": "以她的自愿牺牲为代价，前往世界大树覆写灰潮",
-          "ending_id": "ending_2_price_of_glimmer",
+          "ending_id": "ending_2_glimmer_price",
           "ending_title": "结局二 · 微光代价",
           "description": "借灵语残卷的母晶余晖消除灰潮，阳光重照大地；主角将终生直面「我是否辜负了她的选择」。",
           "reply_lines": [

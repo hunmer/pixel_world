@@ -1,0 +1,19 @@
+{
+	"version": 1,
+	"levels": [
+		{
+			"index": 0,
+			"id": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9",
+			"name": "第五章 · 东境 · 风蚀荒谷",
+			"source": "campaign/levels/1.json"
+		},
+		{
+			"index": 1,
+			"id": "db2af9e3-e550-434c-b69e-8799c8447551",
+			"name": "第七章 · 碎月河谷要塞 · 雨晨守城",
+			"source": "campaign/levels/2.json"
+		}
+	],
+	"content": "campaign/content.json",
+	"rewards": {}
+}

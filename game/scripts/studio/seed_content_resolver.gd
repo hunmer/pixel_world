@@ -1,7 +1,7 @@
 ## seed_content_resolver.gd — 素材实体共享解析器（旧 res://assets 身份 → 种子内容实体）
 ##
 ## 布局契约见 docs/asset_entity_migration.md：位图/音频实体由
-## 同仓库 game-archive/server/seed/content 单一持有（位于 Godot 工程之外）。
+## 同仓库 game-archive/game_data/projects/<内置档案ID>/content 单一持有（位于 Godot 工程之外）。
 ## 消费方一律持旧身份路径（res://assets/…，存档/稳定 ID 契约不变），经本类
 ## 解析为实际可读路径后用 FileAccess 原位读字节解码（开发模式磁盘绝对 /
 ## res:// 皆可读；导出包形态由 SeedContentPack.ensure_mounted() 自动挂载

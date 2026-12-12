@@ -1,6 +1,9 @@
 ## archive_paths.gd — 从 Godot 源码工程定位仓库同级的 game-archive。
 extends RefCounted
 
+const BUILTIN_PROJECT_ID := "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
+const BUILTIN_PROJECT_DIR := "game_data/projects/" + BUILTIN_PROJECT_ID
+
 
 static func checkout_root() -> String:
 	var game_root := ProjectSettings.globalize_path("res://").trim_suffix("/")

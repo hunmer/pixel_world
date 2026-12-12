@@ -37,7 +37,7 @@
       （blob 全量预取进缓存 → StudioInstaller.install 同步安装，网络不进安装层）
   → load_installed_chapter(server_id, project_id, version) → Battle.tscn
 旁路：studio_local_sync 直接挂本机数据根（默认根有数据即免手动同步）；
-      seed 内容（server/seed/）经 seed_content_resolver 被 title 等 14 文件消费。
+      seed 内容（内置档案 content/）经 seed_content_resolver 被 title 等 14 文件消费。
 ```
 
 ### B. 战棋数据流（campaign 出征 / Game.tscn / StudioProjects 进入）

@@ -86,11 +86,32 @@ func _run() -> void:
 	for sprite in b2._unit_sprites.values():
 		_expect_profession_icon(sprite, b2.board.camera)
 	var first_unit: Dictionary = b2.grid.units.values()[0]
-	var first_sprite: Node3D = b2._unit_sprites[first_unit.id]
+	var first_sprite: UnitSprite3D = b2._unit_sprites[first_unit.id]
+	var lighting_progress: float = b2._lighting_progress
+	b2.set_lighting_cycle_progress(0.5)
+	first_sprite.update_state()
+	var day_brightness := first_sprite.portrait.modulate.r
+	b2.set_lighting_cycle_progress(0.0)
+	first_sprite.update_state()
+	_expect(day_brightness < first_sprite.portrait.modulate.r and first_sprite.portrait.shaded,
+		"B2 角色应在有太阳直射时压低亮度，并保留光照")
+	b2.set_lighting_cycle_progress(lighting_progress)
+	first_sprite.update_state()
 	var expected_world := IsoProjection.grid_to_world(
 		first_unit.position, float(b2.renderer.visual_top_level(first_unit.position.x, first_unit.position.y))
 	)
 	_expect(first_sprite.global_position.distance_to(expected_world) < 0.001, "B2 单位未落在可视柱顶")
+	var foot_shadow := first_sprite.get_node_or_null("FootShadow") as Sprite3D
+	_expect(foot_shadow != null and foot_shadow.is_visible_in_tree(), "B2 单位应有可见脚底阴影")
+	var shadow_y := foot_shadow.global_position.y
+	_expect(shadow_y > expected_world.y and shadow_y - expected_world.y < 0.02,
+		"B2 脚底阴影应贴在柱顶")
+	first_sprite.global_position.y += IsoProjection.LEVEL_HEIGHT * 0.5
+	await process_frame
+	await process_frame
+	_expect(is_equal_approx(foot_shadow.global_position.y, shadow_y),
+		"B2 角色高度插值时阴影应留在地表")
+	first_sprite.update_state()
 	var cell_screen: Vector2 = b2.renderer.top_center_for(first_unit.position.x, first_unit.position.y)
 	_expect(b2.renderer.pick_cell(cell_screen, root.get_visible_rect().size) == first_unit.position,
 		"B2 Camera3D 柱顶拾取失败")

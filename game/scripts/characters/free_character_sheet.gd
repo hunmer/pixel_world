@@ -3,7 +3,7 @@ class_name FreeCharacterSheet
 extends RefCounted
 
 ## 内置 registry 与图集几何 manifest（客户端静态能力）随游戏分发；图集 PNG 实体
-## 由战棋工作室服务端种子内容持有（game-archive/server/seed/content），此处
+## 由战棋工作室内置档案的 content/ 持有，此处
 ## 仅经 FileAccess 原位读取，不在 Godot 素材目录持有副本（见 docs/asset_entity_migration.md）。
 const PACK_PATH := "res://assets/characters/story_cast/"
 const SeedPack := preload("res://scripts/studio/seed_content_pack.gd")

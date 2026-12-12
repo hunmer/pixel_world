@@ -1,5 +1,5 @@
 ## seed_content_pack.gd — 种子内容边车包（seed_content.pck）的运行时挂载。
-## 正式导出包不携带素材位图实体（位图由战棋工作室服务端种子内容单独持有，
+## 正式导出包不携带素材位图实体（位图由战棋工作室内置档案单独持有，
 ## .gdignore 域不可进主包）；分发时用 tools/build_player_pack.py 产出
 ## seed_content.pck，与可执行文件放同目录，本类在首次消费前自动挂载。
 ## 开发模式直接读取同仓库种子目录；边车保持稳定的 res:// 条目路径。
@@ -7,8 +7,8 @@
 extends RefCounted
 
 const ArchivePaths := preload("res://scripts/studio/archive_paths.gd")
-const SEED_DIR := "server/seed/content"
-const PACKED_SEED_DIR := "res://game-archive/" + SEED_DIR
+const SEED_DIR := ArchivePaths.BUILTIN_PROJECT_DIR + "/content"
+const PACKED_SEED_DIR := "res://game-archive/server/seed/content"
 const CONTENT_MARKER := PACKED_SEED_DIR + "/characters/story_cast/hero.png"
 const PCK_NAME := "seed_content.pck"
 ## 测试与验收驱动用：显式指定边车包路径（优先于自动探测）。

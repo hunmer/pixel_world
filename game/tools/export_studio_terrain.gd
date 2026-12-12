@@ -1,7 +1,7 @@
 ## export_studio_terrain.gd — 战棋原生地皮素材导出（game-archive 浏览/摆放用）
 ##
 ## 从游戏实际渲染管线合成 11 种原生地皮的透明 PNG（32x26 单方块视觉），
-## 写入同仓库 game-archive/server/seed/terrain/<terrainId>.png。
+## 写入同仓库 game-archive/game_data/projects/<内置档案ID>/terrain/<terrainId>.png。
 ## 素材源头唯一：TERRAIN_STYLES + config/battlefield_materials.json 材质表 +
 ## TerrainMaterialRegistry + 程序水面 mask（与编辑器调色板 preview_blocks 同源），
 ## 本工具只是导出衍生物，不新绘视觉、不改游戏逻辑。
@@ -20,7 +20,7 @@
 extends SceneTree
 
 const ArchivePaths := preload("res://scripts/studio/archive_paths.gd")
-const OUTPUT_DIR := "server/seed/terrain"
+const OUTPUT_DIR := ArchivePaths.BUILTIN_PROJECT_DIR + "/terrain"
 const CONTENT_TOP := 6   ## 32x32 材质图内容盒上沿（菱形顶 y6）
 const CONTENT_HEIGHT := 26  ## 内容盒高（y6..32），UserAssetVisualAdapter.BLOCK_NORM_HEIGHT
 

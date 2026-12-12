@@ -5,7 +5,10 @@ const SunlightScript = preload("res://scripts/sunlight_system.gd")
 const CelestialDisplayScript = preload("res://scripts/scenes/celestial_display.gd")
 const TorchBlockScript = preload("res://scripts/iso/torch_block.gd")
 const IsometricCameraScript = preload("res://scripts/iso/isometric_camera_3d.gd")
-const BUILDING_SHEET := "res://assets/buildings/medieval_watchtower/sheet.png"
+const SeedResolver = preload("res://scripts/studio/seed_content_resolver.gd")
+## 建筑位图实体已迁种子内容（旧 res://assets 副本删除）：持种子身份路径，
+## 经 SeedResolver 解析为实际可读路径，对齐 builtin_building_assets.gd。
+const BUILDING_SHEET := "res://game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png"
 const NORMAL_SHEET := "res://assets/buildings/medieval_watchtower/normal.png"
 
 @export_group("火把光源")
@@ -67,7 +70,10 @@ func set_cycle_progress(progress: float) -> void:
 	_celestial.apply_time(_time, night)
 
 func _add_building() -> void:
-	var source := Image.load_from_file(ProjectSettings.globalize_path(BUILDING_SHEET))
+	var source: Image = null
+	var sheet_path := SeedResolver.resolve(BUILDING_SHEET)
+	if sheet_path != "":
+		source = Image.load_from_file(sheet_path)
 	var normal := Image.load_from_file(ProjectSettings.globalize_path(NORMAL_SHEET))
 	if source == null or normal == null:
 		push_error("LightingTest: building or normal texture missing")

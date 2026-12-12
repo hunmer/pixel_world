@@ -7,11 +7,11 @@ import { createReadStream, statSync } from "node:fs"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 import express from "express"
 import { STAGE_BACKDROPS, findStageBackdrop } from "../shared/stages.mjs"
-import { defaultMediaContentRoot } from "./media-library.mjs"
+import { BUILTIN_CONTENT_ROOT } from "../game-paths.mjs"
 
 const IMAGE_TYPES = { ".png": "image/png", ".webp": "image/webp" }
 
-export function registerStageRoutes(app, { contentRoot = defaultMediaContentRoot() } = {}) {
+export function registerStageRoutes(app, { contentRoot = BUILTIN_CONTENT_ROOT } = {}) {
 	const bgRoot = resolve(contentRoot, "bg")
 	const stages = express.Router()
 

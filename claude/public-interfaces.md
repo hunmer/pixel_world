@@ -39,7 +39,7 @@
   - REST 三端点：`GET /api/v1/catalog`、`GET /api/v1/catalog/:projectId/releases/:version/manifest`（不可变清单 v1）、`GET /api/v1/blobs/:sha256`
   - signal `download_progress(current, total, path)`；限响应 256KB/超时 15s/UUID 严校验
 - `StudioInstaller.install`：同步安装，fetch Callable 只从 blob 缓存取字节（网络层不进安装层）。
-- `seed_content_resolver`：内置 seed 内容（game-archive/server/seed/）解析，14 文件消费（title 等）。
+- `seed_content_resolver`：内置 seed 内容（game-archive/game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a/）解析，14 文件消费（title 等）。
 - `studio_local_sync`：本机数据根直挂（默认根有数据免手动同步）。
 - `studio_dialogue` / `studio_unit_visual`：对话与单位视觉表现消费。
 

@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { linkSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
 import express from "express"
-
-export const defaultSeedTerrainRoot = fileURLToPath(new URL("./seed/terrain/", import.meta.url))
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const PNG_HEADER = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex")

@@ -106,14 +106,17 @@ def load_manifest(path: Path = MANIFEST_PATH) -> tuple[dict, list[Contract]]:
 	return raw, contracts
 
 
-def check_manifest_coverage(contracts: list[Contract], game_root: Path = GAME_ROOT) -> list[str]:
-	"""盘上 tests/*_contract.gd 与 manifest 的差异告警（不致命）。"""
-	on_disk = sorted(p.name[: -len("_contract.gd")] for p in (game_root / "tests").glob("*_contract.gd"))
-	in_manifest = sorted(c.name for c in contracts)
+def check_manifest_coverage(
+	contracts: list[Contract], game_root: Path = GAME_ROOT, probe_names: set[str] = frozenset(),
+) -> list[str]:
+	"""盘上 tests/*_contract.gd 与 manifest 的差异告警（不致命；probes 区已登记的探针不算缺失）。"""
+	on_disk = set(p.name[: -len("_contract.gd")] for p in (game_root / "tests").glob("*_contract.gd"))
 	warnings = []
-	for extra in set(on_disk) - set(in_manifest):
+	# probes 只用于「盘上有但缺登记」方向的豁免：探针文件名未必以 _contract.gd 结尾。
+	registered = {c.name for c in contracts} | set(probe_names)
+	for extra in sorted(on_disk - registered):
 		warnings.append(f"盘上存在但 manifest 缺少: {extra}_contract.gd（请补录）")
-	for missing in set(in_manifest) - set(on_disk):
+	for missing in sorted({c.name for c in contracts} - on_disk):
 		warnings.append(f"manifest 声明但文件不存在: {missing}_contract.gd（请清理）")
 	return warnings
 
@@ -724,11 +727,12 @@ def main(argv: Optional[list[str]] = None) -> int:
 			  file=sys.stderr)
 		return 2
 	try:
-		_, contracts = load_manifest(game_root / MANIFEST_RELATIVE_PATH)
+		raw, contracts = load_manifest(game_root / MANIFEST_RELATIVE_PATH)
 	except (FileNotFoundError, json.JSONDecodeError, KeyError) as exc:
 		print(f"manifest 错误: {exc}", file=sys.stderr)
 		return 2
-	for w in check_manifest_coverage(contracts, game_root):
+	probe_names = {str(item.get("name", "")) for item in raw.get("probes", []) if item.get("name")}
+	for w in check_manifest_coverage(contracts, game_root, probe_names):
 		print(f"警告: {w}", file=sys.stderr)
 
 	if args.list is not None:

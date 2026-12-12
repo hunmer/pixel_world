@@ -1,1083 +1,1191 @@
 {
-  "version": 1,
-  "generated": "2026-11-16",
-  "description": "契约测试清单：由 Lead 任务 S1.1 生成。known_status 依据 docs/testing_baseline_2026-11-15.md（62/72）+ 其后新增 6 契约全绿（claude/testing-and-quality.md）。parallel_safe=false 的契约只串行跑；fast_flag_safe=false 的契约不加 --fixed-fps/--disable-render-loop（初始保守，A/B 证据见 docs/test_automation_results.md）。",
-  "status_values": [
-    "pass",
-    "fail",
-    "timeout",
-    "environment-skip",
-    "executor-error"
-  ],
-  "tag_definitions": {
-    "pure": "不实例化场景、不 await 帧的纯逻辑契约（RefCounted/JSON）",
-    "scene": "实例化 .tscn 场景",
-    "render": "依赖渲染/相机/纹理管线行为",
-    "render-gpu": "需要真实 GPU 上下文（headless 必败）",
-    "live-source": "依赖本机回环素材源(8076)",
-    "known-hang": "已知挂起（基线超时清单）",
-    "autoload-startup": "依赖 autoload 启动（--script headless 模式编译失败挂起）",
-    "bench": "基准/吞吐测量契约（宽松性能包络，非硬性 SLA）",
-    "simulation": "批量模拟入口契约（tools/simulation_batch.gd + run_simulations.gd）"
+ "version": 1,
+ "generated": "2026-11-16",
+ "description": "契约测试清单：由 Lead 任务 S1.1 生成。known_status 依据 docs/testing_baseline_2026-11-15.md（62/72）+ 其后新增 6 契约全绿（claude/testing-and-quality.md）。parallel_safe=false 的契约只串行跑；fast_flag_safe=false 的契约不加 --fixed-fps/--disable-render-loop（初始保守，A/B 证据见 docs/test_automation_results.md）。",
+ "status_values": [
+  "pass",
+  "fail",
+  "timeout",
+  "environment-skip",
+  "executor-error"
+ ],
+ "tag_definitions": {
+  "pure": "不实例化场景、不 await 帧的纯逻辑契约（RefCounted/JSON）",
+  "scene": "实例化 .tscn 场景",
+  "render": "依赖渲染/相机/纹理管线行为",
+  "render-gpu": "需要真实 GPU 上下文（headless 必败）",
+  "live-source": "依赖本机回环素材源(8076)",
+  "known-hang": "已知挂起（基线超时清单）",
+  "autoload-startup": "依赖 autoload 启动（--script headless 模式编译失败挂起）",
+  "bench": "基准/吞吐测量契约（宽松性能包络，非硬性 SLA）",
+  "simulation": "批量模拟入口契约（tools/simulation_batch.gd + run_simulations.gd）"
+ },
+ "groups": {
+   "battle-anim": 1,
+   "battle-logic": 21,
+  "presentation": 2,
+  "battle-3d-editor": 8,
+  "battle-automation": 2,
+  "battle-presentation": 10,
+   "battle-persistence": 3,
+  "campaign": 7,
+  "config": 2,
+  "dialogue": 2,
+  "terrain": 1,
+  "sfx": 1,
+   "world-3d": 6,
+  "ui": 4,
+  "user-assets": 9,
+  "simulation": 1,
+  "game-archive": 12
+ },
+ "contracts": [
+  {
+   "name": "status_icons",
+   "path": "tests/status_icons_contract.gd",
+   "group": "battle-3d-editor",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "技能状态图标目录、头顶图标与回合计数、状态刷新/叠加/净化/到期与淡出契约"
   },
-  "groups": {
-    "battle-anim": 1,
-    "battle-logic": 18,
-    "presentation": 2,
-    "battle-3d-editor": 8,
-    "battle-automation": 2,
-    "battle-presentation": 10,
-    "battle-persistence": 2,
-    "campaign": 6,
-    "config": 1,
-    "dialogue": 1,
-    "terrain": 1,
-    "sfx": 1,
-    "world-3d": 4,
-    "ui": 4,
-    "user-assets": 9,
-    "simulation": 1,
-    "game-archive": 12
+  {
+   "name": "builtin_building_assets",
+   "path": "tests/builtin_building_assets_contract.gd",
+   "group": "user-assets",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-17 内置石墙注册：真实正背素材导入、幂等、用户标定保留、旧类型迁移、失败回滚；5段headless全过"
   },
-  "contracts": [
-    {
-      "name": "status_icons",
-      "path": "tests/status_icons_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "技能状态图标目录、头顶图标与回合计数、状态刷新/叠加/净化/到期与淡出契约"
-    },
-    {
-      "name": "builtin_building_assets",
-      "path": "tests/builtin_building_assets_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-17 内置石墙注册：真实正背素材导入、幂等、用户标定保留、旧类型迁移、失败回滚；5段headless全过"
-    },
-    {
-      "name": "building_layout",
-      "path": "tests/building_layout_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-17 建筑契约：整值JSON往返、旋转占地、越界与重叠拒绝、缺素材回退、寻路绕行、出生增援阻挡及存档往返；独立headless验证"
-    },
-    {
-      "name": "builtin_house_assets",
-      "path": "tests/builtin_house_assets_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-18 PASS 24项：真实CLI四向房屋、单条幂等注册、用户标定保留、自包含快照与地基对齐"
-    },
-    {
-      "name": "asset_entity_migration",
-      "path": "tests/asset_entity_migration_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-12-08 新增（owner: local-sync）：素材实体迁移布局契约——角色图集/建筑 sheet 位图实体由 game-archive（目录由 tactics-studio 改名而来）服务端种子内容持有（res://game-archive/server/seed/content，.gdignore 域原位 FileAccess 读取，不经 Godot import），游戏侧只留 registry/manifest/recipe 静态能力文件；registry sha256 与迁移后种子字节零漂移；FreeCharacterSheet.default_sheet_dir 指向种子目录且 sheet_texture 全链路可载；视觉适配器历史来源标识（res://assets/buildings/…）映射种子内容兜底且 sha 核对仍生效；旧 Godot 素材目录无实体副本残留。夹具只读真实仓库布局 + res://.tmp 临时烘焙根"
-    },
-    {
-      "name": "seed_pack_export",
-      "path": "res://tests/seed_pack_export_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "scene",
-        "assets"
-      ],
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "known_status": "pass",
-      "evidence": "PCKPacker 边车包挂载、SEED_CONTENT_PCK 候选最优先、sheet_texture/适配器触发 ensure_mounted、开发模式无操作断言（21 检查）；导出形态端到端由 tools/build_player_pack.py 内嵌探针复现。"
-    },
-    {
-      "name": "building_interior",
-      "path": "tests/building_interior_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "室内描述符、战场 JSON 加载、建筑占用与四向寻路（纯逻辑）"
-    },
-    {
-      "name": "building_interior_visual",
-      "path": "tests/building_interior_visual_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-18 PASS 209项：真实房屋4旋转×4相机、真实地板低墙家具、门格对齐、外观移除恢复、zoom1.8/1.5滞回与重建清理"
-    },
-    {
-      "name": "building_occlusion",
-      "path": "tests/building_occlusion_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-18 headless PASS 37项：真实四方向瞭望塔与UnitSprite目标组，常规renderer帧驱动淡化/恢复、多角色、透明角、重建及特写锁优先"
-    },
-    {
-      "name": "building_visual",
-      "path": "tests/building_visual_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "素材图像导入、建筑四方向烘焙与 Camera3D 投影，使用 user:// 临时目录"
-    },
-    {
-      "name": "backstab",
-      "path": "tests/backstab_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "背击定向契约：世界朝向、正背侧判定、伤害增幅、普攻技能物品一致性、移动与存档恢复"
-    },
-    {
-      "name": "counter_heal_rules",
-      "path": "tests/counter_heal_rules_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "2026-12-02 反击射程 + 治疗满血拦截：反击只看守方自身射程（preview/execute/resolver 同口径、随机流对齐）、heal/heal_hp/heal_mp 剔除满值目标"
-    },
-    {
-      "name": "pincer",
-      "path": "tests/pincer_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-18 追击规则：对侧友军半伤、预览/结算一致、命中/击杀/双击/反杀/技能/掉落边界"
-    },
-    {
-      "name": "skill_icons",
-      "path": "tests/skill_icons_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-18 技能图标契约：\"01\"..\"53\" 稳定 ID 显式目录（51/52/53→power_surge/guard/haste.png）、8 技能 iconId 绑定表锁定互异、53 文件全存在且加载本 ID 真实路径 64x64 纹理（禁兜底通过）、get_texture 缓存同实例/未知 ID 回退默认、skill_icon 未知技能 null、战斗数值基线锁定；2026-11-18 Lead 统一 runner --import 后 skill_icons / battle_ui_components / ui 三项全部 pass（Godot 4.7.2，结果留档 tiles/generated/skill_icons/contracts）"
-    },
-    {
-      "name": "item_icons",
-      "path": "tests/item_icons_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "scene",
-        "ui"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-19 物品图标契约：\"01\"..\"08\" 稳定 ID 显式目录、8 物品 iconId 绑定表锁定互异（hpPotion=01…mightPotion=08）、原始 items.json 字段直检（每项必显式声明非空 iconId 且与绑定表一致，不以归一化值作缺失检测依据）、8 文件全存在且加载本 ID 真实路径 64x64 纹理（禁兜底通过）、get_texture 缓存同实例/未知 ID 回退默认、_load_hook 隔离缝验证默认图也坏时非 null 应急纹理（同实例）且 item_icon 链路仍非 null（与技能 null 语义相反）、未知物品回退默认物品图标、旧定义缺/空/null iconId 归一 DEFAULT_ICON_ID 且经注入 item_icon 链路取默认图、未知非空 iconId 原样保留交 get_texture 告警回退、旧 {id,uses} 背包条目 usable/equipable 可解析、8 物品战斗数值基线锁定、真实 _open_item_picker 菜单接线（全 8 物品+耗尽+装备禁用原因+未知条目默认图、NEAREST、token 图标尺寸、打开前后战斗状态与背包零变化）；复用 battle_ui_components setup+settle 模式，须正常 process_frame"
-    },
-    {
-      "name": "equipment_icons",
-      "path": "tests/equipment_icons_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-19 装备图标契约：\"01\"..\"11\" 稳定 ID 显式目录（assets/ui/equipment/NN.png）、原始 equipment.json 11 件 iconId 直检锁定绑定表互异（ironSword=01…luckyPendant=11）、get_texture 资产就绪时加载本 ID 真实路径（禁兜底通过）且 64x64 并保留 alpha 透明像素（LibTV 入库后自动生效的资产门，与 item_icons 同标准）/未入库时非 null 应急品红纹理同实例（LibTV 生成前 UI 可用）、缓存同实例、未知 ID 回退默认图标、_load_hook 隔离缝模拟全缺资产仍非 null（与 ItemIcons 同语义）；纯静态无场景依赖"
-    },
-    {
-      "name": "campaign_ui",
-      "path": "tests/campaign_ui_contract.gd",
-      "group": "campaign",
-      "tags": [
-        "scene",
-        "ui"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-17 headless campaign_ui_contract: ALL PASS；覆盖存档CRUD/最近项与备份提示/营地详情/手动保存/关卡奖励与锁定/出征失败弹层/ESC与焦点/1024×640、1280×800、1920×1080；使用会话桩，测试隔离自动音效，须正常process_frame"
-    },
-    {
-      "name": "campaign",
-      "path": "tests/campaign_contract.gd",
-      "group": "campaign",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-17 headless exit=0 CAMPAIGN_CONTRACT_OK，无脚本错误；22组覆盖多档隔离/往返/胜败与幂等/全员部署/物品补给消耗/落盘故障重试/备份自愈/结构损坏/新版拒绝/最近使用索引；使用独立user://临时目录，串行以避runtime桥端口冲突"
-    },
-    {
-      "name": "shop_catalog",
-      "path": "tests/shop_catalog_contract.gd",
-      "group": "campaign",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-18 headless exit=0 SHOP_CATALOG_CONTRACT_OK；覆盖真实货架装载（hpPotion80/antidote60/mpPotion120限2/shuriken100、id 归一 StringName）、entry_for 命中与未命中、parse_catalog 严格校验（版本整数语义/stock 数组/条目对象/id 空缺未知重复/price 必填非负整数/limit 非负整数缺省 0/空货架合法）"
-    },
-    {
-      "name": "battle_drop",
-      "path": "tests/battle_drop_contract.gd",
-      "group": "campaign",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-18 headless exit=0 BATTLE_DROP_CONTRACT_OK；9段覆盖 plains drop_table 数据形状/loader 严格校验（player侧拒绝/空表拒绝/未知id/重复id/count与weight语义）/resolver 击杀掉落 seed 重放一致与空ctx旧行为/重复致死不重掷/同id合并/独立RNG不扰全局流（探针对拍）/普攻反击技能投掷四类致死入口/automation runner 入口掉落与同seed重放一致/campaign 胜利入账 receipt.loot 与手工对拍+level_ups保留+落盘重载"
-    },
-    {
-      "name": "action_anim",
-      "path": "tests/action_anim_contract.gd",
-      "group": "battle-anim",
-      "tags": [
-        "render",
-        "known-hang",
-        "autoload-startup"
-      ],
-      "known_status": "environment-skip",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "tests/action_anim_contract.gd L114 frame｜--script headless 模式不加载 autoload，依赖 Sfx 的脚本编译失败后契约不退出而挂起（基线超时清单；tests/action_anim_contract.gd:114 帧等待）｜加速不安全（初始保守，待 A/B）：帧等待动画演出 L114"
-    },
-    {
-      "name": "attack_event",
-      "path": "tests/attack_event_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/attack_event_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "battle_3d",
-      "path": "tests/battle_3d_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "固定战场的 Camera3D、光照、单位表现、拾取和相机旋转"
-    },
-    {
-      "name": "battle_action_chain",
-      "path": "tests/battle_action_chain_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "scene"
-      ],
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "固定战场的普攻、技能、敌方及托管演出"
-    },
-    {
-      "name": "battle_ai_difficulty",
-      "path": "tests/battle_ai_difficulty_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/battle_ai_difficulty_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "battle_automation",
-      "path": "tests/battle_automation_contract.gd",
-      "group": "battle-automation",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/battle_automation_contract.gd L614 user://"
-    },
-    {
-      "name": "battle_cli",
-      "path": "tests/battle_cli_contract.gd",
-      "group": "battle-automation",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/battle_cli_contract.gd L52 user://"
-    },
-    {
-      "name": "battle_movement",
-      "path": "tests/battle_movement_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "固定战场的跨高度移动、镜头和敌方威胁"
-    },
-    {
-      "name": "battle_occluder",
-      "path": "tests/battle_occluder_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/battle_occluder_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "battle_presentation_hooks",
-      "path": "tests/battle_presentation_hooks_contract.gd",
-      "group": "battle-presentation",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "固定战场的击打镜头、音效和结算表现"
-    },
-    {
-      "name": "pincer_marks",
-      "path": "tests/pincer_marks_contract.gd",
-      "group": "battle-presentation",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-18 追击/背击标记层、自动显示清理、预览配对与追击演出接线"
-    },
-    {
-      "name": "battle_result_presentation",
-      "path": "tests/battle_result_presentation_contract.gd",
-      "group": "battle-presentation",
-      "tags": [],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/battle_result_presentation_contract.gd L32 frame｜加速不安全（初始保守，待 A/B）：结算演出帧 L32"
-    },
-    {
-      "name": "battle_save",
-      "path": "tests/battle_save_contract.gd",
-      "group": "battle-persistence",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/battle_save_contract.gd L12 user://"
-    },
-    {
-      "name": "battle_trade",
-      "path": "tests/battle_trade_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/battle_trade_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "battle_turn_visibility",
-      "path": "tests/battle_turn_visibility_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/battle_turn_visibility_contract.gd L62 tscn; L66 frame｜加速不安全（初始保守，待 A/B）：场景帧 L66"
-    },
-    {
-      "name": "battle_ui_components",
-      "path": "tests/battle_ui_components_contract.gd",
-      "group": "battle-presentation",
-      "tags": [
-        "scene",
-        "ui"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-18 headless BATTLE_UI_COMPONENTS_CONTRACT_OK；覆盖真实目标/阵营HP刷新/行动回调/技能与物品禁用/预测数据只读/同帧替换/详情与30条奖励列表；960×540、1280×720、1640×800布局通过，须正常process_frame"
-    },
-    {
-      "name": "battlefield_render",
-      "path": "tests/battlefield_render_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/battlefield_render_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "battlefields",
-      "path": "tests/battlefields_contract.gd",
-      "group": "battle-3d-editor",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "tests/battlefields_contract.gd L9 user://｜并发不安全：loader 双目录扫描受并发写入干扰（tests/battlefields_contract.gd:9）"
-    },
-    {
-      "name": "character_sheet",
-      "path": "tests/character_sheet_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/character_sheet_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "free_character_sheet",
-      "path": "tests/free_character_sheet_contract.gd",
-      "group": "world-3d",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-19 原字节 SHA-256、20 角色全行有效/空白帧、四向镜像、8fps 循环、单次 preview 回 idle；FREE_CHARACTER_SHEET_CONTRACT_OK checks=1677"
-    },
-    {
-      "name": "project_content_context",
-      "path": "tests/project_content_context_contract.gd",
-      "group": "campaign",
-      "tags": [
-        "pure",
-        "campaign"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "项目内容上下文（P4 §6.3/§6.4）：内置数据自检锚、prepare 零副作用、快照激活/A→B→A/回内置、坏快照保留旧上下文、shop·equipment·class_defaults 跨表闭环、外部 pack 图加载链；PROJECT_CONTENT_CONTEXT_CONTRACT_OK checks=66"
-    },
-    {
-      "name": "dialogue_demo",
-      "path": "tests/dialogue_demo_contract.gd",
-      "group": "dialogue",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/dialogue_demo_contract.gd L52 tscn; L83 frame｜加速不安全（初始保守，待 A/B）：对话场景帧 L52"
-    },
-    {
-      "name": "encounter_transition",
-      "path": "tests/encounter_transition_contract.gd",
-      "group": "battle-presentation",
-      "tags": [],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/encounter_transition_contract.gd L54 frame｜加速不安全（初始保守，待 A/B）：转场演出帧 L54"
-    },
-    {
-      "name": "equipment",
-      "path": "tests/equipment_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-19 装备契约（任务二 Commit A + 纠正任务四槽化）：data/equipment.json v1 严格装载（11 件/固定四槽 weapon+shield+staff+relic/九键子集正整数加成拒 bool 与 mov/weapon 槽 weapon_id 存在且与授权职业 weaponType 一致且禁通用且不得收 staff 类型/staff 槽只收 WeaponData staff 类型且禁通用/非 weapon+staff 槽禁 weapon_id/iconId 走 SkillIcons.has_icon）、catalog_for 与 can_equip 授权、事务性 equip/unequip（单点写入、失败零改动、装上不补满、卸下仅超容才钳 HP/MP、空装移除 equipment 键）、UnitFactory 原始签名不动（空装无 equipment 键）、WeaponData.unit_weapon 装备优先（weapon/staff 两武器槽）空装回退 unit.weapon 且不覆写旧字段、mage fire 在 weapon 槽 priest heal 在 staff 槽单独进结算、双剑授权 swordsman+assassin 互选、relic 同槽替换、armor/accessory 旧槽名在 normalize 与数据校验双拒绝、BuffSystem.effective_stat=base+装备+buff 而 EquipmentData.capacity_hp/mp=base+装备不含 buff、normalize_unit_equipment String 键归一 StringName 与未知条目/槽位不符/授权失效/非对象四类拒绝、16 种坏 JSON 注入（含 JSON 数字 float 化处理）整体清空目录+可恢复真实目录（EQUIPMENT_CONTRACT_OK，Godot 4.7.1）"
-    },
-    {
-      "name": "equipment_integration",
-      "path": "tests/equipment_integration_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "装备接线集成：BattleSaveCodec 装备往返/JSON 序列化/坏装备拒绝 + CampaignSession equip_item/unequip_item 原子性/出征拒绝/落盘往返/坏档双污染拒绝（2026-11-19）"
-    },
-    {
-      "name": "game_session",
-      "path": "tests/game_session_contract.gd",
-      "group": "battle-persistence",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "tests/game_session_contract.gd L12 user://｜并发不安全：引用/操作 user://battlefields 会话路径（tests/game_session_contract.gd:12）"
-    },
-    {
-      "name": "game_sfx",
-      "path": "tests/game_sfx_contract.gd",
-      "group": "sfx",
-      "tags": [],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/game_sfx_contract.gd L73 frame｜加速不安全（初始保守，待 A/B）：音频总线帧时序 L73"
-    },
-    {
-      "name": "hint_bar",
-      "path": "tests/hint_bar_contract.gd",
-      "group": "presentation",
-      "tags": [
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "实例化 HintBar 组件并等待布局帧，静态检查 HUD 的复用接线"
-    },
-    {
-      "name": "immersive_battle_camera",
-      "path": "tests/immersive_battle_camera_contract.gd",
-      "group": "battle-presentation",
-      "tags": [
-        "pure",
-        "known-hang",
-        "autoload-startup"
-      ],
-      "known_status": "environment-skip",
-      "parallel_safe": false,
-      "fast_flag_safe": true,
-      "evidence": "tests/immersive_battle_camera_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）｜--script headless 模式不加载 autoload，依赖 Settings 编译失败挂起（基线超时清单）"
-    },
-    {
-      "name": "immersive_battle_integration",
-      "path": "tests/immersive_battle_integration_contract.gd",
-      "group": "battle-presentation",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "tests/immersive_battle_integration_contract.gd 2026-11-19 重写为独立沉浸舞台路径（旧 ImmersiveCamera rig 断言退役，改为：默认关闭走传统链路+相机密闭；UI 开关开启进舞台+真实 ActionAnim 不驱动+旧 rig 待命；演出中关闭立即 request_skip 收尾）｜结构改 extends SceneTree：本机 --script 模式 Node2D 主脚本不可运行且 autoload 标识符编译期不可用（改 root.get_node），旧 Node2D 版在此环境为编译失败秒退假通过（日志证实）｜并发不安全：演出时序断言｜加速不安全：演出动画序列"
-    },
-    {
-      "name": "isometric_3d",
-      "path": "tests/isometric_3d_contract.gd",
-      "group": "world-3d",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/isometric_3d_contract.gd L27 tscn; L29 frame｜加速不安全（初始保守，待 A/B）：相机投影帧依赖 L27"
-    },
-    {
-      "name": "immersive_stage",
-      "path": "tests/immersive_stage_contract.gd",
-      "group": "battle-presentation",
-      "tags": [
-        "scene",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "沉浸舞台布局及固定战场接入"
-    },
-    {
-      "name": "isometric_column_projection",
-      "path": "tests/isometric_column_projection_contract.gd",
-      "group": "world-3d",
-      "tags": [
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/isometric_column_projection_contract.gd L128 frame; L127 render api｜加速不安全（初始保守，待 A/B）：queue_redraw 绘制节奏 L127"
-    },
-    {
-      "name": "loading_screen",
-      "path": "tests/loading_screen_contract.gd",
-      "group": "presentation",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/loading_screen_contract.gd L80 tscn; L55 frame｜加速不安全（初始保守，待 A/B）：加载演出帧 L55"
-    },
-    {
-      "name": "reinforcement",
-      "path": "tests/reinforcement_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/reinforcement_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "startup_config",
-      "path": "tests/startup_config_contract.gd",
-      "group": "config",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/startup_config_contract.gd L5 user://"
-    },
-    {
-      "name": "sunlight_3d_gl",
-      "path": "tests/sunlight_3d_gl_contract.gd",
-      "group": "world-3d",
-      "tags": [
-        "scene",
-        "render",
-        "render-gpu"
-      ],
-      "known_status": "environment-skip",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "固定方块夹具的真实 GL 阴影像素读回"
-    },
-    {
-      "name": "terrain_material_registry",
-      "path": "tests/terrain_material_registry_contract.gd",
-      "group": "terrain",
-      "tags": [
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/terrain_material_registry_contract.gd L117 render api｜加速不安全（初始保守，待 A/B）：纹理管线 L117"
-    },
-    {
-      "name": "ui",
-      "path": "tests/ui_contract.gd",
-      "group": "ui",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-16 实测复绿（3 连过 exit=0，tools/run_contracts.py --test ui）；基线 docs/testing_baseline_2026-11-15.md 记 fail 的原因（map_editor.gd L943 直建 Button.new()）已在后续修复中消除，现 scripts/scenes/map_editor.gd 无直建 Button/CheckButton/OptionButton"
-    },
-    {
-      "name": "ui_components",
-      "path": "tests/ui_components_contract.gd",
-      "group": "ui",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "tests/ui_components_contract.gd L27 tscn; L631 frame｜加速不安全（初始保守，待 A/B）：组件帧时序 L631"
-    },
-    {
-      "name": "user_asset_catalog",
-      "path": "tests/user_asset_catalog_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/user_asset_catalog_contract.gd L11 user://"
-    },
-    {
-      "name": "user_asset_editor",
-      "path": "tests/user_asset_editor_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "render"
-      ],
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "素材更新与缓存、战场 JSON 素材快照、渲染覆盖格（user:// 测试目录与 headless 帧等待）"
-    },
-    {
-      "name": "user_asset_runtime",
-      "path": "tests/user_asset_runtime_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "tests/user_asset_runtime_contract.gd L143 frame; L16 user://; L279 render api; L98 timing｜并发不安全：含计时/逐出节奏断言（tests/user_asset_runtime_contract.gd:98）｜加速不安全（初始保守，待 A/B）：计时断言 L98 + 纹理解码 L279"
-    },
-    {
-      "name": "user_asset_source_live",
-      "path": "tests/user_asset_source_live_contract.gd",
-      "group": "user-assets",
-      "tags": [
-        "render",
-        "live-source"
-      ],
-      "known_status": "environment-skip",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "依赖本机回环素材源 http://127.0.0.1:8076/blocks.json，覆盖清单、下载与离线缓存"
-    },
-    {
-      "name": "victory_conditions",
-      "path": "tests/victory_conditions_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "tests/victory_conditions_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
-    },
-    {
-      "name": "skill_list",
-      "path": "tests/skill_list_contract.gd",
-      "group": "ui",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "技能图鉴真实场景：8 技能选择、图标与字段同步、键盘焦点、未知技能拒绝、三档视口布局及标题入口接线。"
-    },
-    {
-      "name": "simulation",
-      "path": "tests/simulation_contract.gd",
-      "group": "simulation",
-      "tags": [
-        "pure",
-        "simulation"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-16 实测直跑 exit=0 0.9s；覆盖 fixtures schema/非法拒绝、fixed 6 次不变量、sequential runs_override、A→B→A 同进程 RNG 隔离（digest A2==A）；CLI --runs 1000 容量模式 3.6s 1000 run 摘要唯一（/tmp/sim_contract/）"
-    },
-    {
-      "name": "profession_growths",
-      "path": "tests/profession_growths_contract.gd",
-      "group": "battle-logic",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-11-18 W3 登记（登记时未实跑，待 Lead 统一 headless 首跑确认）；覆盖：八职九键 growths 0–100 int/总和 250–300/八表互异、魔法职 str=0 mag>0 与物理职 str>0 mag=0 方向、create_random_unit 与 CampaignRoster.build_initial 新档逐键对表、growths_for 空 prof/部分缺键/越界夹取/非数字逐键回退 DEFAULT_GROWTHS、返回副本与两单位互不污染；与 battle_movement 同款 SceneTree headless 入口（PROFESSION_GROWTHS_CONTRACT_OK）"
-    },
-    {
-      "name": "level_up_presentation",
-      "path": "tests/level_up_presentation_contract.gd",
-      "group": "battle-presentation",
-      "tags": [],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-18 W1（battle-growth）实跑 exit=0, LEVEL_UP_PRESENTATION_CONTRACT_OK（10 组断言）；SceneTree headless 直跑，不加载 .tscn；含 2.5s 真实超时等待故不进 fast 白名单"
-    },
-    {
-      "name": "battle_levelup_flow",
-      "path": "tests/battle_levelup_flow_contract.gd",
-      "group": "battle-presentation",
-      "tags": [
-        "scene"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-11-18 W3 按 Lead m00336 规格登记（登记时未实跑，统一验证阶段禁跑 Godot 待首跑）；SceneTree 契约但真实实例化 res://scenes/Battle.tscn + 真实 resolver/Sfx 主路径（非 mock），await 帧驱动，故 scene/不可并行/不进 fast；覆盖：普攻与技能末击双级/单级升级弹窗文本==exp.levels[].gains、ui_levelup 音效与 battle meta 双观测、skip 后 on_done/finished 恰一次、终局判定在弹窗之后、无升级零弹窗零音效（BATTLE_LEVELUP_FLOW_CONTRACT_OK）"
-    },
-    {
-      "name": "srpg_ui",
-      "path": "tests/srpg_ui_contract.gd",
-      "group": "ui",
-      "tags": [
-        "scene",
-        "ui"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-12-02 新 SRPG UI 组件契约（owner: ui-migration）：SrpgScreen 聚合 + 8 屏视图（title/worldmap/prep/skilltree/battle/dialogue/results/uikit）× 3 分辨率可加载、137 原型 PNG + 18 立绘资源、按钮仅发 action_requested 不自行结算；须正常 process_frame"
-    },
-    {
-      "name": "srpg_ui_integration",
-      "path": "tests/srpg_ui_integration_contract.gd",
-      "group": "campaign",
-      "tags": [
-        "scene",
-        "ui",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "固定战场与冒险、整备、结算和设置流程的集成"
-    },
-    {
-      "name": "game_archive_battlefield",
-      "path": "tests/game_archive_battlefield_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-12-07 新增（owner: agent-4），2026-12-09 随服务端目录 tactics-studio→game-archive 改名（owner: agent-3）：Node→Godot 战场接缝契约。双模式：无参 standalone 自建夹具（arena 编辑后/非方阵 matrix/river/ambush/building + 既有 8 战场 generic 口径）；`-- --seam-spec <abs>.json` 接缝模式由 game-archive Node 测试驱动（spec={cases:[{file,kind}]}，kind ∈ arena_edited/river/matrix/ambush/building/existing），逐 case SEAM_CASE PASS/FAIL，全过 GAME_ARCHIVE_SEAM_OK。临时目录 = OS 临时区 + 进程号 + tick 每次运行独有、只清理自身；只读 res://，不触 user://battlefields"
-    },
-    {
-      "name": "studio_install",
-      "path": "tests/studio_install_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "发布清单、哈希缓存、失败回滚与安装隔离"
-    },
-    {
-      "name": "studio_live_restart",
-      "path": "tests/studio_live_restart_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-12-08 更新（owner: agent-4，去掉固定两代限制）：两进程长会话验收——GDScript 薄壳契约转译 node 驱动 tools/studio_live_restart_driver.mjs 的退出码与 OK 标记；驱动真实启动 game-archive 服务器（目录由 tactics-studio 改名而来）（隔离临时目录+随机端口）→ 嵌套 Godot 探针 1（tools/studio_live_probe.gd，env STUDIO_SYNC_ROOT + STUDIO_LIVE_WAIT_FILE 等待模式，模拟已运行会话）在四次不同普通保存 PUT（连续改四次关卡名，不产生新发布）+ 正式发布新版本（推荐指针自动切换）期间停等 → 驱动放行后断言旧会话按启动时捕获的清单仍能按需读它固定的关卡与素材（live 私有 blob 永不自动删除，无固定代数/时间窗口限制）→ 嵌套 Godot 探针 2（模拟重启）再次原位读取最新草稿。驱动内 80 断言：五代（含启动代）战役/关卡字节全部留在 live 私有库（无自动回收）、history 审计清单保留最近两份且裁剪不影响 blob、四次保存确实未发布（发布前发布清单与推荐版本零变化）、发布后登记+1 且推荐切换、新发布字节=最新草稿内容且稳定关卡 ID（plains_skirmish）保持、草稿独占哈希不经公开 blob 路由（404）而新发布 blob 200、中间代草稿哈希仍 404、共享库无草稿哈希、发布不触碰 live 私有库、运行中会话关卡名不漂移、关卡 ID/顺序跨保存跨发布不变（解锁不漂移）、char_* 素材 resolve_frame 真消费、零客户端内容副本（无烘焙目录、live 布局=manifest+blobs/history）。服务端单元契约见 game-archive/server/live-sync.test.mjs（7 测试：含 404/200 路由防御、无自动回收、视图失效保留 blobs、自愈）。依赖 node 在 PATH；--godot 用 OS.get_executable_path() 与 runner 同源。并发不安全：起服务器/嵌套子进程/绑端口；加速不安全：嵌套子进程不受外层 flag 控制（初始保守）"
-    },
-    {
-      "name": "studio_local_sync",
-      "path": "tests/studio_local_sync_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "2026-12-07 新增（owner: agent-1）：本地同步契约——磁盘原位读取服务器发布产物。覆盖根目录解析（默认/环境变量 STUDIO_SYNC_ROOT/URL 判别）、catalog 固定档案、battlefield+campaign 原位校验与解析（复用安装器入口管线与清单校验）、扁平 blob 哈希核对与篡改拒绝、素材根注入、战役关卡惰性加载、运行时适配器扁平 blob 原位解码且零落盘（无烘焙副本、无 blobs 复制）。夹具 res://.tmp/ 合成服务器目录，隔离 user://"
-    },
-    {
-      "name": "studio_projects_startup",
-      "path": "tests/studio_projects_startup_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "scene",
-        "ui"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "2026-12-08 新增（owner: agent-4）：工作室入口启动接通本机固定档案契约——真实 StudioProjects.tscn 实例（运行期 load()：const preload 在 --script 自定义主循环编译期早于 autoload 登记，studio_projects.gd 的 CampaignSession 引用会 Identifier not found，场景拿不到脚本；探针 A-D 已证）。夹具两个合成服务器数据根（globalize 绝对路径，globalize 前缀 studio_projects_startup_tmp），preferences_path 注入隔离偏好（user:// 不落盘）。五场景 26 断言：①首次启动默认远程地址照旧自动拉取、同时本地区静默列出本机档案且固定档案（内置战棋内容）置顶、游玩按钮真实发射 play_local_requested(pid+推荐版本)、远程结算后本地区不漂移；②已保存自定义远程地址不被覆盖不自动拉取（8 帧后目录区仍占位）、本机目录照常接通、偏好原样；③已保存本地绝对地址启动即恢复本地视图（status 提示同步根、local/root 落盘）；④无本地数据（env 指向不存在目录）保留占位不弹错不覆盖远程地址界面可交互；⑤local/root（目录存在）优先于环境默认根，行 caption 标注来源目录。环境变量 STUDIO_SYNC_ROOT 每场景重置，收尾清理夹具"
-    },
-    {
-      "name": "studio_http",
-      "path": "tests/studio_http_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "本机临时 HTTP 服务验证目录、清单、缓存、断线、取消和重试"
-    },
-    {
-      "name": "studio_zip",
-      "path": "tests/studio_zip_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "pure"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "离线包安装、路径与大小校验、坏内容回滚、服务身份隔离"
-    },
-    {
-      "name": "studio_unit_visual",
-      "path": "tests/studio_unit_visual_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "pure",
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": true,
-      "fast_flag_safe": true,
-      "evidence": "角色原图解码及帧格、帧底锚定、内置回退与工作室存档往返"
-    },
-    {
-      "name": "studio_presentation_scene",
-      "path": "tests/studio_presentation_scene_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "真实战斗场景中的自定义角色帧与锚点、移动动画和战前对话"
-    },
-    {
-      "name": "studio_dialogue_portrait",
-      "path": "tests/studio_dialogue_portrait_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "战前对话的左右立绘、角色素材解析和缺失素材回退"
-    },
-    {
-      "name": "stage_backdrop",
-      "path": "tests/stage_backdrop_contract.gd",
-      "group": "game-archive",
-      "tags": [
-        "render"
-      ],
-      "known_status": "pass",
-      "parallel_safe": false,
-      "fast_flag_safe": false,
-      "evidence": "关卡背景 ID、引擎场景白名单与网页目录一致性"
-    }
-  ],
-  "probes": [
-    {
-      "name": "release_acceptance_probe",
-      "path": "tests/release_acceptance_probe.gd",
-      "note": "由工作室 test:release 使用 Windows 正式包和隔离服务执行"
-    },
-    {
-      "name": "studio_campaign_probe",
-      "path": "tests/studio_campaign_probe.gd",
-      "note": "真实战役发布后的 HTTP 与 ZIP 安装及两关内容验证"
-    },
-    {
-      "name": "campaign_battle_integration",
-      "path": "tests/campaign_battle_integration_contract.gd",
-      "scene": "res://tests/campaign_battle_integration_contract.tscn",
-      "note": "MCP 场景探针：真实 Campaign→Battle→Campaign、胜利持久化/失败回退/幂等奖励/旧档隔离；断言 finished=true 与 passed=true，runner 默认不跑"
-    },
-    {
-      "name": "flat_rotation_probe",
-      "path": "tests/flat_rotation_probe.gd",
-      "note": "探针（含 .tscn），非契约，runner 默认不跑"
-    },
-    {
-      "name": "mesh_draw_probe",
-      "path": "tests/mesh_draw_probe.gd",
-      "note": "探针，非契约，runner 默认不跑"
-    }
-  ]
+  {
+   "name": "building_layout",
+   "path": "tests/building_layout_contract.gd",
+   "group": "user-assets",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-17 建筑契约：整值JSON往返、旋转占地、越界与重叠拒绝、缺素材回退、寻路绕行、出生增援阻挡及存档往返；独立headless验证"
+  },
+  {
+   "name": "builtin_house_assets",
+   "path": "tests/builtin_house_assets_contract.gd",
+   "group": "user-assets",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-18 PASS 24项：真实CLI四向房屋、单条幂等注册、用户标定保留、自包含快照与地基对齐"
+  },
+  {
+   "name": "asset_entity_migration",
+   "path": "tests/asset_entity_migration_contract.gd",
+   "group": "user-assets",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-12-08 新增（owner: local-sync）：素材实体迁移布局契约——角色图集/建筑 sheet 位图实体由 game-archive（目录由 tactics-studio 改名而来）服务端种子内容持有（res://game-archive/server/seed/content，.gdignore 域原位 FileAccess 读取，不经 Godot import），游戏侧只留 registry/manifest/recipe 静态能力文件；registry sha256 与迁移后种子字节零漂移；FreeCharacterSheet.default_sheet_dir 指向种子目录且 sheet_texture 全链路可载；视觉适配器历史来源标识（res://assets/buildings/…）映射种子内容兜底且 sha 核对仍生效；旧 Godot 素材目录无实体副本残留。夹具只读真实仓库布局 + res://.tmp 临时烘焙根"
+  },
+  {
+   "name": "seed_pack_export",
+   "path": "res://tests/seed_pack_export_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "scene",
+    "assets"
+   ],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "known_status": "pass",
+   "evidence": "PCKPacker 边车包挂载、SEED_CONTENT_PCK 候选最优先、sheet_texture/适配器触发 ensure_mounted、开发模式无操作断言（21 检查）；导出形态端到端由 tools/build_player_pack.py 内嵌探针复现。"
+  },
+  {
+   "name": "building_interior",
+   "path": "tests/building_interior_contract.gd",
+   "group": "battle-3d-editor",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "室内描述符、战场 JSON 加载、建筑占用与四向寻路（纯逻辑）"
+  },
+  {
+   "name": "building_interior_visual",
+   "path": "tests/building_interior_visual_contract.gd",
+   "group": "battle-3d-editor",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-18 PASS 209项：真实房屋4旋转×4相机、真实地板低墙家具、门格对齐、外观移除恢复、zoom1.8/1.5滞回与重建清理"
+  },
+  {
+   "name": "building_occlusion",
+   "path": "tests/building_occlusion_contract.gd",
+   "group": "battle-3d-editor",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-18 headless PASS 37项：真实四方向瞭望塔与UnitSprite目标组，常规renderer帧驱动淡化/恢复、多角色、透明角、重建及特写锁优先"
+  },
+  {
+   "name": "building_visual",
+   "path": "tests/building_visual_contract.gd",
+   "group": "user-assets",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "素材图像导入、建筑四方向烘焙与 Camera3D 投影，使用 user:// 临时目录"
+  },
+  {
+   "name": "backstab",
+   "path": "tests/backstab_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "背击定向契约：世界朝向、正背侧判定、伤害增幅、普攻技能物品一致性、移动与存档恢复"
+  },
+  {
+   "name": "counter_heal_rules",
+   "path": "tests/counter_heal_rules_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "2026-12-02 反击射程 + 治疗满血拦截：反击只看守方自身射程（preview/execute/resolver 同口径、随机流对齐）、heal/heal_hp/heal_mp 剔除满值目标"
+  },
+  {
+   "name": "pincer",
+   "path": "tests/pincer_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-18 追击规则：对侧友军半伤、预览/结算一致、命中/击杀/双击/反杀/技能/掉落边界"
+  },
+  {
+   "name": "skill_icons",
+   "path": "tests/skill_icons_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-18 技能图标契约：\"01\"..\"53\" 稳定 ID 显式目录（51/52/53→power_surge/guard/haste.png）、8 技能 iconId 绑定表锁定互异、53 文件全存在且加载本 ID 真实路径 64x64 纹理（禁兜底通过）、get_texture 缓存同实例/未知 ID 回退默认、skill_icon 未知技能 null、战斗数值基线锁定；2026-11-18 Lead 统一 runner --import 后 skill_icons / battle_ui_components / ui 三项全部 pass（Godot 4.7.2，结果留档 tiles/generated/skill_icons/contracts）"
+  },
+  {
+   "name": "item_icons",
+   "path": "tests/item_icons_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "scene",
+    "ui"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-19 物品图标契约：\"01\"..\"08\" 稳定 ID 显式目录、8 物品 iconId 绑定表锁定互异（hpPotion=01…mightPotion=08）、原始 items.json 字段直检（每项必显式声明非空 iconId 且与绑定表一致，不以归一化值作缺失检测依据）、8 文件全存在且加载本 ID 真实路径 64x64 纹理（禁兜底通过）、get_texture 缓存同实例/未知 ID 回退默认、_load_hook 隔离缝验证默认图也坏时非 null 应急纹理（同实例）且 item_icon 链路仍非 null（与技能 null 语义相反）、未知物品回退默认物品图标、旧定义缺/空/null iconId 归一 DEFAULT_ICON_ID 且经注入 item_icon 链路取默认图、未知非空 iconId 原样保留交 get_texture 告警回退、旧 {id,uses} 背包条目 usable/equipable 可解析、8 物品战斗数值基线锁定、真实 _open_item_picker 菜单接线（全 8 物品+耗尽+装备禁用原因+未知条目默认图、NEAREST、token 图标尺寸、打开前后战斗状态与背包零变化）；复用 battle_ui_components setup+settle 模式，须正常 process_frame"
+  },
+  {
+   "name": "equipment_icons",
+   "path": "tests/equipment_icons_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-19 装备图标契约：\"01\"..\"11\" 稳定 ID 显式目录（assets/ui/equipment/NN.png）、原始 equipment.json 11 件 iconId 直检锁定绑定表互异（ironSword=01…luckyPendant=11）、get_texture 资产就绪时加载本 ID 真实路径（禁兜底通过）且 64x64 并保留 alpha 透明像素（LibTV 入库后自动生效的资产门，与 item_icons 同标准）/未入库时非 null 应急品红纹理同实例（LibTV 生成前 UI 可用）、缓存同实例、未知 ID 回退默认图标、_load_hook 隔离缝模拟全缺资产仍非 null（与 ItemIcons 同语义）；纯静态无场景依赖"
+  },
+  {
+   "name": "campaign_ui",
+   "path": "tests/campaign_ui_contract.gd",
+   "group": "campaign",
+   "tags": [
+    "scene",
+    "ui"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-17 headless campaign_ui_contract: ALL PASS；覆盖存档CRUD/最近项与备份提示/营地详情/手动保存/关卡奖励与锁定/出征失败弹层/ESC与焦点/1024×640、1280×800、1920×1080；使用会话桩，测试隔离自动音效，须正常process_frame"
+  },
+  {
+   "name": "campaign",
+   "path": "tests/campaign_contract.gd",
+   "group": "campaign",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-17 headless exit=0 CAMPAIGN_CONTRACT_OK，无脚本错误；22组覆盖多档隔离/往返/胜败与幂等/全员部署/物品补给消耗/落盘故障重试/备份自愈/结构损坏/新版拒绝/最近使用索引；使用独立user://临时目录，串行以避runtime桥端口冲突"
+  },
+  {
+   "name": "campaign_save_recovery",
+   "path": "tests/campaign_save_recovery_contract.gd",
+   "group": "campaign",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "2026-12-13 headless exit=0 CAMPAIGN_SAVE_RECOVERY_OK；8组覆盖隔离档四时点（战前/己方行动后/敌方回合后/结算时）退出恢复、恢复路径（继续对局/重战/返回选图/备份恢复/结算与快照写失败后重试）、数值对拍矩阵（金币/装备四槽/物品/限购次数/经验等级/解锁状态）、settle_battle幂等（同会话重放already_settled与跨会话旧token拒绝）、campaign与battle_saves隔离（全程零写user://battle_saves+快照identity为campaign命名空间）；独立user://临时目录，串行以避runtime桥端口冲突"
+  },
+  {
+   "name": "shop_catalog",
+   "path": "tests/shop_catalog_contract.gd",
+   "group": "campaign",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-18 headless exit=0 SHOP_CATALOG_CONTRACT_OK；覆盖真实货架装载（hpPotion80/antidote60/mpPotion120限2/shuriken100、id 归一 StringName）、entry_for 命中与未命中、parse_catalog 严格校验（版本整数语义/stock 数组/条目对象/id 空缺未知重复/price 必填非负整数/limit 非负整数缺省 0/空货架合法）"
+  },
+  {
+   "name": "battle_drop",
+   "path": "tests/battle_drop_contract.gd",
+   "group": "campaign",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-18 headless exit=0 BATTLE_DROP_CONTRACT_OK；9段覆盖 plains drop_table 数据形状/loader 严格校验（player侧拒绝/空表拒绝/未知id/重复id/count与weight语义）/resolver 击杀掉落 seed 重放一致与空ctx旧行为/重复致死不重掷/同id合并/独立RNG不扰全局流（探针对拍）/普攻反击技能投掷四类致死入口/automation runner 入口掉落与同seed重放一致/campaign 胜利入账 receipt.loot 与手工对拍+level_ups保留+落盘重载"
+  },
+  {
+   "name": "action_anim",
+   "path": "tests/action_anim_contract.gd",
+   "group": "battle-anim",
+   "tags": [
+    "render",
+    "known-hang",
+    "autoload-startup"
+   ],
+   "known_status": "environment-skip",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "tests/action_anim_contract.gd L114 frame｜--script headless 模式不加载 autoload，依赖 Sfx 的脚本编译失败后契约不退出而挂起（基线超时清单；tests/action_anim_contract.gd:114 帧等待）｜加速不安全（初始保守，待 A/B）：帧等待动画演出 L114"
+  },
+  {
+   "name": "attack_event",
+   "path": "tests/attack_event_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/attack_event_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
+  },
+  {
+   "name": "battle_3d",
+   "path": "tests/battle_3d_contract.gd",
+   "group": "battle-3d-editor",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "固定战场的 Camera3D、光照、单位表现、拾取和相机旋转"
+  },
+  {
+   "name": "battle_action_chain",
+   "path": "tests/battle_action_chain_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "scene"
+   ],
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "固定战场的普攻、技能、敌方及托管演出"
+  },
+  {
+   "name": "battle_action_history",
+   "path": "tests/battle_action_history_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "玩家行动记录与整场回退：原地点击弹菜单、行动入档跨回合保留、回退恢复单位状态/回合数、增援单位与波次回滚；Battle.tscn + battle_ready/process_frame await，无 user://。2026-12-13 headless 单跑 exit=0（BATTLE_ACTION_HISTORY_CONTRACT_OK）；加速跑亦过但按 battle_movement/battle_action_chain 族（Battle.tscn+帧 await）初始保守 false；并行实测过"
+  },
+  {
+   "name": "battle_ai_difficulty",
+   "path": "tests/battle_ai_difficulty_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/battle_ai_difficulty_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
+  },
+  {
+   "name": "battle_automation",
+   "path": "tests/battle_automation_contract.gd",
+   "group": "battle-automation",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/battle_automation_contract.gd L614 user://"
+  },
+  {
+   "name": "battle_cli",
+   "path": "tests/battle_cli_contract.gd",
+   "group": "battle-automation",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/battle_cli_contract.gd L52 user://"
+  },
+  {
+   "name": "battle_key_input",
+   "path": "tests/battle_key_input_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "战斗按键路由契约：_key_route 绑定（T/G 危险范围切换、J 复用 Z 确认、K 复用 Esc 取消、四向光标方向）、echo 重复各移一格、松开不动、J/K 单次触发、未绑定键安全忽略；脚本实例化无 tscn/帧等待/user://。2026-12-13 headless 单跑 exit=0（BATTLE_KEY_INPUT_CONTRACT_OK）；--disable-render-loop --fixed-fps 60 加速跑同过；三进程并行实测均过（runtime 桥 9081 抢占仅打非致命 ERROR）"
+  },
+  {
+   "name": "battle_movement",
+   "path": "tests/battle_movement_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "固定战场的跨高度移动、镜头和敌方威胁"
+  },
+  {
+   "name": "battle_occluder",
+   "path": "tests/battle_occluder_contract.gd",
+   "group": "battle-3d-editor",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/battle_occluder_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
+  },
+  {
+   "name": "battle_presentation_hooks",
+   "path": "tests/battle_presentation_hooks_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "固定战场的击打镜头、音效和结算表现"
+  },
+  {
+   "name": "pincer_marks",
+   "path": "tests/pincer_marks_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-18 追击/背击标记层、自动显示清理、预览配对与追击演出接线"
+  },
+  {
+   "name": "battle_result_presentation",
+   "path": "tests/battle_result_presentation_contract.gd",
+   "group": "battle-presentation",
+   "tags": [],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/battle_result_presentation_contract.gd L32 frame｜加速不安全（初始保守，待 A/B）：结算演出帧 L32"
+  },
+  {
+   "name": "battle_save",
+   "path": "tests/battle_save_contract.gd",
+   "group": "battle-persistence",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/battle_save_contract.gd L12 user://"
+  },
+  {
+   "name": "backstab_save_roundtrip",
+   "path": "tests/backstab_save_roundtrip_contract.gd",
+   "group": "battle-persistence",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "朝向存档往返 + 背击结算/预览同口径：unit.facing 经 battle_save_codec capture/restore 完整往返（含显式 ZERO 与旧档缺键）、带 facing 的 chapter 过 validate_chapter；BattleActionResolver 真实结算与 CombatSystem.preview 同口径（spd=0 消随机 miss，背面增幅/正面不增幅/反击快照无增幅）；fixtures JSON 只读，无 tscn/帧等待/user://。2026-12-13 headless 单跑 exit=0（BACKSTAB_SAVE_ROUNDTRIP_CONTRACT_OK）；加速跑同过；并行实测过"
+  },
+  {
+   "name": "battle_threat_data",
+   "path": "tests/battle_threat_data_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "范围/威胁纯逻辑契约：移动范围用真实移动力+地形消耗（森林阻断超额）、危险区=移动∪攻击且非 mov+射程圆、友军阻断单格通道、弓最小射程保留、射程服从职业优先规则、治疗杖只造辅助范围不造危险格；无 tscn/帧等待/user://。2026-12-13 headless 单跑 exit=0（[battle_threat_data] PASS）；加速跑同过；三进程并行实测均过"
+  },
+  {
+   "name": "battle_trade",
+   "path": "tests/battle_trade_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/battle_trade_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
+  },
+  {
+   "name": "battle_turn_visibility",
+   "path": "tests/battle_turn_visibility_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/battle_turn_visibility_contract.gd L62 tscn; L66 frame｜加速不安全（初始保守，待 A/B）：场景帧 L66"
+  },
+  {
+   "name": "battle_ui_components",
+   "path": "tests/battle_ui_components_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene",
+    "ui"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-18 headless BATTLE_UI_COMPONENTS_CONTRACT_OK；覆盖真实目标/阵营HP刷新/行动回调/技能与物品禁用/预测数据只读/同帧替换/详情与30条奖励列表；960×540、1280×720、1640×800布局通过，须正常process_frame"
+  },
+  {
+   "name": "battlefield_render",
+   "path": "tests/battlefield_render_contract.gd",
+   "group": "battle-3d-editor",
+   "tags": [
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/battlefield_render_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
+  },
+  {
+   "name": "battlefields",
+   "path": "tests/battlefields_contract.gd",
+   "group": "battle-3d-editor",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "tests/battlefields_contract.gd L9 user://｜并发不安全：loader 双目录扫描受并发写入干扰（tests/battlefields_contract.gd:9）"
+  },
+  {
+   "name": "character_sheet",
+   "path": "tests/character_sheet_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/character_sheet_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
+  },
+  {
+   "name": "free_character_sheet",
+   "path": "tests/free_character_sheet_contract.gd",
+   "group": "world-3d",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-19 原字节 SHA-256、20 角色全行有效/空白帧、四向镜像、8fps 循环、单次 preview 回 idle；FREE_CHARACTER_SHEET_CONTRACT_OK checks=1677"
+  },
+  {
+   "name": "celestial_display",
+   "path": "tests/celestial_display_contract.gd",
+   "group": "world-3d",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "LightingTest.tscn 日月节点按时刻切换（非画面验收）：正午太阳可见 48×48、进度 0.5→0.35 太阳左移、0.0 月亮可见太阳隐、0.75 双隐；无帧等待/user://。2026-12-13 headless 单跑 exit=0（celestial_display_contract: PASS）；--disable-render-loop --fixed-fps 60 加速跑同过；并行实测过"
+  },
+  {
+   "name": "project_content_context",
+   "path": "tests/project_content_context_contract.gd",
+   "group": "campaign",
+   "tags": [
+    "pure",
+    "campaign"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "项目内容上下文（P4 §6.3/§6.4）：内置数据自检锚、prepare 零副作用、快照激活/A→B→A/回内置、坏快照保留旧上下文、shop·equipment·class_defaults 跨表闭环、外部 pack 图加载链；PROJECT_CONTENT_CONTEXT_CONTRACT_OK checks=66"
+  },
+  {
+   "name": "dialogue_demo",
+   "path": "tests/dialogue_demo_contract.gd",
+   "group": "dialogue",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/dialogue_demo_contract.gd L52 tscn; L83 frame｜加速不安全（初始保守，待 A/B）：对话场景帧 L52"
+  },
+  {
+   "name": "story_captions",
+   "path": "tests/story_captions_contract.gd",
+   "group": "dialogue",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "ch01 章回剧情幕契约：真实 captions 解析（4 幕 trigger 映射/speakers side/color）、调度触发链（战前/turn_2/boss 或 turn_4 兜底/战后/幂等与已看标记）、story_progress sidecar（追加去重/章节隔离/损坏回退）、绑定表三级匹配、解析容错（side/color 降级/坏结构拒绝）、overlay 播放到 finished（立绘缺失降级/skip 收尾）、档案删除连带清理 story sidecar"
+  },
+  {
+   "name": "encounter_transition",
+   "path": "tests/encounter_transition_contract.gd",
+   "group": "battle-presentation",
+   "tags": [],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/encounter_transition_contract.gd L54 frame｜加速不安全（初始保守，待 A/B）：转场演出帧 L54"
+  },
+  {
+   "name": "equipment",
+   "path": "tests/equipment_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-19 装备契约（任务二 Commit A + 纠正任务四槽化）：data/equipment.json v1 严格装载（11 件/固定四槽 weapon+shield+staff+relic/九键子集正整数加成拒 bool 与 mov/weapon 槽 weapon_id 存在且与授权职业 weaponType 一致且禁通用且不得收 staff 类型/staff 槽只收 WeaponData staff 类型且禁通用/非 weapon+staff 槽禁 weapon_id/iconId 走 SkillIcons.has_icon）、catalog_for 与 can_equip 授权、事务性 equip/unequip（单点写入、失败零改动、装上不补满、卸下仅超容才钳 HP/MP、空装移除 equipment 键）、UnitFactory 原始签名不动（空装无 equipment 键）、WeaponData.unit_weapon 装备优先（weapon/staff 两武器槽）空装回退 unit.weapon 且不覆写旧字段、mage fire 在 weapon 槽 priest heal 在 staff 槽单独进结算、双剑授权 swordsman+assassin 互选、relic 同槽替换、armor/accessory 旧槽名在 normalize 与数据校验双拒绝、BuffSystem.effective_stat=base+装备+buff 而 EquipmentData.capacity_hp/mp=base+装备不含 buff、normalize_unit_equipment String 键归一 StringName 与未知条目/槽位不符/授权失效/非对象四类拒绝、16 种坏 JSON 注入（含 JSON 数字 float 化处理）整体清空目录+可恢复真实目录（EQUIPMENT_CONTRACT_OK，Godot 4.7.1）"
+  },
+  {
+   "name": "equipment_integration",
+   "path": "tests/equipment_integration_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "装备接线集成：BattleSaveCodec 装备往返/JSON 序列化/坏装备拒绝 + CampaignSession equip_item/unequip_item 原子性/出征拒绝/落盘往返/坏档双污染拒绝（2026-11-19）"
+  },
+  {
+   "name": "game_session",
+   "path": "tests/game_session_contract.gd",
+   "group": "battle-persistence",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "tests/game_session_contract.gd L12 user://｜并发不安全：引用/操作 user://battlefields 会话路径（tests/game_session_contract.gd:12）"
+  },
+  {
+   "name": "game_sfx",
+   "path": "tests/game_sfx_contract.gd",
+   "group": "sfx",
+   "tags": [],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/game_sfx_contract.gd L73 frame｜加速不安全（初始保守，待 A/B）：音频总线帧时序 L73"
+  },
+  {
+   "name": "hint_bar",
+   "path": "tests/hint_bar_contract.gd",
+   "group": "presentation",
+   "tags": [
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "实例化 HintBar 组件并等待布局帧，静态检查 HUD 的复用接线"
+  },
+  {
+   "name": "immersive_battle_camera",
+   "path": "tests/immersive_battle_camera_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "pure",
+    "known-hang",
+    "autoload-startup"
+   ],
+   "known_status": "environment-skip",
+   "parallel_safe": false,
+   "fast_flag_safe": true,
+   "evidence": "tests/immersive_battle_camera_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）｜--script headless 模式不加载 autoload，依赖 Settings 编译失败挂起（基线超时清单）"
+  },
+  {
+   "name": "immersive_battle_integration",
+   "path": "tests/immersive_battle_integration_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "tests/immersive_battle_integration_contract.gd 2026-11-19 重写为独立沉浸舞台路径（旧 ImmersiveCamera rig 断言退役，改为：默认关闭走传统链路+相机密闭；UI 开关开启进舞台+真实 ActionAnim 不驱动+旧 rig 待命；演出中关闭立即 request_skip 收尾）｜结构改 extends SceneTree：本机 --script 模式 Node2D 主脚本不可运行且 autoload 标识符编译期不可用（改 root.get_node），旧 Node2D 版在此环境为编译失败秒退假通过（日志证实）｜并发不安全：演出时序断言｜加速不安全：演出动画序列"
+  },
+  {
+   "name": "isometric_3d",
+   "path": "tests/isometric_3d_contract.gd",
+   "group": "world-3d",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/isometric_3d_contract.gd L27 tscn; L29 frame｜加速不安全（初始保守，待 A/B）：相机投影帧依赖 L27"
+  },
+  {
+   "name": "isometric_camera_lifecycle",
+   "path": "tests/isometric_camera_lifecycle_contract.gd",
+   "group": "world-3d",
+   "tags": [
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "相机退树/重新入树回归：入树订阅视口 resize（3 循环含重入）、在树响应 resize 且 runtime.assert_node_state 验证正交投影（BreakpointRuntimeBridge 本地 dispatch，无监听也工作）、退树立即断开 resize、未入树延迟回调与退树后信号不改投影；脚本实例化无 tscn，无帧等待/user://。2026-12-13 headless 单跑 exit=0（ISOMETRIC_CAMERA_LIFECYCLE_CONTRACT_OK cycles=3）；加速跑同过；与 threat 并行实测过（9081 被占时 dispatch 仍本地可用）"
+  },
+  {
+   "name": "immersive_stage",
+   "path": "tests/immersive_stage_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "沉浸舞台布局及固定战场接入"
+  },
+  {
+   "name": "isometric_column_projection",
+   "path": "tests/isometric_column_projection_contract.gd",
+   "group": "world-3d",
+   "tags": [
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/isometric_column_projection_contract.gd L128 frame; L127 render api｜加速不安全（初始保守，待 A/B）：queue_redraw 绘制节奏 L127"
+  },
+  {
+   "name": "loading_screen",
+   "path": "tests/loading_screen_contract.gd",
+   "group": "presentation",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/loading_screen_contract.gd L80 tscn; L55 frame｜加速不安全（初始保守，待 A/B）：加载演出帧 L55"
+  },
+  {
+   "name": "reinforcement",
+   "path": "tests/reinforcement_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/reinforcement_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
+  },
+  {
+   "name": "startup_config",
+   "path": "tests/startup_config_contract.gd",
+   "group": "config",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/startup_config_contract.gd L5 user://"
+  },
+  {
+   "name": "settings",
+   "path": "tests/settings_contract.gd",
+   "group": "config",
+   "tags": [
+    "autoload-startup"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "tests/settings_contract.gd 备份/删除/恢复真实 user://settings.cfg（PATH 为 const 无法重定向），删写窗口内不可并行；set_volume 直改 AudioServer 总线 dB，不加 --fixed-fps/--disable-render-loop 保守"
+  },
+  {
+   "name": "sunlight_3d_gl",
+   "path": "tests/sunlight_3d_gl_contract.gd",
+   "group": "world-3d",
+   "tags": [
+    "scene",
+    "render",
+    "render-gpu"
+   ],
+   "known_status": "environment-skip",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "固定方块夹具的真实 GL 阴影像素读回"
+  },
+  {
+   "name": "terrain_material_registry",
+   "path": "tests/terrain_material_registry_contract.gd",
+   "group": "terrain",
+   "tags": [
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/terrain_material_registry_contract.gd L117 render api｜加速不安全（初始保守，待 A/B）：纹理管线 L117"
+  },
+  {
+   "name": "ui",
+   "path": "tests/ui_contract.gd",
+   "group": "ui",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-16 实测复绿（3 连过 exit=0，tools/run_contracts.py --test ui）；基线 docs/testing_baseline_2026-11-15.md 记 fail 的原因（map_editor.gd L943 直建 Button.new()）已在后续修复中消除，现 scripts/scenes/map_editor.gd 无直建 Button/CheckButton/OptionButton"
+  },
+  {
+   "name": "ui_components",
+   "path": "tests/ui_components_contract.gd",
+   "group": "ui",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "tests/ui_components_contract.gd L27 tscn; L631 frame｜加速不安全（初始保守，待 A/B）：组件帧时序 L631"
+  },
+  {
+   "name": "user_asset_catalog",
+   "path": "tests/user_asset_catalog_contract.gd",
+   "group": "user-assets",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/user_asset_catalog_contract.gd L11 user://"
+  },
+  {
+   "name": "user_asset_editor",
+   "path": "tests/user_asset_editor_contract.gd",
+   "group": "user-assets",
+   "tags": [
+    "render"
+   ],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "素材更新与缓存、战场 JSON 素材快照、渲染覆盖格（user:// 测试目录与 headless 帧等待）"
+  },
+  {
+   "name": "user_asset_runtime",
+   "path": "tests/user_asset_runtime_contract.gd",
+   "group": "user-assets",
+   "tags": [
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "tests/user_asset_runtime_contract.gd L143 frame; L16 user://; L279 render api; L98 timing｜并发不安全：含计时/逐出节奏断言（tests/user_asset_runtime_contract.gd:98）｜加速不安全（初始保守，待 A/B）：计时断言 L98 + 纹理解码 L279"
+  },
+  {
+   "name": "user_asset_source_live",
+   "path": "tests/user_asset_source_live_contract.gd",
+   "group": "user-assets",
+   "tags": [
+    "render",
+    "live-source"
+   ],
+   "known_status": "environment-skip",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "依赖本机回环素材源 http://127.0.0.1:8076/blocks.json，覆盖清单、下载与离线缓存"
+  },
+  {
+   "name": "victory_conditions",
+   "path": "tests/victory_conditions_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "tests/victory_conditions_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
+  },
+  {
+   "name": "skill_list",
+   "path": "tests/skill_list_contract.gd",
+   "group": "ui",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "技能图鉴真实场景：8 技能选择、图标与字段同步、键盘焦点、未知技能拒绝、三档视口布局及标题入口接线。"
+  },
+  {
+   "name": "simulation",
+   "path": "tests/simulation_contract.gd",
+   "group": "simulation",
+   "tags": [
+    "pure",
+    "simulation"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-16 实测直跑 exit=0 0.9s；覆盖 fixtures schema/非法拒绝、fixed 6 次不变量、sequential runs_override、A→B→A 同进程 RNG 隔离（digest A2==A）；CLI --runs 1000 容量模式 3.6s 1000 run 摘要唯一（/tmp/sim_contract/）"
+  },
+  {
+   "name": "profession_growths",
+   "path": "tests/profession_growths_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-11-18 W3 登记（登记时未实跑，待 Lead 统一 headless 首跑确认）；覆盖：八职九键 growths 0–100 int/总和 250–300/八表互异、魔法职 str=0 mag>0 与物理职 str>0 mag=0 方向、create_random_unit 与 CampaignRoster.build_initial 新档逐键对表、growths_for 空 prof/部分缺键/越界夹取/非数字逐键回退 DEFAULT_GROWTHS、返回副本与两单位互不污染；与 battle_movement 同款 SceneTree headless 入口（PROFESSION_GROWTHS_CONTRACT_OK）"
+  },
+  {
+   "name": "level_up_presentation",
+   "path": "tests/level_up_presentation_contract.gd",
+   "group": "battle-presentation",
+   "tags": [],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-18 W1（battle-growth）实跑 exit=0, LEVEL_UP_PRESENTATION_CONTRACT_OK（10 组断言）；SceneTree headless 直跑，不加载 .tscn；含 2.5s 真实超时等待故不进 fast 白名单"
+  },
+  {
+   "name": "battle_levelup_flow",
+   "path": "tests/battle_levelup_flow_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-11-18 W3 按 Lead m00336 规格登记（登记时未实跑，统一验证阶段禁跑 Godot 待首跑）；SceneTree 契约但真实实例化 res://scenes/Battle.tscn + 真实 resolver/Sfx 主路径（非 mock），await 帧驱动，故 scene/不可并行/不进 fast；覆盖：普攻与技能末击双级/单级升级弹窗文本==exp.levels[].gains、ui_levelup 音效与 battle meta 双观测、skip 后 on_done/finished 恰一次、终局判定在弹窗之后、无升级零弹窗零音效（BATTLE_LEVELUP_FLOW_CONTRACT_OK）"
+  },
+  {
+   "name": "srpg_ui",
+   "path": "tests/srpg_ui_contract.gd",
+   "group": "ui",
+   "tags": [
+    "scene",
+    "ui"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-12-02 新 SRPG UI 组件契约（owner: ui-migration）：SrpgScreen 聚合 + 8 屏视图（title/worldmap/prep/skilltree/battle/dialogue/results/uikit）× 3 分辨率可加载、137 原型 PNG + 18 立绘资源、按钮仅发 action_requested 不自行结算；须正常 process_frame"
+  },
+  {
+   "name": "srpg_ui_integration",
+   "path": "tests/srpg_ui_integration_contract.gd",
+   "group": "campaign",
+   "tags": [
+    "scene",
+    "ui",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "固定战场与冒险、整备、结算和设置流程的集成"
+  },
+  {
+   "name": "game_archive_battlefield",
+   "path": "tests/game_archive_battlefield_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-12-07 新增（owner: agent-4），2026-12-09 随服务端目录 tactics-studio→game-archive 改名（owner: agent-3）：Node→Godot 战场接缝契约。双模式：无参 standalone 自建夹具（arena 编辑后/非方阵 matrix/river/ambush/building + 既有 8 战场 generic 口径）；`-- --seam-spec <abs>.json` 接缝模式由 game-archive Node 测试驱动（spec={cases:[{file,kind}]}，kind ∈ arena_edited/river/matrix/ambush/building/existing），逐 case SEAM_CASE PASS/FAIL，全过 GAME_ARCHIVE_SEAM_OK。临时目录 = OS 临时区 + 进程号 + tick 每次运行独有、只清理自身；只读 res://，不触 user://battlefields"
+  },
+  {
+   "name": "studio_install",
+   "path": "tests/studio_install_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "发布清单、哈希缓存、失败回滚与安装隔离"
+  },
+  {
+   "name": "studio_live_restart",
+   "path": "tests/studio_live_restart_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-12-08 更新（owner: agent-4，去掉固定两代限制）：两进程长会话验收——GDScript 薄壳契约转译 node 驱动 tools/studio_live_restart_driver.mjs 的退出码与 OK 标记；驱动真实启动 game-archive 服务器（目录由 tactics-studio 改名而来）（隔离临时目录+随机端口）→ 嵌套 Godot 探针 1（tools/studio_live_probe.gd，env STUDIO_SYNC_ROOT + STUDIO_LIVE_WAIT_FILE 等待模式，模拟已运行会话）在四次不同普通保存 PUT（连续改四次关卡名，不产生新发布）+ 正式发布新版本（推荐指针自动切换）期间停等 → 驱动放行后断言旧会话按启动时捕获的清单仍能按需读它固定的关卡与素材（live 私有 blob 永不自动删除，无固定代数/时间窗口限制）→ 嵌套 Godot 探针 2（模拟重启）再次原位读取最新草稿。驱动内 80 断言：五代（含启动代）战役/关卡字节全部留在 live 私有库（无自动回收）、history 审计清单保留最近两份且裁剪不影响 blob、四次保存确实未发布（发布前发布清单与推荐版本零变化）、发布后登记+1 且推荐切换、新发布字节=最新草稿内容且稳定关卡 ID（plains_skirmish）保持、草稿独占哈希不经公开 blob 路由（404）而新发布 blob 200、中间代草稿哈希仍 404、共享库无草稿哈希、发布不触碰 live 私有库、运行中会话关卡名不漂移、关卡 ID/顺序跨保存跨发布不变（解锁不漂移）、char_* 素材 resolve_frame 真消费、零客户端内容副本（无烘焙目录、live 布局=manifest+blobs/history）。服务端单元契约见 game-archive/server/live-sync.test.mjs（7 测试：含 404/200 路由防御、无自动回收、视图失效保留 blobs、自愈）。依赖 node 在 PATH；--godot 用 OS.get_executable_path() 与 runner 同源。并发不安全：起服务器/嵌套子进程/绑端口；加速不安全：嵌套子进程不受外层 flag 控制（初始保守）"
+  },
+  {
+   "name": "studio_local_sync",
+   "path": "tests/studio_local_sync_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "2026-12-07 新增（owner: agent-1）：本地同步契约——磁盘原位读取服务器发布产物。覆盖根目录解析（默认/环境变量 STUDIO_SYNC_ROOT/URL 判别）、catalog 固定档案、battlefield+campaign 原位校验与解析（复用安装器入口管线与清单校验）、扁平 blob 哈希核对与篡改拒绝、素材根注入、战役关卡惰性加载、运行时适配器扁平 blob 原位解码且零落盘（无烘焙副本、无 blobs 复制）。夹具 res://.tmp/ 合成服务器目录，隔离 user://"
+  },
+  {
+   "name": "studio_projects_startup",
+   "path": "tests/studio_projects_startup_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "scene",
+    "ui"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-12-08 新增（owner: agent-4）：工作室入口启动接通本机固定档案契约——真实 StudioProjects.tscn 实例（运行期 load()：const preload 在 --script 自定义主循环编译期早于 autoload 登记，studio_projects.gd 的 CampaignSession 引用会 Identifier not found，场景拿不到脚本；探针 A-D 已证）。夹具两个合成服务器数据根（globalize 绝对路径，globalize 前缀 studio_projects_startup_tmp），preferences_path 注入隔离偏好（user:// 不落盘）。五场景 26 断言：①首次启动默认远程地址照旧自动拉取、同时本地区静默列出本机档案且固定档案（内置战棋内容）置顶、游玩按钮真实发射 play_local_requested(pid+推荐版本)、远程结算后本地区不漂移；②已保存自定义远程地址不被覆盖不自动拉取（8 帧后目录区仍占位）、本机目录照常接通、偏好原样；③已保存本地绝对地址启动即恢复本地视图（status 提示同步根、local/root 落盘）；④无本地数据（env 指向不存在目录）保留占位不弹错不覆盖远程地址界面可交互；⑤local/root（目录存在）优先于环境默认根，行 caption 标注来源目录。环境变量 STUDIO_SYNC_ROOT 每场景重置，收尾清理夹具"
+  },
+  {
+   "name": "studio_http",
+   "path": "tests/studio_http_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "本机临时 HTTP 服务验证目录、清单、缓存、断线、取消和重试"
+  },
+  {
+   "name": "studio_zip",
+   "path": "tests/studio_zip_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "离线包安装、路径与大小校验、坏内容回滚、服务身份隔离"
+  },
+  {
+   "name": "studio_unit_visual",
+   "path": "tests/studio_unit_visual_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "角色原图解码及帧格、帧底锚定、内置回退与工作室存档往返"
+  },
+  {
+   "name": "studio_presentation_scene",
+   "path": "tests/studio_presentation_scene_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "真实战斗场景中的自定义角色帧与锚点、移动动画和战前对话"
+  },
+  {
+   "name": "studio_dialogue_portrait",
+   "path": "tests/studio_dialogue_portrait_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "战前对话的左右立绘、角色素材解析和缺失素材回退"
+  },
+  {
+   "name": "stage_backdrop",
+   "path": "tests/stage_backdrop_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "关卡背景 ID、引擎场景白名单与网页目录一致性"
+  }
+ ],
+ "probes": [
+  {
+   "name": "release_acceptance_probe",
+   "path": "tests/release_acceptance_probe.gd",
+   "note": "由工作室 test:release 使用 Windows 正式包和隔离服务执行"
+  },
+  {
+   "name": "studio_campaign_probe",
+   "path": "tests/studio_campaign_probe.gd",
+   "note": "真实战役发布后的 HTTP 与 ZIP 安装及两关内容验证"
+  },
+  {
+   "name": "campaign_battle_integration",
+   "path": "tests/campaign_battle_integration_contract.gd",
+   "scene": "res://tests/campaign_battle_integration_contract.tscn",
+   "note": "MCP 场景探针：真实 Campaign→Battle→Campaign、胜利持久化/失败回退/幂等奖励/旧档隔离；断言 finished=true 与 passed=true，runner 默认不跑。2026-12-13 headless 直跑 .tscn 记录：FAIL checks=36（29 过/7 挂）——前两阶段（首胜结算 200 金/升级差分/幂等不重发/失败回退/重载）全过；挂点全部集中在按经典 UI 节点名驱动的 _check_ui_roundtrip（ChallengeBtn_0/Action_go 未命中→Battle.tscn 切换超时）与 _check_upgrade_modal_view（CampaignModal/UnitRow_0 缺席）；根因=game/scripts/scenes/campaign_main.gd:37 srpg_ui 默认 true，经典节点不在默认 SRPG 流程（缺陷已登记任务 21，未改探针本体）"
+  },
+  {
+   "name": "flat_rotation_probe",
+   "path": "tests/flat_rotation_probe.gd",
+   "note": "探针（含 .tscn），非契约，runner 默认不跑"
+  },
+  {
+   "name": "mesh_draw_probe",
+   "path": "tests/mesh_draw_probe.gd",
+   "note": "探针，非契约，runner 默认不跑"
+  }
+ ]
 }

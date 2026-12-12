@@ -24,7 +24,7 @@
 - **release manifest（不可变清单 v1）**：`catalog/:projectId/releases/:version/manifest`——文件清单 + blob sha256 引用；**blob**：`GET /api/v1/blobs/:sha256` 原始字节（客户端限 256KB JSON/15s 超时/可取消，下载进度 signal）。
 - **安装记录**：StudioInstaller.install 同步写入；`list_installed(server_id)` / `load_installed_chapter(server_id, project_id, version)` 离线加载；StudioClient 的 fetch Callable 只从 blob 缓存取字节（网络层不进安装层）。
 - **本地同步**：studio_local_sync 直挂本机数据根（默认根有数据即免手动「本地同步」）。
-- **seed 内容**：seed_content_resolver(+pack) 解析 `game-archive/server/seed/`（内置「战旗内容」档案，UUID `2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a`；素材 ID/存档关联/地图版本不因迁移改变——docs/asset_entity_migration.md）。
+- **seed 内容**：seed_content_resolver(+pack) 解析 `game-archive/game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a/`（内置「战旗内容」档案，UUID `2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a`；素材 ID/存档关联/地图版本不因迁移改变——docs/asset_entity_migration.md）。
 - **对话**：studio_dialogue + `data/dialogue/*.json`（demo_intro.json 起步）；schema 见 `game-archive/shared/dialogue.mjs`；战斗内表现 studio_dialogue_overlay。
 
 ## game-archive 服务端模型

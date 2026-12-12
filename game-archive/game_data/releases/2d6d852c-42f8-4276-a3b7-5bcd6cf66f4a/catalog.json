@@ -1,7 +1,7 @@
 {
 	"projectId": "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a",
-	"nextVersion": 4,
-	"recommendedVersion": "3",
+	"nextVersion": 8,
+	"recommendedVersion": "7",
 	"releases": {
 		"1": {
 			"kind": "campaign",
@@ -97,6 +97,108 @@
 			],
 			"createdAt": "2026-12-12T05:39:25.214Z",
 			"depsFingerprint": "",
+			"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
+		},
+		"4": {
+			"kind": "campaign",
+			"levelsKey": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9@lvl1@57c5b657-72a1-4508-b9ab-a8260d5459e1@4@|db2af9e3-e550-434c-b69e-8799c8447551@lvl1@5ad94a76-61e7-4c52-a746-179801d9f07c@1@",
+			"levels": [
+				{
+					"levelId": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9",
+					"levelRevision": 1,
+					"mapId": "57c5b657-72a1-4508-b9ab-a8260d5459e1",
+					"mapRevision": 4
+				},
+				{
+					"levelId": "db2af9e3-e550-434c-b69e-8799c8447551",
+					"levelRevision": 1,
+					"mapId": "5ad94a76-61e7-4c52-a746-179801d9f07c",
+					"mapRevision": 1
+				}
+			],
+			"createdAt": "2026-12-12T16:44:32.592Z",
+			"depsFingerprint": "2c28fae91cb9da8293b018f2f1e7558783f424141738d7e3eba0ac03ad408996",
+			"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
+		},
+		"5": {
+			"kind": "campaign",
+			"levelsKey": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9@lvl1@57c5b657-72a1-4508-b9ab-a8260d5459e1@4@|db2af9e3-e550-434c-b69e-8799c8447551@lvl1@5ad94a76-61e7-4c52-a746-179801d9f07c@1@|9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e@lvl1@8ccff09c-74b5-4c3a-b037-69320cfacbcb@1@",
+			"levels": [
+				{
+					"levelId": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9",
+					"levelRevision": 1,
+					"mapId": "57c5b657-72a1-4508-b9ab-a8260d5459e1",
+					"mapRevision": 4
+				},
+				{
+					"levelId": "db2af9e3-e550-434c-b69e-8799c8447551",
+					"levelRevision": 1,
+					"mapId": "5ad94a76-61e7-4c52-a746-179801d9f07c",
+					"mapRevision": 1
+				},
+				{
+					"levelId": "9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e",
+					"levelRevision": 1,
+					"mapId": "8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+					"mapRevision": 1
+				}
+			],
+			"createdAt": "2026-12-12T16:59:57.759Z",
+			"depsFingerprint": "598c048a81dd4bb713bf502f79a8b595167f6a5722672bd8a366fd39607e657e",
+			"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
+		},
+		"6": {
+			"kind": "campaign",
+			"levelsKey": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9@lvl1@57c5b657-72a1-4508-b9ab-a8260d5459e1@4@|db2af9e3-e550-434c-b69e-8799c8447551@lvl1@5ad94a76-61e7-4c52-a746-179801d9f07c@1@|9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e@lvl2@8ccff09c-74b5-4c3a-b037-69320cfacbcb@2@",
+			"levels": [
+				{
+					"levelId": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9",
+					"levelRevision": 1,
+					"mapId": "57c5b657-72a1-4508-b9ab-a8260d5459e1",
+					"mapRevision": 4
+				},
+				{
+					"levelId": "db2af9e3-e550-434c-b69e-8799c8447551",
+					"levelRevision": 1,
+					"mapId": "5ad94a76-61e7-4c52-a746-179801d9f07c",
+					"mapRevision": 1
+				},
+				{
+					"levelId": "9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e",
+					"levelRevision": 2,
+					"mapId": "8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+					"mapRevision": 2
+				}
+			],
+			"createdAt": "2026-12-12T17:19:40.903Z",
+			"depsFingerprint": "86d1f444bdbabf8f028bf75aec72ae97e1aca2edd4ce19cf8626cd403558f7f8",
+			"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
+		},
+		"7": {
+			"kind": "campaign",
+			"levelsKey": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9@lvl1@57c5b657-72a1-4508-b9ab-a8260d5459e1@4@|db2af9e3-e550-434c-b69e-8799c8447551@lvl1@5ad94a76-61e7-4c52-a746-179801d9f07c@1@|9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e@lvl3@8ccff09c-74b5-4c3a-b037-69320cfacbcb@3@",
+			"levels": [
+				{
+					"levelId": "917789a0-da94-4a8a-8e2f-5c5e7da3a6c9",
+					"levelRevision": 1,
+					"mapId": "57c5b657-72a1-4508-b9ab-a8260d5459e1",
+					"mapRevision": 4
+				},
+				{
+					"levelId": "db2af9e3-e550-434c-b69e-8799c8447551",
+					"levelRevision": 1,
+					"mapId": "5ad94a76-61e7-4c52-a746-179801d9f07c",
+					"mapRevision": 1
+				},
+				{
+					"levelId": "9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e",
+					"levelRevision": 3,
+					"mapId": "8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+					"mapRevision": 3
+				}
+			],
+			"createdAt": "2026-12-12T17:21:51.529Z",
+			"depsFingerprint": "4a1931c52abae7ca95d5df3c1610fcb819eb741b9c6b4906c84067c8c67e94de",
 			"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
 		}
 	}

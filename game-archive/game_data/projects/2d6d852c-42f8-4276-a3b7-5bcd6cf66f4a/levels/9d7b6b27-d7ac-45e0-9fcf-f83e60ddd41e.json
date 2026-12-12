@@ -1,0 +1,24 @@
+{
+	"id": "9d7b6b27-d7ac-45e0-9fcf-f83e60ddd41e",
+	"name": "第九章 · 东南烬海 · 纯白祭坛遗址",
+	"revision": 3,
+	"updatedAt": "2026-12-12T17:21:51.459Z",
+	"document": {
+		"mapId": "8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+		"name": "第九章 · 东南烬海 · 纯白祭坛遗址",
+		"victory": {
+			"type": "seize",
+			"cell": [
+				24,
+				24
+			],
+			"note": "抵达祭坛阵眼并劈碎岩壳，触发真相演出",
+			"custom": {
+				"event": "ch09_mid_truth",
+				"turn_limit": 15,
+				"protect": "灰母"
+			}
+		},
+		"published": true
+	}
+}

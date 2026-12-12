@@ -74,7 +74,7 @@ godot --path game -- --battlefield=building_demo --reset-battle
 
 - **`story/` 是目标态设计 bible**（22 篇：13 职业/27 技能/25 道具/15 章/UI/立绘 prompt 等）；运行时事实是 `data/` 的 8/8/8 + 1 JSON 战场（building_demo.json）+ campaign 6 关 + 难度 presets。实现 story 内容 = 改 `data/*.json`，勿混用两套数字。
 - **稳定 ID 契约（精神沿用）**：图标 iconId、素材 ID、`stream_key` 类标识是存档/内容契约——文件路径与显示名绝不能当随机种子或被重排（素材迁移先例见 `docs/asset_entity_migration.md`：只变字节来源，不改 ID 与关联）。
-- **game-archive 素材**：音频/媒体已迁 `game-archive/server/seed/content/`，Godot 端经 seed/release 链路消费；勿在 `game/assets/` 重复放置权威副本。
+- **game-archive 素材**：音频/媒体已迁 `game-archive/game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a/content/`，Godot 端经 seed/release 链路消费；勿在 `game/assets/` 重复放置权威副本。
 
 ## 冒险模式约定（2026-11-18 新增，权威文档 `docs/campaign_loop.md`）
 

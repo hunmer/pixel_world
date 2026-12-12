@@ -1,10 +1,13 @@
-## srpg_assets.gd — SRPG 原型 PNG 与立绘路径的唯一解析器；不持有业务状态
+## srpg_assets.gd — SRPG 原型 PNG 与立绘路径的唯一解析器；不持有业务状态。
+## 立绘加载经 seed_content_resolver：res://assets 旧身份路径自动回退种子
+## 内容实体（docs/asset_entity_migration.md），保留域路径仍走导入管线。
 class_name SrpgAssets
 extends RefCounted
 
 const UI_DIR: String = "res://srpg-ui-prototype/assets/ui/"
 const PORTRAIT_DIR: String = "res://srpg-ui-prototype/assets/portraits/"
 const RIGHT_FACING_PORTRAITS: Array[String] = ["elwin"]
+const SeedResolver := preload("res://scripts/studio/seed_content_resolver.gd")
 
 
 static func ui_path(file_or_path: String) -> String:
@@ -35,9 +38,9 @@ static func portrait_path(value: String, bust: bool = false) -> String:
 
 static func portrait(value: String, bust: bool = false) -> Texture2D:
 	var path := portrait_path(value, bust)
-	if path.is_empty() or not ResourceLoader.exists(path):
+	if path.is_empty():
 		return null
-	return load(path) as Texture2D
+	return SeedResolver.load_texture(path)
 
 
 static func portrait_key(value: String) -> String:

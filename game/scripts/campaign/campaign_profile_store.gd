@@ -34,6 +34,14 @@ static func identity_for(profile_id: String) -> String:
 	return "campaign:" + profile_id
 
 
+## 档案对应的章回剧情已看标记 sidecar 路径（<stem>.story.json）：与存档主文件
+## 同目录的独立持久化，避免改动 codec 存档契约；随档案删除一并清理。
+func story_progress_path(profile_id: String) -> String:
+	if profile_id == "":
+		return ""
+	return _story_sidecar_paths(_safe_stem(identity_for(profile_id)))[0]
+
+
 ## 落盘一条档案 record（须含 id）。注入 identity 供 BattleSaveStore.load_latest
 ## 的 saved_at 扫描识别（与 index.latest 同形状）。
 ## 写前两道保护：
@@ -96,7 +104,9 @@ func delete_profile(profile_id: String) -> Dictionary:
 	if profile_id == "":
 		return {"ok": false, "error": "档案 id 为空"}
 	var paths := _paths_for(identity_for(profile_id))
-	var res := _remove_files([paths.main, paths.bak, paths.tmp, paths.heal_tmp])
+	var remove_paths: Array = [paths.main, paths.bak, paths.tmp, paths.heal_tmp]
+	remove_paths.append_array(_story_sidecar_paths(_safe_stem(identity_for(profile_id))))
+	var res := _remove_files(remove_paths)
 	if not res.get("ok", false):
 		return res
 	if res.get("removed_any", false):
@@ -293,16 +303,27 @@ static func _stem_of(fname: String) -> String:
 	return stem
 
 
-## 删除某 stem 的主档/.bak/.tmp/.heal.tmp（全部在 base_dir 内）。
+## 删除某 stem 的主档/.bak/.tmp/.heal.tmp 及剧情标记 sidecar（全部在 base_dir 内）。
 func _remove_stem(stem: String) -> Dictionary:
 	if stem == "":
 		return {"ok": false, "error": "非法文件名"}
-	return _remove_files([
+	var remove_paths: Array = [
 		base_dir.path_join(stem + ".json"),
 		base_dir.path_join(stem + ".json.bak"),
 		base_dir.path_join(stem + ".json.tmp"),
 		base_dir.path_join(stem + ".json.heal.tmp"),
-	])
+	]
+	remove_paths.append_array(_story_sidecar_paths(stem))
+	return _remove_files(remove_paths)
+
+
+## 章回剧情标记 sidecar 三件套（主/.bak/.tmp；<stem>.story.json*）。
+func _story_sidecar_paths(stem: String) -> Array:
+	return [
+		base_dir.path_join(stem + ".story.json"),
+		base_dir.path_join(stem + ".story.json.bak"),
+		base_dir.path_join(stem + ".story.json.tmp"),
+	]
 
 
 func _remove_files(paths: Array) -> Dictionary:

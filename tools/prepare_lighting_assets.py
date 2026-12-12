@@ -3,7 +3,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 asset_dir = root / "game/assets/buildings/medieval_watchtower"
-src = Image.open(root / "game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png").convert("RGBA")
+src = Image.open(root / "game-archive/game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a/content/buildings/medieval_watchtower/sheet.png").convert("RGBA")
 ai = Image.open(asset_dir / "normal.png").convert("RGBA").resize(src.size, Image.Resampling.LANCZOS)
 ai.putalpha(src.getchannel("A"))
 ai.save(asset_dir / "normal.png", format="PNG", optimize=True)

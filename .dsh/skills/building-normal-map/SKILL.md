@@ -9,7 +9,7 @@ description: 在 Pixel World 中用 LibTV General Image 3 给四向等距战棋�
 
 ## 1. 以实际色图为参考，用提示词生图
 
-先确认战场使用的资产 ID、色图来源和内容哈希。四向色图必须是横排四张等大的正方形，顺序 `dir_0` → `dir_3`。内置瞭望塔参考为 `game-archive/server/seed/content/buildings/medieval_watchtower/sheet.png`（2048×512，每帧 512×512）。不要从截图、缩略图或已上光的场景生成。
+先确认战场使用的资产 ID、色图来源和内容哈希。四向色图必须是横排四张等大的正方形，顺序 `dir_0` → `dir_3`。内置瞭望塔参考为 `game-archive/game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a/content/buildings/medieval_watchtower/sheet.png`（2048×512，每帧 512×512）。不要从截图、缩略图或已上光的场景生成。
 
 加载 `libtv-cli` 技能；所有 LibTV 画布／节点／上传操作使用官方 CLI。先用 `libtv account info` 和 `libtv model search "general image 3"` 检查账号与模型。用已有或按 CLI 帮助新建的画布 UUID，下列示例用显式 `-p`，不改变当前仓库的 LibTV 绑定。`-s model=` 填模型名 `General Image 3`（非 `nebula-3`）。
 

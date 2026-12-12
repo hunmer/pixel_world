@@ -1,4 +1,4 @@
-## srpg_skilltree_view.gd — 技能星盘与节点详情；解锁/重置只发送系统请求
+## srpg_skilltree_view.gd — 技能星盘与节点详情；首发只读查看已学技能，不提供解锁/重置
 extends SrpgView
 
 const Ui = preload("res://ui/srpg/srpg_ui.gd")
@@ -88,12 +88,3 @@ func _rebuild_details() -> void:
 	_details.add_child(Ui.divider())
 	_details.add_child(Ui.label(str(node.get("description", "暂无节点说明")), ComponentThemeScript.SRPG_TEXT, true))
 	_details.add_child(Ui.spacer())
-	var unlock := Ui.button("解锁节点", "icon_crystal.png", ComponentThemeScript.SRPG_BLADE_BUTTON)
-	unlock.disabled = not bool(model.get("can_unlock", false)) or str(node.get("state", "locked")) != "available"
-	unlock.tooltip_text = "由成长系统校验前置、技能点与持久化" if unlock.disabled else "请求解锁"
-	unlock.pressed.connect(func() -> void: emit_action("skilltree.unlock", {"node_id": node_id, "unit_id": str(model.get("unit_id", ""))}))
-	_details.add_child(unlock)
-	var reset := Ui.button("重置星盘", "icon_hourglass.png", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
-	reset.disabled = not bool(model.get("can_reset", false))
-	reset.pressed.connect(func() -> void: emit_action("skilltree.reset", {"unit_id": str(model.get("unit_id", ""))}))
-	_details.add_child(reset)

@@ -1,5 +1,5 @@
 // seed-placeables.test.mjs — 固定档案可摆放地皮/植物播种契约。
-// 真实生产种子目录（server/seed/content + game/tiles/）+ 隔离 createApp：
+// 真实生产种子目录（固定档案 content/、terrain/ 与 game/tiles/）+ 隔离 createApp：
 // ① 全新播种收录 terrain_×11 与 plant_<组>_<文件>，描述符哈希与磁盘字节一致、blob 可取；
 // ② 旧固定档案（includePlaceables:false 模拟）补齐 placeables 且不动已有资产/地图/发布；
 // ③ 走 Web 画笔同款 helper（shared/battlefield.mjs）摆 tile_overrides + props 并发布，
@@ -11,7 +11,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { BUILTIN_TERRAIN_ROOT } from "../game-paths.mjs"
 import { test } from "node:test"
 import { unzipSync } from "fflate"
 import { createApp } from "./app.mjs"
@@ -19,9 +19,8 @@ import { FIXED_PROJECT_ID, seedBuiltinContent } from "./seed-builtin.mjs"
 import { placeProp, setTileOverride } from "../shared/battlefield.mjs"
 import { GAME_ROOT as gameRoot } from "../game-paths.mjs"
 
-const terrainRoot = fileURLToPath(new URL("./seed/terrain/", import.meta.url))
 
-// 原生战棋地形 11 种（对齐 Battlefields TERRAIN_CN / 派工口径），地皮 PNG 在 server/seed/terrain/。
+// 原生战棋地形 11 种（对齐 Battlefields TERRAIN_CN / 派工口径），地皮 PNG 在固定档案 terrain/。
 const TERRAIN_ASSETS = {
 	terrain_plain: "平原",
 	terrain_grass: "草地",
@@ -91,7 +90,7 @@ function assertPlaceablesInLibrary(library) {
 		assert.equal(asset.name, name)
 		assert.equal(asset.image, `seed/terrain/${id.slice("terrain_".length)}.png`)
 		assert.ok(asset.tags.includes("战棋内置"), `${id} 应带"战棋内置"标签`)
-		const disk = readFileSync(join(terrainRoot, `${id.slice("terrain_".length)}.png`))
+		const disk = readFileSync(join(BUILTIN_TERRAIN_ROOT, `${id.slice("terrain_".length)}.png`))
 		assert.equal(asset.sha256, sha256Of(disk), `${id} 描述符哈希应与磁盘一致`)
 		assert.equal(asset.bytes, disk.length, `${id} bytes 应与磁盘一致`)
 	}
@@ -150,7 +149,7 @@ test("全新播种收录地皮与植物：描述符与磁盘字节一致、blob 
 
 		// 真实 blob 可取：字节级比对磁盘 PNG。
 		for (const [id, sourcePath] of [
-			["terrain_water", join(terrainRoot, "water.png")],
+			["terrain_water", join(BUILTIN_TERRAIN_ROOT, "water.png")],
 			["plant_trees_pine_tree", join(gameRoot, "tiles/trees/pine_tree.png")],
 		]) {
 			const response = await bytes(fetch, `${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets/${id}/blob`)
@@ -258,7 +257,7 @@ test("画笔 helper 摆放地皮覆盖与植物引用并发布，manifest/ZIP �
 		assert.ok(byPath.has("campaign/levels/1.json"), "发布应收录战役关卡")
 		assert.ok(byPath.has("assets/library.json"), "发布应收录素材库清单")
 
-		const waterDisk = readFileSync(join(terrainRoot, "water.png"))
+		const waterDisk = readFileSync(join(BUILTIN_TERRAIN_ROOT, "water.png"))
 		const pineDisk = readFileSync(join(gameRoot, "tiles/trees/pine_tree.png"))
 		const blobEntries = files.filter((file) => file.sha256 === sha256Of(waterDisk) || file.sha256 === sha256Of(pineDisk))
 		assert.equal(blobEntries.length, 2, "manifest 应收录地皮与植物两个素材 blob")

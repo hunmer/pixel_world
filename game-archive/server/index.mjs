@@ -20,7 +20,7 @@ const database = process.env.STUDIO_DATABASE
   ? resolveFromRoot(process.env.STUDIO_DATABASE)
   : defaultDatabasePath()
 const gameRoot = resolveGodotProject(process.env.STUDIO_GAME_ROOT)
-// 种子内容根（建筑/角色图集字节源）：默认服务端 seed/content，可注入覆盖。
+// 种子内容根（建筑/角色图集字节源）：默认固定档案下的 content/，可注入覆盖。
 const seedContentRoot = process.env.STUDIO_SEED_CONTENT
   ? resolve(process.env.STUDIO_SEED_CONTENT)
   : undefined

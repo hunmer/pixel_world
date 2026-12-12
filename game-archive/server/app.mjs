@@ -1,15 +1,16 @@
 import { randomUUID } from "node:crypto"
-import { existsSync } from "node:fs"
+import { existsSync, readdirSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import express from "express"
+import { BUILTIN_CONTENT_ROOT, BUILTIN_PROJECT_ROOT, BUILTIN_TERRAIN_ROOT } from "../game-paths.mjs"
 import { defaultMapsRoot, registerMapRoutes } from "./maps.mjs"
-import { defaultSeedTerrainRoot, registerMapBundleSeedRoute } from "./map-bundle-seed.mjs"
+import { registerMapBundleSeedRoute } from "./map-bundle-seed.mjs"
 import { registerLevelRoutes } from "./levels.mjs"
 import { registerStoryRoutes } from "./story.mjs"
 import { defaultReleasesRoot, registerReleaseRoutes } from "./releases.mjs"
 import { defaultAssetsRoot, registerAssetRoutes } from "./assets.mjs"
 import { registerStageRoutes } from "./stages.mjs"
-import { defaultMediaContentRoot, registerMediaRoutes } from "./media-library.mjs"
+import { registerMediaRoutes } from "./media-library.mjs"
 import { defaultResourcesRoot, registerResourceTreeRoutes } from "./resource-tree.mjs"
 import { defaultPluginsRoot, registerEditorPluginRoutes } from "./editor-plugins.mjs"
 import { createLocalGenerator, registerGenerationRoutes } from "./generations.mjs"
@@ -50,7 +51,7 @@ export function createApp({
 	godotBin,
 	launchMapPreview,
 	seedContentRoot,
-	seedTerrainRoot = defaultSeedTerrainRoot,
+	seedTerrainRoot = BUILTIN_TERRAIN_ROOT,
 	access,
 	generator,
 	// 删除档案时把数据目录移入系统回收站的实现；测试注入替身避免污染真实回收站。
@@ -151,7 +152,7 @@ export function createApp({
     authorize,
   })
 
-  const builtinContentRoot = seedContentRoot ?? defaultMediaContentRoot()
+  const builtinContentRoot = seedContentRoot ?? BUILTIN_CONTENT_ROOT
   // 地图包图片使用独立原始负载上限，先于全局 JSON 解析器注册。
   registerMapBundleSeedRoute(app, {
     contentRoot: builtinContentRoot,
@@ -360,18 +361,24 @@ export function createApp({
   // 发布，均在各自根的 <projectId>/ 下）先全部移入系统回收站，成功后才从状态文件
   // 移除档案记录——宁可残留磁盘目录也不静默永久删除；共享的 blobs/thumbs 不动。
   // 内置播种档案被删除后不会被自动补种（启动播种默认关闭，见 index.mjs
-  // 的 STUDIO_SEED_BUILTIN 开关说明）。
+  // 的 STUDIO_SEED_BUILTIN 开关说明）。固定档案的 content/ 和 terrain/ 仍供
+  // Godot 源码模式与显式播种读取，删除档案时保留这两个素材目录。
   app.delete("/api/v1/projects/:id", async (request, response) => {
     const project = findProject(request.params.id)
     if (!project) return response.status(404).json({ error: "找不到游戏档案。" })
     if (!guard.requireOwner(request, response, project.id)) return
 
-    const directories = [mapsDirectory, assetsDirectory, resourcesDirectory, releaseDirectory]
-      .map((root) => resolve(root, project.id))
-      .filter((path) => existsSync(path))
     let trashed = []
     try {
-      trashed = await moveToTrash(directories)
+      const paths = [mapsDirectory, assetsDirectory, resourcesDirectory, releaseDirectory]
+        .map((root) => resolve(root, project.id))
+        .filter((path) => existsSync(path))
+        .flatMap((path) => {
+          if (path !== BUILTIN_PROJECT_ROOT) return [path]
+          return readdirSync(path).map((name) => resolve(path, name))
+            .filter((entry) => entry !== BUILTIN_CONTENT_ROOT && entry !== BUILTIN_TERRAIN_ROOT)
+        })
+      trashed = await moveToTrash(paths)
     } catch (error) {
       console.error(error)
       return response.status(500).json({ error: `档案数据移入回收站失败：${error.message}` })

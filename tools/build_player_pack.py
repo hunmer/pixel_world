@@ -32,7 +32,7 @@ import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME_ROOT = os.path.join(REPO, "game")
-SEED_CONTENT_DIR = os.path.join(REPO, "game-archive", "server", "seed", "content")
+SEED_CONTENT_DIR = os.path.join(REPO, "game-archive", "game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a", "content")
 MEDIA_MANIFEST = "media_manifest.json"
 MEDIA_EXTENSIONS = {".png", ".webp", ".jpg", ".jpeg", ".mp3", ".wav", ".ogg"}
 

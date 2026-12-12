@@ -3,7 +3,7 @@
 // HTTP 路由迁入一个固定 UUID 档案，服务器保持内容单一权威。
 // 播种幂等且可恢复：不整体跳过，而是逐项核对（素材/地图/关卡/发布）——
 // 已存在的项不覆盖（用户编辑优先），缺失的项补齐（进程中断后重跑即恢复）。
-// 建筑、角色图集读自服务端 seed/content；地皮读 Godot 导出的方块预览，
+// 建筑、角色图集读自固定档案的 content/；地皮读 Godot 导出的方块预览，
 // 植物沿用游戏编辑器共享的 tiles 贴图。描述符与真实字节均入库，image 为来源标识。
 // 地皮/植物补成可摆放素材；不会回写旧地图原生地形或装饰引用。
 // 角色档案（profile）同样播种：语音集读 gameRoot 的 voice_registry.json（样本
@@ -14,13 +14,12 @@
 // 不重发（旧档案的 UUID 关卡 ID 已被存档引用，改 ID 会孤儿化玩家进度）。
 import { createHash } from "node:crypto"
 import { existsSync, readFileSync, readdirSync } from "node:fs"
-import { basename, dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { basename, join } from "node:path"
+import { BUILTIN_CONTENT_ROOT, FIXED_PROJECT_ID } from "../game-paths.mjs"
 import { readSeedPlaceables } from "./seed-placeables.mjs"
 import { decodePngToRgba, encodeRgbaPng } from "./thumbnails.mjs"
 
-/** 固定档案 ID：本机与 Godot 客户端（默认选档）共用同一字面量。 */
-export const FIXED_PROJECT_ID = "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
+export { FIXED_PROJECT_ID }
 
 export const FIXED_PROJECT_NAME = "内置战棋内容"
 
@@ -41,8 +40,6 @@ const CHARACTER_EXPRESSIONS_DIR = "characters/expressions"
 const CHARACTER_TURNAROUNDS_DIR = "characters/turnarounds"
 /** 建筑素材目录（相对种子内容根）：user_assets 描述符 image 的去处。 */
 const BUILDING_SHEETS_DIR = "buildings"
-/** 种子内容根默认值：服务端自己的内容目录（服务端管理、随仓库走）。 */
-const DEFAULT_CONTENT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "seed", "content")
 /** 默认额外发布的单战场（带 user_assets 建筑素材，验证素材快照链路）。 */
 
 /** 角色图集描述符常量：与 scripts/iso/character_sheet.gd 的 64px 帧格语义一致。 */
@@ -111,7 +108,7 @@ function readJson(path) {
 /**
  * 建筑素材字节：user_assets 描述符的 image 为历史来源标识（res://assets/buildings/…），
  * 实体字节已迁入种子内容目录，按后缀路径映射（medieval_watchtower/sheet.png →
- * seed/content/buildings/medieval_watchtower/sheet.png），仍校验哈希一致性。
+ * content/buildings/medieval_watchtower/sheet.png），仍校验哈希一致性。
  */
 function buildingSheetPath(contentRoot, resUrl) {
 	const marker = "res://assets/buildings/"
@@ -134,7 +131,7 @@ function sha256Of(bytes) {
  * 经 HTTP 走生产路由播种（逐项核对，可恢复）。参数：
  *   baseUrl      服务基址（如 http://127.0.0.1:4318）
  *   gameRoot     Godot 工程根（读取 data/ 战场与战役 JSON 文档）
- *   contentRoot  建筑、角色素材字节根；默认服务端 seed/content
+ *   contentRoot  建筑、角色素材字节根；默认固定档案的 content/
  *   includePlaceables  是否播种地皮和植物；仅无真实游戏贴图的隔离 fixture 设 false
  *   fetchImpl    可选 fetch 注入（默认全局）
  *   log          可选日志回调
@@ -147,7 +144,7 @@ function sha256Of(bytes) {
 export async function seedBuiltinContent({
 	baseUrl,
 	gameRoot,
-	contentRoot = DEFAULT_CONTENT_ROOT,
+	contentRoot = BUILTIN_CONTENT_ROOT,
 	includePlaceables = true,
 	fetch: fetchImpl = globalThis.fetch,
 	log = () => {},

@@ -29,6 +29,7 @@ const ShopCatalogScript := preload("res://scripts/campaign/shop_catalog.gd")
 const CampaignDifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
 const AIDifficultyScript := preload("res://scripts/systems/ai_difficulty.gd")
 const EquipmentDataScript := preload("res://scripts/core/equipment.gd")
+const StoryProgressScript := preload("res://scripts/story/story_progress.gd")
 
 ## 存档根目录（测试可改；改动在下次访问 store 时生效）。
 var base_dir: String = DEFAULT_STORE_DIR
@@ -1131,6 +1132,32 @@ func _merge_loot_entry(merged: Dictionary, order: Array, item_id: StringName, co
 			"count": count,
 		}
 		order.append(key)
+
+
+# ============================================================
+# 章回剧情观看标记（sidecar 持久化，不改 codec 存档契约）
+# ============================================================
+
+## 某章已看过的幕 id 列表（battle 装配剧情幕时拉取，注入调度器幂等去重）。
+## chapter_id 为 captions 的 chapter_id（如 "ch01"）。无档案/无标记返回空数组；
+## sidecar 损坏也返回空（按全部未看处理，代价只是重播一次对话）。
+func story_seen_scenes(chapter_id: String) -> Array:
+	if chapter_id == "" or _state.is_empty():
+		return []
+	return StoryProgressScript.load_seen(_story_progress_path(), chapter_id)
+
+
+## 标记一幕已看（battle 在播放前调用；原子写 sidecar，写失败仅告警——标记
+## 丢失的代价是重播一次对话，不阻断游戏）。与结算随机流、战旗存档互不相干。
+func mark_story_scene_seen(chapter_id: String, scene_id: String) -> void:
+	if chapter_id == "" or scene_id == "" or _state.is_empty():
+		return
+	StoryProgressScript.save_seen(_story_progress_path(), chapter_id, scene_id)
+
+
+## 当前档案的剧情标记 sidecar 路径（<stem>.story.json，随档案删除一并清理）。
+func _story_progress_path() -> String:
+	return _ensure_store().story_progress_path(str(_state.get("id", "")))
 
 
 # ============================================================

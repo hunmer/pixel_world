@@ -57,7 +57,7 @@
 
 - `.env`（复制 `.env.example`）：`STUDIO_PORT`（默认 4318，API 端口+Vite 代理目标）、`STUDIO_DATABASE`（projects.json 绝对路径）、`STUDIO_MAPS_ROOT`、`STUDIO_PLUGINS_ROOT`；进程环境变量优先。
 - 数据根：用户数据目录 `pixel_world/game-archive/`（Windows `%APPDATA%/pixel_world/game-archive/`、macOS `~/Library/Application Support/pixel_world/game-archive/`）；仓库 `server_data/projects.json` 在默认根未创建时自动复制。
-- seed 内容：`game-archive/server/seed/`（content/ + terrain/）——内置「战旗内容」档案（UUID `2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a`）的字节来源；迁移契约见 `docs/asset_entity_migration.md`（不改素材 ID/存档关联/不重发地图版本）。
+- seed 内容：`game-archive/game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a/`（content/ + terrain/）——内置「战旗内容」档案（UUID `2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a`）的字节来源；迁移契约见 `docs/asset_entity_migration.md`（不改素材 ID/存档关联/不重发地图版本）。
 - Godot 侧工具：`game/tools/export_studio_terrain.gd`（+atlas）导出地形给 studio、`studio_live_probe.gd` 探活；仓库根 `tools/seed_content_e2e_driver.mjs`、`tools/studio_live_restart_driver.mjs` 联调驱动。
 
 ## 版本差异与兼容

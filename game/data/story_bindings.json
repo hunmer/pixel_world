@@ -1,0 +1,15 @@
+{
+	"ch01": {
+		"captions_file": "ch01_silver_tear_beacon.json",
+		"project_id": "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a",
+		"level_ids": [],
+		"battlefield_ids": [
+			"ch01_silver_tear_ford",
+			"ch01_silver_tear_beacon"
+		],
+		"level_name_contains": [
+			"第一章",
+			"银泪"
+		]
+	}
+}
