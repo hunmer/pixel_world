@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { cn } from "@/lib/utils"
+import { isBlockCellEmpty, type BlockLayoutLike } from "../../../shared/battlefield.mjs"
 import { sideLabel, unitLabel } from "./documentView"
 import { brushRect, rectContains } from "./regionOps.mjs"
 import type { Rect } from "./regionOps.mjs"
@@ -13,6 +14,7 @@ import { buildingAtCell } from "./workspaceTools"
 
 interface MapGridViewProps {
   grid: string[][]
+  blockLayout?: BlockLayoutLike
   units: UnitView[]
   portraits: UnitPortraits
   selection: { side: UnitSide; index: number } | null
@@ -54,6 +56,7 @@ interface CellPosition {
 
 export function MapGridView({
   grid,
+  blockLayout,
   units,
   portraits,
   selection,
@@ -327,6 +330,7 @@ export function MapGridView({
               const key = `${x},${y}`
               const unit = unitByCell.get(key)
               const meta = terrainMeta(cell)
+              const empty = isBlockCellEmpty(blockLayout, x, y)
               const isFocused = focused.x === x && focused.y === y
               const isSelected = Boolean(
                 unit && selection && unit.side === selection.side && unit.index === selection.index,
@@ -341,7 +345,7 @@ export function MapGridView({
               const inBrushPreview = brushPreview !== null && rectContains(brushPreview, x, y)
               const scenery = sceneryByCell.get(key)
               const scenerySelected = selectedSceneryCells?.has(key)
-              const label = `第${y + 1}行第${x + 1}列 ${meta?.label ?? `未知地形 ${cell}`}${
+              const label = `第${y + 1}行第${x + 1}列 ${empty ? "空格" : meta?.label ?? `未知地形 ${cell}`}${
                 unit ? `，${sideLabel(unit.side)} ${unitLabel(unit)}` : ""
               }${scenery ? `，${scenery}` : ""}`
               return (
@@ -381,6 +385,7 @@ export function MapGridView({
                    }}
                    className={cn(
                     "relative aspect-square w-full rounded-[2px] text-[11px] font-semibold leading-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+                    empty && "bg-card",
                     isTarget && "ring-2 ring-primary ring-offset-1",
                     inBand && "ring-2 ring-primary/40",
                     inRegion && "ring-2 ring-primary",
@@ -389,7 +394,7 @@ export function MapGridView({
                     targetValid === false && "ring-2 ring-destructive",
                     targetValid === true && "ring-2 ring-emerald-600/70",
                   )}
-                  style={terrainTileStyle(cell)}
+                  style={empty ? undefined : terrainTileStyle(cell)}
                 >
                   {movementCosts?.has(key) && (
                     <span className={cn("pointer-events-none absolute inset-0 rounded-[2px]", movementPath?.has(key) ? "bg-blue-800/80" : "bg-sky-300/65")} aria-hidden />

@@ -33,29 +33,30 @@ export function createTerrainMaterial(
     shader.uniforms.terrainOverrides = overrides.texture
     shader.uniforms.terrainOverridesSize = overrides.size
     const varyings = `
+      varying vec3 vTerrainData;
       #ifdef USE_MAP
         varying vec2 vTerrainUv;
         varying vec2 vTerrainFace;
-        varying vec3 vTerrainData;
       #endif
     `
     shader.vertexShader = `${varyings}
+      attribute vec3 ${TERRAIN_DATA_ATTRIBUTE};
       #ifdef USE_MAP
         attribute vec2 ${FACE_ATTRIBUTE};
-        attribute vec3 ${TERRAIN_DATA_ATTRIBUTE};
       #endif
       ${shader.vertexShader}`.replace("#include <uv_vertex>", `
         #include <uv_vertex>
+        vTerrainData = ${TERRAIN_DATA_ATTRIBUTE};
         #ifdef USE_MAP
           vTerrainUv = uv;
           vTerrainFace = ${FACE_ATTRIBUTE};
-          vTerrainData = ${TERRAIN_DATA_ATTRIBUTE};
         #endif
       `)
     shader.fragmentShader = `${varyings}
       uniform sampler2D terrainOverrides;
       uniform vec2 terrainOverridesSize;
       ${shader.fragmentShader}`.replace("#include <map_fragment>", `
+      if (vTerrainData.z == 0.0) discard;
       #ifdef USE_MAP
         float row = floor(vTerrainData.x + 0.5);
         float face = floor((row < 0.0 ? vTerrainFace.y : vTerrainFace.x) + 0.5);

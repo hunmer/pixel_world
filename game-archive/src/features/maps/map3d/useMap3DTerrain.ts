@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
+import { isBlockCellEmpty } from "../../../../shared/battlefield.mjs"
 import { LEVEL_HEIGHT_3D as LEVEL, standLevelAt } from "../isoProjection.mjs"
 import type { SceneAssetSource } from "../sceneBillboard.mjs"
 import { TERRAIN_COLOR_UNKNOWN, terrainMeta } from "../terrain"
@@ -140,9 +141,11 @@ export function useMap3DTerrain(
       for (let x = 0; x < cols; x += 1) {
         const index = cellList.length
         const top = surfaceTop(x, y)
-        const height = Math.max(LEVEL * 0.5, top - bottom)
-        materialData.setZ(index, height / LEVEL)
-        dummy.position.set(x + 0.5 - cols / 2, bottom, y + 0.5 - rows / 2)
+        const empty = isBlockCellEmpty(blockLayout, x, y)
+        // 空格保留薄拾取面，材质不绘制它，方便重新填入方块。
+        const height = empty ? LEVEL * 0.02 : Math.max(LEVEL * 0.5, top - bottom)
+        materialData.setZ(index, empty ? 0 : height / LEVEL)
+        dummy.position.set(x + 0.5 - cols / 2, empty ? top - height : bottom, y + 0.5 - rows / 2)
         dummy.scale.set(1, height, 1)
         dummy.rotation.set(0, 0, 0)
         dummy.updateMatrix()

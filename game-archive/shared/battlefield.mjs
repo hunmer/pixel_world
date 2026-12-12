@@ -85,24 +85,32 @@ export const TERRAIN_STAND_LEVELS = Object.freeze({
 export const BLOCK_LAYOUT_MIN_Z = 0
 export const BLOCK_LAYOUT_MAX_Z = 16
 
-const blockLayoutHeights = new WeakMap()
+const blockLayoutCells = new WeakMap()
 
 /** 编辑操作会替换 cells 数组，可以复用每个布局快照的坐标索引。 */
-export function blockLayoutLevelAt(layout, x, y) {
-  const cells = layout.cells
-  const defaultZ = typeof layout.default_z === "number" ? layout.default_z : 0
-  if (!Array.isArray(cells)) return defaultZ
-  let heights = blockLayoutHeights.get(cells)
-  if (heights === undefined) {
-    heights = new Map()
+function blockLayoutCellAt(layout, x, y) {
+  const cells = layout?.cells
+  if (!Array.isArray(cells)) return undefined
+  let indexed = blockLayoutCells.get(cells)
+  if (indexed === undefined) {
+    indexed = new Map()
     for (const entry of cells) {
       if (!Number.isInteger(entry?.x) || !Number.isInteger(entry?.y)) continue
       const key = `${entry.x},${entry.y}`
-      if (!heights.has(key)) heights.set(key, entry.z)
+      if (!indexed.has(key)) indexed.set(key, entry)
     }
-    blockLayoutHeights.set(cells, heights)
+    blockLayoutCells.set(cells, indexed)
   }
-  return heights.get(`${x},${y}`) ?? defaultZ
+  return indexed.get(`${x},${y}`)
+}
+
+export function blockLayoutLevelAt(layout, x, y) {
+  const defaultZ = typeof layout.default_z === "number" ? layout.default_z : 0
+  return blockLayoutCellAt(layout, x, y)?.z ?? defaultZ
+}
+
+export function isBlockCellEmpty(layout, x, y) {
+  return blockLayoutCellAt(layout, x, y)?.empty === true
 }
 
 export function terrainStandLevel(terrainId) {
@@ -190,6 +198,7 @@ export function setTerrain(document, x, y, terrainId, options = {}) {
     const field = x < 0 || x >= terrain.width ? "x" : "y"
     throw fail(`坐标越界: (${x},${y})，地图 ${terrain.width}×${terrain.height}`, field)
   }
+  if (isBlockCellEmpty(document.block_layout, x, y)) document = setBlockHeight(document, x, y, BLOCK_LAYOUT_MIN_Z)
   if (terrain.grid[y][x] === terrainId) return document
 
   if (terrain.shape === "rows") {
@@ -235,6 +244,15 @@ export function ensureBlockLayout(document) {
  * 升级（整笔操作内组合，保证一笔原子性）。z 越界 0..16 或坐标越界抛错。
  */
 export function setBlockHeight(document, x, y, z) {
+  return writeBlockCell(document, x, y, z, false)
+}
+
+export function clearBlockCell(document, x, y) {
+  const cleared = writeBlockCell(document, x, y, BLOCK_LAYOUT_MIN_Z, true)
+  return cleared.tile_overrides?.[`${x},${y}`] === undefined ? cleared : setTileOverride(cleared, x, y, null)
+}
+
+function writeBlockCell(document, x, y, z, empty) {
   assertDocument(document)
   assertCoordinate("x", x)
   assertCoordinate("y", y)
@@ -255,14 +273,17 @@ export function setBlockHeight(document, x, y, z) {
   for (let i = 0; i < cells.length; i += 1) {
     const entry = cells[i]
     if (entry && entry.x === x && entry.y === y) {
-      if (entry.z === z) return document
+      if (entry.z === z && (entry.empty === true) === empty) return document
       const nextCells = cells.slice()
-      nextCells[i] = { ...entry, z }
+      const updated = { ...entry, z }
+      if (empty) updated.empty = true
+      else delete updated.empty
+      nextCells[i] = updated
       return { ...document, block_layout: { ...blockLayout, cells: nextCells } }
     }
   }
   const nextCells = cells.slice()
-  nextCells.push({ x, y, z })
+  nextCells.push(empty ? { x, y, z, empty: true } : { x, y, z })
   return { ...document, block_layout: { ...blockLayout, cells: nextCells } }
 }
 
@@ -299,6 +320,7 @@ export function setTileOverride(document, x, y, assetId) {
     }
     return { ...document, tile_overrides: nextOverrides }
   }
+  if (isBlockCellEmpty(document.block_layout, x, y)) document = setBlockHeight(document, x, y, BLOCK_LAYOUT_MIN_Z)
   if (currentEntry && currentEntry.asset_id === assetId) return document
   const nextOverrides = { ...(existing ?? {}) }
   nextOverrides[key] = { asset_id: assetId }

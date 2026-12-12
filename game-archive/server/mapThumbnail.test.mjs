@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { renderMapThumbnail } from "./mapThumbnail.mjs"
-import { ensureBlockLayout, setBlockHeight } from "../shared/battlefield.mjs"
+import { clearBlockCell, ensureBlockLayout, setBlockHeight } from "../shared/battlefield.mjs"
 
 // mapThumbnail.test.mjs — 缩略图生成器单测：结构、下采样、显式高度与容错。
 
@@ -48,6 +48,13 @@ test("显式 block_layout：高度档进入侧壁 def 且缩略图仍生成", ()
 	const svg = decode(renderMapThumbnail(lifted))
 	// 显式布局视觉顶层 = 站立层（无 water 折减），z=6 应直接进入侧壁 def id。
 	assert.ok(svg.includes("_6"), "站立层 6 应产生对应高度档侧壁 def")
+})
+
+test("缩略图跳过显式空格，普通 0 层格仍有方块", () => {
+	const layout = setBlockHeight(ensureBlockLayout(rowsDocument), 0, 0, 0)
+	const cleared = clearBlockCell(layout, 1, 1)
+	const svg = decode(renderMapThumbnail(cleared))
+	assert.equal((svg.match(/<use /g) ?? []).length, 24)
 })
 
 test("无法渲染的输入返回 null 而不抛错", () => {

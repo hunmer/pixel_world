@@ -509,7 +509,12 @@ func _build_column(cell: Vector2i) -> void:
 			return
 
 	if has_explicit_block_layout():
-		_append_explicit_block(cell, blocks, tile_type, style, asset_rec)
+		if BlockLayoutScript.is_empty_cell(_block_layout, cell, grid.width):
+			var prop := _explicit_prop_for(cell, asset_rec, tile_type)
+			if not prop.is_empty():
+				blocks.append(prop)
+		else:
+			_append_explicit_block(cell, blocks, tile_type, style, asset_rec)
 	elif tile_type == &"water":
 		_append_water_column(cell, blocks)
 	else:

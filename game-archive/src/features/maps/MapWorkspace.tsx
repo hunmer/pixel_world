@@ -835,6 +835,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               ) : (
                 <MapGridView
                   grid={rotatedView?.grid ?? inspect.grid}
+                  blockLayout={canvasProjections.blockLayout}
                   units={canvasProjections.units}
                   portraits={portraits}
                   selection={selection}

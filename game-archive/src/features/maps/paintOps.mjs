@@ -448,19 +448,20 @@ export function resizeDocument(document, width, height, options = {}) {
 
   if (layoutIsObject) {
     const oldDefault = clampZ(Number.isInteger(oldLayout.default_z) ? oldLayout.default_z : 0)
-    const oldZ = new Map()
+    const oldCells = new Map()
     if (Array.isArray(oldLayout.cells)) {
       for (const entry of oldLayout.cells) {
         if (isLayoutObject(entry) && Number.isInteger(entry.x) && Number.isInteger(entry.y)) {
-          oldZ.set(`${entry.x},${entry.y}`, Number.isInteger(entry.z) ? entry.z : oldDefault)
+          oldCells.set(`${entry.x},${entry.y}`, entry)
         }
       }
     }
     const cells = []
     for (let y = 0; y < h; y += 1) {
       for (let x = 0; x < w; x += 1) {
-        const z = x < shape.width && y < shape.height ? oldZ.get(`${x},${y}`) ?? oldDefault : oldDefault
-        cells.push({ x, y, z })
+        const entry = x < shape.width && y < shape.height ? oldCells.get(`${x},${y}`) : undefined
+        const z = Number.isInteger(entry?.z) ? entry.z : oldDefault
+        cells.push(entry?.empty === true ? { x, y, z, empty: true } : { x, y, z })
       }
     }
     next.block_layout = { version: 1, default_z: oldDefault, cells }

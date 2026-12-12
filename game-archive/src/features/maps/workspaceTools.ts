@@ -14,6 +14,7 @@ import {
 	UserPlus,
 	type LucideIcon,
 } from "lucide-react"
+import type { BlockLayoutLike } from "../../../shared/battlefield.mjs"
 import type { BattlefieldDocument } from "./shared"
 import type { CanvasBuildingFootprint, EditorTool } from "./types"
 
@@ -59,7 +60,7 @@ export function isTypingTarget(target: unknown): boolean {
 }
 
 // 显式 block_layout 的最小形状（供等距投影/高度命令读取）。
-export type BlockLayoutLike = { default_z?: number; cells?: Array<{ x: number; y: number; z: number }> }
+export type { BlockLayoutLike } from "../../../shared/battlefield.mjs"
 
 export function readBlockLayout(source: unknown): BlockLayoutLike | undefined {
   return (source as BattlefieldDocument & { block_layout?: unknown })?.block_layout as BlockLayoutLike | undefined

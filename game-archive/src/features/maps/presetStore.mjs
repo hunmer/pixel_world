@@ -29,6 +29,14 @@ function isValidSnapshot(snapshot) {
       }
     }
   }
+  if (snapshot.emptyCells !== undefined) {
+    if (!Array.isArray(snapshot.emptyCells)) return false
+    for (const key of snapshot.emptyCells) {
+      if (typeof key !== "string" || !/^\d+,\d+$/.test(key)) return false
+      const [dx, dy] = key.split(",").map(Number)
+      if (dx >= snapshot.width || dy >= snapshot.height) return false
+    }
+  }
   if (snapshot.tileOverrides !== undefined) {
     if (!snapshot.tileOverrides || typeof snapshot.tileOverrides !== "object" || Array.isArray(snapshot.tileOverrides)) {
       return false

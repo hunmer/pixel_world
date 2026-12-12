@@ -11,7 +11,9 @@ import {
   BLOCK_LAYOUT_MIN_Z,
   TERRAIN_STAND_LEVELS,
   buildingOccupiedCells,
+  clearBlockCell,
   ensureBlockLayout,
+  isBlockCellEmpty,
   isStandableTerrain,
   placeBuilding,
   placeProp,
@@ -217,12 +219,16 @@ function documentUnitsOf(document) {
 export function snapshotRegion({ grid, units, rect, standLevels, document }) {
   const terrain = []
   const levels = typeof standLevels === "function" ? [] : null
+  const emptyCells = []
   for (let dy = 0; dy < rect.height; dy++) {
     const row = []
     const levelRow = []
     for (let dx = 0; dx < rect.width; dx++) {
-      row.push(grid[rect.y + dy][rect.x + dx])
-      if (levels) levelRow.push(standLevels(rect.x + dx, rect.y + dy))
+      const x = rect.x + dx
+      const y = rect.y + dy
+      row.push(grid[y][x])
+      if (levels) levelRow.push(standLevels(x, y))
+      if (isBlockCellEmpty(document?.block_layout, x, y)) emptyCells.push(cellKey(dx, dy))
     }
     terrain.push(row)
     if (levels) levels.push(levelRow)
@@ -240,6 +246,7 @@ export function snapshotRegion({ grid, units, rect, standLevels, document }) {
   }
   const result = { width: rect.width, height: rect.height, terrain, units: snapped }
   if (levels) result.z = levels
+  if (emptyCells.length) result.emptyCells = emptyCells
   if (isPlainObject(document)) {
     if (isPlainObject(document.tile_overrides)) {
       const tileOverrides = {}
@@ -341,12 +348,14 @@ export function applyRegionPaste(document, snapshot, targetX, targetY, options) 
       }
     }
   }
-  if (includeHeights && snapshot.z) {
+  if (includeHeights && (snapshot.z || snapshot.emptyCells?.length)) {
     // 高度粘贴：隐式地图先升级为显式布局，再逐格写 z（整笔原子）。
     next = ensureBlockLayout(next)
+    const emptyCells = new Set(snapshot.emptyCells)
     for (let dy = 0; dy < snapshot.height; dy++) {
       for (let dx = 0; dx < snapshot.width; dx++) {
-        next = setBlockHeight(next, targetX + dx, targetY + dy, snapshot.z[dy][dx])
+        if (emptyCells.has(cellKey(dx, dy))) next = clearBlockCell(next, targetX + dx, targetY + dy)
+        else if (snapshot.z) next = setBlockHeight(next, targetX + dx, targetY + dy, snapshot.z[dy][dx])
       }
     }
   }
@@ -539,8 +548,12 @@ export function removeSelectedScenery(document, buildingIds, plantIndices) {
 }
 
 function fillVacatedRegion(next, original, grid, source, target, sourceFill, zAt) {
-  if (!sourceFill || sourceFill.mode === "empty") return next
+  if (!sourceFill) return next
   const cells = rectCells(source).filter(({ x, y }) => !rectContains(target, x, y))
+  if (sourceFill.mode === "empty") {
+    for (const { x, y } of cells) next = clearBlockCell(next, x, y)
+    return next
+  }
   if (sourceFill.mode === "block") {
     const { kind, id } = sourceFill.block
     next = writeCells(next, cells, kind, id).document
@@ -558,7 +571,8 @@ function fillVacatedRegion(next, original, grid, source, target, sourceFill, zAt
       const edgeX = x + dx
       const edgeY = y + dy
       const terrain = grid[edgeY]?.[edgeX]
-      if (terrain === undefined || rectContains(source, edgeX, edgeY) || rectContains(target, edgeX, edgeY)) continue
+      if (terrain === undefined || rectContains(source, edgeX, edgeY) || rectContains(target, edgeX, edgeY) ||
+          isBlockCellEmpty(original.block_layout, edgeX, edgeY)) continue
       const assetId = original.tile_overrides?.[cellKey(edgeX, edgeY)]?.asset_id
       queue.push({ x, y, fill: { terrain, assetId, z: zAt(edgeX, edgeY) } })
       remaining.delete(cellKey(x, y))
@@ -573,6 +587,9 @@ function fillVacatedRegion(next, original, grid, source, target, sourceFill, zAt
     for (const [dx, dy] of directions) {
       if (remaining.delete(cellKey(x + dx, y + dy))) queue.push({ x: x + dx, y: y + dy, fill })
     }
+  }
+  for (const { x, y } of cells) {
+    if (remaining.has(cellKey(x, y))) next = clearBlockCell(next, x, y)
   }
   return next
 }
@@ -670,7 +687,7 @@ function rotateRegionTerrain(document, shape, source, target, rotate) {
   const heights = new Map()
   const originalOverrides = document.tile_overrides
   const overrides = { ...originalOverrides }
-  function write(x, y, terrain, z) {
+  function write(x, y, terrain, z, empty = false) {
     if (!Number.isInteger(z) || z < BLOCK_LAYOUT_MIN_Z || z > BLOCK_LAYOUT_MAX_Z) {
       throw new BattlefieldError(`block_layout.z 必须在 ${BLOCK_LAYOUT_MIN_Z}..${BLOCK_LAYOUT_MAX_Z}`, "block_layout.z")
     }
@@ -678,7 +695,7 @@ function rotateRegionTerrain(document, shape, source, target, rotate) {
       if (!rows.has(y)) rows.set(y, new Map())
       rows.get(y).set(x, terrain)
     }
-    heights.set(cellKey(x, y), { x, y, z })
+    heights.set(cellKey(x, y), empty ? { x, y, z, empty: true } : { x, y, z })
   }
   for (const { x, y } of rectCells(target)) delete overrides[cellKey(x, y)]
   for (const { x, y } of vacated) {
@@ -688,7 +705,7 @@ function rotateRegionTerrain(document, shape, source, target, rotate) {
   for (const { x, y } of sourceCells) {
     const next = rotate(x, y)
     const terrain = isRows ? document.rows[y][x] : shape.grid[y][x]
-    write(next.x, next.y, terrain, standLevelAt(shape.grid, document.block_layout, x, y))
+    write(next.x, next.y, terrain, standLevelAt(shape.grid, document.block_layout, x, y), isBlockCellEmpty(document.block_layout, x, y))
     const entry = originalOverrides?.[cellKey(x, y)]
     if (entry !== undefined) overrides[cellKey(next.x, next.y)] = entry
   }
@@ -711,7 +728,11 @@ function rotateRegionTerrain(document, shape, source, target, rotate) {
     const moved = heights.get(key)
     if (!moved) return entry
     heights.delete(key)
-    return entry.z === moved.z ? entry : { ...entry, z: moved.z }
+    if (entry.z === moved.z && (entry.empty === true) === (moved.empty === true)) return entry
+    const updated = { ...entry, z: moved.z }
+    if (moved.empty) updated.empty = true
+    else delete updated.empty
+    return updated
   })
   const next = { ...base, [field]: nextRows, block_layout: { ...layout, cells: cells.concat([...heights.values()]) } }
   if (!isPlainObject(originalOverrides)) return next

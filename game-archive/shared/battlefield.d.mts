@@ -88,11 +88,9 @@ export const BLOCK_LAYOUT_MAX_Z: 16
 
 /** 读取地形默认站立层；未知地形按 plain=2 兜底。 */
 export function terrainStandLevel(terrainId: string): number
-export function blockLayoutLevelAt(
-  layout: { default_z?: number; cells?: Array<{ x: number; y: number; z: number }> },
-  x: number,
-  y: number,
-): number
+export type BlockLayoutLike = { default_z?: number; cells?: Array<{ x: number; y: number; z: number; empty?: boolean }> }
+export function blockLayoutLevelAt(layout: BlockLayoutLike, x: number, y: number): number
+export function isBlockCellEmpty(layout: BlockLayoutLike | null | undefined, x: number, y: number): boolean
 
 /** 地形是否可站人（water/wall 不可；与 Godot _is_standable 同口径）。 */
 export function isStandableTerrain(terrainId: string): boolean
@@ -121,6 +119,7 @@ export function ensureBlockLayout(document: object): object
  * 隐式地图抛错（先 ensureBlockLayout）；z 限 0..16、坐标界内。
  */
 export function setBlockHeight(document: object, x: number, y: number, z: number): object
+export function clearBlockCell(document: object, x: number, y: number): object
 
 /**
  * 设置地块贴图覆盖（tile_overrides，key "x,y" → { asset_id }）。

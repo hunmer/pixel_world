@@ -1,4 +1,4 @@
-import { blockLayoutLevelAt, terrainGrid, terrainStandLevel } from "../shared/battlefield.mjs"
+import { blockLayoutLevelAt, isBlockCellEmpty, terrainGrid, terrainStandLevel } from "../shared/battlefield.mjs"
 import { TERRAIN_COLOR_UNKNOWN, TERRAIN_COLORS, UNIT_COLORS, darkenHex } from "../shared/terrainColors.mjs"
 
 // mapThumbnail.mjs — 战场草稿缩略图：从 document 渲染等距 SVG 并编码为 data URI。
@@ -93,6 +93,7 @@ function buildSvg(terrain, document) {
 			let visualTop = 0
 			for (let sy = y * scale; sy < Math.min((y + 1) * scale, height); sy += 1) {
 				for (let sx = x * scale; sx < Math.min((x + 1) * scale, width); sx += 1) {
+					if (isBlockCellEmpty(document.block_layout, sx, sy)) continue
 					const id = terrain.grid[sy][sx]
 					votes.set(id, (votes.get(id) ?? 0) + 1)
 					visualTop = Math.max(visualTop, visualTopLevelAt(terrain.grid, document.block_layout, sx, sy))
@@ -106,7 +107,7 @@ function buildSvg(terrain, document) {
 					bestCount = count
 				}
 			}
-			cells.push({ x, y, terrainId: best ?? "plain", visualTop })
+			if (best !== null) cells.push({ x, y, terrainId: best, visualTop })
 		}
 	}
 

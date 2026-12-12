@@ -232,6 +232,11 @@ func _test_explicit_layout(root: Node2D, grid: GridSystem) -> void:
 	BlockLayoutScript.set_z(layout, Vector2i(1, 0), 1)
 	BlockLayoutScript.set_z(layout, Vector2i(4, 4), 7)
 	BlockLayoutScript.set_z(layout, Vector2i(4, 3), 16)
+	var empty_cell := Vector2i(0, 4)
+	layout["cells"][empty_cell.y * 5 + empty_cell.x]["empty"] = true
+	var normalized := BlockLayoutScript.normalize(layout, 5, 5)
+	_expect(normalized.get("ok", false), "允许显式空格")
+	layout = normalized.get("layout", layout)
 	var explicit_renderer: Node2D = RendererScript.new()
 	root.add_child(explicit_renderer)
 	explicit_renderer.set_block_layout(layout)
@@ -241,6 +246,8 @@ func _test_explicit_layout(root: Node2D, grid: GridSystem) -> void:
 		and explicit_renderer.stand_level(4, 4) == 7
 		and explicit_renderer.stand_level(4, 3) == 16, "显式多 z 高度贯通 stand_level")
 	var low_blocks: Array = (explicit_renderer._columns[Vector2i(0, 0)] as Node)._blocks
+	var empty_blocks: Array = (explicit_renderer._columns[empty_cell] as Node)._blocks
+	_expect(empty_blocks.is_empty(), "显式空格没有方块，与普通 z=0 格区分")
 	var high_blocks: Array = (explicit_renderer._columns[Vector2i(4, 3)] as Node)._blocks
 	var water_blocks: Array = (explicit_renderer._columns[Vector2i(4, 4)] as Node)._blocks
 	var pillar_ok := low_blocks.size() == 1
@@ -282,6 +289,7 @@ func _test_explicit_layout(root: Node2D, grid: GridSystem) -> void:
 	renderer_3d._ensure_terrain_3d()
 	renderer_3d.set_block_layout(layout)
 	renderer_3d.setup(grid)
+	_expect((renderer_3d._terrain_3d._cells[empty_cell].blocks as Array).is_empty(), "3D 显式空格没有方块")
 	var cell_3d: Dictionary = renderer_3d._terrain_3d._cells[Vector2i(4, 3)]
 	var pillar_3d_ok := int(cell_3d.stand_level) == 16 and (cell_3d.blocks as Array).size() == 17
 	if pillar_3d_ok:

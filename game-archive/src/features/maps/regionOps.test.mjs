@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { join } from "node:path"
 import { GAME_ROOT } from "../../../game-paths.mjs"
-import { BattlefieldError, blockLayoutLevelAt, ensureBlockLayout, inspectBattlefield, terrainGrid } from "../../../shared/battlefield.mjs"
+import { BattlefieldError, blockLayoutLevelAt, ensureBlockLayout, inspectBattlefield, isBlockCellEmpty, terrainGrid } from "../../../shared/battlefield.mjs"
 import {
   applyBuildingBatchAdjustment,
   applyBuildingMove,
@@ -575,6 +575,34 @@ test("applyRegionMove：区域整体平移（五层随行，源区域清空）",
   assert.equal(next.tile_overrides["2,1"].asset_id, "assetF", "覆盖随行（源键 1,0 → 目标 2,1）")
   assert.equal(next.tile_overrides["1,0"], undefined, "源覆盖随移动带走")
   assert.deepEqual(next.props.map((p) => [p.x, p.y, p.asset_id]), [[2, 1, "prop1"]], "植物随行")
+})
+
+test("applyRegionMove：清空方块移除源格柱体和贴图，保留重叠目标和普通 0 层格", () => {
+  const draft = deepFreeze({
+    ...rowsDraft,
+    rows: ["mf.", "...", "..."],
+    block_layout: { version: 1, default_z: 4, cells: [{ x: 0, y: 0, z: 7 }, { x: 1, y: 0, z: 0 }] },
+    tile_overrides: { "0,0": { asset_id: "original" } },
+  })
+  const source = { x: 0, y: 0, width: 2, height: 1 }
+  const { document } = applyRegionMove(draft, source, 1, 0, undefined, { mode: "empty" })
+  assert.equal(isBlockCellEmpty(document.block_layout, 0, 0), true)
+  assert.equal(blockLayoutLevelAt(document.block_layout, 0, 0), 0)
+  assert.equal(isBlockCellEmpty(document.block_layout, 1, 0), false)
+  assert.equal(blockLayoutLevelAt(document.block_layout, 1, 0), 7)
+  assert.equal(isBlockCellEmpty(document.block_layout, 2, 0), false)
+  assert.equal(blockLayoutLevelAt(document.block_layout, 2, 0), 0)
+  assert.deepEqual(document.tile_overrides, { "1,0": { asset_id: "original" } })
+
+  const movedAgain = applyRegionMove(document, source, 0, 1, undefined, { mode: "empty" }).document
+  assert.equal(isBlockCellEmpty(movedAgain.block_layout, 0, 1), true)
+  assert.equal(isBlockCellEmpty(movedAgain.block_layout, 1, 1), false)
+  assert.equal(blockLayoutLevelAt(movedAgain.block_layout, 1, 1), 7)
+  const painted = applyTerrainStroke(movedAgain, ["0,1"], "plain")
+  assert.equal(isBlockCellEmpty(painted.block_layout, 0, 1), false)
+  const raised = applyHeightStroke(movedAgain, ["0,1"], 1)
+  assert.equal(isBlockCellEmpty(raised.block_layout, 0, 1), false)
+  assert.equal(blockLayoutLevelAt(raised.block_layout, 0, 1), 1)
 })
 
 test("applyRegionMove：方块填充只写腾出的格子，支持内置地形和素材覆盖", () => {

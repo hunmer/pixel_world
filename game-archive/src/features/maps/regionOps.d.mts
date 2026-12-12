@@ -49,6 +49,8 @@ export interface RegionSnapshot {
   units: RegionSnapshotUnit[]
   /** 每格站立层（提供 standLevels 时才有；与 terrain 同形状）。 */
   z?: number[][]
+  /** 无方块格子的相对坐标键。 */
+  emptyCells?: string[]
   /** 地块覆盖层（提供 document 时才有）。 */
   tileOverrides?: RegionTileOverrides
   /** 植物层（提供 document 时才有）。 */
