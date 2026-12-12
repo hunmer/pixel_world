@@ -7,7 +7,7 @@ import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
 import { validateDialogue, splitAssetRef } from "../shared/dialogue.mjs"
 import { mapPath } from "./maps.mjs"
 import { compileLevel, levelPath, readLevelEnvelope, validateRewardsStructure } from "./levels.mjs"
-import { blobPath as assetBlobPath, collectReferencedAssetIds, readLibrary } from "./assets.mjs"
+import { blobPath as assetBlobPath, collectReferencedAssetIds, probeImage, readLibrary } from "./assets.mjs"
 import {
 	loadBuiltinTables,
 	normalizeSnapshot,
@@ -225,30 +225,64 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
     extraFiles.push({ path: ASSET_LIBRARY_PATH, sha256: librarySha, size: libraryBytes.length, mediaType: "application/json" })
 
     for (const descriptor of sortedAssets) {
-      if (includedAssets.has(descriptor.sha256)) continue
-      includedAssets.add(descriptor.sha256)
-      let source
-      try {
-        source = readFileSync(assetBlobPath(assetsRoot, descriptor.sha256))
-      } catch (error) {
-        if (error.code === "ENOENT") {
-          return { error: `发布失败：素材 "${descriptor.id}" 的图片字节文件缺失，请重新上传后再发布。`, path: `assets[${descriptor.id}].sha256` }
+      if (!includedAssets.has(descriptor.sha256)) {
+        includedAssets.add(descriptor.sha256)
+        let source
+        try {
+          source = readFileSync(assetBlobPath(assetsRoot, descriptor.sha256))
+        } catch (error) {
+          if (error.code === "ENOENT") {
+            return { error: `发布失败：素材 "${descriptor.id}" 的图片字节文件缺失，请重新上传后再发布。`, path: `assets[${descriptor.id}].sha256` }
+          }
+          throw error
         }
-        throw error
+        if (source.subarray(0, 3).toString("ascii") === "GIF") {
+          return { error: `素材 ${descriptor.id} 需使用 PNG、JPEG 或 WebP。`, path: `assets[${descriptor.id}]` }
+        }
+        if (createHash("sha256").update(source).digest("hex") !== descriptor.sha256) {
+          return { error: `素材 ${descriptor.id} 的内容校验失败，请重新上传。`, path: `assets[${descriptor.id}].sha256` }
+        }
+        assetBlobs.push({ sha256: descriptor.sha256, bytes: source })
+        extraFiles.push({
+          path: `blobs/${descriptor.sha256.slice(0, 2)}/${descriptor.sha256}`,
+          sha256: descriptor.sha256,
+          size: source.length,
+          mediaType: "application/octet-stream",
+        })
       }
-      if (source.subarray(0, 3).toString("ascii") === "GIF") {
-        return { error: `素材 ${descriptor.id} 需使用 PNG、JPEG 或 WebP。`, path: `assets[${descriptor.id}]` }
+
+      // 角色法线 PNG 是独立内容寻址 blob，主图去重时仍须检查并收集它。
+      if (isPlainObject(descriptor.normal_map)) {
+        const normal = descriptor.normal_map
+        let normalBytes
+        try {
+          normalBytes = readFileSync(assetBlobPath(assetsRoot, normal.sha256))
+        } catch (error) {
+          if (error.code === "ENOENT") {
+            return { error: `发布失败：素材 "${descriptor.id}" 的法线贴图字节文件缺失，请重新上传。`, path: `assets[${descriptor.id}].normal_map` }
+          }
+          throw error
+        }
+        const normalImage = probeImage(normalBytes)
+        if (normalBytes.length !== normal.bytes || normalImage.error || normalImage.format !== "png" ||
+          normalImage.width !== normal.width || normalImage.height !== normal.height ||
+          normal.width !== descriptor.width || normal.height !== descriptor.height) {
+          return { error: `素材 ${descriptor.id} 的法线 PNG 尺寸或字节数与描述符不一致。`, path: `assets[${descriptor.id}].normal_map` }
+        }
+        if (createHash("sha256").update(normalBytes).digest("hex") !== normal.sha256) {
+          return { error: `素材 ${descriptor.id} 的法线贴图内容校验失败，请重新上传。`, path: `assets[${descriptor.id}].normal_map.sha256` }
+        }
+        if (!includedAssets.has(normal.sha256)) {
+          includedAssets.add(normal.sha256)
+          assetBlobs.push({ sha256: normal.sha256, bytes: normalBytes })
+          extraFiles.push({
+            path: `blobs/${normal.sha256.slice(0, 2)}/${normal.sha256}`,
+            sha256: normal.sha256,
+            size: normalBytes.length,
+            mediaType: "application/octet-stream",
+          })
+        }
       }
-      if (createHash("sha256").update(source).digest("hex") !== descriptor.sha256) {
-        return { error: `素材 ${descriptor.id} 的内容校验失败，请重新上传。`, path: `assets[${descriptor.id}].sha256` }
-      }
-      assetBlobs.push({ sha256: descriptor.sha256, bytes: source })
-      extraFiles.push({
-        path: `blobs/${descriptor.sha256.slice(0, 2)}/${descriptor.sha256}`,
-        sha256: descriptor.sha256,
-        size: source.length,
-        mediaType: "application/octet-stream",
-      })
 
       // 角色档案子资源（profile）：头像 / 表情 / 语音一并打包（同校验、无预算；
       // sha256 为空的待上传条目跳过）。图片子资源同主图拒 GIF；音频无此约束。

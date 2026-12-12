@@ -42,6 +42,13 @@ export function uploadAssetBlob(
   options: { contentType: string; sha256?: string; previousSha256?: string },
 ): Promise<{ asset: AssetDescriptor; format: string }>
 export function assetBlobUrl(projectId: string, assetId: string, sha256?: string): string
+export function normalMapBlobUrl(projectId: string, assetId: string, sha256?: string): string
+export function uploadNormalMapBlob(
+  projectId: string,
+  assetId: string,
+  bytes: ArrayBuffer,
+  options: { contentType: "image/png"; sha256?: string; previousSha256?: string },
+): Promise<{ asset: AssetDescriptor; format: string }>
 export function assetThumbnailUrl(projectId: string, assetId: string, sha256?: string): string
 
 // ---- 角色档案子资源（profile）：slot = "avatar" | "expression/<key>" | "voice/<key>" ----

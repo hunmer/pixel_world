@@ -35,6 +35,15 @@ export interface AssetAnimation {
   [key: string]: unknown
 }
 
+export interface AssetNormalMap {
+  sha256: string
+  bytes: number
+  width: number
+  height: number
+  mime?: "image/png"
+  source?: string
+}
+
 // ---- 角色档案（profile）：头像 / 表情集 / 语音集 ----
 
 export interface AssetProfileImageEntry {
@@ -79,6 +88,7 @@ export interface AssetDescriptor {
   height?: number
   render?: AssetRender
   animation?: AssetAnimation
+  normal_map?: AssetNormalMap
   profile?: AssetProfile
   [key: string]: unknown
 }

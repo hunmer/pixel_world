@@ -9,10 +9,12 @@ export {
   getAsset,
   listAssets,
   listAssetsPage,
+  normalMapBlobUrl,
   profileBlobUrl,
   putAsset,
   requestJson,
   uploadAssetBlob,
+  uploadNormalMapBlob,
   uploadProfileBlob,
   validateReferences,
 } from "./api.mjs"

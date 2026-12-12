@@ -132,6 +132,8 @@ export function validateAssetDescriptor(descriptor) {
   if ((width > 0) !== (height > 0)) {
     return fail("width 与 height 必须同时已知或同时未知", "width")
   }
+  const normalMapError = validateNormalMap(descriptor)
+  if (normalMapError) return normalMapError
   if (descriptor.kind === "text" && (width > 0 || height > 0)) {
     return fail("文本素材没有图片尺寸，width / height 必须保持未知", "width")
   }
@@ -385,6 +387,34 @@ export function validateProfile(descriptor) {
   const expressionsError = validateProfileCollection(expressions, "profile.expressions", validateProfileImageEntry)
   if (expressionsError) return expressionsError
   return validateProfileCollection(voices, "profile.voices", validateProfileAudioEntry)
+}
+
+function validateNormalMap(descriptor) {
+  const normal = descriptor.normal_map
+  if (normal === undefined || normal === null) return null
+  if (descriptor.kind !== "character") return fail("normal_map 仅支持 character 素材", "normal_map")
+  if (!isPlainObject(normal)) return fail("normal_map 必须是对象", "normal_map")
+  if (typeof normal.sha256 !== "string" || !SHA256_PATTERN.test(normal.sha256)) {
+    return fail("normal_map.sha256 必须是 64 位小写十六进制", "normal_map.sha256")
+  }
+  if (!isInteger(normal.bytes) || normal.bytes < 1 || normal.bytes > MAX_IMAGE_BYTES) {
+    return fail(`normal_map.bytes 必须是 1 到 ${MAX_IMAGE_BYTES} 的整数`, "normal_map.bytes")
+  }
+  for (const key of ["width", "height"]) {
+    if (!isInteger(normal[key]) || normal[key] < 1 || normal[key] > MAX_SIDE_PIXELS) {
+      return fail(`normal_map.${key} 必须是 1 到 ${MAX_SIDE_PIXELS} 的整数`, `normal_map.${key}`)
+    }
+  }
+  if (normal.width !== (descriptor.width ?? 0) || normal.height !== (descriptor.height ?? 0)) {
+    return fail("normal_map 尺寸必须与角色精灵图一致", "normal_map.width")
+  }
+  if (normal.mime !== undefined && normal.mime !== "image/png") {
+    return fail("normal_map.mime 必须是 image/png（法线图使用无损 PNG）", "normal_map.mime")
+  }
+  if (normal.source !== undefined && (typeof normal.source !== "string" || normal.source.length > 256)) {
+    return fail("normal_map.source 必须是不超过 256 个字符的字符串", "normal_map.source")
+  }
+  return null
 }
 
 /** 从名称生成合法素材 ID 建议（小写、下划线、≤48 字符）。 */

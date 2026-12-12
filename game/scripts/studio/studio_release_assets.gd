@@ -71,4 +71,28 @@ static func _validate_descriptor(d: Dictionary, files: Dictionary, read: Callabl
 	var bytes: PackedByteArray = read.call(file)
 	if AssetService.decode_image_bytes(bytes, image).is_empty() or image.get_width() != int(d["width"]) or image.get_height() != int(d["height"]):
 		return "素材 %s 的原图格式或尺寸不符" % id
+	var normal_map: Variant = d.get("normal_map")
+	if normal_map != null:
+		if d.get("kind") != "character" or not normal_map is Dictionary:
+			return "素材 %s 的法线贴图描述符无效" % id
+		var normal_sha: Variant = normal_map.get("sha256")
+		if not normal_sha is String or not Manifest.validate_sha256(normal_sha).is_empty():
+			return "素材 %s 的法线贴图哈希无效" % id
+		if normal_map.get("mime", "image/png") != "image/png":
+			return "素材 %s 的法线贴图必须是 PNG" % id
+		for field in ["bytes", "width", "height"]:
+			if not Manifest.is_json_int(normal_map.get(field)) or normal_map[field] < 1:
+				return "素材 %s 的法线贴图 %s 无效" % [id, field]
+		if normal_map["bytes"] > 32 * 1024 * 1024 or normal_map["width"] != d["width"] or normal_map["height"] != d["height"]:
+			return "素材 %s 的法线贴图尺寸或字节数无效" % id
+		var normal_path := "blobs/%s/%s" % [normal_sha.substr(0, 2), normal_sha]
+		var normal_file: Dictionary = files.get(normal_path, {})
+		if normal_file.get("sha256") != normal_sha or normal_file.get("size") != normal_map["bytes"]:
+			return "素材 %s 缺少对应法线贴图字节" % id
+		var normal_bytes: PackedByteArray = read.call(normal_file)
+		if normal_bytes.size() != normal_map["bytes"]:
+			return "素材 %s 的法线贴图字节数不符" % id
+		var normal_image := Image.new()
+		if AssetService.decode_image_bytes(normal_bytes, normal_image).is_empty() or normal_image.get_width() != int(d["width"]) or normal_image.get_height() != int(d["height"]):
+			return "素材 %s 的法线贴图格式或尺寸不符" % id
 	return ""

@@ -349,8 +349,16 @@ func _run_b2() -> void:
 	player.hasMoved = false
 	player.stats.mov = 4
 	battle._select_unit(player)
+	selection_play_times.erase(&"step_plain")
 	battle._on_tile_click(3, 0)
-	await create_timer(1.0).timeout
+	_expect(not selection_play_times.has(&"step_plain"), "开始移动时应等待落脚再播放脚步")
+	await create_timer(0.35).timeout
+	var first_step_at := float(selection_play_times.get(&"step_plain", -1.0))
+	_expect(first_step_at >= 0.0 and battle.mode == battle.Mode.ANIMATING,
+		"绕行的第一格应在移动动画期间播放脚步")
+	await create_timer(0.65).timeout
+	_expect(float(selection_play_times.get(&"step_plain", -1.0)) > first_step_at,
+		"绕行后续格应继续播放脚步")
 	var detour_goal := Vector2i(3, 0)
 	_expect(player.position == detour_goal and FacingRules.get_facing(player) == Vector2i.UP
 		and sprite.global_position.is_equal_approx(sprite._b2_cell_world(detour_goal))

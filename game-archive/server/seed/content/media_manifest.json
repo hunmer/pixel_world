@@ -328,33 +328,33 @@
     },
     {
       "path": "audio/sfx/terrain/sfx_step_forest.mp3",
-      "sha256": "c06097fe04b66795b6a5dc7493868ebbe3e14d2fa56ecc1776008713eee61435",
-      "bytes": 13101
+      "sha256": "04c287e1149a0922a9c191e62eaba891b8e31aeb3b3170a7c95d26c51054dd1a",
+      "bytes": 3188
     },
     {
       "path": "audio/sfx/terrain/sfx_step_fort.mp3",
-      "sha256": "76a9c487ec30a0aac1506725448e2614fe9eb0a835f47b82e7ee54f0ac4413c7",
-      "bytes": 29037
+      "sha256": "473a391c5c08a79d4c3f3b1b8ec269e72eeb8bdb20440334ce08bdb8f2f6da33",
+      "bytes": 3860
     },
     {
       "path": "audio/sfx/terrain/sfx_step_mountain.mp3",
-      "sha256": "6cc6a1f08bd712951cf97d25266c1bf3149152dbf23e32877897685476de34d1",
-      "bytes": 29037
+      "sha256": "f166ea5b63dc0eef795966f854568cc0300eed029e60584711370f46f69cb7ef",
+      "bytes": 3092
     },
     {
       "path": "audio/sfx/terrain/sfx_step_plain.mp3",
-      "sha256": "dd95a2a33209d7d3ef8bcad2fd2c3a616d80b301f4ddbf83bb235741de88c886",
-      "bytes": 25005
+      "sha256": "2bdc892dc7533bc140ee6f1137bd6ec2889589a785d4caee5ef4403503e74711",
+      "bytes": 2948
     },
     {
       "path": "audio/sfx/terrain/sfx_step_snow.mp3",
-      "sha256": "3d31a656dbcfddecf151ad365881717942e5a60481a62b14dba4776c8fb3f5d1",
-      "bytes": 21165
+      "sha256": "0f22b82502545af2ffd63d602599f55b7797fefa1533d339713039cdf8606e21",
+      "bytes": 2948
     },
     {
       "path": "audio/sfx/terrain/sfx_step_water.mp3",
-      "sha256": "08327b1e59efb2d1bd05ee78eb17370acabe347918a7150c3f5c5fea13cfeaae",
-      "bytes": 21165
+      "sha256": "ab82b85db8e56ccad91f3aa685a0edf23b0eacd3f022f11e9852d5830800f982",
+      "bytes": 3668
     },
     {
       "path": "audio/sfx/terrain/sfx_wind_loop.mp3",

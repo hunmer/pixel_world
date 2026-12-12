@@ -4,7 +4,7 @@
 // 竞态契约：所有异步响应带序号（seqRef），projectId 切换或后发请求使早先响应作废，
 // 旧项目的响应绝不污染当前界面（验收要求「隔离项目状态」）。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { AssetApiError, assetBlobUrl, deleteAsset, getAsset, listAssetsPage, profileBlobUrl, putAsset, uploadAssetBlob, uploadProfileBlob as uploadProfileBlobRequest } from "./api"
+import { AssetApiError, assetBlobUrl, deleteAsset, getAsset, listAssetsPage, profileBlobUrl, putAsset, uploadAssetBlob, uploadNormalMapBlob, uploadProfileBlob as uploadProfileBlobRequest } from "./api"
 import {
   defaultDescriptor,
   formatBytes,
@@ -224,6 +224,15 @@ export function useAssets(projectId: string) {
     setForm((current) => (current ? { ...current, ...patch } : current))
   }
 
+  function clearNormalMap() {
+    setForm((current) => {
+      if (!current) return current
+      const next = { ...current }
+      delete next.normal_map
+      return next
+    })
+  }
+
   function patchRender(patch: Record<string, unknown>) {
     setForm((current) => (current ? { ...current, render: { ...(current.render ?? {}), ...patch } } : current))
   }
@@ -396,6 +405,53 @@ export function useAssets(projectId: string) {
     }
   }
 
+  /** 上传与角色主精灵图逐像素对齐的法线 PNG。 */
+  async function uploadNormalMap(file: File): Promise<boolean> {
+    if (!form || form.kind !== "character" || selectedIdRef.current !== form.id) return false
+    const mySeq = seqRef.current
+    const isCurrentAsset = () => mySeq === seqRef.current && selectedIdRef.current === form.id
+    setUploading(true)
+    try {
+      if (file.type !== "image/png" && !file.name.toLowerCase().endsWith(".png")) {
+        feedback.notify("error", "法线贴图必须是 PNG。", "normal_map")
+        return false
+      }
+      if (file.size < 1 || file.size > 32 * 1024 * 1024) {
+        feedback.notify("error", "法线贴图必须小于等于 32 MiB。", "normal_map.bytes")
+        return false
+      }
+      const size = await decodeImageSize(file)
+      if (!isCurrentAsset()) return false
+      if (!size || size.width !== form.width || size.height !== form.height) {
+        feedback.notify("error", `法线贴图尺寸必须与精灵图一致（${form.width} × ${form.height}）。`, "normal_map.width")
+        return false
+      }
+      const bytes = await file.arrayBuffer()
+      const sha256 = await sha256Hex(bytes)
+      if (!isCurrentAsset()) return false
+      const result = await uploadNormalMapBlob(projectId, form.id, bytes, {
+        contentType: "image/png",
+        sha256,
+        previousSha256: form.normal_map?.sha256,
+      })
+      const uploadedNormalMap = result.asset.normal_map
+      if (!uploadedNormalMap) throw new Error("服务端未返回法线贴图描述符。")
+      if (mySeq !== seqRef.current) return false
+      upsertInList(result.asset)
+      if (!isCurrentAsset()) return true
+      setForm((current) => current?.id === form.id ? { ...current, normal_map: uploadedNormalMap } : current)
+      setSaved(structuredClone(result.asset))
+      feedback.notify("success", `法线贴图已上传（PNG ${uploadedNormalMap.width} × ${uploadedNormalMap.height}）。`)
+      return true
+    } catch (error) {
+      if (!isCurrentAsset()) return false
+      notifyApiError("法线贴图上传失败：", error)
+      return false
+    } finally {
+      if (mySeq === seqRef.current) setUploading(false)
+    }
+  }
+
   /** 上传/替换角色档案子资源字节（头像 / 表情 / 语音）；slot 见 profileSlotId()。 */
   async function uploadProfileAssetBlob(slot: string, file: File): Promise<boolean> {
     if (!form) return false
@@ -476,12 +532,14 @@ export function useAssets(projectId: string) {
     patchForm,
     patchRender,
     patchAnimation,
+    clearNormalMap,
     resetForm,
     // 操作
     createAsset,
     save,
     removeAsset,
     uploadImage,
+    uploadNormalMap,
     uploadProfileBlob: uploadProfileAssetBlob,
     saving,
     uploading,

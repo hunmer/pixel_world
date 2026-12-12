@@ -37,6 +37,9 @@ func _run() -> void:
 		_expect(Resolver.exists(path), "素材存在: %s -> %s" % [String(cue), path])
 		var stream: AudioStream = Resolver.load_audio(path)
 		_expect(stream != null, "可加载: %s" % String(cue))
+		if stream != null and String(cue).begins_with("step_"):
+			_expect(stream.get_length() > 0.0 and stream.get_length() <= 0.25,
+				"脚步应为单次落脚短音: %s" % String(cue))
 
 	# 2) play()：所有 cue 均能成功播放（headless dummy 音频驱动下仍返回 true）。
 	print("game_sfx_contract: 播放")

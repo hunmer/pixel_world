@@ -352,6 +352,34 @@ export function probeAudio(bytes) {
   return { error: "无法识别的音频格式（支持 MP3 / WAV / OGG）" }
 }
 
+function validateNormalMap(descriptor, maxBytes = MAX_IMAGE_BYTES) {
+  const normal = descriptor.normal_map
+  if (normal === undefined || normal === null) return null
+  if (descriptor.kind !== "character") return fail("normal_map 仅支持 character 素材", "normal_map")
+  if (!isPlainObject(normal)) return fail("normal_map 必须是对象", "normal_map")
+  if (typeof normal.sha256 !== "string" || !SHA256_PATTERN.test(normal.sha256)) {
+    return fail("normal_map.sha256 必须是 64 位小写十六进制", "normal_map.sha256")
+  }
+  if (!isInteger(normal.bytes) || normal.bytes < 1 || normal.bytes > maxBytes) {
+    return fail(`normal_map.bytes 必须是 1 到 ${maxBytes} 的整数`, "normal_map.bytes")
+  }
+  for (const key of ["width", "height"]) {
+    if (!isInteger(normal[key]) || normal[key] < 1 || normal[key] > MAX_SIDE_PIXELS) {
+      return fail(`normal_map.${key} 必须是 1 到 ${MAX_SIDE_PIXELS} 的整数`, `normal_map.${key}`)
+    }
+  }
+  if (normal.width !== (descriptor.width ?? 0) || normal.height !== (descriptor.height ?? 0)) {
+    return fail("normal_map 尺寸必须与角色精灵图一致", "normal_map.width")
+  }
+  if (normal.mime !== undefined && normal.mime !== "image/png") {
+    return fail("normal_map.mime 必须是 image/png（法线图使用无损 PNG）", "normal_map.mime")
+  }
+  if (normal.source !== undefined && (typeof normal.source !== "string" || normal.source.length > 256)) {
+    return fail("normal_map.source 必须是不超过 256 个字符的字符串", "normal_map.source")
+  }
+  return null
+}
+
 export function validateAssetDescriptor(descriptor, context = {}) {
   const maxBytes = context.maxBytes ?? MAX_IMAGE_BYTES
   if (!isPlainObject(descriptor)) return fail("描述符必须是对象", "")
@@ -411,6 +439,8 @@ export function validateAssetDescriptor(descriptor, context = {}) {
   if ((width > 0) !== (height > 0)) {
     return fail("width 与 height 必须同时已知或同时未知", "width")
   }
+  const normalMapError = validateNormalMap(descriptor, maxBytes)
+  if (normalMapError) return normalMapError
   if (descriptor.kind === "text" && (width > 0 || height > 0)) {
     return fail("文本素材没有图片尺寸，width / height 必须保持未知", "width")
   }
@@ -1151,6 +1181,92 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
     app.post(base, requireProject, permit(authorize.write), profileRaw, handleProfileUpload(slotKind, media))
     app.get(base, requireProject, permit(authorize.preview), handleProfileDownload(slotKind))
   }
+
+  const normalMapRaw = express.raw({ type: ["image/png"], limit: BLOB_BODY_LIMIT })
+  const normalMapPath = "/api/v1/projects/:projectId/assets/:assetId/normal-map/blob"
+
+  app.post(
+    normalMapPath,
+    requireProject,
+    permit(authorize.write),
+    normalMapRaw,
+    (request, response) => {
+      if (!Buffer.isBuffer(request.body)) {
+        return response.status(415).json({ error: "角色法线贴图必须使用 image/png。", path: "header[Content-Type]" })
+      }
+      const { projectId, assetId } = request.params
+      const library = readLibrary(assetsRoot, projectId)
+      const index = library.assets.findIndex((candidate) => candidate.id === assetId)
+      if (index < 0) return response.status(404).json({ error: ASSET_NOT_FOUND })
+      const asset = library.assets[index]
+      if (asset.kind !== "character") {
+        return response.status(400).json({ error: "只有角色素材支持法线贴图。", path: "kind" })
+      }
+      const previousSha256 = request.get("x-asset-previous-sha256")
+      if (previousSha256 !== undefined && previousSha256 !== (asset.normal_map?.sha256 ?? "")) {
+        return response.status(412).json(fail("角色法线贴图已被更新，请刷新后重试。", "normal_map.sha256"))
+      }
+      const probed = probeImage(request.body)
+      if (probed.error || probed.format !== "png") {
+        return response.status(415).json({ error: probed.error ?? "角色法线贴图必须是 PNG。", path: "body" })
+      }
+      if (probed.width > MAX_SIDE_PIXELS || probed.height > MAX_SIDE_PIXELS) {
+        return response.status(422).json({ error: `法线贴图尺寸超出 ${MAX_SIDE_PIXELS} 上限`, path: "normal_map.width" })
+      }
+      if (probed.width !== asset.width || probed.height !== asset.height) {
+        return response.status(422).json({
+          error: `法线贴图尺寸 ${probed.width} × ${probed.height} 必须与角色精灵图 ${asset.width} × ${asset.height} 完全一致。`,
+          path: "normal_map.width",
+        })
+      }
+      const sha256 = createHash("sha256").update(request.body).digest("hex")
+      const expected = request.get("x-asset-sha256")
+      if (expected !== undefined && expected !== sha256) {
+        return response.status(422).json({ error: "字节校验和与 X-Asset-SHA256 不符", path: "header[X-Asset-SHA256]" })
+      }
+      const normal_map = {
+        sha256,
+        bytes: request.body.length,
+        width: probed.width,
+        height: probed.height,
+        mime: "image/png",
+      }
+      const descriptor = { ...asset, normal_map }
+      const error = validateAssetDescriptor(descriptor)
+      if (error) {
+        return response.status(422).json({ ...error, error: `${error.error}（描述符保持上传前状态）` })
+      }
+      storeBlob(assetsRoot, sha256, request.body)
+      library.assets[index] = descriptor
+      library.updated_ms = Date.now()
+      saveLibrary(assetsRoot, projectId, library)
+      rebuildLive(projectId)
+      response.json({ asset: descriptor, format: probed.format })
+    },
+  )
+
+  app.get(normalMapPath, requireProject, permit(authorize.preview), (request, response) => {
+    const asset = readLibrary(assetsRoot, request.params.projectId).assets.find(
+      (candidate) => candidate.id === request.params.assetId,
+    )
+    if (!asset) return response.status(404).json({ error: ASSET_NOT_FOUND })
+    if (asset.kind !== "character") {
+      return response.status(400).json({ error: "只有角色素材支持法线贴图。", path: "kind" })
+    }
+    const normal = asset.normal_map
+    if (!normal || !normal.sha256) {
+      return response.status(409).json({ error: "角色尚未上传法线贴图。", path: "normal_map" })
+    }
+    const path = blobPath(assetsRoot, normal.sha256)
+    if (!SHA256_PATTERN.test(normal.sha256) || !existsSync(path)) {
+      return response.status(404).json({ error: "角色法线贴图字节文件缺失。", path: "normal_map.sha256" })
+    }
+    response
+      .set("ETag", `"${normal.sha256}"`)
+      .set("Cache-Control", "private, max-age=0, must-revalidate")
+      .set("Content-Type", normal.mime ?? "image/png")
+      .send(readFileSync(path))
+  })
 
   app.post(
     "/api/v1/projects/:projectId/assets/validate-references",

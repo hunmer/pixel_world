@@ -65,6 +65,8 @@ export const contentCommands = [
   command("assets.delete", "DELETE", asset),
   command("assets.upload", "POST", `${asset}/blob`, upload),
   command("assets.download", "GET", `${asset}/blob`, { ...download, query: ["v"] }),
+  command("assets.normal-map.upload", "POST", `${asset}/normal-map/blob`, upload),
+  command("assets.normal-map.download", "GET", `${asset}/normal-map/blob`, { ...download, query: ["v"] }),
   command("assets.thumbnail", "GET", `${asset}/thumbnail`, { ...download, query: ["v"] }),
   command("assets.validate-references", "POST", `${assets}/validate-references`, json),
   ...[

@@ -10,6 +10,7 @@ import { AssetEditorShell, type EditorTabSpec } from "./AssetEditorShell"
 import { BasicFieldsForm } from "./BasicFieldsForm"
 import { ProfileTab, VoiceTab } from "./ProfilePanels"
 import { UploadPanel } from "./UploadPanel"
+import { NormalMapUploadPanel } from "./NormalMapUploadPanel"
 import { CharacterFramesPreview } from "../previews/CharacterFramesPreview"
 import { usePreviewProps } from "../previews/usePreviewProps"
 import {
@@ -49,6 +50,10 @@ function AnimationTab({
 
 			<div className="border-t pt-4">
 				<UploadPanel controller={controller} />
+			</div>
+
+			<div className="border-t pt-4">
+				<NormalMapUploadPanel controller={controller} />
 			</div>
 
 			<div className="space-y-3 border-t pt-4">

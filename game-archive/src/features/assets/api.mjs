@@ -126,6 +126,24 @@ export function assetBlobUrl(projectId, assetId, sha256) {
   return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
 }
 
+/** 上传无损 PNG 角色法线图；X-Asset-SHA256 与旧 sha 用于字节校验和并发保护。 */
+export async function uploadNormalMapBlob(projectId, assetId, bytes, options) {
+  const headers = { "Content-Type": options.contentType }
+  if (options.sha256) headers["X-Asset-SHA256"] = options.sha256
+  if (options.previousSha256 !== undefined) headers["X-Asset-Previous-SHA256"] = options.previousSha256
+  return requestJson(`${assetsPath(projectId, assetId)}/normal-map/blob`, {
+    method: "POST",
+    headers,
+    body: bytes,
+  })
+}
+
+/** 角色法线图字节地址（sha256 变化时查询参数自动失效缓存）。 */
+export function normalMapBlobUrl(projectId, assetId, sha256) {
+  const base = `${assetsPath(projectId, assetId)}/normal-map/blob`
+  return sha256 ? `${base}?v=${encodeURIComponent(sha256.slice(0, 12))}` : base
+}
+
 // 缩略图端点：页面网格/列表统一从这里拿小图（512 PNG 或原图回退）。
 // ?v= 与 blob 端点同语义：字节替换后 sha256 变化强制刷新缓存。
 export function assetThumbnailUrl(projectId, assetId, sha256) {

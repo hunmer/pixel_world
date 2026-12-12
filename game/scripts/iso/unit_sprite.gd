@@ -147,6 +147,49 @@ func _configure_billboard(sprite: Sprite3D) -> void:
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.shaded = false
 
+
+func _configure_studio_normal_material() -> void:
+	if portrait == null:
+		return
+	var albedo_atlas: Variant = _studio_frame.get("albedo_atlas")
+	var normal_atlas: Variant = _studio_frame.get("normal_atlas")
+	if not (albedo_atlas is Texture2D and normal_atlas is Texture2D):
+		return
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = albedo_atlas
+	material.normal_enabled = true
+	material.normal_texture = normal_atlas
+	material.normal_scale = 1.0
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL if portrait.shaded else BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.metallic_specular = 0.0
+	material.roughness = 1.0
+	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	material.alpha_scissor_threshold = 0.1
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	portrait.material_override = material
+	_update_studio_material_uv(0)
+
+
+func _update_studio_material_uv(idx: int) -> void:
+	if portrait == null or not (portrait.material_override is StandardMaterial3D):
+		return
+	var atlas: Variant = _studio_frame.get("albedo_atlas")
+	if not (atlas is Texture2D):
+		return
+	var fw := maxi(1, int(_studio_frame.get("frame_width", Sheet.FRAME_HEIGHT)))
+	var fh := maxi(1, int(_studio_frame.get("frame_height", fw)))
+	var cols := maxi(1, int(_studio_frame.get("cols", 1)))
+	var frame_count := maxi(1, int(_studio_frame.get("frame_count", 1)))
+	idx = clampi(idx, 0, frame_count - 1)
+	var region := Rect2i((idx % cols) * fw, (idx / cols) * fh, fw, fh)
+	var material := portrait.material_override as StandardMaterial3D
+	material.uv1_offset = Vector3(float(region.position.x) / float(atlas.get_width()), float(region.position.y) / float(atlas.get_height()), 0.0)
+	material.uv1_scale = Vector3(float(region.size.x) / float(atlas.get_width()), float(region.size.y) / float(atlas.get_height()), 1.0)
+
+
 ## 注入自定义角色立绘帧（必须在 setup/setup_world/setup_stage 之前调用）：
 ## frame = StudioUnitVisual.resolve_frame(...) 的成功结果。空字典 = 不注入。
 ## 自定义帧显示为静态帧 0（显式稳定帧序，不参与 run/attack 帧动画与对角帧）。
@@ -174,6 +217,7 @@ func _build_visual() -> void:
 			(anchor.y - float(fh) * 0.5) * portrait.pixel_size, 0.0)
 		_configure_billboard(portrait)
 		portrait.shaded = portrait_receives_battle_light and _stage_camera == null
+		_configure_studio_normal_material()
 		add_child(portrait)
 		_head_y = _visible_top_world() + _HP_BAR_GAP_PX / 32.0
 	elif Sheet.sheet_exists(_character_id):
@@ -473,7 +517,7 @@ func face_movement(target: Vector3) -> void:
 	set_facing_world(target - global_position)
 
 
-func move_along_path(path: Array, on_done: Callable) -> void:
+func move_along_path(path: Array, on_done: Callable, on_step := Callable()) -> void:
 	if path.is_empty():
 		on_done.call()
 		return
@@ -486,6 +530,8 @@ func move_along_path(path: Array, on_done: Callable) -> void:
 		var target := _b2_cell_world(cell)
 		tween.tween_callback(func(): face_movement(target))
 		tween.tween_property(self, "global_position", target, 0.18)
+		if on_step.is_valid():
+			tween.tween_callback(on_step.bind(cell))
 	tween.tween_callback(func():
 		if _animator != null or not _studio_frame.is_empty():
 			set_pose(CharacterSheet.POSE_IDLE)
@@ -590,17 +636,19 @@ func _apply_studio_pose_frame() -> void:
 ## 切换自定义帧的图集 region（idx = 行优先帧索引，锚点沿用帧 0 的解析结果：
 ## 帧格约定各帧同格，锚定稳定）。无帧格整图只有帧 0，不切。
 func _apply_studio_frame_index(idx: int) -> void:
-	if portrait == null or not (portrait.texture is AtlasTexture):
+	if portrait == null:
 		return
-	var atlas_tex := portrait.texture as AtlasTexture
 	var fw := maxi(1, int(_studio_frame.get("frame_width", Sheet.FRAME_HEIGHT)))
 	var fh := maxi(1, int(_studio_frame.get("frame_height", fw)))
 	var cols := maxi(1, int(_studio_frame.get("cols", 1)))
 	var frame_count := maxi(1, int(_studio_frame.get("frame_count", 1)))
 	idx = clampi(idx, 0, frame_count - 1)
-	var region := Rect2((idx % cols) * fw, (idx / cols) * fh, fw, fh)
-	if atlas_tex.region != region:
-		atlas_tex.region = region
+	var region := Rect2i((idx % cols) * fw, (idx / cols) * fh, fw, fh)
+	if portrait.texture is AtlasTexture:
+		var atlas_tex := portrait.texture as AtlasTexture
+		if atlas_tex.region != Rect2(region):
+			atlas_tex.region = Rect2(region)
+	_update_studio_material_uv(idx)
 
 
 ## studio 自定义 run 帧轮播：按声明的 fps 循环推进 frames；

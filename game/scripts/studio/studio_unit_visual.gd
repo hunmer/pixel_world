@@ -124,6 +124,17 @@ static func resolve_frame(asset_root: String, descriptor: Dictionary, p_blob_roo
 		atlas.atlas = atlas_tex
 		atlas.region = Rect2i(0, 0, frame_w, frame_h)
 		frame_tex = atlas
+	var albedo_sheet: Texture2D = atlas_tex if atlas_tex != null else frame_tex
+	var normal_atlas: ImageTexture = null
+	var normal_descriptor: Variant = descriptor.get("normal_map")
+	if normal_descriptor is Dictionary:
+		var normal_sha := String(normal_descriptor.get("sha256", ""))
+		if Manifest.validate_sha256(normal_sha).is_empty():
+			var normal_path := "%s/%s/%s" % [p_blob_root, BLOB_DIRNAME, normal_sha] if not p_blob_root.is_empty() else "%s/%s/%s/%s" % [asset_root, BLOB_DIRNAME, normal_sha.substr(0, 2), normal_sha]
+			if FileAccess.file_exists(normal_path):
+				var normal_image := _decode_image(FileAccess.get_file_as_bytes(normal_path))
+				if normal_image != null and not normal_image.is_empty() and normal_image.get_width() == image.get_width() and normal_image.get_height() == image.get_height():
+					normal_atlas = ImageTexture.create_from_image(normal_image)
 	var render: Dictionary = descriptor.get("render", {}) if descriptor.get("render", {}) is Dictionary else {}
 	var scale := clampf(float(render.get("scale", 1.0)), MIN_SCALE, MAX_SCALE)
 	var anchor := _frame_anchor(image, render, frame_w, frame_h)
@@ -133,6 +144,8 @@ static func resolve_frame(asset_root: String, descriptor: Dictionary, p_blob_roo
 		"ok": true,
 		"texture": frame_tex,
 		"atlas": atlas_tex,
+		"albedo_atlas": albedo_sheet,
+		"normal_atlas": normal_atlas,
 		"frame_width": frame_w,
 		"frame_height": frame_h,
 		"cols": cols,
