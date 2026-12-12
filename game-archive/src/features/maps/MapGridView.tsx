@@ -129,13 +129,15 @@ export function MapGridView({
   useEffect(() => {
     function endDrag(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0) return
-      if (regionDragStartRef.current) {
+      const start = regionDragStartRef.current
+      if (start) {
         regionDragStartRef.current = null
         const rect = regionDragRef.current
         regionDragRef.current = null
         const click = sceneryClick.current
         sceneryClick.current = null
-        if (click && Math.hypot(event.clientX - click.x, event.clientY - click.y) < 4) {
+        const sameCell = event.target instanceof Node && cellRefs.current.get(`${start.x},${start.y}`)?.contains(event.target)
+        if (click && (sameCell || Math.hypot(event.clientX - click.x, event.clientY - click.y) < 4)) {
           regionCallbacks.current.onToggleScenery?.(click.target)
         } else if (rect) {
           regionCallbacks.current.onRegionSelect?.(rect)
@@ -181,8 +183,9 @@ export function MapGridView({
     if (!event.isPrimary || event.button !== 0) return
     suppressClickRef.current = false
     sceneryClick.current = null
-    if ((event.ctrlKey && !isTerrainShortcutHeld?.()) || event.metaKey) {
-      if (event.ctrlKey && onToggleScenery) {
+    const ctrlSelect = event.ctrlKey && !isTerrainShortcutHeld?.()
+    if (ctrlSelect || event.metaKey) {
+      if (ctrlSelect && onToggleScenery) {
         const instanceId = buildingAtCell(buildings, x, y)?.instanceId
         const plant = plants?.find((item) => item.x === x && item.y === y)?.documentProp
         const target: SceneryTarget | null = instanceId ? { kind: "building", instanceId }
@@ -190,8 +193,8 @@ export function MapGridView({
         sceneryClick.current = target && { target, x: event.clientX, y: event.clientY }
       }
       regionDragStartRef.current = { x, y }
-      regionDragRef.current = { x, y, width: 1, height: 1 }
-      if (!sceneryClick.current) setRegionDrag(regionDragRef.current)
+      regionDragRef.current = sceneryClick.current ? null : { x, y, width: 1, height: 1 }
+      setRegionDrag(regionDragRef.current)
       return
     }
     lastCellRef.current = `${x},${y}`
@@ -205,7 +208,9 @@ export function MapGridView({
     const primaryPressed = (event.buttons & 1) !== 0
     if (primaryPressed && regionDragStartRef.current) {
       const start = regionDragStartRef.current
-      if (x !== start.x || y !== start.y) sceneryClick.current = null
+      const click = sceneryClick.current
+      if (click && ((x === start.x && y === start.y) || Math.hypot(event.clientX - click.x, event.clientY - click.y) < 4)) return
+      sceneryClick.current = null
       regionDragRef.current = {
         x: Math.min(start.x, x),
         y: Math.min(start.y, y),
@@ -284,6 +289,7 @@ export function MapGridView({
         event.preventDefault()
         regionDragStartRef.current = null
         regionDragRef.current = null
+        sceneryClick.current = null
         draggingRef.current = false
         setRegionDrag(null)
         onClearRegionSelection?.()

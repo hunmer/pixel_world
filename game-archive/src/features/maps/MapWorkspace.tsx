@@ -275,6 +275,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     if (target.kind === "plant" && !docProps.includes(target.plant)) return
     setBuildingActions(null)
     setSelection(null)
+    setBand(null)
+    setRegionRect(null)
     setEditorTab("selected")
     setSelectedMapItem((current) => {
       let buildingIds = current?.kind === "scenery" ? current.buildingIds
@@ -290,7 +292,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       }
       return buildingIds.length || plants.length ? { kind: "scenery", buildingIds, plants } : null
     })
-  }, [docProps])
+  }, [docProps, setBand, setRegionRect])
   const selectedPlantCells = useMemo(() =>
     selectedScenery?.plants.length ? new Set(selectedScenery.plants.map(({ x, y }) => cellKey(x, y))) : undefined,
   [selectedScenery])

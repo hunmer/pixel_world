@@ -77,6 +77,9 @@ export function useMap3DInteraction(
       buildingCopy.current = null
       sceneryClick.current = null
       setCopyPreview(null)
+      interactionRef.current.regionStart = null
+      interactionRef.current.regionRect = null
+      setRegionDrag(null)
     }
     function onKeyUp(event: KeyboardEvent) {
       if (event.code === "Space") releaseSpace()
@@ -97,11 +100,16 @@ export function useMap3DInteraction(
     if (event.button !== 0) return
     const click = sceneryClick.current
     sceneryClick.current = null
-    if (click && Math.hypot(event.clientX - click.x, event.clientY - click.y) < 4) {
+    if (click) {
+      const start = state.regionStart
+      const withinClickDistance = Math.hypot(event.clientX - click.x, event.clientY - click.y) < 4
+      const end = !withinClickDistance && start ? cellFromPointer(event.clientX, event.clientY, false) : null
       state.regionStart = null
       state.regionRect = null
       setRegionDrag(null)
-      onToggleSceneryRef.current?.(click.target)
+      if (withinClickDistance || (start && end && start.x === end.x && start.y === end.y)) {
+        onToggleSceneryRef.current?.(click.target)
+      }
       return
     }
     if (state.regionStart) {
@@ -255,15 +263,18 @@ export function useMap3DInteraction(
     sceneryClick.current = null
     state.suppressClick = false
     state.downBuildingId = null
-    const regionModifier = (event.ctrlKey && !isTerrainShortcutHeld?.()) || event.metaKey
+    const ctrlSelect = event.ctrlKey && !isTerrainShortcutHeld?.()
+    const regionModifier = ctrlSelect || event.metaKey
     const cell = cellFromPointer(event.clientX, event.clientY, !regionModifier)
     if (regionModifier) {
-      const scenery = event.ctrlKey && !isTerrainShortcutHeld?.() && bundle && (onCopyBuilding || onToggleScenery)
+      const scenery = ctrlSelect && bundle && (onCopyBuilding || onToggleScenery)
         ? sceneryFromPointer(bundle, event.clientX, event.clientY)
         : null
       const source = scenery && scenery.parent === bundle?.buildingsGroup ? scenery.userData.cell as BuildingView : null
       const plant = scenery && scenery.parent === bundle?.trees ? (scenery.userData.cell as CanvasPlant).documentProp : undefined
-      const target: SceneryTarget | null = source?.instanceId ? { kind: "building", instanceId: source.instanceId }
+      const footprintBuilding = !scenery && ctrlSelect && onToggleScenery && cell ? buildingAtCell(buildings, cell.x, cell.y) : undefined
+      const instanceId = source?.instanceId ?? footprintBuilding?.instanceId
+      const target: SceneryTarget | null = instanceId ? { kind: "building", instanceId }
         : plant ? { kind: "plant", plant } : null
       if (target && onToggleScenery) sceneryClick.current = { target, x: event.clientX, y: event.clientY }
       if (source?.instanceId && onCopyBuilding) {
@@ -283,10 +294,8 @@ export function useMap3DInteraction(
         return
       }
       state.regionStart = cell
-      if (cell) {
-        state.regionRect = { x: cell.x, y: cell.y, width: 1, height: 1 }
-        if (!sceneryClick.current) setRegionDrag(state.regionRect)
-      }
+      state.regionRect = cell && !sceneryClick.current ? { x: cell.x, y: cell.y, width: 1, height: 1 } : null
+      setRegionDrag(state.regionRect)
       return
     }
     const clickedBuilding = bundle && (onSelectBuildingRef.current || pickBuildingForMove)
@@ -322,14 +331,13 @@ export function useMap3DInteraction(
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (!event.isPrimary) return
-    const click = sceneryClick.current
-    if (click && Math.hypot(event.clientX - click.x, event.clientY - click.y) >= 4) sceneryClick.current = null
     const bundle = bundleRef.current
     const state = interactionRef.current
     const direction = edgePan.current.set(0, 0)
     const copy = buildingCopy.current
     if (copy?.pointerId === event.pointerId) {
       if (!copy.moved && Math.hypot(event.clientX - copy.startX, event.clientY - copy.startY) < 4) return
+      sceneryClick.current = null
       copy.moved = true
       const next = copyDestination(event, copy)
       setCopyPreview((current) => current?.x === next?.x && current?.y === next?.y ? current : next)
@@ -387,8 +395,11 @@ export function useMap3DInteraction(
       }
     }
     const primaryPressed = (event.buttons & 1) !== 0
-    if (primaryPressed && state.regionStart && cell && !sceneryClick.current) {
+    if (primaryPressed && state.regionStart && cell) {
       const start = state.regionStart
+      const click = sceneryClick.current
+      if (click && ((cell.x === start.x && cell.y === start.y) || Math.hypot(event.clientX - click.x, event.clientY - click.y) < 4)) return
+      sceneryClick.current = null
       state.regionRect = {
         x: Math.min(start.x, cell.x),
         y: Math.min(start.y, cell.y),
