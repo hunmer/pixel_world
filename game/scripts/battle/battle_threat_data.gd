@@ -6,7 +6,7 @@ const FacingRules = preload("res://scripts/systems/facing_rules.gd")
 const DEFAULT_CRIT_THRESHOLD: int = 20
 
 
-## moveRange 保留可穿越的友军格；攻击/辅助只从实际可停留格外扩。
+## 攻击和辅助范围从起点及可达空格外扩。
 ## allow_move=false 用于已移动单位/原地行动。结果不应替代实际行动合法性判定。
 static func unit_ranges(grid: GridSystem, unit: Dictionary, allow_move: bool = true) -> Dictionary:
 	var result: Dictionary = {moveRange = {}, attackTiles = {}, supportTiles = {}}

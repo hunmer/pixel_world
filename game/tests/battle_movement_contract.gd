@@ -32,6 +32,7 @@ func _expect_unit_facing_matches_last_step(sprite: UnitSprite3D, label: String) 
 
 
 func _run() -> void:
+	_test_path_around_obstacles()
 	_test_move_overlay()
 	await _run_b2()
 	if failures == 0:
@@ -39,6 +40,31 @@ func _run() -> void:
 	else:
 		printerr("BATTLE_MOVEMENT_CONTRACT_FAILED: %d 处失败" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func _test_path_around_obstacles() -> void:
+	var row: Array = [&"plain", &"plain", &"plain", &"plain"]
+	var grid := GridSystem.new(4, 3, [row, row, row])
+	var start := Vector2i(0, 1)
+	var goal := Vector2i(3, 1)
+	var ally_cell := Vector2i(1, 1)
+	var enemy_cell := Vector2i(1, 0)
+	var building_cell := Vector2i(2, 1)
+	grid.apply_buildings([{"asset_id": "wall", "instance_id": "wall_a", "x": 2, "y": 1}], {})
+	grid.place_unit({&"id": &"mover", &"position": start, &"faction": &"player"}, start.x, start.y)
+	grid.place_unit({&"id": &"ally", &"position": ally_cell, &"faction": &"player"}, ally_cell.x, ally_cell.y)
+	grid.place_unit({&"id": &"enemy", &"position": enemy_cell, &"faction": &"enemy"}, enemy_cell.x, enemy_cell.y)
+	var path: Array = grid.find_path(start, goal, &"foot", 5)
+	_expect(path == [start, Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), goal],
+		"路线应逐格绕开友军、敌军和建筑")
+	var moves: Dictionary = grid.compute_move_range(start.x, start.y, &"foot", 5, &"player")
+	_expect(moves.get("3,1") == 5 and not moves.has("1,1") and not moves.has("1,0") and not moves.has("2,1"),
+		"可达范围应排除占用格，并计算实际绕行成本")
+	for blocked: Vector2i in [ally_cell, enemy_cell, building_cell]:
+		_expect(grid.find_path(start, blocked, &"foot", 5).is_empty(), "不能移动到占用格 %s" % blocked)
+	_expect(grid.find_path(start, goal, &"foot", 4).is_empty()
+		and not grid.compute_move_range(start.x, start.y, &"foot", 4, &"player").has("3,1"),
+		"绕行成本超出移动力时应视为不可达")
 
 
 func _test_move_overlay() -> void:
@@ -85,14 +111,14 @@ func _test_move_overlay() -> void:
 			if edge >= 0:
 				edges[cell] = int(edges.get(cell, 0)) | (1 << edge)
 	_expect(absf(vertices[0].y - 2.0 * IsoProjection.LEVEL_HEIGHT) < 0.01, "地面遮罩应贴合实际顶面高度")
-	_expect(moves.has("1,0") and filled.size() == 6 and not filled.has(Vector2i.ZERO)
+	_expect(not moves.has("1,0") and filled.size() == 6 and not filled.has(Vector2i.ZERO)
 		and not filled.has(Vector2i(1, 0)) and not filled.has(Vector2i(1, 1)),
-		"角色占用格不应铺移动色块，友军格仍允许经过")
+		"友军和敌军占用格均不在移动范围内，也不应铺移动色块")
 	_expect(edges == {
-		Vector2i(0, 0): 0b1001, Vector2i(1, 0): 0b0001, Vector2i(2, 0): 0b0011,
-		Vector2i(0, 1): 0b1000, Vector2i(2, 1): 0b0010,
-		Vector2i(0, 2): 0b1100, Vector2i(1, 2): 0b0100, Vector2i(2, 2): 0b0110,
-	}, "只应描绘移动范围的外沿，范围内的共用边与孔洞不描边")
+		Vector2i(0, 0): 0b1011, Vector2i(2, 0): 0b1011,
+		Vector2i(0, 1): 0b1010, Vector2i(2, 1): 0b1010,
+		Vector2i(0, 2): 0b1100, Vector2i(1, 2): 0b0101, Vector2i(2, 2): 0b0110,
+	}, "描边应沿可达区域外沿，避开与外围相连的占用格")
 	overlay.clear_range_highlight()
 	_expect(not is_instance_valid(ground), "清除移动高亮时应同时移除色块和描边")
 	parent.free()
@@ -143,6 +169,10 @@ func _run_b2() -> void:
 	battle._hud_select_unit(String(player.id))
 	_expect(not selection_play_times.has(&"ui_select"), "重复点选当前单位不应重播选中音效")
 	_expect(battle.current_move_range.has("1,0"), "B2 高差目标不在移动指示范围")
+	battle._perform_move(player, enemy.position)
+	_expect(player.position == Vector2i.ZERO and not player.hasMoved
+		and battle.mode == battle.Mode.UNIT_SELECTED and battle._pending_move_undo.is_empty()
+		and not battle.battle_ui.has_open_menu(), "目标被占用时应保留选中状态和原位")
 	battle._last_path_update_msec = -100
 	battle._update_hover_path(target)
 	_expect(battle.range_overlay.has_method("threat_arrow_count")
@@ -315,6 +345,17 @@ func _run_b2() -> void:
 		attack.pressed.emit()
 	_expect(attacks[0] == 1 and battle.battle_ui.get_srpg_forecast().is_empty()
 		and not battle.battle_ui.has_open_menu(), "点选目标后应提交一次攻击并关闭菜单、预测")
+	# 敌人占据 (2,0)，从 (1,0) 到 (3,0) 必须向下绕行，最后向上落位。
+	player.hasMoved = false
+	player.stats.mov = 4
+	battle._select_unit(player)
+	battle._on_tile_click(3, 0)
+	await create_timer(1.0).timeout
+	var detour_goal := Vector2i(3, 0)
+	_expect(player.position == detour_goal and FacingRules.get_facing(player) == Vector2i.UP
+		and sprite.global_position.is_equal_approx(sprite._b2_cell_world(detour_goal))
+		and battle.grid.unit_at(2, 0).get(&"id") == enemy.id and battle.battle_ui.has_open_menu(),
+		"点击敌人后方的空格应沿绕行路线落位，再打开行动菜单")
 	battle.queue_free()
 	await process_frame
 	await process_frame

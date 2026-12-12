@@ -1,7 +1,7 @@
 ## systems/grid_system.gd — 网格世界模型（对应 src/systems/GridSystem.ts）
 ##
 ## 持有地形矩阵 + 单位占位；提供：
-##   - compute_move_range  Dijkstra（考虑地形消耗、非己方单位阻挡）
+##   - compute_move_range  Dijkstra（考虑地形消耗、单位和建筑阻挡）
 ##   - compute_attack_range 移动范围与攻击范围【解耦】（攻击范围仅反映"原地能打到哪里"）
 ##   - find_path           A*（曼哈顿启发，显示移动轨迹）
 ##
@@ -115,10 +115,18 @@ static func _key(x: int, y: int) -> String:
 
 const DIRS := [[1,0],[-1,0],[0,1],[0,-1]]
 
+
+## 进入相邻格的花费，99 表示地形、建筑或单位阻挡。
+func _move_cost(x: int, y: int, move_type: StringName) -> int:
+	if not can_stand(x, y) or cell_to_unit[y][x] != null:
+		return 99
+	return tiles[y][x][&"move_cost"].get(move_type, 99)
+
+
 ## Dijkstra：从 (sx,sy) 出发，移动类型 move_type、移动力 mov 的所有可达格子。
-## 非己方单位阻挡。返回 { "x,y" -> cost }。
+## 返回 { "x,y" -> cost }，包括起点。
 func compute_move_range(
-	sx: int, sy: int, move_type: StringName, mov: int, ally_faction: StringName
+	sx: int, sy: int, move_type: StringName, mov: int, _ally_faction: StringName
 ) -> Dictionary:
 	var result: Dictionary = {}
 	var visited: Dictionary = {}
@@ -135,21 +143,11 @@ func compute_move_range(
 		for d in DIRS:
 			var nx: int = cur[&"x"] + d[0]
 			var ny: int = cur[&"y"] + d[1]
-			if not in_bounds(nx, ny):
-				continue
-			if building_cells.has(_key(nx, ny)):
-				continue
-			var tile: Dictionary = tiles[ny][nx]
-			if not tile[&"walkable"]:
-				continue
-			var cost: int = tile[&"move_cost"].get(move_type, 99)
+			var cost: int = _move_cost(nx, ny, move_type)
 			if cost >= 99:
 				continue
 			var new_cost: int = cur[&"cost"] + cost
 			if new_cost > mov:
-				continue
-			var blocker: Dictionary = unit_at(nx, ny)
-			if not blocker.is_empty() and blocker[&"faction"] != ally_faction:
 				continue
 			var nk := _key(nx, ny)
 			if not result.has(nk) or new_cost < result[nk]:
@@ -218,14 +216,7 @@ func find_path(start: Vector2i, goal: Vector2i, move_type: StringName, max_cost:
 		for delta in DIRS:
 			var nx: int = cp.x + delta[0]
 			var ny: int = cp.y + delta[1]
-			if not in_bounds(nx, ny):
-				continue
-			if building_cells.has(_key(nx, ny)):
-				continue
-			var tile: Dictionary = tiles[ny][nx]
-			if not tile[&"walkable"]:
-				continue
-			var cost: int = tile[&"move_cost"].get(move_type, 99)
+			var cost: int = _move_cost(nx, ny, move_type)
 			if cost >= 99:
 				continue
 			var g: int = cur[&"g"] + cost

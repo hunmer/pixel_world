@@ -1882,26 +1882,24 @@ func _open_menu_in_place() -> void:
 
 
 func _perform_move(u: Dictionary, target: Vector2i) -> void:
-	mode = Mode.ANIMATING
-	_clear_range_highlight()
-	# 记录出发点：顶层行动菜单撤销移动时把单位送回这里。
 	var from_pos: Vector2i = u.position
-	# _pending_move_undo 由 battle.gd 维护（菜单确认/取消时读它），弹出菜单前先设置。
-	# 同时记录出发朝向：取消移动时一并恢复（place_unit 会把朝向转成移动方向）。
-	_pending_move_undo = { &"unit": u, &"from": from_pos, &"facing": FacingRules.get_facing(u) }
-	var path := grid.find_path(u.position, target, u.moveType, u.stats.mov)
-	if path.is_empty() or path.size() <= 1:
-		battle_ui.open_unit_menu(u, target, from_pos)
-		_update_attack_preview_targets(target)
+	var path := grid.find_path(from_pos, target, u.moveType, u.stats.mov)
+	_clear_range_highlight()
+	if path.is_empty():
+		_select_unit(u)
 		return
+	if path.size() == 1:
+		_open_menu_in_place()
+		return
+	mode = Mode.ANIMATING
+	# 取消行动菜单时恢复移动前的位置和朝向。
+	_pending_move_undo = { &"unit": u, &"from": from_pos, &"facing": FacingRules.get_facing(u) }
 	var us: UnitSprite3D = _unit_sprites[u.id]
 	Sfx.play_step(StringName(grid.tile_at(target.x, target.y).get(&"type", &"plain")))
 	us.move_along_path(path.slice(1), func():
 		grid.place_unit(u, target.x, target.y)
-		# 逻辑朝向取移动末段方向（与 sprite 逐段动画的最终朝向一致）；
-		# place_unit 的净位移朝向仅在无完整路径时作为兜底。
-		if path.size() >= 2:
-			FacingRules.face_move(u, path[path.size() - 2], path[path.size() - 1])
+		# 逻辑朝向与逐格动画一致，采用最后一步方向。
+		FacingRules.face_move(u, path[path.size() - 2], path[path.size() - 1])
 		u.hasMoved = true
 		us.update_state()
 		battle_ui.open_unit_menu(u, target, from_pos)

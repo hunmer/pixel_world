@@ -30,9 +30,10 @@ func _test_ranges() -> void:
 	_check(not danger.has("4,0"), "危险区不使用简单移动力加射程圆")
 	var ally: Dictionary = _unit(&"ally", &"enemy", Vector2i(2, 0), &"ironSword", 0)
 	grid.place_unit(ally, 2, 0)
+	enemy.stats.mov = 5
 	ranges = Threat.unit_ranges(grid, enemy)
-	_check(ranges.moveRange.has("2,0"), "友军占位仍允许穿越")
-	_check(not ranges.attackTiles.has("3,0"), "友军占位不能作为攻击落点")
+	_check(not ranges.moveRange.has("2,0") and not ranges.moveRange.has("3,0"), "友军应阻断单格通道，即使剩余移动力足够")
+	_check(not ranges.attackTiles.has("3,0"), "威胁范围不能从被友军阻断的格子扩展")
 	var archer: Dictionary = _unit(&"archer", &"enemy", Vector2i(0, 0), &"ironBow", 0)
 	grid.remove_unit(enemy)
 	grid.place_unit(archer, 0, 0)
