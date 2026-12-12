@@ -88,16 +88,18 @@ export function Map3DView({
     onPointerLeaveCell, onRegionSelect, isTerrainShortcutHeld, onClearRegionSelection, onRotate, onPreviewCapture,
     fixedPreviewCamera, cols, rows,
   })
+  const visibleRegionRect = regionDrag ? null : regionRect
 
   const webglFailed = useMap3DScene({
     bundleRef, containerRef, coordinateLayerRef, regionHandlesRef, gridRef, topListRef, edgePan,
     showCoordinates, hasGrid, fixedPreviewCamera, applyMovementColors, setZoomPct, onPreviewCapture, onRelease, onCancel,
   })
-  useMap3DRegionBox(bundleRef, { ...dimensions, regionRect, regionResize })
+  useMap3DRegionBox(bundleRef, { ...dimensions, regionRect: visibleRegionRect, regionResize })
   useMap3DTerrain(bundleRef, terrain, { ...dimensions, grid, blockLayout, tileOverrides, assetSources, movementCosts, movementPath })
   const { neededSpriteIds, spriteTick } = useMap3DSpriteAssets(bundleRef, { hasGrid, propsList, buildings, buildingBrush, assetSources })
   useMap3DOverlays(bundleRef, topListRef, {
-    ...dimensions, hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys, bandRect, regionRect, pasteRect, grid, blockLayout,
+    ...dimensions, hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys,
+    bandRect: regionDrag ?? bandRect, regionRect: visibleRegionRect, pasteRect, grid, blockLayout,
   })
   useMap3DEntities(bundleRef, interactionRef, {
     ...dimensions, grid, blockLayout, quadrant, propsList, buildings, buildingBrush, assetSources, units, portraits, selection,
@@ -122,11 +124,6 @@ export function Map3DView({
 
   return (
     <div className="flex min-h-0 flex-col rounded-lg border bg-card lg:h-full">
-      {regionDrag && (
-        <p className="shrink-0 px-3 pt-2 text-xs text-muted-foreground">
-          框选中：{regionDrag.width}×{regionDrag.height}
-        </p>
-      )}
       <div
         ref={containerRef}
         role="group"
@@ -146,12 +143,17 @@ export function Map3DView({
         onDoubleClick={handleDoubleClick}
         onContextMenu={(event) => event.preventDefault()}
       >
-        {regionRect && regionResize?.interactive && (
+        {regionDrag && (
+          <p className="pointer-events-none absolute left-3 top-2 z-10 rounded bg-card/90 px-2 py-1 text-xs text-muted-foreground">
+            框选中：{regionDrag.width}×{regionDrag.height}
+          </p>
+        )}
+        {visibleRegionRect && regionResize?.interactive && (
           <Map3DRegionHandles
             handlesRef={regionHandlesRef}
             containerRef={containerRef}
             bundleRef={bundleRef}
-            rect={regionRect}
+            rect={visibleRegionRect}
             resize={regionResize}
             cols={cols}
             rows={rows}
