@@ -155,3 +155,18 @@ func install_focus() -> void:
 	focus_material.set_shader_parameter("focus_feather", 0.19)
 	rect.material = focus_material
 	layer.add_child(rect)
+
+
+func attach_glow(light: OmniLight3D) -> void:
+	var glow := MeshInstance3D.new()
+	glow.name = "Glow"
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * clampf(light.omni_range * 0.4, 0.3, 2.0)
+	glow.mesh = quad
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/torch_halo.gdshader")
+	material.set_shader_parameter("tint", light.light_color)
+	material.set_shader_parameter("energy", light.light_energy)
+	glow.material_override = material
+	light.add_child(glow)

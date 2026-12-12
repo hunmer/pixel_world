@@ -330,6 +330,8 @@ func set_torch_blocks(torch_entries: Array) -> void:
 			var world := IsoProjection.grid_to_world(cell, level)
 			_torch_lights.append(TorchBlockScript.make_light(_terrain_3d, world,
 				float(block["light_energy"]) * _torch_night_amount, block["light_range"], block["light_color"]))
+			if atmosphere != null:
+				atmosphere.attach_glow(_torch_lights.back())
 	if grid != null:
 		for cell: Vector2i in affected:
 			if _in_bounds(cell):
@@ -348,6 +350,9 @@ func set_torch_night_amount(amount: float) -> void:
 		var light := _torch_lights[index]
 		if is_instance_valid(light):
 			light.light_energy = maxf(0.0, float(_torch_blocks[index]["light_energy"])) * next
+			var glow := light.get_node_or_null("Glow") as MeshInstance3D
+			if glow != null:
+				glow.material_override.set_shader_parameter("energy", light.light_energy)
 
 
 func set_building_visuals(entries: Array, refresh_existing := true) -> void:

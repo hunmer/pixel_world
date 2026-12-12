@@ -39,6 +39,11 @@ func _run() -> void:
 	check(renderer.atmosphere.layers.Leaves.multimesh.instance_count == 2, "树冠落叶")
 	check(renderer.atmosphere.layers.Dust.multimesh.instance_count == 1, "微尘采样")
 	check(not renderer.atmosphere.grounds.is_empty(), "不透明柱体云影")
+	renderer.set_torch_blocks([{"x": 1, "y": 0}])
+	renderer.set_torch_night_amount(1.0)
+	var torch: OmniLight3D = renderer._torch_lights[0]
+	check(torch.light_energy > 0.0 and torch.has_node("Glow"), "火把局部光晕")
+	check(torch.get_node("Glow").material_override.get_shader_parameter("energy") == torch.light_energy, "光晕随火光亮度")
 	var sky := Environment.new()
 	field.use_sky(sky)
 	field.update_haze(camera)
