@@ -651,6 +651,8 @@ func _append_prop(props: Dictionary, cell: Vector2i, block: Dictionary) -> void:
 	var normal_texture: Texture2D = block.get("normal_texture", null)
 	var lit := not bool(block.get("emissive", false)) and (normal_texture != null or not bool(block.get("building", false)))
 	var key := "%d:%s:%s:%d:%s" % [atlas.get_instance_id(), str(region), str(display_scale), normal_texture.get_instance_id() if normal_texture != null else 0, str(lit)]
+	if atmosphere != null and block.get("building", false):
+		key += ":building"
 	if block.has("canopy"):
 		key += ":tree"
 	if not props.has(key):
@@ -751,7 +753,8 @@ func _commit_prop_group(chunk: Node3D, group: Dictionary) -> void:
 		(_prop_instances[cell] as Array).append(entry)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = multimesh
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var casts: bool = atmosphere != null and (group.get("canopy") != null or metas[0].building)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(instance)
 
 

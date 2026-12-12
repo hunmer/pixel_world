@@ -31,6 +31,11 @@ func _run() -> void:
 	root.add_child(renderer)
 	renderer.enable_environment()
 	renderer.setup(GridSystem.new(3, 2, [[&"forest", &"plain", &"water"], [&"forest", &"grass", &"fort"]]))
+	var shadow_batches := 0
+	for node in renderer._terrain_3d.find_children("*", "MultiMeshInstance3D", true, false):
+		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			shadow_batches += 1
+	check(shadow_batches == 2, "两类树投影，石头不额外投影")
 	var trees: Dictionary = renderer.atmosphere.canopies
 	check(trees.size() == 2, "森林树冠材质不应用于石头")
 	renderer.rebuild_all()
