@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { GAME_ROOT } from "../../../game-paths.mjs"
 import { BattlefieldError, blockLayoutLevelAt, ensureBlockLayout, inspectBattlefield, terrainGrid } from "../../../shared/battlefield.mjs"
 import {
+  applyBuildingBatchAdjustment,
   applyBuildingMove,
   applyHeightStroke,
   applyRegionMove,
@@ -20,6 +21,7 @@ import {
   rectCells,
   rectContains,
   rectWithinGrid,
+  removeSelectedScenery,
   snapshotRegion,
 } from "./regionOps.mjs"
 
@@ -616,6 +618,52 @@ test("applyRegionMove：边缘填充从未被覆盖的外围格向内延伸地�
   const noEdge = { ...rowsDraft, rows: draft.rows.slice(0, 3) }
   const move = (mode) => applyRegionMove(noEdge, source, 1, 0, undefined, { mode }).document
   assert.deepEqual(move("edge"), move("empty"))
+})
+
+test("批量旋转按最终占地校验，保留建筑顺序和实例字段", () => {
+  const draft = deepFreeze({
+    rows: Array(5).fill("....."),
+    buildings: [
+      { instance_id: "a", asset_id: "hall", x: 1, y: 1, rotation: 0, name: "A" },
+      { instance_id: "b", asset_id: "hall", x: 0, y: 2, rotation: 0 },
+      { instance_id: "c", asset_id: "hut", x: 4, y: 4, rotation: 0 },
+    ],
+  })
+  const footprints = { hall: { w: 2, h: 1 } }
+  const rotated = applyBuildingBatchAdjustment(draft, ["a", "b"], "clockwise", footprints)
+  assert.deepEqual(rotated.buildings.map(({ instance_id, rotation }) => [instance_id, rotation]), [["a", 1], ["b", 1], ["c", 0]])
+  assert.equal(rotated.buildings[0].name, "A")
+  assert.strictEqual(rotated.buildings[2], draft.buildings[2])
+  assert.deepEqual(applyBuildingBatchAdjustment(rotated, ["a", "b"], "counterclockwise", footprints), draft)
+  assertBattlefieldError(() => applyBuildingBatchAdjustment(draft, ["a", "c"], "clockwise", footprints), "buildings.instance_id", "重叠")
+})
+
+test("批量缩放让各建筑宽度变化一格，达到最小时跳过该建筑", () => {
+  const draft = deepFreeze({
+    rows: Array(5).fill("........"),
+    buildings: [
+      { instance_id: "a", asset_id: "hall", x: 0, y: 0, rotation: 0 },
+      { instance_id: "b", asset_id: "hut", x: 4, y: 0, rotation: 0 },
+    ],
+  })
+  const footprints = { hall: { w: 2, h: 1 } }
+  const enlarged = applyBuildingBatchAdjustment(draft, ["a", "b"], "grow", footprints)
+  assert.deepEqual(enlarged.buildings.map(({ scale }) => scale), [1.5, 2])
+  const shrank = applyBuildingBatchAdjustment(draft, ["a", "b"], "shrink", footprints)
+  assert.equal(shrank.buildings[0].scale, 0.5)
+  assert.strictEqual(shrank.buildings[1], draft.buildings[1])
+  assert.strictEqual(applyBuildingBatchAdjustment(shrank, ["a", "b"], "shrink", footprints), shrank)
+})
+
+test("批量删除只移除选中的建筑和植物，同格植物按原索引区分", () => {
+  const draft = deepFreeze({
+    ...rowsDraft,
+    buildings: [{ instance_id: "a" }, { instance_id: "b" }],
+    props: [{ x: 0, y: 0, asset_id: "pine" }, { x: 0, y: 0, asset_id: "oak" }, { x: 2, y: 1, asset_id: "grass" }],
+  })
+  const deleted = removeSelectedScenery(draft, ["b"], [0, 2])
+  assert.deepEqual(deleted.buildings, [draft.buildings[0]])
+  assert.deepEqual(deleted.props, [draft.props[1]])
 })
 
 test("applyBuildingMove：仅平移指定的旋转缩放建筑，越界和占用冲突整笔拒绝", () => {

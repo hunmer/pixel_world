@@ -26,7 +26,7 @@ export function useMap3DRegionBox(
 
 }
 
-type OverlayOptions = GridDimensions & Pick<Map3DViewProps, "strokeKeys" | "bandRect" | "regionRect" |
+type OverlayOptions = GridDimensions & Pick<Map3DViewProps, "strokeKeys" | "selectedSceneryCells" | "bandRect" | "regionRect" |
   "pasteRect" | "grid" | "blockLayout"> & Required<Pick<Map3DViewProps, "plantBrush" | "brushPreviewSize">> & {
   hovered: Cell | null
   buildingBrush: Map3DViewProps["buildingBrush"]
@@ -35,7 +35,7 @@ type OverlayOptions = GridDimensions & Pick<Map3DViewProps, "strokeKeys" | "band
 export function useMap3DOverlays(
   bundleRef: SceneRef,
   topListRef: RefObject<number[]>,
-  { hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys, bandRect, regionRect, pasteRect, grid, blockLayout,
+  { hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys, selectedSceneryCells, bandRect, regionRect, pasteRect, grid, blockLayout,
     hasGrid, rows, cols }: OverlayOptions,
 ) {
   const previewRect = useMemo(() => {
@@ -55,7 +55,6 @@ export function useMap3DOverlays(
     const bundle = bundleRef.current
     if (!bundle || !bundle.overlay || !hasGrid) return
     const overlay = bundle.overlay
-    const strokeSet = strokeKeys ? new Set(strokeKeys) : null
     const entries: Array<{ key: string; x: number; y: number; color: string }> = []
     const seen = new Set<string>()
     const push = (rect: Rect | null | undefined, color: string) => {
@@ -70,15 +69,17 @@ export function useMap3DOverlays(
         }
       }
     }
-    if (strokeSet) {
-      for (const key of strokeSet) {
+    const pushKeys = (keys: Iterable<string> | null | undefined, color: string) => {
+      for (const key of keys ?? []) {
         if (seen.has(key)) continue
         const [x, y] = key.split(",").map(Number)
         if (!Number.isFinite(x) || !Number.isFinite(y) || y < 0 || y >= rows || x < 0 || x >= cols) continue
         seen.add(key)
-        entries.push({ key, x, y, color: "#3b5b8c" })
+        entries.push({ key, x, y, color })
       }
     }
+    pushKeys(selectedSceneryCells, "#0891b2")
+    pushKeys(strokeKeys, "#3b5b8c")
     push(bandRect, "#3b5b8c")
     push(brushPreview, "#f5f2e8")
     push(regionRect, "#3b5b8c")
@@ -100,5 +101,5 @@ export function useMap3DOverlays(
     }
     overlay.instanceMatrix.needsUpdate = true
     if (overlay.instanceColor) overlay.instanceColor.needsUpdate = true
-  }, [strokeKeys, bandRect, regionRect, pasteRect, previewRect, brushPreview, grid, blockLayout, hasGrid, rows, cols])
+  }, [strokeKeys, selectedSceneryCells, bandRect, regionRect, pasteRect, previewRect, brushPreview, grid, blockLayout, hasGrid, rows, cols])
 }

@@ -23,7 +23,10 @@ import { Map3DView } from "./Map3DView"
 import { MapGridView } from "./MapGridView"
 import { RecentTerrainPalette } from "./RecentTerrainPalette"
 import { useUnitPortraits } from "./unitPortraits"
-import { normalizeRect, rectWithinGrid, type RegionMoveSourceFill } from "./regionOps.mjs"
+import {
+  applyBuildingBatchAdjustment, cellKey, normalizeRect, rectCellKeys, rectWithinGrid, removeSelectedScenery,
+  type BuildingBatchAction, type RegionMoveSourceFill,
+} from "./regionOps.mjs"
 import { standLevelAt } from "./isoProjection.mjs"
 import { clearRegion } from "./paintOps.mjs"
 import { BIOMES, generateBattlefieldDocument } from "./biomes/generate.mjs"
@@ -53,7 +56,7 @@ import { BuildingActionsPopover, type SelectedMapItem } from "./SelectedPanel"
 import { HelpOverlay } from "./HelpOverlay"
 import type { Project } from "@/features/projects/types"
 import type { ReplaceSlot } from "./ReplacePanel"
-import type { EditorTool, OpenBuildingActions, UnitSelection, UnitSide } from "./types"
+import type { EditorTool, OpenBuildingActions, SceneryTarget, UnitSelection, UnitSide } from "./types"
 
 interface MapWorkspaceProps {
   project: Project
@@ -256,6 +259,42 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     setBuildingActions({ instanceId, clientX, clientY })
   }, [selectMapBuilding])
 
+  const toggleScenery = useCallback((target: SceneryTarget) => {
+    if (target.kind === "plant" && !docProps.includes(target.plant)) return
+    setBuildingActions(null)
+    setSelection(null)
+    setEditorTab("selected")
+    setSelectedMapItem((current) => {
+      let buildingIds = current?.kind === "scenery" ? current.buildingIds
+        : current?.kind === "building" ? [current.instanceId] : []
+      let plants = current?.kind === "scenery" ? current.plants : []
+      if (target.kind === "building") {
+        const { instanceId } = target
+        buildingIds = buildingIds.includes(instanceId)
+          ? buildingIds.filter((id) => id !== instanceId) : [...buildingIds, instanceId]
+      } else {
+        const { plant } = target
+        plants = plants.includes(plant) ? plants.filter((item) => item !== plant) : [...plants, plant]
+      }
+      return buildingIds.length || plants.length ? { kind: "scenery", buildingIds, plants } : null
+    })
+  }, [docProps])
+  const selectedScenery = useMemo(() => selectedMapItem?.kind === "scenery" ? {
+    ...selectedMapItem,
+    buildingIds: selectedMapItem.buildingIds.filter((id) => docBuildings.some((building) => building.instance_id === id)),
+    plants: selectedMapItem.plants.filter((plant) => docProps.includes(plant)),
+  } : null, [selectedMapItem, docBuildings, docProps])
+  const selectedSceneryCells = useMemo(() => {
+    if (!selectedScenery) return undefined
+    const cells = new Set(selectedScenery.plants.map(({ x, y }) => cellKey(x, y)))
+    for (const { instanceId, x, y, w, h } of sceneBuildings) {
+      if (selectedScenery.buildingIds.includes(instanceId)) {
+        for (const key of rectCellKeys({ x, y, width: w, height: h })) cells.add(key)
+      }
+    }
+    return cells
+  }, [selectedScenery, sceneBuildings])
+
   const canSelectBuilding = tool === "select" && !movementActive && !seizePicking && !pasteArmed
 
   // 素材摆放笔刷：建筑（含旋转展宽）/ 植物（1×1）。两种画布共用。
@@ -412,7 +451,23 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }, { footprints: placement.buildingFootprints }) as BattlefieldDocument)
   }
 
+  const adjustSelectedBuildings = useCallback((action: BuildingBatchAction) => {
+    if (!selectedScenery?.buildingIds.length) return
+    const labels = { clockwise: "顺时针旋转", counterclockwise: "逆时针旋转", grow: "放大", shrink: "缩小" }
+    applyEdit(`批量${labels[action]}建筑`, (doc) =>
+      applyBuildingBatchAdjustment(doc, selectedScenery.buildingIds, action, placement.buildingFootprints) as BattlefieldDocument)
+  }, [applyEdit, selectedScenery, placement.buildingFootprints])
+
   const deleteSelectedMapContent = useCallback(() => {
+    if (selectedScenery) {
+      const plants = new Set(selectedScenery.plants)
+      const indices = docProps.flatMap((plant, index) => plants.has(plant) ? [index] : [])
+      if (applyEdit("批量删除建筑和植物", (doc) =>
+        removeSelectedScenery(doc, selectedScenery.buildingIds, indices) as BattlefieldDocument)) {
+        setSelectedMapItem(null)
+      }
+      return
+    }
     if (selectedMapItem?.kind === "building") {
       const exists = docBuildings.some((building) => building.instance_id === selectedMapItem.instanceId)
       if (exists) {
@@ -437,7 +492,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       setRegionRect(null)
       setPasteArmed(false)
     }
-  }, [applyEdit, clearRegionContent, docBuildings, regionRect, selectedMapItem, setPasteArmed, setRegionRect])
+  }, [applyEdit, clearRegionContent, docBuildings, docProps, regionRect, selectedMapItem, selectedScenery, setPasteArmed, setRegionRect])
 
   // 素材面板选中素材：切到素材工具并清理吸管/粘贴等跨工具瞬态。
   function selectPlacementAsset(id: string | null) {
@@ -547,7 +602,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   // Esc 优先退出吸管，保留当前选区以便继续替换。
   useEffect(() => {
-    if (!picking && !seizePicking && !selection && !pasteArmed && !regionRect) return
+    if (!picking && !seizePicking && !selection && !pasteArmed && !regionRect && !selectedScenery) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !event.defaultPrevented && !isTypingTarget(event.target)) {
         if (rotationActive) {
@@ -560,13 +615,14 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         }
         setSeizePicking(false)
         setSelection(null)
+        if (selectedScenery) setSelectedMapItem(null)
         setPasteArmed(false)
         setRegionRect(null)
       }
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [picking, seizePicking, selection, pasteArmed, regionRect, rotationActive, clearRotation])
+  }, [picking, seizePicking, selection, pasteArmed, regionRect, rotationActive, selectedScenery, clearRotation])
 
   const clearRegionSelection = useCallback(() => {
     setRegionRect(null)
@@ -731,6 +787,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   onActivate={canvasActivate}
                   onSelectBuilding={canvasSelectBuilding}
                   onOpenBuildingActions={canvasBuildingActions}
+                  onToggleScenery={canvasSelectBuilding ? toggleScenery : undefined}
+                  selectedSceneryCells={rotationActive ? undefined : selectedSceneryCells}
                   onCopyBuilding={!rotationActive && canSelectBuilding ? copyBuilding : undefined}
                   movementCosts={rotationActive ? undefined : movementPreview.movement?.costs}
                   movementPath={rotationActive ? undefined : movementPath}
@@ -769,6 +827,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
                   onActivate={canvasActivate}
                   onSelectBuilding={canvasSelectBuilding}
                   onOpenBuildingActions={canvasBuildingActions}
+                  onToggleScenery={canvasSelectBuilding ? toggleScenery : undefined}
+                  selectedSceneryCells={rotationActive ? undefined : selectedSceneryCells}
                   movementCosts={rotationActive ? undefined : movementPreview.movement?.costs}
                   movementPath={rotationActive ? undefined : movementPath}
                   strokeKeys={strokeKeys}
@@ -844,7 +904,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           units={units}
           portraits={portraits}
           selection={selection}
-          selectedMapItem={selectedMapItem}
+          selectedMapItem={selectedScenery ?? selectedMapItem}
           grid={inspect.grid}
           onSelectUnit={setSelection}
           placeSide={placeSide}
@@ -901,6 +961,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           onRotationChange={placement.setBuildingRotation}
           onSelectedBuildingRotationChange={rotateSelectedBuilding}
           onSelectedBuildingScaleChange={scaleSelectedBuilding}
+          onSelectedBuildingBatchAction={adjustSelectedBuildings}
           onDeleteSelected={deleteSelectedMapContent}
           docProps={docProps}
           docBuildings={docBuildings}

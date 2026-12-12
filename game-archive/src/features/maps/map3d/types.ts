@@ -5,7 +5,7 @@ import type { Rect } from "../regionOps.mjs"
 import type { RegionResize } from "../regionResize"
 import type { PixelBounds, SceneAssetRenderMeta, SceneAssetSource } from "../sceneBillboard.mjs"
 import type { createTerrainMaterial } from "../terrainMaterial"
-import type { CanvasBuildingFootprint, OpenBuildingActions, UnitSide, UnitView } from "../types"
+import type { CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "../types"
 import type { UnitPortraits } from "../unitPortraits"
 
 export interface BuildingView extends CanvasBuildingFootprint {
@@ -33,6 +33,8 @@ export interface Map3DViewProps {
   onActivate: (x: number, y: number) => void
   onSelectBuilding?: (instanceId: string) => void
   onOpenBuildingActions?: OpenBuildingActions
+  onToggleScenery?: (target: SceneryTarget) => void
+  selectedSceneryCells?: ReadonlySet<string>
   onCopyBuilding?: (instanceId: string, x: number, y: number) => void
   strokeKeys?: readonly string[] | null
   brushPreviewSize?: number
@@ -56,7 +58,7 @@ export interface Map3DViewProps {
   onClearRegionSelection?: () => void
   onRotate?: (direction: "counterclockwise" | "clockwise" | "reset") => void
   // 场景实体：植物与建筑（占地已含旋转展宽；assetId 命中素材贴图时用真实 billboard）。
-  propsList: Array<{ x: number; y: number; assetId?: string }>
+  propsList: CanvasPlant[]
   buildings: BuildingView[]
   // 素材贴图来源（assetId → blob URL + render 元数据）；缺省时全部回退几何色块。
   assetSources?: ReadonlyMap<string, SceneAssetSource>

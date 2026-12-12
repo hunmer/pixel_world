@@ -1,3 +1,5 @@
+import type { DocumentPropRef } from "./useDocumentProjections"
+
 export type UnitSide = "playerUnits" | "enemyUnits"
 
 export interface MapMeta {
@@ -43,6 +45,15 @@ export interface CanvasBuildingFootprint {
 }
 
 export type OpenBuildingActions = (instanceId: string, clientX: number, clientY: number) => void
+
+export type SceneryTarget = { kind: "building"; instanceId: string } | { kind: "plant"; plant: DocumentPropRef }
+
+export interface CanvasPlant {
+  x: number
+  y: number
+  assetId?: string
+  documentProp?: DocumentPropRef
+}
 
 /** 网格/单位列表里定位一个单位的坐标（阵营 + 列表序号）。 */
 export interface UnitSelection {

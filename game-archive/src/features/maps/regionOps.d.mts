@@ -135,6 +135,13 @@ export function applyRegionMove(
 export function applyBuildingMove(
   document: object, instanceId: string, x: number, y: number, footprints?: Record<string, BuildingFootprint>,
 ): object
+export type BuildingBatchAction = "clockwise" | "counterclockwise" | "grow" | "shrink"
+export function applyBuildingBatchAdjustment(
+  document: object, instanceIds: readonly string[], action: BuildingBatchAction, footprints?: Record<string, BuildingFootprint>,
+): object
+export function buildingGridWidth(rotation: number, footprint?: BuildingFootprint): number
+export function stepBuildingScale(baseWidth: number, scale: number, step: 1 | -1): number | undefined
+export function removeSelectedScenery(document: object, buildingIds: readonly string[], plantIndices: readonly number[]): object
 export function rotatedRegionRect(rect: Rect, turns: number): Rect
 export function applyRegionRotation(
   document: object, rect: Rect, quarterTurns: number, footprints?: Record<string, BuildingFootprint>,

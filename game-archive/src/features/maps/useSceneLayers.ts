@@ -8,6 +8,7 @@ import { scaledBuildingFootprint } from "../../../shared/battlefield.mjs"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
 import type { SceneAssetSource } from "./sceneBillboard.mjs"
 import type { DocumentBuildingRef, DocumentPropRef } from "./useDocumentProjections"
+import type { CanvasPlant } from "./types"
 
 export interface SceneLayersOptions {
   projectId: string
@@ -20,7 +21,7 @@ export interface SceneLayersOptions {
 
 export interface SceneLayers {
   sceneBuildings: Array<{ instanceId: string; x: number; y: number; w: number; h: number; assetId: string; rotation: number; scale: number }>
-  sceneProps: Array<{ x: number; y: number; assetId: string }>
+  sceneProps: CanvasPlant[]
   sceneAssetSources: Map<string, SceneAssetSource>
 }
 
@@ -35,7 +36,7 @@ export function useSceneLayers({ projectId, assetLibrary, docProps, docBuildings
   }, [docBuildings, buildingFootprints])
   // 3D 画布的植物引用（docProps → assetId）。
   const sceneProps = useMemo(
-    () => docProps.map(({ x, y, asset_id }) => ({ x, y, assetId: asset_id })),
+    () => docProps.map((prop) => ({ x: prop.x, y: prop.y, assetId: prop.asset_id, documentProp: prop })),
     [docProps],
   )
   // 3D 视图的真实贴图来源：地块、植物和建筑。

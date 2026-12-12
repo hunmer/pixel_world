@@ -15,6 +15,9 @@ import {
   isStandableTerrain,
   placeBuilding,
   placeProp,
+  removeBuilding,
+  removeProp,
+  scaledBuildingFootprint,
   setBlockHeight,
   setTerrain,
   setTileOverride,
@@ -474,6 +477,45 @@ export function applyBuildingMove(document, instanceId, x, y, footprints) {
   if (building.x === x && building.y === y) return document
   return applyBuildingTransforms(document, new Map([[building, { ...building, x, y }]]),
     buildings.filter((item) => item !== building), footprints)
+}
+
+/** 批量旋转或等比调整一格宽度，按所有建筑的最终占地统一校验。 */
+export function applyBuildingBatchAdjustment(document, instanceIds, action, footprints) {
+  if (!Array.isArray(document.buildings)) return document
+  const selected = new Set(instanceIds)
+  const adjusted = new Map()
+  for (const building of document.buildings) {
+    if (!isPlainObject(building) || !selected.has(building.instance_id)) continue
+    if (action === "clockwise" || action === "counterclockwise") {
+      const rotation = ((building.rotation ?? 0) + (action === "clockwise" ? 1 : 3)) % 4
+      adjusted.set(building, { ...building, rotation })
+    } else {
+      const baseWidth = buildingGridWidth(building.rotation, footprints?.[building.asset_id])
+      const scale = stepBuildingScale(baseWidth, building.scale ?? 1, action === "grow" ? 1 : -1)
+      if (scale !== undefined) adjusted.set(building, { ...building, scale })
+    }
+  }
+  if (adjusted.size === 0) return document
+  return applyBuildingTransforms(document, adjusted, document.buildings.filter((building) => !adjusted.has(building)), footprints)
+}
+
+export function buildingGridWidth(rotation, footprint) {
+  return (rotation % 2 === 1 ? footprint?.h : footprint?.w) ?? 1
+}
+
+/** 以当前朝向的实际占地宽度为基准调整一格，触及上下限时返回 undefined。 */
+export function stepBuildingScale(baseWidth, scale, step) {
+  const width = scaledBuildingFootprint({ w: baseWidth, h: 1 }, scale).w
+  const target = width + step
+  if (target < Math.ceil(baseWidth * 0.5) || target > baseWidth * 4) return undefined
+  return target / baseWidth
+}
+
+export function removeSelectedScenery(document, buildingIds, plantIndices) {
+  let next = document
+  for (const id of new Set(buildingIds)) next = removeBuilding(next, id)
+  for (const index of [...new Set(plantIndices)].sort((a, b) => b - a)) next = removeProp(next, index)
+  return next
 }
 
 function fillVacatedRegion(next, original, grid, source, target, sourceFill, zAt) {

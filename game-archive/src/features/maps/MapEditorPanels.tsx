@@ -6,7 +6,7 @@
 import type { ReactNode } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { applyTerrainStroke, rectCellKeys } from "./regionOps.mjs"
-import type { Rect, RegionSnapshot } from "./regionOps.mjs"
+import type { BuildingBatchAction, Rect, RegionSnapshot } from "./regionOps.mjs"
 import type { RegionPreset } from "./presetStore.mjs"
 import { removeBuilding, removeProp, removeUnit, setUnitMeta, setVictory } from "./shared"
 import { terrainMeta } from "./terrain"
@@ -92,6 +92,7 @@ export interface MapEditorPanelsProps {
   onRotationChange: (rotation: 0 | 1 | 2 | 3) => void
   onSelectedBuildingRotationChange: (rotation: 0 | 1 | 2 | 3) => void
   onSelectedBuildingScaleChange: (scale: number) => void
+  onSelectedBuildingBatchAction: (action: BuildingBatchAction) => void
   onDeleteSelected: () => void
   docProps: DocumentPropRef[]
   docBuildings: DocumentBuildingRef[]
@@ -166,6 +167,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     onRotationChange,
     onSelectedBuildingRotationChange,
     onSelectedBuildingScaleChange,
+    onSelectedBuildingBatchAction,
     onDeleteSelected,
     docProps,
     docBuildings,
@@ -326,6 +328,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
           cell={selectedCell}
           onBuildingRotationChange={onSelectedBuildingRotationChange}
           onBuildingScaleChange={onSelectedBuildingScaleChange}
+          onBuildingBatchAction={onSelectedBuildingBatchAction}
           onDelete={onDeleteSelected}
         />
       </TabsContent>

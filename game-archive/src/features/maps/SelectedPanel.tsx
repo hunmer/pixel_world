@@ -7,11 +7,13 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { RotateCcw, RotateCw, Trash2, ZoomIn, ZoomOut } from "lucide-react"
 import { scaledBuildingFootprint } from "../../../shared/battlefield.mjs"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
-import type { DocumentBuildingRef } from "./useDocumentProjections"
+import type { DocumentBuildingRef, DocumentPropRef } from "./useDocumentProjections"
+import { buildingGridWidth, stepBuildingScale, type BuildingBatchAction } from "./regionOps.mjs"
 
 export type SelectedMapItem =
   | { kind: "building"; instanceId: string }
   | { kind: "cell"; x: number; y: number }
+  | { kind: "scenery"; buildingIds: string[]; plants: DocumentPropRef[] }
 
 interface SelectedPanelProps {
   projectId: string
@@ -21,16 +23,13 @@ interface SelectedPanelProps {
   cell: { x: number; y: number; terrainId: string; terrainName: string; tileAsset: AssetLibraryEntry | null } | null
   onBuildingRotationChange: (rotation: 0 | 1 | 2 | 3) => void
   onBuildingScaleChange: (scale: number) => void
+  onBuildingBatchAction: (action: BuildingBatchAction) => void
   onDelete: () => void
 }
 
 const ROTATION_LABELS = ["0°", "90°", "180°", "270°"] as const
 const MIN_BUILDING_SCALE = 0.5
 const MAX_BUILDING_SCALE = 4
-
-function buildingGridWidth(rotation: number, footprint: AssetLibraryEntry["footprint"]) {
-  return (rotation % 2 === 1 ? footprint?.h : footprint?.w) ?? 1
-}
 
 interface BuildingActionsPopoverProps extends Pick<SelectedPanelProps, "onBuildingRotationChange" | "onBuildingScaleChange" | "onDelete"> {
   building: DocumentBuildingRef
@@ -45,7 +44,8 @@ export function BuildingActionsPopover({
 }: BuildingActionsPopoverProps) {
   const scale = building.scale ?? 1
   const baseWidth = buildingGridWidth(building.rotation, footprint)
-  const width = Math.ceil(baseWidth * scale)
+  const largerScale = stepBuildingScale(baseWidth, scale, 1)
+  const smallerScale = stepBuildingScale(baseWidth, scale, -1)
   const actions = [
     {
       label: "顺时针旋转",
@@ -60,14 +60,14 @@ export function BuildingActionsPopover({
     {
       label: "放大尺寸",
       icon: ZoomIn,
-      disabled: width >= baseWidth * MAX_BUILDING_SCALE,
-      run: () => onBuildingScaleChange((width + 1) / baseWidth),
+      disabled: largerScale === undefined,
+      run: () => { if (largerScale !== undefined) onBuildingScaleChange(largerScale) },
     },
     {
       label: "缩小尺寸",
       icon: ZoomOut,
-      disabled: width <= Math.ceil(baseWidth * MIN_BUILDING_SCALE),
-      run: () => onBuildingScaleChange((width - 1) / baseWidth),
+      disabled: smallerScale === undefined,
+      run: () => { if (smallerScale !== undefined) onBuildingScaleChange(smallerScale) },
     },
     { label: "删除建筑", icon: Trash2, run: onDelete, destructive: true },
   ]
@@ -159,10 +159,41 @@ export function SelectedPanel({
   cell,
   onBuildingRotationChange,
   onBuildingScaleChange,
+  onBuildingBatchAction,
   onDelete,
 }: SelectedPanelProps) {
   if (!selection) {
-    return <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">点击地图中的建筑或方块查看素材信息。</p>
+    return <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">点击建筑或方块查看详情，按住 Ctrl 点击建筑或植物可多选。</p>
+  }
+
+  if (selection.kind === "scenery") {
+    const buildingCount = selection.buildingIds.length
+    const plantCount = selection.plants.length
+    if (buildingCount + plantCount === 0) return <p className="text-xs text-muted-foreground">所选建筑或植物已不存在。</p>
+    return (
+      <section className="grid content-start gap-3 text-sm" aria-label="批量编辑">
+        <p className="text-muted-foreground">已选 {buildingCount} 座建筑 · {plantCount} 株植物</p>
+        {buildingCount > 0 && (
+          <div className="grid grid-cols-2 gap-2" aria-label="批量调整建筑">
+            <Button type="button" size="sm" variant="outline" onClick={() => onBuildingBatchAction("clockwise")}>
+              <RotateCw aria-hidden />顺时针旋转
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => onBuildingBatchAction("counterclockwise")}>
+              <RotateCcw aria-hidden />逆时针旋转
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => onBuildingBatchAction("grow")}>
+              <ZoomIn aria-hidden />放大尺寸
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => onBuildingBatchAction("shrink")}>
+              <ZoomOut aria-hidden />缩小尺寸
+            </Button>
+          </div>
+        )}
+        <Button type="button" size="sm" variant="destructive" onClick={onDelete}>
+          <Trash2 aria-hidden />删除所选
+        </Button>
+      </section>
+    )
   }
 
   if (selection.kind === "building") {

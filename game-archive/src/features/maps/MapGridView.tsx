@@ -7,7 +7,7 @@ import { RegionCornerHandles } from "./RegionCornerHandles"
 import type { RegionResize } from "./regionResize"
 import { terrainMeta } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
-import type { CanvasBuildingFootprint, OpenBuildingActions, UnitSide, UnitView } from "./types"
+import type { CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "./types"
 import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
 import { buildingAtCell } from "./workspaceTools"
 
@@ -21,6 +21,8 @@ interface MapGridViewProps {
   onActivate: (x: number, y: number, fromKeyboard?: boolean) => void
   onSelectBuilding?: (instanceId: string) => void
   onOpenBuildingActions?: OpenBuildingActions
+  onToggleScenery?: (target: SceneryTarget) => void
+  selectedSceneryCells?: ReadonlySet<string>
   // 笔刷/区域扩展（可选，缺省保持纯点击行为）：
   strokeKeys?: readonly string[] | null
   brushPreviewSize?: number
@@ -31,7 +33,7 @@ interface MapGridViewProps {
   moveRegionWithArrows?: boolean
   pickBuildingForMove?: boolean
   placementFootprint?: { w: number; h: number } | null
-  plants?: ReadonlyArray<CellPosition>
+  plants?: readonly CanvasPlant[]
   buildings?: ReadonlyArray<CanvasBuildingFootprint>
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
@@ -59,6 +61,8 @@ export function MapGridView({
   onActivate,
   onSelectBuilding,
   onOpenBuildingActions,
+  onToggleScenery,
+  selectedSceneryCells,
   strokeKeys = null,
   brushPreviewSize = 1,
   bandRect = null,
@@ -91,6 +95,9 @@ export function MapGridView({
   const draggingRef = useRef(false)
   const regionDragStartRef = useRef<CellPosition | null>(null)
   const regionDragRef = useRef<Rect | null>(null)
+  const sceneryClick = useRef<{ target: SceneryTarget; x: number; y: number } | null>(null)
+  const regionCallbacks = useRef({ onToggleScenery, onRegionSelect })
+  regionCallbacks.current = { onToggleScenery, onRegionSelect }
   const lastCellRef = useRef<string | null>(null)
   const suppressClickRef = useRef(false)
 
@@ -121,7 +128,13 @@ export function MapGridView({
         regionDragStartRef.current = null
         const rect = regionDragRef.current
         regionDragRef.current = null
-        if (rect && onRegionSelect) onRegionSelect(rect)
+        const click = sceneryClick.current
+        sceneryClick.current = null
+        if (click && Math.hypot(event.clientX - click.x, event.clientY - click.y) < 4) {
+          regionCallbacks.current.onToggleScenery?.(click.target)
+        } else if (rect) {
+          regionCallbacks.current.onRegionSelect?.(rect)
+        }
         suppressClickRef.current = true
         setRegionDrag(null)
       }
@@ -131,6 +144,7 @@ export function MapGridView({
       if (!event.isPrimary) return
       regionDragStartRef.current = null
       regionDragRef.current = null
+      sceneryClick.current = null
       setRegionDrag(null)
       draggingRef.current = false
       suppressClickRef.current = false
@@ -161,10 +175,18 @@ export function MapGridView({
   function handlePointerDown(event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) {
     if (!event.isPrimary || event.button !== 0) return
     suppressClickRef.current = false
+    sceneryClick.current = null
     if ((event.ctrlKey && !isTerrainShortcutHeld?.()) || event.metaKey) {
+      if (event.ctrlKey && onToggleScenery) {
+        const instanceId = buildingAtCell(buildings, x, y)?.instanceId
+        const plant = plants?.find((item) => item.x === x && item.y === y)?.documentProp
+        const target: SceneryTarget | null = instanceId ? { kind: "building", instanceId }
+          : plant ? { kind: "plant", plant } : null
+        sceneryClick.current = target && { target, x: event.clientX, y: event.clientY }
+      }
       regionDragStartRef.current = { x, y }
       regionDragRef.current = { x, y, width: 1, height: 1 }
-      setRegionDrag(regionDragRef.current)
+      if (!sceneryClick.current) setRegionDrag(regionDragRef.current)
       return
     }
     lastCellRef.current = `${x},${y}`
@@ -178,6 +200,7 @@ export function MapGridView({
     const primaryPressed = (event.buttons & 1) !== 0
     if (primaryPressed && regionDragStartRef.current) {
       const start = regionDragStartRef.current
+      if (x !== start.x || y !== start.y) sceneryClick.current = null
       regionDragRef.current = {
         x: Math.min(start.x, x),
         y: Math.min(start.y, y),
@@ -252,6 +275,7 @@ export function MapGridView({
     <div
       className="overflow-auto rounded-lg border bg-card p-2 lg:h-full"
       onDoubleClick={(event) => {
+        if (event.ctrlKey || event.metaKey) return
         event.preventDefault()
         regionDragStartRef.current = null
         regionDragRef.current = null
@@ -313,6 +337,7 @@ export function MapGridView({
               const inPreview = previewRect !== null && rectContains(previewRect, x, y)
               const inBrushPreview = brushPreview !== null && rectContains(brushPreview, x, y)
               const scenery = sceneryByCell.get(key)
+              const scenerySelected = selectedSceneryCells?.has(key)
               const label = `第${y + 1}行第${x + 1}列 ${meta?.label ?? `未知地形 ${cell}`}${
                 unit ? `，${sideLabel(unit.side)} ${unitLabel(unit)}` : ""
               }${scenery ? `，${scenery}` : ""}`
@@ -326,7 +351,7 @@ export function MapGridView({
                   type="button"
                   role="gridcell"
                   tabIndex={isFocused ? 0 : -1}
-                  aria-selected={isSelected || undefined}
+                  aria-selected={isSelected || scenerySelected || undefined}
                   aria-label={label}
                   title={movementCosts?.has(key) ? `${label}，移动消耗 ${movementCosts.get(key)}` : label}
                   onPointerDown={(event) => handlePointerDown(event, x, y)}
@@ -343,6 +368,7 @@ export function MapGridView({
                      else onActivate(x, y, fromKeyboard)
                    }}
                    onDoubleClick={(event) => {
+                     if (event.ctrlKey || event.metaKey) return
                      event.preventDefault()
                      const building = buildingAtCell(buildings, x, y)
                      if (building?.instanceId) {
@@ -358,6 +384,7 @@ export function MapGridView({
                     inPaste && pasteRect?.valid === false && "ring-2 ring-destructive",
                     inPaste && pasteRect?.valid === true && "ring-2 ring-emerald-600/70",
                     inPreview && "ring-2 ring-emerald-500/60",
+                    scenerySelected && "ring-2 ring-cyan-500",
                   )}
                   style={terrainTileStyle(cell)}
                 >

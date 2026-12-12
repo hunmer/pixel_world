@@ -36,6 +36,8 @@ export function Map3DView({
   onActivate,
   onSelectBuilding,
   onOpenBuildingActions,
+  onToggleScenery,
+  selectedSceneryCells,
   onCopyBuilding,
   strokeKeys = null,
   brushPreviewSize = 1,
@@ -85,7 +87,7 @@ export function Map3DView({
     handleLostPointerCapture, handlePointerLeave, handleDoubleClick,
   } = useMap3DInteraction(bundleRef, cellListRef, topListRef, {
     pickPortraits, pickScenery, pickBuildingForMove, buildings, onActivate, onSelectBuilding, onOpenBuildingActions, onCopyBuilding,
-    onPointerDownCell, onPointerEnterCell,
+    onPointerDownCell, onPointerEnterCell, onToggleScenery,
     onPointerLeaveCell, onRegionSelect, isTerrainShortcutHeld, onClearRegionSelection, onRotate, onPreviewCapture,
     fixedPreviewCamera, cols, rows,
   })
@@ -100,7 +102,7 @@ export function Map3DView({
   const { neededSpriteIds, spriteTick } = useMap3DSpriteAssets(bundleRef, { hasGrid, propsList, buildings, buildingBrush, assetSources })
   useMap3DOverlays(bundleRef, topListRef, {
     ...dimensions, hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys,
-    bandRect: regionDrag ?? bandRect, regionRect: visibleRegionRect, pasteRect, grid, blockLayout,
+    bandRect: regionDrag ?? bandRect, regionRect: visibleRegionRect, pasteRect, grid, blockLayout, selectedSceneryCells,
   })
   useMap3DEntities(bundleRef, interactionRef, {
     ...dimensions, grid, blockLayout, quadrant, propsList, buildings, buildingBrush, assetSources, units, portraits, selection,

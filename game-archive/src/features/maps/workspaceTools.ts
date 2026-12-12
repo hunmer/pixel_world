@@ -26,7 +26,7 @@ export interface ToolSpec {
 }
 
 export const TOOLS: ToolSpec[] = [
-  { value: "select", label: "1 选择 / 移动", hint: "点选单位，再点空格移动位置；从任意格按住拖动可框选区域（区域跨工具保留，Esc 清除）。", icon: MousePointer2, shortcut: "1" },
+  { value: "select", label: "1 选择 / 移动", hint: "点选单位后点击空格移动，拖动可框选区域，Ctrl 点击建筑或植物可多选。", icon: MousePointer2, shortcut: "1" },
   { value: "terrain", label: "2 地形绘制", hint: "点击或按住拖动绘制所选地形，保留格子高度。一次拖动只记一步撤销。", icon: Mountain, shortcut: "2" },
   { value: "fill", label: "3 洪水填充", hint: "点击格子把同地形四连通区域整片填充为调色板所选地形（填充格会清除贴图覆盖）；可撤销。", icon: PaintBucket, shortcut: "3" },
   { value: "place", label: "4 放置单位", hint: "选择阵营与职业，点击网格空位放置新单位。", icon: UserPlus, shortcut: "4" },
