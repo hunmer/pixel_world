@@ -1,0 +1,264 @@
+{
+  "chapter_id": "ch14b",
+  "chapter_title": "第十四章 B · 黑铁壁垒",
+  "stage_name": "黑铁壁垒",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
+      "color": "#5CA8FF"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵族长后裔",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
+      "color": "#7FE5A8"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
+      "color": "#D4AF6A"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
+      "color": "#9ED6FF"
+    },
+    "merc": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
+      "color": "#C99A6B"
+    },
+    "shield_vet": {
+      "name": "[老将盾卫]",
+      "title": "边防巨盾老兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/veteran_shieldbearer.png",
+      "expression_sheet": "res://assets/characters/expressions/veteran_shieldbearer.webp",
+      "color": "#B7A688"
+    },
+    "berserker": {
+      "name": "[烬民狂战士]",
+      "title": "烬民先锋",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/ash_berserker.png",
+      "expression_sheet": "res://assets/characters/expressions/ash_berserker.webp",
+      "color": "#C47D64"
+    },
+    "brother": {
+      "name": "[主角兄长]",
+      "title": "贵族骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero_brother.png",
+      "expression_sheet": "res://assets/characters/expressions/hero_brother.webp",
+      "color": "#D98A6C"
+    },
+    "bastion_warden": {
+      "name": "[要塞守将]",
+      "title": "黑铁要塞守将",
+      "side": "right",
+      "portrait": "",
+      "color": "#D45C5C"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch14b_pre_battle",
+      "title": "第一幕 · 归队与总攻",
+      "trigger": "pre_battle",
+      "location": "黑铁要塞外围高地",
+      "bgm": "bgm_march_to_bastion",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "[主角]归队。联合中立国残军、精灵流亡者与烬民游群组成的联军，兵临扼守帝国腹地门户的「黑铁壁垒」。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "stern",
+          "text": "回来了？我还是没想通你为什么丢下我们一声不吭地跑掉。但我答应过大家，这仗打完之前，我听你指挥。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "对不起。这次是我失职。接下来，我不会再离开阵前一步。"
+        },
+        {
+          "speaker": "shield_vet",
+          "emotion": "confident",
+          "text": "行了，叙旧到此为止！前面就是帝国的咽喉——黑铁壁垒！砸开这扇铁门，后面就是通往铁都和世界大树的路！"
+        },
+        {
+          "speaker": "berserker",
+          "emotion": "angry",
+          "text": "帝国人想拿着卷轴当救世主？先问问我这只被灰潮啃了半条的胳膊答不答应！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "正面全是黑铁重甲枪阵与连弩台，强冲只会白白送命。必须先用魔法撕开重甲缺口，再抢在内城铁闸落下前杀进去！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "全军听令！目标只有一处——攻破黑铁壁垒，全员突进！"
+        }
+      ]
+    },
+    {
+      "id": "ch14b_mid_breach",
+      "title": "第二幕 · 银辉破甲",
+      "trigger": "turn_2_start",
+      "location": "黑铁要塞 · 外城广场",
+      "bgm": "bgm_iron_siege",
+      "lines": [
+        {
+          "speaker": "merc",
+          "emotion": "serious",
+          "text": "弓箭手根本打不穿他们的黑铁盾墙！这帮铁罐头一层叠一层，连缝都找不到！"
+        },
+        {
+          "speaker": "bastion_warden",
+          "emotion": "smirk",
+          "text": "就凭你们这群乌合之众，也想啃动帝国的黑铁壁垒？放箭，把他们全钉死在广场上！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_magic_pierce",
+          "text": "就在前锋寸步难行之际，[精灵同伴]立于高台，强忍母晶灼痛倾泻出璀璨的银白元素洪流，瞬间融穿了帝国重甲盾墙！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "determined",
+          "text": "重甲阵线已破！趁他们重整之前，冲进去！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "confident",
+          "text": "好样的！缺口打开了！我来清掉城头弩手！"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "serious",
+          "text": "难怪神权国和帝国都拼了命想要精灵的力量……弟弟，跟紧缺口！"
+        }
+      ]
+    },
+    {
+      "id": "ch14b_mid_gate",
+      "title": "第三幕 · 铁闸惊魂",
+      "trigger": "turn_5_start",
+      "location": "黑铁要塞 · 内城门洞",
+      "bgm": "bgm_iron_siege",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_heavy_gate_drop",
+          "text": "城楼守军拉断绞盘，数千斤重的黑铁闸门轰然下落！一旦合拢，联军将被彻底切断！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "shock",
+          "text": "不好！铁闸要落下来了！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "determined",
+          "text": "别慌，交给我！尖刀队，跟我顶进去，用精钢楔卡住绞盘齿槽！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "shock",
+          "text": "太危险了！上面全是重弩！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "confident",
+          "sfx": "sfx_metal_jam",
+          "text": "废话少说，掩护我三息就够了！给我——卡住！！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "火星四溅，千斤铁闸硬生生卡死！劲弩擦破[主角挚友]肩甲，[天马斥候]与[佣兵弓手]瞬间清空暗孔，[老将盾卫]顶盾将他稳稳拖回阵线！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "relieved",
+          "text": "没事吧？！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "smirk",
+          "text": "切，擦破点皮而已。真以为我会把命交代在这种铁门底下？我还得留着命看你把后面这仗打完呢！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "铁门已开！全军突击，拿下黑铁壁垒！"
+        }
+      ]
+    },
+    {
+      "id": "ch14b_post_battle",
+      "title": "第四幕 · 门后灰雪",
+      "trigger": "post_battle",
+      "location": "黑铁要塞 · 北门城头",
+      "bgm": "bgm_snow_ahead",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "黑铁壁垒攻克。北方的天空已彻底被灰潮的铅云遮蔽，细密而化不开的灰白色石化尘埃如雪般飘落。"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "serious",
+          "text": "……灰雪已经飘到这里来了。看北方群山之间，那就是「世界大树」。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "calm",
+          "text": "[帝国君主]已经带着「祈光」与「镇岳」两卷残卷，离开铁都向世界大树进发了。他也知道，已经没有时间了。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "休整两个时辰。然后全军北上——去世界大树，终结这二十年的一切。"
+        }
+      ]
+    }
+  ]
+}

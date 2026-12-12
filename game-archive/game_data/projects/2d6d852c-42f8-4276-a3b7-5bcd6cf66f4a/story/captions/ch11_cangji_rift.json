@@ -1,0 +1,273 @@
+{
+  "chapter_id": "ch11",
+  "chapter_title": "第十一章 · 吞噬彼此的巨兽",
+  "stage_name": "苍脊裂隙",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
+      "color": "#5CA8FF"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵族长之女",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
+      "color": "#7FE3B2"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
+      "color": "#D4AF6A"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "天马骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
+      "color": "#F5A86E"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
+      "color": "#C7B8E8"
+    },
+    "hierarch": {
+      "name": "[神权国圣座]",
+      "title": "神权国教廷圣座",
+      "side": "right",
+      "portrait": "res://assets/characters/busts/hierarch.png",
+      "expression_sheet": "res://assets/characters/expressions/hierarch.webp",
+      "color": "#FFF0B3"
+    },
+    "emperor": {
+      "name": "[帝国君主]",
+      "title": "帝国铁血皇帝",
+      "side": "right",
+      "portrait": "res://assets/characters/busts/emperor.png",
+      "expression_sheet": "res://assets/characters/expressions/emperor.webp",
+      "color": "#D94A4A"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch11_pre_battle",
+      "title": "第一幕 · 苍脊血海",
+      "trigger": "pre_battle",
+      "location": "苍脊山脉主隘口 · 高地",
+      "bgm": "bgm_cangji_storm",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_war_clash_massive",
+          "text": "苍脊山脉主隘口，帝国与神权国终于撕破一切伪装，倾巢而出展开吞并彼此、夺取卷轴的世纪血战！手握「裂隙残卷」的主角团被卷入战局正中。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "panic",
+          "text": "不好了！两线同时告急！西侧帝国重骑正绕过主阵，直扑中立国西境的难民集结地，再不拦住，半个时辰就会被踏平！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "可东侧裂谷里，神权国圣裁军正趁乱押送十几辆铁笼囚车，把上百名被俘精灵往祭坛拖，准备活取水晶！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "统帅，我们兵力只够集中全力撕开一边缺口！更致命的是——此刻两国势均力敌，我们拆掉哪头巨兽的侧翼，另一头就会立刻反吞对方、夺走卷轴，成为大陆唯一的终极霸主！"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "shock",
+          "text": "先击溃帝国，神权国必将夺走「镇岳残卷」集齐双卷；先击溃神权国，帝国必将踏平教廷夺走「祈光残卷」与水晶定位阵……"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "calm",
+          "text": "无论你选哪一边，我都站在你身旁。不要替我背负愧疚——你只需要决定，你最不能放手的是什么。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "determined",
+          "text": "巨兽已经在互相吞噬了！选吧，我们今天撕开哪一边？！"
+        }
+      ],
+      "choices": [
+        {
+          "id": "route_a_crush_empire",
+          "label": "先击溃帝国侧翼 → 护住西境百姓（进入第四卷 A · 白色终局）",
+          "description": "击溃帝国侧翼保住中立国西境百姓，但神权国趁势反吞帝国、夺走「镇岳残卷」胜出。",
+          "next_scene": "ch11_branch_route_a_clash",
+          "effects": {
+            "route": "route_a_white_endgame",
+            "hegemon": "theocracy",
+            "next_chapter": "ch12a"
+          }
+        },
+        {
+          "id": "route_b_crush_theocracy",
+          "label": "先击溃神权国圣裁军 → 营救被俘精灵（进入第四卷 B · 黑铁终局）",
+          "description": "击溃神权国圣裁军救下大批流亡精灵，但帝国铁骑顺势踏平神权国、夺走「祈光残卷」与定位阵胜出。",
+          "next_scene": "ch11_branch_route_b_clash",
+          "effects": {
+            "route": "route_b_iron_endgame",
+            "hegemon": "empire",
+            "next_chapter": "ch12b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ch11_branch_route_a_clash",
+      "title": "走向 A（战中）· 撕裂帝国侧翼",
+      "branch": "route_a_crush_empire",
+      "trigger": "choice_route_a_crush_empire",
+      "location": "苍脊山脉 · 西侧山脊",
+      "bgm": "bgm_behemoths_clash",
+      "lines": [
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "sfx": "sfx_scroll_resonance",
+          "text": "全军向西！借「裂隙残卷」共鸣撕碎帝国侧翼，绝不能让铁骑踏进西境难民营！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "confident",
+          "text": "明白！跟我撕开他们的重甲阵脚！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "主角团全力猛扑西侧山脊，成功击溃帝国侧翼、保住了西境百姓。然而帝国中军瞬间阵脚大乱，东侧天幕骤然被刺目的白金光幕吞没！"
+        }
+      ]
+    },
+    {
+      "id": "ch11_branch_route_a_end",
+      "title": "走向 A（终幕）· 白色终局降临",
+      "branch": "route_a_crush_empire",
+      "trigger": "post_battle_route_a",
+      "location": "苍脊山脉主隘口 · 东崖",
+      "bgm": "bgm_hegemon_ascends",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_holy_choir_ominous",
+          "text": "帝国主力惨败溃退，大片疆土沦陷，神权国趁势反吞并夺走了「镇岳残卷」。高崖之上，手握双卷的[神权国圣座]居高临下地望向主角团。"
+        },
+        {
+          "speaker": "hierarch",
+          "emotion": "serene",
+          "text": "多谢你们替教廷折断了帝国的利爪，迷途的孩子们。「祈光」与「镇岳」既已归于神座之下，伪善的城邦与顽固的帝国便再无存在的必要。"
+        },
+        {
+          "speaker": "hierarch",
+          "emotion": "cold",
+          "text": "回去吧。等圣城地下的水晶定位阵彻底点亮那一日——圣林的大门，将由你们亲手替我打开。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "shock",
+          "text": "他拿到两卷了……帝国已无力牵制教廷。下一个被碾碎的，就是中立国与圣林。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "我们守住了西境百姓，却亲手放出了最可怕的白色狂潮……准备迎战吧，第四卷的钟声已经敲响了。"
+        }
+      ]
+    },
+    {
+      "id": "ch11_branch_route_b_clash",
+      "title": "走向 B（战中）· 斩断圣裁锁链",
+      "branch": "route_b_crush_theocracy",
+      "trigger": "choice_route_b_crush_theocracy",
+      "location": "苍脊山脉 · 东侧裂谷",
+      "bgm": "bgm_behemoths_clash",
+      "lines": [
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "sfx": "sfx_scroll_resonance",
+          "text": "全军向东！击溃神权国圣裁军，砸开铁笼把被俘的精灵全部救出来！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "determined",
+          "text": "交给我！审判官一个都别想把囚车拖进祭坛！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "主角团全力杀入东侧裂谷，成功救出大批流亡精灵。然而神权国东翼溃散，西侧大地骤然传来山崩海啸般的黑铁马蹄轰鸣！"
+        }
+      ]
+    },
+    {
+      "id": "ch11_branch_route_b_end",
+      "title": "走向 B（终幕）· 黑铁终局降临",
+      "branch": "route_b_crush_theocracy",
+      "trigger": "post_battle_route_b",
+      "location": "苍脊山脉主隘口 · 西崖",
+      "bgm": "bgm_hegemon_ascends",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_iron_march",
+          "text": "神权国主力在黑铁洪流下土崩瓦解，帝国顺势踏平前线圣殿，强行夺走了「祈光残卷」与残存的水晶定位阵。血色残阳下，披挂黑铁重甲的[帝国君主]勒马立于西崖。"
+        },
+        {
+          "speaker": "emperor",
+          "emotion": "stern",
+          "text": "干得不错，中立国的小子。你替朕省了三个月的攻城时间。披白袍的骗子已经完了，现在大陆只剩一个声音。"
+        },
+        {
+          "speaker": "emperor",
+          "emotion": "cold",
+          "text": "灰潮不会等你们这些软弱的城邦开完会。三日之内，带着「裂隙残卷」和那名精灵族长之女向帝国臣服——否则，朕的铁骑便踏平碎月湾，亲手来取。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "神权国倒了……但现在站在我们面前的，是一头比教廷更清醒、更冷酷的黑铁巨兽。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "不管来的是神权还是黑铁，我们都不会交出任何人。撤回碎月湾防线，准备迎接最后的决战！"
+        }
+      ]
+    }
+  ]
+}

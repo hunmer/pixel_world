@@ -1,0 +1,274 @@
+{
+  "chapter_id": "ch14a",
+  "chapter_title": "第十四章 A · 圣林挽歌",
+  "stage_name": "圣林挽歌",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
+      "color": "#5CA8FF"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵族长之女",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
+      "color": "#9BE8C8"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
+      "color": "#D4AF6A"
+    },
+    "merc": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
+      "color": "#C98F5B"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
+      "color": "#FF9EB5"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
+      "color": "#C5B4E3"
+    },
+    "veteran_shield": {
+      "name": "[老将盾卫]",
+      "title": "边防重甲老兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/veteran_shieldbearer.png",
+      "expression_sheet": "res://assets/characters/expressions/veteran_shieldbearer.webp",
+      "color": "#A8B8C8"
+    },
+    "hierarch": {
+      "name": "[神权国圣座]",
+      "title": "教廷最高领袖",
+      "side": "right",
+      "portrait": "res://assets/characters/busts/hierarch.png",
+      "expression_sheet": "res://assets/characters/expressions/hierarch.webp",
+      "color": "#FFF2CC"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch14a_pre_battle",
+      "title": "第一幕 · 归队与合围",
+      "trigger": "pre_battle",
+      "location": "苍脊北麓 · 精灵隐匿圣林",
+      "bgm": "bgm_snow_grove_siege",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "大雪纷飞的隐匿圣林，[主角] 策马归队，重回众人身旁。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "哟，我们的统帅大人终于躲够了？我还以为你打算等圣座把我们全烧成灰，再回来替我们收尸呢。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "sad",
+          "text": "对不起。隘口一战是我失职。无论你现在怎么骂我，我都认。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "[主角] 望向石碑旁的 [精灵同伴]。四目相对的瞬间，她轻轻点头——明白他找遍了所有路，也明白他终究回到了她身边。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_war_horn",
+          "text": "四周雪林骤然响起圣裁号角！白金大军与数十座青铜水晶定位阵将圣林围得水泄不通！"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "四面合围，退路已断。圣座亲自带主力压上来了。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "所有人收缩防线，死守石碑高台！只要我还站着，绝不让圣座跨过一步！"
+        }
+      ]
+    },
+    {
+      "id": "ch14a_mid_coercion",
+      "title": "第二幕 · 威逼无效",
+      "trigger": "turn_4_start",
+      "location": "圣林古树石碑前",
+      "bgm": "bgm_desperate_stand",
+      "lines": [
+        {
+          "speaker": "hierarch",
+          "emotion": "calm",
+          "text": "精灵族长之女，看看被俘的残存族人与中立国士兵吧。只要你走上石碑，用母晶解开「灵语残卷」交予教廷，我便饶他们一命。否则每过十息，我便替神净化一人。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "别听这疯子的！他拿了卷轴照样会杀光所有人！有本事冲我来！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_crystal_overload",
+          "text": "[神权国圣座] 催动双卷与定位阵强压石碑，企图迫使封印开启——"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "shock",
+          "text": "住手！碑文写着「自愿之律」！二十年前强行许愿才会招致灰潮反噬——你用刀架在别人脖子上威逼她，根本不可能启动灵语残卷！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_barrier_repel",
+          "text": "苍白石碑纹丝不动，反而弹回狂暴震波，将坡外三座定位法器当场震裂！"
+        },
+        {
+          "speaker": "hierarch",
+          "emotion": "angry",
+          "text": "顽固的血脉诅咒……既然威逼无用，那便把挡在你面前的碍事者全斩尽杀绝！我倒要看看，当你在乎的人全部死绝时，你愿不愿意打开它！"
+        }
+      ]
+    },
+    {
+      "id": "ch14a_mid_sacrifice",
+      "title": "第三幕 · 自选的微光",
+      "trigger": "turn_6_or_crisis",
+      "location": "圣林石碑高台",
+      "bgm": "bgm_silver_elegy",
+      "lines": [
+        {
+          "speaker": "hero",
+          "emotion": "pain",
+          "text": "我说过绝不会把你交出去！只要我还喘着气，谁也别想碰石碑一步！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "determined",
+          "text": "别怕！就算全世界都要逼你，我也绝不会让你被这群白袍疯子带走！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "看着拼死挡在身前的 [主角] 与伤痕累累的 [天马斥候]，[精灵同伴] 第一次露出了彻底释然的微笑。她轻轻掰开 [主角] 颤抖的手。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "你答应过我的。到了那一刻……不要阻止我。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "determined",
+          "text": "圣座，听好了——今天我走上这里，不是因为你的刀，也不是因为你的威胁。我是精灵族长唯一的女儿，为了保护我身后这群人、为了彻底粉碎你们的定位阵——这是我自己的选择！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "shock",
+          "text": "不——等等！你在燃烧自己的生命？！快停下来啊！"
+        },
+        {
+          "speaker": "hierarch",
+          "emotion": "shock",
+          "text": "拦住她！她在以母晶与生命引爆共鸣——她在毁掉定位阵！"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "cry",
+          "text": "愿第一纪元的星光接引你……孩子，我替你守住最后一道流向！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_silver_nova",
+          "text": "耀眼的银色共鸣屏障轰然吞没整座圣林！水晶定位阵寸寸粉碎，圣裁大军在银光中彻底溃散；苍白石碑裂开，「灵语残卷」化作流光飞入 [主角] 手中！"
+        }
+      ]
+    },
+    {
+      "id": "ch14a_post_battle",
+      "title": "第四幕 · 圣林挽歌",
+      "trigger": "post_battle",
+      "location": "圣林雪地 · 银尘飘落",
+      "bgm": "bgm_not_cold_anymore",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_wind_snow",
+          "text": "银白色的水晶尘埃漫天飘落。定位阵尽毁，圣座被迫狼狈退回圣城。[主角] 跪在雪地里，接住了缓缓倒下的 [精灵同伴]。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "cry",
+          "text": "为什么……为什么解开卷轴会要她的命？！司祭，告诉我这不是真的！"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "sad",
+          "text": "……石碑上的自愿之律，必须以她的生命与母晶自愿献祭，才能启动灵语残卷。前夜……她一定已经把这件事告诉统帅了。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "cry",
+          "text": "你前天根本不是逃跑……你是去找救她的办法了……可我还骂你，我还说你是个懦夫……对不起……对不起……！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "别哭呀，傻丫头……也别怪他，是我不许他说的……"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "smile",
+          "text": "原来……为自己选的人燃烧，一点也不冷。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "她微凉的手从 [主角] 脸颊缓缓滑落。雪地上，只剩下那件灰绿色的斗篷，与犹带余温的「灵语残卷」。"
+        }
+      ]
+    }
+  ]
+}

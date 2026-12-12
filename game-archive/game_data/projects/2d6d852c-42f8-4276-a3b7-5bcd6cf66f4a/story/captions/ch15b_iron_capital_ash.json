@@ -1,0 +1,275 @@
+{
+  "chapter_id": "ch15b",
+  "chapter_title": "第十五章 B · 铁都灰雪",
+  "stage_name": "铁都灰雪",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
+      "color": "#66DBD8"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵族长后裔",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
+      "color": "#7FE5A8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
+      "color": "#5CA8FF"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
+      "color": "#9ED6FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
+      "color": "#D4AF6A"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "随军司祭",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
+      "color": "#E6D8B8"
+    },
+    "brother": {
+      "name": "[主角兄长]",
+      "title": "贵族骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero_brother.png",
+      "expression_sheet": "res://assets/characters/expressions/hero_brother.webp",
+      "color": "#D98A6C"
+    },
+    "merc": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
+      "color": "#C99A6B"
+    },
+    "emperor": {
+      "name": "[帝国君主]",
+      "title": "帝国铁血皇帝",
+      "side": "right",
+      "portrait": "res://assets/characters/busts/emperor.png",
+      "expression_sheet": "res://assets/characters/expressions/emperor.webp",
+      "color": "#E05252"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch15b_pre_battle",
+      "title": "第一幕 · 灰雪赴树",
+      "trigger": "pre_battle",
+      "location": "铁都北郊 · 通往世界大树的灰雪古道",
+      "bgm": "bgm_road_to_world_tree",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "灰潮已席卷大陆腹地，天空飘落漫天灰白石化尘雪。光收集卷轴还不够，必须抵达北方「世界大树」才能发动终极力量。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "前面就是通往世界大树的古道。只要冲过这里，我们就能抢先抵达源脉汇聚之地。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_heavy_cavalry",
+          "text": "大地轰鸣。没有任何恶魔附体、披挂全套黑铁重甲的[帝国君主]率领禁卫铁骑截断了古道，腰间双卷流转着冷冽微光。"
+        },
+        {
+          "speaker": "emperor",
+          "emotion": "stern",
+          "text": "居然能杀穿黑铁壁垒走到朕面前。[中立国]的小骑士，交出「裂隙残卷」与那名精灵，朕可以保留碎月湾的城墙。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "angry",
+          "text": "你把整个大陆拖进血海，就是为了自己一个人站到世界大树前许愿？"
+        },
+        {
+          "speaker": "emperor",
+          "emotion": "confident",
+          "text": "不然呢？把世界交给只会算账的商会，还是拿活人炼水晶的疯子教士？全军列阵——用剑证明你们有资格活过这个时代！"
+        }
+      ]
+    },
+    {
+      "id": "ch15b_mid_emperor",
+      "title": "第二幕 · 铁血诘问",
+      "trigger": "boss_engage",
+      "location": "灰雪古道中央",
+      "bgm": "bgm_iron_emperor_clash",
+      "lines": [
+        {
+          "speaker": "emperor",
+          "emotion": "stern",
+          "sfx": "sfx_heavy_sword_clash",
+          "text": "回答朕！杀了朕之后，你们这些软弱的城邦拿什么挡住灰潮、拿什么阻止下一个二十年？！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "我不知道下一个二十年会是什么样！但我知道，用千万人的尸骨换来的铁血帝国，本身就是另一场灰潮！没有任何人有资格替全世界决定谁该活、谁该死！"
+        },
+        {
+          "speaker": "emperor",
+          "emotion": "angry",
+          "text": "天真得可笑。既然说不通，就去死吧！"
+        }
+      ]
+    },
+    {
+      "id": "ch15b_mid_elf_sacrifice",
+      "title": "第三幕 · 银光折翼",
+      "trigger": "boss_hp_below_50",
+      "location": "灰雪古道中央",
+      "bgm": "bgm_silver_wings_ash",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_shockwave",
+          "text": "[帝国君主]震退周围守军，高举黑铁重剑，朝单膝跪地的[主角]劈出避无可避的致命一击！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "shock",
+          "text": "不好——闪开！！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_blade_pierce",
+          "text": "千钧一发之际，[精灵同伴]毅然挺身扑到[主角]身前，用单薄的身躯硬生生挡下了必杀一击！鲜血瞬间绽开在灰雪之中。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "shock",
+          "text": "不……！！为什么……？！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "……终于，轮到我自己选一次了。不是为了帝国，也不是为了神权国……是为了你。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_crystal_shatter_resonance",
+          "text": "出于个人情感与自己的选择，[精灵同伴]按住额头母晶，自愿献祭生命启动了「灵语残卷」！耀眼银光撕裂漫天灰雪，重创[帝国君主]！"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "cry",
+          "text": "自愿之律……以血脉母晶献祭生命，方能启动「灵语残卷」……二十年前族长用命封住的秘密，竟然是这样……"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "cry",
+          "text": "什么……原来你那天失踪……是为了去找救她的办法……对不起，我骂你是懦夫，我什么都不知道……对不起！！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "cry",
+          "text": "别睡……看着我……我答应过你，等打完仗去看碎月湾不落灰雪的海……"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "……笨蛋。不是说好了，不要阻止我吗……你去替我看看吧，不落灰雪的海。能为你挡下这一剑……一点都不冷……"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "银白色的水晶尘埃漫天飘落，她倒在[主角]怀里缓缓闭上双眼。已启动的「灵语残卷」悬浮而起，照亮了灰雪。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "sad",
+          "text": "……别让她的这一剑白挡了。站起来，把前面的路走完。"
+        }
+      ]
+    },
+    {
+      "id": "ch15b_post_battle",
+      "title": "第四幕 · 世界大树前的终局抉择",
+      "trigger": "post_battle",
+      "location": "北方群山之巅 · 世界大树根下",
+      "bgm": "bgm_world_tree_choice",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "重创的[帝国君主]力战而亡。主角团踏过灰雪，终于抵达枯荣交界的「世界大树」根下。四卷残卷时隔二十年再次合一，璀璨的源脉光柱直冲云霄。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "四卷已齐，我们站在世界大树前了……接下来，由你决定这片大陆的归宿。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "sad",
+          "text": "父亲的剑，她的斗篷，还有活下来的所有人……这一次，再也没有人替我决定了。"
+        }
+      ],
+      "choices": [
+        {
+          "id": "ending_1_broken_vein",
+          "label": "断脉之誓 — 亲手销毁四卷残卷，绝不让这种牺牲重演",
+          "next_scene": "ending_1_broken_vein",
+          "effect": "ending=ending_1_broken_vein"
+        },
+        {
+          "id": "ending_2_glimmer_price",
+          "label": "微光代价 — 借她自愿献祭的代价覆写灰潮，换取大陆新生",
+          "next_scene": "ending_2_glimmer_price",
+          "effect": "ending=ending_2_glimmer_price"
+        },
+        {
+          "id": "ending_3_fractured_pact",
+          "label": "断裂的和约 — 压回灰潮后拆解分藏卷轴，促成脆弱停战",
+          "next_scene": "ending_3_fractured_pact",
+          "effect": "ending=ending_3_fractured_pact"
+        },
+        {
+          "id": "ending_4_lonely_king",
+          "label": "孤王之愿 — 明知她已为此赴死，仍动用卷轴接过铁血权柄称王",
+          "next_scene": "ending_4_lonely_king",
+          "effect": "ending=ending_4_lonely_king"
+        }
+      ]
+    }
+  ]
+}

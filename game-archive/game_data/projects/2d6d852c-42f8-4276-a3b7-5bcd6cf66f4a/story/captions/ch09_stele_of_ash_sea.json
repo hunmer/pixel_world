@@ -1,0 +1,240 @@
+{
+  "chapter_id": "ch09",
+  "chapter_title": "第九章 · 烬海石碑上的名字",
+  "stage_name": "灰海遗碑",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "义勇军统帅",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
+      "color": "#5CA8FF"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵族长之女",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
+      "color": "#7FE3B2"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "天马骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
+      "color": "#F5A86E"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
+      "color": "#C7B8E8"
+    },
+    "berserker": {
+      "name": "[烬民狂战士]",
+      "title": "烬民重斧护卫",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/ash_berserker.png",
+      "expression_sheet": "res://assets/characters/expressions/ash_berserker.webp",
+      "color": "#D97A54"
+    },
+    "ash_mother": {
+      "name": "[灰母]",
+      "title": "烬民游群长老",
+      "side": "right",
+      "portrait": "",
+      "color": "#A8A8B2"
+    },
+    "young_inquisitor": {
+      "name": "[年轻圣裁骑士]",
+      "title": "神权国圣裁军官",
+      "side": "right",
+      "portrait": "res://assets/characters/busts/young_crusader.png",
+      "expression_sheet": "res://assets/characters/expressions/young_crusader.webp",
+      "color": "#F0D98C"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch09_pre_battle",
+      "title": "第一幕 · 灰海生还者",
+      "trigger": "pre_battle",
+      "location": "东南烬海边缘 · 石化废村",
+      "bgm": "bgm_ash_sea_wasteland",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "铅灰色的石粉如死雪般飘落。深入东南烬海边缘，主角团遇见了被诸国当作瘟疫驱逐的[灰母]，以及半条手臂早已石化的[烬民狂战士]。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "shock",
+          "text": "小心！他那条左臂……已经彻底石化了！"
+        },
+        {
+          "speaker": "berserker",
+          "emotion": "angry",
+          "text": "别拿看怪物的眼神盯着老子！帝国兵见我们就砍，白袍教廷拿我们当活靶子，你们也是来清理「灰潮余孽」的？"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "sincere",
+          "text": "我们不是帝国人，也不是教廷。我父亲二十年前死在对抗灰潮的防线上——我们冒死走进这里，只想弄明白灰潮究竟是怎么来的。"
+        },
+        {
+          "speaker": "ash_mother",
+          "emotion": "calm",
+          "text": "二十年了，头一回有外乡人不是带着火把来这里。如果你们真想知道灰海是怎么生出来的，就去看看前方纯白祭坛的石碑——上面刻着所有被活活抹掉的名字。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_war_horn_holy",
+          "text": "东侧灰雾骤然被白金战旗撕裂！一路追杀至此的[年轻圣裁骑士]率领圣裁先遣队呼啸杀到！"
+        },
+        {
+          "speaker": "young_inquisitor",
+          "emotion": "stern",
+          "text": "异端竟敢踏足神罚圣地！圣座早有神谕——灰潮乃上神对不信者的净化！交出精灵与「裂隙残卷」，否则连同这些受诅咒的灰民一并净化！"
+        },
+        {
+          "speaker": "berserker",
+          "emotion": "fierce",
+          "sfx": "sfx_axe_slam",
+          "text": "净你娘的化！老婆子退进石廊！中立国的小子，这群白袍畜生欠了烬海二十年的血债——今天老子的斧头，借你们用一用！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "掩护[灰母]，抢占中央祭坛遗址！今天就在这里，让所有人都看清灰潮的真相！"
+        }
+      ]
+    },
+    {
+      "id": "ch09_mid_truth",
+      "title": "第二幕 · 石碑上的名字与崩塌的信仰",
+      "trigger": "reach_altar_or_turn_5",
+      "location": "二十年前纯白祭坛遗址中央",
+      "bgm": "bgm_truth_of_ash",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_stone_crumble",
+          "text": "战火震碎了祭坛正面厚重的灰壳。壁画、铭文石碑，以及数十尊身着旧式圣裁教袍、保持惊恐逃跑姿态的石化祭司遗骸，赤裸裸地展现在所有人眼前！"
+        },
+        {
+          "speaker": "young_inquisitor",
+          "emotion": "shock",
+          "text": "这……这不可能！为什么教廷的圣徒与先代圣座，全都石化死在了这里？！《新世典》里明明写着，灰潮是上神对不信者的天罚……"
+        },
+        {
+          "speaker": "ash_mother",
+          "emotion": "angry",
+          "text": "因为那从头到尾就是一场弥天大谎！二十年前，是你们神权国的上任圣座在这里强行集齐四卷，妄图许愿「抹除一切不信神者」！"
+        },
+        {
+          "speaker": "ash_mother",
+          "emotion": "serious",
+          "text": "是精灵族长孤身杀入阵眼、拼死抢走了「灵语残卷」！违背自愿之律、被强行截断的灭世愿望轰然反噬——无论信徒还是异端，瞬间全部化作了石头！这就是灰潮的真相！"
+        },
+        {
+          "speaker": "young_inquisitor",
+          "emotion": "despair",
+          "text": "老司祭……你刚才念的祷词是圣城秘殿的古调！告诉我，这个老妇人在撒谎！告诉我们一路追杀精灵、清理灰民，全都是为了拯救世界……对不对？！"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "sad",
+          "text": "……她没有撒谎。二十年前，我就站在这座祭坛边缘，亲眼看见先代圣座念出了那句诅咒。我也曾像你一样虔诚……直到看见白袍同僚和无辜平民一起变成石头。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_spear_drop",
+          "text": "圣裁长枪脱手砸在灰石阶上。[年轻圣裁骑士]的信仰在铁证前彻底崩塌。"
+        },
+        {
+          "speaker": "young_inquisitor",
+          "emotion": "broken",
+          "text": "原来……我们才是招来灾祸的罪人……停手！全军后撤！不准再碰这里的一块石头！"
+        }
+      ]
+    },
+    {
+      "id": "ch09_post_battle",
+      "title": "第三幕 · 兜帽之下的半个真相",
+      "trigger": "post_battle",
+      "location": "纯白祭坛遗址 · 断剑碑前",
+      "bgm": "bgm_truth_of_ash",
+      "lines": [
+        {
+          "speaker": "best_friend",
+          "emotion": "angry",
+          "text": "操……合着这二十年，帝国急着打仗是想抢齐卷轴硬扛灰潮，神权国那群疯子则是嫌二十年前没把全世界洗干净，想再来一次！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "沉默良久后，[精灵同伴]缓步走到阵眼那截石化的精灵断剑前，缓缓摘下了从不离身的兜帽。银白长发散开，额头正中的银白母晶清冽亮起。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "calm",
+          "text": "这截断剑的主人，是我的父亲。二十年前，就是他斩入阵眼抢走了「灵语残卷」。后来圣裁庭血洗了我们的族落，我是族长唯一活下来的女儿。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "serious",
+          "text": "族人将「灵语残卷」藏在苍脊北麓的隐匿圣林里。神权国四处收割普通精灵水晶，是为了拼凑圣林的坐标——但真正能解开封印的，唯有我额头这枚母晶。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "shock",
+          "text": "所以圣座才会不惜一切代价追杀你……你一直一个人背负着这些。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "gentle",
+          "text": "解开那道封印的钥匙，从一开始就长在我身上。只要我还走得动，就绝不会让它落进圣座手里——至于真正打开那道门之后会发生什么，等到了圣林，你们自然会看见。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "不管你是谁的女儿，你现在都是我们的同伴。我绝不会让神权国，也不会让帝国，把你当成工具去逼迫你做任何事。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "determined",
+          "text": "没错！不管圣座还是皇帝，想动你，先问问我手里的长枪答不答应！"
+        },
+        {
+          "speaker": "berserker",
+          "emotion": "confident",
+          "text": "管他什么卷轴，谁想再弄出第二片烬海，老子一斧劈了他！"
+        }
+      ]
+    }
+  ]
+}

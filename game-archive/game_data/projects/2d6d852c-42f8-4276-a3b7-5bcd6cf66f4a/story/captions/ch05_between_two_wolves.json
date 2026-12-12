@@ -1,0 +1,318 @@
+{
+  "chapter_id": "ch05",
+  "chapter_title": "第五章 · 夹缝中的喘息",
+  "stage_name": "双狼环伺",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "见习骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
+      "color": "#D4AF6A"
+    },
+    "veteran_shield": {
+      "name": "[老将盾卫]",
+      "title": "边防重甲老兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/veteran_shieldbearer.png",
+      "expression_sheet": "res://assets/characters/expressions/veteran_shieldbearer.webp",
+      "color": "#B89B72"
+    },
+    "mercenary": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
+      "color": "#9AB87A"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "天马骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
+      "color": "#7EC8E3"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院派司祭",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
+      "color": "#C7D2E0"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵流亡者",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
+      "color": "#A8E6CF"
+    },
+    "imperial_friend": {
+      "name": "[帝国旧友]",
+      "title": "帝国重骑将领",
+      "side": "right",
+      "portrait": "res://assets/characters/busts/imperial_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/imperial_friend.webp",
+      "color": "#E05A5A"
+    },
+    "young_inquisitor": {
+      "name": "[年轻圣裁骑士]",
+      "title": "圣裁军团军官",
+      "side": "right",
+      "portrait": "res://assets/characters/busts/young_crusader.png",
+      "expression_sheet": "res://assets/characters/expressions/young_crusader.webp",
+      "color": "#F0D99C"
+    },
+    "shopkeeper": {
+      "name": "[神秘商店店主]",
+      "title": "神秘行商",
+      "side": "right",
+      "portrait": "",
+      "expression_sheet": "",
+      "color": "#9B8CE8"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch05_pre_battle",
+      "title": "第一幕 · 双狼合围",
+      "trigger": "pre_battle",
+      "location": "[中立国] 东境荒谷",
+      "bgm": "bgm_grey_horizon",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "捣毁东境精灵奴隶营后，义勇军连夜撤入风蚀荒谷。残阳如炭，东西两面同时卷起遮天尘烟。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "panic",
+          "text": "不好了！东西两面都被堵死了！西边谷口是帝国的重装骑兵，领头的正是银泪河那位[帝国旧友]！"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "angry",
+          "text": "东边山道上全是白金十字旗，神权国的圣裁军咬着我们的血迹追上来了！领兵的是那个[年轻圣裁骑士]！"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "smirk",
+          "text": "恭喜各位。三天前只得罪了帝国，昨晚又砸了神权国的铁笼，现在大陆上最能打的两头巨兽同时把咱们当成了靶子。雇主，这单活儿是不是该加钱了？"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "serious",
+          "text": "谷底狭窄，左右各有废墟工事可借。西线重骑由我与[老将盾卫]死卡谷口；东线圣裁军多配光法与长枪，需以远程压制。"
+        },
+        {
+          "speaker": "veteran_shield",
+          "emotion": "confident",
+          "text": "管他西边东边，想踩着老子的盾过去，先问问他们的马腿硬不硬。"
+        },
+        {
+          "speaker": "young_inquisitor",
+          "emotion": "angry",
+          "sfx": "sfx_holy_horn",
+          "text": "渎神的叛逆者们！你们袭击圣裁营地、劫走异端，已犯下重罪！立刻交出那个精灵，向圣座伏罪！"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "serious",
+          "sfx": "sfx_war_drum",
+          "text": "交人？教廷的走狗什么时候学会替帝国决定战利品了？这支残部握着「裂隙残卷」的线索——全军压上，一个不留！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "cold",
+          "text": "……看到了吗？一个要我的水晶，一个要我的命。你们现在把我交出去，或许还能多活几天。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "我说过，我们不是任何人的棋子，也不会拿活人去做交易。全员依托工事迎敌，找破绽突围！"
+        }
+      ]
+    },
+    {
+      "id": "ch05_mid_wolves_clash",
+      "title": "第二幕 · 狼群互噬",
+      "trigger": "turn_3_start",
+      "location": "风蚀荒谷 · 北侧高地",
+      "bgm": "bgm_two_wolves",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_blade_draw",
+          "text": "北侧隘口，绕后包抄的帝国轻骑与神权国圣裁先锋迎面撞上。两方非但没有合流，反而瞬间拔刃相向、杀气腾腾！"
+        },
+        {
+          "speaker": "young_inquisitor",
+          "emotion": "angry",
+          "text": "站住！帝国的铁皮罐头，苍脊山脉以东是我圣裁军团的防区，滚回银泪河以西去！"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "smirk",
+          "text": "防区？你们披着「援军」的皮在中立国东境偷偷建奴隶营、挖精灵水晶，以为帝国的情报网全是瞎子吗？"
+        },
+        {
+          "speaker": "young_inquisitor",
+          "emotion": "stern",
+          "text": "住口！那是圣座为了完成净世、平息灰潮的崇高准备！倒是你们帝国贪婪地窥伺第四卷残卷，妄图以霸权亵渎源脉——"
+        },
+        {
+          "speaker": "imperial_friend",
+          "emotion": "serious",
+          "text": "全大陆都知道你们圣座把灰潮当成神的恩赐！指望你们，等灰潮漫过苍脊山，大陆早变成石像坟场了！让开，否则连你们一起碾碎！"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "surprised",
+          "text": "哟呵……瞧见没？这两头狼根本不是盟友，都在防着对方背后捅刀子呢。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "serious",
+          "text": "帝国急于夺卷对抗灰潮，神权国则妄图借灰潮完成净世仪式……他们都在挤压中立国，却都在等对方先露出破绽。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "既然他们互相忌惮、绝不敢把侧翼暴露给彼此——那就是我们的生路！副官，防线向南侧斜切，借他们的牵制撕开缺口！"
+        }
+      ]
+    },
+    {
+      "id": "ch05_mid_blue_lantern",
+      "title": "第三幕 · 淡蓝提灯",
+      "trigger": "visit_post_station",
+      "location": "荒谷南缘 · 残破驿站",
+      "bgm": "bgm_blue_lantern",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "硝烟弥漫的断壁残垣之间，一盏淡蓝色的魔导提灯静静亮着。一名气质从容的神秘行商大姐姐，竟在战火边缘支起了军备摊位。"
+        },
+        {
+          "speaker": "shopkeeper",
+          "emotion": "smirk",
+          "text": "哎呀，这片山谷今天可真热闹。西边是黑铁蹄子，东边是白袍长枪，中间还夹着一群满身伤口的小骑士……要不要趁着还有口气，买点趁手的家伙？"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "你是谁？这种鬼地方怎么会有商贩？"
+        },
+        {
+          "speaker": "shopkeeper",
+          "emotion": "calm",
+          "text": "只是一名游走乱世的行商罢了。越是快要死人的地方，好东西才越卖得上价钱。放心，我只认金币，绝不站队。"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "confident",
+          "text": "嚯，这批破甲箭和纹章的成色，连碎月湾的大商会都拿不出来。大姐姐，你这路子够野啊。"
+        },
+        {
+          "speaker": "shopkeeper",
+          "emotion": "gentle",
+          "text": "看在你们处境这么惨的份上，附赠一句不收钱的忠告吧，年轻的骑士——"
+        },
+        {
+          "speaker": "shopkeeper",
+          "emotion": "serious",
+          "text": "别只盯着前面的狼，后面那头披白袍的才更饿。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "surprised",
+          "text": "……你什么意思？"
+        },
+        {
+          "speaker": "shopkeeper",
+          "emotion": "smirk",
+          "text": "帝国要的是疆土和卷轴，胃口摆在明面上，好猜得很。可那些把毁灭当成救赎的人……他们想吞下的，从来不只是几座城池。挑好东西就快走吧，这盏灯可挡不住弓箭。"
+        }
+      ]
+    },
+    {
+      "id": "ch05_post_battle",
+      "title": "第四幕 · 喘息之夜",
+      "trigger": "post_battle",
+      "location": "荒谷外 · 河岸林地",
+      "bgm": "bgm_ember_camp",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "借着帝国与神权国在北侧的互相掣肘，众人终于撕开缺口，趁夜甩开追兵，在河岸隐蔽林地获得片刻喘息。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "刚才那一招借势脱身挺利落。不过……那个提蓝灯的怪女人说的话，你怎么看？"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "「后面那头披白袍的才更饿」……她不是在胡说。神权国一边喊着仁慈，一边在东境活取精灵水晶，他们藏着比帝国更深的东西。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "calm",
+          "text": "无论谁更饿，我们的粮草和箭矢撑不过五天。只要「裂隙残卷」还在外面，这两头狼就会一直把中立国当成猎场。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "与其被逼死在荒野，不如抢在他们合围之前，奇袭黑市寡头盘踞的河谷要塞——把第四卷「裂隙残卷」攥进我们自己手里。"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "cold",
+          "text": "……奇袭要塞，抢走残卷？你们知道自己在碰什么吗？"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "calm",
+          "text": "不知道。但总比落进烧毁我家园、或者把你关进铁笼的人手里要好。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "[精灵同伴]沉默了片刻，重新拉低兜帽。夜风吹过河谷，远方隐约传来低沉的战鼓。"
+        }
+      ]
+    }
+  ]
+}

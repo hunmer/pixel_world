@@ -1,0 +1,311 @@
+{
+  "chapter_id": "ch15a",
+  "chapter_title": "第十五章 A · 白色余烬",
+  "stage_name": "白色余烬",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "联军统帅",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
+      "color": "#D4AF6A"
+    },
+    "merc": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
+      "color": "#C98F5B"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
+      "color": "#FF9EB5"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院随军司祭",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
+      "color": "#C5B4E3"
+    },
+    "veteran_shield": {
+      "name": "[老将盾卫]",
+      "title": "边防重甲老兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/veteran_shieldbearer.png",
+      "expression_sheet": "res://assets/characters/expressions/veteran_shieldbearer.webp",
+      "color": "#A8B8C8"
+    },
+    "berserker": {
+      "name": "[烬民狂战士]",
+      "title": "烬民重斧战士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/ash_berserker.png",
+      "expression_sheet": "res://assets/characters/expressions/ash_berserker.webp",
+      "color": "#B57B63"
+    },
+    "brother": {
+      "name": "[主角兄长]",
+      "title": "神权国贵族骑士",
+      "side": "right",
+      "portrait": "res://assets/characters/busts/hero_brother.png",
+      "expression_sheet": "res://assets/characters/expressions/hero_brother.webp",
+      "color": "#D98A6C"
+    },
+    "hierarch": {
+      "name": "[神权国圣座]",
+      "title": "教廷最高领袖",
+      "side": "right",
+      "portrait": "res://assets/characters/busts/hierarch.png",
+      "expression_sheet": "res://assets/characters/expressions/hierarch.webp",
+      "color": "#FFF2CC"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch15a_pre_battle",
+      "title": "第一幕 · 圣城阶前",
+      "trigger": "pre_battle",
+      "location": "[神权国] 圣城艾尔萨外城废墟",
+      "bgm": "bgm_march_on_aelsa",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "带着母晶余晖与「灵语+裂隙」双卷，联军踏破灰雪强攻圣城艾尔萨。天空已被灰潮染成铅白，白色的石化尘埃无声飘落。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "determined",
+          "text": "别露出那种表情。她的那一份，还有我欠你的一句对不起……今天一起在大殿里讨回来。"
+        },
+        {
+          "speaker": "merc",
+          "emotion": "smirk",
+          "text": "事先说好啊，老大。圣城这趟买卖太血腥，雇主又穷得叮当响——这一单，我免费。"
+        },
+        {
+          "speaker": "berserker",
+          "emotion": "angry",
+          "text": "灰潮已经漫到圣城脚下了。砸碎里面那群白袍疯子，给死掉的人一个交代！"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "serious",
+          "text": "二十年前从烬海开始的罪孽，该由我们亲手在这里画上句号了。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "determined",
+          "text": "走吧。把剩下的两卷拿回来，彻底结束这一切。"
+        }
+      ]
+    },
+    {
+      "id": "ch15a_mid_brother_duel",
+      "title": "第二幕 · 血亲死斗",
+      "trigger": "palace_stairs_engage",
+      "location": "圣城艾尔萨 · 汉白玉长阶",
+      "bgm": "bgm_blood_and_faith",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "白色大殿门前的汉白玉长阶上，身披白金贵族重甲的 [主角兄长] 横剑拦路，神色冷峻而偏执。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "sad",
+          "text": "……哥。让开吧。二十年前就是神权国强行催动卷轴才酿成灰潮，圣座根本不是在救世！"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "angry",
+          "text": "那你告诉我，谁能救世？！父亲提着你手里那柄剑死在了防线上，灰潮一寸都没有停！凡人的刀剑根本挡不住灰潮——唯有神权与完整卷轴的净世之愿，才能让这片大陆活下去！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "所有人都退后。哥……这是我最后一次叫你。"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "serious",
+          "text": "来吧。让我看看，你手里父亲的剑，究竟能不能斩断我的信念！"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_sword_pierce",
+          "text": "昔日血亲立场彻底无解，一场不得不打的死斗在长阶爆发。最终，父亲留下的旧剑贯穿了白金胸甲，鲜血染红洁白石阶。"
+        },
+        {
+          "speaker": "brother",
+          "emotion": "pain",
+          "text": "……父亲的剑……原来还是你握得更稳啊……到底是我走错了，还是这个世界……本就没有对的路……"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "[主角兄长] 彻底闭上了双眼，战死在大殿之前。[主角] 替他合上双目，推开了白色大殿沉重的圣门。"
+        }
+      ]
+    },
+    {
+      "id": "ch15a_mid_hierarch",
+      "title": "第三幕 · 白色大殿的圣座",
+      "trigger": "boss_engage",
+      "location": "圣城艾尔萨 · 白色大殿祭坛",
+      "bgm": "bgm_white_embers_finale",
+      "lines": [
+        {
+          "speaker": "hierarch",
+          "emotion": "calm",
+          "text": "你们终于把最后两卷送来了。我的旧同门，你还是带着异端踏进了圣殿。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "stern",
+          "text": "二十年前你在废墟边缘发誓，我看着石像逃亡。今天，该看看究竟是谁错了。"
+        },
+        {
+          "speaker": "hierarch",
+          "emotion": "determined",
+          "text": "我何错之有？！灰潮就是神的净化！二十年前若不是精灵打断仪式，无垢的新世界早已降临！凡人愚昧，本就需要牧羊人替他们许愿！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "angry",
+          "text": "你口中的救赎，是用精灵一族的血、用被屠杀的城邦、用我兄长和无数人的命堆出来的。全员突击——终结这二十年的噩梦！"
+        }
+      ]
+    },
+    {
+      "id": "ch15a_post_battle_choice",
+      "title": "第四幕 · 四卷归位与终局抉择",
+      "trigger": "post_battle",
+      "location": "白色大殿祭坛 · 四卷共鸣",
+      "bgm": "bgm_four_scrolls_verdict",
+      "lines": [
+        {
+          "speaker": "hierarch",
+          "emotion": "pain",
+          "text": "……神啊……为什么……只差最后一步……净世的微光……"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_four_scrolls_resonate",
+          "text": "[神权国圣座] 倒在破碎祭坛前。「祈光」「镇岳」「裂隙」「灵语」四卷时隔二十年再次集齐，在苍白光晕中映出通往世界大树的源脉通道。"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "serious",
+          "text": "四卷已经集齐了。那个精灵孩子自愿燃烧生命点燃的母晶余晖，此刻仍在灵语残卷里跳动着。你已经拥有了改写一切的资格——该如何落笔，全在你一念之间。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "不管你怎么选，记住你一路走来是谁，也记住是谁把卷轴交到你手里的。"
+        }
+      ],
+      "choices": [
+        {
+          "id": "choice_destroy_scrolls",
+          "label": "亲手销毁四卷，绝不让这种牺牲重演",
+          "ending_id": "ending_1_oath_of_severing",
+          "ending_title": "结局一 · 断脉之誓",
+          "description": "斩碎四卷残卷，永绝神级秘法。灰潮停滞但废土犹存，再也没有人能替全世界许愿。",
+          "reply_lines": [
+            {
+              "speaker": "hero",
+              "emotion": "determined",
+              "sfx": "sfx_scroll_shatter",
+              "text": "我绝不让像她那样的牺牲，在这片大地上重演第二次——四卷，就到此为止吧！"
+            },
+            {
+              "speaker": "narrator",
+              "emotion": "neutral",
+              "text": "父亲的佩剑贯入阵眼，四卷残卷化作飞灰。废土微风中，残存同伴围在普通魔法微弱的灯火旁低语：「至少，再也没人能替全世界许愿了。」"
+            }
+          ]
+        },
+        {
+          "id": "choice_overwrite_ash",
+          "label": "以她的自愿牺牲为代价，前往世界大树覆写灰潮",
+          "ending_id": "ending_2_price_of_glimmer",
+          "ending_title": "结局二 · 微光代价",
+          "description": "借灵语残卷的母晶余晖消除灰潮，阳光重照大地；主角将终生直面「我是否辜负了她的选择」。",
+          "reply_lines": [
+            {
+              "speaker": "hero",
+              "emotion": "sad",
+              "sfx": "sfx_glimmer_dawn",
+              "text": "她是为了让活下来的人看见阳光才燃烧自己的……这份代价，由我来背负。"
+            },
+            {
+              "speaker": "narrator",
+              "emotion": "neutral",
+              "text": "灰雾散去，阳光重照大地，四卷化作尘埃。[主角] 握着父亲的剑，与 [天马斥候] 沉默地将那件灰绿斗篷挂在雪地石碑上，在微光中直面那个无解的问题——「我是否辜负了她的选择。」"
+            }
+          ]
+        },
+        {
+          "id": "choice_lonely_king",
+          "label": "握紧四卷权柄，以铁腕独断重塑世界秩序",
+          "ending_id": "ending_4_lonely_king",
+          "ending_title": "结局四 · 孤王之愿",
+          "description": "明知她已为此赴死仍以私意动用卷轴称王。无人离队，但昔日信任彻底破裂，挚友手按剑柄兑现誓言。",
+          "reply_lines": [
+            {
+              "speaker": "hero",
+              "emotion": "cold",
+              "sfx": "sfx_dark_crown",
+              "text": "软弱的城邦、无休止的战争……既然她已经为此赴死，那就由我来以铁腕终结所有混乱！"
+            },
+            {
+              "speaker": "best_friend",
+              "emotion": "angry",
+              "text": "……看来我终究还是来晚了一步。记住第八话我说过的话——在你彻底变成怪物之前，我会亲手把你打醒。"
+            },
+            {
+              "speaker": "narrator",
+              "emotion": "neutral",
+              "text": "无人离队，但昔日并肩的信任已彻底破裂。大殿阶下同伴们面色冰冷地隔阶相望；王座之上，[主角] 独自握着权柄，倒影与昔日的圣座、帝国君主彻底重叠。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "chapter_id": "ch16",
+  "chapter_title": "尾声 · 活下来的人",
+  "stage_name": "尾声四结局",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "终局抉择者",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
+      "color": "#5CA8FF"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "边境天马骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
+      "color": "#9ED6FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
+      "color": "#D4AF6A"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "随军司祭",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
+      "color": "#E6D8B8"
+    },
+    "merc": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
+      "color": "#C99A6B"
+    },
+    "brother": {
+      "name": "[主角兄长]",
+      "title": "贵族骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero_brother.png",
+      "expression_sheet": "res://assets/characters/expressions/hero_brother.webp",
+      "color": "#D98A6C"
+    },
+    "shield_vet": {
+      "name": "[老将盾卫]",
+      "title": "边防巨盾老兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/veteran_shieldbearer.png",
+      "expression_sheet": "res://assets/characters/expressions/veteran_shieldbearer.webp",
+      "color": "#B7A688"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ending_1_broken_vein",
+      "title": "结局一 · 断脉之誓",
+      "trigger": "ending_1",
+      "location": "东南烬海边缘 · 灰白废土",
+      "bgm": "bgm_ending_broken_vein",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "四卷残卷在世界大树前被亲手销毁，神级秘法永绝。蔓延二十年的灰潮终于停滞，但被石化的废土永远留在了大地上。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_sword_plant_earth",
+          "text": "黄昏的微风拂过寂静的废土。[主角]缓缓拔出父亲留下的佩剑，将它深深插进灰白色的土地之中。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "calm",
+          "text": "……爸，灰潮停下来了。虽然没能把失去的一切变回来，但至少以后，再也没有人需要为了某个人的愿望去死了。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "夜幕降临，残存的同伴们围坐在普通魔法点亮的微弱灯火旁。"
+        },
+        {
+          "speaker": "merc",
+          "emotion": "smirk",
+          "text": "行吧，以后大魔法师老爷们都没神迹可玩了，老子手里的弓箭倒更值钱了。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "gentle",
+          "text": "废土还在，要修的城墙多得数不过来……以后的日子，肯定还是很难熬。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "relieved",
+          "text": "……但至少，再也没人能替全世界许愿了。"
+        }
+      ]
+    },
+    {
+      "id": "ending_2_glimmer_price",
+      "title": "结局二 · 微光代价",
+      "trigger": "ending_2",
+      "location": "北方雪地高坡 · 无名石碑",
+      "bgm": "bgm_ending_glimmer_price",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "借[精灵同伴]自愿牺牲的代价覆写灰潮，漫天灰雾散去，阳光重照大地，四卷残卷化作尘埃。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "初春的雪地高坡上立着一座无名石碑。[主角]握着父亲的剑，与[天马斥候]沉默地将那件灰绿斗篷挂在石碑之上。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "sad",
+          "text": "……灰雾真的全散了。昨天我飞过碎月湾，海面是蓝的，一片灰雪也没有。她要是能看见就好了。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "sad",
+          "text": "阳光很暖……可我却一直没能回答自己——我究竟是成全了她，还是辜负了她的选择？"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "石碑无言。只有灰绿色的斗篷在微光与春风里轻轻摇曳，迎着迟来了二十年的阳光。"
+        }
+      ]
+    },
+    {
+      "id": "ending_3_fractured_pact",
+      "title": "结局三 · 断裂的和约",
+      "trigger": "ending_3",
+      "location": "银泪河东渡口",
+      "bgm": "bgm_ending_fractured_pact",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "灰潮被暂时封印在烬海边界，残卷被拆解分藏。银泪河对岸，残存的帝国军团收起破损的黑铁战旗，疲惫退兵。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "sad",
+          "text": "……结束了吗？"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "没有，只是暂时打不动了。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "河水奔流不息，风里依旧带着淡淡的灰味。新的和平脆如薄冰，活下来的人只能握紧手中的剑，迎向未知的明天。"
+        }
+      ]
+    },
+    {
+      "id": "ending_4_lonely_king",
+      "title": "结局四 · 孤王之愿",
+      "trigger": "ending_4",
+      "location": "新王城 · 石砌王座厅",
+      "bgm": "bgm_ending_lonely_king",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "灰潮已除，诸国俯首。无人离队，但昔日并肩的信任已彻底破裂。宏伟冰冷的大殿阶下，同伴们面色冰冷地与王座上的[主角]隔阶相望。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "stern",
+          "text": "灰潮已除，诸国归流。从今天起，大陆再不会有内耗，也不会有第二个二十年。你们留在这里，是为了见证新秩序的开始。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "angry",
+          "sfx": "sfx_sword_half_draw",
+          "text": "我们没人走，不是因为服了你这个新王。你明知道她会死，还是踩着她的骨灰坐上了这张椅子。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "stern",
+          "text": "碎月营火那天我立过誓——「你负责扛下大局，我负责在你变成怪物之前把你打醒」。你现在坐稳了，我就站在这台阶底下看着你。只要你敢再越过半步，下一个拔剑砍向王座的人，就是我。"
+        },
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "王座之上，[主角]独自握着冰冷的权柄。光洁如镜的大理石地面上，他的倒影与昔日的[神权国圣座]、[帝国君主]彻底重叠。"
+        }
+      ]
+    }
+  ]
+}

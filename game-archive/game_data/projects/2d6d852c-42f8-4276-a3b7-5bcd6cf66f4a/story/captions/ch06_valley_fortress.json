@@ -1,0 +1,272 @@
+{
+  "chapter_id": "ch06",
+  "chapter_title": "第六章 · 河谷要塞与第一片拼图",
+  "stage_name": "河谷争城",
+  "speakers": {
+    "narrator": {
+      "name": "",
+      "title": "",
+      "side": "center",
+      "portrait": "",
+      "color": "#B8C4D4"
+    },
+    "hero": {
+      "name": "[主角]",
+      "title": "见习骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/hero.png",
+      "expression_sheet": "res://assets/characters/expressions/hero.webp",
+      "color": "#66DBD8"
+    },
+    "best_friend": {
+      "name": "[主角挚友]",
+      "title": "名门剑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/best_friend.png",
+      "expression_sheet": "res://assets/characters/expressions/best_friend.webp",
+      "color": "#5CA8FF"
+    },
+    "adjutant": {
+      "name": "[骑士团副官]",
+      "title": "正规军副官",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/knight_officer.png",
+      "expression_sheet": "res://assets/characters/expressions/knight_officer.webp",
+      "color": "#D4AF6A"
+    },
+    "mercenary": {
+      "name": "[佣兵弓手]",
+      "title": "自由佣兵",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/mercenary.png",
+      "expression_sheet": "res://assets/characters/expressions/mercenary.webp",
+      "color": "#9AB87A"
+    },
+    "pegasus": {
+      "name": "[天马斥候]",
+      "title": "天马骑士",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/pegasus.png",
+      "expression_sheet": "res://assets/characters/expressions/pegasus.webp",
+      "color": "#7EC8E3"
+    },
+    "priest": {
+      "name": "[随军司祭]",
+      "title": "学院派司祭",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/priest.png",
+      "expression_sheet": "res://assets/characters/expressions/priest.webp",
+      "color": "#C7D2E0"
+    },
+    "elf": {
+      "name": "[精灵同伴]",
+      "title": "精灵流亡者",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/elf_companion.png",
+      "expression_sheet": "res://assets/characters/expressions/elf_companion.webp",
+      "color": "#A8E6CF"
+    },
+    "thief": {
+      "name": "[黑市窃贼]",
+      "title": "黑市盗贼",
+      "side": "left",
+      "portrait": "res://assets/characters/busts/thief.png",
+      "expression_sheet": "res://assets/characters/expressions/thief.webp",
+      "color": "#C48F65"
+    },
+    "oligarch": {
+      "name": "[黑市寡头]",
+      "title": "走私首领",
+      "side": "right",
+      "portrait": "",
+      "color": "#B58D59"
+    }
+  },
+  "scenes": [
+    {
+      "id": "ch06_pre_battle",
+      "title": "第一幕 · 暗流河谷",
+      "trigger": "pre_battle",
+      "location": "[中立国] 碎月河谷 · 黑市要塞外",
+      "bgm": "bgm_misty_valley",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "text": "深夜浓雾笼罩碎月河谷。黑市寡头盘踞的灰石要塞灯火通明，东西山梁上，帝国与神权国的先遣火把已如鬼火般逼近。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "serious",
+          "text": "侦察清楚了！要塞正门铁栅已经放下，城垛全是弩手。东西山脚下各有一支大国先遣队在扎营，天亮前就会发起总攻。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "angry",
+          "text": "外头边境打成一片火海，难民快啃树皮了，这帮黑市蛀虫倒还在要塞里挑灯点货，打算把残卷卖个好价钱。"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "smirk",
+          "text": "别大惊小怪嘛。议会老爷们明面上喊着中立保商，私底下谁家没在河谷黑市占两成干股？这地方本来就是给两头狼准备的拍卖场。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "calm",
+          "text": "正门强攻伤亡太大。西侧运货水门防守薄弱，撕开外墙后直插内堡密室，就能赶在两国之前夺下残卷。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "时间不在我们这边。奇袭西侧外墙——动作要快！"
+        }
+      ]
+    },
+    {
+      "id": "ch06_mid_thief_defects",
+      "title": "第二幕 · 弃子的反水",
+      "trigger": "turn_2_start",
+      "location": "河谷要塞 · 外城广场",
+      "bgm": "bgm_fortress_assault",
+      "lines": [
+        {
+          "speaker": "oligarch",
+          "emotion": "panic",
+          "sfx": "sfx_gate_slam",
+          "text": "降下内闸！快降下内闸！外头那几个跑腿的别管了，全给我留在外面挡刀，撑到帝国老爷的大军赶到！"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "angry",
+          "text": "操！老狐狸！刚才还拍胸脯说赏我五百金币，转头就把老子扔外面当肉盾？！"
+        },
+        {
+          "speaker": "oligarch",
+          "emotion": "smirk",
+          "text": "死了的跑腿不用发工钱！给我拖住他们！"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "smirk",
+          "text": "喂！那边举剑的骑士老爷！别砍、别砍，自己人！那老肥猪连命钱都不结就想卖我，这买卖老子不干了！"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "serious",
+          "text": "谁跟你是自己人？刚才你还在给黑市放哨。"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "confident",
+          "text": "那是三息以前的事了！你们不是冲着密室里的烫手卷轴来的吗？正门铁闸半个时辰都砸不开——我知道运货暗道，手里还有密室的拓片钥匙！"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "smirk",
+          "text": "哟，同行啊。开个价吧，小子，你想要什么？"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "determined",
+          "text": "第一，保我活着出去；第二，内堡那几个黑心宝箱归我撬；第三——我要亲眼看着那老狐狸跪在地上哭！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "calm",
+          "text": "暗道在哪里？带路。只要你不开后门卖我们，你的命和战利品我保了。"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "smirk",
+          "sfx": "sfx_lockpick",
+          "text": "爽快！比商会那群吸血鬼痛快多了！跟紧了各位，三息之内给你们开道！"
+        }
+      ]
+    },
+    {
+      "id": "ch06_mid_vault_breach",
+      "title": "第三幕 · 密室夺卷",
+      "trigger": "vault_engage",
+      "location": "河谷要塞 · 内堡密室",
+      "bgm": "bgm_fortress_assault",
+      "lines": [
+        {
+          "speaker": "oligarch",
+          "emotion": "angry",
+          "text": "你这个吃里扒外的贱骨头！老子养了你三年，你竟敢带外人抄老子的老底！"
+        },
+        {
+          "speaker": "thief",
+          "emotion": "smirk",
+          "text": "扣了我两年半的命钱，还想让我替你喂刀？老板，今天这笔账我替碎月湾底层的兄弟们一并收了！"
+        },
+        {
+          "speaker": "oligarch",
+          "emotion": "panic",
+          "text": "别过来！再往前一步，我就把这卷「裂隙残卷」从窗口扔进碎月河，谁也别想拿到！"
+        },
+        {
+          "speaker": "elf",
+          "emotion": "shock",
+          "text": "……别让他摔坏了。匣子里的东西……不是凡物。"
+        },
+        {
+          "speaker": "best_friend",
+          "emotion": "confident",
+          "text": "废话真多——给我撒手！"
+        }
+      ]
+    },
+    {
+      "id": "ch06_post_battle",
+      "title": "第四幕 · 第一片拼图",
+      "trigger": "post_battle",
+      "location": "河谷要塞 · 内堡大厅",
+      "bgm": "bgm_ancient_resonance",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "emotion": "neutral",
+          "sfx": "sfx_scroll_resonance",
+          "text": "青铜长匣被打开，第四卷「裂隙残卷」终于落入[主角]手中。然而预想中毁天灭地的光柱并未出现，卷面只流转着温和而沉稳的源脉共鸣。"
+        },
+        {
+          "speaker": "mercenary",
+          "emotion": "surprised",
+          "text": "这就是把帝国和神权国搅得天翻地覆的「裂隙残卷」？看着还没我手里这张弓唬人。"
+        },
+        {
+          "speaker": "pegasus",
+          "emotion": "surprised",
+          "text": "就只有这样？传言里不是说，得残卷者可以一念灭国吗？"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "serious",
+          "text": "……传言只说对了一半。单凭一卷残卷，绝不可能毁天灭地，它最多在战场上提供温和的源脉共鸣与庇护。因为每一卷残卷，本质上都只是一片钥匙的碎片。"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "serious",
+          "text": "钥匙的碎片……真正的恐怖，在于四卷合一？"
+        },
+        {
+          "speaker": "priest",
+          "emotion": "sad",
+          "text": "正是如此。帝国握着「镇岳」，神权国握着「祈光」，如今「裂隙」在我们手里，还有一卷下落不明的「灵语」。单卷无害，可一旦四卷重聚……那便是二十年前酿成灾祸的力量。"
+        },
+        {
+          "speaker": "adjutant",
+          "emotion": "stern",
+          "sfx": "sfx_imperial_horn",
+          "text": "诸位，没时间感慨了——听河谷西侧的号角！帝国先遣军发现要塞易主，已经举兵反扑了！"
+        },
+        {
+          "speaker": "hero",
+          "emotion": "determined",
+          "text": "要塞已经攥在我们手里。关紧城门，备好滚木与箭矢——接下来，轮到帝国人来撞我们的墙了！"
+        }
+      ]
+    }
+  ]
+}
