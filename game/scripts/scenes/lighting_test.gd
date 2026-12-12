@@ -3,6 +3,7 @@ extends Node3D
 
 const SunlightScript = preload("res://scripts/sunlight_system.gd")
 const TorchBlockScript = preload("res://scripts/iso/torch_block.gd")
+const IsometricCameraScript = preload("res://scripts/iso/isometric_camera_3d.gd")
 const BUILDING_SHEET := "res://assets/buildings/medieval_watchtower/sheet.png"
 const NORMAL_SHEET := "res://assets/buildings/medieval_watchtower/normal.png"
 
@@ -10,11 +11,12 @@ var _sunlight: Node3D
 var _time := 0.35
 
 func _ready() -> void:
-	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 5.5, 15.0)
-	camera.current = true
+	var camera = IsometricCameraScript.new()
+	camera.zoom = 2.0
+	camera.focus_position = Vector3.ZERO
+	camera.presentation_distance = 24.0
+	camera.reset_rotation(false)
 	add_child(camera)
-	camera.look_at(Vector3.ZERO)
 
 	_sunlight = SunlightScript.new()
 	add_child(_sunlight)
@@ -47,6 +49,10 @@ func _add_building() -> void:
 		return
 	var frame_size := source.get_height()
 	var direction := 0
+	# 与 builtin_building_assets.gd 的瞭望塔标定一致：2×2 占地按 16px/格，
+	# 底座地面宽 232.44px，换算 display_scale = 64 / ground_width。
+	var display_scale := 64.0 / 232.44195804706033
+	var quad_extent := float(frame_size) * display_scale / 32.0
 	var albedo := ImageTexture.create_from_image(source.get_region(Rect2i(direction * frame_size, 0, frame_size, frame_size)))
 	var normal_tex := ImageTexture.create_from_image(normal.get_region(Rect2i(direction * normal.get_height(), 0, normal.get_height(), normal.get_height())))
 	var material := StandardMaterial3D.new()
@@ -57,15 +63,17 @@ func _add_building() -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	material.alpha_scissor_threshold = 0.1
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.roughness = 1.0
 	material.metallic_specular = 0.0
 	var quad := MeshInstance3D.new()
 	var mesh := QuadMesh.new()
-	mesh.size = Vector2(8.0, 8.0)
+	mesh.size = Vector2.ONE * quad_extent
 	mesh.material = material
 	quad.mesh = mesh
-	quad.position = Vector3.ZERO
+	# billboard 中心上移半个帧高，让透明帧底缘落在地面锚点上。
+	quad.position = Vector3(0.0, quad_extent * 0.5, 0.0)
 	add_child(quad)
 
 func _add_torch() -> void:
