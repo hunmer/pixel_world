@@ -751,6 +751,8 @@ func _prop_for(cell: Vector2i, tile_type: StringName) -> Dictionary:
 		offset.y += ColumnBatchScript.TOP_CENTER_OFFSET.y
 	var block := _block(visual.texture, visual_top_level(cell.x, cell.y), Color.WHITE, 1, offset)
 	block["occluder_class"] = &"prop"
+	if atmosphere != null and path.begins_with("res://tiles/trees/") and not "stump" in path:
+		block["canopy"] = atmosphere.canopy(visual.texture)
 	return block
 
 

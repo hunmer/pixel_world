@@ -18,3 +18,16 @@ func advance(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+
+
+var canopies := {}
+
+
+func canopy(texture: Texture2D) -> ShaderMaterial:
+	if not canopies.has(texture):
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://shaders/battle_canopy.gdshader")
+		material.set_shader_parameter("leaves", texture)
+		canopies[texture] = material
+		materials.append(material)
+	return canopies[texture]
