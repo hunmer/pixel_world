@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"updated_ms": 1797060278306,
+	"updated_ms": 1797088543678,
 	"settings": {},
 	"assets": [
 		{
@@ -162,6 +162,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "d424864c911b98873613e35374c473842fd28f98972cf46fe105a7cea19352b4",
+				"bytes": 158356,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -255,6 +263,14 @@
 						"mime": "audio/wav"
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "48fffdd51f0b79c9e6dc3a9047fcd43f45a0ff9fc2878314dc54b951fb045de5",
+				"bytes": 165855,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -341,6 +357,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "e44184828ffb65134fe295eab63dd44a55949a704356102df66644857e766ee8",
+				"bytes": 176961,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -434,6 +458,14 @@
 						"mime": "audio/wav"
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "7de76a5d21d9aee4fd6b032cc534ec23e22c0e37382147b1262b5c07515b72f6",
+				"bytes": 235863,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "LibTV General Image 3 (nebula-3); resampled and vector-normalized; exact source alpha; silhouette normals fill uncovered pixels"
 			}
 		},
 		{
@@ -527,6 +559,14 @@
 						"mime": "audio/wav"
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "fb6e2f2ee19323fae930a1927d95ef8fd018fac7e88e00ca1300b70441992a64",
+				"bytes": 155951,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -613,6 +653,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "07a6e04f3798714a6de58259aedfe3f4ce55aa6826460fd848cb4f0bc98f4e99",
+				"bytes": 161744,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -699,6 +747,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "9d0bc68d50a5371f699b39ed2f3cecbe29c1e4a62e3ab7321a637c8a8e2aaf33",
+				"bytes": 149531,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -792,6 +848,14 @@
 						"mime": "audio/wav"
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "846a75c3b482dcd202ecb8dcac7bfc243e7514e2ca9ad584a86e6db140c26a5a",
+				"bytes": 160053,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -885,6 +949,14 @@
 						"mime": "audio/wav"
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "dd07452de530a99ad138dbf9d01a258932f45f041a15831e72ed630045869106",
+				"bytes": 185193,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -978,6 +1050,14 @@
 						"mime": "audio/wav"
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "791d427aed86e64386a080e10860cc16616a61e9388bc3da9b1249dedfa2ca16",
+				"bytes": 143860,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -1064,6 +1144,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "fe1b56e4f2993081e62981361d0017ed3970f19df4fecd45cd0afbfe108035c4",
+				"bytes": 169017,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -1150,6 +1238,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "57e82264ad742b9ec78ed55dc71d0bd13e4e2fdbadc3d644c6adf6ca4e4c91d2",
+				"bytes": 179863,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -1236,6 +1332,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "5f4cad3519394395aa02ed4745835ba84a5e27d39f160a10fae1dc2597ad18b6",
+				"bytes": 161774,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -1322,6 +1426,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "0a310e598a358839da6c17d122c2c1c1299105a298bd72fec91265c56444480d",
+				"bytes": 80222,
+				"width": 384,
+				"height": 832,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -1408,6 +1520,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "0ee2d8745079920b7e6ca1c10086761a85a0a403c0fc602efdecc14c23f9849f",
+				"bytes": 150977,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{
@@ -1494,6 +1614,14 @@
 						"height": 1536
 					}
 				}
+			},
+			"normal_map": {
+				"sha256": "add436755f2d4958276cab6b074771b600dff738acf496459cd136ac57fa61d0",
+				"bytes": 162678,
+				"width": 384,
+				"height": 1408,
+				"mime": "image/png",
+				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
 		},
 		{

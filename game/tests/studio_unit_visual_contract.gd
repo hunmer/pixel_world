@@ -406,7 +406,12 @@ func _group_f_actions() -> void:
 		"run": {"frames": [1, 2], "fps": 2},
 		"downed": {"frames": [2]},
 	}}
-	var f := StudioUnitVisual.resolve_frame(TMP, _character_descriptor(sha, anim))
+	var normal_image := Image.create(192, 64, false, Image.FORMAT_RGBA8)
+	normal_image.fill(Color(0.5, 0.5, 1.0))
+	var descriptor := _character_descriptor(sha, anim)
+	descriptor["width"] = 192
+	descriptor["normal_map"] = {"sha256": _write_blob(normal_image.save_png_to_buffer())}
+	var f := StudioUnitVisual.resolve_frame(TMP, descriptor)
 	_expect(bool(f.get("ok", false)), "F 组前置：actions 解析成功")
 	var actions: Dictionary = f.get("actions", {})
 	_expect(actions.has("run") and (actions["run"]["frames"] as PackedInt32Array).size() == 2,
@@ -421,6 +426,11 @@ func _group_f_actions() -> void:
 	us.set_pose(CharacterSheet.POSE_RUN)
 	_expect((us.portrait.texture as AtlasTexture).region.position == Vector2(64.0, 0.0),
 		"F1 run 代表帧=帧1")
+	var material := us.portrait.material_override as StandardMaterial3D
+	_expect(material != null and material.normal_enabled and material.normal_texture == f["normal_atlas"],
+		"F1 角色材质应使用描述符的法线图集")
+	_expect(material != null and material.uv1_offset == Vector3.ZERO and material.uv1_scale == Vector3.ONE,
+		"F1 Sprite3D 已切换图集帧，材质应直接使用其 UV")
 	us.set_pose(CharacterSheet.POSE_HURT)
 	_expect((us.portrait.texture as AtlasTexture).region.position == Vector2(0.0, 0.0),
 		"F1 未声明 hurt 回落帧0")

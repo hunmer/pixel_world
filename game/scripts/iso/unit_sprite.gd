@@ -169,25 +169,8 @@ func _configure_studio_normal_material() -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	material.alpha_scissor_threshold = 0.1
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	# Sprite3D already supplies atlas UVs for the current AtlasTexture region.
 	portrait.material_override = material
-	_update_studio_material_uv(0)
-
-
-func _update_studio_material_uv(idx: int) -> void:
-	if portrait == null or not (portrait.material_override is StandardMaterial3D):
-		return
-	var atlas: Variant = _studio_frame.get("albedo_atlas")
-	if not (atlas is Texture2D):
-		return
-	var fw := maxi(1, int(_studio_frame.get("frame_width", Sheet.FRAME_HEIGHT)))
-	var fh := maxi(1, int(_studio_frame.get("frame_height", fw)))
-	var cols := maxi(1, int(_studio_frame.get("cols", 1)))
-	var frame_count := maxi(1, int(_studio_frame.get("frame_count", 1)))
-	idx = clampi(idx, 0, frame_count - 1)
-	var region := Rect2i((idx % cols) * fw, (idx / cols) * fh, fw, fh)
-	var material := portrait.material_override as StandardMaterial3D
-	material.uv1_offset = Vector3(float(region.position.x) / float(atlas.get_width()), float(region.position.y) / float(atlas.get_height()), 0.0)
-	material.uv1_scale = Vector3(float(region.size.x) / float(atlas.get_width()), float(region.size.y) / float(atlas.get_height()), 1.0)
 
 
 ## 注入自定义角色立绘帧（必须在 setup/setup_world/setup_stage 之前调用）：
@@ -648,7 +631,6 @@ func _apply_studio_frame_index(idx: int) -> void:
 		var atlas_tex := portrait.texture as AtlasTexture
 		if atlas_tex.region != Rect2(region):
 			atlas_tex.region = Rect2(region)
-	_update_studio_material_uv(idx)
 
 
 ## studio 自定义 run 帧轮播：按声明的 fps 循环推进 frames；
