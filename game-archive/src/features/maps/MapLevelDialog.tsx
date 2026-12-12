@@ -316,6 +316,9 @@ export function MapLevelDialog(props: {
                   地图草稿暂不可用（{mapError}），保存时的深校验将由服务端完成。
                 </p>
               )}
+              <p className="text-xs text-muted-foreground">
+                战斗单位直接在地图编辑器里摆放与编辑（一个地图就是一个关卡），此处不再重复提供单位页签。
+              </p>
 
               <CampaignLevelForm
                 form={form}
@@ -331,6 +334,7 @@ export function MapLevelDialog(props: {
                 stageBackdrops={stageBackdrops ?? undefined}
                 onPatch={(updater) => setForm((current) => (current ? updater(current) : current))}
                 onCopyFromMap={copyFromMap}
+                hiddenTabs={["units"]}
               />
             </div>
           ) : null}

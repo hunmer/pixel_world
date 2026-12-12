@@ -155,12 +155,15 @@ export function CampaignLevelForm(props: {
   stageBackdrops?: StageBackdropInfo[]
   onPatch: Patch
   onCopyFromMap: (side: Side) => void
+  /** 隐藏指定页签（如地图工作台语境下「战斗单位」与地图编辑器重复）；
+   * 隐藏页签的数据仍原样透传，其校验错误并入第一个可见页签显示。 */
+  hiddenTabs?: readonly TabKey[]
 }) {
   const { form, maps, professions, onPatch } = props
   const [tab, setTab] = useState<TabKey>("basic")
 
   // 每个页签的错误：命中的页签显示角标，并自动切过去，避免错误藏在未选中的页签里。
-  const tabErrors: Record<TabKey, string | null> = {
+  const sectionErrors: Record<TabKey, string | null> = {
     basic:
       sectionError(props.errorPath, props.errorMessage, "level.name") ??
       sectionError(props.errorPath, props.errorMessage, "level.mapId") ??
@@ -175,6 +178,20 @@ export function CampaignLevelForm(props: {
       sectionError(props.errorPath, props.errorMessage, "level.reinforcements") ??
       sectionError(props.errorPath, props.errorMessage, "level.unlock"),
     rewards: sectionError(props.errorPath, props.errorMessage, "level.rewards"),
+  }
+  const hiddenTabs = new Set(props.hiddenTabs ?? [])
+  const tabErrors = { ...sectionErrors }
+  if (hiddenTabs.size > 0) {
+    // 隐藏页签的错误并入第一个可见页签，保证深校验/服务端错误仍有落点。
+    const hiddenError =
+      (Object.keys(sectionErrors) as TabKey[])
+        .filter((key) => hiddenTabs.has(key) && sectionErrors[key])
+        .map((key) => sectionErrors[key])
+        .join("；") || null
+    const fallback = (["basic", "units", "victory", "dialogue", "advanced", "rewards"] as TabKey[]).find(
+      (key) => !hiddenTabs.has(key),
+    )
+    if (fallback && hiddenError) tabErrors[fallback] = tabErrors[fallback] ?? hiddenError
   }
 
   useEffect(() => {
@@ -215,12 +232,12 @@ export function CampaignLevelForm(props: {
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as TabKey)}>
       <TabsList aria-label="关卡表单分区" className="h-auto flex-wrap justify-start">
-        {tabTrigger("basic", "基本")}
-        {tabTrigger("units", "战斗单位")}
-        {tabTrigger("victory", "胜利与演出")}
-        {tabTrigger("dialogue", "战前对话")}
-        {tabTrigger("advanced", "高级规则")}
-        {tabTrigger("rewards", "奖励")}
+        {!hiddenTabs.has("basic") && tabTrigger("basic", "基本")}
+        {!hiddenTabs.has("units") && tabTrigger("units", "战斗单位")}
+        {!hiddenTabs.has("victory") && tabTrigger("victory", "胜利与演出")}
+        {!hiddenTabs.has("dialogue") && tabTrigger("dialogue", "战前对话")}
+        {!hiddenTabs.has("advanced") && tabTrigger("advanced", "高级规则")}
+        {!hiddenTabs.has("rewards") && tabTrigger("rewards", "奖励")}
       </TabsList>
 
       <form className="space-y-5" onSubmit={(event) => event.preventDefault()}>
@@ -289,7 +306,7 @@ export function CampaignLevelForm(props: {
           </Section>
         </TabsContent>
 
-        <TabsContent value="units">
+        {!hiddenTabs.has("units") && (<TabsContent value="units">
           <Section
             title="战斗单位"
             hint="「覆盖」会整体替换地图上该阵营的单位编排；「继承」直接使用地图当前单位。"
@@ -402,7 +419,7 @@ export function CampaignLevelForm(props: {
               })}
             </div>
           </Section>
-        </TabsContent>
+        </TabsContent>)}
 
         <TabsContent value="victory">
           <Section
