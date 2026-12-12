@@ -1,0 +1,4617 @@
+{
+	"version": 1,
+	"updated_ms": 1797038891999,
+	"settings": {},
+	"assets": [
+		{
+			"bytes": 699172,
+			"height": 512,
+			"id": "medieval_watchtower_3a44869debc9",
+			"image": "res://assets/buildings/medieval_watchtower/sheet.png",
+			"kind": "building",
+			"name": "中世纪瞭望塔",
+			"render": {
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"h": 2,
+					"w": 2
+				},
+				"ground_width_px": 232.44195804706,
+				"mode": "full",
+				"pivot": {
+					"x": 0.506825880574282,
+					"y": 0.814265764998474
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"saved": true,
+			"sha256": "3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377",
+			"tags": [
+				"builtin",
+				"watchtower"
+			],
+			"width": 2048
+		},
+		{
+			"bytes": 496542,
+			"height": 512,
+			"id": "spacious_house_25b3ae98b249",
+			"image": "res://assets/buildings/spacious_house/sheet.png",
+			"kind": "building",
+			"name": "宽敞单层房屋",
+			"render": {
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"h": 6,
+					"w": 6
+				},
+				"ground_width_px": 404.910107114401,
+				"interior": {
+					"enabled": true,
+					"hide_zoom": 1.5,
+					"reveal_zoom": 1.8,
+					"rows": [
+						"######",
+						"#....#",
+						"#.F..#",
+						"#....#",
+						"#....#",
+						"##DD##"
+					]
+				},
+				"mode": "full",
+				"pivot": {
+					"x": 0.502519363490433,
+					"y": 0.669754088114192
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"saved": true,
+			"sha256": "25b3ae98b249b5896dc90b5b37db3db8e494454cf384200f9e9ef18fd2653734",
+			"tags": [
+				"builtin",
+				"enterable_house"
+			],
+			"width": 2048
+		},
+		{
+			"id": "char_best_friend",
+			"kind": "character",
+			"name": "best_friend",
+			"image": "res://assets/characters/story_cast/best_friend.png",
+			"sha256": "1ffad13e5aeea33f654659dc13bf52acd80045772010291e28b260c1252004d7",
+			"bytes": 172384,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "7fbecbd09b726380eda69f7c4b62feb3697db1ffd73ad262b51cc48aceb80ddd",
+					"bytes": 1619072,
+					"width": 997,
+					"height": 1324
+				},
+				"turnaround": {
+					"sha256": "6324503f051551abd0212572ac234d5474afd4a5e225992e91699d51f474a4ce",
+					"bytes": 596748,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "5273645b01c2d82d28762f782a968f1b1c752e0ffc8d243b72d46539475aef4d",
+						"bytes": 694232,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "char_elf_companion",
+			"kind": "character",
+			"name": "elf_companion",
+			"image": "res://assets/characters/story_cast/elf_companion.png",
+			"sha256": "209419555076f9ccaef115309f101fa5232964862b8d5e0d9d39e26be380e748",
+			"bytes": 177727,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "9c103fe5dd50282c4cc0b4c542217ebc3767abb2b209f30acbba309b80f985d3",
+					"bytes": 1746113,
+					"width": 1035,
+					"height": 1320
+				},
+				"turnaround": {
+					"sha256": "1cb00f70856351a06e7eba09ac15e20c22b21777dab3a5661f1ea9613ce87c6d",
+					"bytes": 632992,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "9246d4d5c0ca4e161ea7d524963f23136e6b5a11839d3544d3302cb1308367b8",
+						"bytes": 625434,
+						"width": 2048,
+						"height": 1536
+					}
+				},
+				"voices": {
+					"sample": {
+						"sha256": "4bc4862416ea3cff5a54cafe79ede29ec46845451fb72817a4bd9d09a653a18a",
+						"bytes": 700844,
+						"mime": "audio/wav"
+					}
+				}
+			}
+		},
+		{
+			"id": "char_emperor",
+			"kind": "character",
+			"name": "emperor",
+			"image": "res://assets/characters/story_cast/emperor.png",
+			"sha256": "2d3a4f6211b3ab529d1970e310fe5392753a04b15ed62bda3c14294170db85ac",
+			"bytes": 177349,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "d0373484cafabc9ca75029b6d1305e14abc4bf18a638d4b52f7eb7eb686a6f44",
+					"bytes": 1562984,
+					"width": 1056,
+					"height": 1239
+				},
+				"turnaround": {
+					"sha256": "78854222d6c34d3b6fa83aff51ff9c533aa947421716a2dd2af7b69bcd79dafe",
+					"bytes": 602106,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "63bf0eb0aa6d8f5db5724aca6b7c7391b20dea8dfb4d5b48134f5bf33f988459",
+						"bytes": 711374,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "char_hero",
+			"kind": "character",
+			"name": "hero",
+			"image": "res://assets/characters/story_cast/hero.png",
+			"sha256": "28477fdb0644869800c76c1523f2519f60164dbb641b68f8e962a7592e97a63f",
+			"bytes": 164721,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "0dc02ec7540aa89282e9ce2010e5c784c0206bec03ebe718b9003056c56df33b",
+					"bytes": 1810579,
+					"width": 964,
+					"height": 1285
+				},
+				"turnaround": {
+					"sha256": "3eb9b8b00080fd58d879a61ef66bdba048773f60845399d3c12e1bfa9dea2795",
+					"bytes": 633760,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "6dbc1f22f4aa6bb82a315af01c033106f331cd954ba5c749ab3113d3e903af06",
+						"bytes": 671114,
+						"width": 2048,
+						"height": 1536
+					}
+				},
+				"voices": {
+					"sample": {
+						"sha256": "422460dfae015014e9d23bbf5a9164dde2cd90e813ffb6ea060ed81adecc9259",
+						"bytes": 614444,
+						"mime": "audio/wav"
+					}
+				}
+			}
+		},
+		{
+			"id": "char_hierarch",
+			"kind": "character",
+			"name": "hierarch",
+			"image": "res://assets/characters/story_cast/hierarch.png",
+			"sha256": "556d72f2d37b0d5dc6ff0b6a71de2972fc00f5b427a7799b0015f05405a86b5f",
+			"bytes": 171556,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "458f75599332629f2cd5a1b062f622bee3062ac503017f95f1406b651e01e1bd",
+					"bytes": 1347568,
+					"width": 1145,
+					"height": 1297
+				},
+				"turnaround": {
+					"sha256": "e68035dfd728a5862da0066aa201b8b5d9b224c09751d24c28433e52fd32d6be",
+					"bytes": 537342,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "ca2e92510f1a82f26aeab97098efa427fc27d9ede510f71600b15ec9eb9d13e3",
+						"bytes": 653454,
+						"width": 2048,
+						"height": 1536
+					}
+				},
+				"voices": {
+					"sample": {
+						"sha256": "6dd554c276383a700f47f81f2f1fa67412f96f0c4d3939fc271f6001821b18f1",
+						"bytes": 556844,
+						"mime": "audio/wav"
+					}
+				}
+			}
+		},
+		{
+			"id": "char_imperial_friend",
+			"kind": "character",
+			"name": "imperial_friend",
+			"image": "res://assets/characters/story_cast/imperial_friend.png",
+			"sha256": "15e38939e4e34db866bfdbf6683c1c62c395c91f851612b12d1ee0314c535597",
+			"bytes": 163930,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "6aa946c93d991cfd13090e0ac25eae08d1861952b020c7140defda020e13131b",
+					"bytes": 1394720,
+					"width": 965,
+					"height": 1328
+				},
+				"turnaround": {
+					"sha256": "462f852e8b9d8104093c4bbf177292b5fe0f7c53a1acaa278361fcc4890f1924",
+					"bytes": 494144,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "8dcb560b8b50f0d2531ff3083d9e3b2481318d5665221b32f34daa256a7f4898",
+						"bytes": 534234,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "char_knight_officer",
+			"kind": "character",
+			"name": "knight_officer",
+			"image": "res://assets/characters/story_cast/knight_officer.png",
+			"sha256": "2152a44bfeac7e9eb9c2ec53b434d99e36f54bbd697966c0e947ac106a0a1f35",
+			"bytes": 161655,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "2dd58286812f72739b67899dde83add0e529664f774e6f57cc8709d1db42b2a7",
+					"bytes": 1794062,
+					"width": 1069,
+					"height": 1344
+				},
+				"turnaround": {
+					"sha256": "eab90d8405fb32d1a879918ca38c637568041e9a7fcd64aceaab36b2cacd5ccb",
+					"bytes": 682348,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "73cb6fe6f26c3efa8d3c600154ba00f0654c8e19525cde9a501612a007f6b318",
+						"bytes": 640324,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "char_mercenary",
+			"kind": "character",
+			"name": "mercenary",
+			"image": "res://assets/characters/story_cast/mercenary.png",
+			"sha256": "7b87ee2718eb98e2f198a78383c933861c0c4ca0216799208a3ee3af54480bb8",
+			"bytes": 163968,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "8c4270db49381ecb35db65c97813cca5c6167251ebdd467bf05237f9ccda4c87",
+					"bytes": 1714032,
+					"width": 1085,
+					"height": 1334
+				},
+				"turnaround": {
+					"sha256": "2bd5ee3130c4932e402fd3d9cb41f2b0e5748239fa4cb826d585806260cc3dca",
+					"bytes": 643558,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "52ee605a4ca709649cd531b126520aed7b9f7ec195cfc9db005b6b62f8fdd37d",
+						"bytes": 606728,
+						"width": 2048,
+						"height": 1536
+					}
+				},
+				"voices": {
+					"sample": {
+						"sha256": "1fd727aa42878b74b0c4d96ef059f4a109b089d821c3d8e30993d68c2dc86371",
+						"bytes": 449324,
+						"mime": "audio/wav"
+					}
+				}
+			}
+		},
+		{
+			"id": "char_pegasus",
+			"kind": "character",
+			"name": "pegasus",
+			"image": "res://assets/characters/story_cast/pegasus.png",
+			"sha256": "a7c9130351d667134f6c4ee447ef94fefd3209362f9cabdf4d4ed4e3b0fc490a",
+			"bytes": 207095,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "1ad4348c12c1251d5020b9179415830b42a3d88f40a57e43a2dc1a38b4039709",
+					"bytes": 1832787,
+					"width": 1086,
+					"height": 1341
+				},
+				"turnaround": {
+					"sha256": "6d3f21ea8c62c731a7916968c4e994fab9b20e00190610e06119152e6b83b9d6",
+					"bytes": 652924,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "b996f1d9b4d900a9207cbf257cdcc89d3815cce32011f901e431fab244cb2b7d",
+						"bytes": 739980,
+						"width": 2048,
+						"height": 1536
+					}
+				},
+				"voices": {
+					"sample": {
+						"sha256": "b0e2d5e084cc3ecaa0f4c6e7b753f18517b4b666356ef289a887e163ca24d9f9",
+						"bytes": 449324,
+						"mime": "audio/wav"
+					}
+				}
+			}
+		},
+		{
+			"id": "char_priest",
+			"kind": "character",
+			"name": "priest",
+			"image": "res://assets/characters/story_cast/priest.png",
+			"sha256": "e606369b36139a0ab270dac1e945eeffb41be4cb9014fd32fdece41280d71c55",
+			"bytes": 151901,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "e91627c5a01ce52e3d80401d9fbd1bc9d0f50574e33ae6a4d7dce5442d0c52f2",
+					"bytes": 1504246,
+					"width": 1033,
+					"height": 1326
+				},
+				"turnaround": {
+					"sha256": "342f1738f4376dac2c9a5fe621db5be176d98fe9e7b8569d671b9ee5c0065eb4",
+					"bytes": 508894,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "2aa062c109ce0106f6198383ddb53188d4b81fd44f938864f2248da58d8ad1e6",
+						"bytes": 598300,
+						"width": 2048,
+						"height": 1536
+					}
+				},
+				"voices": {
+					"sample": {
+						"sha256": "f0500e34827b705ca5d8ab578db557d1870a1ed7ce0b8f208ca8e926599c9018",
+						"bytes": 566444,
+						"mime": "audio/wav"
+					}
+				}
+			}
+		},
+		{
+			"id": "char_young_crusader",
+			"kind": "character",
+			"name": "young_crusader",
+			"image": "res://assets/characters/story_cast/young_crusader.png",
+			"sha256": "05668459d6f74fc5a69c6adebc8dd6add4a778b1169a7d7823cb4934132db2b1",
+			"bytes": 190481,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "13cc456f1f08a185d75ea1bb62952897bdac12fdcd79a073d17d11e6b98fe30f",
+					"bytes": 1517363,
+					"width": 955,
+					"height": 1317
+				},
+				"turnaround": {
+					"sha256": "adbe6c7d75e67376d0552ed6a0be777a188373f0dae3d1d95d6d76d6a6eab672",
+					"bytes": 627850,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "3ae37cbb8d83665798fa9de52281f7528ae21ffdd07b4cde20935178b118fcd1",
+						"bytes": 589472,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "char_ash_berserker",
+			"kind": "character",
+			"name": "ash_berserker",
+			"image": "res://assets/characters/story_cast/ash_berserker.png",
+			"sha256": "ddf34c7336d90593d9d3a3c3430f409404003b3bb23188162e66a3efc1cd36a5",
+			"bytes": 166585,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "7f52296d93f1e21edc271b97cb95eaf388edf9d26f0ead988674fbf50c56422b",
+					"bytes": 1291593,
+					"width": 922,
+					"height": 1304
+				},
+				"turnaround": {
+					"sha256": "0dae22ee95ee7666400090a56954be200ac6f3942d941d5c20a56524b85322a7",
+					"bytes": 544646,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "65462d8ce7fbd389bc099b246f4ee6746b1e077fa3b6646ac536de55d1cb1c7c",
+						"bytes": 604118,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "char_hero_brother",
+			"kind": "character",
+			"name": "hero_brother",
+			"image": "res://assets/characters/story_cast/hero_brother.png",
+			"sha256": "b928d8a193091589c17549a95ce5f316aa896f58fb6dea84c3e85eae63559e44",
+			"bytes": 167289,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "626e6ae13c1b88ef85fdd66681ae875656d8ec486b100b9b78ce31bbb7cde6c4",
+					"bytes": 1958881,
+					"width": 1166,
+					"height": 1328
+				},
+				"turnaround": {
+					"sha256": "03f3ada341a0eb0650dd2ff1d131dbde095abe19b347d2cb688557811b5741a0",
+					"bytes": 678392,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "d9c467176a3ac3edfe6a62ca8a39ffd2f9ad764d89719cf8f780d598c1bc950e",
+						"bytes": 606258,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "char_mystery_merchant",
+			"kind": "character",
+			"name": "mystery_merchant",
+			"image": "res://assets/characters/story_cast/mystery_merchant.png",
+			"sha256": "a980207c3cfb9e78ae5228d76ed05204fd74d5276fce9546f2e702e0e774085b",
+			"bytes": 78255,
+			"width": 384,
+			"height": 832,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "1f2797368f2cac7a4b2721723b013f6bad9cfb90b4edf827b3c03a95df9a20f2",
+					"bytes": 442445,
+					"width": 512,
+					"height": 636
+				},
+				"turnaround": {
+					"sha256": "153a35eb790827662e46251a4e314108901d46cfa692037d0ead012b0690fd40",
+					"bytes": 376300,
+					"width": 2048,
+					"height": 878
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "dd9405610cc527e4ecbab235bda9a14b36a9b9d9707bf4f2e69b1d0c4da7d868",
+						"bytes": 861708,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "char_thief",
+			"kind": "character",
+			"name": "thief",
+			"image": "res://assets/characters/story_cast/thief.png",
+			"sha256": "1a2dd4f91f1423da22c3be8084b9fd40cd7141d61fb286a64f289f5ece052d4a",
+			"bytes": 137950,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "962eadf1d53dbd782443cdb2acc8837b257169628826b51e0fa4238d289b2bd7",
+					"bytes": 1742340,
+					"width": 1172,
+					"height": 1335
+				},
+				"turnaround": {
+					"sha256": "6b1a8906e0de87dc9dce1198a3d6dc57209a8d9e829aca485d402c0206aba92d",
+					"bytes": 627542,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "611be87513c31e860df7aea465fe0d05ae86481dbf11a1bea9fdfe3233593ef8",
+						"bytes": 641366,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "char_veteran_shieldbearer",
+			"kind": "character",
+			"name": "veteran_shieldbearer",
+			"image": "res://assets/characters/story_cast/veteran_shieldbearer.png",
+			"sha256": "86905cfb2e7e5f0286a320d35408218ef4325bd3c9fd8fafb04688d38c90d8ab",
+			"bytes": 190833,
+			"width": 384,
+			"height": 1408,
+			"animation": {
+				"frame_width": 64,
+				"frame_height": 64,
+				"actions": {
+					"idle": {
+						"frames": [
+							60,
+							61,
+							62,
+							63,
+							64,
+							65
+						],
+						"fps": 8
+					},
+					"run": {
+						"frames": [
+							42,
+							43,
+							44,
+							45,
+							46,
+							47
+						],
+						"fps": 10
+					},
+					"hurt": {
+						"frames": [
+							0
+						]
+					},
+					"downed": {
+						"frames": [
+							4
+						]
+					},
+					"attack": {
+						"frames": [
+							9
+						]
+					}
+				}
+			},
+			"render": {
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"tags": [
+				"story_cast"
+			],
+			"profile": {
+				"avatar": {
+					"sha256": "06b03d7c52acedd284435a75c7e424c10804a722f2f15436691cfadca3765d97",
+					"bytes": 1830869,
+					"width": 1051,
+					"height": 1193
+				},
+				"turnaround": {
+					"sha256": "7806d40596bbbb56d0f83e8aa071da256eb89da7d74d074c73c346a015232c36",
+					"bytes": 753972,
+					"width": 3136,
+					"height": 1344
+				},
+				"expressions": {
+					"sheet": {
+						"sha256": "2cfd41a8f7f12ba97d3771f277fa15d9f4f101e80aed31b4c4292f728bac1f7e",
+						"bytes": 725610,
+						"width": 2048,
+						"height": 1536
+					}
+				}
+			}
+		},
+		{
+			"id": "terrain_plain",
+			"kind": "terrain",
+			"name": "平原",
+			"image": "seed/terrain/plain.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "35304bc2d06f7d1b479f6947a8a2b42ad1687c9783b5eff25b20568154a00681",
+			"bytes": 1393,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_forest",
+			"kind": "terrain",
+			"name": "森林",
+			"image": "seed/terrain/forest.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "35304bc2d06f7d1b479f6947a8a2b42ad1687c9783b5eff25b20568154a00681",
+			"bytes": 1393,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_mountain",
+			"kind": "terrain",
+			"name": "山地",
+			"image": "seed/terrain/mountain.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "c2f9c5f0641366850718ce86a4e2ce67f9e6e1615827722ab9ac12859bd635ca",
+			"bytes": 1274,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_water",
+			"kind": "terrain",
+			"name": "水域",
+			"image": "seed/terrain/water.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "ffe4b2da7580c7d16c0e31eb4a62ec9d867f114781ec5f1bba79309f2362c264",
+			"bytes": 1370,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_fort",
+			"kind": "terrain",
+			"name": "要塞",
+			"image": "seed/terrain/fort.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "1b7184d39321398d7caa884521fc2c1b3f34ede7d351cb73727e3e268bb9d74a",
+			"bytes": 1754,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_village",
+			"kind": "terrain",
+			"name": "村庄",
+			"image": "seed/terrain/village.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "b45915f6aaad540314b325f2b1df8e2e09d4a8f64adfd1d069f1aae7a7f62350",
+			"bytes": 1424,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_wall",
+			"kind": "terrain",
+			"name": "城墙",
+			"image": "seed/terrain/wall.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "a7ea942ffc150af21a4d8fe733b12f52da713e7fce4c7fec89d9c1d89d72a82b",
+			"bytes": 1101,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_sand",
+			"kind": "terrain",
+			"name": "沙地",
+			"image": "seed/terrain/sand.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "024c075d889d2b59de9e82a78b78c869441cc97c62f3a797ef0e80216fd01561",
+			"bytes": 1756,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_snow",
+			"kind": "terrain",
+			"name": "雪地",
+			"image": "seed/terrain/snow.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "54ea146786d8d8b0999a2b4f429d63574342c90cd554d94cb1a4ceb88546596f",
+			"bytes": 1210,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_grass",
+			"kind": "terrain",
+			"name": "草地",
+			"image": "seed/terrain/grass.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "35a28a532207d9aad5f2cb174cff329f5eca8e06a61caad314829df127866793",
+			"bytes": 1424,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "terrain_rocky",
+			"kind": "terrain",
+			"name": "岩坡",
+			"image": "seed/terrain/rocky.png",
+			"tags": [
+				"战棋内置",
+				"地皮"
+			],
+			"sha256": "fba6aed74e516ef3f554bb483d5efc80301a46c45a8d8082b25d2fc52d3ebc38",
+			"bytes": 1344,
+			"width": 32,
+			"height": 26,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_apple_tree",
+			"kind": "plant",
+			"name": "苹果树",
+			"image": "res://tiles/trees/apple_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "64dfaf4189d486d71026bc513ef54baa5ec9b7c10834244e5c91a8ba1e801640",
+			"bytes": 5151,
+			"width": 46,
+			"height": 55,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_autumn_maple_tree",
+			"kind": "plant",
+			"name": "autumn maple tree",
+			"image": "res://tiles/trees/autumn_maple_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "54a6880ce853c896b2f0a1a4572f3a48c1fe8deded60693ff551f68c82792938",
+			"bytes": 4734,
+			"width": 45,
+			"height": 54,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_banyan_tree",
+			"kind": "plant",
+			"name": "banyan tree",
+			"image": "res://tiles/trees/banyan_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "cc64d356e89380ca33e1fbd3a6396e959585345822e04842c96bf0e6fe43fc6b",
+			"bytes": 5812,
+			"width": 50,
+			"height": 57,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_birch_tree",
+			"kind": "plant",
+			"name": "桦树",
+			"image": "res://tiles/trees/birch_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "9f9f9146637bee45a7fe36d34b0433addb697983ee76fa8b06a874b7680920b3",
+			"bytes": 2065,
+			"width": 64,
+			"height": 64,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_birch_tree_slender",
+			"kind": "plant",
+			"name": "birch tree slender",
+			"image": "res://tiles/trees/birch_tree_slender.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "fba0370c595ff663d347eebff7f126a8e9bf3fc425a20c95729648f28d508746",
+			"bytes": 3726,
+			"width": 31,
+			"height": 57,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_blue_spruce_tree",
+			"kind": "plant",
+			"name": "blue spruce tree",
+			"image": "res://tiles/trees/blue_spruce_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "4f289736dd8083ae7326553a85f7fa761f5a25c9eac56370df48e3cee607a4ca",
+			"bytes": 2560,
+			"width": 64,
+			"height": 64,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_blue_spruce_tree_small",
+			"kind": "plant",
+			"name": "blue spruce tree small",
+			"image": "res://tiles/trees/blue_spruce_tree_small.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "40e1104b5bb7007d325569fa43c3c91eda602d6717fb2ba5a5fe7f19f9eec8b3",
+			"bytes": 4372,
+			"width": 40,
+			"height": 60,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_broadleaf_tree",
+			"kind": "plant",
+			"name": "阔叶树",
+			"image": "res://tiles/trees/broadleaf_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "0890cb4f0fefea7d2cf9ae449658930f36f17306bbd623a64636bc8ffa96eb9c",
+			"bytes": 3951,
+			"width": 33,
+			"height": 39,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_cherry_blossom_tree",
+			"kind": "plant",
+			"name": "cherry blossom tree",
+			"image": "res://tiles/trees/cherry_blossom_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "8590376f434ed2ee28b7606f839ae23f5d552cbbd96f0003bdce4518e59071f1",
+			"bytes": 15210,
+			"width": 128,
+			"height": 128,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_cherry_blossom_tree_small",
+			"kind": "plant",
+			"name": "cherry blossom tree small",
+			"image": "res://tiles/trees/cherry_blossom_tree_small.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "456e2e8ada7a532cff2ea64280e7e9cd923aaa22e93dd0700fef1f6774c8b7ab",
+			"bytes": 7074,
+			"width": 48,
+			"height": 55,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_dead_tree",
+			"kind": "plant",
+			"name": "dead tree",
+			"image": "res://tiles/trees/dead_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "8a2d38204908ee8e60ceb03573d1ad11cd7eb8a35c5cc71ca69b3a6a3ad40a29",
+			"bytes": 3413,
+			"width": 54,
+			"height": 59,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_dead_tree_bent",
+			"kind": "plant",
+			"name": "dead tree bent",
+			"image": "res://tiles/trees/dead_tree_bent.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "13dc85bcbd0b88f25f10c5f81396e1df27dfa3082d5d461da6a9588659b3f206",
+			"bytes": 2954,
+			"width": 32,
+			"height": 52,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_dead_tree_tall",
+			"kind": "plant",
+			"name": "dead tree tall",
+			"image": "res://tiles/trees/dead_tree_tall.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "db45ad9d2fd8c93c4c3fc96612425c76c2b0279900b849f1c511acc8f1cf6451",
+			"bytes": 4959,
+			"width": 45,
+			"height": 65,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_palm_tree_small",
+			"kind": "plant",
+			"name": "palm tree small",
+			"image": "res://tiles/trees/palm_tree_small.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "56a4e890c55bf644a899113cf569b10fc062cf3e6aa08961621022230a7e8496",
+			"bytes": 2053,
+			"width": 28,
+			"height": 32,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_palm_tree_tall",
+			"kind": "plant",
+			"name": "palm tree tall",
+			"image": "res://tiles/trees/palm_tree_tall.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "9420d2bf26fbdf48f9078d99d3e4f26e01acc457a57b4b060ac9e2fd65dbec09",
+			"bytes": 4218,
+			"width": 42,
+			"height": 56,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_pine_tree",
+			"kind": "plant",
+			"name": "松树",
+			"image": "res://tiles/trees/pine_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "7e9f32ab8e55d8ca78f279fbe10af8b01238df566000865ae121f66a4448fd7b",
+			"bytes": 4950,
+			"width": 64,
+			"height": 64,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_pine_tree_dense",
+			"kind": "plant",
+			"name": "pine tree dense",
+			"image": "res://tiles/trees/pine_tree_dense.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "c7c36b1dfe271a9c725e20b1aebf2d917dbd9aab88dca5878ecf459e976fdd54",
+			"bytes": 4244,
+			"width": 39,
+			"height": 58,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_pine_tree_tall",
+			"kind": "plant",
+			"name": "pine tree tall",
+			"image": "res://tiles/trees/pine_tree_tall.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "41f5c3dfbe1d3d794ba32ec4bde75b8b666170f00a2c41ba3f393ac0a1579b8b",
+			"bytes": 4052,
+			"width": 36,
+			"height": 60,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_snowy_pine_dense",
+			"kind": "plant",
+			"name": "snowy pine dense",
+			"image": "res://tiles/trees/snowy_pine_dense.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "969530cf863ed34dc48f48afa525a48e3a78865decdd60692054a096c2855bdb",
+			"bytes": 2352,
+			"width": 64,
+			"height": 64,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_snowy_pine_large",
+			"kind": "plant",
+			"name": "snowy pine large",
+			"image": "res://tiles/trees/snowy_pine_large.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "649424de7792f336eb3946803cfe01a45ff73d3ecd55f6edf9f0d14e9298693f",
+			"bytes": 5347,
+			"width": 41,
+			"height": 60,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_snowy_pine_round",
+			"kind": "plant",
+			"name": "snowy pine round",
+			"image": "res://tiles/trees/snowy_pine_round.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "467bfbe282478f7619a770a6767450ba3591a9d28cbd09bcc3eb4ac3bd79adf2",
+			"bytes": 4930,
+			"width": 41,
+			"height": 60,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_snowy_pine_small",
+			"kind": "plant",
+			"name": "snowy pine small",
+			"image": "res://tiles/trees/snowy_pine_small.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "73b0e74c60b7ade608da0aeb7e7bcb44738a944ea35b699b6deccbae559c3011",
+			"bytes": 4589,
+			"width": 38,
+			"height": 57,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_snowy_pine_tall",
+			"kind": "plant",
+			"name": "snowy pine tall",
+			"image": "res://tiles/trees/snowy_pine_tall.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "4ffdaa0825871e4bb94495702d6215531db013701c430109881cf9a64a1c72b0",
+			"bytes": 2377,
+			"width": 64,
+			"height": 64,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_twisted_dead_tree",
+			"kind": "plant",
+			"name": "twisted dead tree",
+			"image": "res://tiles/trees/twisted_dead_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "2697e0e0bf0692e688d2e42bc1c0f256db2ca677c090338940d9452f37523353",
+			"bytes": 7800,
+			"width": 54,
+			"height": 73,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_trees_willow_tree",
+			"kind": "plant",
+			"name": "willow tree",
+			"image": "res://tiles/trees/willow_tree.png",
+			"tags": [
+				"战棋内置",
+				"树木"
+			],
+			"sha256": "addfd7776171914db967e66fe3fc357238215ad4052ab2f4e3f1a0d24d91b6f8",
+			"bytes": 3025,
+			"width": 64,
+			"height": 64,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_agave",
+			"kind": "plant",
+			"name": "agave",
+			"image": "res://tiles/plants/agave.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "183308424591e8825f368a7dd3b40eed6a3edd34ec1399cc80ecdc67d8432bbd",
+			"bytes": 3774,
+			"width": 51,
+			"height": 44,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_agave_small",
+			"kind": "plant",
+			"name": "agave small",
+			"image": "res://tiles/plants/agave_small.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "c7e62e3e4c216b3a933e1c45621149ec9935de071316635115b736a450b5215b",
+			"bytes": 4187,
+			"width": 36,
+			"height": 33,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_barrel_cactus",
+			"kind": "plant",
+			"name": "barrel cactus",
+			"image": "res://tiles/plants/barrel_cactus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "7fb230ba70faaa6942c8dabe79149d20ebe530050d8a2732bbc8cbbf0ae35f75",
+			"bytes": 1569,
+			"width": 25,
+			"height": 21,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_cactus",
+			"kind": "plant",
+			"name": "cactus",
+			"image": "res://tiles/plants/cactus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "c59f29e73c6b0c23c0ab1f0f41720cc0223dcee00ddeab9fd1a8149549c3b2a0",
+			"bytes": 2550,
+			"width": 35,
+			"height": 39,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_dry_brush_patch",
+			"kind": "plant",
+			"name": "dry brush patch",
+			"image": "res://tiles/plants/dry_brush_patch.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "6609bf58875df5d39e8e36ddb54cb616ddec17399793b83f53c444d0e25d347b",
+			"bytes": 2206,
+			"width": 31,
+			"height": 27,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_dry_shrub",
+			"kind": "plant",
+			"name": "dry shrub",
+			"image": "res://tiles/plants/dry_shrub.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "cdb0c1a40a69003ba12efe5ef8ddf8d0d8cf31d34aaaa216a73d7df8d848d458",
+			"bytes": 3565,
+			"width": 47,
+			"height": 39,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_dry_shrub_small",
+			"kind": "plant",
+			"name": "dry shrub small",
+			"image": "res://tiles/plants/dry_shrub_small.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "c67863abc31cb8b8295eef64f027b3dd1a807390b4058f459da2975849be3a5f",
+			"bytes": 3296,
+			"width": 31,
+			"height": 28,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_dwarf_cactus",
+			"kind": "plant",
+			"name": "dwarf cactus",
+			"image": "res://tiles/plants/dwarf_cactus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "bfc60e370f042b1dc530a3566c585e516c69106ac24a88ab966821921f2690a9",
+			"bytes": 2295,
+			"width": 25,
+			"height": 46,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_flowering_barrel_cactus",
+			"kind": "plant",
+			"name": "flowering barrel cactus",
+			"image": "res://tiles/plants/flowering_barrel_cactus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "43af23ee7de4e9993a3f6c098ad12530020066daf541bbe9761b9efaa9c4df1b",
+			"bytes": 2481,
+			"width": 30,
+			"height": 33,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_flowering_cactus",
+			"kind": "plant",
+			"name": "flowering cactus",
+			"image": "res://tiles/plants/flowering_cactus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "1d26bf3e2c7837801c58337d069d3e8e35adaf35c3c7f96eb3687812d8976ec4",
+			"bytes": 2885,
+			"width": 35,
+			"height": 40,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_flowering_prickly_pear_cactus",
+			"kind": "plant",
+			"name": "flowering prickly pear cactus",
+			"image": "res://tiles/plants/flowering_prickly_pear_cactus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "7ebee7b52a54f400aa14213114d0fe1f3b07c811a15d71b384983a707d74f521",
+			"bytes": 3763,
+			"width": 45,
+			"height": 46,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_grass_clump_round",
+			"kind": "plant",
+			"name": "grass clump round",
+			"image": "res://tiles/plants/grass_clump_round.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "7717cf18d07fbfc926ea918783881c75843fac39826810b56cf42674a70151dd",
+			"bytes": 2345,
+			"width": 22,
+			"height": 17,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_grass_tuft_dense",
+			"kind": "plant",
+			"name": "grass tuft dense",
+			"image": "res://tiles/plants/grass_tuft_dense.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "86c26a187b22ecf1be73a5e1f363ddc3f7cb642566b7b82d76e63db7c478de70",
+			"bytes": 2359,
+			"width": 16,
+			"height": 13,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_grass_tuft_lush",
+			"kind": "plant",
+			"name": "grass tuft lush",
+			"image": "res://tiles/plants/grass_tuft_lush.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "ef5ca80a19aa4fda3f86504fc365adad9608d4025108744ca6aebc945a3de929",
+			"bytes": 995,
+			"width": 18,
+			"height": 17,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_grass_tuft_narrow",
+			"kind": "plant",
+			"name": "grass tuft narrow",
+			"image": "res://tiles/plants/grass_tuft_narrow.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "e547662f02963a0df36792337ae38c7133268f5f0331622c2f6daec42ca91b20",
+			"bytes": 666,
+			"width": 15,
+			"height": 13,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_grass_tuft_sparse",
+			"kind": "plant",
+			"name": "grass tuft sparse",
+			"image": "res://tiles/plants/grass_tuft_sparse.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "1c8bcbc5cf35e13e9ac03407bbb6f1dcde66645d24976f69a3fe8b7ea87fbde8",
+			"bytes": 670,
+			"width": 14,
+			"height": 15,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_lily_pad_cluster",
+			"kind": "plant",
+			"name": "lily pad cluster",
+			"image": "res://tiles/plants/lily_pad_cluster.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "9fab85a403bad97a3ec1454830c60a7bc7ebc893a854cf65b7e7b1507d7286c6",
+			"bytes": 945,
+			"width": 32,
+			"height": 32,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_lily_pad_stemmed",
+			"kind": "plant",
+			"name": "lily pad stemmed",
+			"image": "res://tiles/plants/lily_pad_stemmed.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "7702cdc256fe5f33e7ef624884e30679620cb1bb3b58ce97dea488756bf21b53",
+			"bytes": 1043,
+			"width": 32,
+			"height": 32,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_matsutake_mushroom",
+			"kind": "plant",
+			"name": "matsutake mushroom",
+			"image": "res://tiles/plants/matsutake_mushroom.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "2473b53bbb5c683f87673647941874d4242cc23aee6ea2187cc2ab111549ea9a",
+			"bytes": 752,
+			"width": 15,
+			"height": 16,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_mushroom_cluster_brown",
+			"kind": "plant",
+			"name": "mushroom cluster brown",
+			"image": "res://tiles/plants/mushroom_cluster_brown.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "d63b2e9558b8750256f9b891bff88047a2eb8ed05cf71dd1d87509464c031b46",
+			"bytes": 1149,
+			"width": 18,
+			"height": 21,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_mushroom_cluster_red",
+			"kind": "plant",
+			"name": "mushroom cluster red",
+			"image": "res://tiles/plants/mushroom_cluster_red.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "f3b493a9b9e00b31699c3e56f4f111b887b4dd1fdbdf5cc7efd538c612c5bdb7",
+			"bytes": 1203,
+			"width": 19,
+			"height": 21,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_mushroom_cluster_red_large",
+			"kind": "plant",
+			"name": "mushroom cluster red large",
+			"image": "res://tiles/plants/mushroom_cluster_red_large.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "d3b42576804b0085c9719e190b103231c17b30a633dbf968dc3458161a0ad68c",
+			"bytes": 1542,
+			"width": 24,
+			"height": 23,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_pink_lotus",
+			"kind": "plant",
+			"name": "pink lotus",
+			"image": "res://tiles/plants/pink_lotus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "1b56dbf58bd144b48def3b55e4def7f52985b17458c03c46ca415c53f2557f45",
+			"bytes": 1172,
+			"width": 32,
+			"height": 32,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_prickly_pear_cactus",
+			"kind": "plant",
+			"name": "prickly pear cactus",
+			"image": "res://tiles/plants/prickly_pear_cactus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "81a9a02e10e21711fb0d662b0137ebf51bffcbc29c3b6e65aec6a89127a9e42b",
+			"bytes": 1793,
+			"width": 22,
+			"height": 32,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_purple_shore_flower",
+			"kind": "plant",
+			"name": "purple shore flower",
+			"image": "res://tiles/plants/purple_shore_flower.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "934c82a344f2d2b4f77600cfbe252c2c4130782e59fa2634f4e4b0a4ccd78328",
+			"bytes": 865,
+			"width": 32,
+			"height": 32,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_saguaro_cactus",
+			"kind": "plant",
+			"name": "saguaro cactus",
+			"image": "res://tiles/plants/saguaro_cactus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "236b71614ae3c63e1eb2a6f5d4b6a28128e554f5713adecd6f92026c0ac6aa32",
+			"bytes": 3150,
+			"width": 33,
+			"height": 56,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_snowy_grass_clump_green",
+			"kind": "plant",
+			"name": "snowy grass clump green",
+			"image": "res://tiles/plants/snowy_grass_clump_green.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "a49c661a036a4836152e92fdb2690c050d2ed93e18b05cf74da334b499bb3d95",
+			"bytes": 2558,
+			"width": 30,
+			"height": 29,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_snowy_grass_clump_round",
+			"kind": "plant",
+			"name": "snowy grass clump round",
+			"image": "res://tiles/plants/snowy_grass_clump_round.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "53ba8cf6fbb053d30a138719acdf22a796e3082d508f5e99b86bb60dfd49c57c",
+			"bytes": 2938,
+			"width": 24,
+			"height": 22,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_snowy_grass_tuft",
+			"kind": "plant",
+			"name": "snowy grass tuft",
+			"image": "res://tiles/plants/snowy_grass_tuft.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "10d760161e389a248872823b47d329876d746a9e4ea1357ea6f188d0db896e3a",
+			"bytes": 820,
+			"width": 17,
+			"height": 14,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_snowy_grass_tuft_green",
+			"kind": "plant",
+			"name": "snowy grass tuft green",
+			"image": "res://tiles/plants/snowy_grass_tuft_green.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "a902fab73b69902ccbdeb4131142cd3f14b08c59464bfd65aec51579402a6eb7",
+			"bytes": 849,
+			"width": 17,
+			"height": 16,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_snowy_grass_tuft_silver",
+			"kind": "plant",
+			"name": "snowy grass tuft silver",
+			"image": "res://tiles/plants/snowy_grass_tuft_silver.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "ca4cd4df399d212216fa7f7156b58955fe62949a1fa5f9c6ae3a106afff270e5",
+			"bytes": 1207,
+			"width": 21,
+			"height": 19,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_underwater_weed_bright",
+			"kind": "plant",
+			"name": "underwater weed bright",
+			"image": "res://tiles/plants/underwater_weed_bright.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "49d2059e769f1b4ef43fc1fa3dcfcd3d6a032703c6d3390f2c8924e8ea41afb4",
+			"bytes": 910,
+			"width": 32,
+			"height": 32,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_underwater_weed_dark",
+			"kind": "plant",
+			"name": "underwater weed dark",
+			"image": "res://tiles/plants/underwater_weed_dark.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "453f4e6905258c833bb86bcabb7c2177de59cb85122fb9a286896683b72e92fe",
+			"bytes": 1042,
+			"width": 32,
+			"height": 32,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_wildflower_blue",
+			"kind": "plant",
+			"name": "wildflower blue",
+			"image": "res://tiles/plants/wildflower_blue.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "796263860393c62c8509293379309536098a60bf6ed381449d24a31586fc5a55",
+			"bytes": 1078,
+			"width": 17,
+			"height": 20,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_wildflower_orange",
+			"kind": "plant",
+			"name": "wildflower orange",
+			"image": "res://tiles/plants/wildflower_orange.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "e8e4b06a03c97862afb6c30c8b5fcdb311f4b4ef438eb14ce7108fb8ac781057",
+			"bytes": 2101,
+			"width": 16,
+			"height": 15,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_wildflower_pink",
+			"kind": "plant",
+			"name": "wildflower pink",
+			"image": "res://tiles/plants/wildflower_pink.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "858b8b7155e3b19f87ee1730943296f85777284260093331fa4ce8c455be193d",
+			"bytes": 1916,
+			"width": 15,
+			"height": 16,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_wildflower_purple",
+			"kind": "plant",
+			"name": "wildflower purple",
+			"image": "res://tiles/plants/wildflower_purple.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "0f8b0f87261e2f0a923574723130dd4669243f82f0147711a2146d13ed06203b",
+			"bytes": 1224,
+			"width": 19,
+			"height": 20,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_wildflower_yellow",
+			"kind": "plant",
+			"name": "wildflower yellow",
+			"image": "res://tiles/plants/wildflower_yellow.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "8276d715b8527e2c93eab909ddfe82dd09cf3fb017abd4dfe705fc2c081beda2",
+			"bytes": 1244,
+			"width": 20,
+			"height": 20,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_plants_withered_cactus",
+			"kind": "plant",
+			"name": "withered cactus",
+			"image": "res://tiles/plants/withered_cactus.png",
+			"tags": [
+				"战棋内置",
+				"植物"
+			],
+			"sha256": "fcf9f666a678b4ae8c8e075caff2f66cf154c487fc389308bc568baa6855aef4",
+			"bytes": 1585,
+			"width": 30,
+			"height": 27,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_decorations_mossy_boulder_large",
+			"kind": "plant",
+			"name": "大苔岩",
+			"image": "res://tiles/decorations/mossy_boulder_large.png",
+			"tags": [
+				"战棋内置",
+				"装饰"
+			],
+			"sha256": "cc9d757900b5f1333f2d3cce0bc4aa79557c5923825bf4bce3ed4353f27b7c17",
+			"bytes": 2328,
+			"width": 23,
+			"height": 19,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_decorations_mossy_boulder_small",
+			"kind": "plant",
+			"name": "小苔岩",
+			"image": "res://tiles/decorations/mossy_boulder_small.png",
+			"tags": [
+				"战棋内置",
+				"装饰"
+			],
+			"sha256": "771b3f6bf4766ec4e5d4ae63fd11035e6402e88dca13fcb62378d2bdd69a600e",
+			"bytes": 1954,
+			"width": 19,
+			"height": 13,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_decorations_snowy_tree_stump",
+			"kind": "plant",
+			"name": "积雪树桩",
+			"image": "res://tiles/decorations/snowy_tree_stump.png",
+			"tags": [
+				"战棋内置",
+				"装饰"
+			],
+			"sha256": "269cf02f28e86e59beb8fec3e0834f8838cf417fd667abaedda6648272f0ffc4",
+			"bytes": 1670,
+			"width": 26,
+			"height": 23,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "plant_decorations_snowy_tree_stump_tall",
+			"kind": "plant",
+			"name": "高积雪树桩",
+			"image": "res://tiles/decorations/snowy_tree_stump_tall.png",
+			"tags": [
+				"战棋内置",
+				"装饰"
+			],
+			"sha256": "8dc1969b9909265c294322db04ccb58114fccf86b64464ee3b56cc6432293487",
+			"bytes": 1952,
+			"width": 25,
+			"height": 34,
+			"render": {
+				"mode": "full",
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				}
+			}
+		},
+		{
+			"id": "ch01_watchtower_ruin",
+			"name": "熏黑残破灰石望楼",
+			"kind": "building",
+			"image": "res://assets/buildings/ch01_watchtower_ruin/sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 746532,
+			"sha256": "d679172d5cce91b02b6c791f33c50a3b9299cc333f35f59c4ba2c6577c71fb72",
+			"saved": true,
+			"tags": [
+				"ch01",
+				"watchtower",
+				"ruin"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 2
+				},
+				"ground_width_px": 278.82,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.84
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_burned_granary_ruin",
+			"name": "焚毁坍塌谷仓废墟",
+			"kind": "building",
+			"image": "res://assets/buildings/ch01_burned_granary_ruin/sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 586111,
+			"sha256": "bde19e61a0bd0df6160f45d018c9ff931b7f4ca022f80936fa43910473729f65",
+			"saved": true,
+			"tags": [
+				"ch01",
+				"granary",
+				"ruin"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 2
+				},
+				"ground_width_px": 331.2,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.84
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_stone_arch_bridge",
+			"name": "沾灰石砌拱桥",
+			"kind": "building",
+			"image": "res://assets/buildings/ch01_stone_arch_bridge/sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 535269,
+			"sha256": "8048c222df5d1ef7beec718feb8d912d642f7a82f2d5aee826e44a8111799155",
+			"saved": true,
+			"tags": [
+				"ch01",
+				"bridge",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 1
+				},
+				"ground_width_px": 331.2,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.84
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_rope_wooden_causeway",
+			"name": "麻绳窄木栈道",
+			"kind": "building",
+			"image": "res://assets/buildings/ch01_rope_wooden_causeway/sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 411426,
+			"sha256": "b227015db831ef357d3e4d280ac4d47fc77e9824a7224aa34a0684003990e8a9",
+			"saved": true,
+			"tags": [
+				"ch01",
+				"bridge",
+				"wood"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 1
+				},
+				"ground_width_px": 331.2,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.84
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_bridgehead_palisade",
+			"name": "桥头木栅防御工事",
+			"kind": "building",
+			"image": "res://assets/buildings/ch01_bridgehead_palisade/sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 508963,
+			"sha256": "532bdb0b5305bdaf631ff60c5600c0e2f67f0e64f7b99c414aa7ebd7d7d7230a",
+			"saved": true,
+			"tags": [
+				"ch01",
+				"fortification",
+				"palisade"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 1
+				},
+				"ground_width_px": 331.2,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.84
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_iron_crate_barricade",
+			"name": "铁箍木箱防御路障",
+			"kind": "building",
+			"image": "res://assets/buildings/ch01_iron_crate_barricade/sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 419830,
+			"sha256": "0792264f8b9e2a7533ac83cfdea29aa2cf8fc1f9449114aca7d4d1537bca48bf",
+			"saved": true,
+			"tags": [
+				"ch01",
+				"fortification",
+				"barricade"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 1
+				},
+				"ground_width_px": 331.2,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.84
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_grass_slope",
+			"name": "青草坡土",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_grass_slope.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 16157,
+			"sha256": "248421693c33659115a26bb1e0fee3fc742ab71c7f83788abb0784b53d81c48b",
+			"saved": true,
+			"tags": [
+				"grass"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_forest_grass",
+			"name": "森林草皮",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_forest_grass.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 16194,
+			"sha256": "08d5e8ee359a027e94cba1f97dde009ca9a6c4a48c53cb20979cb4b96b37ca5e",
+			"saved": true,
+			"tags": [
+				"grass",
+				"forest"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_dark_pine_floor",
+			"name": "深绿松林林地",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_dark_pine_floor.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 16921,
+			"sha256": "36b28526fe0283c86acc95a36601a370a046a69c2f07a9089845b7306a330004",
+			"saved": true,
+			"tags": [
+				"forest"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_dirt_road",
+			"name": "草缘土路",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_dirt_road.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 16732,
+			"sha256": "cdfdf3d4d7f15c53fc58abc0c212c3587f29b215732bfce6193fddabee78a95e",
+			"saved": true,
+			"tags": [
+				"road"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_rutted_ford_mud",
+			"name": "车辙泥泞渡口路",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_rutted_ford_mud.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 17516,
+			"sha256": "e74a4e17e22c7280ed1073baf6e7b434c2212b28aa00fd0eff5c0178834cc96e",
+			"saved": true,
+			"tags": [
+				"road",
+				"mud"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_rocky_slope",
+			"name": "砾草坡石",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_rocky_slope.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 17135,
+			"sha256": "440aeb532b3cc46bc9370c1cc133191ca375265a0216ef83543aa66b270238fe",
+			"saved": true,
+			"tags": [
+				"rocky"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_silver_river",
+			"name": "浑浊银灰深河水",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_silver_river.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 16999,
+			"sha256": "472e7c6c2cc99a95fb444c181a416d9e7a73981462516a2fc9c56462e91948c7",
+			"saved": true,
+			"tags": [
+				"water"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_turbid_water",
+			"name": "灰绿浑海",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_turbid_water.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 15622,
+			"sha256": "d20ff3d59870f3b74124f35e39cb4be6e2628ffcc3831030e918c11c855fe1fc",
+			"saved": true,
+			"tags": [
+				"water"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_pebble_shallows",
+			"name": "浅滩卵石水",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_pebble_shallows.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 16282,
+			"sha256": "58257ea3b663beb13532a6f11eee2976cd7bdb46105c430f61ccfdbc752cd185",
+			"saved": true,
+			"tags": [
+				"water"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_mud_bank",
+			"name": "暗湿泥滩",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_mud_bank.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 13425,
+			"sha256": "548da8669cd32ae6f6caef0260569344816b8152f7e320072367ab047249d7ca",
+			"saved": true,
+			"tags": [
+				"mud"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_bridge_stone",
+			"name": "沾灰石桥拱砖",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_bridge_stone.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 19144,
+			"sha256": "91a760807e89eed32cb87f2d0d77533f369837133cd56ff3809c07aee73631ce",
+			"saved": true,
+			"tags": [
+				"stone",
+				"bridge"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_rope_causeway",
+			"name": "麻绳木栈道板",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_rope_causeway.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 18780,
+			"sha256": "c8dd71b1e8f55443d96c93bea67a9c24c076c127b6bee6db8fe4c9e6edb0eafa",
+			"saved": true,
+			"tags": [
+				"wood",
+				"bridge"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_scorched_grass",
+			"name": "焦黑草皮",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_scorched_grass.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 13760,
+			"sha256": "0b948339cc5407b1c76f10c07f92cc3ea4d5d8b16a322aba27ee355594e69fa0",
+			"saved": true,
+			"tags": [
+				"scorched"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_ash_mud",
+			"name": "焦土灰烬泥地",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_ash_mud.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 18051,
+			"sha256": "4cea521cb9e4a71ce4a8ca67543707e6d08d266c9777b5046541c3ab360c62d1",
+			"saved": true,
+			"tags": [
+				"scorched",
+				"ash"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_ember_sand",
+			"name": "余烬黑砂",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_ember_sand.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 12146,
+			"sha256": "3e75b02180f9c5565f7e3ed2b5999d02904aefbd544a378bad23d824d83355f0",
+			"saved": true,
+			"tags": [
+				"scorched",
+				"ember"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_charred_timber",
+			"name": "烟熏焦黑木梁",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_charred_timber.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 17950,
+			"sha256": "3c8ecae7c4a093ea2b62f19c9c003220ea157a3cc52a2aea391505975c6a1a9d",
+			"saved": true,
+			"tags": [
+				"wood",
+				"scorched"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_watchtower_brick",
+			"name": "熏黑裂纹望楼石",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_watchtower_brick.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 18772,
+			"sha256": "c4e547af33f6464cf45c27556aa916472513efd55b9f9e9b377e9bdd50cd68e5",
+			"saved": true,
+			"tags": [
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch01_palisade_dirt",
+			"name": "桥头木栅铁箍工事",
+			"kind": "terrain",
+			"image": "res://assets/tiles/ch01/ch01_palisade_dirt.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 18915,
+			"sha256": "f17d234f329f5faba92afe5bb8ccf8bd4418bd4046646a924c42845594031453",
+			"saved": true,
+			"tags": [
+				"fort"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_beacon_tower",
+			"name": "古边防石砌烽燧",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch05_beacon_tower_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 659334,
+			"sha256": "4ba38c52688509122a185a3b4348658f7415a85542a0c9452497d372580d95ed",
+			"saved": true,
+			"tags": [
+				"ch05",
+				"fort",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 3
+				},
+				"ground_width_px": 280,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.791
+				},
+				"pivot_space": "frame",
+				"scale": 0.85
+			}
+		},
+		{
+			"id": "ch05_ruined_stone_wall",
+			"name": "断续旧边防石墙段",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch05_ruined_stone_wall_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 438528,
+			"sha256": "2ef7380eb5abef8d7ff04f5b0180379816073e44b8224608ab36fc60056ca7a7",
+			"saved": true,
+			"tags": [
+				"ch05",
+				"wall",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 4,
+					"h": 2
+				},
+				"ground_width_px": 325.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7617
+				},
+				"pivot_space": "frame",
+				"scale": 0.88
+			}
+		},
+		{
+			"id": "ch05_post_station_ruin",
+			"name": "残破古驿站与淡蓝提灯",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch05_post_station_ruin_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 994898,
+			"sha256": "0345aa1e8efd1d3ba1ba2076a7ecdd32e01ecae140eacb9fc501c50b269da729",
+			"saved": true,
+			"tags": [
+				"ch05",
+				"village",
+				"shop",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 8,
+					"h": 7
+				},
+				"ground_width_px": 456.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7246
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_broken_wagon",
+			"name": "驿站破损木马车残骸",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch05_broken_wagon_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 681650,
+			"sha256": "56ce74cd6ae92f894e90f205e035f96f1f3796e758172254385a0540e09246f5",
+			"saved": true,
+			"tags": [
+				"ch05",
+				"prop",
+				"wood"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 4,
+					"h": 3
+				},
+				"ground_width_px": 411.5,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7188
+				},
+				"pivot_space": "frame",
+				"scale": 0.9
+			}
+		},
+		{
+			"id": "ch05_valley_sand",
+			"name": "荒谷暖黄沙地",
+			"kind": "terrain",
+			"image": "tiles/ch05_valley_sand.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9248,
+			"sha256": "b7c7d473a6772ee1642415c8e8861c1f2cfd664b846189d628007cc99e74f44b",
+			"saved": true,
+			"tags": [
+				"plain",
+				"sand"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_gravel_road",
+			"name": "风蚀碎砾古道",
+			"kind": "terrain",
+			"image": "tiles/ch05_gravel_road.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 11137,
+			"sha256": "4be23a61607b6373a71c4e81b847481520c0c061e08f6f00d7da2d9253fb3997",
+			"saved": true,
+			"tags": [
+				"plain",
+				"road"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_sand_dune",
+			"name": "波纹风沙坡",
+			"kind": "terrain",
+			"image": "tiles/ch05_sand_dune.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 10067,
+			"sha256": "b29b27709c51e7526848f71a8aebe03117509dad898d22f9518e7d6aa06885dc",
+			"saved": true,
+			"tags": [
+				"sand",
+				"plain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_orange_badlands",
+			"name": "橙红层状风蚀砂岩",
+			"kind": "terrain",
+			"image": "tiles/ch05_orange_badlands.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9189,
+			"sha256": "ce2e0213ad42a941b5504d188af302156c7b4c7982436f28a2e769fabe16bc49",
+			"saved": true,
+			"tags": [
+				"rocky",
+				"mountain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_red_sandstone",
+			"name": "风蚀红砂岩崖",
+			"kind": "terrain",
+			"image": "tiles/ch05_red_sandstone.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9398,
+			"sha256": "c8ccd06d5cba0fcc0367983cf69ceb297d294f3255bc7978551f9cca42b6e434",
+			"saved": true,
+			"tags": [
+				"rocky",
+				"mountain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_basalt_pillar",
+			"name": "柱状玄武岩基",
+			"kind": "terrain",
+			"image": "tiles/ch05_basalt_pillar.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8898,
+			"sha256": "2623731f050c2fa67f18c1d262c427f17eaccf2ad0542a4cc09bd800080057d7",
+			"saved": true,
+			"tags": [
+				"rocky",
+				"mountain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_dark_crack_rock",
+			"name": "深灰裂岩坡",
+			"kind": "terrain",
+			"image": "tiles/ch05_dark_crack_rock.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 10240,
+			"sha256": "29336462354ede701f80705992be5f4476631078b59851376ee21ff6b812fe15",
+			"saved": true,
+			"tags": [
+				"rocky"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch05_stone_brick_stairs",
+			"name": "东山道灰石砖阶",
+			"kind": "terrain",
+			"image": "tiles/ch05_stone_brick_stairs.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9467,
+			"sha256": "77554311e7b533e69e1580792ebd216bdad03a9eaef79485928bb55ae8ab8784",
+			"saved": true,
+			"tags": [
+				"road",
+				"stone"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		}
+	]
+}

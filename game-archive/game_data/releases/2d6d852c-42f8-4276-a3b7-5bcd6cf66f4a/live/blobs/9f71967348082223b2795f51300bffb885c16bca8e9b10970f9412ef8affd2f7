@@ -1,0 +1,857 @@
+{
+	"professions": {
+		"defaultProfession": "swordsman",
+		"professions": [
+			{
+				"id": "swordsman",
+				"name": "剑士",
+				"title": "高敏捷近战",
+				"hp": 24,
+				"power": 7,
+				"agility": 9,
+				"attackRange": [
+					1,
+					1
+				],
+				"weaponType": "sword",
+				"moveType": "foot",
+				"skl": 7,
+				"luk": 6,
+				"def": 5,
+				"res": 2,
+				"mov": 5,
+				"growths": {
+					"hp": 60,
+					"mp": 15,
+					"str": 40,
+					"mag": 0,
+					"skl": 40,
+					"spd": 50,
+					"luk": 30,
+					"def": 25,
+					"res": 15
+				},
+				"image": "characters/busts/best_friend.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "knight",
+				"name": "重骑士",
+				"title": "高生命坦克",
+				"hp": 34,
+				"power": 8,
+				"agility": 3,
+				"attackRange": [
+					1,
+					1
+				],
+				"weaponType": "lance",
+				"moveType": "armor",
+				"skl": 5,
+				"luk": 3,
+				"def": 11,
+				"res": 1,
+				"mov": 4,
+				"growths": {
+					"hp": 80,
+					"mp": 15,
+					"str": 40,
+					"mag": 0,
+					"skl": 25,
+					"spd": 15,
+					"luk": 15,
+					"def": 55,
+					"res": 5
+				},
+				"image": "characters/busts/veteran_shieldbearer.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "archer",
+				"name": "猎手",
+				"title": "远程射手",
+				"hp": 18,
+				"power": 6,
+				"agility": 7,
+				"attackRange": [
+					2,
+					3
+				],
+				"weaponType": "bow",
+				"moveType": "foot",
+				"skl": 8,
+				"luk": 5,
+				"def": 3,
+				"res": 1,
+				"mov": 5,
+				"growths": {
+					"hp": 40,
+					"mp": 15,
+					"str": 35,
+					"mag": 0,
+					"skl": 55,
+					"spd": 45,
+					"luk": 35,
+					"def": 20,
+					"res": 15
+				},
+				"image": "characters/busts/mercenary.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "mage",
+				"name": "魔导师",
+				"title": "中程魔法",
+				"hp": 16,
+				"power": 10,
+				"agility": 6,
+				"attackRange": [
+					1,
+					2
+				],
+				"weaponType": "anima",
+				"moveType": "foot",
+				"skl": 7,
+				"luk": 5,
+				"def": 2,
+				"res": 6,
+				"mov": 5,
+				"growths": {
+					"hp": 30,
+					"mp": 40,
+					"str": 0,
+					"mag": 55,
+					"skl": 40,
+					"spd": 35,
+					"luk": 30,
+					"def": 10,
+					"res": 50
+				},
+				"image": "characters/busts/elf_companion.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "berserker",
+				"name": "狂战士",
+				"title": "极高力量",
+				"hp": 28,
+				"power": 12,
+				"agility": 5,
+				"attackRange": [
+					1,
+					1
+				],
+				"weaponType": "axe",
+				"moveType": "foot",
+				"skl": 6,
+				"luk": 3,
+				"def": 5,
+				"res": 0,
+				"mov": 5,
+				"growths": {
+					"hp": 75,
+					"mp": 15,
+					"str": 60,
+					"mag": 0,
+					"skl": 30,
+					"spd": 25,
+					"luk": 20,
+					"def": 25,
+					"res": 0
+				},
+				"image": "characters/busts/ash_berserker.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "assassin",
+				"name": "影刺客",
+				"title": "极高敏捷",
+				"hp": 16,
+				"power": 6,
+				"agility": 12,
+				"attackRange": [
+					1,
+					1
+				],
+				"weaponType": "sword",
+				"moveType": "foot",
+				"skl": 9,
+				"luk": 7,
+				"def": 3,
+				"res": 2,
+				"mov": 6,
+				"growths": {
+					"hp": 40,
+					"mp": 10,
+					"str": 35,
+					"mag": 0,
+					"skl": 50,
+					"spd": 65,
+					"luk": 40,
+					"def": 15,
+					"res": 15
+				},
+				"image": "characters/busts/thief.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "lancer",
+				"name": "枪骑兵",
+				"title": "均衡近战",
+				"hp": 21,
+				"power": 6,
+				"agility": 6,
+				"attackRange": [
+					1,
+					1
+				],
+				"weaponType": "lance",
+				"moveType": "cavalry",
+				"skl": 6,
+				"luk": 4,
+				"def": 4,
+				"res": 1,
+				"mov": 5,
+				"growths": {
+					"hp": 50,
+					"mp": 15,
+					"str": 30,
+					"mag": 0,
+					"skl": 45,
+					"spd": 45,
+					"luk": 30,
+					"def": 25,
+					"res": 15
+				},
+				"image": "characters/busts/imperial_friend.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "priest",
+				"name": "牧师",
+				"title": "治疗支援",
+				"hp": 18,
+				"power": 4,
+				"agility": 6,
+				"attackRange": [
+					1,
+					2
+				],
+				"weaponType": "staff",
+				"moveType": "foot",
+				"skl": 6,
+				"luk": 7,
+				"def": 2,
+				"res": 8,
+				"mov": 5,
+				"growths": {
+					"hp": 40,
+					"mp": 40,
+					"str": 0,
+					"mag": 20,
+					"skl": 35,
+					"spd": 35,
+					"luk": 45,
+					"def": 15,
+					"res": 65
+				},
+				"image": "characters/busts/priest.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "recruitKnight",
+				"name": "见习骑士",
+				"title": "见习骑士",
+				"hp": 24,
+				"power": 7,
+				"agility": 9,
+				"attackRange": [
+					1,
+					1
+				],
+				"weaponType": "sword",
+				"moveType": "cavalry",
+				"skl": 7,
+				"luk": 6,
+				"def": 5,
+				"res": 2,
+				"mov": 5,
+				"growths": {
+					"hp": 83,
+					"mp": 20,
+					"str": 47,
+					"mag": 0,
+					"skl": 35,
+					"spd": 42,
+					"luk": 27,
+					"def": 30,
+					"res": 16
+				},
+				"image": "characters/busts/hero.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "soldier",
+				"name": "士兵",
+				"title": "士兵",
+				"hp": 34,
+				"power": 8,
+				"agility": 3,
+				"attackRange": [
+					1,
+					1
+				],
+				"weaponType": "lance",
+				"moveType": "armor",
+				"skl": 5,
+				"luk": 3,
+				"def": 11,
+				"res": 1,
+				"mov": 4,
+				"growths": {
+					"hp": 90,
+					"mp": 12,
+					"str": 49,
+					"mag": 0,
+					"skl": 36,
+					"spd": 23,
+					"luk": 17,
+					"def": 61,
+					"res": 10
+				},
+				"image": "characters/busts/knight_officer.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "pegasusKnight",
+				"name": "天马骑士",
+				"title": "天马骑士",
+				"hp": 21,
+				"power": 6,
+				"agility": 6,
+				"attackRange": [
+					1,
+					1
+				],
+				"weaponType": "lance",
+				"moveType": "flying",
+				"skl": 6,
+				"luk": 4,
+				"def": 4,
+				"res": 8,
+				"mov": 5,
+				"growths": {
+					"hp": 76,
+					"mp": 16,
+					"str": 43,
+					"mag": 0,
+					"skl": 43,
+					"spd": 57,
+					"luk": 24,
+					"def": 19,
+					"res": 20
+				},
+				"image": "characters/busts/pegasus.png",
+				"defaultAnimation": null,
+				"animations": []
+			},
+			{
+				"id": "bishop",
+				"name": "主教",
+				"title": "主教",
+				"hp": 36,
+				"power": 14,
+				"agility": 6,
+				"attackRange": [
+					1,
+					2
+				],
+				"weaponType": "anima",
+				"moveType": "foot",
+				"skl": 7,
+				"luk": 5,
+				"def": 2,
+				"res": 15,
+				"mov": 5,
+				"growths": {
+					"hp": 45,
+					"mp": 43,
+					"str": 0,
+					"mag": 57,
+					"skl": 24,
+					"spd": 26,
+					"luk": 13,
+					"def": 13,
+					"res": 61
+				},
+				"image": "characters/busts/hierarch.png",
+				"defaultAnimation": null,
+				"animations": []
+			}
+		]
+	},
+	"skills": {
+		"defaultSkill": "fireball",
+		"skills": [
+			{
+				"id": "fireball",
+				"name": "火球术",
+				"desc": "对单个敌人造成魔法伤害",
+				"type": "damage",
+				"element": "fire",
+				"anim": "projectile:fire",
+				"iconId": "11",
+				"range": [
+					1,
+					3
+				],
+				"targetType": "enemy",
+				"mpCost": 6,
+				"cooldown": 0,
+				"power": 10,
+				"hitBonus": 90
+			},
+			{
+				"id": "smite",
+				"name": "重击",
+				"desc": "对相邻敌人造成物理伤害",
+				"type": "damage",
+				"element": "physical",
+				"anim": "slash",
+				"iconId": "37",
+				"range": [
+					1,
+					1
+				],
+				"targetType": "enemy",
+				"mpCost": 4,
+				"cooldown": 1,
+				"power": 8,
+				"hitBonus": 95
+			},
+			{
+				"id": "heal",
+				"name": "治疗术",
+				"desc": "恢复单个友方生命",
+				"type": "heal",
+				"element": "holy",
+				"iconId": "32",
+				"range": [
+					1,
+					2
+				],
+				"targetType": "ally",
+				"mpCost": 5,
+				"cooldown": 0,
+				"power": 15
+			},
+			{
+				"id": "blizzard",
+				"name": "暴风雪",
+				"desc": "对范围内所有敌人造成冰冻伤害",
+				"type": "aoe",
+				"element": "ice",
+				"anim": "burst:ice",
+				"iconId": "31",
+				"range": [
+					1,
+					3
+				],
+				"targetType": "aoe_enemy",
+				"mpCost": 12,
+				"cooldown": 2,
+				"power": 7,
+				"hitBonus": 85
+			},
+			{
+				"id": "powerSurge",
+				"name": "力量觉醒",
+				"desc": "自身力量提升，持续3回合",
+				"type": "buff",
+				"element": "physical",
+				"iconId": "51",
+				"range": [
+					0,
+					0
+				],
+				"targetType": "self",
+				"mpCost": 4,
+				"cooldown": 3,
+				"power": 0,
+				"stat": "str",
+				"buffValue": 4,
+				"buffTurns": 3
+			},
+			{
+				"id": "guard",
+				"name": "铁壁",
+				"desc": "自身防御提升，持续3回合",
+				"type": "buff",
+				"element": "physical",
+				"iconId": "52",
+				"range": [
+					0,
+					0
+				],
+				"targetType": "self",
+				"mpCost": 3,
+				"cooldown": 3,
+				"power": 0,
+				"stat": "def",
+				"buffValue": 5,
+				"buffTurns": 3
+			},
+			{
+				"id": "weaken",
+				"name": "虚弱术",
+				"desc": "降低单个敌人防御，持续3回合",
+				"type": "debuff",
+				"element": "dark",
+				"anim": "beam:dark",
+				"iconId": "46",
+				"range": [
+					1,
+					3
+				],
+				"targetType": "enemy",
+				"mpCost": 5,
+				"cooldown": 2,
+				"power": 0,
+				"stat": "def",
+				"buffValue": -4,
+				"buffTurns": 3
+			},
+			{
+				"id": "haste",
+				"name": "疾风",
+				"desc": "提升友方速度，持续3回合",
+				"type": "buff",
+				"element": "wind",
+				"iconId": "53",
+				"range": [
+					1,
+					2
+				],
+				"targetType": "ally",
+				"mpCost": 5,
+				"cooldown": 3,
+				"power": 0,
+				"stat": "spd",
+				"buffValue": 4,
+				"buffTurns": 3
+			}
+		]
+	},
+	"items": {
+		"defaultItem": "hpPotion",
+		"items": [
+			{
+				"id": "hpPotion",
+				"name": "生命药剂",
+				"desc": "恢复使用者或友方 20 点生命",
+				"type": "consumable",
+				"target": "ally",
+				"effect": "heal_hp",
+				"iconId": "01",
+				"power": 20,
+				"range": [
+					0,
+					1
+				],
+				"uses": 3
+			},
+			{
+				"id": "mpPotion",
+				"name": "法力药剂",
+				"desc": "恢复 10 点法力",
+				"type": "consumable",
+				"target": "ally",
+				"effect": "heal_mp",
+				"iconId": "02",
+				"power": 10,
+				"range": [
+					0,
+					1
+				],
+				"uses": 2
+			},
+			{
+				"id": "antidote",
+				"name": "解毒药",
+				"desc": "清除自身减益状态",
+				"type": "consumable",
+				"target": "self",
+				"effect": "cleanse",
+				"iconId": "03",
+				"power": 0,
+				"range": [
+					0,
+					0
+				],
+				"uses": 2
+			},
+			{
+				"id": "shuriken",
+				"name": "手里剑",
+				"desc": "投掷造成固定伤害",
+				"type": "throwable",
+				"target": "enemy",
+				"effect": "damage",
+				"iconId": "04",
+				"power": 8,
+				"range": [
+					1,
+					3
+				],
+				"uses": 4
+			},
+			{
+				"id": "bomb",
+				"name": "炸弹",
+				"desc": "投掷对范围内所有敌人造成伤害",
+				"type": "throwable",
+				"target": "aoe_enemy",
+				"effect": "damage",
+				"iconId": "05",
+				"power": 10,
+				"range": [
+					1,
+					2
+				],
+				"uses": 2
+			},
+			{
+				"id": "armorRing",
+				"name": "守护之戒",
+				"desc": "装备后防御 +4",
+				"type": "equip",
+				"target": "self",
+				"effect": "equip",
+				"iconId": "06",
+				"equipStat": "def",
+				"equipValue": 4,
+				"uses": 1
+			},
+			{
+				"id": "powerRing",
+				"name": "力量之戒",
+				"desc": "装备后力量 +3",
+				"type": "equip",
+				"target": "self",
+				"effect": "equip",
+				"iconId": "07",
+				"equipStat": "str",
+				"equipValue": 3,
+				"uses": 1
+			},
+			{
+				"id": "mightPotion",
+				"name": "力量药水",
+				"desc": "使用后力量提升，持续3回合",
+				"type": "buff",
+				"target": "self",
+				"effect": "buff",
+				"iconId": "08",
+				"power": 0,
+				"stat": "str",
+				"buffValue": 5,
+				"buffTurns": 3,
+				"range": [
+					0,
+					0
+				],
+				"uses": 2
+			}
+		]
+	},
+	"equipment": {
+		"version": 1,
+		"equipment": [
+			{
+				"id": "ironSword",
+				"name": "铁剑",
+				"slot": "weapon",
+				"stats": {
+					"str": 1
+				},
+				"allowed_professions": [
+					"swordsman",
+					"assassin"
+				],
+				"iconId": "01",
+				"acquisition": "starter_catalog",
+				"weapon_id": "ironSword"
+			},
+			{
+				"id": "steelSword",
+				"name": "钢剑",
+				"slot": "weapon",
+				"stats": {
+					"str": 2
+				},
+				"allowed_professions": [
+					"swordsman",
+					"assassin"
+				],
+				"iconId": "02",
+				"acquisition": "starter_catalog",
+				"weapon_id": "steelSword"
+			},
+			{
+				"id": "ironLance",
+				"name": "铁枪",
+				"slot": "weapon",
+				"stats": {
+					"str": 1,
+					"def": 1
+				},
+				"allowed_professions": [
+					"knight",
+					"lancer"
+				],
+				"iconId": "03",
+				"acquisition": "starter_catalog",
+				"weapon_id": "ironLance"
+			},
+			{
+				"id": "ironAxe",
+				"name": "铁斧",
+				"slot": "weapon",
+				"stats": {
+					"str": 2
+				},
+				"allowed_professions": [
+					"berserker"
+				],
+				"iconId": "04",
+				"acquisition": "starter_catalog",
+				"weapon_id": "ironAxe"
+			},
+			{
+				"id": "ironBow",
+				"name": "铁弓",
+				"slot": "weapon",
+				"stats": {
+					"skl": 1,
+					"spd": 1
+				},
+				"allowed_professions": [
+					"archer"
+				],
+				"iconId": "05",
+				"acquisition": "starter_catalog",
+				"weapon_id": "ironBow"
+			},
+			{
+				"id": "fire",
+				"name": "火焰",
+				"slot": "weapon",
+				"stats": {
+					"mag": 2
+				},
+				"allowed_professions": [
+					"mage"
+				],
+				"iconId": "06",
+				"acquisition": "starter_catalog",
+				"weapon_id": "fire"
+			},
+			{
+				"id": "heal",
+				"name": "治疗杖",
+				"slot": "staff",
+				"stats": {
+					"mag": 1,
+					"res": 1
+				},
+				"allowed_professions": [
+					"priest"
+				],
+				"iconId": "07",
+				"acquisition": "starter_catalog",
+				"weapon_id": "heal"
+			},
+			{
+				"id": "leatherShield",
+				"name": "皮盾",
+				"slot": "shield",
+				"stats": {
+					"def": 1
+				},
+				"allowed_professions": [],
+				"iconId": "08",
+				"acquisition": "starter_catalog"
+			},
+			{
+				"id": "kiteShield",
+				"name": "鸢盾",
+				"slot": "shield",
+				"stats": {
+					"def": 1,
+					"res": 1
+				},
+				"allowed_professions": [],
+				"iconId": "09",
+				"acquisition": "starter_catalog"
+			},
+			{
+				"id": "campaignCloak",
+				"name": "远征披风",
+				"slot": "relic",
+				"stats": {
+					"hp": 1,
+					"res": 1
+				},
+				"allowed_professions": [],
+				"iconId": "10",
+				"acquisition": "starter_catalog"
+			},
+			{
+				"id": "luckyPendant",
+				"name": "幸运坠饰",
+				"slot": "relic",
+				"stats": {
+					"luk": 2
+				},
+				"allowed_professions": [],
+				"iconId": "11",
+				"acquisition": "starter_catalog"
+			}
+		]
+	},
+	"shop": {
+		"version": 1,
+		"stock": [
+			{
+				"id": "hpPotion",
+				"price": 80,
+				"limit_per_clear": 0
+			},
+			{
+				"id": "antidote",
+				"price": 60,
+				"limit_per_clear": 0
+			},
+			{
+				"id": "mpPotion",
+				"price": 120,
+				"limit_per_clear": 2
+			},
+			{
+				"id": "shuriken",
+				"price": 100,
+				"limit_per_clear": 0
+			}
+		]
+	}
+}

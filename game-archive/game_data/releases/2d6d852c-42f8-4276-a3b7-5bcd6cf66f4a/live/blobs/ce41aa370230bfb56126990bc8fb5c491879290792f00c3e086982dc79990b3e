@@ -1,0 +1,38 @@
+{
+	"version": 1,
+	"updated_ms": 1796740104396,
+	"settings": {},
+	"assets": [
+		{
+			"bytes": 699172,
+			"height": 512,
+			"id": "medieval_watchtower_3a44869debc9",
+			"image": "res://assets/buildings/medieval_watchtower/sheet.png",
+			"kind": "building",
+			"name": "中世纪瞭望塔",
+			"render": {
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"h": 2,
+					"w": 2
+				},
+				"ground_width_px": 232.44195804706,
+				"mode": "full",
+				"pivot": {
+					"x": 0.506825880574282,
+					"y": 0.814265764998474
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			},
+			"saved": true,
+			"sha256": "3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377",
+			"tags": [
+				"builtin",
+				"watchtower"
+			],
+			"width": 2048
+		}
+	]
+}

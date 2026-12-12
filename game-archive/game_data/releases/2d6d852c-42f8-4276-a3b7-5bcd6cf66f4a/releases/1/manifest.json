@@ -1,0 +1,168 @@
+{
+	"schemaVersion": 1,
+	"kind": "campaign",
+	"projectId": "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a",
+	"version": "1",
+	"levelsKey": "1cff4685-aaf1-41b0-a987-d7a6854498f2@lvl1@762dd2cf-b98a-4780-9fd6-a0a1260e3dd5@1|d6f2ecc9-dffb-42da-baf9-fac6ee7545ce@lvl1@9adba00d-bb39-453c-81a4-adacb867f716@1|5d295390-7dee-4d97-89f2-3e503bfdba7d@lvl1@802ae19d-9b53-4a65-a55d-259040d07141@1|10ee8d29-38a2-4af4-b60c-1fe7666935fd@lvl1@fad49495-dfe6-48f2-bd39-c9e5ba292f1b@1|f58d9454-7ce8-4647-960a-4302be33d4f1@lvl1@5f317339-d92a-4088-adfe-f68fe2f63880@1|779e1fea-c521-4319-a6b5-5575aeb6c673@lvl1@e5624868-41c6-4d89-8b04-74ba1614ecb0@1",
+	"record": {
+		"kind": "campaign",
+		"levelsKey": "1cff4685-aaf1-41b0-a987-d7a6854498f2@lvl1@762dd2cf-b98a-4780-9fd6-a0a1260e3dd5@1|d6f2ecc9-dffb-42da-baf9-fac6ee7545ce@lvl1@9adba00d-bb39-453c-81a4-adacb867f716@1|5d295390-7dee-4d97-89f2-3e503bfdba7d@lvl1@802ae19d-9b53-4a65-a55d-259040d07141@1|10ee8d29-38a2-4af4-b60c-1fe7666935fd@lvl1@fad49495-dfe6-48f2-bd39-c9e5ba292f1b@1|f58d9454-7ce8-4647-960a-4302be33d4f1@lvl1@5f317339-d92a-4088-adfe-f68fe2f63880@1|779e1fea-c521-4319-a6b5-5575aeb6c673@lvl1@e5624868-41c6-4d89-8b04-74ba1614ecb0@1",
+		"levels": [
+			{
+				"levelId": "1cff4685-aaf1-41b0-a987-d7a6854498f2",
+				"levelRevision": 1,
+				"mapId": "762dd2cf-b98a-4780-9fd6-a0a1260e3dd5",
+				"mapRevision": 1
+			},
+			{
+				"levelId": "d6f2ecc9-dffb-42da-baf9-fac6ee7545ce",
+				"levelRevision": 1,
+				"mapId": "9adba00d-bb39-453c-81a4-adacb867f716",
+				"mapRevision": 1
+			},
+			{
+				"levelId": "5d295390-7dee-4d97-89f2-3e503bfdba7d",
+				"levelRevision": 1,
+				"mapId": "802ae19d-9b53-4a65-a55d-259040d07141",
+				"mapRevision": 1
+			},
+			{
+				"levelId": "10ee8d29-38a2-4af4-b60c-1fe7666935fd",
+				"levelRevision": 1,
+				"mapId": "fad49495-dfe6-48f2-bd39-c9e5ba292f1b",
+				"mapRevision": 1
+			},
+			{
+				"levelId": "f58d9454-7ce8-4647-960a-4302be33d4f1",
+				"levelRevision": 1,
+				"mapId": "5f317339-d92a-4088-adfe-f68fe2f63880",
+				"mapRevision": 1
+			},
+			{
+				"levelId": "779e1fea-c521-4319-a6b5-5575aeb6c673",
+				"levelRevision": 1,
+				"mapId": "e5624868-41c6-4d89-8b04-74ba1614ecb0",
+				"mapRevision": 1
+			}
+		],
+		"createdAt": "2026-12-07T15:01:15.285Z",
+		"depsFingerprint": "",
+		"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
+	},
+	"requires": [
+		"battlefield.b2.v1",
+		"builtin.content.v1",
+		"campaign.v1",
+		"project_content.v1"
+	],
+	"entry": {
+		"kind": "campaign",
+		"path": "campaign/campaign.json"
+	},
+	"levels": [
+		{
+			"levelId": "1cff4685-aaf1-41b0-a987-d7a6854498f2",
+			"levelRevision": 1,
+			"mapId": "762dd2cf-b98a-4780-9fd6-a0a1260e3dd5",
+			"mapRevision": 1,
+			"path": "campaign/levels/1.json",
+			"id": "1cff4685-aaf1-41b0-a987-d7a6854498f2",
+			"name": "平原前哨战"
+		},
+		{
+			"levelId": "d6f2ecc9-dffb-42da-baf9-fac6ee7545ce",
+			"levelRevision": 1,
+			"mapId": "9adba00d-bb39-453c-81a4-adacb867f716",
+			"mapRevision": 1,
+			"path": "campaign/levels/2.json",
+			"id": "d6f2ecc9-dffb-42da-baf9-fac6ee7545ce",
+			"name": "渡河攻坚战"
+		},
+		{
+			"levelId": "5d295390-7dee-4d97-89f2-3e503bfdba7d",
+			"levelRevision": 1,
+			"mapId": "802ae19d-9b53-4a65-a55d-259040d07141",
+			"mapRevision": 1,
+			"path": "campaign/levels/3.json",
+			"id": "5d295390-7dee-4d97-89f2-3e503bfdba7d",
+			"name": "峡谷伏击·增援"
+		},
+		{
+			"levelId": "10ee8d29-38a2-4af4-b60c-1fe7666935fd",
+			"levelRevision": 1,
+			"mapId": "fad49495-dfe6-48f2-bd39-c9e5ba292f1b",
+			"mapRevision": 1,
+			"path": "campaign/levels/4.json",
+			"id": "10ee8d29-38a2-4af4-b60c-1fe7666935fd",
+			"name": "山口要塞"
+		},
+		{
+			"levelId": "f58d9454-7ce8-4647-960a-4302be33d4f1",
+			"levelRevision": 1,
+			"mapId": "5f317339-d92a-4088-adfe-f68fe2f63880",
+			"mapRevision": 1,
+			"path": "campaign/levels/5.json",
+			"id": "f58d9454-7ce8-4647-960a-4302be33d4f1",
+			"name": "桥头守卫战"
+		},
+		{
+			"levelId": "779e1fea-c521-4319-a6b5-5575aeb6c673",
+			"levelRevision": 1,
+			"mapId": "e5624868-41c6-4d89-8b04-74ba1614ecb0",
+			"mapRevision": 1,
+			"path": "campaign/levels/6.json",
+			"id": "779e1fea-c521-4319-a6b5-5575aeb6c673",
+			"name": "竞技场单挑"
+		}
+	],
+	"files": [
+		{
+			"path": "campaign/campaign.json",
+			"sha256": "f633d9cec9320bbda4dd274cd22ec0d206669a217f6ba2de0e61eb06fa12c378",
+			"size": 2821,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/levels/1.json",
+			"sha256": "80e7c962d68e126ff7f38d4cb7d4df0356501eb4f6a0e49d5001e6581e77dc31",
+			"size": 1677,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/levels/2.json",
+			"sha256": "441bf97a647b8e3c406c2ea9ffa4f675bbdf6e6c78ae5948addf6a2fb4eb4d62",
+			"size": 2168,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/levels/3.json",
+			"sha256": "6a4033aa0a7cfac7e010deb60280d66ca558807ca284abd72e3f61c48d5efcff",
+			"size": 1318,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/levels/4.json",
+			"sha256": "bef60b5981bbb342da8c5a1e82978b1e2b49ebcec08737c66fcba5ef922d3cc0",
+			"size": 1457,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/levels/5.json",
+			"sha256": "cbb409a7e3144d50c4c037ce39bfaf84d09b88f9d798628352dcf164b9766249",
+			"size": 761,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/levels/6.json",
+			"sha256": "c0e432ba4923088451d5b984600efe8509bf6bff5881959f6b05bb38f61d39cd",
+			"size": 455,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/content.json",
+			"sha256": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7",
+			"size": 14866,
+			"mediaType": "application/json"
+		}
+	]
+}

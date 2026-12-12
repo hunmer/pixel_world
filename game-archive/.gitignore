@@ -1,4 +1,4 @@
 node_modules/
 dist/
 .local/
-.env
+# .env 随仓库共享（数据目录在 game_data/，见 .env 注释）。

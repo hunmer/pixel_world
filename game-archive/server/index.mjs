@@ -12,8 +12,12 @@ try {
   if (error.code !== "ENOENT") throw error
 }
 
+// STUDIO_DATABASE：绝对路径原样；相对路径相对 .env 所在目录（即 game-archive/ 根）
+// 解析——这样 .env 里的相对数据目录可以随仓库同步，与启动时 cwd 无关。
+const serverRoot = fileURLToPath(new URL("..", import.meta.url))
+const resolveFromRoot = (value) => resolve(serverRoot, value)
 const database = process.env.STUDIO_DATABASE
-  ? resolve(process.env.STUDIO_DATABASE)
+  ? resolveFromRoot(process.env.STUDIO_DATABASE)
   : defaultDatabasePath()
 const gameRoot = resolveGodotProject(process.env.STUDIO_GAME_ROOT)
 // 种子内容根（建筑/角色图集字节源）：默认服务端 seed/content，可注入覆盖。

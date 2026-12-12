@@ -60,7 +60,7 @@ import {
 } from "./StudioShell"
 
 const LINK_CLASS =
-  "text-xs font-medium text-slate-400 outline-none transition-colors hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+  "text-xs font-medium text-slate-400 outline-none transition-colors hover:text-navy focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 dark:text-slate-500"
 
 // 紧凑日期：当年省略年份 → “12月8日 09:24”，避免挤占横幅眉题与档案卡片标签。
 function formatUpdateDate(value: string | undefined): string {
@@ -498,10 +498,10 @@ function GamesAssets({
           <span className="grid size-12 place-items-center rounded-2xl bg-white text-slate-300 shadow-card dark:bg-white/[0.06] dark:text-slate-600 dark:shadow-none">
             <Images aria-hidden className="size-6" />
           </span>
-          <p className="text-sm font-medium text-slate-500">
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
             {canOpenLibrary ? "这个档案还没有可展示的素材" : "创建档案后即可浏览内置素材"}
           </p>
-          <p className="text-xs text-slate-400">素材库支持地皮、植物、建筑与角色。</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500">素材库支持地皮、植物、建筑与角色。</p>
         </div>
       ) : (
         <>
@@ -522,7 +522,7 @@ function GamesAssets({
 
           {items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-10 text-center dark:border-white/10 dark:bg-white/[0.03]">
-              <p className="text-sm font-medium text-slate-500">没有匹配「{query.trim()}」的素材</p>
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">没有匹配「{query.trim()}」的素材</p>
               <button
                 type="button"
                 onClick={onClearSearch}
@@ -795,11 +795,11 @@ const WORKSPACES: Array<{
   icon: LucideIcon
   iconClass: string
 }> = [
-  { key: "maps", label: MAPS_VIEW_PLUGIN_LABEL, description: "地形、高度与单位落点；一个地图就是一个关卡（发布战役在地图列表页）", icon: MapIcon, iconClass: "bg-indigo-50 text-indigo-500" },
-  { key: "story", label: "故事分支", description: "章节幕次与分支连线", icon: GitBranch, iconClass: "bg-violet-50 text-violet-500" },
-  { key: "assets", label: "素材", description: "本地内置媒体只读浏览", icon: Layers3, iconClass: "bg-amber-50 text-amber-500" },
-  { key: "asset-editor", label: "素材编辑", description: "素材建档、生成与描述符编辑", icon: Paintbrush, iconClass: "bg-orange-50 text-orange-500" },
-  { key: "settings", label: "设置", description: "协作者、账号与版本历史", icon: Settings, iconClass: "bg-teal-50 text-teal-600" },
+  { key: "maps", label: MAPS_VIEW_PLUGIN_LABEL, description: "地形、高度与单位落点；一个地图就是一个关卡（发布战役在地图列表页）", icon: MapIcon, iconClass: "bg-indigo-50 text-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300" },
+  { key: "story", label: "故事分支", description: "章节幕次与分支连线", icon: GitBranch, iconClass: "bg-violet-50 text-violet-500 dark:bg-violet-500/15 dark:text-violet-300" },
+  { key: "assets", label: "素材", description: "本地内置媒体只读浏览", icon: Layers3, iconClass: "bg-amber-50 text-amber-500 dark:bg-amber-500/15 dark:text-amber-300" },
+  { key: "asset-editor", label: "素材编辑", description: "素材建档、生成与描述符编辑", icon: Paintbrush, iconClass: "bg-orange-50 text-orange-500 dark:bg-orange-500/15 dark:text-orange-300" },
+  { key: "settings", label: "设置", description: "协作者、账号与版本历史", icon: Settings, iconClass: "bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300" },
 ]
 
 function WorkspacesCard({
@@ -815,13 +815,13 @@ function WorkspacesCard({
   return (
     <section
       aria-labelledby="workspaces-heading"
-      className="animate-fade-in flex flex-col gap-4 rounded-[26px] border border-slate-100/70 bg-white p-5 shadow-card"
+      className="animate-fade-in flex flex-col gap-4 rounded-[26px] border border-slate-100/70 bg-white p-5 shadow-card dark:border-white/[0.08] dark:bg-slate-900 dark:shadow-none"
     >
       <div className="flex items-center justify-between">
         <h2 id="workspaces-heading" className="text-[16px] font-bold tracking-tight text-ink">
           工作区
         </h2>
-        <span className="text-xs font-medium text-slate-400">{totalWorkspaces} 个入口</span>
+        <span className="text-xs font-medium text-slate-400 dark:text-slate-500">{totalWorkspaces} 个入口</span>
       </div>
       <ul className="flex flex-col gap-3">
         {WORKSPACES.map(({ key, label, description, icon: Icon, iconClass }) => {
@@ -833,7 +833,7 @@ function WorkspacesCard({
                 </span>
                 <div className="min-w-0">
                   <h3 className="truncate text-[13px] font-bold text-ink">{label}</h3>
-                  <p className="truncate text-[11px] text-slate-400">{description}</p>
+                  <p className="truncate text-[11px] text-slate-400 dark:text-slate-500">{description}</p>
                 </div>
               </div>
               <button
@@ -842,7 +842,7 @@ function WorkspacesCard({
                 disabled={!hasProject}
                 className={cn(
                   "shrink-0 rounded-xl border px-3.5 py-1.5 text-[11.5px] font-semibold outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
-                  "border-slate-300 text-navy hover:bg-navy hover:text-white",
+                  "border-slate-300 text-navy hover:bg-navy hover:text-white dark:border-white/[0.14] dark:hover:bg-navy dark:hover:text-[#10142a]",
                 )}
               >
                 打开
@@ -854,12 +854,12 @@ function WorkspacesCard({
           return (
             <li key={`plugin-${plugin.id}`} className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-violet-50 text-violet-500">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-violet-50 text-violet-500 dark:bg-violet-500/15 dark:text-violet-300">
                   <Puzzle aria-hidden className="size-[18px]" strokeWidth={1.8} />
                 </span>
                 <div className="min-w-0">
                   <h3 className="truncate text-[13px] font-bold text-ink">{plugin.label}</h3>
-                  <p className="truncate text-[11px] text-slate-400">外部编辑器插件</p>
+                  <p className="truncate text-[11px] text-slate-400 dark:text-slate-500">外部编辑器插件</p>
                 </div>
               </div>
               <button
@@ -868,7 +868,7 @@ function WorkspacesCard({
                 disabled={!hasProject}
                 className={cn(
                   "shrink-0 rounded-xl border px-3.5 py-1.5 text-[11.5px] font-semibold outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
-                  "border-slate-300 text-navy hover:bg-navy hover:text-white",
+                  "border-slate-300 text-navy hover:bg-navy hover:text-white dark:border-white/[0.14] dark:hover:bg-navy dark:hover:text-[#10142a]",
                 )}
               >
                 打开
@@ -924,13 +924,13 @@ function PreviewPanel({
   return (
     <section
       aria-labelledby="asset-preview-heading"
-      className="animate-fade-in flex flex-col gap-4 rounded-[28px] border border-slate-100/90 bg-white p-5 shadow-float-panel lg:mt-1"
+      className="animate-fade-in flex flex-col gap-4 rounded-[28px] border border-slate-100/90 bg-white p-5 shadow-float-panel lg:mt-1 dark:border-white/[0.08] dark:bg-slate-900 dark:shadow-none"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id="asset-preview-heading" className="text-[16px] font-bold tracking-tight text-ink">
           素材预览
         </h2>
-        <span className="text-[11px] text-slate-400">
+        <span className="text-[11px] text-slate-400 dark:text-slate-500">
           {source === "builtin" ? "内置素材库" : source === "library" ? "档案素材库" : ""}
         </span>
       </div>
@@ -940,7 +940,7 @@ function PreviewPanel({
           <div
             className={cn(
               "group relative aspect-[16/10] overflow-hidden rounded-[20px]",
-              audio || cover ? "bg-slate-100" : tone.tint,
+              audio || cover ? "bg-slate-100 dark:bg-white/10" : tone.tint,
             )}
           >
             {audio ? (
@@ -967,7 +967,7 @@ function PreviewPanel({
               type="button"
               onClick={onZoom}
               aria-label={audio ? "播放音频" : "放大预览"}
-              className="pressable absolute inset-0 m-auto grid size-12 place-items-center rounded-full bg-white/95 text-navy shadow-lg outline-none transition-colors hover:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="pressable absolute inset-0 m-auto grid size-12 place-items-center rounded-full bg-white/95 text-navy shadow-lg outline-none transition-colors hover:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-slate-800/95 dark:hover:bg-slate-700"
             >
               {audio ? (
                 <Play aria-hidden className="ml-0.5 size-4 fill-current" />
@@ -989,14 +989,17 @@ function PreviewPanel({
               {categoryLabel ?? item.categoryId}
             </span>
           </div>
-          <p className="text-[12.5px] leading-[1.68] text-slate-400">{categoryNote(item.categoryId)}</p>
-          <dl className="grid grid-cols-3 gap-2 border-t border-slate-100/80 py-2 text-center">
+          <p className="text-[12.5px] leading-[1.68] text-slate-400 dark:text-slate-500">{categoryNote(item.categoryId)}</p>
+          <dl className="grid grid-cols-3 gap-2 border-t border-slate-100/80 py-2 text-center dark:border-white/[0.08]">
             {stats.map(([value, unit], index) => (
               <div
                 key={unit}
-                className={cn("flex min-w-0 flex-col-reverse px-1", index === 1 && "border-x border-slate-100/80")}
+                className={cn(
+                  "flex min-w-0 flex-col-reverse px-1",
+                  index === 1 && "border-x border-slate-100/80 dark:border-white/[0.08]",
+                )}
               >
-                <dt className="text-[11px] text-slate-400">{unit}</dt>
+                <dt className="text-[11px] text-slate-400 dark:text-slate-500">{unit}</dt>
                 <dd className="truncate text-[15px] font-extrabold text-ink">{value}</dd>
               </div>
             ))}
@@ -1012,10 +1015,10 @@ function PreviewPanel({
         </div>
       ) : (
         <div className="flex flex-col items-center gap-3 py-6 text-center">
-          <span className="grid size-12 place-items-center rounded-2xl bg-slate-50 text-slate-300">
+          <span className="grid size-12 place-items-center rounded-2xl bg-slate-50 text-slate-300 dark:bg-white/[0.06] dark:text-slate-600">
             <ImageIcon aria-hidden className="size-6" />
           </span>
-          <p className="text-[12.5px] leading-relaxed text-slate-400">
+          <p className="text-[12.5px] leading-relaxed text-slate-400 dark:text-slate-500">
             {loading
               ? "正在加载素材…"
               : failed
@@ -1072,7 +1075,7 @@ function PreviewDialog({ item, categoryLabel, onClose, onOpenLibrary }: PreviewD
             </DialogDescription>
           </div>
         </DialogHeader>
-        <div className={cn("overflow-hidden rounded-2xl", cover ? "bg-slate-100" : "bg-slate-900")}>
+        <div className={cn("overflow-hidden rounded-2xl", cover ? "bg-slate-100 dark:bg-white/10" : "bg-slate-900 dark:bg-slate-950/60")}>
           {audio ? (
             <audio controls preload="metadata" src={audioSrc ?? undefined} className="w-full">
               您的浏览器不支持音频播放。
@@ -1085,9 +1088,9 @@ function PreviewDialog({ item, categoryLabel, onClose, onOpenLibrary }: PreviewD
             />
           )}
         </div>
-        <p className="text-[12.5px] leading-[1.68] text-slate-400">{categoryNote(item.categoryId)}</p>
+        <p className="text-[12.5px] leading-[1.68] text-slate-400 dark:text-slate-500">{categoryNote(item.categoryId)}</p>
         <DialogFooter className="items-center sm:justify-between">
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-slate-400 dark:text-slate-500">
             {formatBytes(item.bytes)} · {mimeLabel(item.mime)}
           </span>
           <Button type="button" onClick={onOpenLibrary} className="rounded-xl">
