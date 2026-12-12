@@ -107,5 +107,17 @@ func _run() -> void:
 	renderer.free()
 	camera.free()
 	field.free()
+	var demo: Node = load("res://tests/LuminaGlade.tscn").instantiate()
+	root.add_child(demo)
+	await process_frame
+	check(demo.ready_for_capture, "测试地图加载和战场接入")
+	var board_camera: Camera3D = demo.battle.board.camera
+	var terrain: Node = demo.battle.renderer
+	var cell := Vector2i(7, 6)
+	var pos := Field.Iso.grid_to_world(cell, terrain.visual_top_level(cell.x, cell.y))
+	var screen := board_camera.unproject_position(pos)
+	check(terrain.pick_cell(screen, root.get_visible_rect().size) == cell, "测试图投影拾取")
+	demo.queue_free()
+	await process_frame
 	print("battle_environment failures=", failures)
 	quit(1 if failures else 0)

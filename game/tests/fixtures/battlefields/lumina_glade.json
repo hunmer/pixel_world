@@ -1,0 +1,88 @@
+{
+	"id": "lumina_glade",
+	"name": "林间渡口",
+	"weather": "clear",
+	"rows": [
+		"mmmffffg..wwSSSS",
+		"mffgff.g.ww.SSSS",
+		"ff.g......ww.SSf",
+		"fg..gg.f..www.ff",
+		"f.ggg......ww..f",
+		"ggg.........ww.g",
+		".g.g.gg.gg..wwgg",
+		"f...gg....g.ww..",
+		"ff.gg.......www.",
+		"fg.....g..ss.wws",
+		"gg..gg..g.sss.ww",
+		".g..g...g..ssssw"
+	],
+	"torches": [
+		{
+			"x": 5,
+			"y": 7
+		},
+		{
+			"x": 10,
+			"y": 5
+		}
+	],
+	"playerUnits": [
+		{
+			"characterId": "hero",
+			"level": 3,
+			"x": 7,
+			"y": 6
+		}
+	],
+	"enemyUnits": [
+		{
+			"class": "berserker",
+			"name": "血斧",
+			"level": 2,
+			"x": 9,
+			"y": 6
+		}
+	],
+	"buildings": [
+		{
+			"asset_id": "medieval_watchtower_3a44869debc9",
+			"instance_id": "demo_tower_1",
+			"rotation": 0,
+			"x": 3,
+			"y": 3
+		}
+	],
+	"user_assets": {
+		"medieval_watchtower_3a44869debc9": {
+			"bytes": 699172,
+			"height": 512,
+			"id": "medieval_watchtower_3a44869debc9",
+			"image": "res://assets/buildings/medieval_watchtower/sheet.png",
+			"kind": "building",
+			"name": "中世纪瞭望塔",
+			"render": {
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"h": 2,
+					"w": 2
+				},
+				"ground_width_px": 232.44195804706,
+				"mode": "full",
+				"pivot": {
+					"x": 0.506825880574282,
+					"y": 0.814265764998474
+				},
+				"pivot_space": "frame",
+				"scale": 1.0
+			},
+			"saved": true,
+			"sha256": "3a44869debc92e0d7bbdd3811320e1500611cb549021b355ca9eeee60cb5a377",
+			"tags": [
+				"builtin",
+				"watchtower"
+			],
+			"width": 2048
+		}
+	}
+}
