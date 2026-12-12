@@ -47,6 +47,7 @@ func _run() -> void:
 	camera.presentation_distance = 7
 	field.update_haze(camera)
 	check(field.focus_material.get_shader_parameter("max_blur_lod") > wide, "近景加深移轴虚化")
+	check(renderer.atmosphere.layers.Rays.multimesh.instance_count == 1, "林间斜光")
 	renderer.free()
 	camera.free()
 	field.free()
