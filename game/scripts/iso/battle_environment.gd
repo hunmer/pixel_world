@@ -48,6 +48,7 @@ func populate(renderer: Node) -> void:
 	var leaves: Array[Vector3] = []
 	var dust: Array[Vector3] = []
 	var rays: Array[Vector3] = []
+	var water: Array[Vector3] = []
 	var grass: Array[Vector3] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 773
@@ -65,12 +66,15 @@ func populate(renderer: Node) -> void:
 			dust.append(top)
 		if kind == &"forest" and (cell.x + cell.y * 3) % 5 == 0:
 			rays.append(top)
+		if kind == &"water":
+			water.append(top - Vector3.UP * (Iso.LEVEL_HEIGHT * 0.5 - 0.008))
 		if kind in [&"plain", &"grass", &"forest"] and not renderer._asset_overrides.get(cell, {}).has("tile"):
 			for j in (5 if kind == &"grass" else 1):
 				grass.append(top + Vector3(rng.randf_range(-0.24, 0.24), 0.0, rng.randf_range(-0.24, 0.24)))
 	batch("Leaves", leaves, Vector2(0.085, 0.06), preload("res://shaders/battle_leaves.gdshader"))
 	batch("Dust", dust, Vector2.ONE * 0.028, preload("res://shaders/battle_dust.gdshader"))
 	batch("Rays", rays, Vector2(1.3, 2.6), preload("res://shaders/battle_rays.gdshader"))
+	batch("Glints", water, Vector2.ONE * Iso.GRID_STEP, preload("res://shaders/battle_glints.gdshader"))
 	batch("Grass", grass, Vector2(0.25, 0.19), preload("res://shaders/battle_grass.gdshader"))
 
 
