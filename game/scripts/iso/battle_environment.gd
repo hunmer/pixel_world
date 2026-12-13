@@ -140,12 +140,26 @@ func ground(texture: Texture2D) -> ShaderMaterial:
 	return grounds[texture]
 
 
+var valley := ShaderMaterial.new()
 var sky: Environment
 
 
 func use_sky(environment: Environment) -> void:
 	install_focus()
 	sky = environment
+	sky.background_mode = Environment.BG_CANVAS
+	sky.background_canvas_max_layer = -2
+	if valley.shader == null:
+		var layer := CanvasLayer.new()
+		layer.name = "Valley"
+		layer.layer = -2
+		add_child(layer)
+		var backdrop := ColorRect.new()
+		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		valley.shader = preload("res://shaders/battle_valley.gdshader")
+		backdrop.material = valley
+		layer.add_child(backdrop)
 	sky.fog_enabled = true
 	sky.fog_mode = Environment.FOG_MODE_DEPTH
 	sky.fog_density = 0.22
@@ -156,6 +170,9 @@ func use_sky(environment: Environment) -> void:
 func update_haze(camera: Camera3D) -> void:
 	var focus := float(camera.get("presentation_distance"))
 	var closeup := 1.0 - smoothstep(8.0, 35.0, focus)
+	var axis := camera.global_basis.x
+	var pan := axis.dot(camera.get("focus_position")) * 0.007 + axis.z * 0.19 + axis.x * 0.08
+	valley.set_shader_parameter("view_offset", Vector2(pan, closeup * 0.09))
 	focus_material.set_shader_parameter("max_blur_lod", lerpf(0.85, 2.1, closeup))
 	focus_material.set_shader_parameter("focus_half_height", lerpf(0.33, 0.22, closeup))
 	sky.fog_depth_begin = focus + 1.5
@@ -194,6 +211,8 @@ func attach_glow(light: OmniLight3D) -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * clampf(light.omni_range * 0.4, 0.3, 2.0)
 	glow.mesh = quad
+	# 火芯距底座 22 个像素，对齐火焰，保留已有点光源的照射范围。
+	glow.position.y = 22.0 / Iso.TILE_PIXELS - 0.55
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/torch_halo.gdshader")
@@ -210,6 +229,7 @@ func set_night(value: float) -> void:
 	night = clampf(value, 0.0, 1.0)
 	brazier.set_shader_parameter("night", night)
 	if sky != null:
+		valley.set_shader_parameter("night", night)
 		sky.fog_light_color = Color("c3d5df").lerp(Color("253452"), night)
 	if layers.has("Fireflies"):
 		layers.Fireflies.visible = night > 0.05 and weather == "clear"
@@ -228,6 +248,7 @@ func set_weather(mode: String) -> void:
 	weather = mode if mode in ["snow", "rain"] else "clear"
 	strength = 1.7 if weather == "rain" else (1.2 if weather == "snow" else 1.0)
 	if sky != null:
+		valley.set_shader_parameter("overcast", 0.0 if weather == "clear" else 0.84)
 		weather_material.set_shader_parameter("rain_amount", 1.0 if weather == "rain" else 0.0)
 		weather_material.set_shader_parameter("snow_amount", 1.0 if weather == "snow" else 0.0)
 		sky.fog_density = 0.22 if weather == "clear" else 0.45

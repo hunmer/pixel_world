@@ -1,0 +1,81 @@
+shader_type canvas_item;
+render_mode unshaded;
+uniform float night;
+uniform float overcast;
+uniform vec2 view_offset;
+
+float hash1(float n) {
+	return fract(sin(n * 12.9898) * 4375.854);
+}
+
+float noise1(float x) {
+	float u = fract(x);
+	return mix(hash1(floor(x)),hash1(floor(x)+1.),u*u*(3.-2.*u));
+}
+
+float mountain(float x) {
+	return noise1(x) * 0.14 + noise1(x*3.9) * 0.055 + noise1(x*17.3) * 0.018 + noise1(x*68.) * 0.007;
+}
+
+// 单行树冠轮廓。离镜头越近，针叶树分枝越清晰。
+float pines(float x, float y, float scale) {
+	float seed = hash1(floor(x*scale));
+	float center = 0.5 + 0.17 * (hash1(floor(x*scale) + 17.) * 2. - 1.);
+	float grove = smoothstep(0.16,0.72,noise1(x*scale*0.21));
+	float h = (0.43 + (1.05 + 2.55 * seed) * grove) / scale;
+	float branch = abs(fract(x*scale) - center);
+	float taper = clamp(1.0 + y/h, 0., 1.);
+	float width = taper * (0.7 - 0.32 * fract(-y * 5.0 / h));
+	return max(step(branch, width) * step(-h, y), step(0., y));
+}
+
+void fragment() {
+	float ratio = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
+	vec2 uv = floor(UV * vec2(ratio,1.) * 320.) / 320.;
+	float y = uv.y - view_offset.y;
+	float x = uv.x + view_offset.x;
+	vec3 haze = mix(vec3(1.,0.825,0.61), vec3(0.30,0.39,0.60), night);
+	vec3 sky = mix(vec3(0.31,0.58,0.72),vec3(0.042,0.071,0.19),night);
+	vec3 c = mix(sky, haze, smoothstep(-0.09,0.31,y));
+	float stars = step(0.998, hash1(floor(uv.x*320.) + floor(y*320.)*719.));
+	c += vec3(0.63,0.78,1.) * stars * night * (1.-smoothstep(0.07,0.28,y));
+	vec2 sun = uv - vec2(ratio*0.19 - view_offset.x*0.09,0.155+view_offset.y);
+	float d = length(sun);
+	vec3 glow = mix(vec3(1.,0.69,0.30),vec3(0.29,0.52,0.9),night);
+	c += glow * (0.55 - 0.34*night) * exp(-d*10.);
+	c = mix(c,mix(vec3(1.,0.99,0.81),vec3(0.82,0.96,1.),night),1.0-step(0.037,d));
+	float cloud_x = x * 4. - TIME * 0.024;
+	float cloud = noise1(cloud_x) + 0.3 * noise1(cloud_x*5.) + 0.12 * noise1(cloud_x*19.);
+	float streaks = abs(y - 0.155 + 0.022 * sin(x*9.) + 0.035 * noise1(y*140.));
+	float wisps = step(streaks, (cloud-0.4)*0.08);
+	c = mix(c, haze, wisps * 0.43 * smoothstep(0.025,0.10,d));
+	float far_line = 0.35 - mountain(x*3.3+6.);
+	float middle = 0.445 - mountain((x+view_offset.x*0.6)*4.6+61.);
+	if (y >= far_line) {
+		vec3 stone = mix(vec3(0.48,0.58,0.64),vec3(0.12,0.17,0.34),night);
+		c = mix(stone,haze,0.17 + 0.58 * smoothstep(0.,0.16,y-far_line));
+		if (y < 0.205 + noise1(x*85.)*0.045) { c = mix(c,haze,0.57); }
+	}
+	if (y >= middle) {
+		c = mix(vec3(0.26,0.46,0.50),vec3(0.07,0.12,0.24),night);
+		c = mix(c,haze,0.47*smoothstep(0.,0.13,y-middle));
+	}
+	// 谷地水汽和三层林线。
+	for (int i = 0; i < 3; i++) {
+		float k = float(i);
+		float tx = x + view_offset.x*(0.8 + k*0.6) + k*15.;
+		float base = 0.50 + k*0.18 - 0.12*noise1(tx*4.) + 0.032*sin(tx*12.);
+		float scale = 75.-k*27.;
+		float mask = pines(tx, y-base, scale);
+		float understory = pines(tx+0.72, y-base-0.021, 1.36*scale);
+		mask = max(mask, understory);
+		vec3 forest = mix(vec3(0.15,0.34,0.355), vec3(0.026,0.077,0.14),night);
+		forest *= 1.0 - k*0.21;
+		forest = mix(forest,haze,(0.29-0.11*k)*smoothstep(-0.01,0.13,y-base));
+		c = mix(c,forest,mask);
+	}
+	float shade = smoothstep(0.24,1.,uv.y);
+	c = mix(c, vec3(0.035,0.075,0.12), shade * 0.54);
+	c = mix(c, mix(c,vec3(dot(c,vec3(0.28,0.57,0.15))),0.60)*0.77,overcast);
+	COLOR = vec4(c,1.);
+}
