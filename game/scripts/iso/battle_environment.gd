@@ -49,6 +49,25 @@ func canopy(texture: Texture2D) -> ShaderMaterial:
 
 const Iso = preload("res://scripts/iso/iso_projection_3d.gd")
 var layers := {}
+const LANDSCAPES := ["forest", "desert", "alpine", "town"]
+var landscape_override := ""
+var landscape := "forest"
+
+
+## 混合地图默认林谷。雪、沙覆盖三分之一，或城镇格占五分之一时切换。
+static func choose_landscape(counts: Dictionary, total: int, requested: String) -> String:
+	if requested in LANDSCAPES:
+		return requested
+	if total <= 0:
+		return "forest"
+	var urban := int(counts.get(&"village", 0)) + int(counts.get(&"fort", 0)) + int(counts.get(&"wall", 0))
+	if urban * 5 >= total:
+		return "town"
+	var snow := int(counts.get(&"snow", 0))
+	var sand := int(counts.get(&"sand", 0))
+	if maxi(snow, sand) * 3 >= total:
+		return "alpine" if snow >= sand else "desert"
+	return "forest"
 
 
 func populate(renderer: Node) -> void:
@@ -57,6 +76,7 @@ func populate(renderer: Node) -> void:
 		layer.free()
 	layers.clear()
 	drops.clear()
+	var counts := {}
 	var leaves: Array[Vector3] = []
 	var dust: Array[Vector3] = []
 	var rays: Array[Vector3] = []
@@ -71,6 +91,7 @@ func populate(renderer: Node) -> void:
 		if blocks.is_empty() or renderer._inside_enterable_house(cell):
 			continue
 		var kind: StringName = renderer._tile_type(cell.x, cell.y)
+		counts[kind] = int(counts.get(kind, 0)) + 1
 		var top := Iso.grid_to_world(cell, renderer.visual_top_level(cell.x, cell.y))
 		drops.append(top)
 		for block in blocks:
@@ -90,6 +111,8 @@ func populate(renderer: Node) -> void:
 		if kind in [&"plain", &"grass", &"forest"] and not renderer._asset_overrides.get(cell, {}).has("tile"):
 			for j in (5 if kind == &"grass" else 1):
 				grass.append(top + Vector3(rng.randf_range(-0.24, 0.24), 0.0, rng.randf_range(-0.24, 0.24)))
+	landscape = choose_landscape(counts, drops.size(), landscape_override)
+	valley.set_shader_parameter("landscape", LANDSCAPES.find(landscape))
 	batch("Leaves", leaves, Vector2(0.085, 0.06), preload("res://shaders/battle_leaves.gdshader"))
 	batch("Dust", dust, Vector2.ONE * 0.028, preload("res://shaders/battle_dust.gdshader"))
 	batch("Rays", rays, Vector2(1.3, 2.6), preload("res://shaders/battle_rays.gdshader"))

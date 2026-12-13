@@ -15,6 +15,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	check(Field.choose_landscape({&"sand": 4}, 12, "") == "desert", "沙海阈值")
+	check(Field.choose_landscape({&"snow": 6, &"sand": 4}, 12, "") == "alpine", "雪地优先")
+	check(Field.choose_landscape({&"wall": 1, &"village": 1}, 10, "") == "town", "城镇地形合计")
+	check(Field.choose_landscape({&"sand": 10}, 10, "forest") == "forest", "地图指定远景")
+	check(Field.choose_landscape({}, 0, "invalid") == "forest", "空地图回退")
 	var field := Field.new()
 	root.add_child(field)
 	field.advance(0.0)
