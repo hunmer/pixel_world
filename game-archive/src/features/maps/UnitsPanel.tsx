@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { sideLabel, unitLabel } from "./documentView"
-import { listProfessions } from "./professions"
-import type { EditorTool, UnitSide, UnitView } from "./types"
+import type { UnitSide, UnitView } from "./types"
 import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
 
 /** setUnitMeta 的增量载荷（字段级合并，同 Godot unit_meta）。 */
@@ -17,12 +16,8 @@ interface UnitsPanelProps {
   units: UnitView[]
   portraits: UnitPortraits
   selection: { side: UnitSide; index: number } | null
-  tool: EditorTool
-  placeSide: UnitSide
-  placeClassId: string
   onSelectUnit: (unit: UnitView) => void
-  onPlaceSideChange: (side: UnitSide) => void
-  onPlaceClassIdChange: (classId: string) => void
+  onAddCharacter: () => void
   onEditUnitMeta: (side: UnitSide, index: number, meta: UnitMetaInput) => void
   onRemoveUnit: (side: UnitSide, index: number) => void
 }
@@ -33,16 +28,11 @@ export function UnitsPanel({
   units,
   portraits,
   selection,
-  tool,
-  placeSide,
-  placeClassId,
   onSelectUnit,
-  onPlaceSideChange,
-  onPlaceClassIdChange,
+  onAddCharacter,
   onEditUnitMeta,
   onRemoveUnit,
 }: UnitsPanelProps) {
-  const professions = listProfessions()
   const selectedUnit = selection
     ? units.find((unit) => unit.side === selection.side && unit.index === selection.index) ?? null
     : null
@@ -51,46 +41,15 @@ export function UnitsPanel({
     <section aria-labelledby="units-heading" className="rounded-lg border bg-card p-4">
       <h3 id="units-heading" className="text-sm font-semibold">单位</h3>
 
-      {tool === "place" && (
-        <div className="mt-3 grid gap-2.5 rounded-md border bg-background p-3">
-          <p className="text-xs text-muted-foreground">放置模式：点击网格中的可驻留空格放置新单位。</p>
-          <div role="radiogroup" aria-label="放置阵营" className="flex gap-1.5">
-            {SIDES.map((side) => (
-              <button
-                key={side}
-                type="button"
-                role="radio"
-                aria-checked={placeSide === side}
-                onClick={() => onPlaceSideChange(side)}
-                className={cn(
-                  "flex-1 rounded-md border bg-background px-2 py-1.5 text-xs font-medium transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
-                  placeSide === side && "border-primary bg-accent text-accent-foreground",
-                )}
-              >
-                {sideLabel(side)}
-              </button>
-            ))}
-          </div>
-          <label className="grid gap-1 text-xs font-medium">
-            职业
-            <select
-              value={placeClassId}
-              onChange={(event) => onPlaceClassIdChange(event.target.value)}
-              aria-label="放置职业"
-              className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              {professions.map((profession) => (
-                <option key={profession.id} value={profession.id}>
-                  {profession.name}
-                  {profession.title ? ` · ${profession.title}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
+      <button
+        type="button"
+        onClick={onAddCharacter}
+        className="mt-3 w-full rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        添加角色
+      </button>
 
-      {tool === "select" && selectedUnit && (
+      {selectedUnit && (
         <div className="mt-3 grid gap-2 rounded-md border bg-accent/40 px-3 py-2.5 text-xs text-accent-foreground">
           <p role="status">
             已选中 {sideLabel(selectedUnit.side)}「{unitLabel(selectedUnit)}」：点击网格空格移动，

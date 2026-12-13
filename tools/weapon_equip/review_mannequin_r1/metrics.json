@@ -1,0 +1,91 @@
+{
+  "video": {
+    "width": 640,
+    "height": 640,
+    "fps": 24.0,
+    "duration": 5.041667
+  },
+  "actions": [
+    {
+      "id": "sword_slash",
+      "label": "单手剑横斩",
+      "row": 0,
+      "col": 0,
+      "weapon": "iron_sword",
+      "loopDiff": 0.68,
+      "motionAvg": 3.78
+    },
+    {
+      "id": "greatsword_cleave",
+      "label": "双手大剑重劈",
+      "row": 0,
+      "col": 1,
+      "weapon": "greatsword",
+      "loopDiff": 0.62,
+      "motionAvg": 5.76
+    },
+    {
+      "id": "lance_thrust",
+      "label": "长枪突刺",
+      "row": 0,
+      "col": 2,
+      "weapon": "iron_lance",
+      "loopDiff": 0.76,
+      "motionAvg": 3.89
+    },
+    {
+      "id": "axe_sweep",
+      "label": "战斧蓄力横扫",
+      "row": 1,
+      "col": 0,
+      "weapon": "battle_axe",
+      "loopDiff": 0.78,
+      "motionAvg": 6.96
+    },
+    {
+      "id": "dagger_stab",
+      "label": "匕首快速连刺",
+      "row": 1,
+      "col": 1,
+      "weapon": "dagger",
+      "loopDiff": 0.71,
+      "motionAvg": 2.93
+    },
+    {
+      "id": "bow_shoot",
+      "label": "弓箭拉弦射击",
+      "row": 1,
+      "col": 2,
+      "weapon": "longbow",
+      "loopDiff": 0.69,
+      "motionAvg": 4.01
+    },
+    {
+      "id": "staff_cast",
+      "label": "法杖举起施法",
+      "row": 2,
+      "col": 0,
+      "weapon": "magic_staff",
+      "loopDiff": 0.63,
+      "motionAvg": 5.83
+    },
+    {
+      "id": "hammer_slam",
+      "label": "战锤砸地重击",
+      "row": 2,
+      "col": 1,
+      "weapon": "war_hammer",
+      "loopDiff": 0.6,
+      "motionAvg": 7.94
+    },
+    {
+      "id": "shield_bash",
+      "label": "盾击格挡反击",
+      "row": 2,
+      "col": 2,
+      "weapon": "knight_shield",
+      "loopDiff": 0.64,
+      "motionAvg": 6.76
+    }
+  ]
+}

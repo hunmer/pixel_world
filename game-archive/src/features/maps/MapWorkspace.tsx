@@ -1118,11 +1118,15 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               setPicking((mode) => (mode === "brush" ? mode : null))
             }
           }}
-          tool={tool}
           applyEdit={applyEdit}
           units={units}
           portraits={portraits}
           selection={selection}
+          onAddCharacter={() => {
+            setEditorTab("asset")
+            placement.setAssetKind("character")
+            setTool("asset")
+          }}
           selectedMapItem={selectedScenery ?? selectedMapItem}
           grid={inspect.grid}
           onSelectUnit={setSelection}

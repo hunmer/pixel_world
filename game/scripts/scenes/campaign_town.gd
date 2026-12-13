@@ -28,13 +28,23 @@ func _ready() -> void:
 	set_process_unhandled_input(false)
 	hero = chapter.playerUnits[0]
 	chapter.playerUnits = [hero]
-	chapter.enemyUnits = []
 	_configure_battle_grid()
 	_setup_b2_render()
 	range_overlay.create_cursor_particles()
 	_sprites.spawn(hero)
 	actor = _unit_sprites[hero.id]
+	actor.show_profession_icon = false
+	actor.update_state()
 	actor.set_persistent_bar_visible(false)
+	for npc: Dictionary in chapter.get("enemyUnits", []):
+		if bool(npc.get(&"isDead", false)):
+			continue
+		_sprites.spawn(npc)
+		var npc_sprite := _unit_sprites.get(npc.get(&"id", &"")) as UnitSprite3D
+		if npc_sprite != null:
+			npc_sprite.show_profession_icon = false
+			npc_sprite.update_state()
+			npc_sprite.set_persistent_bar_visible(false)
 	board.camera.focus_position = actor.global_position
 	var assets: Dictionary = chapter.get("user_assets", {})
 	for entry: Dictionary in chapter.get("buildings", []):

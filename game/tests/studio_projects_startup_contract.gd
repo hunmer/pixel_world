@@ -132,6 +132,8 @@ func _prefs_value(path: String, section: String, key: String) -> String:
 func _build_scene(prefs_path: String) -> Node:
 	var scene := (load(ScenePackedPath) as PackedScene).instantiate()
 	scene.set("preferences_path", prefs_path)
+	var client := scene.get("_client") as StudioClient
+	client.configure(prefs_path + ".projects", prefs_path + ".cache")
 	root.add_child(scene)
 	return scene
 

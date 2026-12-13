@@ -1,0 +1,268 @@
+{
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "fps": 10,
+  "actions": [
+    {
+      "id": "sword_slash",
+      "name": "单手剑横斩",
+      "defaultWeapon": "iron_sword",
+      "frameCount": 16,
+      "strip": "sword_slash_strip.png",
+      "frames": [
+        "sword_slash/frame_00.png",
+        "sword_slash/frame_01.png",
+        "sword_slash/frame_02.png",
+        "sword_slash/frame_03.png",
+        "sword_slash/frame_04.png",
+        "sword_slash/frame_05.png",
+        "sword_slash/frame_06.png",
+        "sword_slash/frame_07.png",
+        "sword_slash/frame_08.png",
+        "sword_slash/frame_09.png",
+        "sword_slash/frame_10.png",
+        "sword_slash/frame_11.png",
+        "sword_slash/frame_12.png",
+        "sword_slash/frame_13.png",
+        "sword_slash/frame_14.png",
+        "sword_slash/frame_15.png"
+      ],
+      "sourceRange": [
+        2,
+        17
+      ]
+    },
+    {
+      "id": "greatsword_cleave",
+      "name": "双手大剑重劈",
+      "defaultWeapon": "greatsword",
+      "frameCount": 16,
+      "strip": "greatsword_cleave_strip.png",
+      "frames": [
+        "greatsword_cleave/frame_00.png",
+        "greatsword_cleave/frame_01.png",
+        "greatsword_cleave/frame_02.png",
+        "greatsword_cleave/frame_03.png",
+        "greatsword_cleave/frame_04.png",
+        "greatsword_cleave/frame_05.png",
+        "greatsword_cleave/frame_06.png",
+        "greatsword_cleave/frame_07.png",
+        "greatsword_cleave/frame_08.png",
+        "greatsword_cleave/frame_09.png",
+        "greatsword_cleave/frame_10.png",
+        "greatsword_cleave/frame_11.png",
+        "greatsword_cleave/frame_12.png",
+        "greatsword_cleave/frame_13.png",
+        "greatsword_cleave/frame_14.png",
+        "greatsword_cleave/frame_15.png"
+      ],
+      "sourceRange": [
+        2,
+        47
+      ]
+    },
+    {
+      "id": "lance_thrust",
+      "name": "长枪突刺",
+      "defaultWeapon": "iron_lance",
+      "frameCount": 16,
+      "strip": "lance_thrust_strip.png",
+      "frames": [
+        "lance_thrust/frame_00.png",
+        "lance_thrust/frame_01.png",
+        "lance_thrust/frame_02.png",
+        "lance_thrust/frame_03.png",
+        "lance_thrust/frame_04.png",
+        "lance_thrust/frame_05.png",
+        "lance_thrust/frame_06.png",
+        "lance_thrust/frame_07.png",
+        "lance_thrust/frame_08.png",
+        "lance_thrust/frame_09.png",
+        "lance_thrust/frame_10.png",
+        "lance_thrust/frame_11.png",
+        "lance_thrust/frame_12.png",
+        "lance_thrust/frame_13.png",
+        "lance_thrust/frame_14.png",
+        "lance_thrust/frame_15.png"
+      ],
+      "sourceRange": [
+        2,
+        17
+      ]
+    },
+    {
+      "id": "axe_sweep",
+      "name": "战斧蓄力横扫",
+      "defaultWeapon": "battle_axe",
+      "frameCount": 16,
+      "strip": "axe_sweep_strip.png",
+      "frames": [
+        "axe_sweep/frame_00.png",
+        "axe_sweep/frame_01.png",
+        "axe_sweep/frame_02.png",
+        "axe_sweep/frame_03.png",
+        "axe_sweep/frame_04.png",
+        "axe_sweep/frame_05.png",
+        "axe_sweep/frame_06.png",
+        "axe_sweep/frame_07.png",
+        "axe_sweep/frame_08.png",
+        "axe_sweep/frame_09.png",
+        "axe_sweep/frame_10.png",
+        "axe_sweep/frame_11.png",
+        "axe_sweep/frame_12.png",
+        "axe_sweep/frame_13.png",
+        "axe_sweep/frame_14.png",
+        "axe_sweep/frame_15.png"
+      ],
+      "sourceRange": [
+        2,
+        25
+      ]
+    },
+    {
+      "id": "dagger_stab",
+      "name": "匕首快速连刺",
+      "defaultWeapon": "dagger",
+      "frameCount": 16,
+      "strip": "dagger_stab_strip.png",
+      "frames": [
+        "dagger_stab/frame_00.png",
+        "dagger_stab/frame_01.png",
+        "dagger_stab/frame_02.png",
+        "dagger_stab/frame_03.png",
+        "dagger_stab/frame_04.png",
+        "dagger_stab/frame_05.png",
+        "dagger_stab/frame_06.png",
+        "dagger_stab/frame_07.png",
+        "dagger_stab/frame_08.png",
+        "dagger_stab/frame_09.png",
+        "dagger_stab/frame_10.png",
+        "dagger_stab/frame_11.png",
+        "dagger_stab/frame_12.png",
+        "dagger_stab/frame_13.png",
+        "dagger_stab/frame_14.png",
+        "dagger_stab/frame_15.png"
+      ],
+      "sourceRange": [
+        2,
+        23
+      ]
+    },
+    {
+      "id": "bow_shoot",
+      "name": "弓箭拉弦射击",
+      "defaultWeapon": "longbow",
+      "frameCount": 16,
+      "strip": "bow_shoot_strip.png",
+      "frames": [
+        "bow_shoot/frame_00.png",
+        "bow_shoot/frame_01.png",
+        "bow_shoot/frame_02.png",
+        "bow_shoot/frame_03.png",
+        "bow_shoot/frame_04.png",
+        "bow_shoot/frame_05.png",
+        "bow_shoot/frame_06.png",
+        "bow_shoot/frame_07.png",
+        "bow_shoot/frame_08.png",
+        "bow_shoot/frame_09.png",
+        "bow_shoot/frame_10.png",
+        "bow_shoot/frame_11.png",
+        "bow_shoot/frame_12.png",
+        "bow_shoot/frame_13.png",
+        "bow_shoot/frame_14.png",
+        "bow_shoot/frame_15.png"
+      ],
+      "sourceRange": [
+        2,
+        26
+      ]
+    },
+    {
+      "id": "staff_cast",
+      "name": "法杖举起施法",
+      "defaultWeapon": "magic_staff",
+      "frameCount": 16,
+      "strip": "staff_cast_strip.png",
+      "frames": [
+        "staff_cast/frame_00.png",
+        "staff_cast/frame_01.png",
+        "staff_cast/frame_02.png",
+        "staff_cast/frame_03.png",
+        "staff_cast/frame_04.png",
+        "staff_cast/frame_05.png",
+        "staff_cast/frame_06.png",
+        "staff_cast/frame_07.png",
+        "staff_cast/frame_08.png",
+        "staff_cast/frame_09.png",
+        "staff_cast/frame_10.png",
+        "staff_cast/frame_11.png",
+        "staff_cast/frame_12.png",
+        "staff_cast/frame_13.png",
+        "staff_cast/frame_14.png",
+        "staff_cast/frame_15.png"
+      ],
+      "sourceRange": [
+        2,
+        34
+      ]
+    },
+    {
+      "id": "hammer_slam",
+      "name": "战锤砸地重击",
+      "defaultWeapon": "war_hammer",
+      "frameCount": 16,
+      "strip": "hammer_slam_strip.png",
+      "frames": [
+        "hammer_slam/frame_00.png",
+        "hammer_slam/frame_01.png",
+        "hammer_slam/frame_02.png",
+        "hammer_slam/frame_03.png",
+        "hammer_slam/frame_04.png",
+        "hammer_slam/frame_05.png",
+        "hammer_slam/frame_06.png",
+        "hammer_slam/frame_07.png",
+        "hammer_slam/frame_08.png",
+        "hammer_slam/frame_09.png",
+        "hammer_slam/frame_10.png",
+        "hammer_slam/frame_11.png",
+        "hammer_slam/frame_12.png",
+        "hammer_slam/frame_13.png",
+        "hammer_slam/frame_14.png",
+        "hammer_slam/frame_15.png"
+      ],
+      "sourceRange": [
+        2,
+        47
+      ]
+    },
+    {
+      "id": "shield_bash",
+      "name": "盾击格挡反击",
+      "defaultWeapon": "knight_shield",
+      "frameCount": 16,
+      "strip": "shield_bash_strip.png",
+      "frames": [
+        "shield_bash/frame_00.png",
+        "shield_bash/frame_01.png",
+        "shield_bash/frame_02.png",
+        "shield_bash/frame_03.png",
+        "shield_bash/frame_04.png",
+        "shield_bash/frame_05.png",
+        "shield_bash/frame_06.png",
+        "shield_bash/frame_07.png",
+        "shield_bash/frame_08.png",
+        "shield_bash/frame_09.png",
+        "shield_bash/frame_10.png",
+        "shield_bash/frame_11.png",
+        "shield_bash/frame_12.png",
+        "shield_bash/frame_13.png",
+        "shield_bash/frame_14.png",
+        "shield_bash/frame_15.png"
+      ],
+      "sourceRange": [
+        2,
+        47
+      ]
+    }
+  ]
+}

@@ -40,6 +40,7 @@ var _attempt: Dictionary = {}
 var _last_result: Dictionary = {}
 var _last_settled_token := ""
 var _studio_level_loader := Callable()
+var _studio_identity: Array = []
 var _builtin_store_dir := ""
 
 
@@ -61,36 +62,92 @@ func open_studio_campaign(installed: Dictionary, level_loader: Callable) -> Dict
 		_builtin_store_dir = base_dir
 	configure_store_dir(_studio_store_dir(_builtin_store_dir, scope))
 	_studio_level_loader = level_loader
+	_studio_identity = identity
 	return {"ok": true}
 
 
+func studio_identity() -> Array:
+	return _studio_identity.duplicate()
+
+
+func open_installed_campaign(installer: StudioInstaller, installed: Dictionary) -> Dictionary:
+	return open_studio_campaign(installed, func(source: String) -> Dictionary:
+		return installer.load_campaign_level(installed, source))
+
+
 ## 冷启动时按已安装版本查找存档，优先恢复最近保存且内容仍可用的战役。
-func restore_installed_campaign(installer: StudioInstaller = null) -> void:
+func restore_installed_campaign(installer: StudioInstaller = null, preferred: Array = []) -> void:
 	if is_studio_campaign() or has_campaign_content():
 		return
 	if installer == null:
 		installer = StudioInstaller.new()
+	if preferred.size() == 3 and preferred.all(func(value: Variant) -> bool: return value is String):
+		var preferred_release := installer.load_entry_chapter(preferred[0], preferred[1], preferred[2])
+		if open_installed_campaign(installer, preferred_release).get("ok", false):
+			return
 	var candidates: Array[Dictionary] = []
 	for project: Dictionary in installer.list_installed().projects:
 		for version: String in project.versions:
 			var identity := [project.server_id, project.project_id, version]
 			var store := StoreScript.new()
 			store.base_dir = _studio_store_dir(base_dir, _studio_scope(identity))
-			var profiles := _list_profiles(store)
+			var installed := installer.load_entry_chapter(identity[0], identity[1], identity[2]) if DirAccess.dir_exists_absolute(store.base_dir) else {}
+			if not installed.get("ok", false):
+				continue
+			var result := GameContentContext.with_snapshot(installed.content_snapshot, _studio_scope(identity), func() -> Dictionary:
+				return {"profiles": _list_profiles(store)})
+			var profiles: Array = result.get("profiles", [])
 			for profile: Dictionary in profiles:
 				if profile.loadable:
-					candidates.append({"identity": identity, "saved_at": profile.saved_at})
+					candidates.append({"installed": installed, "saved_at": profile.saved_at})
 					break
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.saved_at > b.saved_at)
 	for candidate: Dictionary in candidates:
-		var identity: Array = candidate.identity
-		var installed := installer.load_entry_chapter(identity[0], identity[1], identity[2])
-		if not installed.get("ok", false):
-			continue
-		var opened := open_studio_campaign(installed, func(source: String) -> Dictionary:
-			return installer.load_campaign_level(installed, source))
+		var opened := open_installed_campaign(installer, candidate.installed)
 		if opened.get("ok", false):
 			return
+
+
+## 兼容存档以独立副本进入新版，已有新版存档优先。挂起战斗按出征前快照继承。
+func inherit_studio_profiles(previous: Dictionary, updated: Dictionary) -> Dictionary:
+	var root := _builtin_store_dir if is_studio_campaign() else base_dir
+	var previous_scope := _studio_scope([previous.server_id, previous.project_id, previous.version])
+	var next_scope := _studio_scope([updated.server_id, updated.project_id, updated.version])
+	var from := StoreScript.new()
+	from.base_dir = _studio_store_dir(root, previous_scope)
+	var target := StoreScript.new()
+	target.base_dir = _studio_store_dir(root, next_scope)
+	var records := GameContentContext.with_snapshot(previous.content_snapshot, previous_scope, func() -> Dictionary:
+		var profiles := {}
+		for entry: Dictionary in from.list_records():
+			var resolved := _resolve_codec_layers(entry.main, entry.bak)
+			if resolved.status == "ok":
+				profiles[resolved.state.id] = resolved.state
+		return {"ok": true, "profiles": profiles})
+	if not records.get("ok", false) or records.profiles.is_empty():
+		return records
+	return GameContentContext.with_snapshot(updated.content_snapshot, next_scope, func() -> Dictionary:
+		var staged := {}
+		for id: String in records.profiles:
+			if not target.read_layers(id).missing:
+				continue
+			var state: Dictionary = records.profiles[id]
+			state.erase("attempt")
+			var captured := Codec.capture(state)
+			if not captured.get("ok", false):
+				return {"ok": false, "error": "存档「%s」与新版规则不兼容：%s" % [state.name, captured.error]}
+			staged[id] = captured.record
+		for id: String in staged:
+			var saved := target.save_profile(staged[id])
+			if not saved.get("ok", false):
+				return saved
+			var old_story := from.story_progress_path(id)
+			if FileAccess.file_exists(old_story):
+				DirAccess.copy_absolute(old_story, target.story_progress_path(id))
+		var recent := from.load_latest_profile()
+		if not target.read_layers(recent).missing and target.load_latest_profile().is_empty():
+			target.set_latest_profile(recent)
+		return {"ok": true})
 
 
 func has_campaign_content() -> bool:
@@ -121,6 +178,7 @@ func leave_studio_campaign() -> void:
 	CampaignConfigScript.clear_context()
 	GameContentContext.deactivate()
 	_studio_level_loader = Callable()
+	_studio_identity.clear()
 	configure_store_dir(_builtin_store_dir)
 	_builtin_store_dir = ""
 

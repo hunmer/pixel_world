@@ -50,6 +50,9 @@ func _run() -> void:
 	_expect(cat.get("ok", false), "目录读取成功")
 	_expect(str(cat.get("server_id", "")) == SERVER_ID, "目录返回服务器 ID")
 	_expect(cat.get("catalog", {}).get("projects", []).size() == 2, "目录含两个项目")
+	_expect(StudioClient.available_update(cat, SERVER_ID, PROJECT_A, "2").is_empty(), "同版本不提示更新")
+	_expect(StudioClient.available_update(cat, SERVER_ID, PROJECT_A, "3").is_empty(), "推荐回滚不自动降级")
+	_expect(StudioClient.available_update(cat, "other-server", PROJECT_A, "1").is_empty(), "其他服务器的同名档案不参与更新")
 
 	var dead: Dictionary = await client.fetch_catalog("http://127.0.0.1:1")
 	_expect(not dead.get("ok", true), "拒绝连接报错")
@@ -168,13 +171,17 @@ func _run() -> void:
 
 	print("phase H")
 	# ---- H 组：双版本并存与指定版本读取、server 过滤 ----
+	client.installer.cache.clear()
 	stub.handlers = {
 		"/api/v1/catalog/%s/releases/2/manifest" % PROJECT_A: _json_handler(m2),
 		blob_path: _json_handler_bytes(t1),
 		"/api/v1/blobs/%s" % StudioManifest.sha256_hex(t2.to_utf8_buffer()): _json_handler_bytes(t2),
 	}
-	var install2: Dictionary = await client.install_release(base, SERVER_ID, PROJECT_A, "2")
+	stub.requests.clear()
+	var install2: Dictionary = await client.install_release(base, SERVER_ID, PROJECT_A, "2", after_fail)
 	_expect(install2.get("ok", false) and install2.campaign_document.levels[0].id == "studio_http_v2", "v2 安装成功")
+	_expect(stub.requests.filter(func(path: String) -> bool: return path.begins_with("/api/v1/blobs/")) == [
+		"/api/v1/blobs/%s" % StudioManifest.sha256_hex(t2.to_utf8_buffer())], "缓存清空后从旧安装复用未变化关卡，只下载新版入口")
 	_expect(client.installer.active_version(SERVER_ID, PROJECT_A) == "2", "v2 安装后 active 切换")
 	var read1: Dictionary = client.load_installed_chapter(SERVER_ID, PROJECT_A, "1")
 	_expect(read1.get("ok", false) and read1.campaign_document.levels[0].id == "studio_http_v1" and read1.version == "1", "指定 v1 读取")
@@ -184,6 +191,7 @@ func _run() -> void:
 	_expect(only_server.projects.size() == 1, "server 过滤命中")
 	var none: Dictionary = client.list_installed("00000000-0000-4000-8000-000000000000")
 	_expect(none.projects.is_empty(), "未知 server 过滤为空")
+	await _test_campaign_startup_update(client, stub, base, temp_dir, m3, t3)
 
 	# ---- 收尾 ----
 	process_frame.disconnect(stub.poll_step)
@@ -192,6 +200,57 @@ func _run() -> void:
 	root_win.remove_child(client)
 	client.queue_free()
 	_finish()
+
+
+func _test_campaign_startup_update(client: StudioClient, stub: StubServer, base: String, temp_dir: String, manifest: Dictionary, campaign_text: String) -> void:
+	var session := root.get_node("CampaignSession")
+	session.configure_store_dir(temp_dir.path_join("saves"))
+	var previous := client.load_installed_chapter(SERVER_ID, PROJECT_A, "2")
+	_expect(session.open_installed_campaign(client.installer, previous).get("ok", false), "打开 v2 创建进度")
+	var profile: Dictionary = session.create_profile("服务器战役进度")
+	_expect(profile.get("ok", false), "创建旧版存档")
+	session.leave_studio_campaign()
+	var prefs_path := temp_dir.path_join("studio.cfg")
+	StudioClient.remember_campaign(prefs_path, previous)
+	var prefs := ConfigFile.new()
+	prefs.load(prefs_path)
+	prefs.set_value("servers", SERVER_ID.sha256_text(), base)
+	prefs.save(prefs_path)
+	var catalog := _catalog_body()
+	catalog.projects[0].recommendedVersion = "3"
+	stub.handlers = {
+		StudioClient.CATALOG_PATH: _json_handler(catalog),
+		StudioClient.MANIFEST_PATH_FMT % [PROJECT_A, "3"]: _json_handler(manifest),
+		StudioClient.BLOB_PATH_FMT % StudioManifest.sha256_hex(campaign_text.to_utf8_buffer()): _json_handler_bytes(campaign_text),
+	}
+	stub.requests.clear()
+	var scene := (load("res://scenes/Campaign.tscn") as PackedScene).instantiate()
+	scene.set("studio_preferences_path", prefs_path)
+	scene.set("studio_installer", client.installer)
+	root.add_child(scene)
+	var modal: Node
+	for frame in 240:
+		modal = scene.get_node_or_null("ModalLayer/CampaignModal")
+		if modal != null or (frame > 0 and not scene.get("_starting_campaign")):
+			break
+		await process_frame
+	_expect(modal != null and modal.find_child("ModalMessage", true, false).text.contains("v3"), "启动提示新版 v3")
+	_expect(stub.requests == [StudioClient.CATALOG_PATH], "确认前只查目录")
+	if modal != null:
+		modal.call("close", "update")
+		for frame in 240:
+			if not scene.get("_starting_campaign"):
+				break
+			await process_frame
+		_expect(session.studio_identity() == [SERVER_ID, PROJECT_A, "3"], "确认后启动新版战役")
+		_expect(session.get_profile().get("id") == profile.get("profile_id"), "新版自动恢复旧版进度")
+		_expect(client.load_installed_chapter(SERVER_ID, PROJECT_A, "2").get("ok", false), "旧版仍可读取")
+		prefs.load(prefs_path)
+		_expect(prefs.get_value("startup", "campaign", []) == [SERVER_ID, PROJECT_A, "3"], "下次启动选择新版")
+	scene.queue_free()
+	await process_frame
+	session.leave_studio_campaign()
+	session.configure_store_dir(session.DEFAULT_STORE_DIR)
 
 
 func _finish() -> void:

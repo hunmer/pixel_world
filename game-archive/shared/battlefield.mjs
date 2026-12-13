@@ -149,7 +149,8 @@ export function applyMapType(compiled, level) {
   }
   compiled.mapType = "scene"
   if (Array.isArray(compiled.playerUnits)) compiled.playerUnits = compiled.playerUnits.slice(0, 1)
-  compiled.enemyUnits = []
+  // 自由移动场景把 enemyUnits 当作地图 NPC：保留场景地图中摆放的角色，
+  // Godot campaign_town 会将其作为静态 NPC 呈现，不启动战斗或敌方 AI。
   delete compiled.reinforcements
   delete compiled.victory
   delete compiled.defeat

@@ -7,8 +7,9 @@ const View = preload("res://scripts/scenes/studio_projects_view.gd")
 const Client = preload("res://scripts/studio/studio_client.gd")
 const LocalSyncScript = preload("res://scripts/studio/studio_local_sync.gd")
 const Package = preload("res://scripts/studio/studio_package.gd")
+const ModalScript = preload("res://scripts/scenes/campaign_modal.gd")
 const CAMPAIGN_SCENE := "res://scenes/Campaign.tscn"
-const PREFERENCES := "user://studio_projects.cfg"
+const PREFERENCES := Client.PREFERENCES
 
 var _view := View.new()
 var _client := Client.new()
@@ -17,6 +18,7 @@ var _catalog_url := ""
 var _server_id := ""
 var _projects: Array = []
 var _local: StudioLocalSync = null
+var _update_prompted: Dictionary = {}
 ## 偏好文件路径（测试可指向隔离目录，默认 user://studio_projects.cfg）。
 var preferences_path := PREFERENCES
 
@@ -28,7 +30,7 @@ func _ready() -> void:
 	add_child(_view)
 	_view.address_changed.connect(_clear_catalog)
 	_view.refresh_requested.connect(_refresh_catalog)
-	_view.install_requested.connect(_install)
+	_view.install_requested.connect(_install_from_catalog)
 	_view.local_sync_requested.connect(_sync_local)
 	_view.play_local_requested.connect(_play_local)
 	_view.play_requested.connect(_play)
@@ -46,8 +48,10 @@ func _ready() -> void:
 		# 已保存本地地址：启动即恢复该目录的本地视图（与手动读取同一入口）。
 		_refresh_catalog(saved)
 	else:
-		# 已保存自定义远程地址：不自动拉远程目录、不覆盖地址；只静默接通本机本地目录。
+		# 有安装记录才自动访问已保存的远程地址。
 		_load_startup_local()
+		if not _client.list_installed().get("projects", []).is_empty():
+			_refresh_catalog(saved)
 	_refresh_installed()
 
 
@@ -104,7 +108,9 @@ func _refresh_catalog(base_url: String) -> void:
 	_view.show_catalog(_projects)
 	_view.set_status("")
 	_preferences.set_value("catalog", "url", base_url)
+	_preferences.set_value("servers", _server_id.sha256_text(), base_url)
 	_preferences.save(preferences_path)
+	_check_for_updates()
 
 
 ## 本地同步：原位读取服务器磁盘目录（显式路径 > 默认根），列出可游玩档案。
@@ -145,15 +151,23 @@ func _play_local(project_id: String, version: String) -> void:
 		return local.load_level(installed, source))
 
 
-func _install(project_id: String, version: String) -> void:
+func _install_from_catalog(project_id: String, version: String) -> void:
+	var current := _client.installer.active_version(_server_id, project_id)
+	if not current.is_empty() and version.to_int() > current.to_int():
+		await _update_project(project_id, current, version)
+	else:
+		await _install(project_id, version)
+
+
+func _install(project_id: String, version: String, previous: Dictionary = {}) -> Dictionary:
 	_view.set_busy(true)
 	_view.set_status("正在安装版本 %s…" % version)
-	var result: Dictionary = await _client.install_release(_catalog_url, _server_id, project_id, version)
+	var result: Dictionary = await _client.install_release(_catalog_url, _server_id, project_id, version, previous)
 	if not is_inside_tree():
-		return
+		return {}
 	_view.set_busy(false)
 	if _show_error(result):
-		return
+		return result
 	for project: Variant in _projects:
 		if project is Dictionary and project.get("id") == project_id:
 			_preferences.set_value("project_names", _name_key(_server_id, project_id), str(project.get("name", project_id)))
@@ -161,6 +175,7 @@ func _install(project_id: String, version: String) -> void:
 			break
 	_refresh_installed()
 	_view.set_status("已安装版本 %s" % version)
+	return result
 
 
 func _import_package(path: String) -> void:
@@ -179,22 +194,86 @@ func _refresh_installed() -> void:
 	_view.show_installed(projects)
 
 
+func _check_for_updates() -> void:
+	if _server_id.is_empty() or _projects.is_empty():
+		return
+	var installed_by_project := {}
+	for project: Dictionary in _client.list_installed(_server_id).get("projects", []):
+		installed_by_project[str(project.get("project_id", ""))] = project
+	var catalog := {"ok": true, "server_id": _server_id, "catalog": {"projects": _projects}}
+	for item: Variant in _projects:
+		if not item is Dictionary:
+			continue
+		var project: Dictionary = item
+		var project_id := str(project.get("id", ""))
+		if not installed_by_project.has(project_id):
+			continue
+		var installed: Dictionary = installed_by_project[project_id]
+		# 手动激活旧版时，已下载的推荐版本无需再次提示下载。
+		var current := StudioInstaller.active_campaign_version(installed.versions, "")
+		var update := Client.available_update(catalog, _server_id, project_id, current)
+		if update.is_empty():
+			continue
+		var latest: String = update.version
+		var key := JSON.stringify([_server_id, project_id, latest])
+		if _update_prompted.has(key):
+			continue
+		_update_prompted[key] = true
+		_prompt_update(update.name, project_id, current, latest)
+		return
+
+
+func _prompt_update(project_name: String, project_id: String, current: String, latest: String) -> void:
+	var modal: Control = ModalScript.new()
+	modal.call("build", "发现档案更新", Client.update_message(project_name, current, latest),
+		Client.update_actions(latest), _view)
+	add_child(modal)
+	modal.connect("chosen", func(action: String) -> void:
+		if action == "update":
+			await _update_project(project_id, current, latest)
+		if is_inside_tree():
+			_check_for_updates())
+	modal.call("open")
+
+
+func _update_project(project_id: String, current: String, latest: String) -> void:
+	var preferred: Variant = _preferences.get_value("startup", "campaign", [])
+	var is_preferred: bool = preferred is Array and preferred.size() == 3 \
+		and preferred[0] == _server_id and preferred[1] == project_id and preferred[2] is String
+	var source_version: String = preferred[2] if is_preferred else current
+	var previous := _client.load_installed_chapter(_server_id, project_id, source_version)
+	var active := _client.installer.active_version(_server_id, project_id)
+	var updated := await _install(project_id, latest, previous)
+	if not updated.get("ok", false):
+		return
+	if previous.get("ok", false):
+		if _show_error(CampaignSession.inherit_studio_profiles(previous, updated)):
+			_client.installer.set_active_version(_server_id, project_id, active)
+			return
+	if is_preferred and previous.get("ok", false):
+		Client.remember_campaign(preferences_path, updated)
+		_preferences.load(preferences_path)
+
+
 func _play(server_id: String, project_id: String, version: String) -> void:
 	var installed: Dictionary = _client.load_installed_chapter(server_id, project_id, version)
 	if _show_error(installed):
 		return
 	var installer := _client.installer
-	_open_campaign(installed, func(source: String) -> Dictionary:
-		return installer.load_campaign_level(installed, source))
+	if _open_campaign(installed, func(source: String) -> Dictionary:
+		return installer.load_campaign_level(installed, source)):
+		Client.remember_campaign(preferences_path, installed)
 
 
-func _open_campaign(installed: Dictionary, load_level: Callable) -> void:
+func _open_campaign(installed: Dictionary, load_level: Callable) -> bool:
 	if _show_error(CampaignSession.open_studio_campaign(installed, load_level)):
-		return
+		return false
 	var error := get_tree().change_scene_to_file(CAMPAIGN_SCENE)
 	if error != OK:
 		CampaignSession.leave_studio_campaign()
 		_view.set_status("无法打开战役场景（%s）" % error_string(error))
+		return false
+	return true
 
 
 func _back() -> void:

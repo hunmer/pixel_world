@@ -27,6 +27,7 @@ const BattleBridgeScript = preload("res://scripts/battle/campaign_battle_bridge.
 const SrpgScreenScript = preload("res://ui/srpg/srpg_screen.gd")
 const SrpgAdapter := preload("res://scripts/campaign/srpg_campaign_adapter.gd")
 const LoadingScreenScript := preload("res://scripts/ui/loading_screen.gd")
+const StudioClientScript := preload("res://scripts/studio/studio_client.gd")
 
 const ADVENTURE_LOADING_INTRO_SECONDS := 0.12
 const ADVENTURE_LOADING_REVEAL_SECONDS := 0.20
@@ -35,6 +36,8 @@ const ADVENTURE_LOADING_MAP_PROGRESS := 0.55
 
 ## 新 UI 开关：默认走 ui/srpg；置 false 回退旧四屏流程。
 var srpg_ui := true
+var studio_preferences_path := StudioClientScript.PREFERENCES
+var studio_installer: StudioInstaller
 
 @onready var _loading_screen := get_node("/root/LoadingScreen") as LoadingScreenScript
 
@@ -48,6 +51,8 @@ var _srpg: Control
 var _srpg_screen_id := ""
 var _creating_adventure := false
 var _settling_shop_trade := false
+var _starting_campaign := false
+static var _checked_startup_update := false
 ## 新屏跨屏状态：当前关卡 / 选中单位 / 整备页签 / 设置返回屏 / 商店返回屏。
 var _srpg_state := {
 	"chapter_id": "",
@@ -207,7 +212,71 @@ func _ready() -> void:
 
 	var sess := session()
 	if srpg_ui and sess != null and sess.has_method("restore_installed_campaign"):
-		sess.call("restore_installed_campaign")
+		var already_open: bool = sess.call("is_studio_campaign")
+		var preferences := ConfigFile.new()
+		preferences.load(studio_preferences_path)
+		var preferred: Variant = preferences.get_value("startup", "campaign", [])
+		sess.call("restore_installed_campaign", studio_installer, preferred if preferred is Array else [])
+		if not already_open and not _checked_startup_update:
+			var identity: Array = sess.call("studio_identity")
+			if identity.size() == 3:
+				_checked_startup_update = true
+				_starting_campaign = true
+				_finish_campaign_startup_after_update.call_deferred(sess, identity, preferences)
+				return
+	_finish_campaign_startup(sess)
+
+
+func _finish_campaign_startup_after_update(sess: Node, identity: Array, preferences: ConfigFile) -> void:
+	var url := StudioClientScript.source_url(preferences, identity[0])
+	var failure := ""
+	if not url.is_empty() and str(identity[2]).is_valid_int():
+		var client := StudioClientScript.new()
+		if studio_installer != null:
+			client.installer = studio_installer
+		client.request_timeout = 4.0
+		add_child(client)
+		show_srpg("title")
+		_loading_screen.show_loading("正在检查档案更新…", true)
+		var catalog := await client.fetch_catalog(url)
+		_loading_screen.hide_loading()
+		var update := StudioClientScript.available_update(catalog, identity[0], identity[1], identity[2])
+		if not update.is_empty():
+			var version: String = update.version
+			var modal := open_modal("发现档案更新",
+				StudioClientScript.update_message(update.name, identity[2], version), StudioClientScript.update_actions(version))
+			var action: String = await modal.chosen
+			if action == "update":
+				failure = await _apply_startup_update(sess, client, url, identity, version)
+		client.queue_free()
+	_starting_campaign = false
+	_finish_campaign_startup(sess, failure)
+
+
+func _apply_startup_update(sess: Node, client: StudioClient, url: String, identity: Array, version: String) -> String:
+	var previous := client.load_installed_chapter(identity[0], identity[1], identity[2])
+	if not previous.get("ok", false):
+		return str(previous.error)
+	_loading_screen.show_loading("正在更新到 v%s…" % version, true)
+	client.download_progress.connect(func(current: int, total: int, _path: String) -> void:
+		_loading_screen.set_loading_progress(float(current) / total))
+	client.request_timeout = StudioClientScript.TIMEOUT_SECONDS
+	var active := client.installer.active_version(identity[0], identity[1])
+	var updated := await client.install_release(url, identity[0], identity[1], version, previous)
+	_loading_screen.hide_loading()
+	if not updated.get("ok", false):
+		return str(updated.error)
+	var result: Dictionary = sess.call("inherit_studio_profiles", previous, updated)
+	if result.get("ok", false):
+		result = sess.call("open_installed_campaign", client.installer, updated)
+	if not result.get("ok", false):
+		client.installer.set_active_version(identity[0], identity[1], active)
+		return str(result.error)
+	StudioClientScript.remember_campaign(studio_preferences_path, updated)
+	return ""
+
+
+func _finish_campaign_startup(sess: Node, update_failure := "") -> void:
 	var has_profile := not CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty()
 	var startup_notice := ""
 	if srpg_ui and not has_profile and _has_campaign_content(sess):
@@ -225,6 +294,9 @@ func _ready() -> void:
 				show_srpg("results")
 			else:
 				_home_or_map()
+			if not update_failure.is_empty():
+				startup_notice = "档案更新失败，继续使用当前版本。\n%s\n%s" % [update_failure, startup_notice]
+				update_failure = ""
 			if not startup_notice.is_empty():
 				if not CampaignFormatScript.call_raw_dict(sess, "get_interrupted_battle").is_empty():
 					_open_interrupted_battle_prompt(startup_notice)
@@ -238,6 +310,8 @@ func _ready() -> void:
 		go_hub()
 	else:
 		go_save_select()
+	if not update_failure.is_empty() and not modal_open():
+		open_error("档案更新失败", "%s\n继续使用当前版本。" % update_failure)
 
 
 func session() -> Node:
@@ -407,7 +481,7 @@ func _build_srpg_model(screen_id: String) -> Dictionary:
 
 ## SrpgScreen 唯一入口：所有按钮只发 action，这里转发到权威接口。
 func _on_srpg_action(action: String, payload: Dictionary) -> void:
-	if _creating_adventure:
+	if _creating_adventure or _starting_campaign:
 		return
 	var sess := session()
 	var screen := String(payload.get("screen_id", _srpg_screen_id))
@@ -962,7 +1036,9 @@ func request_battle(level_id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _creating_adventure:
+	if _starting_campaign and modal_open():
+		return
+	if _creating_adventure or _starting_campaign:
 		get_viewport().set_input_as_handled()
 		return
 	if _modal_layer.get_child_count() > 0:

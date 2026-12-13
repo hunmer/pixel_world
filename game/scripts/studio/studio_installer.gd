@@ -81,7 +81,8 @@ func install(server_id: String, manifest_d: Dictionary, fetch: Callable) -> Dict
 func _installed_entry(entry_data: Dictionary, manifest: Dictionary, server_id: String, version_dir: String, reused: bool) -> Dictionary:
 	var result := {"ok": true, "server_id": server_id, "project_id": manifest["project_id"],
 		"version": manifest["version"], "version_dir": version_dir,
-		"entry_path": manifest["entry"]["path"], "kind": manifest["entry"]["kind"], "reused": reused}
+		"entry_path": manifest["entry"]["path"], "kind": manifest["entry"]["kind"], "reused": reused,
+		"manifest": manifest}
 	result["campaign"] = entry_data["campaign"]
 	result["campaign_document"] = entry_data["campaign_document"]
 	var snapshot: Dictionary = entry_data["content_snapshot"].duplicate(true)
@@ -465,9 +466,7 @@ func load_entry_chapter(server_id: String, project_id: String, version := "") ->
 		return FileAccess.get_file_as_bytes(version_dir.path_join(file["path"])))
 	if not parsed.get("ok", false):
 		return parsed
-	var result := _installed_entry(parsed, m, server_id, version_dir, true)
-	result["manifest"] = m
-	return result
+	return _installed_entry(parsed, m, server_id, version_dir, true)
 
 
 static func campaign_versions(records: Variant) -> Dictionary:

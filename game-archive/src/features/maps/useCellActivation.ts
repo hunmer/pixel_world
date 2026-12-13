@@ -1,7 +1,7 @@
 // useCellActivation.ts — 网格点击调度（两种画布 onActivate 的公共实现）：按
 // 当前工具/模式把一次格点激活分发到对应功能 —— 吸管取样（替换源/目标方块）、
 // 区域粘贴落点、胜利目标格拾取、素材摆放（地皮/植物/建筑/角色）、地形绘制
-// （键盘激活单格）、橡皮擦（键盘激活单格）、放置单位、洪水填充、取色
+// （键盘激活单格）、橡皮擦（键盘激活单格）、洪水填充、取色
 // （覆盖 → 植物 → 地形，Godot 三元组取色顺序）、select 的选单位/移动单位。
 // 高度笔刷与区域移动的拖动由 useRegionEditing 提交，点击不再处理。
 // 所有写操作走 applyEdit（整笔撤销）。fromKeyboard 为键盘激活（方向导航 +
@@ -171,10 +171,6 @@ export function useCellActivation(ctx: CellActivationContext) {
       }
       if (tool === "erase") {
         if (fromKeyboard) applyEdit("擦除建筑和植物", (doc) => eraseScenery(doc, [cellKey(x, y)], buildingFootprints, lockedBuildingIds))
-        return
-      }
-      if (tool === "place") {
-        applyEdit("放置单位", (doc) => placeUnit(doc, placeSide, placeClassId, x, y))
         return
       }
       // 洪水填充：单击即整片连通域填充（一次一步撤销）。

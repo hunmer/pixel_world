@@ -24,14 +24,13 @@ import { SelectedPanel, type SelectedMapItem } from "./SelectedPanel"
 import type { ApplyEdit } from "./useMapEditor"
 import type { DocumentBuildingRef, DocumentPropRef } from "./useDocumentProjections"
 import type { BattlefieldDocument, BatchCommand } from "./shared"
-import type { EditorTool, UnitSelection, UnitSide, UnitView } from "./types"
+import type { UnitSelection, UnitSide, UnitView } from "./types"
 import type { UnitPortraits } from "./unitPortraits"
 
 export interface MapEditorPanelsProps {
   editorTab: string
   footerActions: ReactNode
   onTabChange: (tab: string) => void
-  tool: EditorTool
   applyEdit: ApplyEdit
   units: UnitView[]
   portraits: UnitPortraits
@@ -39,6 +38,7 @@ export interface MapEditorPanelsProps {
   selectedMapItem: SelectedMapItem | null
   grid: string[][]
   onSelectUnit: (unit: UnitView) => void
+  onAddCharacter: () => void
   placeSide: UnitSide
   onPlaceSideChange: (side: UnitSide) => void
   placeClassId: string
@@ -115,7 +115,6 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     editorTab,
     footerActions,
     onTabChange,
-    tool,
     applyEdit,
     units,
     portraits,
@@ -123,6 +122,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
     selectedMapItem,
     grid,
     onSelectUnit,
+    onAddCharacter,
     placeSide,
     onPlaceSideChange,
     placeClassId,
@@ -212,15 +212,11 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
       </TabsList>
       <TabsContent value="units" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
       <UnitsPanel
-        tool={tool}
         units={units}
         portraits={portraits}
         selection={selection}
-        placeSide={placeSide}
-        onPlaceSideChange={onPlaceSideChange}
-        placeClassId={placeClassId}
-        onPlaceClassIdChange={onPlaceClassIdChange}
         onSelectUnit={onSelectUnit}
+        onAddCharacter={onAddCharacter}
         onEditUnitMeta={(side, index, meta) =>
           applyEdit("编辑单位属性", (doc) => setUnitMeta(doc, side, index, meta))
         }
