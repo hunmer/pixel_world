@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"updated_ms": 1797178996231,
+	"updated_ms": 1797183551409,
 	"settings": {},
 	"assets": [
 		{
@@ -83,8 +83,8 @@
 			"kind": "character",
 			"name": "best_friend",
 			"image": "res://assets/characters/story_cast/best_friend.png",
-			"sha256": "895868c89ffae577b54254ebbd3b6dff6429d0c3a2933cf44f8d20edd90a6a09",
-			"bytes": 86730,
+			"sha256": "6196f228c5bf850c5bff1ac35a3caa34b3f6371e69bd658288469e5df066f6e6",
+			"bytes": 122922,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -180,8 +180,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "f717ac6f6bff945f145d9b1a14506822fa857e30621cfea0fd811636aac3585f",
-				"bytes": 203524,
+				"sha256": "2ff46255ad00e36a0ef74eeace6a93fb2ff9a23c24e9446a33e6ae4987ecf37b",
+				"bytes": 204235,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -193,8 +193,8 @@
 			"kind": "character",
 			"name": "elf_companion",
 			"image": "res://assets/characters/story_cast/elf_companion.png",
-			"sha256": "5c739e32b903c37b727f78f6708d86c731da24481b4bef72e172ef0605971a48",
-			"bytes": 91032,
+			"sha256": "ad6cfb59c4b144db2fbb5c06c8ebdc4b6d4da247800496235386a7a206076209",
+			"bytes": 131877,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -297,8 +297,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "8fb534fd60b727fdab097d82b37aad59a07189584815c0a34c7462abc969b84b",
-				"bytes": 213835,
+				"sha256": "9306231a53f070ced599c5cf4295141e139736e7b54df002dd295ec617d66692",
+				"bytes": 216106,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -310,8 +310,8 @@
 			"kind": "character",
 			"name": "emperor",
 			"image": "res://assets/characters/story_cast/emperor.png",
-			"sha256": "03da7e75442994b5c7c08e467bdf2dde1fa23bf40ecff9b0f75218aef242628c",
-			"bytes": 92800,
+			"sha256": "23b9918b2270c3054b022823e4809d361e9bbec307b36abdf11c1d94bb10e5ca",
+			"bytes": 149073,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -407,8 +407,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "7e0d5fbf6f87c229c054a35227bb3ea63143c0d7f13b4ebedd16e53cb49ad7a1",
-				"bytes": 228373,
+				"sha256": "4d6e98484513e40e44c94947c6dfc18cf7a2a3b8c0aa1be697f5ca6ce407ec9d",
+				"bytes": 232458,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -537,8 +537,8 @@
 			"kind": "character",
 			"name": "hierarch",
 			"image": "res://assets/characters/story_cast/hierarch.png",
-			"sha256": "603445dbf64914d4510d4ce3347485072e23f2bae60c6c20c10e1fd442844dea",
-			"bytes": 91241,
+			"sha256": "999bd8c535d115a216c633dc2aa9da9a9482d9923a97fe0eb05859c7f28b981c",
+			"bytes": 124159,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -641,8 +641,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "f21a59b1325a7b6010b5471f9705ac327beadb8681081cd06502abe4f34b1342",
-				"bytes": 201771,
+				"sha256": "85bdfc316273a017b059c63a41168950634c76fd5fded45c910065f06bcb9bc8",
+				"bytes": 202533,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -654,8 +654,8 @@
 			"kind": "character",
 			"name": "imperial_friend",
 			"image": "res://assets/characters/story_cast/imperial_friend.png",
-			"sha256": "c864e8ab61923456ad5799c6582ae6d7aeb5b7be698d376e1153560f961e9948",
-			"bytes": 88192,
+			"sha256": "47408dfc1a0ee22c2c1b781710bd5a3a741d6dd736e88e4bbebbacedc698d2cd",
+			"bytes": 127928,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -751,8 +751,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "47a01028f3406aa0947dcb4a4f8fab465b1da5cea223105dcf0b3fe3629d66f4",
-				"bytes": 212574,
+				"sha256": "23c7f7854a646814877d94cb329f7263fc4ba0b8876ef83eb1148c1672e9e2da",
+				"bytes": 213764,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -764,8 +764,8 @@
 			"kind": "character",
 			"name": "knight_officer",
 			"image": "res://assets/characters/story_cast/knight_officer.png",
-			"sha256": "b3be00fdc74dbf2f339904f89d3f1485e4f36ab6f643b99b1033740c734a5354",
-			"bytes": 81806,
+			"sha256": "4ee5eea34166ec5151dc7d2355d34e9123800ef0f678123435e229890b4e4ba7",
+			"bytes": 111179,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -861,8 +861,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "8084f33570c28b8a2d965cc3b0c164a7235c56fd176a29bdc158e984c2c9cbf1",
-				"bytes": 189399,
+				"sha256": "0d260885aa5779c1dc5ddd333be4dff9ad8e69f7a36fbcba944f56e39b25b72e",
+				"bytes": 188982,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -874,8 +874,8 @@
 			"kind": "character",
 			"name": "mercenary",
 			"image": "res://assets/characters/story_cast/mercenary.png",
-			"sha256": "92b60acf7641608144ed42dcb73b943d665b4e9014f19433abe063bc46b485f6",
-			"bytes": 84826,
+			"sha256": "a3c33608ee07c578f14e122119e0c76c10e5f6781e96f8b2def8923f5e851753",
+			"bytes": 126214,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -978,8 +978,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "139aaba98361d5b3ffb9a7cce1b2b245a5815e62e1384bdfda06ad727ca08b5f",
-				"bytes": 201804,
+				"sha256": "43c46b27f1e594d8456017396ce16f1c5de8a3355d2bd89a5e822268b67fd4bf",
+				"bytes": 204953,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -991,8 +991,8 @@
 			"kind": "character",
 			"name": "pegasus",
 			"image": "res://assets/characters/story_cast/pegasus.png",
-			"sha256": "9b469c63b4a07bd4688248d83a07474643cbc7faadf271507f9e91c7c0ad6ca8",
-			"bytes": 102016,
+			"sha256": "2f2e28d438f277d9846cc41a2e2a925c0c0bebfa0007e3682cfff30db523cfc4",
+			"bytes": 151261,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -1095,8 +1095,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "3e7292b12822f8a4d00824c19deb329e4cbac99e0e90de9ef3d5cc84303a0ca4",
-				"bytes": 239020,
+				"sha256": "7062d574198d54176d6eaa99c8350e89eb8437293abbae32865fbd54e5b047d4",
+				"bytes": 240610,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -1108,8 +1108,8 @@
 			"kind": "character",
 			"name": "priest",
 			"image": "res://assets/characters/story_cast/priest.png",
-			"sha256": "90f70d79f6296fe88ca83e56e84e60cf9dfea034ae8cfa8417732531f6b0b559",
-			"bytes": 84808,
+			"sha256": "791804e7a2370b5fc18e5136e0e81fddc472bcacb7b772903c0c2b9c22474329",
+			"bytes": 118651,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -1212,8 +1212,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "8be1013ec9881d8b83e7868110326cc9cc0ce87447e2824c2b6ba8d54ac9cb28",
-				"bytes": 188247,
+				"sha256": "f98f6b0eadab92f47c05d93e39bc9ea8616806496e362f8ff12d0f53005b22ac",
+				"bytes": 189087,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -1225,8 +1225,8 @@
 			"kind": "character",
 			"name": "young_crusader",
 			"image": "res://assets/characters/story_cast/young_crusader.png",
-			"sha256": "c862b5ac02855e70915d3e4535e741cf9b5c12f6121480bc1519d5bb3c00326c",
-			"bytes": 93295,
+			"sha256": "d958bd4d2119b02d38fa91a5aebf951d27a8d46038b42f099eb28ba782cb8149",
+			"bytes": 137303,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -1322,8 +1322,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "c2ef07959ae2022294e298fc949844db43bff275a016228e9cd9c3f42ee34b28",
-				"bytes": 217803,
+				"sha256": "1900516801834d9302052805e8494b79f854a19d79823ea8edfb8f70679af0b2",
+				"bytes": 220356,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -1335,8 +1335,8 @@
 			"kind": "character",
 			"name": "ash_berserker",
 			"image": "res://assets/characters/story_cast/ash_berserker.png",
-			"sha256": "764dbdcbc187c68e696abdf9b002f6d0a9e2d0e3342aeccc9ab6d1524cb52fd2",
-			"bytes": 86838,
+			"sha256": "a090f0aab7acf725565685faed81c058655322ca2856e530613ae921328b9bff",
+			"bytes": 124787,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -1432,8 +1432,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "baf0d31f43dc30c4e549376a3fdc1787271dae12cdd0cb47fe6b7b87759aa723",
-				"bytes": 227181,
+				"sha256": "3bcb99048bb78d49979566c13f0eae9743eb56f8d41f215fc523b21123610319",
+				"bytes": 229034,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -1445,8 +1445,8 @@
 			"kind": "character",
 			"name": "hero_brother",
 			"image": "res://assets/characters/story_cast/hero_brother.png",
-			"sha256": "f95884ced119e5ed976db7e11de043eed657299c76b54815e39164f2d15262bc",
-			"bytes": 84623,
+			"sha256": "8e0ed2e3f1cb671295501fec4b24b74fa0205ee4954048c656b62c3512a97e39",
+			"bytes": 127920,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -1542,8 +1542,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "9497649135230b81c601a6874eb040473ad29a7f30b96eb8fa44c63ce8aa812e",
-				"bytes": 208200,
+				"sha256": "bffcec9a1c970efb276752b0c7d292d36852c7596d09c63109bb1075eead21c3",
+				"bytes": 209555,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -1649,8 +1649,8 @@
 			"kind": "character",
 			"name": "thief",
 			"image": "res://assets/characters/story_cast/thief.png",
-			"sha256": "78616c4b0c5543169104abb51c98265436324724f0b929429fb9f3c8d2f385f8",
-			"bytes": 76335,
+			"sha256": "06ea8d9e8ee8bcc22a3279c06d0cca7770156d09ed20aad3b6e6dd09c67ac857",
+			"bytes": 107352,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -1746,8 +1746,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "4c7186bb653b80845c138caaf1849e1493d35ad1387b27aeb9f6a21896d5fb2b",
-				"bytes": 194346,
+				"sha256": "e8dbd54a793349b7ad9b9385f6689db74f388f0cdaa756dc2dbcf6451e3fa08d",
+				"bytes": 194681,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
@@ -1759,8 +1759,8 @@
 			"kind": "character",
 			"name": "veteran_shieldbearer",
 			"image": "res://assets/characters/story_cast/veteran_shieldbearer.png",
-			"sha256": "421c3e39a22cc09746f7728e1e64f1042fd29591e20740dd1bd279d3efa8a323",
-			"bytes": 94898,
+			"sha256": "fa0ff49ea52211a8b1ea24afa348ba7c964717d9b9afc959cd41131786bcb5df",
+			"bytes": 127846,
 			"width": 384,
 			"height": 1600,
 			"animation": {
@@ -1856,8 +1856,8 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "ece5fd34041165347550792f9e9a361fbbb4fb3362472b53b178fccbd9676962",
-				"bytes": 213246,
+				"sha256": "6d6fd5f67802c8126fa2e3ff195db16e3367fe22abc6427d5e31c61336b2dd8b",
+				"bytes": 215224,
 				"width": 384,
 				"height": 1600,
 				"mime": "image/png",
