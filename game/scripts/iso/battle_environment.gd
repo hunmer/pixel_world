@@ -76,6 +76,7 @@ func populate(renderer: Node) -> void:
 		layer.free()
 	layers.clear()
 	drops.clear()
+	var footprint := {}
 	var counts := {}
 	var leaves: Array[Vector3] = []
 	var dust: Array[Vector3] = []
@@ -88,6 +89,10 @@ func populate(renderer: Node) -> void:
 	rng.seed = 773
 	for cell: Vector2i in renderer._columns:
 		var blocks: Array = renderer._columns[cell]["_blocks"]
+		for block in blocks:
+			if block.get("occluder_class") == &"terrain":
+				footprint[cell] = int(block.level) - 1
+				break
 		if blocks.is_empty() or renderer._inside_enterable_house(cell):
 			continue
 		var kind: StringName = renderer._tile_type(cell.x, cell.y)
@@ -113,6 +118,7 @@ func populate(renderer: Node) -> void:
 				grass.append(top + Vector3(rng.randf_range(-0.24, 0.24), 0.0, rng.randf_range(-0.24, 0.24)))
 	landscape = choose_landscape(counts, drops.size(), landscape_override)
 	valley.set_shader_parameter("landscape", LANDSCAPES.find(landscape))
+	build_cliffs(footprint)
 	batch("Leaves", leaves, Vector2(0.085, 0.06), preload("res://shaders/battle_leaves.gdshader"))
 	batch("Dust", dust, Vector2.ONE * 0.028, preload("res://shaders/battle_dust.gdshader"))
 	batch("Rays", rays, Vector2(1.3, 2.6), preload("res://shaders/battle_rays.gdshader"))
@@ -125,7 +131,30 @@ func populate(renderer: Node) -> void:
 	set_weather(weather)
 
 
-func batch(label: String, points: Array[Vector3], size: Vector2, shader: Shader) -> void:
+## 仅对四邻没有地基的外露边绘制，空格和悬空水面保持原状。
+static func cliff_transform(base: Vector3, side: Vector2i) -> Transform3D:
+	var normal := Vector3(side.x, 0, side.y)
+	var origin := base + normal * Iso.GRID_STEP * 0.5 - Vector3.UP * 2.0
+	return Transform3D(Basis(Vector3.UP.cross(normal), Vector3.UP, normal), origin)
+
+
+func build_cliffs(footprint: Dictionary) -> void:
+	var points: Array[Vector3] = []
+	var faces: Array[Basis] = []
+	for cell: Vector2i in footprint:
+		var base := Iso.grid_to_world(cell, footprint[cell])
+		for side in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			if footprint.has(cell + side):
+				continue
+			var edge := cliff_transform(base, side)
+			points.append(edge.origin)
+			faces.append(edge.basis)
+	batch("Cliffs", points, Vector2(Iso.GRID_STEP, 4.0), preload("res://shaders/battle_cliff.gdshader"), faces)
+	if layers.has("Cliffs"):
+		layers.Cliffs.material_override.set_shader_parameter("landscape", LANDSCAPES.find(landscape))
+
+
+func batch(label: String, points: Array[Vector3], size: Vector2, shader: Shader, faces: Array[Basis] = []) -> void:
 	if points.is_empty():
 		return
 	var layer := MultiMeshInstance3D.new()
@@ -137,14 +166,15 @@ func batch(label: String, points: Array[Vector3], size: Vector2, shader: Shader)
 	mesh.mesh = quad
 	mesh.instance_count = points.size()
 	for index in points.size():
-		mesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, points[index]))
+		mesh.set_instance_transform(index, Transform3D(Basis.IDENTITY if faces.is_empty() else faces[index], points[index]))
 	layer.multimesh = mesh
 	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	layer.extra_cull_margin = 2.0
 	var material := ShaderMaterial.new()
 	material.shader = shader
-	material.set_shader_parameter("wind", wind)
-	materials.append(material)
+	if faces.is_empty():
+		material.set_shader_parameter("wind", wind)
+		materials.append(material)
 	layer.material_override = material
 	add_child(layer)
 	layers[label] = layer
@@ -254,6 +284,8 @@ func set_night(value: float) -> void:
 	if sky != null:
 		valley.set_shader_parameter("night", night)
 		sky.fog_light_color = Color("c3d5df").lerp(Color("253452"), night)
+	if layers.has("Cliffs"):
+		layers.Cliffs.material_override.set_shader_parameter("night", night)
 	if layers.has("Fireflies"):
 		layers.Fireflies.visible = night > 0.05 and weather == "clear"
 		layers.Fireflies.material_override.set_shader_parameter("night", night)

@@ -83,3 +83,5 @@ python3 "tools/run_contracts.py" --godot "/Applications/Godot.app/Contents/MacOS
 重新运行林间渡口并检查上方九张截图。草地没有整格褐色拼块，火盆分层和火星在近景可见，远景填满原黑色区域。第二轮打散林线间距并对齐火芯光晕。battle_environment、battlefield_render、building_visual、isometric_column_projection 四项契约通过。未做大地图性能压测。
 
 - [x] 24 战场可在 JSON 顶层指定 `landscape` 为 `forest`、`desert`、`alpine`、`town`。未指定时，村庄、城堡与城墙合计达到有效地块的五分之一优先选城镇，否则沙地或雪地达到三分之一取较多者，其他使用林谷。
+
+- [x] 25 地基外缘添加分层岩壁与谷雾过渡。只生成外露侧面，复用一个 MultiMesh，不参与碰撞或选格。

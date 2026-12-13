@@ -36,6 +36,15 @@ func _run() -> void:
 	root.add_child(renderer)
 	renderer.enable_environment()
 	renderer.setup(GridSystem.new(3, 2, [[&"forest", &"plain", &"water"], [&"forest", &"grass", &"fort"]]))
+	var cliffs: MultiMesh = renderer.atmosphere.layers.Cliffs.multimesh
+	check(cliffs.instance_count == 10, "3×2 地图只生成十段外壁")
+	# headless 虚拟渲染器对 MultiMesh 读回恒为单位变换，直接校验写入的变换。
+	for side in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		var base := Field.Iso.grid_to_world(Vector2i(3, 4), -1)
+		var edge := Field.cliff_transform(base, side)
+		var outward := Vector3(side.x, 0, side.y)
+		check(edge.basis.z == outward and edge.basis.determinant() > 0.99, "岩壁法线向外")
+		check((edge * Vector3(0, 2, 0)).is_equal_approx(base + outward * Field.Iso.GRID_STEP * 0.5), "岩壁上沿贴合地基")
 	var shadow_batches := 0
 	for node in renderer._terrain_3d.find_children("*", "MultiMeshInstance3D", true, false):
 		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
@@ -136,6 +145,7 @@ func _run() -> void:
 	var pos := Field.Iso.grid_to_world(cell, terrain.visual_top_level(cell.x, cell.y))
 	var screen := board_camera.unproject_position(pos)
 	check(terrain.pick_cell(screen, root.get_visible_rect().size) == cell, "测试图投影拾取")
+	check(terrain.atmosphere.layers.Cliffs.multimesh.instance_count == 56, "林间渡口完整外缘")
 	var original_grass: Node = terrain.atmosphere.layers.Grass
 	board_camera.rotate_step(1, false)
 	demo.battle._sync_building_view()
