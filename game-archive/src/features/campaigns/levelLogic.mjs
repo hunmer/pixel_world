@@ -10,7 +10,7 @@
 // 是关卡元数据，不进合成战场文档。
 // 本文件纯逻辑 + fetch 注入（Node 测试直接覆盖，不依赖浏览器）。
 
-import { inspectBattlefield } from "../../../shared/battlefield.mjs"
+import { applyMapType, inspectBattlefield } from "../../../shared/battlefield.mjs"
 import { validateDialogue } from "../../../shared/dialogue.mjs"
 import { isStageBackdropId } from "../../../shared/stages.mjs"
 
@@ -102,6 +102,8 @@ export function emptyLevelForm(mapId) {
     mapRevision: 1,
     name: "",
     published: false,
+    mapType: "battle",
+    isDefault: false,
     sides: {
       playerUnits: { mode: "inherit", units: [] },
       enemyUnits: { mode: "inherit", units: [] },
@@ -138,6 +140,10 @@ export function levelDocumentToForm(document) {
     form.mapRevision = document.mapRevision
   }
   if (typeof document.name === "string") form.name = document.name
+  if (document.mapType === "scene") {
+    form.mapType = "scene"
+    form.isDefault = document.isDefault === true
+  }
   if (document.published === true) form.published = true
   if (isPlainObject(document.units)) {
     for (const side of SIDES) {
@@ -354,6 +360,10 @@ function toDocumentInternal(form) {
   }
 
   // 发布标记：studio 侧「一个地图就是一个关卡」的发布开关；true 才写入，false 省略。
+  if (form.mapType === "scene") {
+    document.mapType = "scene"
+    if (form.isDefault) document.isDefault = true
+  }
   if (form.published === true) document.published = true
 
   return { document }
@@ -383,7 +393,7 @@ export function compileLevelPreview(mapDocument, levelDocument) {
   for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock", "backdrop"]) {
     if (levelDocument[key] !== undefined) compiled[key] = levelDocument[key]
   }
-  return compiled
+  return applyMapType(compiled, levelDocument)
 }
 
 // 保存前本地预演：合成结果交给共享战场校验（与服务端 validateLevelForSave

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import express from "express"
-import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
+import { applyMapType, BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
 import { validateDialogue } from "../shared/dialogue.mjs"
 import { validateStageBackdrop } from "../shared/stages.mjs"
 import { mapPath } from "./maps.mjs"
@@ -35,7 +35,7 @@ const PROJECT_NOT_FOUND = "找不到游戏档案。"
 const LEVEL_NOT_FOUND = "找不到关卡。"
 const MAP_NOT_FOUND = "关卡引用的地图草稿不存在。"
 
-const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "published", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards", "backdrop"]
+const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "published", "mapType", "isDefault", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards", "backdrop"]
 const KNOWN_UNITS_KEYS = ["playerUnits", "enemyUnits"]
 const KNOWN_REWARD_BRANCH_KEYS = ["first_clear", "repeat"]
 const KNOWN_REWARD_ENTRY_KEYS = ["gold", "items", "loot_table", "loot_rolls"]
@@ -104,6 +104,12 @@ export function validateLevelDocument(document) {
   if (document.name !== undefined) {
     const name = typeof document.name === "string" ? document.name.trim() : ""
     if (!name || name.length > 80) return { error: "关卡名需要 1 至 80 个字符。", path: "level.name" }
+  }
+  if (document.mapType !== undefined && !["battle", "scene"].includes(document.mapType)) {
+    return { error: "地图类型必须是 battle 或 scene。", path: "level.mapType" }
+  }
+  if (document.isDefault !== undefined && (typeof document.isDefault !== "boolean" || (document.isDefault && document.mapType !== "scene"))) {
+    return { error: "只能将场景地图设为默认地图。", path: "level.isDefault" }
   }
   if (document.published !== undefined && typeof document.published !== "boolean") {
     return { error: "published 必须是布尔值。", path: "level.published" }
@@ -231,7 +237,7 @@ export function compileLevel(mapDocument, levelDocument) {
   for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock", "backdrop"]) {
     if (levelDocument[key] !== undefined) compiled[key] = levelDocument[key]
   }
-  return compiled
+  return applyMapType(compiled, levelDocument)
 }
 
 // 保存期校验：结构 + 引用地图存活 + 修订锁定 + 合成结果通过 shared 战场校验。
@@ -296,6 +302,31 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
     return { path, envelope }
   }
 
+  // 单进程同步写入，旧默认关卡也递增修订号，避免已打开的表单覆盖切换。
+  function saveWithDefault(projectId, next) {
+    const dir = levelsDirectory(mapsRoot, projectId)
+    const changed = []
+    try {
+      if (next.document.isDefault) {
+        mkdirSync(dir, { recursive: true })
+        for (const name of readdirSync(dir)) {
+          if (!name.endsWith(".json") || !isUUID(name.slice(0, -5)) || name === next.id + ".json") continue
+          const path = join(dir, name)
+          const prev = readLevelEnvelope(path)
+          if (!prev?.document?.isDefault) continue
+          const document = { ...prev.document }
+          delete document.isDefault
+          saveLevelEnvelope(path, { ...prev, document, revision: prev.revision + 1, updatedAt: next.updatedAt })
+          changed.push({ path, prev })
+        }
+      }
+      saveLevelEnvelope(levelPath(mapsRoot, projectId, next.id), next)
+    } catch (error) {
+      for (const { path, prev } of changed) saveLevelEnvelope(path, prev)
+      throw error
+    }
+  }
+
   app.get("/api/v1/projects/:projectId/levels", (request, response) => {
     if (!requireProject(request, response)) return
     if (!authorize.preview(request, response, request.params.projectId)) return
@@ -338,7 +369,7 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
     const projectId = request.params.projectId
     const levelId = randomUUID()
     const now = new Date().toISOString()
-    saveLevelEnvelope(levelPath(mapsRoot, projectId, levelId), {
+    saveWithDefault(projectId, {
       id: levelId,
       name: levelName(document),
       revision: 1,
@@ -377,7 +408,7 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
 
     const updatedAt = new Date().toISOString()
     const next = { ...envelope, name: levelName(body.document), revision: envelope.revision + 1, updatedAt, document: body.document }
-    saveLevelEnvelope(path, next)
+    saveWithDefault(request.params.projectId, next)
     rebuildLive(request.params.projectId)
     response.json({ id: next.id, revision: next.revision, updatedAt, document: body.document })
   })

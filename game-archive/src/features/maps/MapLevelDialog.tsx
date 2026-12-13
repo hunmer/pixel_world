@@ -94,7 +94,11 @@ export function MapLevelDialog(props: {
         if (existing) {
           await openLevel(existing.id)
         } else {
-          const created = await client.createLevel(projectId, { mapId })
+          const created = await client.createLevel(projectId, { mapId }).catch((error) => {
+            // 只有主角出生点的地图可直接作为场景编辑，无需先放置临时敌军。
+            if (!(error instanceof CampaignApiError) || error.path !== "enemyUnits" || cancelled) throw error
+            return client.createLevel(projectId, { mapId, mapType: "scene" })
+          })
           if (cancelled) return
           setEnvelope(created)
           setForm(levelDocumentToForm(created.document))
@@ -317,7 +321,9 @@ export function MapLevelDialog(props: {
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                战斗单位直接在地图编辑器里摆放与编辑（一个地图就是一个关卡），此处不再重复提供单位页签。
+                {form.mapType === "scene"
+                  ? "场景使用第一个我方单位作为主角，忽略敌军和战斗目标。默认场景将在读取存档后进入。"
+                  : "战斗单位直接在地图编辑器里摆放与编辑（一个地图就是一个关卡），此处不再重复提供单位页签。"}
               </p>
 
               <CampaignLevelForm
@@ -341,6 +347,28 @@ export function MapLevelDialog(props: {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4">
+          <label className="flex items-center gap-2 text-sm">
+            地图类型
+            <select className="rounded-md border bg-background px-2 py-1" disabled={!form || saving}
+              value={form?.mapType ?? "battle"}
+              onChange={(event) => {
+                const scene = event.target.value === "scene"
+                setForm((current) => current && ({ ...current, mapType: scene ? "scene" : "battle", isDefault: scene && current.isDefault }))
+              }}>
+              <option value="battle">战斗地图</option>
+              <option value="scene">场景地图（自由移动）</option>
+            </select>
+          </label>
+          {form?.mapType === "scene" && (
+            <label className="flex items-center gap-2 text-sm" title="选档后进入此场景。保存后替换原默认地图。">
+              <input type="checkbox" className="size-4 accent-primary" checked={form.isDefault} disabled={saving}
+                onChange={(event) => {
+                  const checked = event.target.checked
+                  setForm((current) => current && ({ ...current, isDefault: checked, published: checked || current.published }))
+                }} />
+              设为默认地图
+            </label>
+          )}
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"

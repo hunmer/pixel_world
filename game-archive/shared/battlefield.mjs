@@ -142,6 +142,20 @@ export function scaledBuildingFootprint(footprint, scale = 1) {
   }
 }
 
+export function applyMapType(compiled, level) {
+  if (level.mapType !== "scene") {
+    delete compiled.mapType
+    return compiled
+  }
+  compiled.mapType = "scene"
+  if (Array.isArray(compiled.playerUnits)) compiled.playerUnits = compiled.playerUnits.slice(0, 1)
+  compiled.enemyUnits = []
+  delete compiled.reinforcements
+  delete compiled.victory
+  delete compiled.defeat
+  return compiled
+}
+
 /**
  * 结构校验入口：与 Godot battlefield_loader.gd 同口径的 Web 侧判定。
  * 抛 BattlefieldError（server 映射 400 { error, path }）。成功返回：
@@ -898,16 +912,17 @@ function parseUnits(document, terrain, { strict = true } = {}) {
   const { width, height, grid } = terrain
   for (const side of SIDES) {
     const raw = document[side]
+    const required = strict && !(side === "enemyUnits" && document.mapType === "scene")
     let list
     if (raw === undefined) {
-      if (strict) throw fail(`"${side}" 为空（双方至少各 1 个单位）`, side)
+      if (required) throw fail(`"${side}" 为空（双方至少各 1 个单位）`, side)
       list = []
     } else if (!Array.isArray(raw)) {
       throw fail(`"${side}" 必须是数组`, side)
     } else {
       list = raw
     }
-    if (strict && list.length === 0) {
+    if (required && list.length === 0) {
       throw fail(`"${side}" 为空（双方至少各 1 个单位）`, side)
     }
     for (let i = 0; i < list.length; i++) {

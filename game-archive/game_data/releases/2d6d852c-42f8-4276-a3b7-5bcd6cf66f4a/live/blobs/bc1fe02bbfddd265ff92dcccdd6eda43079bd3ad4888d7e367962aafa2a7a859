@@ -1,0 +1,561 @@
+{
+	"version": 1,
+	"updated_ms": 1797166854902,
+	"settings": {},
+	"assets": [
+		{
+			"id": "ch12a_broken_palisade",
+			"name": "圣光轰碎的半毁木栅段",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch12a_broken_palisade_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 563841,
+			"sha256": "d647de38132ead62043e2766e6e45aa5adbcd8b63f56e6f01cad50d3cebdee6c",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"palisade",
+				"ruin"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 1
+				},
+				"ground_width_px": 422,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7148
+				},
+				"pivot_space": "frame",
+				"scale": 0.9
+			}
+		},
+		{
+			"id": "ch12a_camp_ash_crust",
+			"name": "营寨灰绿板结台地",
+			"kind": "terrain",
+			"image": "tiles/ch12a_camp_ash_crust.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8802,
+			"sha256": "47c7284eb02276d7e14694e476bf8ba222d23580c14fa13a8c95e292ffb3a1eb",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"camp",
+				"plain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_camp_cobble",
+			"name": "营寨旧圆石铺地",
+			"kind": "terrain",
+			"image": "tiles/ch12a_camp_cobble.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8352,
+			"sha256": "393c5a0de57e04d92dbf22171e05e30214f6dc464208f60919a6e3b560b55e1f",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"camp",
+				"cobble"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_command_tent",
+			"name": "坡顶主帅帆布营帐",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch12a_command_tent_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 456420,
+			"sha256": "72a9e427b47d3779248a1e0fc4c4b1a7e5a645912b2d1790b1cf6f7a9c3b3c81",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"tent",
+				"command"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 5,
+					"h": 6
+				},
+				"ground_width_px": 460,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.6895
+				},
+				"pivot_space": "frame",
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_dark_slate_cliff",
+			"name": "南北粗粒深板岩峭壁",
+			"kind": "terrain",
+			"image": "tiles/ch12a_dark_slate_cliff.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8251,
+			"sha256": "a29d17a8b02707d61d891759eaf37a2527dea08b9674af643df93f985c6c1c45",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"mountain",
+				"cliff"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_ember_scorched",
+			"name": "圣光弹坑焦黑碎石",
+			"kind": "terrain",
+			"image": "tiles/ch12a_ember_scorched.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9481,
+			"sha256": "e92617acd69422a16b23a3839824b30cfc3d6e18c0b066f5bcc51798465e325c",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"scorched",
+				"crater"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_fort_stone",
+			"name": "木栅防线垒石工事",
+			"kind": "terrain",
+			"image": "tiles/ch12a_fort_stone.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9086,
+			"sha256": "bc411fd69cef4b58a24c4974bf2fed028dd1ee03a48db315f55829d7ce93d9c2",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"fort"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_gravel_slope",
+			"name": "两翼冷灰碎石缓坡",
+			"kind": "terrain",
+			"image": "tiles/ch12a_gravel_slope.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8856,
+			"sha256": "9fc294fd8b3ae6cd4840dcbf78e9c87c6c4f1550ac0946d8a91e8ee1ff47335b",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"rocky",
+				"slope"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_medic_tent",
+			"name": "坡顶伤兵帆布帐",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch12a_medic_tent_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 390351,
+			"sha256": "81bc23c33943753d69e4c0f4920071e4910c36a590dede81b41453c4eae0a44c",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"tent",
+				"medic"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 3
+				},
+				"ground_width_px": 460,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.6895
+				},
+				"pivot_space": "frame",
+				"scale": 0.9
+			}
+		},
+		{
+			"id": "ch12a_mud_slope",
+			"name": "东坡脚灰褐冲击原",
+			"kind": "terrain",
+			"image": "tiles/ch12a_mud_slope.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9812,
+			"sha256": "49e389b5bcf310641f725494af4ff41dfaca86c8741bbd448941d1203bcfdb1b",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"mud",
+				"plain"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_outpost_hut",
+			"name": "石阶下段界哨木屋",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch12a_outpost_hut_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 494377,
+			"sha256": "33feb83bb1204818f271545c082378288f8dd29ba0b8083d602543f1d8acf88b",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"outpost",
+				"hut"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 2
+				},
+				"ground_width_px": 287.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7793
+				},
+				"pivot_space": "frame",
+				"scale": 0.85
+			}
+		},
+		{
+			"id": "ch12a_palisade_segment",
+			"name": "完整尖木栅防线段",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch12a_palisade_segment_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 558673,
+			"sha256": "7007569d8172a57031f50e94c2d0dbdf88caec7cecb73b89d77d57a4768fbbc4",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"palisade",
+				"fortification"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 1
+				},
+				"ground_width_px": 460,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7012
+				},
+				"pivot_space": "frame",
+				"scale": 0.9
+			}
+		},
+		{
+			"id": "ch12a_rubble_wall",
+			"name": "塌方乱石死角",
+			"kind": "terrain",
+			"image": "tiles/ch12a_rubble_wall.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9557,
+			"sha256": "7535476433727906a37bf0f8fb38c24eec176037caf16075310ed0c220acca2b",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"wall",
+				"rubble"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_scorched_highland_grass",
+			"name": "阴昼焦草高地",
+			"kind": "terrain",
+			"image": "tiles/ch12a_scorched_highland_grass.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 9141,
+			"sha256": "a81fe0c43afae9431ec2bda3528e659117f63f3ac3b195c1173575d5b1134e7a",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"grass",
+				"highland"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_stone_stair",
+			"name": "高地曲折灰石阶",
+			"kind": "terrain",
+			"image": "tiles/ch12a_stone_stair.png",
+			"width": 128,
+			"height": 128,
+			"bytes": 8285,
+			"sha256": "d26bbaed88872297a98072f0fc8156594c27e4bfd50fbad6407259ba65b6cfde",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"road",
+				"stairs"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"footprint": {
+					"w": 1,
+					"h": 1
+				},
+				"ground_width_px": 0,
+				"pivot": {
+					"x": 0.5,
+					"y": 1
+				},
+				"scale": 1
+			}
+		},
+		{
+			"id": "ch12a_stone_throat_tower",
+			"name": "石阶拐角城垛咽喉台",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch12a_stone_throat_tower_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 691776,
+			"sha256": "9e1646fb103b7dc61536a5471c31e93fa96f9e094de1f9f7773a27b7aa4fc09b",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"stone",
+				"throat"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 2
+				},
+				"ground_width_px": 400.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7383
+				},
+				"pivot_space": "frame",
+				"scale": 1.2
+			}
+		},
+		{
+			"id": "ch12a_watchtower",
+			"name": "高地木石望楼",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch12a_watchtower_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 547882,
+			"sha256": "56075cdc127c6ac466c5495892e345a8bcc0e0a47c3f6fc908174390a258f6f5",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"watchtower"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 3,
+					"h": 3
+				},
+				"ground_width_px": 213.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.8223
+				},
+				"pivot_space": "frame",
+				"scale": 0.9
+			}
+		},
+		{
+			"id": "ch12a_wooden_barricade",
+			"name": "交叉拒马临时工事",
+			"kind": "building",
+			"image": "buildings/sheets_2048x512/ch12a_wooden_barricade_sheet.png",
+			"width": 2048,
+			"height": 512,
+			"bytes": 437565,
+			"sha256": "c8ed8756e70306d7de9006b4cbf47e4201a5285f2b09023a24c459822a6df1c1",
+			"saved": true,
+			"tags": [
+				"ch12a",
+				"barricade",
+				"fortification"
+			],
+			"render": {
+				"mode": "full",
+				"crop": null,
+				"direction_mode": "four_directions",
+				"footprint": {
+					"w": 2,
+					"h": 1
+				},
+				"ground_width_px": 342.8,
+				"pivot": {
+					"x": 0.5,
+					"y": 0.7598
+				},
+				"pivot_space": "frame",
+				"scale": 0.75
+			}
+		}
+	]
+}

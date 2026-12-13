@@ -1,0 +1,157 @@
+{
+  "weapons": [
+    {
+      "id": "iron_sword",
+      "name": "铁剑",
+      "category": "sword",
+      "file": "iron_sword.png",
+      "width": 11,
+      "height": 34,
+      "pivot": [
+        5.5,
+        28.6
+      ],
+      "pivotNorm": [
+        0.5,
+        0.84
+      ],
+      "defaultMotion": "sword_slash"
+    },
+    {
+      "id": "greatsword",
+      "name": "双手大剑",
+      "category": "greatsword",
+      "file": "greatsword.png",
+      "width": 15,
+      "height": 44,
+      "pivot": [
+        7.5,
+        37.0
+      ],
+      "pivotNorm": [
+        0.5,
+        0.84
+      ],
+      "defaultMotion": "greatsword_cleave"
+    },
+    {
+      "id": "iron_lance",
+      "name": "铁枪",
+      "category": "lance",
+      "file": "iron_lance.png",
+      "width": 10,
+      "height": 48,
+      "pivot": [
+        5.0,
+        29.8
+      ],
+      "pivotNorm": [
+        0.5,
+        0.62
+      ],
+      "defaultMotion": "lance_thrust"
+    },
+    {
+      "id": "battle_axe",
+      "name": "战斧",
+      "category": "axe",
+      "file": "battle_axe.png",
+      "width": 23,
+      "height": 38,
+      "pivot": [
+        11.5,
+        30.4
+      ],
+      "pivotNorm": [
+        0.5,
+        0.8
+      ],
+      "defaultMotion": "axe_sweep"
+    },
+    {
+      "id": "dagger",
+      "name": "匕首",
+      "category": "dagger",
+      "file": "dagger.png",
+      "width": 8,
+      "height": 22,
+      "pivot": [
+        4.0,
+        18.0
+      ],
+      "pivotNorm": [
+        0.5,
+        0.82
+      ],
+      "defaultMotion": "dagger_stab"
+    },
+    {
+      "id": "longbow",
+      "name": "长弓",
+      "category": "bow",
+      "file": "longbow.png",
+      "width": 11,
+      "height": 36,
+      "pivot": [
+        6.8,
+        18.0
+      ],
+      "pivotNorm": [
+        0.62,
+        0.5
+      ],
+      "defaultMotion": "bow_shoot"
+    },
+    {
+      "id": "magic_staff",
+      "name": "魔法杖",
+      "category": "staff",
+      "file": "magic_staff.png",
+      "width": 13,
+      "height": 44,
+      "pivot": [
+        6.5,
+        28.6
+      ],
+      "pivotNorm": [
+        0.5,
+        0.65
+      ],
+      "defaultMotion": "staff_cast"
+    },
+    {
+      "id": "war_hammer",
+      "name": "战锤",
+      "category": "hammer",
+      "file": "war_hammer.png",
+      "width": 23,
+      "height": 40,
+      "pivot": [
+        11.5,
+        32.0
+      ],
+      "pivotNorm": [
+        0.5,
+        0.8
+      ],
+      "defaultMotion": "hammer_slam"
+    },
+    {
+      "id": "knight_shield",
+      "name": "骑士盾",
+      "category": "shield",
+      "file": "knight_shield.png",
+      "width": 20,
+      "height": 26,
+      "pivot": [
+        10.0,
+        13.5
+      ],
+      "pivotNorm": [
+        0.5,
+        0.52
+      ],
+      "defaultMotion": "shield_bash"
+    }
+  ]
+}

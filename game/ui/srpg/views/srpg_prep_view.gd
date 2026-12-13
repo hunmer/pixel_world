@@ -35,6 +35,7 @@ var _roster: PixelVBox
 var _tabs: HFlowContainer
 var _tab_content: PixelVBox
 var _inspector: PixelVBox
+var _back: SrpgButton
 var _launch: SrpgButton
 var _party_mp: Label
 var _content_transition: Tween
@@ -67,9 +68,9 @@ func _init() -> void:
 	titles.add_child(Ui.label("战前整备", ComponentThemeScript.SRPG_GOLD))
 	_chapter = Ui.label("", ComponentThemeScript.SRPG_TITLE, true)
 	titles.add_child(_chapter)
-	var back := Ui.button("返回沙盘", "", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
-	back.pressed.connect(func() -> void: emit_action("prep.back"))
-	header.add_child(back)
+	_back = Ui.button("返回沙盘", "", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
+	_back.pressed.connect(func() -> void: emit_action("prep.back"))
+	header.add_child(_back)
 	var skilltree := Ui.button("星盘", "icon_crystal.png", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
 	skilltree.pressed.connect(func() -> void: emit_action("prep.skilltree", {"unit_id": str(model.get("selected_unit_id", ""))}))
 	header.add_child(skilltree)
@@ -187,6 +188,8 @@ func _rebuild() -> void:
 	_chapter.text = str(chapter.get("name", "未选择章节"))
 	if chapter.has("number"):
 		_chapter.text = "第 %s 章 · %s" % [str(chapter["number"]), _chapter.text]
+	_back.text = "返回主城" if model.get("town", false) else "返回沙盘"
+	_launch.visible = not model.get("town", false)
 	_launch.disabled = not bool(model.get("can_launch", false))
 	var selected := _selected_unit()
 	_rebuild_roster()

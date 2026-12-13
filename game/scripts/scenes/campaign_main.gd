@@ -61,10 +61,114 @@ var _srpg_state := {
 }
 
 
+var _town: Node2D
+var _town_prep := false
+
+
+func _enter_home(scene_id := "") -> bool:
+	var sess := session()
+	if sess == null or not sess.has_method("load_scene_map"):
+		return false
+	var loaded: Dictionary = sess.load_scene_map(scene_id)
+	if loaded.is_empty():
+		return false
+	if not loaded.get("ok", false):
+		open_error("场景加载失败", str(loaded.get("error", "")))
+		return false
+	_drop_town()
+	_town = load("res://scripts/scenes/campaign_town.gd").new()
+	_town.name = "Town"
+	_town.chapter = loaded.chapter
+	_town.facility_requested.connect(_use_facility)
+	_screens.add_child(_town)
+	_show_town()
+	return true
+
+
+func _drop_town() -> void:
+	if _town != null:
+		_screens.remove_child(_town)
+		_town.queue_free()
+		_town = null
+	_town_prep = false
+
+
+func _show_town() -> void:
+	_town_prep = false
+	_srpg_screen_id = "town"
+	for child in _screens.get_children():
+		child.visible = child == _town
+	_town.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+func _home_or_map() -> void:
+	if _town != null:
+		_show_town()
+	elif not _enter_home():
+		show_srpg("worldmap")
+
+
+func _use_facility(action: String) -> void:
+	if _srpg_screen_id != "town" or modal_open():
+		return
+	match action:
+		"exit":
+			go_levels()
+		"shop":
+			go_shop()
+		"units", "inventory", "deploy", "skilltree":
+			_town_prep = true
+			_srpg_state.active_tab = "units" if action == "skilltree" else action
+			_srpg_state.selected_entry_id = ""
+			if action == "skilltree":
+				var prep := SrpgAdapter.prep_model(session(), "", _srpg_state.selected_unit_id)
+				go_skilltree(prep.selected_unit_id)
+			else:
+				show_srpg("prep")
+
+
+func _on_town_click(event: InputEvent) -> void:
+	if _town == null or not _town.visible or _creating_adventure or modal_open():
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_town.walk_to_screen(event.position)
+		_screens.accept_event()
+
+
+func _town_menu() -> void:
+	_town.cancel_route()
+	var actions := [{"text": "继续", "id": "cancel"}, {"text": "出城", "id": "exit"},
+		{"text": "设置", "id": "settings"}, {"text": "返回标题", "id": "title"}]
+	for entry: Dictionary in session().scene_maps():
+		if entry.source != _town.chapter.get("scene_source", ""):
+			actions.append({"text": entry.name, "id": "scene:" + str(entry.id)})
+	var menu := open_modal(_town.chapter.name, "在设施旁按 E 互动。前往指挥大帐或营门可选择战场。", actions)
+	menu.connect("chosen", func(choice: String) -> void:
+		match choice:
+			"exit": go_levels()
+			"settings":
+				_srpg_state.settings_return = "town"
+				show_srpg("settings")
+			"title":
+				_drop_town()
+				session().leave_profile()
+				show_srpg("title")
+			_:
+				if choice.begins_with("scene:"):
+					_enter_home(choice.trim_prefix("scene:"))
+	)
+
+
+func _process(_delta: float) -> void:
+	if _town != null and _town.visible and not _creating_adventure and not modal_open():
+		_town.poll_movement()
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screens = Control.new()
 	_screens.name = "Screens"
+	_screens.gui_input.connect(_on_town_click)
 	_screens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_screens)
 
@@ -120,7 +224,7 @@ func _ready() -> void:
 			if not CampaignFormatScript.call_raw_dict(sess, "get_last_result").is_empty():
 				show_srpg("results")
 			else:
-				show_srpg("worldmap")
+				_home_or_map()
 			if not startup_notice.is_empty():
 				if not CampaignFormatScript.call_raw_dict(sess, "get_interrupted_battle").is_empty():
 					_open_interrupted_battle_prompt(startup_notice)
@@ -161,7 +265,9 @@ func go_hub() -> void:
 		# 兼容入口（商店返回 / 旧屏返回）回新 UI：回到进入商店前的整备屏，否则战略地图。
 		var target: String = String(_srpg_state.shop_return) if not String(_srpg_state.shop_return).is_empty() else _srpg_screen_id
 		_srpg_state.shop_return = ""
-		if target == "prep" and not String(_srpg_state.chapter_id).is_empty():
+		if target == "town" and _town != null:
+			_show_town()
+		elif target == "prep" and (_town_prep or not String(_srpg_state.chapter_id).is_empty()):
 			show_srpg("prep")
 		else:
 			show_srpg("worldmap")
@@ -180,7 +286,7 @@ func go_shop() -> void:
 	if srpg_ui:
 		if _srpg_screen_id == "shop" and _srpg.visible:
 			return
-		_srpg_state.shop_return = "prep" if _srpg_screen_id == "prep" else "worldmap"
+		_srpg_state.shop_return = _srpg_screen_id if _srpg_screen_id in ["town", "prep"] else "worldmap"
 		show_srpg("shop")
 		return
 	_switch_screen(_shop)
@@ -230,6 +336,13 @@ func _on_session_changed(_reason: String = "") -> void:
 func show_srpg(screen_id: String, model: Dictionary = {}) -> void:
 	if not srpg_ui or _srpg == null:
 		return
+	if _town != null:
+		if screen_id == "town":
+			_show_town()
+			return
+		_town.process_mode = Node.PROCESS_MODE_DISABLED
+		if screen_id in ["title", "saves", "new_adventure"]:
+			_drop_town()
 	_srpg_screen_id = screen_id
 	for child: Node in _screens.get_children():
 		child.visible = false
@@ -264,14 +377,19 @@ func _build_srpg_model(screen_id: String) -> Dictionary:
 			return SrpgAdapter.worldmap_model(sess, String(_srpg_state.chapter_id))
 		"shop":
 			var shop := SrpgAdapter.shop_model(sess)
-			shop["back_text"] = "返回整备" if _srpg_state.shop_return == "prep" else "返回地图"
+			shop["back_text"] = {"prep": "返回整备", "town": "返回主城"}.get(_srpg_state.shop_return, "返回地图")
 			return shop
 		"prep":
-			return SrpgAdapter.prep_model(
-				sess, String(_srpg_state.chapter_id),
+			var prep := SrpgAdapter.prep_model(
+				sess, "" if _town_prep else String(_srpg_state.chapter_id),
 				String(_srpg_state.selected_unit_id), String(_srpg_state.active_tab),
 				String(_srpg_state.selected_entry_id)
 			)
+			if _town_prep:
+				prep["town"] = true
+				prep["chapter"] = {"name": _town.chapter.name}
+				prep["can_launch"] = false
+			return prep
 		"skilltree":
 			return SrpgAdapter.skilltree_model(
 				sess, String(_srpg_state.selected_unit_id), String(_srpg_state.skilltree_node)
@@ -334,6 +452,9 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 		"map.enter", "worldmap.enter", "map.continue", "worldmap.continue":
 			_enter_chapter(sess, String(payload.get("chapter_id", _srpg_state.chapter_id)))
 		"map.back", "worldmap.back":
+			if _town != null:
+				_show_town()
+				return
 			CampaignFormatScript.call_void(sess, "leave_profile")
 			show_srpg("title")
 		"map.settings", "worldmap.settings":
@@ -357,7 +478,8 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 		"prep.unequip":
 			_unequip(sess, payload)
 		"prep.launch", "prep.sortie":
-			_launch(sess)
+			if not _town_prep:
+				_launch(sess)
 		"prep.shop":
 			go_shop()
 		"shop.buy", "shop.sell":
@@ -372,7 +494,7 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			_srpg_state.settings_return = "prep"
 			show_srpg("settings")
 		"prep.back", "prep.retreat":
-			show_srpg("worldmap")
+			_srpg_back()
 		"skilltree.select":
 			_srpg_state.skilltree_node = String(payload.get("node_id", ""))
 			_refresh_srpg()
@@ -383,7 +505,7 @@ func _on_srpg_action(action: String, payload: Dictionary) -> void:
 			show_srpg("prep")
 		"results.continue", "results.back":
 			CampaignFormatScript.call_void(sess, "clear_last_result")
-			show_srpg("worldmap")
+			_home_or_map()
 		"results.retry":
 			_enter_chapter(sess, String(payload.get("chapter_id", payload.get("level_id", _srpg_state.chapter_id))))
 		"results.settings":
@@ -464,6 +586,8 @@ func _title_continue(sess: Node) -> void:
 	if CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty():
 		if not _load_profile(sess, _recent_profile_id(sess)):
 			return
+	if _town != null or _enter_home():
+		return
 	var continue_level: Dictionary = CampaignFormatScript.call_raw_dict(sess, "get_last_opened_level")
 	if not continue_level.is_empty():
 		_srpg_state.chapter_id = String(continue_level.get("id", ""))
@@ -492,7 +616,9 @@ func _load_profile(sess: Node, profile_id: String) -> bool:
 		)
 		return false
 	_srpg_state.chapter_id = ""
-	show_srpg("worldmap")
+	_srpg_state.selected_unit_id = ""
+	_drop_town()
+	_home_or_map()
 	var notice := str(loaded.get("notice", ""))
 	if not notice.is_empty():
 		if not CampaignFormatScript.call_raw_dict(sess, "get_interrupted_battle").is_empty():
@@ -644,7 +770,7 @@ func _create_adventure(sess: Node, difficulty: String, overrides: Dictionary) ->
 	await get_tree().create_timer(ADVENTURE_LOADING_INTRO_SECONDS).timeout
 	if not _creating_adventure:
 		return
-	_loading_screen.set_loading_text("正在准备战前整备…")
+	_loading_screen.set_loading_text("正在进入冒险…")
 	_loading_screen.set_loading_progress(ADVENTURE_LOADING_MAP_PROGRESS)
 	await get_tree().process_frame
 	if not _creating_adventure:
@@ -654,7 +780,8 @@ func _create_adventure(sess: Node, difficulty: String, overrides: Dictionary) ->
 	_srpg_state.selected_unit_id = ""
 	_srpg_state.selected_entry_id = ""
 	_srpg_state.active_tab = "deploy"
-	show_srpg("prep" if not str(_srpg_state.chapter_id).is_empty() else "worldmap")
+	if not _enter_home():
+		show_srpg("prep" if not str(_srpg_state.chapter_id).is_empty() else "worldmap")
 	var fill_start := Time.get_ticks_msec()
 	var fill_end := reveal_at - int(ADVENTURE_LOADING_REVEAL_SECONDS * 1000.0)
 	var now := fill_start
@@ -840,6 +967,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _modal_layer.get_child_count() > 0:
 		return  # 弹层自行处理输入。
+	if _town != null and _town.visible and event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_E, KEY_ENTER]:
+			_town.interact()
+		elif event.keycode in [KEY_ESCAPE, KEY_M]:
+			_town_menu()
+		elif _town.CURSOR_KEY_DIRECTIONS.has(event.keycode):
+			_town.step(_town.CURSOR_KEY_DIRECTIONS[event.keycode])
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
 	if srpg_ui and _srpg.visible and _srpg_screen_id == "new_adventure":
 		if _handle_difficulty_shortcut(event):
 			get_viewport().set_input_as_handled()
@@ -892,17 +1030,23 @@ func _srpg_back() -> void:
 			else:
 				show_srpg("title")
 		"worldmap":
+			if _town != null:
+				_show_town()
+				return
 			CampaignFormatScript.call_void(session(), "leave_profile")
 			show_srpg("title")
 		"prep":
-			show_srpg("worldmap")
+			if _town_prep:
+				_show_town()
+			else:
+				show_srpg("worldmap")
 		"shop":
 			go_hub()
 		"skilltree":
 			show_srpg("prep")
 		"results":
 			CampaignFormatScript.call_void(session(), "clear_last_result")
-			show_srpg("worldmap")
+			_home_or_map()
 		"uikit", "settings":
 			show_srpg(String(_srpg_state.settings_return))
 		_:

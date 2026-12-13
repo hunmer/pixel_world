@@ -109,6 +109,12 @@ func is_studio_campaign() -> bool:
 	return _studio_level_loader.is_valid()
 
 
+func _exit_tree() -> void:
+	# 在脚本资源卸载前释放战役配置持有的加载回调及其版本快照。
+	if _studio_level_loader.is_valid():
+		leave_studio_campaign()
+
+
 func leave_studio_campaign() -> void:
 	if not _studio_level_loader.is_valid():
 		return
@@ -278,6 +284,28 @@ func _resolve_codec_layers(main_layer: Dictionary, bak_layer: Dictionary) -> Dic
 	if main_layer.has("broken") or bak_layer.has("broken"):
 		return {"status": "broken", "error": "主档损坏且无可用备份"}
 	return {"status": "broken", "error": "主档结构校验失败且无可用备份"}
+
+
+## 场景不参与战役进度或出征。
+func scene_maps() -> Array:
+	return CampaignConfigScript.load_config().get("config", {}).get("scenes", [])
+
+
+func load_scene_map(scene_id := "") -> Dictionary:
+	var config: Dictionary = CampaignConfigScript.load_config().get("config", {})
+	var target: Dictionary = config.get("home", {})
+	if not scene_id.is_empty():
+		target = {}
+		for entry: Dictionary in scene_maps():
+			if entry.id == scene_id:
+				target = entry
+				break
+	if target.is_empty() or _state.is_empty():
+		return {}
+	var loaded := CampaignConfigScript.load_level_source(target.source)
+	if loaded.get("ok", false):
+		loaded.chapter["scene_source"] = target.source
+	return loaded
 
 
 ## 关卡列表（含解锁/通关/奖励信息）。配置无效时返回 []。

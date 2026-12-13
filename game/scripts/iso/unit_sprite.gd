@@ -48,6 +48,8 @@ var _pose: StringName = CharacterSheet.POSE_IDLE
 var _has_diagonal_atlas := false
 var _diagonal_clip := Vector3i.ZERO
 var _pose_elapsed := 0.0
+const STEP_SECONDS := 0.18
+var _run_sample := Vector3.INF
 var _diagonal_cell := -1
 # 世界空间朝向（水平），由相机投影解析成屏幕朝向。
 var _facing_world := Vector3(0.0, 0.0, 1.0)
@@ -309,15 +311,21 @@ func _process(delta: float) -> void:
 	_sync_battle_foot_shadow()
 	_refresh_hp_bar_y()
 	_track_camera_yaw()
+	var pose_delta := delta
+	if _run_sample.is_finite():
+		# 自由移动按水平路程推进。每格切换 tween 时不计入停顿或高度差。
+		var travel := global_position - _run_sample
+		pose_delta = Vector2(travel.x, travel.z).length() / IsoProjection.GRID_STEP * STEP_SECONDS
+		_run_sample = global_position
 	if _diagonal_clip.y > 0:
-		_pose_elapsed += delta
+		_pose_elapsed += pose_delta
 		_apply_diagonal_frame()
 	elif _pose == CharacterSheet.POSE_RUN:
 		if _animator != null:
-			if _animator.advance(delta):
+			if _animator.advance(pose_delta):
 				portrait.texture = _animator.current_texture()
 		else:
-			_advance_studio_run(delta)
+			_advance_studio_run(pose_delta)
 	if portrait != null and _attack_preview_active and not bool(unit.get(&"isDead", false)):
 		_attack_preview_phase += delta * TAU * 4.0
 		var pulse := 0.5 + 0.5 * sin(_attack_preview_phase)
@@ -528,23 +536,26 @@ func face_movement(target: Vector3) -> void:
 	set_facing_world(target - global_position)
 
 
-func move_along_path(path: Array, on_done: Callable, on_step := Callable()) -> void:
+func move_along_path(path: Array, on_done: Callable, on_step := Callable(), continuous := false) -> void:
 	if path.is_empty():
 		on_done.call()
 		return
 	# 移动时按屏幕朝向播放循环，结束切回站姿。
 	# 自定义 studio 帧同样进入（有 actions 声明时 run 轮播，否则静态）。
 	if (_animator != null or not _studio_frame.is_empty()) and not bool(unit.get(&"isDead", false)):
-		set_pose(CharacterSheet.POSE_RUN)
+		if continuous and not _run_sample.is_finite():
+			_run_sample = global_position
+		if not continuous or _pose != CharacterSheet.POSE_RUN:
+			set_pose(CharacterSheet.POSE_RUN)
 	var tween := create_tween()
 	for cell in path:
 		var target := _b2_cell_world(cell)
 		tween.tween_callback(func(): face_movement(target))
-		tween.tween_property(self, "global_position", target, 0.18)
+		tween.tween_property(self, "global_position", target, STEP_SECONDS)
 		if on_step.is_valid():
 			tween.tween_callback(on_step.bind(cell))
 	tween.tween_callback(func():
-		if _animator != null or not _studio_frame.is_empty():
+		if not continuous and (_animator != null or not _studio_frame.is_empty()):
 			set_pose(CharacterSheet.POSE_IDLE)
 		update_state()
 		on_done.call()
@@ -571,6 +582,8 @@ func set_pose(pose: StringName, facing_dir := Vector3.INF) -> void:
 		# 自定义 studio 帧（无动画器）也消费姿态：换代表帧 / 触发 run 轮播。
 		if _studio_frame.is_empty():
 			return
+	if pose != CharacterSheet.POSE_RUN:
+		_run_sample = Vector3.INF
 	if _pose != pose or pose == CharacterSheet.POSE_HURT:
 		_pose_elapsed = 0.0
 		_studio_run_elapsed = 0.0
@@ -586,7 +599,10 @@ func _refresh_pose_texture() -> void:
 		# 自定义 studio 帧：选姿态代表帧（不依赖相机朝向，不镜像）。
 		if _studio_frame.is_empty():
 			return
-		_apply_studio_pose_frame()
+		if _pose == CharacterSheet.POSE_RUN and _studio_run_elapsed > 0.0:
+			_advance_studio_run(0.0)
+		else:
+			_apply_studio_pose_frame()
 		return
 	var visual_facing := _facing_world if _stage_visual_facing == Vector3.ZERO else _stage_visual_facing
 	var delta := CharacterSheet.facing_screen_delta(_active_camera(), global_position, visual_facing)

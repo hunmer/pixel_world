@@ -51,13 +51,22 @@ func _ready() -> void:
 	_refresh_installed()
 
 
+func _local_root() -> String:
+	# 与同仓库 Studio 的 game_data 发布目录对齐，显式路径和环境变量仍优先。
+	var checkout := preload("res://scripts/studio/archive_paths.gd").source_path("game_data")
+	if OS.get_environment(LocalSyncScript.SYNC_ROOT_ENV).strip_edges().is_empty() and not checkout.is_empty() \
+			and FileAccess.file_exists(checkout.path_join("releases/server.json")):
+		return checkout
+	return LocalSyncScript.default_root()
+
+
 ## 启动时的本地目录接通（静默：无本地数据是常态，不弹错误不写偏好不动地址栏）。
-## 优先读取上次显式同步的有效目录，再使用 STUDIO_SYNC_ROOT 或系统用户数据目录。
+## 优先读取上次显式同步的有效目录，再使用 环境变量、源码工程或系统用户数据目录。
 ## 读取失败时保留占位文案，用户可点「本地同步」重试。
 func _load_startup_local() -> void:
 	var root := str(_preferences.get_value("local", "root", ""))
 	if root.is_empty() or not DirAccess.dir_exists_absolute(root):
-		root = LocalSyncScript.default_root()
+		root = _local_root()
 	if root.is_empty() or not DirAccess.dir_exists_absolute(root):
 		return
 	_local = LocalSyncScript.new(root)
@@ -106,7 +115,7 @@ func _sync_local(explicit_root := "") -> void:
 		if LocalSyncScript.is_local_path(address):
 			root = address
 		else:
-			root = LocalSyncScript.default_root()
+			root = _local_root()
 	_local = LocalSyncScript.new(root)
 	_view.set_busy(true)
 	var result: Dictionary = _local.catalog()

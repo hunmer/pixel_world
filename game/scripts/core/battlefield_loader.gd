@@ -181,7 +181,7 @@ static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := 
 	var pu := _parse_units(d, "playerUnits", &"player", map, width, height, occupied, "u_p", allow_empty_sides)
 	if not bool(pu.get("ok", false)):
 		return { "ok": false, "error": pu.get("error", "") }
-	var eu := _parse_units(d, "enemyUnits", &"enemy", map, width, height, occupied, "u_e", allow_empty_sides)
+	var eu := _parse_units(d, "enemyUnits", &"enemy", map, width, height, occupied, "u_e", allow_empty_sides or d.get("mapType") == "scene")
 	if not bool(eu.get("ok", false)):
 		return { "ok": false, "error": eu.get("error", "") }
 	# 4) 植物层（可选 "props"：{x,y,texture} 或 {x,y,asset_id}；越界/贴图缺失的 texture 条目跳过）

@@ -15,9 +15,15 @@
 ##   - BattlePrefPanel (Node)     托管偏好面板（优先目标 + 策略）
 ##   - BattleSave (RefCounted)    战旗持久化（完整行动边界提交）
 ##   - BattleCameraKick (Node)    行动演出镜头踢击（strike/return 相位附加位移）
+##   - BattleStoryFlow (Node)     章回剧情幕（装配/触发播放/HUD 遮挡与 mode 锁恢复）
+##   - BattleHistoryFlow (RefCounted) 【记录】Tab 记录/回退接线与快照回写（数据本体仍在本文件 _action_history）
+##   - BattleSettlementFlow (Node) campaign 收据/结算落盘/结果演出数据与收尾（胜负判定仍在本文件）
+##   - BattleSpriteFlow (RefCounted) 单位 sprite 流水线（生成/自定义立绘帧/朝向/刷新；_unit_sprites 共享）
 ## 契约测试兼容面：_presentation_audio/_presentation_sound_cache/_result_visual_states 为
 ## 模块实例/字典的别名变量；_on_presentation_*/_restore_result_visuals/_on_impact_presented/
-## _open_pref_panel/_commit_snapshot 为薄委托（tests/ 直戳这些成员）。
+## _open_pref_panel/_commit_snapshot/_rewind_player_action/_units_by_life/_settle_campaign/
+## _on_result_presentation_finished/_studio_frame_for/_sync_sprite_facing 为薄委托
+## （tests/ 直戳这些成员）。
 
 extends Node2D
 
@@ -29,7 +35,6 @@ const BATTLE_LIST_SCENE := "res://scenes/Game.tscn"
 const UserAssetVisualAdapterScript = preload("res://scripts/assets/user_asset_visual_adapter.gd")
 const StudioLocalSyncScript = preload("res://scripts/studio/studio_local_sync.gd")
 const AIDifficulty = preload("res://scripts/systems/ai_difficulty.gd")
-const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 const SunlightSystemScript = preload("res://scripts/sunlight_system.gd")
 const EncounterTransitionScript = preload("res://scripts/battle/encounter_transition.gd")
 const CampaignAdapter = preload("res://scripts/campaign/srpg_campaign_adapter.gd")
@@ -48,13 +53,12 @@ const BattleSaveScript = preload("res://scripts/battle/battle_save.gd")
 const BattleActionHistoryScript = preload("res://scripts/battle/battle_action_history.gd")
 const BattleCameraKickScript = preload("res://scripts/battle/battle_camera_kick.gd")
 const LevelUpPresentationScript = preload("res://scripts/battle/level_up_presentation.gd")
-const CampaignBattleBridgeScript = preload("res://scripts/battle/campaign_battle_bridge.gd")
 const SrpgBattleAdapterScript = preload("res://scripts/battle/srpg_battle_adapter.gd")
 const ImmersiveStageScript = preload("res://scenes/ImmersiveStage.tscn")
-const StoryBindingsScript = preload("res://scripts/story/story_bindings.gd")
-const StoryCaptionsLoaderScript = preload("res://scripts/story/story_captions_loader.gd")
-const StoryActSchedulerScript = preload("res://scripts/battle/story_act_scheduler.gd")
-const StoryCaptionsOverlayScript = preload("res://scripts/battle/story_captions_overlay.gd")
+const BattleStoryFlowScript = preload("res://scripts/battle/battle_story_flow.gd")
+const BattleHistoryFlowScript = preload("res://scripts/battle/battle_history_flow.gd")
+const BattleSettlementFlowScript = preload("res://scripts/battle/battle_settlement_flow.gd")
+const BattleSpriteFlowScript = preload("res://scripts/battle/battle_sprite_flow.gd")
 
 var action_anim: Node = null
 var _immersive_camera: Node = null
@@ -74,6 +78,8 @@ var _save: BattleSave = null
 ## （同 grid_system.gd 的 preload 惯例）。
 var _action_history = BattleActionHistoryScript.new()
 var _camera_kick: BattleCameraKick = null
+## 记录/回退接线簇（数据本体仍在本文件的 _action_history，模块只做接线与快照回写）。
+var _history_flow = null
 # 契约测试别名（指向模块实例/模块内部字典，勿重赋值）
 var _presentation_audio: AudioStreamPlayer = null
 var _presentation_sound_cache: Dictionary = {}
@@ -152,20 +158,23 @@ var _save_notice := ""
 var _campaign_token := ""
 var _args_difficulty: StringName = &""
 var _studio_map_preview := false
-var _campaign_result: StringName = &""
-var _campaign_receipt: Dictionary = {}
 # 击杀掉落（W4）：独立 RNG + pending 数组（挂 chapter.pending_loot，胜利结算随收据入账；
 # 失败/撤退不入账——新一次出征构建新 chapter，pending 自然清空）。
 var _drop_rng: RandomNumberGenerator = null
 var _drop_ctx: Dictionary = {}
 
 # ---- 章回剧情幕（story/captions 幕/lines 格式；与 studio_dialogue graph 通道并行）----
-# _story_captions 非空时启用。campaign 战斗（_campaign_token 非空）按绑定表装配；
-# 绑定未命中/文件缺失/解析失败时保持空 → 全部钩子零行为。scheduler 管触发与
-# 幂等（播过一个的幕不再播），标记经 CampaignSession 落战役侧 sidecar。
-var _story_captions: Dictionary = {}
-var _story_scheduler = null
-var _story_chapter_id := ""
+# 装配与播放逻辑在 BattleStoryFlow 模块；本文件只保留装配时机与钩子薄委托。
+# campaign 战斗（_campaign_token 非空）按绑定表装配；未装配时钩子零行为。
+var _story_flow: BattleStoryFlowScript = null
+
+# ---- 胜负结算（receipt/result 演出接线在 BattleSettlementFlow 模块）----
+# 判定（_check_battle_end 状态机部分）留本文件；收据/结果数据本体在模块，
+# 经 campaign_result()/has_receipt() 读取。
+var _settlement: BattleSettlementFlowScript = null
+
+# ---- 单位 sprite 流水线（生成/朝向/刷新；_unit_sprites 字典仍归本文件并按引用共享）----
+var _sprites: BattleSpriteFlowScript = null
 
 
 ## _ready 装配序列（各拆分件内部顺序与拆分前逐句一致，勿调整调用顺序）：
@@ -180,8 +189,8 @@ func _ready() -> void:
 	if _studio_map_preview:
 		_setup_b2_render()
 		for unit in grid.units.values():
-			_spawn_unit_sprite(unit)
-		_orient_units_toward_opponents()
+			_sprites.spawn(unit)
+		_sprites.orient_to_opponents()
 		get_window().title = "地图预览 · %s" % chapter.get("name", "")
 		set_process(false)
 		set_process_input(false)
@@ -191,7 +200,7 @@ func _ready() -> void:
 	_configure_ui_layer()
 	_configure_action_modules()
 	await get_tree().process_frame
-	_debug_print_unit_alignment()
+	_sprites.debug_print_alignment()
 	_configure_turn_signals()
 	# 开场期间锁住所有输入；演出完成前不启动首个玩家回合。
 	mode = Mode.ANIMATING
@@ -358,6 +367,29 @@ func _configure_render_layer() -> void:
 func _configure_ui_layer() -> void:
 	# 3. UI 层（屏幕空间，两种模式共用）
 	_build_ui()
+	# 章回剧情幕表现接线（HUD 遮挡 + mode 锁经回调，模块不持有本场景）
+	if _story_flow != null:
+		_story_flow.setup_presentation(
+			battle_ui, Callable(self, "_mode_now"), _set_mode_from_director, Mode.ANIMATING
+		)
+	# 记录/回退接线簇（数据本体在 _action_history；快照回写后状态机复位经回调回本场景）
+	_history_flow = BattleHistoryFlowScript.new()
+	_history_flow.setup(
+		_action_history, grid, turn, chapter, _unit_sprites, _result_stage, _drop_ctx, battle_ui,
+		Callable(self, "_sync_sprite_facing"),
+		Callable(self, "_reset_state_after_rewind"),
+		Callable(self, "_cancel_next_unit_handoff"),
+		Callable(self, "_commit_snapshot")
+	)
+	# 胜负结算接线（收据/结果演出在模块；_check_battle_end 判定仍在本文件）
+	_settlement = BattleSettlementFlowScript.new()
+	_settlement.name = "BattleSettlementFlow"
+	add_child(_settlement)
+	_settlement.setup(
+		turn, grid, chapter, battle_ui, _campaign_token, _standalone_debug, return_to_scene,
+		Callable(self, "_restore_result_visuals"),
+		Callable(self, "_play_story_post_battle_act")
+	)
 	# 托管偏好面板模块（容器由 battle_ui 提供；数据面读写走 turn_director）
 	_pref_panel = BattlePrefPanelScript.new()
 	_pref_panel.name = "BattlePrefPanel"
@@ -371,61 +403,16 @@ func _configure_ui_layer() -> void:
 		battle_ui.show_toast(_save_notice)
 	# 4. 单位
 	for u in grid.units.values():
-		_spawn_unit_sprite(u)
-	_orient_units_toward_opponents()
-
-
-## 开场时让每个单位面向最近的敌对单位；单位移动后仍由 UnitSprite3D.face_movement() 接管朝向。
-## 第一行同步初始化「逻辑朝向」（unit.facing，网格空间）：背击规则的判定依据，
-## 与下方表现层 sprite 朝向同语义（最近敌）；移动后的逻辑朝向由 GridSystem.place_unit 统一维护。
-## 已有逻辑朝向的单位（读档恢复）优先按逻辑朝向同步 sprite，不再按最近敌重转 —— 视觉与判定一致。
-func _orient_units_toward_opponents() -> void:
-	FacingRules.initialize_facings(grid.units.values())
-	for raw_unit in grid.units.values():
-		var unit: Dictionary = raw_unit
-		if bool(unit.get(&"isDead", false)):
-			continue
-		var sprite: UnitSprite3D = _unit_sprites.get(unit.get(&"id", &""))
-		if sprite == null or not is_instance_valid(sprite):
-			continue
-		if FacingRules.get_facing(unit) != FacingRules.NO_FACING:
-			_sync_sprite_facing(unit)
-			continue
-		var nearest_sprite: UnitSprite3D = null
-		var nearest_distance := INF
-		for raw_opponent in grid.units.values():
-			var opponent: Dictionary = raw_opponent
-			if bool(opponent.get(&"isDead", false)) or opponent.get(&"faction", &"") == unit.get(&"faction", &""):
-				continue
-			var opponent_sprite: UnitSprite3D = _unit_sprites.get(opponent.get(&"id", &""))
-			if opponent_sprite == null or not is_instance_valid(opponent_sprite):
-				continue
-			var distance := sprite.global_position.distance_squared_to(opponent_sprite.global_position)
-			if distance < nearest_distance:
-				nearest_distance = distance
-				nearest_sprite = opponent_sprite
-		if nearest_sprite != null:
-			var facing := nearest_sprite.global_position - sprite.global_position
-			facing.y = 0.0
-			if facing.length_squared() > 0.0:
-				sprite.set_pose(CharacterSheet.POSE_IDLE, facing.normalized())
+		_sprites.spawn(u)
+	_sprites.orient_to_opponents()
 
 
 ## 把逻辑朝向 unit.facing（网格空间）同步到 sprite 世界朝向。
 
 ## 开场、移动撤销和攻击演出复用；旧档没有朝向时保留 sprite 原朝向。
+## （契约兼容委托：BattleHistoryFlow 经 Callable 注入本名；权威实现 BattleSpriteFlow.sync_facing）
 func _sync_sprite_facing(unit: Dictionary) -> void:
-	var sprite: UnitSprite3D = _unit_sprites.get(unit.get(&"id", &""))
-	if sprite == null or not is_instance_valid(sprite):
-		return
-	var facing := FacingRules.get_facing(unit)
-	if facing == FacingRules.NO_FACING:
-		return
-	var pos: Vector2i = unit.get(&"position", Vector2i.ZERO)
-	var world_delta := IsoProjection.grid_to_world(pos + facing, 0.0) - IsoProjection.grid_to_world(pos, 0.0)
-	world_delta.y = 0.0
-	if world_delta.length_squared() > 0.0:
-		sprite.set_pose(CharacterSheet.POSE_IDLE, world_delta.normalized())
+	_sprites.sync_facing(unit)
 
 
 ## _ready 拆分件⑤：沉浸相机 + 演出特效/镜头踢击/行动演出模块。
@@ -583,6 +570,10 @@ func _setup_b2_render() -> void:
 	renderer.set_torch_blocks(chapter.get("torches", []))
 	set_lighting_cycle_progress(_lighting_progress)
 	_sync_building_view()
+	# 单位 sprite 流水线模块（本函数为预览/完整两条路径共用段，模块在此就位；
+	# _unit_sprites 按引用共享，字典仍由本文件持有，契约直戳不受影响）。
+	_sprites = BattleSpriteFlowScript.new()
+	_sprites.setup(board, renderer, grid, chapter, _sunlight, _unit_sprites, Callable(self, "_damage_camera"))
 
 	range_overlay = RangeOverlay.new()
 	add_child(range_overlay)
@@ -655,6 +646,10 @@ func _clear_selection() -> void:
 
 func _set_mode_from_director(m: int) -> void:
 	mode = m
+
+
+func _mode_now() -> int:
+	return mode
 
 
 func _on_viewport_resized() -> void:
@@ -879,10 +874,10 @@ func _on_player_phase(turn_num: int) -> void:
 	# 两条件先到先播，播过一个即不再播）。播完再刷新单位、记 baseline、提交快照，
 	# 幕期间 mode=ANIMATING 锁输入，玩家无法在对话下行动。
 	await _play_story_turn_act(turn_num)
-	_refresh_all_units()
+	_sprites.refresh_all()
 	# 行动记录：首个玩家回合开始记 baseline，整场战斗累积（跨回合可回退）
-	_action_history.ensure_baseline(turn.units, _drop_ctx.get(&"loot", []), chapter.get("reinforcements", []), turn.turn_number)
-	_refresh_action_history_ui()
+	if _history_flow != null:
+		_history_flow.ensure_baseline()
 	_commit_snapshot()
 	# 托管模式下不需要手动选中（托管自己驱动），跳过 debug_auto_select 避免范围墙未入树报错
 	if SceneArgs.battle_args.get("debug_auto_select_first_player", false) and not turn_director.is_hosting():
@@ -907,7 +902,7 @@ func _on_enemy_phase(turn_num: int) -> void:
 	mode = Mode.ENEMY_TURN
 	_clear_range_highlight()
 	# TurnManager 已在信号前复位敌方行动状态；立即恢复存活单位亮度与顶部状态。
-	_refresh_all_units()
+	_sprites.refresh_all()
 	_commit_snapshot()
 
 	# 增援：敌方回合开始时刷入到点波次（先于 AI，使新单位本回合即可行动）
@@ -922,10 +917,10 @@ func _spawn_due_reinforcements(turn_num: int) -> void:
 	if spawned.is_empty():
 		return
 	for u in spawned:
-		_spawn_unit_sprite(u)
+		_sprites.spawn(u)
 		var us: UnitSprite3D = _unit_sprites[u.id]
 		us.update_state()
-	_orient_units_toward_opponents()
+	_sprites.orient_to_opponents()
 	print("[reinforcement] 第 %d 轮敌方回合刷入 %d 个增援" % [turn_num, spawned.size()])
 	_commit_snapshot()
 
@@ -954,7 +949,7 @@ func _apply_resume_state(state: Dictionary) -> void:
 		_battle_ended = true
 		mode = Mode.ANIMATING
 		_restore_result_visuals()
-		_present_result(result)
+		_settlement.present_result(result)
 		return
 	if phase == &"player":
 		_on_player_phase(turn.turn_number)
@@ -962,7 +957,7 @@ func _apply_resume_state(state: Dictionary) -> void:
 		battle_ui.set_phase_text("第 %d 轮 · 敌方行动" % turn.turn_number, Color(0.97, 0.44, 0.44))
 		mode = Mode.ENEMY_TURN
 		_clear_range_highlight()
-		_refresh_all_units()
+		_sprites.refresh_all()
 		_spawn_due_reinforcements(turn.turn_number)
 		turn_director.start_enemy_phase()
 
@@ -974,7 +969,7 @@ func _on_exit_to_list() -> void:
 	if mode == Mode.ENEMY_TURN:
 		return  # 敌方回合推进中不允许退出
 	if not _campaign_token.is_empty():
-		var result: StringName = _campaign_result if _battle_ended else &"abandon"
+		var result: StringName = _settlement.campaign_result() if _battle_ended else &"abandon"
 		if not _settle_campaign(result):
 			return
 	battle_ui.close_menu()
@@ -985,70 +980,10 @@ func _on_exit_to_list() -> void:
 		tree.change_scene_to_file(return_to_scene)
 
 
-# ============================================================
-# 单位 sprite
-# ============================================================
-func _spawn_unit_sprite(u: Dictionary) -> void:
-	var us := UnitSprite3D.new()
-	us.portrait_receives_battle_light = true
-	us.battle_sun = _sunlight.sun
-	us.show_profession_icon = true
-	# P3 自定义角色素材：单位带 assetId 且版本快照能解析出 character 帧 → 注入自定义立绘；
-	# 解析失败/缺失 → 不注入，安全走内置图集（新出场与增援共用此路径，读档单位由
-	# 存档 codec 保留的 assetId 字段同样走到这里）。
-	var studio_frame := _studio_frame_for(u)
-	if not studio_frame.is_empty():
-		us.set_studio_frame(studio_frame)
-	board.add_child(us)
-	us.setup(u, board, Callable(renderer, "visual_top_level"))
-	_unit_sprites[u.id] = us
-
-
-## 解析单位的自定义角色立绘帧（P3）：unit.assetId → 版本快照/本地素材库 →
-## StudioUnitVisual.resolve_frame。发布战场用 chapter.studio_asset_root + user_assets
-## 快照；编辑器战场无 asset_root 时退回本地素材库 user://custom_assets（同一 blob
-## 布局）。任何失败返回空字典（调用方不注入 → 内置立绘）。
+## 解析单位的自定义角色立绘帧（P3）（契约兼容委托，studio_presentation_scene
+## 直戳；权威实现 BattleSpriteFlow.studio_frame_for；注释见模块）。
 func _studio_frame_for(u: Dictionary) -> Dictionary:
-	var asset_id := String(u.get(&"assetId", ""))
-	if asset_id.is_empty():
-		return {}
-	var snapshot: Dictionary = chapter.get("user_assets", {}) if chapter.get("user_assets", {}) is Dictionary else {}
-	if not snapshot.has(asset_id):
-		return {}
-	var descriptor: Dictionary = snapshot[asset_id] if snapshot[asset_id] is Dictionary else {}
-	if descriptor.is_empty():
-		return {}
-	var asset_root := String(chapter.get("studio_asset_root", ""))
-	if asset_root.is_empty():
-		asset_root = "user://custom_assets"
-	var blob_root := String(chapter.get("studio_blob_root", ""))
-	var frame := StudioUnitVisual.resolve_frame(asset_root, descriptor, blob_root)
-	return frame if bool(frame.get("ok", false)) else {}
-
-
-func _debug_print_unit_alignment() -> void:
-	# 2D 版简化：只打印 cell 与单位屏幕坐标
-	for u in grid.units.values():
-		var us: UnitSprite3D = _unit_sprites.get(u.id)
-		if us == null:
-			continue
-		var pos: Vector2i = u.position
-
-		var lvl := 0
-		if renderer != null:
-			lvl = renderer.visual_top_level(pos.x, pos.y)
-		var projection_camera := _damage_camera()
-		if projection_camera == null:
-			continue
-		var screen := IsoProjection.world_to_screen(projection_camera, IsoProjection.grid_to_world(pos, float(lvl)))
-		print("[DEBUG-unit-align] id=%s name=%s cell=%s screen=%s actual=%s" % [
-			str(u.id), str(u.name), str(pos), str(screen), str(us.global_position)
-		])
-
-
-func _refresh_all_units() -> void:
-	for us in _unit_sprites.values():
-		us.update_state()
+	return _sprites.studio_frame_for(u)
 
 
 # ============================================================
@@ -2268,25 +2203,25 @@ func _focus_next_unit(unit: Dictionary) -> void:
 
 
 # ============================================================
-# 玩家行动记录与回退（battle_action_history.gd + 【记录】Tab）
+# 玩家行动记录与回退（battle_history_flow.gd 模块；battle.gd 委托）
 # ============================================================
 ## battle_ui 注入回调：记录菜单侧的自由动作（交换）。
 func _on_ui_record_action(label: String) -> void:
 	_record_player_action(label)
 
 
+## 记一条玩家行动并刷新【记录】Tab（数据本体在 _action_history）。
 func _record_player_action(label: String) -> void:
-	if _action_history == null:
+	if _history_flow == null:
 		return
-	_action_history.record(label, turn.units, _drop_ctx.get(&"loot", []), chapter.get("reinforcements", []), turn.turn_number)
-	_refresh_action_history_ui()
+	_history_flow.record(label)
 
 
 ## 刷新【记录】Tab（headless 契约测试无 battle_ui 时跳过）。
 func _refresh_action_history_ui() -> void:
-	if _action_history == null or battle_ui == null:
+	if _history_flow == null:
 		return
-	battle_ui.refresh_action_history(_action_history.labels(), _action_history.rewinds_remaining)
+	_history_flow.refresh_ui()
 
 
 ## 点【记录】Tab 第 index 条（0-based）→ 恢复到该行动开始之前。
@@ -2299,95 +2234,18 @@ func _rewind_player_action(index: int) -> void:
 		return
 	if turn_director != null and turn_director.is_hosting():
 		return
-	if _action_history == null:
+	if _history_flow == null:
 		return
-	var snap: Dictionary = _action_history.consume_rewind(index)
-	if snap.is_empty():
-		return
-	_cancel_next_unit_handoff()
-	var labels: Array = _action_history.labels()
-	print("[history] 回退玩家行动 #%d（%s）→ 回到 T%d" % [index + 1, labels[index] if index < labels.size() else "?", int(snap.get(&"turn", 1))])
-	if battle_ui != null:
-		battle_ui.cancel_action_preview()
-		battle_ui.close_menu()
-	_apply_history_snapshot(snap)
-	_action_history.truncate_after_rewind(index)
-	_refresh_action_history_ui()
-	_commit_snapshot()
+	_history_flow.rewind(index)
 
 
-## 就地回写快照：单位 Dictionary 被 grid/turn/sprite 共享引用，clear+merge
-## 后所有持有者自动一致；再重建 grid 占位、回写掉落、恢复 sprite 表现层。
-## 跨回合回退时一并恢复回合数、增援波次，并移除快照之后刷入的增援单位。
-func _apply_history_snapshot(snap: Dictionary) -> void:
-	var snap_units: Dictionary = snap.get(&"units", {})
-	# 0) 恢复回合数（restore_state 只赋 phase/turn_number，不动单位数据）
-	var snap_turn := int(snap.get(&"turn", turn.turn_number))
-	if snap_turn != turn.turn_number:
-		turn.restore_state(&"player", snap_turn)
-		if battle_ui != null:
-			battle_ui.set_phase_text("第 %d 轮 · 我方行动" % snap_turn, Color(0.29, 0.87, 0.50))
-	# 0.1) 移除快照之后刷入的增援单位（id 不在快照里 = 快照后 spawn_due 追加的）：
-	#      从 turn.units / chapter 两阵营数组 erase；sprite 释放；
-	#      grid 占位随后全清重建，无需单独 remove_unit。
-	var removal: Array = []
-	for u in turn.units:
-		if not snap_units.has(u[&"id"]):
-			removal.append(u)
-	for u in removal:
-		(turn.units as Array).erase(u)
-		(chapter.get("playerUnits", []) as Array).erase(u)
-		(chapter.get("enemyUnits", []) as Array).erase(u)
-		var us: UnitSprite3D = _unit_sprites.get(u[&"id"])
-		if us != null:
-			us.queue_free()
-			_unit_sprites.erase(u[&"id"])
-	# 0.2) 恢复未刷的增援波次（spawn_due 整组替换消费，无共享引用，可整组回写）
-	chapter["reinforcements"] = (snap.get(&"reinforcements", []) as Array).duplicate(true)
-	# 1) 单位数据就地回写（duplicate(true) 防 baseline 快照被后续修改污染）
-	for u in turn.units:
-		var s: Dictionary = snap_units.get(u[&"id"], {}) as Dictionary
-		if s.is_empty():
-			continue
-		u.clear()
-		u.merge(s.duplicate(true))
-	# 2) 重建 grid 占位（place_unit 原地重放 delta 为零，不动已恢复的朝向）
-	grid.units.clear()
-	for y in range(grid.height):
-		for x in range(grid.width):
-			grid.cell_to_unit[y][x] = null
-	for u in turn.units:
-		if bool(u.get(&"isDead", false)):
-			continue
-		var pos: Vector2i = u[&"position"]
-		grid.place_unit(u, pos.x, pos.y)
-	# 3) 掉落列表就地回写（_drop_ctx.loot 与 chapter.pending_loot 同引用）
-	var loot_arr: Array = _drop_ctx.get(&"loot", []) as Array
-	loot_arr.clear()
-	loot_arr.append_array((snap.get(&"loot", []) as Array).duplicate(true))
-	# 4) 表现层：位置同步 / 死亡复活（杀死亡 tween+还原淡出）/ 朝向 / 血条
-	for u in turn.units:
-		var us: UnitSprite3D = _unit_sprites.get(u[&"id"])
-		if us == null:
-			continue
-		if not bool(u.get(&"isDead", false)):
-			var raw_tw = _result_stage.tweens.get(u[&"id"])
-			if raw_tw != null and (raw_tw as Tween).is_valid():
-				(raw_tw as Tween).kill()
-			_result_stage.tweens.erase(u[&"id"])
-			us.visible = true
-			us.fade_alpha(1.0)
-			us.scale = Vector3.ONE
-		var pos: Vector2i = u[&"position"]
-		us.global_position = us._b2_cell_world(pos)
-		_sync_sprite_facing(u)
-		us.update_state()
-	# 5) 状态机复位：回退后回到空闲态，玩家重新选择
+## 快照回写后的状态机复位（battle_history_flow 回调）：回退后回到空闲态，玩家重新选择。
+func _reset_state_after_rewind() -> void:
 	selected_unit = {}
 	_pending_move_undo.clear()
 	_clear_range_highlight()
 	mode = Mode.IDLE
-	_refresh_all_units()
+	_sprites.refresh_all()
 
 
 ## 取消移动（移动完成后弹出菜单、按 ESC 时调用）：
@@ -2452,7 +2310,7 @@ func _open_pref_panel() -> void:
 
 
 # ============================================================
-# 胜负
+# 胜负（判定状态机；收据/结果演出数据与收尾在 BattleSettlementFlow 模块）
 # ============================================================
 func _check_battle_end(p_end_of_round: bool = false) -> bool:
 	if _battle_ended:
@@ -2465,79 +2323,27 @@ func _check_battle_end(p_end_of_round: bool = false) -> bool:
 		# 完整回合结束：defend_turns / seize 在此判定（rout 随时判定，兼容旧调用）
 		ctx["end_of_round"] = true
 		ctx["turns_survived"] = turn.turn_number
-		ctx["seize_held"] = _seize_cell_held()
+		ctx["seize_held"] = _settlement.seize_cell_held()
 	var result := turn.check_victory(enemies, ctx)
 	if result != &"win" and result != &"lose":
 		return false
 	if result == &"win":
-		print("[battle] 胜利！回合数=%d 存活玩家=%d" % [turn.turn_number, _alive_count(&"player")])
+		print("[battle] 胜利！回合数=%d 存活玩家=%d" % [turn.turn_number, _settlement.alive_count(&"player")])
 	else:
-		print("[battle] 败北 回合数=%d 存活敌方=%d" % [turn.turn_number, _alive_count(&"enemy")])
+		print("[battle] 败北 回合数=%d 存活敌方=%d" % [turn.turn_number, _settlement.alive_count(&"enemy")])
 
 	# 置位结束标志，阻止 turn_director 继续推进回合；先演算，后退出。
 	_battle_ended = true
 	mode = Mode.ANIMATING
 	_restore_result_visuals()
 	_commit_snapshot(result)  # 终局记录先行落盘：结算演出中断也不丢胜负
-	_present_result(result)
+	_settlement.present_result(result)
 	return true
 
 
-## seize 条件：目标格当前是否有存活玩家单位（回合结束时由 _check_battle_end 查询）。
-func _seize_cell_held() -> bool:
-	var v: Dictionary = turn.victory
-	if String(v.get(&"type", &"rout")) != "seize":
-		return false
-	var cell: Vector2i = v.get(&"cell", Vector2i(-1, -1))
-	for u in grid.units.values():
-		if u.faction == &"player" and not u.isDead and u.position == cell:
-			return true
-	return false
-
-
-## 结算演出（_check_battle_end 与恢复局共用）。
-func _present_result(result: StringName) -> void:
-	_campaign_result = result
-	if not _campaign_token.is_empty():
-		_settle_campaign(result)
-	var data := {
-		# campaign 模式严格只信 receipt（战场掉落字段名固定为 loot，固定通关
-		# 奖励 items/items_awarded 由 Hub 收据展示，两处分行不合并）；W2 落地
-		# 前 receipt 无 loot 键 → 空数组 → 演出省略掉落行，不虚构奖励。
-		# 非 campaign（世界战斗）保持 chapter 顶层 loot 原数据来源不变。
-		"loot": (
-			_campaign_receipt.get("loot", [])
-			if not _campaign_token.is_empty()
-			else chapter.get("loot", [])
-		),
-		"exp": int(chapter.get("exp", 0)),
-		"gold": int(_campaign_receipt.get("gold", chapter.get("gold", 0))),
-		"chapter_end": bool(chapter.get("chapterEnd", false)),
-		"chapter_title": String(chapter.get("title", "")),
-		"return_hint": "重新开始" if _standalone_debug else (
-			"返回营地" if not _campaign_token.is_empty() else "返回世界"
-		),
-		# 升级差分随成功 receipt 发布；非 campaign receipt 为空 → 空数组，
-		# 演出层按空省略成长分节，不虚构成长。
-		"level_ups": _campaign_receipt.get("level_ups", []),
-	}
-	var survivors: Array = _units_by_life(
-		&"player" if result == &"win" else &"enemy", true
-	)
-	var defeated: Array = _units_by_life(
-		&"enemy" if result == &"win" else &"player", false
-	)
-	battle_ui.result_finished.connect(_on_result_presentation_finished, CONNECT_ONE_SHOT)
-	battle_ui.play_result(result, data, survivors, defeated)
-
-
+## 结果名单（契约兼容委托；权威实现 BattleSettlementFlow.units_by_life）。
 func _units_by_life(faction: StringName, alive: bool) -> Array:
-	var units: Array = []
-	# 死亡单位已从 grid.units 移除；结果名单必须遍历 chapter 的权威单位数组。
-	for unit in chapter.playerUnits + chapter.enemyUnits:
-		if unit.faction == faction and (not unit.isDead) == alive:
-			units.append(unit)
-	return units
+	return _settlement.units_by_life(faction, alive)
 
 
 # ============================================================
@@ -2566,128 +2372,52 @@ func _on_presentation_sound(cue: StringName) -> void:
 	_sfx.on_presentation_sound(cue)
 
 
+## campaign 幂等结算（契约兼容委托；权威实现 BattleSettlementFlow.settle）。
 func _settle_campaign(result: StringName) -> bool:
-	if not _campaign_receipt.is_empty():
-		return true
-	var receipt: Dictionary = CampaignBattleBridgeScript.settle(
-		get_tree(), _campaign_token, result, chapter)
-	if not bool(receipt.get("ok", false)):
-		battle_ui.show_toast("冒险保存失败：%s。请点击退出战斗重试。" % String(receipt.get("error", "")))
-		return false
-	_campaign_receipt = receipt
-	print("[campaign] settled result=%s token=%s" % [String(result), _campaign_token])
-	return true
+	return _settlement.settle(result)
 
 
+## 结算演出结束收尾（契约兼容委托；权威实现 BattleSettlementFlow._on_result_finished）。
 func _on_result_presentation_finished(result: StringName, skipped: bool) -> void:
-	_restore_result_visuals()
-	if not _campaign_token.is_empty():
-		if not _settle_campaign(result):
-			return
-		SceneArgs.battle_args = {}
-	# 章回剧情幕：胜利后、离开战斗场景回战役结算前播 post_battle 幕
-	# （幂等：播过/已看过直接跳过；失败/撤退不播）。
-	if result == &"win":
-		await _play_story_post_battle_act()
-	print("[battle] ResultFinished result=%s skipped=%s" % [String(result), str(skipped)])
-	var tree := get_tree()
-	if tree != null and not return_to_scene.is_empty():
-		tree.change_scene_to_file(return_to_scene)
-
-
-## 统计存活单位数（按 faction）。L1 埋点辅助用。
-func _alive_count(faction: StringName) -> int:
-	var n := 0
-	for u in grid.units.values():
-		if not u.isDead and u.faction == faction:
-			n += 1
-	return n
+	await _settlement._on_result_finished(result, skipped)
 
 
 # ============================================================
 # 章回剧情幕（story/captions 幕/lines 通道；与 studio_dialogue graph 通道并行）
 # ============================================================
 
-## 装配剧情幕：campaign 战斗按绑定表（campaign_level_id > 战场 id > 名称包含）
-## 定位章回 captions 并解析（绑定表 res://data/story_bindings.json）。非
-## campaign、绑定未命中、文件缺失/解析失败 → 保持空装配（各钩子零行为），
-## 缺失 push_warning 登记，不阻断战斗。
+## 装配剧情幕（模块懒建：campaign 战斗按绑定表定位章回 captions；装配与幂等
+## 底座在 BattleStoryFlow，非 campaign/绑定未命中 → 空装配，各钩子零行为）。
 func _setup_story_captions() -> void:
-	if _campaign_token.is_empty():
-		return
-	var campaign_level_id := String(SceneArgs.battle_args.get("campaign_level_id", ""))
-	var binding: Dictionary = StoryBindingsScript.match(chapter, campaign_level_id)
-	if binding.is_empty():
-		return
-	var loaded: Dictionary = StoryCaptionsLoaderScript.load_for_binding(binding)
-	if not bool(loaded.get("ok", false)):
-		push_warning("[story] 章回剧情幕禁用：%s" % String(loaded.get("error", "")))
-		return
-	var captions: Dictionary = loaded["captions"]
-	var chapter_id := String(captions.get("chapter_id", ""))
-	if chapter_id.is_empty():
-		return
-	var scheduler = StoryActSchedulerScript.new(captions)
-	# 幂等底座：战役侧已看标记注入调度器（读档/重试不重播）。
-	var session := get_tree().root.get_node_or_null("CampaignSession")
-	if session != null and session.has_method("story_seen_scenes"):
-		scheduler.mark_seen(session.story_seen_scenes(chapter_id))
-	_story_captions = captions
-	_story_scheduler = scheduler
-	_story_chapter_id = chapter_id
-	print("[story] 章回剧情幕已装配 chapter=%s scenes=%d" % [
-		chapter_id, (captions.get("scenes", []) as Array).size()])
+	if _story_flow == null:
+		_story_flow = BattleStoryFlowScript.new()
+		_story_flow.name = "BattleStoryFlow"
+		add_child(_story_flow)
+	_story_flow.setup_captions(chapter, _campaign_token)
 
 
 func _play_story_pre_battle_act() -> void:
-	if _story_scheduler == null:
+	if _story_flow == null:
 		return
-	await _play_story_act(_story_scheduler.pre_battle_act(), "开始战斗")
+	await _story_flow.pre_battle_act()
 
 
 func _play_story_turn_act(turn_num: int) -> void:
-	if _story_scheduler == null:
+	if _story_flow == null:
 		return
-	await _play_story_act(_story_scheduler.act_for_boss_or_turn(turn_num))
+	await _story_flow.turn_act(turn_num)
 
 
 func _play_story_boss_engage_act(attacker: Dictionary, defender: Dictionary) -> void:
-	if _story_scheduler == null:
+	if _story_flow == null:
 		return
-	if not (bool(attacker.get("is_boss", false)) or bool(defender.get("is_boss", false))):
-		return
-	# boss 接战无视回合门槛（turn -1）：接战本身即命中条件。
-	await _play_story_act(_story_scheduler.boss_engage_act(-1))
+	await _story_flow.boss_engage_act(attacker, defender)
 
 
 func _play_story_post_battle_act() -> void:
-	if _story_scheduler == null:
+	if _story_flow == null:
 		return
-	await _play_story_act(_story_scheduler.post_battle_act())
-
-
-## 播一幕（空字典直接返回）：幕标记在播放前落盘（战役侧 sidecar，崩溃/
-## 重试/读档都不重播，跳过也算已看）；幕期间 mode=ANIMATING 锁输入并隐藏
-## 战斗 HUD（与 graph 战前对话同一遮挡理由：HUD layer 101 高于对话层 40 且
-## 参与命中测试），播完精确恢复。纯表现层，不写战斗状态与随机流。
-func _play_story_act(scene: Dictionary, end_label: String = "继续") -> void:
-	if scene.is_empty() or _story_captions.is_empty():
-		return
-	var session := get_tree().root.get_node_or_null("CampaignSession")
-	if session != null and session.has_method("mark_story_scene_seen"):
-		session.mark_story_scene_seen(_story_chapter_id, String(scene.get("id", "")))
-	var hud_visible := battle_ui.visible
-	battle_ui.visible = false
-	var previous_mode := mode
-	mode = Mode.ANIMATING
-	var overlay := StoryCaptionsOverlayScript.new()
-	add_child(overlay)
-	overlay.play(_story_captions, scene, end_label)
-	await overlay.finished
-	if not is_inside_tree():
-		return
-	battle_ui.visible = hud_visible
-	mode = previous_mode
+	await _story_flow.post_battle_act()
 
 
 # ============================================================
@@ -2709,7 +2439,7 @@ func _exit_tree() -> void:
 	# 防御：加载遮罩只在战斗演出预热窗口内使用，任何退出路径（胜/负/切场景/异常）都不残留。
 	LoadingScreen.hide_loading()
 	_restore_result_visuals()
-	if _save != null and _campaign_receipt.is_empty():
+	if _save != null and (_settlement == null or not _settlement.has_receipt()):
 		_save.flush()  # 防半途退出：用最近一次完整快照补落盘（幂等）
 	if _presentation_audio != null:
 		_presentation_audio.stop()

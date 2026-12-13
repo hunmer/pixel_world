@@ -74,6 +74,8 @@ static func parse_config(data: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	if raw_levels is not Array or raw_levels.is_empty():
 		return fail.call("冒险配置 levels 不能为空")
 	var levels: Array = []
+	var scenes: Array = []
+	var home := {}
 	var seen_ids := {}
 	for i in raw_levels.size():
 		var entry: Variant = raw_levels[i]
@@ -105,11 +107,18 @@ static func parse_config(data: Dictionary, opts: Dictionary = {}) -> Dictionary:
 		if chapter.get("playerUnits", []).is_empty():
 			return fail.call("关卡 %s 没有玩家单位槽位，无法作为冒险关卡" % level_id)
 		var level := {
-			"index": i,
+			"index": levels.size(),
 			"id": level_id,
 			"name": level_name,
 			"source": source,
 		}
+		if entry.get("mapType", "battle") == "scene":
+			scenes.append(level)
+			if entry.get("isDefault", false):
+				if not home.is_empty():
+					return fail.call("战役只能设置一张默认场景地图")
+				home = level
+			continue
 		if entry.has("rewards"):
 			var level_rewards: Variant = entry["rewards"]
 			if level_rewards is not Dictionary:
@@ -120,6 +129,8 @@ static func parse_config(data: Dictionary, opts: Dictionary = {}) -> Dictionary:
 			level["rewards"] = reward_check.rewards
 		levels.append(level)
 
+	if levels.is_empty():
+		return fail.call("战役缺少可出征的战斗地图")
 	var raw_rewards: Variant = data.get("rewards", {})
 	if raw_rewards is not Dictionary:
 		return fail.call("rewards 必须是对象")
@@ -133,6 +144,8 @@ static func parse_config(data: Dictionary, opts: Dictionary = {}) -> Dictionary:
 		"config": {
 			"version": version,
 			"levels": levels,
+			"scenes": scenes,
+			"home": home,
 			"rewards": reward_check.rewards,
 		},
 	}

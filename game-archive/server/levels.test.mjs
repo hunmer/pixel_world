@@ -866,3 +866,20 @@ test("对话档案复合引用：格式把关、发布校验、levels.json 原�
     assert.ok(Buffer.from(zip[`blobs/${sha.slice(0, 2)}/${sha}`]).equals(bytes))
   }
 })
+
+test("默认场景唯一，切换后旧修订失效，战役需要战斗关卡", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const project = await createProject(studio.base)
+  const map = await createMap(studio.base, project, rowsDocument)
+  const doc = { mapId: map.id, mapType: "scene", isDefault: true }
+  assert.equal((await createLevel(studio.base, project, { ...doc, mapType: "battle" })).response.status, 400)
+  const first = await createLevel(studio.base, project, doc)
+  const second = await createLevel(studio.base, project, doc)
+  const url = `/api/v1/projects/${project}/levels/${first.body.id}`
+  const previous = await (await request(studio.base, "GET", url)).json()
+  assert.equal(previous.document.isDefault, undefined)
+  assert.equal(previous.revision, 2)
+  assert.equal((await request(studio.base, "PUT", url, {revision: 1, document: doc})).status, 409)
+  assert.equal((await publishCampaign(studio.base, project, [second.body.id])).response.status, 400)
+})

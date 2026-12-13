@@ -68,7 +68,7 @@ func _run(scenario: Dictionary) -> Dictionary:
 		_grid.place_unit(u, (u[&"position"] as Vector2i).x, (u[&"position"] as Vector2i).y)
 	for u in (_chapter["enemyUnits"] as Array):
 		_grid.place_unit(u, (u[&"position"] as Vector2i).x, (u[&"position"] as Vector2i).y)
-	# 2a) 逻辑朝向初始化（与 battle.gd _orient_units_toward_opponents 同规则：
+	# 2a) 逻辑朝向初始化（与 battle.gd/BattleSpriteFlow.orient_to_opponents 同规则：
 	#     面向最近敌）；此后移动由 place_unit 内 face_move 维护，背击规则与演出链路一致。
 	FacingRules.initialize_facings(_grid.units.values())
 	# 3) 初始化覆盖（loader 已校验单位存在与字段白名单）

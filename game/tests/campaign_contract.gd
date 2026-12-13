@@ -148,6 +148,17 @@ func _test_config_validation() -> void:
 		"rewards": {"first_clear": {"gold": 10, "items": []}, "repeat": {"gold": 5, "items": []}},
 	}
 	_expect(CampaignConfigScript.parse_config(good).ok, "config_validation: 合法配置应通过")
+	var mixed := good.duplicate(true)
+	var town := {"id": "camp", "name": "营地", "source": good.levels[0].source, "mapType": "scene", "isDefault": true}
+	mixed.levels.push_front(town)
+	var parsed := CampaignConfigScript.parse_config(mixed)
+	_expect(parsed.ok and parsed.config.home.id == "camp" and parsed.config.levels.size() == 1 and parsed.config.levels[0].index == 0, "默认场景不占据战斗序号")
+	mixed.levels.append({"id": "camp2", "name": "副城", "source": town.source, "mapType": "scene", "isDefault": true})
+	_expect(not CampaignConfigScript.parse_config(mixed).ok, "拒绝多个默认场景")
+	var scene_doc := {"rows": [".."], "playerUnits": [{"class": "swordsman", "x": 0, "y": 0}], "enemyUnits": []}
+	_expect(not BattlefieldLoaderScript.load_battlefield_inline(scene_doc).ok, "战斗地图仍需敌军")
+	scene_doc.mapType = "scene"
+	_expect(BattlefieldLoaderScript.load_battlefield_inline(scene_doc).ok, "场景地图允许无敌军")
 	var cases := [
 		{"d": {"version": 2}, "why": "版本不支持"},
 		{"d": {"version": 1, "levels": []}, "why": "levels 为空"},

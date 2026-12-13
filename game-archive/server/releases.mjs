@@ -384,6 +384,10 @@ export function buildCampaignDocument(entries) {
         name: entry.name,
         source: `campaign/levels/${index + 1}.json`,
       }
+      if (entry.mapType === "scene") {
+        level.mapType = "scene"
+        if (entry.isDefault) level.isDefault = true
+      }
       if (entry.rewards !== undefined) level.rewards = entry.rewards
       return level
     }),
@@ -539,6 +543,8 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
         campaignId: campaignLevelIds?.[index] ?? undefined,
         levelRevision: envelope.revision,
         name,
+        mapType: levelDocument.mapType,
+        isDefault: levelDocument.isDefault,
         mapId: levelDocument.mapId,
         mapRevision: levelDocument.mapRevision ?? mapEnvelope.revision,
         rewards,
@@ -546,6 +552,9 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       documents.push(compiled)
     }
 
+    if (entries.every((entry) => entry.mapType === "scene")) {
+      return response.status(400).json({ error: "战役至少需要一张战斗地图，用于创建队伍和出城。", path: "levelIds" })
+    }
     // 依赖解析在写任何文件之前：缺引用/缺字节直接 422 定位，不留半成品。
     const dependencies = collectReleaseDependencies(assetsRoot, projectId, documents)
     if (dependencies.error) {

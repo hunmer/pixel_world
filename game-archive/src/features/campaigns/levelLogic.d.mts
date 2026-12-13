@@ -54,6 +54,8 @@ export interface LevelForm {
   name: string
   /** 发布标记：勾选后该关卡纳入战役发布选择；只影响 studio 侧，不进战场 JSON。 */
   published: boolean
+  mapType: "battle" | "scene"
+  isDefault: boolean
   sides: { playerUnits: SideForm; enemyUnits: SideForm }
   victoryMode: "inherit" | "override"
   victory: VictoryForm

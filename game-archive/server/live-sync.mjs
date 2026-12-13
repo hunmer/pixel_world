@@ -219,6 +219,8 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
         levelRevision: envelope.revision,
         campaignId: levelEntry.campaignId ?? undefined,
         name,
+        mapType: levelDocument.mapType,
+        isDefault: levelDocument.isDefault,
         mapId: levelDocument.mapId,
         mapRevision: mapEnvelope.revision,
         rewards,

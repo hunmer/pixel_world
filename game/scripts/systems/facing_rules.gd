@@ -3,7 +3,7 @@
 ## 逻辑朝向是 UnitData 上的运行时字段 unit.facing: Vector2i（网格空间，逐轴 sign 的
 ## 单位向量，不随相机旋转；与表现层 UnitSprite3D._facing_world 解耦）。
 ## 生命周期：
-##   - 开场 initialize_facings：每个单位面向最近敌方（与表现层 _orient_units_toward_opponents 同语义）；
+##   - 开场 initialize_facings：每个单位面向最近敌方（与表现层 BattleSpriteFlow.orient_to_opponents 同语义）；
 ##   - 移动 face_move（由 GridSystem.place_unit 统一接线）：面向移动方向；
 ##   - Vector2i.ZERO = 「无朝向」（旧档/未初始化单位），永不判背击 —— 兼容旧存档与纯单测。
 ## 背击判定：受击者面朝方向与「指向攻击者方向」点积 < 0（背对攻击者）才触发；

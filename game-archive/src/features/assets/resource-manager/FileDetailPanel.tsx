@@ -1,7 +1,8 @@
-// FileDetailPanel.tsx — 右侧常驻详情栏：预览（图/音/视/文本入口）、只读属性、
-// 可编辑元数据（资源类 / 父资源 / 游戏内容三态 / 描述文本域）；meta 保存失败内联展示。
+// FileDetailPanel.tsx — 右侧常驻详情栏：预览（图/音/视/文本入口）、只读属性（路径
+// 行内联复制按钮）、可编辑元数据（资源类 / 父资源 / 游戏内容三态 / 描述文本域）；
+// meta 保存失败内联展示。
 import { useEffect, useState } from "react"
-import { ExternalLink, File as FileIcon, FileText, Link2 } from "lucide-react"
+import { Check, Copy, ExternalLink, File as FileIcon, FileText, Link2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -62,6 +63,22 @@ export function FileDetailPanel({
   const descriptionDirty = descriptionDraft !== (file.description ?? "")
   const descriptionOverLimit = descriptionDraft.length > DESCRIPTION_MAX
 
+  // 路径复制：成功后 2 秒内图标换勾、title 显示“已复制”；切换文件时复位。
+  // 剪贴板不可用（非安全上下文等）静默失败——路径本身已明文展示，可手动选中复制。
+  const [pathCopied, setPathCopied] = useState(false)
+  useEffect(() => {
+    setPathCopied(false)
+  }, [file.id])
+  const copyPath = () => {
+    void navigator.clipboard
+      ?.writeText(file.path)
+      .then(() => {
+        setPathCopied(true)
+        window.setTimeout(() => setPathCopied(false), 2000)
+      })
+      .catch(() => {})
+  }
+
   return (
     <section className="scroll-area min-h-0 flex-1 overflow-y-auto rounded-xl border bg-card p-4" aria-label="资源详情">
       <div className="grid gap-4">
@@ -101,7 +118,20 @@ export function FileDetailPanel({
         <div className="min-w-0 space-y-3">
           <div className="space-y-1">
             <p className="truncate text-sm font-medium">{file.name}</p>
-            <p className="break-all font-mono text-[11px] text-muted-foreground">{file.path}</p>
+            <div className="flex items-start justify-between gap-1">
+              <p className="min-w-0 break-all font-mono text-[11px] text-muted-foreground">{file.path}</p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0 text-muted-foreground"
+                aria-label={pathCopied ? "已复制路径" : "复制文件路径"}
+                title={pathCopied ? "已复制" : "复制文件路径"}
+                onClick={copyPath}
+              >
+                {pathCopied ? <Check aria-hidden /> : <Copy aria-hidden />}
+              </Button>
+            </div>
             <p className="font-mono text-[11px] text-muted-foreground">
               id {file.id} · {file.mime} · {formatBytes(file.bytes)} · {formatUpdatedAt(file.updatedAt)}
             </p>

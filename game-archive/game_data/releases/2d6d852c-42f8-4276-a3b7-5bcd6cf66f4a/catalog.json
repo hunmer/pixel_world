@@ -1,7 +1,7 @@
 {
 	"projectId": "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a",
-	"nextVersion": 12,
-	"recommendedVersion": "11",
+	"nextVersion": 13,
+	"recommendedVersion": "12",
 	"releases": {
 		"1": {
 			"kind": "campaign",
@@ -283,6 +283,33 @@
 			],
 			"createdAt": "2026-12-12T18:30:45.839Z",
 			"depsFingerprint": "0f8b1d56b3e799003b7a2993b8ba4f054220f71030160a75b3964350aef383bd",
+			"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
+		},
+		"12": {
+			"kind": "campaign",
+			"levelsKey": "2d4d289f-b10c-4051-b376-b7d3c675a721@lvl1@c52a779c-c28a-446f-88bb-568d2b04f0d5@2@|9eb493ee-3bb4-4066-866c-2710b99d0a2d@lvl1@7d079e92-de52-4cd9-96b4-538e374deea8@1@|37fb3eb0-15b3-4f06-b2cb-c4834537b62a@lvl1@39bc1e21-5e2b-48a1-b1db-ee66c86b96a7@1@",
+			"levels": [
+				{
+					"levelId": "2d4d289f-b10c-4051-b376-b7d3c675a721",
+					"levelRevision": 1,
+					"mapId": "c52a779c-c28a-446f-88bb-568d2b04f0d5",
+					"mapRevision": 2
+				},
+				{
+					"levelId": "9eb493ee-3bb4-4066-866c-2710b99d0a2d",
+					"levelRevision": 1,
+					"mapId": "7d079e92-de52-4cd9-96b4-538e374deea8",
+					"mapRevision": 1
+				},
+				{
+					"levelId": "37fb3eb0-15b3-4f06-b2cb-c4834537b62a",
+					"levelRevision": 1,
+					"mapId": "39bc1e21-5e2b-48a1-b1db-ee66c86b96a7",
+					"mapRevision": 1
+				}
+			],
+			"createdAt": "2026-12-13T13:03:32.281Z",
+			"depsFingerprint": "0eacedf9866da5e943eaa28a0e9451fb0f2d4989269a3b568855ef5167f860fb",
 			"contentFingerprint": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7"
 		}
 	}

@@ -436,3 +436,13 @@ test("网络失败归一为 status 0，非 JSON 错误体回退通用文案", as
 test("createCampaignsClient 缺少 fetch 实现时抛 TypeError", () => {
   assert.throws(() => createCampaignsClient({ fetchImpl: null }), TypeError)
 })
+
+test("场景设置往返，预览只保留主角且不改变战斗底稿", () => {
+  const doc = { mapId: "town", mapType: "scene", isDefault: true, published: true }
+  const form = levelDocumentToForm(doc)
+  assert.deepEqual(levelFormToDocument(form).document, doc)
+  assert.equal(previewLevelError(mapDocument, doc), null)
+  assert.deepEqual(compileLevelPreview(mapDocument, doc).enemyUnits, [])
+  assert.equal(mapDocument.enemyUnits.length, 1)
+  assert.equal(levelDocumentToForm({ mapId: "old" }).mapType, "battle")
+})

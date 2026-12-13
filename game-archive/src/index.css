@@ -212,6 +212,21 @@
   }
 }
 
+/* 故事画布（ReactFlow v13）：库默认配色走 color-scheme + light-dark()，解析依据是
+   浏览器/系统配色而非 <html>.dark——系统深色时，应用亮色主题下画布仍渲染深色底，
+   切换应用主题画布也不跟随。本应用主题只走 html 的 dark class（见 theme.ts），
+   故这里把画布 color-scheme 钉到应用主题上：未分层规则优先于库的 @layer xyflow，
+   背景点阵 / 控件 / 小地图的 light-dark() 默认值随之跟随应用主题切换。 */
+.react-flow {
+  color-scheme: light;
+}
+
+.dark .react-flow {
+  color-scheme: dark;
+  /* 画布底色跟随页面：暗色下透出外层面板的 slate-900，而非库默认的 #141414 */
+  --xy-background-color: transparent;
+}
+
 /* 故事画布：ReactFlow 自带控件（Controls / MiniMap）默认白底，暗色下整体压暗。 */
 .dark .react-flow__controls-button {
   background-color: rgba(255, 255, 255, 0.08);
