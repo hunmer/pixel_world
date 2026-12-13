@@ -77,6 +77,7 @@ var _skipped := false
 var _last_event: Dictionary = {}
 var _real_units := {}      ## id -> 真实单位 dict（只读）
 var _stage_units := {}     ## id -> 代理单位 dict（HP 推进）
+var _source_sprites := {}
 var _sprites := {}         ## id -> 代理 UnitSprite3D
 var _slots := {}           ## id -> {cell, side, facing}
 var _death_tweens: Array = []
@@ -152,7 +153,9 @@ func present(event: Dictionary, unit_sprites: Dictionary, anim_speed: float = 1.
 		var sprite: Node = unit_sprites[unit_id]
 		if sprite != null and is_instance_valid(sprite):
 			units[unit_id] = sprite.unit
+	_source_sprites = unit_sprites
 	await present_units(event, units, anim_speed, skipped)
+	_source_sprites = {}
 
 
 func present_units(event: Dictionary, units: Dictionary, anim_speed: float = 1.0, skipped: bool = false) -> void:
@@ -282,6 +285,9 @@ func _build_stage(event: Dictionary, participants: Array = []) -> void:
 		var sprite: UnitSprite3D = UnitSpriteScript.new()
 		_unit_root.add_child(sprite)
 		var visual_facing: Vector3 = slot[&"facing"] if align_side_facing else Vector3.ZERO
+		var original: UnitSprite3D = _source_sprites.get(unit_id)
+		if is_instance_valid(original):
+			sprite.copy_battle_visual(original)
 		sprite.setup_stage(proxy, _camera, visual_facing)
 		sprite.set_facing_world(slot[&"facing"])
 		_sprites[unit_id] = sprite

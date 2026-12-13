@@ -2,8 +2,19 @@
 // 编辑入口）、派生连线（幕次顺序 / 选项 / 路线，只读不可删）与自定义连线（可删可改
 // 标签）的样式构建。泳道归属与默认布局见 layout.ts，节点卡片渲染见 SceneNode.tsx。
 import { MarkerType, type Edge, type Node } from "@xyflow/react"
-import type { StoryChapter, StoryDerivedEdge, StoryEdgeDraft, StoryPosition } from "./api"
-import { buildDefaultPositions, chapterLane, truncateLabel, type Lane } from "./layout"
+import type { MapMeta } from "../maps/types"
+import type { StoryChapter, StoryDerivedEdge, StoryEdgeDraft, StoryFlow, StoryFlowNode, StoryPosition } from "./api"
+import {
+  buildDefaultPositions,
+  chapterLane,
+  FLOW_GROUP_GAP,
+  FLOW_HEADER_HEIGHT,
+  FLOW_NODE_HEIGHT,
+  FLOW_NODE_WIDTH,
+  FLOW_PADDING,
+  truncateLabel,
+  type Lane,
+} from "./layout"
 
 export interface SceneNodeData extends Record<string, unknown> {
   chapterId: string
@@ -19,6 +30,37 @@ export interface SceneNodeData extends Record<string, unknown> {
 }
 
 export type SceneNodeType = Node<SceneNodeData, "scene">
+
+interface FlowBranchOption {
+  id: string
+  label: string
+}
+
+export interface FlowGroupData extends Record<string, unknown> {
+  flowId: string
+  name: string
+  empty: boolean
+  branches: FlowBranchOption[]
+  selectedBranch: string
+  onSelectBranch: (flowId: string, edgeId: string) => void
+  onDelete: (flowId: string) => void
+}
+
+export interface FlowItemData extends Record<string, unknown> {
+  flowId: string
+  nodeId: string
+  kind: StoryFlowNode["kind"]
+  refId: string
+  chapterId?: string
+  title: string
+  thumbnail?: string | null
+  missing: boolean
+  dimmed: boolean
+}
+
+export type FlowGroupNodeType = Node<FlowGroupData, "flowGroup"> & { type: "flowGroup" }
+export type FlowItemNodeType = Node<FlowItemData, "flowItem"> & { type: "flowItem" }
+export type StoryCanvasNode = (SceneNodeType & { type: "scene" }) | FlowGroupNodeType | FlowItemNodeType
 
 export const EDGE_COLOR: Record<string, string> = {
   sequence: "#94a3b8",
@@ -80,7 +122,7 @@ export function buildSceneNodes(
   chapters: StoryChapter[],
   positions: Record<string, StoryPosition>,
   onEdit?: (sceneId: string) => void,
-): SceneNodeType[] {
+): (SceneNodeType & { type: "scene" })[] {
   const defaults = buildDefaultPositions(chapters)
   return chapters.flatMap((chapter) =>
     chapter.scenes.map((scene, index) => {
@@ -99,4 +141,134 @@ export function buildSceneNodes(
       return { id: scene.id, type: "scene" as const, position: position ?? { x: 0, y: 0 }, data }
     }),
   )
+}
+
+/** 组和节点 ID 分开编码；不同流程可以合法使用相同的节点或连线 ID。 */
+function canvasId(kind: "group" | "item" | "edge", flowId: string, itemId?: string) {
+  return JSON.stringify([kind, flowId, itemId])
+}
+
+function getBranchRoute(flow: StoryFlow, branch?: StoryEdgeDraft) {
+  if (!branch) return null
+  const routeNodes = new Set([branch.from])
+  const routeEdges = new Set([branch.id])
+  const pending = [branch.to]
+  while (pending.length > 0) {
+    const nodeId = pending.pop()!
+    if (routeNodes.has(nodeId)) continue
+    routeNodes.add(nodeId)
+    for (const edge of flow.edges) {
+      if (edge.from === nodeId) {
+        routeEdges.add(edge.id)
+        pending.push(edge.to)
+      }
+    }
+  }
+  return { routeNodes, routeEdges }
+}
+
+export function buildFlowGroups(
+  flows: StoryFlow[],
+  chapters: StoryChapter[],
+  maps: MapMeta[],
+  selectedBranches: Record<string, string>,
+  onSelectBranch: FlowGroupData["onSelectBranch"],
+  onDelete: FlowGroupData["onDelete"],
+): { nodes: StoryCanvasNode[]; edges: Edge[] } {
+  const chaptersById = new Map(chapters.map((chapter) => [chapter.id, chapter]))
+  const scenesById = new Map(chapters.flatMap((chapter) => chapter.scenes.map((scene) => [scene.id, { chapter, scene }] as const)))
+  const mapsById = new Map(maps.map((map) => [map.id, map]))
+  const result: { nodes: StoryCanvasNode[]; edges: Edge[] } = { nodes: [], edges: [] }
+  let x = 0
+  let y = 0
+  let rowHeight = 0
+
+  for (const [index, flow] of flows.entries()) {
+    const groupId = canvasId("group", flow.id)
+    const outgoingCount = new Map<string, number>()
+    for (const edge of flow.edges) outgoingCount.set(edge.from, (outgoingCount.get(edge.from) ?? 0) + 1)
+    const branchEdges = flow.edges.filter((edge) => (outgoingCount.get(edge.from) ?? 0) > 1)
+    const branch = branchEdges.find((edge) => edge.id === selectedBranches[flow.id])
+    const route = getBranchRoute(flow, branch)
+    let width = 480
+    let height = 280
+    const items = flow.nodes.map((node): FlowItemNodeType => {
+      const position = {
+        x: Math.max(FLOW_PADDING, node.position.x),
+        y: Math.max(FLOW_HEADER_HEIGHT, node.position.y),
+      }
+      width = Math.max(width, position.x + FLOW_NODE_WIDTH + FLOW_PADDING)
+      height = Math.max(height, position.y + FLOW_NODE_HEIGHT + FLOW_PADDING)
+      const chapter = node.kind === "chapter" ? chaptersById.get(node.refId) : undefined
+      const scene = node.kind === "scene" ? scenesById.get(node.refId) : undefined
+      const map = node.kind === "map" ? mapsById.get(node.refId) : undefined
+      return {
+        id: canvasId("item", flow.id, node.id),
+        type: "flowItem",
+        parentId: groupId,
+        extent: "parent",
+        position,
+        data: {
+          flowId: flow.id,
+          nodeId: node.id,
+          kind: node.kind,
+          refId: node.refId,
+          chapterId: chapter?.id ?? scene?.chapter.id,
+          title: chapter?.title ?? scene?.scene.title ?? map?.name ?? node.refId,
+          thumbnail: map?.thumbnail,
+          missing: !chapter && !scene && !map,
+          dimmed: !!route && !route.routeNodes.has(node.id),
+        },
+      }
+    })
+    const itemById = new Map(items.map((item) => [item.data.nodeId, item]))
+    result.nodes.push({
+      id: groupId,
+      type: "flowGroup",
+      position: { x, y },
+      style: { width, height },
+      draggable: false,
+      selectable: false,
+      deletable: false,
+      connectable: false,
+      data: {
+        flowId: flow.id,
+        name: flow.name,
+        empty: items.length === 0,
+        branches: branchEdges.map((edge) => ({
+          id: edge.id,
+          label: `${itemById.get(edge.from)?.data.title ?? edge.from} → ${edge.label || itemById.get(edge.to)?.data.title || edge.to}`,
+        })),
+        selectedBranch: branch?.id ?? "",
+        onSelectBranch,
+        onDelete,
+      },
+    }, ...items)
+    for (const edge of flow.edges) {
+      const dimmed = !!route && !route.routeEdges.has(edge.id)
+      const viewEdge = toManualFlowEdge({
+        ...edge,
+        id: canvasId("edge", flow.id, edge.id),
+        from: canvasId("item", flow.id, edge.from),
+        to: canvasId("item", flow.id, edge.to),
+      })
+      result.edges.push({
+        ...viewEdge,
+        zIndex: 2,
+        animated: edge.id === branch?.id,
+        style: { ...viewEdge.style, opacity: dimmed ? 0.25 : 1 },
+        data: { ...viewEdge.data, flowId: flow.id, edgeId: edge.id },
+      })
+    }
+
+    rowHeight = Math.max(rowHeight, height)
+    if (index % 2 === 0) {
+      x = width + FLOW_GROUP_GAP
+    } else {
+      x = 0
+      y += rowHeight + FLOW_GROUP_GAP
+      rowHeight = 0
+    }
+  }
+  return result
 }

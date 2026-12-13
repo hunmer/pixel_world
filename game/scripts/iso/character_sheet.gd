@@ -28,7 +28,9 @@ const POSE_DOWNED := &"downed"
 const DIAGONAL_START_ROW := 13
 const DIAGONAL_COLUMNS := 6
 const DIAGONAL_DIRECTION_FRAMES := 25
-const DIAGONAL_ATLAS_HEIGHT := 22 * Sheet.FRAME_HEIGHT
+const ATTACK_START_ROW := 22
+const ATTACK_COUNT := 16
+const DIAGONAL_ATLAS_HEIGHT := (ATTACK_START_ROW + 3) * Sheet.FRAME_HEIGHT
 # 起始帧、帧数、每秒帧数。右下段之后紧接右上段，水平镜像得到左侧两向。
 const DIAGONAL_CLIPS := {
 	POSE_IDLE: Vector3i(0, 4, 6),
@@ -40,7 +42,7 @@ const DIAGONAL_CLIPS := {
 static func has_diagonal_atlas(character_id: StringName) -> bool:
 	var texture := Sheet.sheet_texture(character_id)
 	return texture != null and texture.get_width() == DIAGONAL_COLUMNS * Sheet.FRAME_WIDTH \
-		and texture.get_height() == DIAGONAL_ATLAS_HEIGHT
+		and texture.get_height() >= ATTACK_START_ROW * Sheet.FRAME_HEIGHT
 
 
 static func diagonal_clip(pose: StringName, screen_delta: Vector2) -> Vector3i:

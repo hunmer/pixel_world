@@ -2,7 +2,7 @@
 // 渲染幕节点 / 派生与自定义连线 / 图例 / 小地图（泳道配色），对外经 onReady 暴露
 // CanvasApi（focusChapter 聚焦章节、fit 适配全部）。节点与边数据由父层构建传入，
 // 连接 / 删除 / 拖拽停止 / 双击等交互回调也由父层提供。
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 import {
   Background,
   ConnectionLineType,
@@ -10,6 +10,7 @@ import {
   MiniMap,
   Panel,
   ReactFlow,
+  useNodesInitialized,
   useEdgesState,
   useNodesState,
   useReactFlow,
@@ -18,21 +19,33 @@ import {
   type NodeMouseHandler,
   type OnConnect,
   type OnEdgesDelete,
+  type OnNodesDelete,
   type OnNodeDrag,
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
 import { SceneNode } from "./SceneNode"
-import { EDGE_COLOR, type SceneNodeData, type SceneNodeType } from "./flowGraph"
-import { LANE_STYLE } from "./layout"
+import { FlowGroupNode, FlowItemNode } from "./FlowNodes"
+import { EDGE_COLOR, type StoryCanvasNode } from "./flowGraph"
+import { FLOW_HEADER_HEIGHT, FLOW_NODE_HEIGHT, FLOW_NODE_WIDTH, FLOW_PADDING, LANE_STYLE } from "./layout"
+import { FLOW_ITEM_TYPE, readFlowItem, type FlowDropItem } from "./flowDrag"
+import type { StoryPosition } from "./api"
+
+const NODE_TYPES = { scene: SceneNode, flowGroup: FlowGroupNode, flowItem: FlowItemNode }
 
 export interface CanvasApi {
   focusChapter: (chapterId: string) => void
+  focusMap: (mapId: string) => void
   fit: () => void
 }
 
 export function StoryCanvas({
-  sceneNodes,
+  canvasNodes,
   flowEdges,
+  overview,
+  editable,
+  focusFlowId,
+  onDropItem,
+  onNodesDelete,
   onConnect,
   onEdgesDelete,
   onNodeDragStop,
@@ -40,29 +53,36 @@ export function StoryCanvas({
   onNodeDoubleClick,
   onReady,
 }: {
-  sceneNodes: SceneNodeType[]
+  canvasNodes: StoryCanvasNode[]
   flowEdges: Edge[]
+  overview: boolean
+  editable: boolean
+  focusFlowId: string | null
+  onDropItem: (flowId: string, item: FlowDropItem, position: StoryPosition) => void
+  onNodesDelete: OnNodesDelete<StoryCanvasNode>
   onConnect: OnConnect
   onEdgesDelete: OnEdgesDelete<Edge>
-  onNodeDragStop: OnNodeDrag<SceneNodeType>
+  onNodeDragStop: OnNodeDrag<StoryCanvasNode>
   onEdgeClick: EdgeMouseHandler<Edge>
-  onNodeDoubleClick: NodeMouseHandler<SceneNodeType>
+  onNodeDoubleClick: NodeMouseHandler<StoryCanvasNode>
   onReady: (api: CanvasApi) => void
 }) {
-  const nodeTypes = useMemo(() => ({ scene: SceneNode }), [])
-  const [nodes, setNodes, onNodesChange] = useNodesState<SceneNodeType>([])
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([])
-  const { fitView } = useReactFlow()
+  const [nodes, setNodes, onNodesChange] = useNodesState<StoryCanvasNode>(canvasNodes)
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(flowEdges)
+  const [dropGroupId, setDropGroupId] = useState<string | null>(null)
+  const { fitView, screenToFlowPosition } = useReactFlow<StoryCanvasNode>()
+  const nodesInitialized = useNodesInitialized()
+  const focusedFlow = useRef<string | null>(null)
   const nodesRef = useRef(nodes)
   nodesRef.current = nodes
 
-  useEffect(() => { setNodes(sceneNodes) }, [sceneNodes, setNodes])
+  useEffect(() => { setNodes(canvasNodes) }, [canvasNodes, setNodes])
   useEffect(() => { setEdges(flowEdges) }, [flowEdges, setEdges])
 
-  const focusChapter = useCallback(
-    (chapterId: string) => {
+  const focusNodes = useCallback(
+    (matches: (node: StoryCanvasNode) => boolean) => {
       const ids = nodesRef.current
-        .filter((node) => node.data.chapterId === chapterId)
+        .filter(matches)
         .map((node) => ({ id: node.id }))
       if (!ids.length) return
       void fitView({ nodes: ids, duration: 600, padding: 0.25, maxZoom: 0.9 })
@@ -71,26 +91,85 @@ export function StoryCanvas({
   )
 
   useEffect(() => {
+    if (!focusFlowId || !nodesInitialized || focusedFlow.current === focusFlowId) return
+    if (!nodes.some((node) => node.type === "flowGroup" && node.data.flowId === focusFlowId)) return
+    focusedFlow.current = focusFlowId
+    focusNodes((node) => node.type === "flowGroup" && node.data.flowId === focusFlowId)
+  }, [focusFlowId, focusNodes, nodes, nodesInitialized])
+
+  useEffect(() => {
     onReady({
-      focusChapter,
+      focusChapter: (chapterId) => focusNodes((node) => node.type !== "flowGroup" && node.data.chapterId === chapterId),
+      focusMap: (mapId) => focusNodes((node) => node.type === "flowItem" && node.data.kind === "map" && node.data.refId === mapId),
       fit: () => void fitView({ duration: 500, padding: 0.12 }),
     })
-  }, [focusChapter, fitView, onReady])
+  }, [focusNodes, fitView, onReady])
+
+  function getDropTarget(event: DragEvent) {
+    if (!editable || !event.dataTransfer.types.includes(FLOW_ITEM_TYPE)) return null
+    const pointer = screenToFlowPosition({ x: event.clientX, y: event.clientY })
+    for (const node of nodes) {
+      if (node.type !== "flowGroup") continue
+      const x = pointer.x - node.position.x
+      const y = pointer.y - node.position.y
+      const width = Number(node.style?.width)
+      const height = Number(node.style?.height)
+      if (x >= 0 && y >= 0 && x <= width && y <= height) {
+        return {
+          flowId: node.data.flowId,
+          position: {
+            x: Math.min(width - FLOW_PADDING - FLOW_NODE_WIDTH, Math.max(FLOW_PADDING, x - FLOW_NODE_WIDTH / 2)),
+            y: Math.min(height - FLOW_PADDING - FLOW_NODE_HEIGHT, Math.max(FLOW_HEADER_HEIGHT, y - FLOW_NODE_HEIGHT / 2)),
+          },
+        }
+      }
+    }
+    return null
+  }
 
   return (
     <ReactFlow
-      nodes={nodes}
-      nodeTypes={nodeTypes}
+      nodes={dropGroupId ? nodes.map((node) => node.type === "flowGroup" && node.data.flowId === dropGroupId
+        ? { ...node, className: "rounded-2xl ring-4 ring-indigo-400" }
+        : node) : nodes}
+      nodeTypes={NODE_TYPES}
       edges={edges}
       onNodesChange={onNodesChange}
       onEdgesChange={onEdgesChange}
       onConnect={onConnect}
+      isValidConnection={({ source, target }) => {
+        if (!editable || source === target) return false
+        const from = nodes.find((node) => node.id === source)
+        const to = nodes.find((node) => node.id === target)
+        return !!from && !!to && from.type !== "flowGroup" && to.type !== "flowGroup" && from.parentId === to.parentId
+      }}
+      onNodesDelete={onNodesDelete}
       onEdgesDelete={onEdgesDelete}
       onNodeDragStop={onNodeDragStop}
       onEdgeClick={onEdgeClick}
       onNodeDoubleClick={onNodeDoubleClick}
       connectionLineType={ConnectionLineType.SmoothStep}
-      deleteKeyCode={["Backspace", "Delete"]}
+      deleteKeyCode={editable ? ["Backspace", "Delete"] : null}
+      nodesDraggable={editable}
+      nodesConnectable={editable}
+      onDragOver={(event) => {
+        const target = getDropTarget(event)
+        setDropGroupId(target?.flowId ?? null)
+        if (!target) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = "copy"
+      }}
+      onDragLeave={(event) => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDropGroupId(null)
+      }}
+      onDrop={(event) => {
+        setDropGroupId(null)
+        const target = getDropTarget(event)
+        if (!target) return
+        event.preventDefault()
+        const item = readFlowItem(event.dataTransfer)
+        if (item) onDropItem(target.flowId, item, target.position)
+      }}
       minZoom={0.05}
       maxZoom={2}
       fitView
@@ -102,9 +181,9 @@ export function StoryCanvas({
       <MiniMap
         pannable
         zoomable
-        nodeColor={(node) => LANE_STYLE[(node.data as SceneNodeData | undefined)?.lane ?? "main"].minimap}
+        nodeColor={(node) => node.type === "scene" ? LANE_STYLE[node.data.lane].minimap : node.type === "flowGroup" ? "#cbd5e1" : "#818cf8"}
       />
-      <Panel
+      {overview && <Panel
         position="top-left"
         className="rounded-lg border bg-white/90 px-3 py-2 text-[11px] shadow-sm backdrop-blur dark:bg-[#1b2038]/90"
       >
@@ -121,7 +200,7 @@ export function StoryCanvas({
             </span>
           ))}
         </div>
-      </Panel>
+      </Panel>}
     </ReactFlow>
   )
 }

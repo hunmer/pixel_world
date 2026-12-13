@@ -43,6 +43,11 @@ var _animator: FreeCharacterAnimator
 # anchor（render.pivot 解析出的帧内锚点像素）落在单位原点；actions 为声明的
 # 动作帧（未声明的姿态回落帧 0，run 按 fps 轮播）。
 var _studio_frame: Dictionary = {}
+const WeaponVisual = preload("res://scripts/iso/weapon_visual.gd")
+var equipment: Dictionary = {}
+var _held: WeaponVisual
+var _attack_frame := 0
+var _native_pixel_size := 0.0
 var _studio_run_elapsed := 0.0
 var _pose: StringName = CharacterSheet.POSE_IDLE
 var _has_diagonal_atlas := false
@@ -194,9 +199,19 @@ func _configure_studio_normal_material() -> void:
 
 ## 注入自定义角色立绘帧（必须在 setup/setup_world/setup_stage 之前调用）：
 ## frame = StudioUnitVisual.resolve_frame(...) 的成功结果。空字典 = 不注入。
-## 自定义帧显示为静态帧 0（显式稳定帧序，不参与 run/attack 帧动画与对角帧）。
+## 有动作声明时使用其 run/attack 帧序，其他姿态沿用代表帧。
 func set_studio_frame(frame: Dictionary) -> void:
 	_studio_frame = frame if frame.get("texture", null) is Texture2D else {}
+
+func copy_battle_visual(original: UnitSprite3D) -> void:
+	equipment = original.equipment
+	if not original._studio_frame.is_empty():
+		var visual := original._studio_frame.duplicate()
+		# The stage must not advance the board portrait's mutable atlas region.
+		if visual.texture is AtlasTexture:
+			visual.texture = visual.texture.duplicate()
+		set_studio_frame(visual)
+
 
 func _build_visual() -> void:
 	_character_id = Sheet.character_for_unit(unit)
@@ -233,6 +248,14 @@ func _build_visual() -> void:
 		portrait.shaded = portrait_receives_battle_light and _stage_camera == null
 		add_child(portrait)
 		_head_y = _visible_top_world() + _HP_BAR_GAP_PX / 32.0
+	if portrait != null:
+		_native_pixel_size = portrait.pixel_size
+		if equipment.is_empty():
+			equipment = WeaponVisual.resolve(unit, {})
+		if not equipment.is_empty() and portrait.texture.get_size() == Vector2(64, 64):
+			_held = WeaponVisual.new()
+			_held.setup(equipment, portrait)
+			_held.sync(portrait, _pose, 0)
 	_hp_bar = Sprite3D.new()
 	_hp_bar.pixel_size = 1.0 / 32.0
 	_hp_bar.position = Vector3(0.0, _hp_bar_y, 0.0)
@@ -334,6 +357,8 @@ func _process(delta: float) -> void:
 	elif portrait != null:
 		var base := _portrait_brightness()
 		portrait.modulate = Color(base, base, base, portrait.modulate.a)
+	if _held != null:
+		_held.sync(portrait, _pose, _attack_frame)
 	if _hover_marker != null and _hover_marker.visible:
 		_hover_phase += delta * TAU
 		# 指针跳动基准锚在有状态图标时抬到状态行上方，指针不遮挡图标/数字。
@@ -584,6 +609,13 @@ func set_pose(pose: StringName, facing_dir := Vector3.INF) -> void:
 			return
 	if pose != CharacterSheet.POSE_RUN:
 		_run_sample = Vector3.INF
+	if pose == CharacterSheet.POSE_ATTACK:
+		_attack_frame = 0
+	elif _pose == CharacterSheet.POSE_ATTACK:
+		portrait.pixel_size = _native_pixel_size
+		portrait.offset = Vector2.ZERO
+		if not _studio_frame.is_empty():
+			portrait.flip_h = false
 	if _pose != pose or pose == CharacterSheet.POSE_HURT:
 		_pose_elapsed = 0.0
 		_studio_run_elapsed = 0.0
@@ -594,7 +626,42 @@ func get_pose() -> StringName:
 	return _pose
 
 ## 按当前姿态和相机朝向刷新图集帧。
+func attack_impact() -> int:
+	return _held.impact if _held != null else 6
+
+
+func set_attack_frame(value: float) -> void:
+	if _pose != CharacterSheet.POSE_ATTACK:
+		return
+	_attack_frame = clampi(roundi(value), 0, CharacterSheet.ATTACK_COUNT - 1)
+	_refresh_pose_texture()
+
+
+func _apply_attack_frame() -> bool:
+	if not _studio_frame.is_empty():
+		var frames: PackedInt32Array = _studio_frame.get("actions", {}).get("attack", {}).get("frames", PackedInt32Array())
+		if frames.size() != CharacterSheet.ATTACK_COUNT:
+			return false
+		_apply_studio_frame_index(frames[_attack_frame])
+	else:
+		var tex := Sheet.atlas_cell(_character_id, CharacterSheet.ATTACK_START_ROW + _attack_frame / 6, _attack_frame % 6)
+		if tex == null:
+			return false
+		portrait.texture = tex
+	var facing := _facing_world if _stage_visual_facing == Vector3.ZERO else _stage_visual_facing
+	portrait.flip_h = CharacterSheet.facing_screen_delta(_active_camera(), global_position, facing).x < 0
+	portrait.pixel_size = _native_pixel_size * 0.86
+	portrait.offset.y = 28.0 - 31.0 / 0.86
+	if _held != null:
+		_held.sync(portrait, _pose, _attack_frame)
+	return true
+
+
 func _refresh_pose_texture() -> void:
+	if _pose == CharacterSheet.POSE_ATTACK and _apply_attack_frame():
+		_diagonal_clip = Vector3i.ZERO
+		_diagonal_cell = -1
+		return
 	if _animator == null:
 		# 自定义 studio 帧：选姿态代表帧（不依赖相机朝向，不镜像）。
 		if _studio_frame.is_empty():

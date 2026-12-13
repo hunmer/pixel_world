@@ -8,7 +8,7 @@
       "route": "见习骑士 → 圣骑士",
       "class_id": "recruitKnight",
       "file": "hero.png",
-      "sha256": "28477fdb0644869800c76c1523f2519f60164dbb641b68f8e962a7592e97a63f",
+      "sha256": "c2d5b6a169420014fbf32291b63500fbad219729e843fb1c91ad729c0caaf7de",
       "bust": "res://assets/characters/busts/hero.png",
       "expressions": "res://assets/characters/expressions/hero.webp",
       "voice_id": "hero"
@@ -18,7 +18,7 @@
       "route": "剑士 → 剑圣",
       "class_id": "swordsman",
       "file": "best_friend.png",
-      "sha256": "1ffad13e5aeea33f654659dc13bf52acd80045772010291e28b260c1252004d7",
+      "sha256": "895868c89ffae577b54254ebbd3b6dff6429d0c3a2933cf44f8d20edd90a6a09",
       "bust": "res://assets/characters/busts/best_friend.png",
       "expressions": "res://assets/characters/expressions/best_friend.webp"
     },
@@ -27,7 +27,7 @@
       "route": "魔法师 → 贤者",
       "class_id": "mage",
       "file": "elf_companion.png",
-      "sha256": "209419555076f9ccaef115309f101fa5232964862b8d5e0d9d39e26be380e748",
+      "sha256": "5c739e32b903c37b727f78f6708d86c731da24481b4bef72e172ef0605971a48",
       "bust": "res://assets/characters/busts/elf_companion.png",
       "expressions": "res://assets/characters/expressions/elf_companion.webp",
       "voice_id": "elf_companion"
@@ -37,7 +37,7 @@
       "route": "士兵 → 重装骑士",
       "class_id": "soldier",
       "file": "knight_officer.png",
-      "sha256": "2152a44bfeac7e9eb9c2ec53b434d99e36f54bbd697966c0e947ac106a0a1f35",
+      "sha256": "b3be00fdc74dbf2f339904f89d3f1485e4f36ab6f643b99b1033740c734a5354",
       "bust": "res://assets/characters/busts/knight_officer.png",
       "expressions": "res://assets/characters/expressions/knight_officer.webp",
       "voice_id": "veteran"
@@ -47,7 +47,7 @@
       "route": "弓手 → 狙击手",
       "class_id": "archer",
       "file": "mercenary.png",
-      "sha256": "7b87ee2718eb98e2f198a78383c933861c0c4ca0216799208a3ee3af54480bb8",
+      "sha256": "92b60acf7641608144ed42dcb73b943d665b4e9014f19433abe063bc46b485f6",
       "bust": "res://assets/characters/busts/mercenary.png",
       "expressions": "res://assets/characters/expressions/mercenary.webp",
       "voice_id": "mercenary"
@@ -57,7 +57,7 @@
       "route": "天马骑士",
       "class_id": "pegasusKnight",
       "file": "pegasus.png",
-      "sha256": "a7c9130351d667134f6c4ee447ef94fefd3209362f9cabdf4d4ed4e3b0fc490a",
+      "sha256": "9b469c63b4a07bd4688248d83a07474643cbc7faadf271507f9e91c7c0ad6ca8",
       "bust": "res://assets/characters/busts/pegasus.png",
       "expressions": "res://assets/characters/expressions/pegasus.webp",
       "voice_id": "pegasus"
@@ -67,7 +67,7 @@
       "route": "司祭 → 主教",
       "class_id": "priest",
       "file": "priest.png",
-      "sha256": "e606369b36139a0ab270dac1e945eeffb41be4cb9014fd32fdece41280d71c55",
+      "sha256": "90f70d79f6296fe88ca83e56e84e60cf9dfea034ae8cfa8417732531f6b0b559",
       "bust": "res://assets/characters/busts/priest.png",
       "expressions": "res://assets/characters/expressions/priest.webp",
       "voice_id": "priest"
@@ -77,7 +77,7 @@
       "route": "主教 · 路线 A 终局",
       "class_id": "bishop",
       "file": "hierarch.png",
-      "sha256": "556d72f2d37b0d5dc6ff0b6a71de2972fc00f5b427a7799b0015f05405a86b5f",
+      "sha256": "603445dbf64914d4510d4ce3347485072e23f2bae60c6c20c10e1fd442844dea",
       "bust": "res://assets/characters/busts/hierarch.png",
       "expressions": "res://assets/characters/expressions/hierarch.webp",
       "voice_id": "hierarch"
@@ -87,7 +87,7 @@
       "route": "重装骑士 · 路线 B 终局",
       "class_id": "knight",
       "file": "emperor.png",
-      "sha256": "2d3a4f6211b3ab529d1970e310fe5392753a04b15ed62bda3c14294170db85ac",
+      "sha256": "03da7e75442994b5c7c08e467bdf2dde1fa23bf40ecff9b0f75218aef242628c",
       "bust": "res://assets/characters/busts/emperor.png",
       "expressions": "res://assets/characters/expressions/emperor.webp"
     },
@@ -96,7 +96,7 @@
       "route": "斧斗士 → 狂战士",
       "class_id": "berserker",
       "file": "ash_berserker.png",
-      "sha256": "ddf34c7336d90593d9d3a3c3430f409404003b3bb23188162e66a3efc1cd36a5",
+      "sha256": "764dbdcbc187c68e696abdf9b002f6d0a9e2d0e3342aeccc9ab6d1524cb52fd2",
       "bust": "res://assets/characters/busts/ash_berserker.png",
       "expressions": "res://assets/characters/expressions/ash_berserker.webp"
     },
@@ -105,7 +105,7 @@
       "route": "圣裁骑士 · 枪光双修",
       "class_id": "lancer",
       "file": "young_crusader.png",
-      "sha256": "05668459d6f74fc5a69c6adebc8dd6add4a778b1169a7d7823cb4934132db2b1",
+      "sha256": "c862b5ac02855e70915d3e4535e741cf9b5c12f6121480bc1519d5bb3c00326c",
       "bust": "res://assets/characters/busts/young_crusader.png",
       "expressions": "res://assets/characters/expressions/young_crusader.webp"
     },
@@ -114,7 +114,7 @@
       "route": "盗贼 → 刺客",
       "class_id": "assassin",
       "file": "thief.png",
-      "sha256": "1a2dd4f91f1423da22c3be8084b9fd40cd7141d61fb286a64f289f5ece052d4a",
+      "sha256": "78616c4b0c5543169104abb51c98265436324724f0b929429fb9f3c8d2f385f8",
       "bust": "res://assets/characters/busts/thief.png",
       "expressions": "res://assets/characters/expressions/thief.webp"
     },
@@ -123,7 +123,7 @@
       "route": "帝国精锐骑兵",
       "class_id": "lancer",
       "file": "imperial_friend.png",
-      "sha256": "15e38939e4e34db866bfdbf6683c1c62c395c91f851612b12d1ee0314c535597",
+      "sha256": "c864e8ab61923456ad5799c6582ae6d7aeb5b7be698d376e1153560f961e9948",
       "bust": "res://assets/characters/busts/imperial_friend.png",
       "expressions": "res://assets/characters/expressions/imperial_friend.webp"
     },
@@ -142,7 +142,7 @@
       "route": "重装骑士 → 将军",
       "class_id": "knight",
       "file": "veteran_shieldbearer.png",
-      "sha256": "86905cfb2e7e5f0286a320d35408218ef4325bd3c9fd8fafb04688d38c90d8ab",
+      "sha256": "421c3e39a22cc09746f7728e1e64f1042fd29591e20740dd1bd279d3efa8a323",
       "bust": "res://assets/characters/busts/veteran_shieldbearer.png",
       "expressions": "res://assets/characters/expressions/veteran_shieldbearer.webp"
     },
@@ -151,7 +151,7 @@
       "route": "贵族骑士",
       "class_id": "lancer",
       "file": "hero_brother.png",
-      "sha256": "b928d8a193091589c17549a95ce5f316aa896f58fb6dea84c3e85eae63559e44",
+      "sha256": "f95884ced119e5ed976db7e11de043eed657299c76b54815e39164f2d15262bc",
       "bust": "res://assets/characters/busts/hero_brother.png",
       "expressions": "res://assets/characters/expressions/hero_brother.webp"
     }

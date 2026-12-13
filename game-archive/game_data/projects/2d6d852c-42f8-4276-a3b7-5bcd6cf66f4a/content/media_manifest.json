@@ -998,53 +998,53 @@
     },
     {
       "path": "characters/story_cast/ash_berserker.png",
-      "sha256": "ddf34c7336d90593d9d3a3c3430f409404003b3bb23188162e66a3efc1cd36a5",
-      "bytes": 166585
+      "sha256": "764dbdcbc187c68e696abdf9b002f6d0a9e2d0e3342aeccc9ab6d1524cb52fd2",
+      "bytes": 86838
     },
     {
       "path": "characters/story_cast/best_friend.png",
-      "sha256": "1ffad13e5aeea33f654659dc13bf52acd80045772010291e28b260c1252004d7",
-      "bytes": 172384
+      "sha256": "895868c89ffae577b54254ebbd3b6dff6429d0c3a2933cf44f8d20edd90a6a09",
+      "bytes": 86730
     },
     {
       "path": "characters/story_cast/elf_companion.png",
-      "sha256": "209419555076f9ccaef115309f101fa5232964862b8d5e0d9d39e26be380e748",
-      "bytes": 177727
+      "sha256": "5c739e32b903c37b727f78f6708d86c731da24481b4bef72e172ef0605971a48",
+      "bytes": 91032
     },
     {
       "path": "characters/story_cast/emperor.png",
-      "sha256": "2d3a4f6211b3ab529d1970e310fe5392753a04b15ed62bda3c14294170db85ac",
-      "bytes": 177349
+      "sha256": "03da7e75442994b5c7c08e467bdf2dde1fa23bf40ecff9b0f75218aef242628c",
+      "bytes": 92800
     },
     {
       "path": "characters/story_cast/hero.png",
-      "sha256": "28477fdb0644869800c76c1523f2519f60164dbb641b68f8e962a7592e97a63f",
-      "bytes": 164721
+      "sha256": "c2d5b6a169420014fbf32291b63500fbad219729e843fb1c91ad729c0caaf7de",
+      "bytes": 85118
     },
     {
       "path": "characters/story_cast/hero_brother.png",
-      "sha256": "b928d8a193091589c17549a95ce5f316aa896f58fb6dea84c3e85eae63559e44",
-      "bytes": 167289
+      "sha256": "f95884ced119e5ed976db7e11de043eed657299c76b54815e39164f2d15262bc",
+      "bytes": 84623
     },
     {
       "path": "characters/story_cast/hierarch.png",
-      "sha256": "556d72f2d37b0d5dc6ff0b6a71de2972fc00f5b427a7799b0015f05405a86b5f",
-      "bytes": 171556
+      "sha256": "603445dbf64914d4510d4ce3347485072e23f2bae60c6c20c10e1fd442844dea",
+      "bytes": 91241
     },
     {
       "path": "characters/story_cast/imperial_friend.png",
-      "sha256": "15e38939e4e34db866bfdbf6683c1c62c395c91f851612b12d1ee0314c535597",
-      "bytes": 163930
+      "sha256": "c864e8ab61923456ad5799c6582ae6d7aeb5b7be698d376e1153560f961e9948",
+      "bytes": 88192
     },
     {
       "path": "characters/story_cast/knight_officer.png",
-      "sha256": "2152a44bfeac7e9eb9c2ec53b434d99e36f54bbd697966c0e947ac106a0a1f35",
-      "bytes": 161655
+      "sha256": "b3be00fdc74dbf2f339904f89d3f1485e4f36ab6f643b99b1033740c734a5354",
+      "bytes": 81806
     },
     {
       "path": "characters/story_cast/mercenary.png",
-      "sha256": "7b87ee2718eb98e2f198a78383c933861c0c4ca0216799208a3ee3af54480bb8",
-      "bytes": 163968
+      "sha256": "92b60acf7641608144ed42dcb73b943d665b4e9014f19433abe063bc46b485f6",
+      "bytes": 84826
     },
     {
       "path": "characters/story_cast/mystery_merchant.png",
@@ -1053,28 +1053,28 @@
     },
     {
       "path": "characters/story_cast/pegasus.png",
-      "sha256": "a7c9130351d667134f6c4ee447ef94fefd3209362f9cabdf4d4ed4e3b0fc490a",
-      "bytes": 207095
+      "sha256": "9b469c63b4a07bd4688248d83a07474643cbc7faadf271507f9e91c7c0ad6ca8",
+      "bytes": 102016
     },
     {
       "path": "characters/story_cast/priest.png",
-      "sha256": "e606369b36139a0ab270dac1e945eeffb41be4cb9014fd32fdece41280d71c55",
-      "bytes": 151901
+      "sha256": "90f70d79f6296fe88ca83e56e84e60cf9dfea034ae8cfa8417732531f6b0b559",
+      "bytes": 84808
     },
     {
       "path": "characters/story_cast/thief.png",
-      "sha256": "1a2dd4f91f1423da22c3be8084b9fd40cd7141d61fb286a64f289f5ece052d4a",
-      "bytes": 137950
+      "sha256": "78616c4b0c5543169104abb51c98265436324724f0b929429fb9f3c8d2f385f8",
+      "bytes": 76335
     },
     {
       "path": "characters/story_cast/veteran_shieldbearer.png",
-      "sha256": "86905cfb2e7e5f0286a320d35408218ef4325bd3c9fd8fafb04688d38c90d8ab",
-      "bytes": 190833
+      "sha256": "421c3e39a22cc09746f7728e1e64f1042fd29591e20740dd1bd279d3efa8a323",
+      "bytes": 94898
     },
     {
       "path": "characters/story_cast/young_crusader.png",
-      "sha256": "05668459d6f74fc5a69c6adebc8dd6add4a778b1169a7d7823cb4934132db2b1",
-      "bytes": 190481
+      "sha256": "c862b5ac02855e70915d3e4535e741cf9b5c12f6121480bc1519d5bb3c00326c",
+      "bytes": 93295
     },
     {
       "path": "characters/turnarounds/ash_berserker.webp",
@@ -1545,6 +1545,51 @@
       "path": "ui/status/speed_up.png",
       "sha256": "f96fcecff0543686ecd285f87033977acef94766cc78bfdffbf0b18e625b6b1b",
       "bytes": 6397
+    },
+    {
+      "path": "weapons/iron_sword.png",
+      "sha256": "0905dbca6ea0301ea51c85a5a84b61c65ae5dc6de4ba03993c1d097144aa09fa",
+      "bytes": 626
+    },
+    {
+      "path": "weapons/greatsword.png",
+      "sha256": "f36eb2a0ac3be91409f086c763e94ed2eb3b553de4aa91ad5c0f3233a3a25499",
+      "bytes": 1196
+    },
+    {
+      "path": "weapons/iron_lance.png",
+      "sha256": "429fd5e57561b877b63f11b809abaff919ef0b57553f695db023c5bf1c274d6e",
+      "bytes": 886
+    },
+    {
+      "path": "weapons/battle_axe.png",
+      "sha256": "e79de4b387c52bd54f173bc450d13f6d7637134550cef0ee9228b58782f8a0e7",
+      "bytes": 1397
+    },
+    {
+      "path": "weapons/dagger.png",
+      "sha256": "e2a51a402f395e4f37a625cd0f983c8c247f6a89c2587422de9500a6e35682aa",
+      "bytes": 403
+    },
+    {
+      "path": "weapons/longbow.png",
+      "sha256": "696c274e988712742e70ef1261a61c006d614f6639a0efa851aa5ac8e424585f",
+      "bytes": 755
+    },
+    {
+      "path": "weapons/magic_staff.png",
+      "sha256": "e9bd7e772359aa92b7c5f510b34064e731e0436686b1f2ac8a0612ec8dea3971",
+      "bytes": 1079
+    },
+    {
+      "path": "weapons/war_hammer.png",
+      "sha256": "1c4229bc46ab52580275275ef67062681b2472e03f0e80893c1468ce405b4725",
+      "bytes": 1377
+    },
+    {
+      "path": "weapons/knight_shield.png",
+      "sha256": "f05826a7e41a68b7a6d73855fabf126e98815cecac36dd1477c1e330d69e77f7",
+      "bytes": 1288
     }
   ]
 }

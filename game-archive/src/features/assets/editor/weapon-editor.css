@@ -1,0 +1,128 @@
+.weapon-editor {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.weapon-editor header,
+.we-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.weapon-editor header span {
+  margin-right: auto;
+}
+.weapon-editor :is(button, select, input:not([type="range"]), label:has(input[type="file"])) {
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.weapon-editor :is(button, select, label:has(input[type="file"])) {
+  cursor: pointer;
+}
+.weapon-editor button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.weapon-editor button:is(:hover:not(:disabled), [aria-pressed="true"]) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.we-layout {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}
+.we-stage,
+.we-preview,
+.we-track canvas {
+  background: #191d2a;
+}
+.we-stage {
+  overflow: auto;
+  display: grid;
+  place-items: safe center;
+  min-height: 300px;
+  border-radius: 10px;
+}
+.we-stage[data-bg="浅色"] {
+  background: #f1f3f6;
+}
+.we-stage[data-bg="透明"] {
+  background: repeating-conic-gradient(#343c50 0 25%, #272d3b 0 50%) 0/24px 24px;
+}
+.weapon-editor canvas {
+  image-rendering: pixelated;
+  touch-action: none;
+  max-width: none;
+}
+.we-stage canvas {
+  cursor: crosshair;
+}
+.we-settings {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.we-fields {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.we-fields label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.we-fields input {
+  width: 74px;
+}
+.we-preview:hover {
+  transform: scale(2);
+}
+.we-scroll {
+  overflow-x: auto;
+}
+.we-track {
+  width: 100%;
+  min-width: 736px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  background: #191d2a;
+}
+.we-track canvas {
+  width: 100%;
+  grid-column: 1/-1;
+  grid-row: 1;
+  align-self: start;
+  pointer-events: none;
+}
+.weapon-editor .we-track button[aria-pressed] {
+  grid-row: 1;
+  background: transparent !important;
+  color: #e6e9f4 !important;
+  text-align: center;
+  font-size: 11px;
+  padding: 100% 0 4px;
+  border-radius: 0;
+  border-color: #ffffff1c;
+}
+.we-track button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #58dca1;
+  color: #58dca1 !important;
+}
+.weapon-editor p {
+  color: var(--muted-foreground);
+}
+.weapon-editor [role="alert"] {
+  color: var(--destructive);
+}

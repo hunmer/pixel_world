@@ -4,7 +4,6 @@ extends SceneTree
 const AttackEventScript = preload("res://scripts/systems/attack_event.gd")
 const ActionAnimScript = preload("res://scripts/battle/action_anim.gd")
 const UnitSpriteScript = preload("res://scripts/iso/unit_sprite.gd")
-const Director = preload("res://scripts/battle/turn_director.gd")
 
 var failures := 0
 
@@ -152,7 +151,8 @@ func _run() -> void:
 	var grid := GridSystem.new(1, 1, [[&"plain"]])
 	grid.units[&"player"] = {&"faction": &"player"}
 	grid.units[&"enemy"] = {&"faction": &"enemy"}
-	var director: TurnDirector = Director.new()
+	# Load after autoloads enter the tree (TurnDirector references Sfx).
+	var director = load("res://scripts/battle/turn_director.gd").new()
 	director.grid = grid
 	director.set_enemy_animation(2.5, false)
 	director.set_hosting_animation(3.0, true)

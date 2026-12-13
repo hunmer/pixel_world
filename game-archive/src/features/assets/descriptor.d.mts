@@ -4,7 +4,7 @@
  * 传输形状对齐 server/assets.mjs 的描述符合同（源头 scripts/assets/user_asset_catalog.gd）。
  */
 
-export type AssetKind = "terrain" | "plant" | "building" | "character" | "text"
+export type AssetKind = "terrain" | "plant" | "building" | "character" | "weapon" | "text"
 
 /** 文本素材分类：script = 剧本，setting = 设定文档。 */
 export type TextCategory = "script" | "setting"

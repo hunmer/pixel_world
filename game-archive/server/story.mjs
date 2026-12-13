@@ -8,15 +8,16 @@ import {
   storySourceFingerprint,
   validateStoryDocument,
 } from "../shared/storyGraph.mjs"
+import { mapPath } from "./maps.mjs"
 
 // story.mjs — 故事分支工作区 API：每个档案一份「故事连线档案」。
 // 源（读改写）＝ 项目内导入目录 <mapsRoot>/<projectId>/story/captions/ 的章节 JSON
 // （用户在网页选择本地 JSON 导入建立，同名覆盖；绝不读取仓库 story/captions 或其它本机目录）。
 // 目录尚未建立（未导入过）时返回空章节列表，客户端按空态渲染而不是报错。
-// 档案（可写）＝ 节点坐标 + 手绘连线，覆盖在派生连线之上（派生逻辑见 shared/storyGraph.mjs）。
+// 档案（可写）＝ 幕图坐标与手绘连线 + 独立流程图（派生逻辑见 shared/storyGraph.mjs）。
 // 传输接口（与网页端 / CLI 约定，勿改）：
 //   GET  /api/v1/projects/:projectId/story → 200 { revision, updatedAt, document, source: { root, chapters, derivedEdges, fingerprint } }
-//   PUT  /api/v1/projects/:projectId/story → 200 { revision, updatedAt, document } / 400 { error, path } / 409 { error, revision }
+//   PUT  /api/v1/projects/:projectId/story → 200 与 GET 同结构 / 400 { error, path } / 409 { error, revision }
 //   GET  /api/v1/projects/:projectId/story/chapters/:chapterId → 200 { chapter } / 404 { error }（原始章节 JSON：speakers/lines/全字段）
 //   POST /api/v1/projects/:projectId/story/import → 200 { imported, revision, updatedAt, document, source } / 400 { error, path }
 //        （导入本地章节 JSON 到项目源目录，files: [{ name, text }]，同名覆盖；源目录只能由此建立）
@@ -38,6 +39,11 @@ function isPlainObject(value) {
 
 function isUUID(value) {
   return typeof value === "string" && UUID_PATTERN.test(value)
+}
+
+// 旧信封无需迁移写入；读时补全缺失字段，尤其是新增的 flows。
+function documentWithDefaults(document) {
+  return { ...defaultStoryDocument(), ...(isPlainObject(document) ? document : {}) }
 }
 
 // 故事信封与关卡信封同布局同模式：<mapsRoot>/<projectId>/story.json。
@@ -103,11 +109,10 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
     const sourceRoot = resolveSourceRoot(request.params.projectId)
     const { chapters, derivedEdges, fingerprint } = loadSource(sourceRoot)
     const envelope = readStoryEnvelope(storyPath(mapsRoot, request.params.projectId))
-    const document = isPlainObject(envelope) && isPlainObject(envelope.document) ? envelope.document : defaultStoryDocument()
     response.json({
       revision: isPlainObject(envelope) ? envelope.revision : 0,
       updatedAt: isPlainObject(envelope) ? envelope.updatedAt : null,
-      document,
+      document: documentWithDefaults(envelope?.document),
       source: { root: sourceRoot, chapters, derivedEdges, fingerprint },
     })
   })
@@ -120,11 +125,22 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
       return response.status(400).json({ error: "revision 必须是不小于 0 的整数。", path: "revision" })
     }
 
-    const { chapters } = loadSource(resolveSourceRoot(request.params.projectId))
-    const issue = validateStoryDocument(body.document, chapters)
+    const { projectId } = request.params
+    const source = sourcePayload(resolveSourceRoot(projectId))
+    const mapChecks = new Map()
+    const issue = validateStoryDocument(body.document, source.chapters, "document", {
+      hasMap(mapId) {
+        // 路径只接受当前项目的地图 UUID。仅检查草稿文件是否存在，无需读取大块地图数据。
+        if (!isUUID(mapId)) return false
+        if (!mapChecks.has(mapId)) {
+          mapChecks.set(mapId, statSync(mapPath(mapsRoot, projectId, mapId), { throwIfNoEntry: false })?.isFile() === true)
+        }
+        return mapChecks.get(mapId)
+      },
+    })
     if (issue) return response.status(400).json(issue)
 
-    const path = storyPath(mapsRoot, request.params.projectId)
+    const path = storyPath(mapsRoot, projectId)
     const envelope = readStoryEnvelope(path)
     if (isPlainObject(envelope)) {
       if (body.revision !== envelope.revision) {
@@ -140,14 +156,15 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
     const next = {
       revision: baseRevision + 1,
       updatedAt,
-      document: body.document,
+      // 旧客户端不发送 flows 时不覆盖新数据；显式 [] 则清空流程。
+      document: documentWithDefaults({ flows: envelope?.document?.flows ?? [], ...body.document }),
     }
     saveStoryEnvelope(path, next)
     response.json({
       revision: next.revision,
       updatedAt,
       document: next.document,
-      source: sourcePayload(resolveSourceRoot(request.params.projectId)),
+      source,
     })
   })
 
@@ -253,7 +270,7 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
       imported: files.length,
       revision: isPlainObject(envelope) ? envelope.revision : 0,
       updatedAt: isPlainObject(envelope) ? envelope.updatedAt : null,
-      document: isPlainObject(envelope) && isPlainObject(envelope.document) ? envelope.document : defaultStoryDocument(),
+      document: documentWithDefaults(envelope?.document),
       source: sourcePayload(targetDir),
     })
   })

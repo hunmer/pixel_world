@@ -62,7 +62,7 @@ static func _validate_descriptor(d: Dictionary, files: Dictionary, read: Callabl
 		var render := Catalog.default_render()
 		render.merge(d.get("render", {}), true)
 		visual_descriptor["render"] = render
-	if d.get("kind") == "character":
+	if d.get("kind") in ["character", "weapon"]:
 		visual_descriptor["kind"] = Catalog.KIND_PLANT
 	var errors := Catalog.validate_descriptor(visual_descriptor, "assets")
 	if not errors.is_empty():

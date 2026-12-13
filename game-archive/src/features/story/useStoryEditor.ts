@@ -1,4 +1,4 @@
-// useStoryEditor.ts — 故事工作区数据层：story 文档信封（positions / manualEdges /
+// useStoryEditor.ts — 故事工作区数据层：story 文档信封（positions / manualEdges / flows /
 // revision 乐观锁）的读取 / 保存 / 撤销 / 导入，章节 / 幕源数据编辑（fingerprint
 // 乐观锁，409 时置 sourceStale 并展示冲突横幅），以及脏判定 dirty（退出守卫与
 // 保存按钮）。视图装配见 StoryWorkspace.tsx，API 客户端见 api.ts。
@@ -13,6 +13,7 @@ import {
   updateStoryScene,
   type StoryEdgeDraft,
   type StoryEnvelope,
+  type StoryFlow,
   type StoryPosition,
   type StorySource,
 } from "./api"
@@ -31,6 +32,8 @@ export interface UseStoryEditorOptions {
   onNotice?: (message: string) => void
 }
 
+const EMPTY_FLOWS: StoryFlow[] = []
+
 export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOptions = {}) {
   const noticeRef = useRef(onNotice)
   noticeRef.current = onNotice
@@ -38,6 +41,7 @@ export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOp
   const [envelope, setEnvelope] = useState<StoryEnvelope>(emptyEnvelope)
   const [positions, setPositions] = useState<Record<string, StoryPosition>>({})
   const [manualEdges, setManualEdges] = useState<StoryEdgeDraft[]>([])
+  const [flows, setFlows] = useState<StoryFlow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -48,8 +52,12 @@ export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOp
   const [importing, setImporting] = useState(false)
 
   const document = envelope.document
-  const savedSnapshot = useMemo(() => JSON.stringify(document), [document])
-  const currentSnapshot = useMemo(() => JSON.stringify({ positions, edges: manualEdges }), [positions, manualEdges])
+  const savedSnapshot = useMemo(() => JSON.stringify({
+    positions: document.positions,
+    edges: document.edges,
+    flows: document.flows ?? EMPTY_FLOWS,
+  }), [document])
+  const currentSnapshot = useMemo(() => JSON.stringify({ positions, edges: manualEdges, flows }), [positions, manualEdges, flows])
   const dirty = currentSnapshot !== savedSnapshot
 
   /** 套用新信封：布局与连线回到已保存值，同时清空保存错误 / 冲突 / 源过期状态。 */
@@ -57,6 +65,7 @@ export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOp
     setEnvelope(next)
     setPositions({ ...(next.document.positions ?? {}) })
     setManualEdges([...(next.document.edges ?? [])])
+    setFlows(next.document.flows ?? EMPTY_FLOWS)
     setSaveError(null)
     setSaveErrorPath(null)
     setConflictRevision(null)
@@ -83,7 +92,7 @@ export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOp
   const save = useCallback(async () => {
     setSaving(true)
     try {
-      const next = await saveStory(projectId, envelope.revision, { positions, edges: manualEdges })
+      const next = await saveStory(projectId, envelope.revision, { positions, edges: manualEdges, flows })
       applyEnvelope(next)
     } catch (cause) {
       if (cause instanceof StoryApiError) {
@@ -99,7 +108,7 @@ export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOp
     } finally {
       setSaving(false)
     }
-  }, [applyEnvelope, envelope.revision, manualEdges, positions, projectId])
+  }, [applyEnvelope, envelope.revision, flows, manualEdges, positions, projectId])
 
   /** 撤销本地未保存修改：重新套用当前已保存的信封（布局 / 连线回到已保存值）。 */
   const revert = useCallback(() => {
@@ -123,12 +132,9 @@ export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOp
       setImporting(true)
       try {
         const next = await importStoryChapters(projectId, files)
-        applyEnvelope({
-          revision: next.revision,
-          updatedAt: next.updatedAt,
-          document: next.document,
-          source: next.source,
-        })
+        // 导入更新章节源，保留本地正在编辑的画布。
+        setEnvelope((prev) => ({ ...prev, source: next.source }))
+        setSourceStale(false)
         noticeRef.current?.(`已导入 ${next.imported} 个章节文件（同名文件已覆盖）。`)
       } catch (cause) {
         setSaveError(cause instanceof StoryApiError ? cause.message : "导入失败，请稍后重试。")
@@ -136,7 +142,7 @@ export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOp
         setImporting(false)
       }
     },
-    [applyEnvelope, projectId],
+    [projectId],
   )
 
   const applySourceUpdate = useCallback((source: StorySource) => {
@@ -194,6 +200,7 @@ export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOp
     envelope,
     positions,
     manualEdges,
+    flows,
     loading,
     error,
     saving,
@@ -211,5 +218,6 @@ export function useStoryEditor(projectId: string, { onNotice }: UseStoryEditorOp
     updateScene,
     setPositions,
     setManualEdges,
+    setFlows,
   }
 }

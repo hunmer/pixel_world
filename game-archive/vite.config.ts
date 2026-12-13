@@ -57,6 +57,8 @@ export default defineConfig({
   server: {
     fs: {
       allow: [
+        fileURLToPath(new URL("../tools/weapon_equip/assets/", import.meta.url)),
+        fileURLToPath(new URL("../tools/weapon_equip/weapon_attach_data.json", import.meta.url)),
         fileURLToPath(new URL("./", import.meta.url)),
         fileURLToPath(new URL("../game/data/professions.json", import.meta.url)),
         fileURLToPath(new URL("../game/data/skills.json", import.meta.url)),

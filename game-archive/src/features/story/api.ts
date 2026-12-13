@@ -15,9 +15,24 @@ export interface StoryEdgeDraft {
   label?: string
 }
 
+export interface StoryFlowNode {
+  id: string
+  kind: "chapter" | "scene" | "map"
+  refId: string
+  position: StoryPosition
+}
+
+export interface StoryFlow {
+  id: string
+  name: string
+  nodes: StoryFlowNode[]
+  edges: StoryEdgeDraft[]
+}
+
 export interface StoryDocument {
   positions: Record<string, StoryPosition>
   edges: StoryEdgeDraft[]
+  flows: StoryFlow[]
 }
 
 export interface StoryChoice {
@@ -175,7 +190,7 @@ export function saveStory(projectId: string, revision: number, document: StoryDo
 }
 
 export function emptyStoryDocument(): StoryDocument {
-  return { positions: {}, edges: [] }
+  return { positions: {}, edges: [], flows: [] }
 }
 
 /** 编辑源章节标题/舞台名（fingerprint 乐观锁），成功返回新的源数据。 */

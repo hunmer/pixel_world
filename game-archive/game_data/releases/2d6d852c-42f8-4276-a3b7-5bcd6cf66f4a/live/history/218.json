@@ -6,7 +6,7 @@
 	"levelsKey": "live",
 	"record": {
 		"kind": "live",
-		"sourceVersion": "12"
+		"sourceVersion": "13"
 	},
 	"requires": [
 		"battlefield.b2.v1",
@@ -21,56 +21,41 @@
 	},
 	"levels": [
 		{
-			"levelId": "2d4d289f-b10c-4051-b376-b7d3c675a721",
-			"levelRevision": 1,
-			"mapId": "c52a779c-c28a-446f-88bb-568d2b04f0d5",
-			"mapRevision": 2,
-			"path": "campaign/levels/1.json",
-			"id": "2d4d289f-b10c-4051-b376-b7d3c675a721",
-			"name": "第一章 · 银泪河东渡口"
-		},
-		{
-			"levelId": "9eb493ee-3bb4-4066-866c-2710b99d0a2d",
-			"levelRevision": 1,
-			"mapId": "7d079e92-de52-4cd9-96b4-538e374deea8",
-			"mapRevision": 1,
-			"path": "campaign/levels/2.json",
-			"id": "9eb493ee-3bb4-4066-866c-2710b99d0a2d",
-			"name": "第十二章 A · 圣裁蔽日 · 东境高地临时营寨"
-		},
-		{
 			"levelId": "37fb3eb0-15b3-4f06-b2cb-c4834537b62a",
 			"levelRevision": 1,
 			"mapId": "39bc1e21-5e2b-48a1-b1db-ee66c86b96a7",
 			"mapRevision": 1,
-			"path": "campaign/levels/3.json",
+			"path": "campaign/levels/1.json",
 			"id": "37fb3eb0-15b3-4f06-b2cb-c4834537b62a",
 			"name": "松溪行营"
+		},
+		{
+			"levelId": "2d4d289f-b10c-4051-b376-b7d3c675a721",
+			"levelRevision": 1,
+			"mapId": "c52a779c-c28a-446f-88bb-568d2b04f0d5",
+			"mapRevision": 2,
+			"path": "campaign/levels/2.json",
+			"id": "2d4d289f-b10c-4051-b376-b7d3c675a721",
+			"name": "第一章 · 银泪河东渡口"
 		}
 	],
 	"files": [
 		{
 			"path": "campaign/campaign.json",
-			"sha256": "904ca5f9262b9976052dd2004294a0e98811f2bcd50b63da6eafadb35f731dbe",
-			"size": 611,
+			"sha256": "e5dcee570e75e11f9e30e35f2b6fb16d89cff0a313ee8e28d84c04661ec135df",
+			"size": 427,
 			"mediaType": "application/json"
 		},
 		{
 			"path": "campaign/levels/1.json",
-			"sha256": "ce5090b708cefcce17f2cc4d0f9099fedc697b96c63db2860b56cda1850ffed2",
-			"size": 53053,
+			"sha256": "9750a7fab4009d3719185538376767736172662c9e9b2cc918354d35be67e513",
+			"size": 481945,
 			"mediaType": "application/json"
 		},
 		{
 			"path": "campaign/levels/2.json",
-			"sha256": "d71ee1939634bbb80781e8a6b672eb8c4e559bcb8309b844bcca6de88f873c51",
-			"size": 371902,
-			"mediaType": "application/json"
-		},
-		{
-			"path": "campaign/levels/3.json",
-			"sha256": "e9a7e0596e982a797a22b325ed6178660551f708f301bc219d0d3e2cee99f44e",
-			"size": 335397,
+			"sha256": "bf96bdc397ec3e0599a4bfce0963d1cbbfe9120b5b02017295ef2ff5f51d9c4e",
+			"size": 199503,
 			"mediaType": "application/json"
 		},
 		{
@@ -81,8 +66,8 @@
 		},
 		{
 			"path": "assets/library.json",
-			"sha256": "e9cab07cbb81f5de8934a827f9b7e0d2f322a911ed881327d75f72881c5c57d8",
-			"size": 32900,
+			"sha256": "c5a4d234c84d41cee00297551f9db29b2ce37659402e937e94cecd9dfab75f97",
+			"size": 179583,
 			"mediaType": "application/json"
 		},
 		{
@@ -185,114 +170,6 @@
 			"path": "blobs/d6/d679172d5cce91b02b6c791f33c50a3b9299cc333f35f59c4ba2c6577c71fb72",
 			"sha256": "d679172d5cce91b02b6c791f33c50a3b9299cc333f35f59c4ba2c6577c71fb72",
 			"size": 746532,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/d6/d647de38132ead62043e2766e6e45aa5adbcd8b63f56e6f01cad50d3cebdee6c",
-			"sha256": "d647de38132ead62043e2766e6e45aa5adbcd8b63f56e6f01cad50d3cebdee6c",
-			"size": 563841,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/47/47c7284eb02276d7e14694e476bf8ba222d23580c14fa13a8c95e292ffb3a1eb",
-			"sha256": "47c7284eb02276d7e14694e476bf8ba222d23580c14fa13a8c95e292ffb3a1eb",
-			"size": 8802,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/39/393c5a0de57e04d92dbf22171e05e30214f6dc464208f60919a6e3b560b55e1f",
-			"sha256": "393c5a0de57e04d92dbf22171e05e30214f6dc464208f60919a6e3b560b55e1f",
-			"size": 8352,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/72/72a9e427b47d3779248a1e0fc4c4b1a7e5a645912b2d1790b1cf6f7a9c3b3c81",
-			"sha256": "72a9e427b47d3779248a1e0fc4c4b1a7e5a645912b2d1790b1cf6f7a9c3b3c81",
-			"size": 456420,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/a2/a29d17a8b02707d61d891759eaf37a2527dea08b9674af643df93f985c6c1c45",
-			"sha256": "a29d17a8b02707d61d891759eaf37a2527dea08b9674af643df93f985c6c1c45",
-			"size": 8251,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/e9/e92617acd69422a16b23a3839824b30cfc3d6e18c0b066f5bcc51798465e325c",
-			"sha256": "e92617acd69422a16b23a3839824b30cfc3d6e18c0b066f5bcc51798465e325c",
-			"size": 9481,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/bc/bc411fd69cef4b58a24c4974bf2fed028dd1ee03a48db315f55829d7ce93d9c2",
-			"sha256": "bc411fd69cef4b58a24c4974bf2fed028dd1ee03a48db315f55829d7ce93d9c2",
-			"size": 9086,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/9f/9fc294fd8b3ae6cd4840dcbf78e9c87c6c4f1550ac0946d8a91e8ee1ff47335b",
-			"sha256": "9fc294fd8b3ae6cd4840dcbf78e9c87c6c4f1550ac0946d8a91e8ee1ff47335b",
-			"size": 8856,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/81/81bc23c33943753d69e4c0f4920071e4910c36a590dede81b41453c4eae0a44c",
-			"sha256": "81bc23c33943753d69e4c0f4920071e4910c36a590dede81b41453c4eae0a44c",
-			"size": 390351,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/49/49e389b5bcf310641f725494af4ff41dfaca86c8741bbd448941d1203bcfdb1b",
-			"sha256": "49e389b5bcf310641f725494af4ff41dfaca86c8741bbd448941d1203bcfdb1b",
-			"size": 9812,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/33/33feb83bb1204818f271545c082378288f8dd29ba0b8083d602543f1d8acf88b",
-			"sha256": "33feb83bb1204818f271545c082378288f8dd29ba0b8083d602543f1d8acf88b",
-			"size": 494377,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/70/7007569d8172a57031f50e94c2d0dbdf88caec7cecb73b89d77d57a4768fbbc4",
-			"sha256": "7007569d8172a57031f50e94c2d0dbdf88caec7cecb73b89d77d57a4768fbbc4",
-			"size": 558673,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/75/7535476433727906a37bf0f8fb38c24eec176037caf16075310ed0c220acca2b",
-			"sha256": "7535476433727906a37bf0f8fb38c24eec176037caf16075310ed0c220acca2b",
-			"size": 9557,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/a8/a81fe0c43afae9431ec2bda3528e659117f63f3ac3b195c1173575d5b1134e7a",
-			"sha256": "a81fe0c43afae9431ec2bda3528e659117f63f3ac3b195c1173575d5b1134e7a",
-			"size": 9141,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/d2/d26bbaed88872297a98072f0fc8156594c27e4bfd50fbad6407259ba65b6cfde",
-			"sha256": "d26bbaed88872297a98072f0fc8156594c27e4bfd50fbad6407259ba65b6cfde",
-			"size": 8285,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/9e/9e1646fb103b7dc61536a5471c31e93fa96f9e094de1f9f7773a27b7aa4fc09b",
-			"sha256": "9e1646fb103b7dc61536a5471c31e93fa96f9e094de1f9f7773a27b7aa4fc09b",
-			"size": 691776,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/56/56075cdc127c6ac466c5495892e345a8bcc0e0a47c3f6fc908174390a258f6f5",
-			"sha256": "56075cdc127c6ac466c5495892e345a8bcc0e0a47c3f6fc908174390a258f6f5",
-			"size": 547882,
-			"mediaType": "application/octet-stream"
-		},
-		{
-			"path": "blobs/c8/c8ed8756e70306d7de9006b4cbf47e4201a5285f2b09023a24c459822a6df1c1",
-			"sha256": "c8ed8756e70306d7de9006b4cbf47e4201a5285f2b09023a24c459822a6df1c1",
-			"size": 437565,
 			"mediaType": "application/octet-stream"
 		},
 		{
@@ -419,6 +296,60 @@
 			"path": "blobs/5a/5a1cccf490a9f5e62b2bef34a6a2185fba829d82fc5a2affd7ce8f1c4ccad365",
 			"sha256": "5a1cccf490a9f5e62b2bef34a6a2185fba829d82fc5a2affd7ce8f1c4ccad365",
 			"size": 8900,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/e7/e79de4b387c52bd54f173bc450d13f6d7637134550cef0ee9228b58782f8a0e7",
+			"sha256": "e79de4b387c52bd54f173bc450d13f6d7637134550cef0ee9228b58782f8a0e7",
+			"size": 1397,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/e2/e2a51a402f395e4f37a625cd0f983c8c247f6a89c2587422de9500a6e35682aa",
+			"sha256": "e2a51a402f395e4f37a625cd0f983c8c247f6a89c2587422de9500a6e35682aa",
+			"size": 403,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/f3/f36eb2a0ac3be91409f086c763e94ed2eb3b553de4aa91ad5c0f3233a3a25499",
+			"sha256": "f36eb2a0ac3be91409f086c763e94ed2eb3b553de4aa91ad5c0f3233a3a25499",
+			"size": 1196,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/42/429fd5e57561b877b63f11b809abaff919ef0b57553f695db023c5bf1c274d6e",
+			"sha256": "429fd5e57561b877b63f11b809abaff919ef0b57553f695db023c5bf1c274d6e",
+			"size": 886,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/09/0905dbca6ea0301ea51c85a5a84b61c65ae5dc6de4ba03993c1d097144aa09fa",
+			"sha256": "0905dbca6ea0301ea51c85a5a84b61c65ae5dc6de4ba03993c1d097144aa09fa",
+			"size": 626,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/f0/f05826a7e41a68b7a6d73855fabf126e98815cecac36dd1477c1e330d69e77f7",
+			"sha256": "f05826a7e41a68b7a6d73855fabf126e98815cecac36dd1477c1e330d69e77f7",
+			"size": 1288,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/69/696c274e988712742e70ef1261a61c006d614f6639a0efa851aa5ac8e424585f",
+			"sha256": "696c274e988712742e70ef1261a61c006d614f6639a0efa851aa5ac8e424585f",
+			"size": 755,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/e9/e9bd7e772359aa92b7c5f510b34064e731e0436686b1f2ac8a0612ec8dea3971",
+			"sha256": "e9bd7e772359aa92b7c5f510b34064e731e0436686b1f2ac8a0612ec8dea3971",
+			"size": 1079,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/1c/1c4229bc46ab52580275275ef67062681b2472e03f0e80893c1468ce405b4725",
+			"sha256": "1c4229bc46ab52580275275ef67062681b2472e03f0e80893c1468ce405b4725",
+			"size": 1377,
 			"mediaType": "application/octet-stream"
 		}
 	]

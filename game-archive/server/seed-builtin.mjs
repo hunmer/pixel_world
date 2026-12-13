@@ -45,12 +45,12 @@ const BUILDING_SHEETS_DIR = "buildings"
 /** 角色图集描述符常量：与 scripts/iso/character_sheet.gd 的 64px 帧格语义一致。 */
 const CHARACTER_FRAME = 64
 /** idle 动作帧：front 立绘行（row 10）整行 6 帧；run：row 7 整行。 */
-const CHARACTER_ACTIONS = (frontRow, runRow) => ({
+const CHARACTER_ACTIONS = (frontRow, runRow, height) => ({
 	idle: { frames: Array.from({ length: 6 }, (_, i) => frontRow * 6 + i), fps: 8 },
 	run: { frames: Array.from({ length: 6 }, (_, i) => runRow * 6 + i), fps: 10 },
 	hurt: { frames: [0] },
 	downed: { frames: [4] },
-	attack: { frames: [9] },
+	attack: height === 1600 ? { frames: Array.from({ length: 16 }, (_, i) => 132 + i), fps: 24 } : { frames: [9] },
 })
 
 /** 语音注册表（相对游戏仓库根）：characters.<id>.sample = 样本语音 wav 路径。 */
@@ -216,6 +216,8 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 		const bytes = readFileSync(join(sheetDir, name))
 		characterAssets.push({ id: `char_${characterId}`, characterId, bytes, descriptor: characterDescriptor(characterId, bytes) })
 	}
+	const weaponCatalog = join(contentRoot, "weapons/catalog.json")
+	const weaponAssets = existsSync(weaponCatalog) ? Object.values(JSON.parse(readFileSync(weaponCatalog, "utf8"))) : []
 	const placeableAssets = includePlaceables ? readSeedPlaceables(gameRoot) : []
 	// 附件：地图草稿文档里的单位引用 → 素材 ID（深拷贝后注入，绝不改游戏仓库文件）。
 	for (const [battlefieldId, document] of rawDocuments) {
@@ -440,6 +442,12 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 	// 幂等与素材一致：槽位哈希一致跳过、缺失补齐、用户版本（哈希不同）不覆盖。
 	await seedCharacterProfiles({ characterAssets, libraryById, gameRoot, contentRoot })
 
+	for (const descriptor of weaponAssets) {
+		const bytes = readFileSync(join(contentRoot, "weapons", basename(descriptor.image)))
+		if (sha256Of(bytes) !== descriptor.sha256) throw new Error("武器素材哈希错误 " + descriptor.id)
+		await reconcileAsset({ id: descriptor.id, descriptor, bytes, label: "武器素材" })
+	}
+
 	for (const asset of placeableAssets) {
 		await reconcileAsset(asset)
 	}
@@ -542,7 +550,7 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 		projectId: FIXED_PROJECT_ID,
 		project,
 		maps: Object.fromEntries(mapIds),
-		assets: [...buildingAssets, ...characterAssets, ...placeableAssets].map((asset) => asset.id),
+		assets: [...buildingAssets, ...characterAssets, ...weaponAssets, ...placeableAssets].map((asset) => asset.id),
 		campaignLevelIds,
 		campaignVersion,
 		...(seeded ? { created } : {}),
@@ -564,7 +572,7 @@ function characterDescriptor(characterId, bytes) {
 		animation: {
 			frame_width: CHARACTER_FRAME,
 			frame_height: CHARACTER_FRAME,
-			actions: CHARACTER_ACTIONS(10, 7),
+			actions: CHARACTER_ACTIONS(10, 7, sheet.height),
 		},
 		render: { pivot: { x: 0.5, y: 1 }, pivot_space: "frame", scale: 1 },
 		tags: ["story_cast"],

@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"updated_ms": 1797166855142,
+	"updated_ms": 1797178996231,
 	"settings": {},
 	"assets": [
 		{
@@ -83,10 +83,10 @@
 			"kind": "character",
 			"name": "best_friend",
 			"image": "res://assets/characters/story_cast/best_friend.png",
-			"sha256": "1ffad13e5aeea33f654659dc13bf52acd80045772010291e28b260c1252004d7",
-			"bytes": 172384,
+			"sha256": "895868c89ffae577b54254ebbd3b6dff6429d0c3a2933cf44f8d20edd90a6a09",
+			"bytes": 86730,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -125,8 +125,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -164,10 +180,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "d424864c911b98873613e35374c473842fd28f98972cf46fe105a7cea19352b4",
-				"bytes": 158356,
+				"sha256": "f717ac6f6bff945f145d9b1a14506822fa857e30621cfea0fd811636aac3585f",
+				"bytes": 203524,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -177,10 +193,10 @@
 			"kind": "character",
 			"name": "elf_companion",
 			"image": "res://assets/characters/story_cast/elf_companion.png",
-			"sha256": "209419555076f9ccaef115309f101fa5232964862b8d5e0d9d39e26be380e748",
-			"bytes": 177727,
+			"sha256": "5c739e32b903c37b727f78f6708d86c731da24481b4bef72e172ef0605971a48",
+			"bytes": 91032,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -219,8 +235,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -265,10 +297,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "48fffdd51f0b79c9e6dc3a9047fcd43f45a0ff9fc2878314dc54b951fb045de5",
-				"bytes": 165855,
+				"sha256": "8fb534fd60b727fdab097d82b37aad59a07189584815c0a34c7462abc969b84b",
+				"bytes": 213835,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -278,10 +310,10 @@
 			"kind": "character",
 			"name": "emperor",
 			"image": "res://assets/characters/story_cast/emperor.png",
-			"sha256": "2d3a4f6211b3ab529d1970e310fe5392753a04b15ed62bda3c14294170db85ac",
-			"bytes": 177349,
+			"sha256": "03da7e75442994b5c7c08e467bdf2dde1fa23bf40ecff9b0f75218aef242628c",
+			"bytes": 92800,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -320,8 +352,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -359,10 +407,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "e44184828ffb65134fe295eab63dd44a55949a704356102df66644857e766ee8",
-				"bytes": 176961,
+				"sha256": "7e0d5fbf6f87c229c054a35227bb3ea63143c0d7f13b4ebedd16e53cb49ad7a1",
+				"bytes": 228373,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -372,10 +420,10 @@
 			"kind": "character",
 			"name": "hero",
 			"image": "res://assets/characters/story_cast/hero.png",
-			"sha256": "28477fdb0644869800c76c1523f2519f60164dbb641b68f8e962a7592e97a63f",
-			"bytes": 164721,
+			"sha256": "c2d5b6a169420014fbf32291b63500fbad219729e843fb1c91ad729c0caaf7de",
+			"bytes": 85118,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -414,8 +462,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -460,10 +524,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "7de76a5d21d9aee4fd6b032cc534ec23e22c0e37382147b1262b5c07515b72f6",
-				"bytes": 235863,
+				"sha256": "3dfd4d780b826838085d4fd34f16c6c61aec0cfb977a2f0d46ec785e69c9216c",
+				"bytes": 246578,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "LibTV General Image 3 (nebula-3); resampled and vector-normalized; exact source alpha; silhouette normals fill uncovered pixels"
 			}
@@ -473,10 +537,10 @@
 			"kind": "character",
 			"name": "hierarch",
 			"image": "res://assets/characters/story_cast/hierarch.png",
-			"sha256": "556d72f2d37b0d5dc6ff0b6a71de2972fc00f5b427a7799b0015f05405a86b5f",
-			"bytes": 171556,
+			"sha256": "603445dbf64914d4510d4ce3347485072e23f2bae60c6c20c10e1fd442844dea",
+			"bytes": 91241,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -515,8 +579,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -561,10 +641,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "fb6e2f2ee19323fae930a1927d95ef8fd018fac7e88e00ca1300b70441992a64",
-				"bytes": 155951,
+				"sha256": "f21a59b1325a7b6010b5471f9705ac327beadb8681081cd06502abe4f34b1342",
+				"bytes": 201771,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -574,10 +654,10 @@
 			"kind": "character",
 			"name": "imperial_friend",
 			"image": "res://assets/characters/story_cast/imperial_friend.png",
-			"sha256": "15e38939e4e34db866bfdbf6683c1c62c395c91f851612b12d1ee0314c535597",
-			"bytes": 163930,
+			"sha256": "c864e8ab61923456ad5799c6582ae6d7aeb5b7be698d376e1153560f961e9948",
+			"bytes": 88192,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -616,8 +696,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -655,10 +751,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "07a6e04f3798714a6de58259aedfe3f4ce55aa6826460fd848cb4f0bc98f4e99",
-				"bytes": 161744,
+				"sha256": "47a01028f3406aa0947dcb4a4f8fab465b1da5cea223105dcf0b3fe3629d66f4",
+				"bytes": 212574,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -668,10 +764,10 @@
 			"kind": "character",
 			"name": "knight_officer",
 			"image": "res://assets/characters/story_cast/knight_officer.png",
-			"sha256": "2152a44bfeac7e9eb9c2ec53b434d99e36f54bbd697966c0e947ac106a0a1f35",
-			"bytes": 161655,
+			"sha256": "b3be00fdc74dbf2f339904f89d3f1485e4f36ab6f643b99b1033740c734a5354",
+			"bytes": 81806,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -710,8 +806,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -749,10 +861,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "9d0bc68d50a5371f699b39ed2f3cecbe29c1e4a62e3ab7321a637c8a8e2aaf33",
-				"bytes": 149531,
+				"sha256": "8084f33570c28b8a2d965cc3b0c164a7235c56fd176a29bdc158e984c2c9cbf1",
+				"bytes": 189399,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -762,10 +874,10 @@
 			"kind": "character",
 			"name": "mercenary",
 			"image": "res://assets/characters/story_cast/mercenary.png",
-			"sha256": "7b87ee2718eb98e2f198a78383c933861c0c4ca0216799208a3ee3af54480bb8",
-			"bytes": 163968,
+			"sha256": "92b60acf7641608144ed42dcb73b943d665b4e9014f19433abe063bc46b485f6",
+			"bytes": 84826,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -804,8 +916,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -850,10 +978,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "846a75c3b482dcd202ecb8dcac7bfc243e7514e2ca9ad584a86e6db140c26a5a",
-				"bytes": 160053,
+				"sha256": "139aaba98361d5b3ffb9a7cce1b2b245a5815e62e1384bdfda06ad727ca08b5f",
+				"bytes": 201804,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -863,10 +991,10 @@
 			"kind": "character",
 			"name": "pegasus",
 			"image": "res://assets/characters/story_cast/pegasus.png",
-			"sha256": "a7c9130351d667134f6c4ee447ef94fefd3209362f9cabdf4d4ed4e3b0fc490a",
-			"bytes": 207095,
+			"sha256": "9b469c63b4a07bd4688248d83a07474643cbc7faadf271507f9e91c7c0ad6ca8",
+			"bytes": 102016,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -905,8 +1033,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -951,10 +1095,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "dd07452de530a99ad138dbf9d01a258932f45f041a15831e72ed630045869106",
-				"bytes": 185193,
+				"sha256": "3e7292b12822f8a4d00824c19deb329e4cbac99e0e90de9ef3d5cc84303a0ca4",
+				"bytes": 239020,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -964,10 +1108,10 @@
 			"kind": "character",
 			"name": "priest",
 			"image": "res://assets/characters/story_cast/priest.png",
-			"sha256": "e606369b36139a0ab270dac1e945eeffb41be4cb9014fd32fdece41280d71c55",
-			"bytes": 151901,
+			"sha256": "90f70d79f6296fe88ca83e56e84e60cf9dfea034ae8cfa8417732531f6b0b559",
+			"bytes": 84808,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -1006,8 +1150,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -1052,10 +1212,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "791d427aed86e64386a080e10860cc16616a61e9388bc3da9b1249dedfa2ca16",
-				"bytes": 143860,
+				"sha256": "8be1013ec9881d8b83e7868110326cc9cc0ce87447e2824c2b6ba8d54ac9cb28",
+				"bytes": 188247,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -1065,10 +1225,10 @@
 			"kind": "character",
 			"name": "young_crusader",
 			"image": "res://assets/characters/story_cast/young_crusader.png",
-			"sha256": "05668459d6f74fc5a69c6adebc8dd6add4a778b1169a7d7823cb4934132db2b1",
-			"bytes": 190481,
+			"sha256": "c862b5ac02855e70915d3e4535e741cf9b5c12f6121480bc1519d5bb3c00326c",
+			"bytes": 93295,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -1107,8 +1267,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -1146,10 +1322,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "fe1b56e4f2993081e62981361d0017ed3970f19df4fecd45cd0afbfe108035c4",
-				"bytes": 169017,
+				"sha256": "c2ef07959ae2022294e298fc949844db43bff275a016228e9cd9c3f42ee34b28",
+				"bytes": 217803,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -1159,10 +1335,10 @@
 			"kind": "character",
 			"name": "ash_berserker",
 			"image": "res://assets/characters/story_cast/ash_berserker.png",
-			"sha256": "ddf34c7336d90593d9d3a3c3430f409404003b3bb23188162e66a3efc1cd36a5",
-			"bytes": 166585,
+			"sha256": "764dbdcbc187c68e696abdf9b002f6d0a9e2d0e3342aeccc9ab6d1524cb52fd2",
+			"bytes": 86838,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -1201,8 +1377,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -1240,10 +1432,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "57e82264ad742b9ec78ed55dc71d0bd13e4e2fdbadc3d644c6adf6ca4e4c91d2",
-				"bytes": 179863,
+				"sha256": "baf0d31f43dc30c4e549376a3fdc1787271dae12cdd0cb47fe6b7b87759aa723",
+				"bytes": 227181,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -1253,10 +1445,10 @@
 			"kind": "character",
 			"name": "hero_brother",
 			"image": "res://assets/characters/story_cast/hero_brother.png",
-			"sha256": "b928d8a193091589c17549a95ce5f316aa896f58fb6dea84c3e85eae63559e44",
-			"bytes": 167289,
+			"sha256": "f95884ced119e5ed976db7e11de043eed657299c76b54815e39164f2d15262bc",
+			"bytes": 84623,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -1295,8 +1487,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -1334,10 +1542,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "5f4cad3519394395aa02ed4745835ba84a5e27d39f160a10fae1dc2597ad18b6",
-				"bytes": 161774,
+				"sha256": "9497649135230b81c601a6874eb040473ad29a7f30b96eb8fa44c63ce8aa812e",
+				"bytes": 208200,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -1441,10 +1649,10 @@
 			"kind": "character",
 			"name": "thief",
 			"image": "res://assets/characters/story_cast/thief.png",
-			"sha256": "1a2dd4f91f1423da22c3be8084b9fd40cd7141d61fb286a64f289f5ece052d4a",
-			"bytes": 137950,
+			"sha256": "78616c4b0c5543169104abb51c98265436324724f0b929429fb9f3c8d2f385f8",
+			"bytes": 76335,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -1483,8 +1691,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -1522,10 +1746,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "0ee2d8745079920b7e6ca1c10086761a85a0a403c0fc602efdecc14c23f9849f",
-				"bytes": 150977,
+				"sha256": "4c7186bb653b80845c138caaf1849e1493d35ad1387b27aeb9f6a21896d5fb2b",
+				"bytes": 194346,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -1535,10 +1759,10 @@
 			"kind": "character",
 			"name": "veteran_shieldbearer",
 			"image": "res://assets/characters/story_cast/veteran_shieldbearer.png",
-			"sha256": "86905cfb2e7e5f0286a320d35408218ef4325bd3c9fd8fafb04688d38c90d8ab",
-			"bytes": 190833,
+			"sha256": "421c3e39a22cc09746f7728e1e64f1042fd29591e20740dd1bd279d3efa8a323",
+			"bytes": 94898,
 			"width": 384,
-			"height": 1408,
+			"height": 1600,
 			"animation": {
 				"frame_width": 64,
 				"frame_height": 64,
@@ -1577,8 +1801,24 @@
 					},
 					"attack": {
 						"frames": [
-							9
-						]
+							132,
+							133,
+							134,
+							135,
+							136,
+							137,
+							138,
+							139,
+							140,
+							141,
+							142,
+							143,
+							144,
+							145,
+							146,
+							147
+						],
+						"fps": 24
 					}
 				}
 			},
@@ -1616,10 +1856,10 @@
 				}
 			},
 			"normal_map": {
-				"sha256": "add436755f2d4958276cab6b074771b600dff738acf496459cd136ac57fa61d0",
-				"bytes": 162678,
+				"sha256": "ece5fd34041165347550792f9e9a361fbbb4fb3362472b53b178fccbd9676962",
+				"bytes": 213246,
 				"width": 384,
-				"height": 1408,
+				"height": 1600,
 				"mime": "image/png",
 				"source": "Per-frame silhouette distance-field bake from source sprite; OpenGL +Y; exact source alpha"
 			}
@@ -8853,6 +9093,11519 @@
 					"y": 1
 				},
 				"scale": 1
+			}
+		},
+		{
+			"id": "weapon_iron_sword",
+			"kind": "weapon",
+			"name": "铁剑",
+			"image": "res://assets/weapons/iron_sword.png",
+			"sha256": "0905dbca6ea0301ea51c85a5a84b61c65ae5dc6de4ba03993c1d097144aa09fa",
+			"bytes": 626,
+			"width": 11,
+			"height": 34,
+			"weapon": {
+				"action": "sword_slash",
+				"pivot": [
+					5.5,
+					28.6
+				],
+				"tracks": {
+					"sword_slash": {
+						"interp": "linear",
+						"keyframes": {
+							"0": {
+								"x": 22,
+								"y": 46,
+								"rot": 72,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"1": {
+								"x": 22,
+								"y": 46,
+								"rot": 72,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"2": {
+								"x": 21,
+								"y": 43,
+								"rot": 83,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"3": {
+								"x": 13,
+								"y": 36,
+								"rot": 108,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"4": {
+								"x": 13,
+								"y": 36,
+								"rot": 108,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"5": {
+								"x": 13,
+								"y": 36,
+								"rot": 108,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"6": {
+								"x": 41,
+								"y": 41,
+								"rot": 94,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"7": {
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"8": {
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"9": {
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"10": {
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"11": {
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"12": {
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"13": {
+								"x": 30,
+								"y": 44,
+								"rot": 98,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"14": {
+								"x": 23,
+								"y": 46,
+								"rot": 83,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"15": {
+								"x": 22,
+								"y": 46,
+								"rot": 72,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						},
+						"masks": {
+							"0": [
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									20,
+									46
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									20,
+									47
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								]
+							],
+							"1": [
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									20,
+									46
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									20,
+									47
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								]
+							],
+							"2": [
+								[
+									19,
+									41
+								],
+								[
+									20,
+									41
+								],
+								[
+									21,
+									41
+								],
+								[
+									22,
+									41
+								],
+								[
+									19,
+									42
+								],
+								[
+									20,
+									42
+								],
+								[
+									21,
+									42
+								],
+								[
+									22,
+									42
+								],
+								[
+									19,
+									43
+								],
+								[
+									20,
+									43
+								],
+								[
+									21,
+									43
+								],
+								[
+									22,
+									43
+								],
+								[
+									19,
+									44
+								],
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								]
+							],
+							"3": [
+								[
+									11,
+									34
+								],
+								[
+									12,
+									34
+								],
+								[
+									13,
+									34
+								],
+								[
+									14,
+									34
+								],
+								[
+									11,
+									35
+								],
+								[
+									12,
+									35
+								],
+								[
+									13,
+									35
+								],
+								[
+									14,
+									35
+								],
+								[
+									11,
+									36
+								],
+								[
+									12,
+									36
+								],
+								[
+									13,
+									36
+								],
+								[
+									14,
+									36
+								],
+								[
+									11,
+									37
+								],
+								[
+									12,
+									37
+								],
+								[
+									13,
+									37
+								],
+								[
+									14,
+									37
+								]
+							],
+							"4": [
+								[
+									11,
+									34
+								],
+								[
+									12,
+									34
+								],
+								[
+									13,
+									34
+								],
+								[
+									14,
+									34
+								],
+								[
+									11,
+									35
+								],
+								[
+									12,
+									35
+								],
+								[
+									13,
+									35
+								],
+								[
+									14,
+									35
+								],
+								[
+									11,
+									36
+								],
+								[
+									12,
+									36
+								],
+								[
+									13,
+									36
+								],
+								[
+									14,
+									36
+								],
+								[
+									11,
+									37
+								],
+								[
+									12,
+									37
+								],
+								[
+									13,
+									37
+								],
+								[
+									14,
+									37
+								]
+							],
+							"5": [
+								[
+									11,
+									34
+								],
+								[
+									12,
+									34
+								],
+								[
+									13,
+									34
+								],
+								[
+									14,
+									34
+								],
+								[
+									11,
+									35
+								],
+								[
+									12,
+									35
+								],
+								[
+									13,
+									35
+								],
+								[
+									14,
+									35
+								],
+								[
+									11,
+									36
+								],
+								[
+									12,
+									36
+								],
+								[
+									13,
+									36
+								],
+								[
+									14,
+									36
+								],
+								[
+									11,
+									37
+								],
+								[
+									12,
+									37
+								],
+								[
+									13,
+									37
+								],
+								[
+									14,
+									37
+								]
+							],
+							"6": [
+								[
+									39,
+									39
+								],
+								[
+									40,
+									39
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									39,
+									40
+								],
+								[
+									40,
+									40
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								],
+								[
+									39,
+									41
+								],
+								[
+									40,
+									41
+								],
+								[
+									41,
+									41
+								],
+								[
+									42,
+									41
+								],
+								[
+									39,
+									42
+								],
+								[
+									40,
+									42
+								],
+								[
+									41,
+									42
+								],
+								[
+									42,
+									42
+								]
+							],
+							"7": [
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								],
+								[
+									43,
+									38
+								],
+								[
+									44,
+									38
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									43,
+									39
+								],
+								[
+									44,
+									39
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								],
+								[
+									43,
+									40
+								],
+								[
+									44,
+									40
+								]
+							],
+							"8": [
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								],
+								[
+									43,
+									38
+								],
+								[
+									44,
+									38
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									43,
+									39
+								],
+								[
+									44,
+									39
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								],
+								[
+									43,
+									40
+								],
+								[
+									44,
+									40
+								]
+							],
+							"9": [
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								],
+								[
+									43,
+									38
+								],
+								[
+									44,
+									38
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									43,
+									39
+								],
+								[
+									44,
+									39
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								],
+								[
+									43,
+									40
+								],
+								[
+									44,
+									40
+								]
+							],
+							"10": [
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								],
+								[
+									43,
+									38
+								],
+								[
+									44,
+									38
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									43,
+									39
+								],
+								[
+									44,
+									39
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								],
+								[
+									43,
+									40
+								],
+								[
+									44,
+									40
+								]
+							],
+							"11": [
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								],
+								[
+									43,
+									38
+								],
+								[
+									44,
+									38
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									43,
+									39
+								],
+								[
+									44,
+									39
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								],
+								[
+									43,
+									40
+								],
+								[
+									44,
+									40
+								]
+							],
+							"12": [
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								],
+								[
+									43,
+									38
+								],
+								[
+									44,
+									38
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									43,
+									39
+								],
+								[
+									44,
+									39
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								],
+								[
+									43,
+									40
+								],
+								[
+									44,
+									40
+								]
+							],
+							"13": [
+								[
+									28,
+									42
+								],
+								[
+									29,
+									42
+								],
+								[
+									30,
+									42
+								],
+								[
+									31,
+									42
+								],
+								[
+									28,
+									43
+								],
+								[
+									29,
+									43
+								],
+								[
+									30,
+									43
+								],
+								[
+									31,
+									43
+								],
+								[
+									28,
+									44
+								],
+								[
+									29,
+									44
+								],
+								[
+									30,
+									44
+								],
+								[
+									31,
+									44
+								],
+								[
+									28,
+									45
+								],
+								[
+									29,
+									45
+								],
+								[
+									30,
+									45
+								],
+								[
+									31,
+									45
+								]
+							],
+							"14": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"15": [
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									20,
+									46
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									20,
+									47
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								]
+							]
+						},
+						"bakedFrames": [
+							{
+								"x": 22,
+								"y": 46,
+								"rot": 72,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 22,
+								"y": 46,
+								"rot": 72,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 21,
+								"y": 43,
+								"rot": 83,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 13,
+								"y": 36,
+								"rot": 108,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 13,
+								"y": 36,
+								"rot": 108,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 13,
+								"y": 36,
+								"rot": 108,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 41,
+								"rot": 94,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 43,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 30,
+								"y": 44,
+								"rot": 98,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 83,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 22,
+								"y": 46,
+								"rot": 72,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"id": "weapon_greatsword",
+			"kind": "weapon",
+			"name": "双手大剑",
+			"image": "res://assets/weapons/greatsword.png",
+			"sha256": "f36eb2a0ac3be91409f086c763e94ed2eb3b553de4aa91ad5c0f3233a3a25499",
+			"bytes": 1196,
+			"width": 15,
+			"height": 44,
+			"weapon": {
+				"action": "greatsword_cleave",
+				"pivot": [
+					7.5,
+					37
+				],
+				"tracks": {
+					"greatsword_cleave": {
+						"interp": "linear",
+						"keyframes": {
+							"0": {
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"1": {
+								"x": 36,
+								"y": 27,
+								"rot": -23,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"2": {
+								"x": 25,
+								"y": 21,
+								"rot": -56,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"3": {
+								"x": 40,
+								"y": 45,
+								"rot": 121,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"4": {
+								"x": 40,
+								"y": 45,
+								"rot": 121,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"5": {
+								"x": 40,
+								"y": 45,
+								"rot": 121,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"6": {
+								"x": 23,
+								"y": 46,
+								"rot": 92,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"7": {
+								"x": 23,
+								"y": 46,
+								"rot": 77,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"8": {
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"9": {
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"10": {
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"11": {
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"12": {
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"13": {
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"14": {
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"15": {
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						},
+						"masks": {
+							"0": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"1": [
+								[
+									34,
+									25
+								],
+								[
+									35,
+									25
+								],
+								[
+									36,
+									25
+								],
+								[
+									37,
+									25
+								],
+								[
+									34,
+									26
+								],
+								[
+									35,
+									26
+								],
+								[
+									36,
+									26
+								],
+								[
+									37,
+									26
+								],
+								[
+									34,
+									27
+								],
+								[
+									35,
+									27
+								],
+								[
+									36,
+									27
+								],
+								[
+									37,
+									27
+								],
+								[
+									34,
+									28
+								],
+								[
+									35,
+									28
+								],
+								[
+									36,
+									28
+								],
+								[
+									37,
+									28
+								]
+							],
+							"2": [
+								[
+									23,
+									19
+								],
+								[
+									24,
+									19
+								],
+								[
+									25,
+									19
+								],
+								[
+									26,
+									19
+								],
+								[
+									23,
+									20
+								],
+								[
+									24,
+									20
+								],
+								[
+									25,
+									20
+								],
+								[
+									26,
+									20
+								],
+								[
+									23,
+									21
+								],
+								[
+									24,
+									21
+								],
+								[
+									25,
+									21
+								],
+								[
+									26,
+									21
+								],
+								[
+									23,
+									22
+								],
+								[
+									24,
+									22
+								],
+								[
+									25,
+									22
+								],
+								[
+									26,
+									22
+								]
+							],
+							"3": [
+								[
+									38,
+									43
+								],
+								[
+									39,
+									43
+								],
+								[
+									40,
+									43
+								],
+								[
+									41,
+									43
+								],
+								[
+									38,
+									44
+								],
+								[
+									39,
+									44
+								],
+								[
+									40,
+									44
+								],
+								[
+									41,
+									44
+								],
+								[
+									38,
+									45
+								],
+								[
+									39,
+									45
+								],
+								[
+									40,
+									45
+								],
+								[
+									41,
+									45
+								],
+								[
+									38,
+									46
+								],
+								[
+									39,
+									46
+								],
+								[
+									40,
+									46
+								],
+								[
+									41,
+									46
+								]
+							],
+							"4": [
+								[
+									38,
+									43
+								],
+								[
+									39,
+									43
+								],
+								[
+									40,
+									43
+								],
+								[
+									41,
+									43
+								],
+								[
+									38,
+									44
+								],
+								[
+									39,
+									44
+								],
+								[
+									40,
+									44
+								],
+								[
+									41,
+									44
+								],
+								[
+									38,
+									45
+								],
+								[
+									39,
+									45
+								],
+								[
+									40,
+									45
+								],
+								[
+									41,
+									45
+								],
+								[
+									38,
+									46
+								],
+								[
+									39,
+									46
+								],
+								[
+									40,
+									46
+								],
+								[
+									41,
+									46
+								]
+							],
+							"5": [
+								[
+									38,
+									43
+								],
+								[
+									39,
+									43
+								],
+								[
+									40,
+									43
+								],
+								[
+									41,
+									43
+								],
+								[
+									38,
+									44
+								],
+								[
+									39,
+									44
+								],
+								[
+									40,
+									44
+								],
+								[
+									41,
+									44
+								],
+								[
+									38,
+									45
+								],
+								[
+									39,
+									45
+								],
+								[
+									40,
+									45
+								],
+								[
+									41,
+									45
+								],
+								[
+									38,
+									46
+								],
+								[
+									39,
+									46
+								],
+								[
+									40,
+									46
+								],
+								[
+									41,
+									46
+								]
+							],
+							"6": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"7": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"8": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"9": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"10": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"11": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"12": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"13": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"14": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"15": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							]
+						},
+						"bakedFrames": [
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 36,
+								"y": 27,
+								"rot": -23,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 25,
+								"y": 21,
+								"rot": -56,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 40,
+								"y": 45,
+								"rot": 121,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 40,
+								"y": 45,
+								"rot": 121,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 40,
+								"y": 45,
+								"rot": 121,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 92,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 77,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 67,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"id": "weapon_iron_lance",
+			"kind": "weapon",
+			"name": "铁枪",
+			"image": "res://assets/weapons/iron_lance.png",
+			"sha256": "429fd5e57561b877b63f11b809abaff919ef0b57553f695db023c5bf1c274d6e",
+			"bytes": 886,
+			"width": 10,
+			"height": 48,
+			"weapon": {
+				"action": "lance_thrust",
+				"pivot": [
+					4,
+					28
+				],
+				"tracks": {
+					"lance_thrust": {
+						"interp": "linear",
+						"keyframes": {
+							"0": {
+								"x": 22,
+								"y": 46,
+								"rot": 76,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"1": {
+								"x": 22,
+								"y": 46,
+								"rot": 76,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"2": {
+								"x": 21,
+								"y": 42,
+								"rot": 81,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"3": {
+								"x": 21,
+								"y": 36,
+								"rot": 96,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"4": {
+								"x": 21,
+								"y": 36,
+								"rot": 96,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"5": {
+								"x": 21,
+								"y": 36,
+								"rot": 96,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"6": {
+								"x": 35,
+								"y": 40,
+								"rot": 92,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"7": {
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"8": {
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"9": {
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"10": {
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"11": {
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"12": {
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"13": {
+								"x": 26,
+								"y": 46,
+								"rot": 88,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"14": {
+								"x": 23,
+								"y": 46,
+								"rot": 82,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"15": {
+								"x": 22,
+								"y": 46,
+								"rot": 76,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						},
+						"masks": {
+							"0": [
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									20,
+									46
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									20,
+									47
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								]
+							],
+							"1": [
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									20,
+									46
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									20,
+									47
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								]
+							],
+							"2": [
+								[
+									19,
+									40
+								],
+								[
+									20,
+									40
+								],
+								[
+									21,
+									40
+								],
+								[
+									22,
+									40
+								],
+								[
+									19,
+									41
+								],
+								[
+									20,
+									41
+								],
+								[
+									21,
+									41
+								],
+								[
+									22,
+									41
+								],
+								[
+									19,
+									42
+								],
+								[
+									20,
+									42
+								],
+								[
+									21,
+									42
+								],
+								[
+									22,
+									42
+								],
+								[
+									19,
+									43
+								],
+								[
+									20,
+									43
+								],
+								[
+									21,
+									43
+								],
+								[
+									22,
+									43
+								]
+							],
+							"3": [
+								[
+									19,
+									34
+								],
+								[
+									20,
+									34
+								],
+								[
+									21,
+									34
+								],
+								[
+									22,
+									34
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									21,
+									35
+								],
+								[
+									22,
+									35
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									21,
+									36
+								],
+								[
+									22,
+									36
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									21,
+									37
+								],
+								[
+									22,
+									37
+								]
+							],
+							"4": [
+								[
+									19,
+									34
+								],
+								[
+									20,
+									34
+								],
+								[
+									21,
+									34
+								],
+								[
+									22,
+									34
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									21,
+									35
+								],
+								[
+									22,
+									35
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									21,
+									36
+								],
+								[
+									22,
+									36
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									21,
+									37
+								],
+								[
+									22,
+									37
+								]
+							],
+							"5": [
+								[
+									19,
+									34
+								],
+								[
+									20,
+									34
+								],
+								[
+									21,
+									34
+								],
+								[
+									22,
+									34
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									21,
+									35
+								],
+								[
+									22,
+									35
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									21,
+									36
+								],
+								[
+									22,
+									36
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									21,
+									37
+								],
+								[
+									22,
+									37
+								]
+							],
+							"6": [
+								[
+									33,
+									38
+								],
+								[
+									34,
+									38
+								],
+								[
+									35,
+									38
+								],
+								[
+									36,
+									38
+								],
+								[
+									33,
+									39
+								],
+								[
+									34,
+									39
+								],
+								[
+									35,
+									39
+								],
+								[
+									36,
+									39
+								],
+								[
+									33,
+									40
+								],
+								[
+									34,
+									40
+								],
+								[
+									35,
+									40
+								],
+								[
+									36,
+									40
+								],
+								[
+									33,
+									41
+								],
+								[
+									34,
+									41
+								],
+								[
+									35,
+									41
+								],
+								[
+									36,
+									41
+								]
+							],
+							"7": [
+								[
+									36,
+									37
+								],
+								[
+									37,
+									37
+								],
+								[
+									38,
+									37
+								],
+								[
+									39,
+									37
+								],
+								[
+									36,
+									38
+								],
+								[
+									37,
+									38
+								],
+								[
+									38,
+									38
+								],
+								[
+									39,
+									38
+								],
+								[
+									36,
+									39
+								],
+								[
+									37,
+									39
+								],
+								[
+									38,
+									39
+								],
+								[
+									39,
+									39
+								],
+								[
+									36,
+									40
+								],
+								[
+									37,
+									40
+								],
+								[
+									38,
+									40
+								],
+								[
+									39,
+									40
+								]
+							],
+							"8": [
+								[
+									36,
+									37
+								],
+								[
+									37,
+									37
+								],
+								[
+									38,
+									37
+								],
+								[
+									39,
+									37
+								],
+								[
+									36,
+									38
+								],
+								[
+									37,
+									38
+								],
+								[
+									38,
+									38
+								],
+								[
+									39,
+									38
+								],
+								[
+									36,
+									39
+								],
+								[
+									37,
+									39
+								],
+								[
+									38,
+									39
+								],
+								[
+									39,
+									39
+								],
+								[
+									36,
+									40
+								],
+								[
+									37,
+									40
+								],
+								[
+									38,
+									40
+								],
+								[
+									39,
+									40
+								]
+							],
+							"9": [
+								[
+									36,
+									37
+								],
+								[
+									37,
+									37
+								],
+								[
+									38,
+									37
+								],
+								[
+									39,
+									37
+								],
+								[
+									36,
+									38
+								],
+								[
+									37,
+									38
+								],
+								[
+									38,
+									38
+								],
+								[
+									39,
+									38
+								],
+								[
+									36,
+									39
+								],
+								[
+									37,
+									39
+								],
+								[
+									38,
+									39
+								],
+								[
+									39,
+									39
+								],
+								[
+									36,
+									40
+								],
+								[
+									37,
+									40
+								],
+								[
+									38,
+									40
+								],
+								[
+									39,
+									40
+								]
+							],
+							"10": [
+								[
+									36,
+									37
+								],
+								[
+									37,
+									37
+								],
+								[
+									38,
+									37
+								],
+								[
+									39,
+									37
+								],
+								[
+									36,
+									38
+								],
+								[
+									37,
+									38
+								],
+								[
+									38,
+									38
+								],
+								[
+									39,
+									38
+								],
+								[
+									36,
+									39
+								],
+								[
+									37,
+									39
+								],
+								[
+									38,
+									39
+								],
+								[
+									39,
+									39
+								],
+								[
+									36,
+									40
+								],
+								[
+									37,
+									40
+								],
+								[
+									38,
+									40
+								],
+								[
+									39,
+									40
+								]
+							],
+							"11": [
+								[
+									36,
+									37
+								],
+								[
+									37,
+									37
+								],
+								[
+									38,
+									37
+								],
+								[
+									39,
+									37
+								],
+								[
+									36,
+									38
+								],
+								[
+									37,
+									38
+								],
+								[
+									38,
+									38
+								],
+								[
+									39,
+									38
+								],
+								[
+									36,
+									39
+								],
+								[
+									37,
+									39
+								],
+								[
+									38,
+									39
+								],
+								[
+									39,
+									39
+								],
+								[
+									36,
+									40
+								],
+								[
+									37,
+									40
+								],
+								[
+									38,
+									40
+								],
+								[
+									39,
+									40
+								]
+							],
+							"12": [
+								[
+									36,
+									37
+								],
+								[
+									37,
+									37
+								],
+								[
+									38,
+									37
+								],
+								[
+									39,
+									37
+								],
+								[
+									36,
+									38
+								],
+								[
+									37,
+									38
+								],
+								[
+									38,
+									38
+								],
+								[
+									39,
+									38
+								],
+								[
+									36,
+									39
+								],
+								[
+									37,
+									39
+								],
+								[
+									38,
+									39
+								],
+								[
+									39,
+									39
+								],
+								[
+									36,
+									40
+								],
+								[
+									37,
+									40
+								],
+								[
+									38,
+									40
+								],
+								[
+									39,
+									40
+								]
+							],
+							"13": [
+								[
+									24,
+									44
+								],
+								[
+									25,
+									44
+								],
+								[
+									26,
+									44
+								],
+								[
+									27,
+									44
+								],
+								[
+									24,
+									45
+								],
+								[
+									25,
+									45
+								],
+								[
+									26,
+									45
+								],
+								[
+									27,
+									45
+								],
+								[
+									24,
+									46
+								],
+								[
+									25,
+									46
+								],
+								[
+									26,
+									46
+								],
+								[
+									27,
+									46
+								],
+								[
+									24,
+									47
+								],
+								[
+									25,
+									47
+								],
+								[
+									26,
+									47
+								],
+								[
+									27,
+									47
+								]
+							],
+							"14": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"15": [
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									20,
+									46
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									20,
+									47
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								]
+							]
+						},
+						"bakedFrames": [
+							{
+								"x": 22,
+								"y": 46,
+								"rot": 76,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 22,
+								"y": 46,
+								"rot": 76,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 21,
+								"y": 42,
+								"rot": 81,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 21,
+								"y": 36,
+								"rot": 96,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 21,
+								"y": 36,
+								"rot": 96,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 21,
+								"y": 36,
+								"rot": 96,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 35,
+								"y": 40,
+								"rot": 92,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 26,
+								"y": 46,
+								"rot": 88,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 82,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 22,
+								"y": 46,
+								"rot": 76,
+								"scale": 0.89,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"id": "weapon_battle_axe",
+			"kind": "weapon",
+			"name": "战斧",
+			"image": "res://assets/weapons/battle_axe.png",
+			"sha256": "e79de4b387c52bd54f173bc450d13f6d7637134550cef0ee9228b58782f8a0e7",
+			"bytes": 1397,
+			"width": 23,
+			"height": 38,
+			"weapon": {
+				"action": "axe_sweep",
+				"pivot": [
+					11.5,
+					30.4
+				],
+				"tracks": {
+					"axe_sweep": {
+						"interp": "linear",
+						"keyframes": {
+							"0": {
+								"x": 22,
+								"y": 44,
+								"rot": 115,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"1": {
+								"x": 22,
+								"y": 44,
+								"rot": 106,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"2": {
+								"x": 26,
+								"y": 42,
+								"rot": 71,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"3": {
+								"x": 17,
+								"y": 36,
+								"rot": 14,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"4": {
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"5": {
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"6": {
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"7": {
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"8": {
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"9": {
+								"x": 11,
+								"y": 39,
+								"rot": -5,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"10": {
+								"x": 31,
+								"y": 42,
+								"rot": 134,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"11": {
+								"x": 41,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"12": {
+								"x": 41,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"13": {
+								"x": 41,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"14": {
+								"x": 28,
+								"y": 45,
+								"rot": 105,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"15": {
+								"x": 22,
+								"y": 44,
+								"rot": 115,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						},
+						"masks": {
+							"0": [
+								[
+									20,
+									42
+								],
+								[
+									21,
+									42
+								],
+								[
+									22,
+									42
+								],
+								[
+									23,
+									42
+								],
+								[
+									20,
+									43
+								],
+								[
+									21,
+									43
+								],
+								[
+									22,
+									43
+								],
+								[
+									23,
+									43
+								],
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								]
+							],
+							"1": [
+								[
+									20,
+									42
+								],
+								[
+									21,
+									42
+								],
+								[
+									22,
+									42
+								],
+								[
+									23,
+									42
+								],
+								[
+									20,
+									43
+								],
+								[
+									21,
+									43
+								],
+								[
+									22,
+									43
+								],
+								[
+									23,
+									43
+								],
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								]
+							],
+							"2": [
+								[
+									24,
+									40
+								],
+								[
+									25,
+									40
+								],
+								[
+									26,
+									40
+								],
+								[
+									27,
+									40
+								],
+								[
+									24,
+									41
+								],
+								[
+									25,
+									41
+								],
+								[
+									26,
+									41
+								],
+								[
+									27,
+									41
+								],
+								[
+									24,
+									42
+								],
+								[
+									25,
+									42
+								],
+								[
+									26,
+									42
+								],
+								[
+									27,
+									42
+								],
+								[
+									24,
+									43
+								],
+								[
+									25,
+									43
+								],
+								[
+									26,
+									43
+								],
+								[
+									27,
+									43
+								]
+							],
+							"3": [
+								[
+									15,
+									34
+								],
+								[
+									16,
+									34
+								],
+								[
+									17,
+									34
+								],
+								[
+									18,
+									34
+								],
+								[
+									15,
+									35
+								],
+								[
+									16,
+									35
+								],
+								[
+									17,
+									35
+								],
+								[
+									18,
+									35
+								],
+								[
+									15,
+									36
+								],
+								[
+									16,
+									36
+								],
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									15,
+									37
+								],
+								[
+									16,
+									37
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								]
+							],
+							"4": [
+								[
+									14,
+									34
+								],
+								[
+									15,
+									34
+								],
+								[
+									16,
+									34
+								],
+								[
+									17,
+									34
+								],
+								[
+									14,
+									35
+								],
+								[
+									15,
+									35
+								],
+								[
+									16,
+									35
+								],
+								[
+									17,
+									35
+								],
+								[
+									14,
+									36
+								],
+								[
+									15,
+									36
+								],
+								[
+									16,
+									36
+								],
+								[
+									17,
+									36
+								],
+								[
+									14,
+									37
+								],
+								[
+									15,
+									37
+								],
+								[
+									16,
+									37
+								],
+								[
+									17,
+									37
+								]
+							],
+							"5": [
+								[
+									14,
+									34
+								],
+								[
+									15,
+									34
+								],
+								[
+									16,
+									34
+								],
+								[
+									17,
+									34
+								],
+								[
+									14,
+									35
+								],
+								[
+									15,
+									35
+								],
+								[
+									16,
+									35
+								],
+								[
+									17,
+									35
+								],
+								[
+									14,
+									36
+								],
+								[
+									15,
+									36
+								],
+								[
+									16,
+									36
+								],
+								[
+									17,
+									36
+								],
+								[
+									14,
+									37
+								],
+								[
+									15,
+									37
+								],
+								[
+									16,
+									37
+								],
+								[
+									17,
+									37
+								]
+							],
+							"6": [
+								[
+									14,
+									34
+								],
+								[
+									15,
+									34
+								],
+								[
+									16,
+									34
+								],
+								[
+									17,
+									34
+								],
+								[
+									14,
+									35
+								],
+								[
+									15,
+									35
+								],
+								[
+									16,
+									35
+								],
+								[
+									17,
+									35
+								],
+								[
+									14,
+									36
+								],
+								[
+									15,
+									36
+								],
+								[
+									16,
+									36
+								],
+								[
+									17,
+									36
+								],
+								[
+									14,
+									37
+								],
+								[
+									15,
+									37
+								],
+								[
+									16,
+									37
+								],
+								[
+									17,
+									37
+								]
+							],
+							"7": [
+								[
+									14,
+									34
+								],
+								[
+									15,
+									34
+								],
+								[
+									16,
+									34
+								],
+								[
+									17,
+									34
+								],
+								[
+									14,
+									35
+								],
+								[
+									15,
+									35
+								],
+								[
+									16,
+									35
+								],
+								[
+									17,
+									35
+								],
+								[
+									14,
+									36
+								],
+								[
+									15,
+									36
+								],
+								[
+									16,
+									36
+								],
+								[
+									17,
+									36
+								],
+								[
+									14,
+									37
+								],
+								[
+									15,
+									37
+								],
+								[
+									16,
+									37
+								],
+								[
+									17,
+									37
+								]
+							],
+							"8": [
+								[
+									14,
+									34
+								],
+								[
+									15,
+									34
+								],
+								[
+									16,
+									34
+								],
+								[
+									17,
+									34
+								],
+								[
+									14,
+									35
+								],
+								[
+									15,
+									35
+								],
+								[
+									16,
+									35
+								],
+								[
+									17,
+									35
+								],
+								[
+									14,
+									36
+								],
+								[
+									15,
+									36
+								],
+								[
+									16,
+									36
+								],
+								[
+									17,
+									36
+								],
+								[
+									14,
+									37
+								],
+								[
+									15,
+									37
+								],
+								[
+									16,
+									37
+								],
+								[
+									17,
+									37
+								]
+							],
+							"9": [
+								[
+									9,
+									37
+								],
+								[
+									10,
+									37
+								],
+								[
+									11,
+									37
+								],
+								[
+									12,
+									37
+								],
+								[
+									9,
+									38
+								],
+								[
+									10,
+									38
+								],
+								[
+									11,
+									38
+								],
+								[
+									12,
+									38
+								],
+								[
+									9,
+									39
+								],
+								[
+									10,
+									39
+								],
+								[
+									11,
+									39
+								],
+								[
+									12,
+									39
+								],
+								[
+									9,
+									40
+								],
+								[
+									10,
+									40
+								],
+								[
+									11,
+									40
+								],
+								[
+									12,
+									40
+								]
+							],
+							"10": [
+								[
+									29,
+									40
+								],
+								[
+									30,
+									40
+								],
+								[
+									31,
+									40
+								],
+								[
+									32,
+									40
+								],
+								[
+									29,
+									41
+								],
+								[
+									30,
+									41
+								],
+								[
+									31,
+									41
+								],
+								[
+									32,
+									41
+								],
+								[
+									29,
+									42
+								],
+								[
+									30,
+									42
+								],
+								[
+									31,
+									42
+								],
+								[
+									32,
+									42
+								],
+								[
+									29,
+									43
+								],
+								[
+									30,
+									43
+								],
+								[
+									31,
+									43
+								],
+								[
+									32,
+									43
+								]
+							],
+							"11": [
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								],
+								[
+									39,
+									39
+								],
+								[
+									40,
+									39
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									39,
+									40
+								],
+								[
+									40,
+									40
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								]
+							],
+							"12": [
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								],
+								[
+									39,
+									39
+								],
+								[
+									40,
+									39
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									39,
+									40
+								],
+								[
+									40,
+									40
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								]
+							],
+							"13": [
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								],
+								[
+									39,
+									39
+								],
+								[
+									40,
+									39
+								],
+								[
+									41,
+									39
+								],
+								[
+									42,
+									39
+								],
+								[
+									39,
+									40
+								],
+								[
+									40,
+									40
+								],
+								[
+									41,
+									40
+								],
+								[
+									42,
+									40
+								]
+							],
+							"14": [
+								[
+									26,
+									43
+								],
+								[
+									27,
+									43
+								],
+								[
+									28,
+									43
+								],
+								[
+									29,
+									43
+								],
+								[
+									26,
+									44
+								],
+								[
+									27,
+									44
+								],
+								[
+									28,
+									44
+								],
+								[
+									29,
+									44
+								],
+								[
+									26,
+									45
+								],
+								[
+									27,
+									45
+								],
+								[
+									28,
+									45
+								],
+								[
+									29,
+									45
+								],
+								[
+									26,
+									46
+								],
+								[
+									27,
+									46
+								],
+								[
+									28,
+									46
+								],
+								[
+									29,
+									46
+								]
+							],
+							"15": [
+								[
+									20,
+									42
+								],
+								[
+									21,
+									42
+								],
+								[
+									22,
+									42
+								],
+								[
+									23,
+									42
+								],
+								[
+									20,
+									43
+								],
+								[
+									21,
+									43
+								],
+								[
+									22,
+									43
+								],
+								[
+									23,
+									43
+								],
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								]
+							]
+						},
+						"bakedFrames": [
+							{
+								"x": 22,
+								"y": 44,
+								"rot": 115,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 22,
+								"y": 44,
+								"rot": 106,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 26,
+								"y": 42,
+								"rot": 71,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 17,
+								"y": 36,
+								"rot": 14,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 16,
+								"y": 36,
+								"rot": -21,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 11,
+								"y": 39,
+								"rot": -5,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 31,
+								"y": 42,
+								"rot": 134,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 28,
+								"y": 45,
+								"rot": 105,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 22,
+								"y": 44,
+								"rot": 115,
+								"scale": 0.74,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"id": "weapon_dagger",
+			"kind": "weapon",
+			"name": "匕首",
+			"image": "res://assets/weapons/dagger.png",
+			"sha256": "e2a51a402f395e4f37a625cd0f983c8c247f6a89c2587422de9500a6e35682aa",
+			"bytes": 403,
+			"width": 8,
+			"height": 22,
+			"weapon": {
+				"action": "dagger_stab",
+				"pivot": [
+					4,
+					18
+				],
+				"tracks": {
+					"dagger_stab": {
+						"interp": "linear",
+						"keyframes": {
+							"0": {
+								"x": 23,
+								"y": 46,
+								"rot": 68,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"1": {
+								"x": 23,
+								"y": 46,
+								"rot": 68,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"2": {
+								"x": 27,
+								"y": 40,
+								"rot": 70,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"3": {
+								"x": 27,
+								"y": 40,
+								"rot": 70,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"4": {
+								"x": 15,
+								"y": 37,
+								"rot": 101,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"5": {
+								"x": 15,
+								"y": 37,
+								"rot": 101,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"6": {
+								"x": 47,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"7": {
+								"x": 47,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"8": {
+								"x": 20,
+								"y": 38,
+								"rot": 97,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"9": {
+								"x": 46,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"10": {
+								"x": 46,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"11": {
+								"x": 20,
+								"y": 38,
+								"rot": 97,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"12": {
+								"x": 47,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"13": {
+								"x": 47,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"14": {
+								"x": 24,
+								"y": 46,
+								"rot": 77,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"15": {
+								"x": 23,
+								"y": 46,
+								"rot": 68,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						},
+						"masks": {
+							"0": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"1": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							],
+							"2": [
+								[
+									25,
+									38
+								],
+								[
+									26,
+									38
+								],
+								[
+									27,
+									38
+								],
+								[
+									28,
+									38
+								],
+								[
+									25,
+									39
+								],
+								[
+									26,
+									39
+								],
+								[
+									27,
+									39
+								],
+								[
+									28,
+									39
+								],
+								[
+									25,
+									40
+								],
+								[
+									26,
+									40
+								],
+								[
+									27,
+									40
+								],
+								[
+									28,
+									40
+								],
+								[
+									25,
+									41
+								],
+								[
+									26,
+									41
+								],
+								[
+									27,
+									41
+								],
+								[
+									28,
+									41
+								]
+							],
+							"3": [
+								[
+									25,
+									38
+								],
+								[
+									26,
+									38
+								],
+								[
+									27,
+									38
+								],
+								[
+									28,
+									38
+								],
+								[
+									25,
+									39
+								],
+								[
+									26,
+									39
+								],
+								[
+									27,
+									39
+								],
+								[
+									28,
+									39
+								],
+								[
+									25,
+									40
+								],
+								[
+									26,
+									40
+								],
+								[
+									27,
+									40
+								],
+								[
+									28,
+									40
+								],
+								[
+									25,
+									41
+								],
+								[
+									26,
+									41
+								],
+								[
+									27,
+									41
+								],
+								[
+									28,
+									41
+								]
+							],
+							"4": [
+								[
+									13,
+									35
+								],
+								[
+									14,
+									35
+								],
+								[
+									15,
+									35
+								],
+								[
+									16,
+									35
+								],
+								[
+									13,
+									36
+								],
+								[
+									14,
+									36
+								],
+								[
+									15,
+									36
+								],
+								[
+									16,
+									36
+								],
+								[
+									13,
+									37
+								],
+								[
+									14,
+									37
+								],
+								[
+									15,
+									37
+								],
+								[
+									16,
+									37
+								],
+								[
+									13,
+									38
+								],
+								[
+									14,
+									38
+								],
+								[
+									15,
+									38
+								],
+								[
+									16,
+									38
+								]
+							],
+							"5": [
+								[
+									13,
+									35
+								],
+								[
+									14,
+									35
+								],
+								[
+									15,
+									35
+								],
+								[
+									16,
+									35
+								],
+								[
+									13,
+									36
+								],
+								[
+									14,
+									36
+								],
+								[
+									15,
+									36
+								],
+								[
+									16,
+									36
+								],
+								[
+									13,
+									37
+								],
+								[
+									14,
+									37
+								],
+								[
+									15,
+									37
+								],
+								[
+									16,
+									37
+								],
+								[
+									13,
+									38
+								],
+								[
+									14,
+									38
+								],
+								[
+									15,
+									38
+								],
+								[
+									16,
+									38
+								]
+							],
+							"6": [
+								[
+									45,
+									37
+								],
+								[
+									46,
+									37
+								],
+								[
+									47,
+									37
+								],
+								[
+									48,
+									37
+								],
+								[
+									45,
+									38
+								],
+								[
+									46,
+									38
+								],
+								[
+									47,
+									38
+								],
+								[
+									48,
+									38
+								],
+								[
+									45,
+									39
+								],
+								[
+									46,
+									39
+								],
+								[
+									47,
+									39
+								],
+								[
+									48,
+									39
+								],
+								[
+									45,
+									40
+								],
+								[
+									46,
+									40
+								],
+								[
+									47,
+									40
+								],
+								[
+									48,
+									40
+								]
+							],
+							"7": [
+								[
+									45,
+									37
+								],
+								[
+									46,
+									37
+								],
+								[
+									47,
+									37
+								],
+								[
+									48,
+									37
+								],
+								[
+									45,
+									38
+								],
+								[
+									46,
+									38
+								],
+								[
+									47,
+									38
+								],
+								[
+									48,
+									38
+								],
+								[
+									45,
+									39
+								],
+								[
+									46,
+									39
+								],
+								[
+									47,
+									39
+								],
+								[
+									48,
+									39
+								],
+								[
+									45,
+									40
+								],
+								[
+									46,
+									40
+								],
+								[
+									47,
+									40
+								],
+								[
+									48,
+									40
+								]
+							],
+							"8": [
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									21,
+									36
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									21,
+									37
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									21,
+									38
+								],
+								[
+									18,
+									39
+								],
+								[
+									19,
+									39
+								],
+								[
+									20,
+									39
+								],
+								[
+									21,
+									39
+								]
+							],
+							"9": [
+								[
+									44,
+									37
+								],
+								[
+									45,
+									37
+								],
+								[
+									46,
+									37
+								],
+								[
+									47,
+									37
+								],
+								[
+									44,
+									38
+								],
+								[
+									45,
+									38
+								],
+								[
+									46,
+									38
+								],
+								[
+									47,
+									38
+								],
+								[
+									44,
+									39
+								],
+								[
+									45,
+									39
+								],
+								[
+									46,
+									39
+								],
+								[
+									47,
+									39
+								],
+								[
+									44,
+									40
+								],
+								[
+									45,
+									40
+								],
+								[
+									46,
+									40
+								],
+								[
+									47,
+									40
+								]
+							],
+							"10": [
+								[
+									44,
+									37
+								],
+								[
+									45,
+									37
+								],
+								[
+									46,
+									37
+								],
+								[
+									47,
+									37
+								],
+								[
+									44,
+									38
+								],
+								[
+									45,
+									38
+								],
+								[
+									46,
+									38
+								],
+								[
+									47,
+									38
+								],
+								[
+									44,
+									39
+								],
+								[
+									45,
+									39
+								],
+								[
+									46,
+									39
+								],
+								[
+									47,
+									39
+								],
+								[
+									44,
+									40
+								],
+								[
+									45,
+									40
+								],
+								[
+									46,
+									40
+								],
+								[
+									47,
+									40
+								]
+							],
+							"11": [
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									21,
+									36
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									21,
+									37
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									21,
+									38
+								],
+								[
+									18,
+									39
+								],
+								[
+									19,
+									39
+								],
+								[
+									20,
+									39
+								],
+								[
+									21,
+									39
+								]
+							],
+							"12": [
+								[
+									45,
+									37
+								],
+								[
+									46,
+									37
+								],
+								[
+									47,
+									37
+								],
+								[
+									48,
+									37
+								],
+								[
+									45,
+									38
+								],
+								[
+									46,
+									38
+								],
+								[
+									47,
+									38
+								],
+								[
+									48,
+									38
+								],
+								[
+									45,
+									39
+								],
+								[
+									46,
+									39
+								],
+								[
+									47,
+									39
+								],
+								[
+									48,
+									39
+								],
+								[
+									45,
+									40
+								],
+								[
+									46,
+									40
+								],
+								[
+									47,
+									40
+								],
+								[
+									48,
+									40
+								]
+							],
+							"13": [
+								[
+									45,
+									37
+								],
+								[
+									46,
+									37
+								],
+								[
+									47,
+									37
+								],
+								[
+									48,
+									37
+								],
+								[
+									45,
+									38
+								],
+								[
+									46,
+									38
+								],
+								[
+									47,
+									38
+								],
+								[
+									48,
+									38
+								],
+								[
+									45,
+									39
+								],
+								[
+									46,
+									39
+								],
+								[
+									47,
+									39
+								],
+								[
+									48,
+									39
+								],
+								[
+									45,
+									40
+								],
+								[
+									46,
+									40
+								],
+								[
+									47,
+									40
+								],
+								[
+									48,
+									40
+								]
+							],
+							"14": [
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									25,
+									44
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									25,
+									45
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									25,
+									46
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								],
+								[
+									25,
+									47
+								]
+							],
+							"15": [
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									24,
+									46
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								],
+								[
+									24,
+									47
+								]
+							]
+						},
+						"bakedFrames": [
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 68,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 68,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 27,
+								"y": 40,
+								"rot": 70,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 27,
+								"y": 40,
+								"rot": 70,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 15,
+								"y": 37,
+								"rot": 101,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 15,
+								"y": 37,
+								"rot": 101,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 47,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 47,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 20,
+								"y": 38,
+								"rot": 97,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 46,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 46,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 20,
+								"y": 38,
+								"rot": 97,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 47,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 47,
+								"y": 39,
+								"rot": 90,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 24,
+								"y": 46,
+								"rot": 77,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 46,
+								"rot": 68,
+								"scale": 0.86,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"id": "weapon_longbow",
+			"kind": "weapon",
+			"name": "长弓",
+			"image": "res://assets/weapons/longbow.png",
+			"sha256": "696c274e988712742e70ef1261a61c006d614f6639a0efa851aa5ac8e424585f",
+			"bytes": 755,
+			"width": 11,
+			"height": 36,
+			"weapon": {
+				"action": "bow_shoot",
+				"pivot": [
+					9.5,
+					18
+				],
+				"tracks": {
+					"bow_shoot": {
+						"interp": "linear",
+						"keyframes": {
+							"0": {
+								"x": 36,
+								"y": 45,
+								"rot": 17,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"1": {
+								"x": 38,
+								"y": 44,
+								"rot": 12,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"2": {
+								"x": 39,
+								"y": 42,
+								"rot": 8,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"3": {
+								"x": 39,
+								"y": 42,
+								"rot": 8,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"4": {
+								"x": 40,
+								"y": 40,
+								"rot": 5,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"5": {
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"6": {
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"7": {
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"8": {
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"9": {
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"10": {
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"11": {
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"12": {
+								"x": 41,
+								"y": 37,
+								"rot": -5,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"13": {
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"14": {
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"15": {
+								"x": 36,
+								"y": 45,
+								"rot": 17,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						},
+						"masks": {
+							"0": [
+								[
+									34,
+									43
+								],
+								[
+									35,
+									43
+								],
+								[
+									36,
+									43
+								],
+								[
+									37,
+									43
+								],
+								[
+									34,
+									44
+								],
+								[
+									35,
+									44
+								],
+								[
+									36,
+									44
+								],
+								[
+									37,
+									44
+								],
+								[
+									34,
+									45
+								],
+								[
+									35,
+									45
+								],
+								[
+									36,
+									45
+								],
+								[
+									37,
+									45
+								],
+								[
+									34,
+									46
+								],
+								[
+									35,
+									46
+								],
+								[
+									36,
+									46
+								],
+								[
+									37,
+									46
+								]
+							],
+							"1": [
+								[
+									36,
+									42
+								],
+								[
+									37,
+									42
+								],
+								[
+									38,
+									42
+								],
+								[
+									39,
+									42
+								],
+								[
+									36,
+									43
+								],
+								[
+									37,
+									43
+								],
+								[
+									38,
+									43
+								],
+								[
+									39,
+									43
+								],
+								[
+									36,
+									44
+								],
+								[
+									37,
+									44
+								],
+								[
+									38,
+									44
+								],
+								[
+									39,
+									44
+								],
+								[
+									36,
+									45
+								],
+								[
+									37,
+									45
+								],
+								[
+									38,
+									45
+								],
+								[
+									39,
+									45
+								]
+							],
+							"2": [
+								[
+									37,
+									40
+								],
+								[
+									38,
+									40
+								],
+								[
+									39,
+									40
+								],
+								[
+									40,
+									40
+								],
+								[
+									37,
+									41
+								],
+								[
+									38,
+									41
+								],
+								[
+									39,
+									41
+								],
+								[
+									40,
+									41
+								],
+								[
+									37,
+									42
+								],
+								[
+									38,
+									42
+								],
+								[
+									39,
+									42
+								],
+								[
+									40,
+									42
+								],
+								[
+									37,
+									43
+								],
+								[
+									38,
+									43
+								],
+								[
+									39,
+									43
+								],
+								[
+									40,
+									43
+								]
+							],
+							"3": [
+								[
+									37,
+									40
+								],
+								[
+									38,
+									40
+								],
+								[
+									39,
+									40
+								],
+								[
+									40,
+									40
+								],
+								[
+									37,
+									41
+								],
+								[
+									38,
+									41
+								],
+								[
+									39,
+									41
+								],
+								[
+									40,
+									41
+								],
+								[
+									37,
+									42
+								],
+								[
+									38,
+									42
+								],
+								[
+									39,
+									42
+								],
+								[
+									40,
+									42
+								],
+								[
+									37,
+									43
+								],
+								[
+									38,
+									43
+								],
+								[
+									39,
+									43
+								],
+								[
+									40,
+									43
+								]
+							],
+							"4": [
+								[
+									38,
+									38
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									38,
+									39
+								],
+								[
+									39,
+									39
+								],
+								[
+									40,
+									39
+								],
+								[
+									41,
+									39
+								],
+								[
+									38,
+									40
+								],
+								[
+									39,
+									40
+								],
+								[
+									40,
+									40
+								],
+								[
+									41,
+									40
+								],
+								[
+									38,
+									41
+								],
+								[
+									39,
+									41
+								],
+								[
+									40,
+									41
+								],
+								[
+									41,
+									41
+								]
+							],
+							"5": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"6": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"7": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"8": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"9": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"10": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"11": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"12": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"13": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"14": [
+								[
+									39,
+									35
+								],
+								[
+									40,
+									35
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									39,
+									36
+								],
+								[
+									40,
+									36
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									39,
+									37
+								],
+								[
+									40,
+									37
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									39,
+									38
+								],
+								[
+									40,
+									38
+								],
+								[
+									41,
+									38
+								],
+								[
+									42,
+									38
+								]
+							],
+							"15": [
+								[
+									34,
+									43
+								],
+								[
+									35,
+									43
+								],
+								[
+									36,
+									43
+								],
+								[
+									37,
+									43
+								],
+								[
+									34,
+									44
+								],
+								[
+									35,
+									44
+								],
+								[
+									36,
+									44
+								],
+								[
+									37,
+									44
+								],
+								[
+									34,
+									45
+								],
+								[
+									35,
+									45
+								],
+								[
+									36,
+									45
+								],
+								[
+									37,
+									45
+								],
+								[
+									34,
+									46
+								],
+								[
+									35,
+									46
+								],
+								[
+									36,
+									46
+								],
+								[
+									37,
+									46
+								]
+							]
+						},
+						"bakedFrames": [
+							{
+								"x": 36,
+								"y": 45,
+								"rot": 17,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 44,
+								"rot": 12,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 39,
+								"y": 42,
+								"rot": 8,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 39,
+								"y": 42,
+								"rot": 8,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 40,
+								"y": 40,
+								"rot": 5,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": -5,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 41,
+								"y": 37,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 36,
+								"y": 45,
+								"rot": 17,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"id": "weapon_magic_staff",
+			"kind": "weapon",
+			"name": "魔法杖",
+			"image": "res://assets/weapons/magic_staff.png",
+			"sha256": "e9bd7e772359aa92b7c5f510b34064e731e0436686b1f2ac8a0612ec8dea3971",
+			"bytes": 1079,
+			"width": 13,
+			"height": 44,
+			"weapon": {
+				"action": "staff_cast",
+				"pivot": [
+					6.5,
+					28.6
+				],
+				"tracks": {
+					"staff_cast": {
+						"interp": "linear",
+						"keyframes": {
+							"0": {
+								"x": 22,
+								"y": 46,
+								"rot": -14,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"1": {
+								"x": 22,
+								"y": 43,
+								"rot": -15,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"2": {
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"3": {
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"4": {
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"5": {
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"6": {
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"7": {
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"8": {
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"9": {
+								"x": 23,
+								"y": 21,
+								"rot": -48,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"10": {
+								"x": 43,
+								"y": 36,
+								"rot": 45,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"11": {
+								"x": 44,
+								"y": 37,
+								"rot": 40,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"12": {
+								"x": 44,
+								"y": 37,
+								"rot": 40,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"13": {
+								"x": 31,
+								"y": 27,
+								"rot": -35,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"14": {
+								"x": 44,
+								"y": 38,
+								"rot": 42,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"15": {
+								"x": 22,
+								"y": 46,
+								"rot": -14,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						},
+						"masks": {
+							"0": [
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									20,
+									46
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									20,
+									47
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								]
+							],
+							"1": [
+								[
+									20,
+									41
+								],
+								[
+									21,
+									41
+								],
+								[
+									22,
+									41
+								],
+								[
+									23,
+									41
+								],
+								[
+									20,
+									42
+								],
+								[
+									21,
+									42
+								],
+								[
+									22,
+									42
+								],
+								[
+									23,
+									42
+								],
+								[
+									20,
+									43
+								],
+								[
+									21,
+									43
+								],
+								[
+									22,
+									43
+								],
+								[
+									23,
+									43
+								],
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								]
+							],
+							"2": [
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									17,
+									38
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									17,
+									39
+								],
+								[
+									18,
+									39
+								],
+								[
+									19,
+									39
+								],
+								[
+									20,
+									39
+								]
+							],
+							"3": [
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									17,
+									38
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									17,
+									39
+								],
+								[
+									18,
+									39
+								],
+								[
+									19,
+									39
+								],
+								[
+									20,
+									39
+								]
+							],
+							"4": [
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									17,
+									38
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									17,
+									39
+								],
+								[
+									18,
+									39
+								],
+								[
+									19,
+									39
+								],
+								[
+									20,
+									39
+								]
+							],
+							"5": [
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									17,
+									38
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									17,
+									39
+								],
+								[
+									18,
+									39
+								],
+								[
+									19,
+									39
+								],
+								[
+									20,
+									39
+								]
+							],
+							"6": [
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									17,
+									38
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									17,
+									39
+								],
+								[
+									18,
+									39
+								],
+								[
+									19,
+									39
+								],
+								[
+									20,
+									39
+								]
+							],
+							"7": [
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									17,
+									38
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									17,
+									39
+								],
+								[
+									18,
+									39
+								],
+								[
+									19,
+									39
+								],
+								[
+									20,
+									39
+								]
+							],
+							"8": [
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									17,
+									38
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									17,
+									39
+								],
+								[
+									18,
+									39
+								],
+								[
+									19,
+									39
+								],
+								[
+									20,
+									39
+								]
+							],
+							"9": [
+								[
+									21,
+									19
+								],
+								[
+									22,
+									19
+								],
+								[
+									23,
+									19
+								],
+								[
+									24,
+									19
+								],
+								[
+									21,
+									20
+								],
+								[
+									22,
+									20
+								],
+								[
+									23,
+									20
+								],
+								[
+									24,
+									20
+								],
+								[
+									21,
+									21
+								],
+								[
+									22,
+									21
+								],
+								[
+									23,
+									21
+								],
+								[
+									24,
+									21
+								],
+								[
+									21,
+									22
+								],
+								[
+									22,
+									22
+								],
+								[
+									23,
+									22
+								],
+								[
+									24,
+									22
+								]
+							],
+							"10": [
+								[
+									41,
+									34
+								],
+								[
+									42,
+									34
+								],
+								[
+									43,
+									34
+								],
+								[
+									44,
+									34
+								],
+								[
+									41,
+									35
+								],
+								[
+									42,
+									35
+								],
+								[
+									43,
+									35
+								],
+								[
+									44,
+									35
+								],
+								[
+									41,
+									36
+								],
+								[
+									42,
+									36
+								],
+								[
+									43,
+									36
+								],
+								[
+									44,
+									36
+								],
+								[
+									41,
+									37
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								]
+							],
+							"11": [
+								[
+									42,
+									35
+								],
+								[
+									43,
+									35
+								],
+								[
+									44,
+									35
+								],
+								[
+									45,
+									35
+								],
+								[
+									42,
+									36
+								],
+								[
+									43,
+									36
+								],
+								[
+									44,
+									36
+								],
+								[
+									45,
+									36
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								],
+								[
+									45,
+									37
+								],
+								[
+									42,
+									38
+								],
+								[
+									43,
+									38
+								],
+								[
+									44,
+									38
+								],
+								[
+									45,
+									38
+								]
+							],
+							"12": [
+								[
+									42,
+									35
+								],
+								[
+									43,
+									35
+								],
+								[
+									44,
+									35
+								],
+								[
+									45,
+									35
+								],
+								[
+									42,
+									36
+								],
+								[
+									43,
+									36
+								],
+								[
+									44,
+									36
+								],
+								[
+									45,
+									36
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								],
+								[
+									45,
+									37
+								],
+								[
+									42,
+									38
+								],
+								[
+									43,
+									38
+								],
+								[
+									44,
+									38
+								],
+								[
+									45,
+									38
+								]
+							],
+							"13": [
+								[
+									29,
+									25
+								],
+								[
+									30,
+									25
+								],
+								[
+									31,
+									25
+								],
+								[
+									32,
+									25
+								],
+								[
+									29,
+									26
+								],
+								[
+									30,
+									26
+								],
+								[
+									31,
+									26
+								],
+								[
+									32,
+									26
+								],
+								[
+									29,
+									27
+								],
+								[
+									30,
+									27
+								],
+								[
+									31,
+									27
+								],
+								[
+									32,
+									27
+								],
+								[
+									29,
+									28
+								],
+								[
+									30,
+									28
+								],
+								[
+									31,
+									28
+								],
+								[
+									32,
+									28
+								]
+							],
+							"14": [
+								[
+									42,
+									36
+								],
+								[
+									43,
+									36
+								],
+								[
+									44,
+									36
+								],
+								[
+									45,
+									36
+								],
+								[
+									42,
+									37
+								],
+								[
+									43,
+									37
+								],
+								[
+									44,
+									37
+								],
+								[
+									45,
+									37
+								],
+								[
+									42,
+									38
+								],
+								[
+									43,
+									38
+								],
+								[
+									44,
+									38
+								],
+								[
+									45,
+									38
+								],
+								[
+									42,
+									39
+								],
+								[
+									43,
+									39
+								],
+								[
+									44,
+									39
+								],
+								[
+									45,
+									39
+								]
+							],
+							"15": [
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									20,
+									46
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								],
+								[
+									20,
+									47
+								],
+								[
+									21,
+									47
+								],
+								[
+									22,
+									47
+								],
+								[
+									23,
+									47
+								]
+							]
+						},
+						"bakedFrames": [
+							{
+								"x": 22,
+								"y": 46,
+								"rot": -14,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 22,
+								"y": 43,
+								"rot": -15,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 38,
+								"rot": -18,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 21,
+								"rot": -48,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 43,
+								"y": 36,
+								"rot": 45,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 44,
+								"y": 37,
+								"rot": 40,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 44,
+								"y": 37,
+								"rot": 40,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 31,
+								"y": 27,
+								"rot": -35,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 44,
+								"y": 38,
+								"rot": 42,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 22,
+								"y": 46,
+								"rot": -14,
+								"scale": 0.88,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"id": "weapon_war_hammer",
+			"kind": "weapon",
+			"name": "战锤",
+			"image": "res://assets/weapons/war_hammer.png",
+			"sha256": "1c4229bc46ab52580275275ef67062681b2472e03f0e80893c1468ce405b4725",
+			"bytes": 1377,
+			"width": 23,
+			"height": 40,
+			"weapon": {
+				"action": "hammer_slam",
+				"pivot": [
+					11.5,
+					32
+				],
+				"tracks": {
+					"hammer_slam": {
+						"interp": "linear",
+						"keyframes": {
+							"0": {
+								"x": 23,
+								"y": 44,
+								"rot": 109,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"1": {
+								"x": 20,
+								"y": 37,
+								"rot": 86,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"2": {
+								"x": 19,
+								"y": 36,
+								"rot": 42,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"3": {
+								"x": 19,
+								"y": 36,
+								"rot": -3,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"4": {
+								"x": 19,
+								"y": 36,
+								"rot": -28,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"5": {
+								"x": 19,
+								"y": 36,
+								"rot": -28,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"6": {
+								"x": 19,
+								"y": 36,
+								"rot": -28,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"7": {
+								"x": 19,
+								"y": 36,
+								"rot": -28,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"8": {
+								"x": 32,
+								"y": 21,
+								"rot": -68,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "behind",
+								"visible": true
+							},
+							"9": {
+								"x": 30,
+								"y": 11,
+								"rot": -89,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"10": {
+								"x": 38,
+								"y": 48,
+								"rot": 97,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"11": {
+								"x": 38,
+								"y": 48,
+								"rot": 97,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"12": {
+								"x": 38,
+								"y": 48,
+								"rot": 97,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"13": {
+								"x": 38,
+								"y": 48,
+								"rot": 97,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"14": {
+								"x": 22,
+								"y": 45,
+								"rot": 103,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"15": {
+								"x": 23,
+								"y": 44,
+								"rot": 109,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						},
+						"masks": {
+							"0": [
+								[
+									21,
+									42
+								],
+								[
+									22,
+									42
+								],
+								[
+									23,
+									42
+								],
+								[
+									24,
+									42
+								],
+								[
+									21,
+									43
+								],
+								[
+									22,
+									43
+								],
+								[
+									23,
+									43
+								],
+								[
+									24,
+									43
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								]
+							],
+							"1": [
+								[
+									18,
+									35
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									21,
+									35
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									21,
+									36
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								],
+								[
+									21,
+									37
+								],
+								[
+									18,
+									38
+								],
+								[
+									19,
+									38
+								],
+								[
+									20,
+									38
+								],
+								[
+									21,
+									38
+								]
+							],
+							"2": [
+								[
+									17,
+									34
+								],
+								[
+									18,
+									34
+								],
+								[
+									19,
+									34
+								],
+								[
+									20,
+									34
+								],
+								[
+									17,
+									35
+								],
+								[
+									18,
+									35
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								]
+							],
+							"3": [
+								[
+									17,
+									34
+								],
+								[
+									18,
+									34
+								],
+								[
+									19,
+									34
+								],
+								[
+									20,
+									34
+								],
+								[
+									17,
+									35
+								],
+								[
+									18,
+									35
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								]
+							],
+							"4": [
+								[
+									17,
+									34
+								],
+								[
+									18,
+									34
+								],
+								[
+									19,
+									34
+								],
+								[
+									20,
+									34
+								],
+								[
+									17,
+									35
+								],
+								[
+									18,
+									35
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								]
+							],
+							"5": [
+								[
+									17,
+									34
+								],
+								[
+									18,
+									34
+								],
+								[
+									19,
+									34
+								],
+								[
+									20,
+									34
+								],
+								[
+									17,
+									35
+								],
+								[
+									18,
+									35
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								]
+							],
+							"6": [
+								[
+									17,
+									34
+								],
+								[
+									18,
+									34
+								],
+								[
+									19,
+									34
+								],
+								[
+									20,
+									34
+								],
+								[
+									17,
+									35
+								],
+								[
+									18,
+									35
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								]
+							],
+							"7": [
+								[
+									17,
+									34
+								],
+								[
+									18,
+									34
+								],
+								[
+									19,
+									34
+								],
+								[
+									20,
+									34
+								],
+								[
+									17,
+									35
+								],
+								[
+									18,
+									35
+								],
+								[
+									19,
+									35
+								],
+								[
+									20,
+									35
+								],
+								[
+									17,
+									36
+								],
+								[
+									18,
+									36
+								],
+								[
+									19,
+									36
+								],
+								[
+									20,
+									36
+								],
+								[
+									17,
+									37
+								],
+								[
+									18,
+									37
+								],
+								[
+									19,
+									37
+								],
+								[
+									20,
+									37
+								]
+							],
+							"9": [
+								[
+									28,
+									9
+								],
+								[
+									29,
+									9
+								],
+								[
+									30,
+									9
+								],
+								[
+									31,
+									9
+								],
+								[
+									28,
+									10
+								],
+								[
+									29,
+									10
+								],
+								[
+									30,
+									10
+								],
+								[
+									31,
+									10
+								],
+								[
+									28,
+									11
+								],
+								[
+									29,
+									11
+								],
+								[
+									30,
+									11
+								],
+								[
+									31,
+									11
+								],
+								[
+									28,
+									12
+								],
+								[
+									29,
+									12
+								],
+								[
+									30,
+									12
+								],
+								[
+									31,
+									12
+								]
+							],
+							"10": [
+								[
+									36,
+									46
+								],
+								[
+									37,
+									46
+								],
+								[
+									38,
+									46
+								],
+								[
+									39,
+									46
+								],
+								[
+									36,
+									47
+								],
+								[
+									37,
+									47
+								],
+								[
+									38,
+									47
+								],
+								[
+									39,
+									47
+								],
+								[
+									36,
+									48
+								],
+								[
+									37,
+									48
+								],
+								[
+									38,
+									48
+								],
+								[
+									39,
+									48
+								],
+								[
+									36,
+									49
+								],
+								[
+									37,
+									49
+								],
+								[
+									38,
+									49
+								],
+								[
+									39,
+									49
+								]
+							],
+							"11": [
+								[
+									36,
+									46
+								],
+								[
+									37,
+									46
+								],
+								[
+									38,
+									46
+								],
+								[
+									39,
+									46
+								],
+								[
+									36,
+									47
+								],
+								[
+									37,
+									47
+								],
+								[
+									38,
+									47
+								],
+								[
+									39,
+									47
+								],
+								[
+									36,
+									48
+								],
+								[
+									37,
+									48
+								],
+								[
+									38,
+									48
+								],
+								[
+									39,
+									48
+								],
+								[
+									36,
+									49
+								],
+								[
+									37,
+									49
+								],
+								[
+									38,
+									49
+								],
+								[
+									39,
+									49
+								]
+							],
+							"12": [
+								[
+									36,
+									46
+								],
+								[
+									37,
+									46
+								],
+								[
+									38,
+									46
+								],
+								[
+									39,
+									46
+								],
+								[
+									36,
+									47
+								],
+								[
+									37,
+									47
+								],
+								[
+									38,
+									47
+								],
+								[
+									39,
+									47
+								],
+								[
+									36,
+									48
+								],
+								[
+									37,
+									48
+								],
+								[
+									38,
+									48
+								],
+								[
+									39,
+									48
+								],
+								[
+									36,
+									49
+								],
+								[
+									37,
+									49
+								],
+								[
+									38,
+									49
+								],
+								[
+									39,
+									49
+								]
+							],
+							"13": [
+								[
+									36,
+									46
+								],
+								[
+									37,
+									46
+								],
+								[
+									38,
+									46
+								],
+								[
+									39,
+									46
+								],
+								[
+									36,
+									47
+								],
+								[
+									37,
+									47
+								],
+								[
+									38,
+									47
+								],
+								[
+									39,
+									47
+								],
+								[
+									36,
+									48
+								],
+								[
+									37,
+									48
+								],
+								[
+									38,
+									48
+								],
+								[
+									39,
+									48
+								],
+								[
+									36,
+									49
+								],
+								[
+									37,
+									49
+								],
+								[
+									38,
+									49
+								],
+								[
+									39,
+									49
+								]
+							],
+							"14": [
+								[
+									20,
+									43
+								],
+								[
+									21,
+									43
+								],
+								[
+									22,
+									43
+								],
+								[
+									23,
+									43
+								],
+								[
+									20,
+									44
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									20,
+									45
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									20,
+									46
+								],
+								[
+									21,
+									46
+								],
+								[
+									22,
+									46
+								],
+								[
+									23,
+									46
+								]
+							],
+							"15": [
+								[
+									21,
+									42
+								],
+								[
+									22,
+									42
+								],
+								[
+									23,
+									42
+								],
+								[
+									24,
+									42
+								],
+								[
+									21,
+									43
+								],
+								[
+									22,
+									43
+								],
+								[
+									23,
+									43
+								],
+								[
+									24,
+									43
+								],
+								[
+									21,
+									44
+								],
+								[
+									22,
+									44
+								],
+								[
+									23,
+									44
+								],
+								[
+									24,
+									44
+								],
+								[
+									21,
+									45
+								],
+								[
+									22,
+									45
+								],
+								[
+									23,
+									45
+								],
+								[
+									24,
+									45
+								]
+							]
+						},
+						"bakedFrames": [
+							{
+								"x": 23,
+								"y": 44,
+								"rot": 109,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 20,
+								"y": 37,
+								"rot": 86,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 36,
+								"rot": 42,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 36,
+								"rot": -3,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 36,
+								"rot": -28,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 36,
+								"rot": -28,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 36,
+								"rot": -28,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 19,
+								"y": 36,
+								"rot": -28,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 32,
+								"y": 21,
+								"rot": -68,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "behind",
+								"visible": true
+							},
+							{
+								"x": 30,
+								"y": 11,
+								"rot": -89,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 48,
+								"rot": 97,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 48,
+								"rot": 97,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 48,
+								"rot": 97,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 48,
+								"rot": 97,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 22,
+								"y": 45,
+								"rot": 103,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 23,
+								"y": 44,
+								"rot": 109,
+								"scale": 0.76,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"id": "weapon_knight_shield",
+			"kind": "weapon",
+			"name": "骑士盾",
+			"image": "res://assets/weapons/knight_shield.png",
+			"sha256": "f05826a7e41a68b7a6d73855fabf126e98815cecac36dd1477c1e330d69e77f7",
+			"bytes": 1288,
+			"width": 20,
+			"height": 26,
+			"weapon": {
+				"action": "shield_bash",
+				"pivot": [
+					10,
+					13.5
+				],
+				"tracks": {
+					"shield_bash": {
+						"interp": "linear",
+						"keyframes": {
+							"0": {
+								"x": 38,
+								"y": 44,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"1": {
+								"x": 42,
+								"y": 41,
+								"rot": 6,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"2": {
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"3": {
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"4": {
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"5": {
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"6": {
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"7": {
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"8": {
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"9": {
+								"x": 35,
+								"y": 32,
+								"rot": -12,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"10": {
+								"x": 53,
+								"y": 34,
+								"rot": 8,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"11": {
+								"x": 42,
+								"y": 40,
+								"rot": -6,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"12": {
+								"x": 49,
+								"y": 38,
+								"rot": 4,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"13": {
+								"x": 49,
+								"y": 38,
+								"rot": 4,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"14": {
+								"x": 37,
+								"y": 44,
+								"rot": 2,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							"15": {
+								"x": 38,
+								"y": 44,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						},
+						"masks": {},
+						"bakedFrames": [
+							{
+								"x": 38,
+								"y": 44,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 42,
+								"y": 41,
+								"rot": 6,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 42,
+								"y": 39,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 35,
+								"y": 32,
+								"rot": -12,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 53,
+								"y": 34,
+								"rot": 8,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 42,
+								"y": 40,
+								"rot": -6,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 49,
+								"y": 38,
+								"rot": 4,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 49,
+								"y": 38,
+								"rot": 4,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 37,
+								"y": 44,
+								"rot": 2,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							},
+							{
+								"x": 38,
+								"y": 44,
+								"rot": 0,
+								"scale": 1,
+								"flipX": false,
+								"flipY": false,
+								"zOrder": "front",
+								"visible": true
+							}
+						]
+					}
+				}
 			}
 		}
 	]

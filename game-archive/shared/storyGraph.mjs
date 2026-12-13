@@ -15,15 +15,22 @@ import { join } from "node:path"
 // 故事档案 document schema（每档案一份，未知键拒绝）：
 //   positions { sceneId: { x, y } }  — 幕节点画布坐标（有限数值，键必须是源内已知幕 id）
 //   edges    [ { id, from, to, label? } ] — 手绘连线（from/to 必须是已知幕 id）
+//   flows    [ { id, name, nodes, edges } ] — 独立流程；其连线引用同组的节点 ID。
+//   nodes    [ { id, kind: "chapter" | "scene" | "map", refId, position: { x, y } } ]
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value)
 const isText = (value, limit) => typeof value === "string" && value.trim().length > 0 && value.length <= limit
 
 const MAX_POSITION_ENTRIES = 500
 const MAX_EDGES = 200
-const KNOWN_DOCUMENT_KEYS = ["positions", "edges"]
+const MAX_FLOWS = 64
+const MAX_FLOW_NODES = 500
+const MAX_FLOW_EDGES = 1000
+const KNOWN_DOCUMENT_KEYS = ["positions", "edges", "flows"]
 const KNOWN_EDGE_KEYS = ["id", "from", "to", "label"]
 const KNOWN_POSITION_KEYS = ["x", "y"]
+const KNOWN_FLOW_KEYS = ["id", "name", "nodes", "edges"]
+const KNOWN_FLOW_NODE_KEYS = ["id", "kind", "refId", "position"]
 
 function text(value, fallback = "") {
   return typeof value === "string" && value.trim() ? value.trim() : fallback
@@ -145,13 +152,99 @@ export function deriveStoryEdges(chapters) {
   return edges
 }
 
-/** 故事档案结构校验（保存期）：未知键拒绝、幕 id 必须存在于源、坐标有限数值、连线字段规范。
+const fail = (path, error) => ({ path, error })
+
+function rejectUnknownKeys(value, keys, path) {
+  const key = Object.keys(value).find(key => !keys.includes(key))
+  return key === undefined ? null : fail(`${path}.${key}`, `未知字段 "${key}"。`)
+}
+
+function validatePosition(value, path) {
+  if (!isObject(value)) return fail(path, "位置必须是 { x, y } 对象。")
+  const unknown = rejectUnknownKeys(value, KNOWN_POSITION_KEYS, path)
+  if (unknown) return unknown
+  for (const axis of KNOWN_POSITION_KEYS) {
+    if (typeof value[axis] !== "number" || !Number.isFinite(value[axis])) {
+      return fail(`${path}.${axis}`, `${axis} 必须是有限数值。`)
+    }
+  }
+  return null
+}
+
+function validateEdges(edges, path, nodes, nodeDescription, limit) {
+  if (!Array.isArray(edges)) return fail(path, "edges 必须是数组。")
+  if (edges.length > limit) return fail(path, `手绘连线最多 ${limit} 条。`)
+  const seenIds = new Set()
+  for (const [position, edge] of edges.entries()) {
+    const at = `${path}[${position}]`
+    if (!isObject(edge)) return fail(at, "连线必须是对象。")
+    const unknown = rejectUnknownKeys(edge, KNOWN_EDGE_KEYS, at)
+    if (unknown) return unknown
+    if (!isText(edge.id, 64) || seenIds.has(edge.id)) return fail(`${at}.id`, "连线 ID 必须非空、唯一，最多 64 字符。")
+    seenIds.add(edge.id)
+    for (const key of ["from", "to"]) {
+      if (!isText(edge[key], 128) || !nodes.has(edge[key])) {
+        return fail(`${at}.${key}`, `"${String(edge[key])}" 不是${nodeDescription} id。`)
+      }
+    }
+    if (edge.from === edge.to) return fail(`${at}.from`, "连线不能指向自身。")
+    if (edge.label !== undefined && (typeof edge.label !== "string" || edge.label.length > 80)) {
+      return fail(`${at}.label`, "连线标签最多 80 字符。")
+    }
+  }
+  return null
+}
+
+function validateFlows(flows, path, chapters, scenes, hasMap) {
+  if (!Array.isArray(flows)) return fail(path, "flows 必须是数组。")
+  if (flows.length > MAX_FLOWS) return fail(path, `流程最多 ${MAX_FLOWS} 个。`)
+  const references = {
+    chapter: new Set(chapters.map(chapter => chapter.id)),
+    scene: scenes,
+    map: { has: hasMap },
+  }
+  const flowIds = new Set()
+  for (const [index, flow] of flows.entries()) {
+    const at = `${path}[${index}]`
+    if (!isObject(flow)) return fail(at, "流程必须是对象。")
+    const unknown = rejectUnknownKeys(flow, KNOWN_FLOW_KEYS, at)
+    if (unknown) return unknown
+    if (!isText(flow.id, 64) || flowIds.has(flow.id)) return fail(`${at}.id`, "流程 ID 必须非空、唯一，最多 64 字符。")
+    flowIds.add(flow.id)
+    if (!isText(flow.name, 120)) return fail(`${at}.name`, "流程名称必须为 1–120 个字符。")
+    if (!Array.isArray(flow.nodes)) return fail(`${at}.nodes`, "nodes 必须是数组。")
+    if (flow.nodes.length > MAX_FLOW_NODES) return fail(`${at}.nodes`, `流程节点最多 ${MAX_FLOW_NODES} 个。`)
+
+    const nodeIds = new Set()
+    for (const [index, node] of flow.nodes.entries()) {
+      const nodeAt = `${at}.nodes[${index}]`
+      if (!isObject(node)) return fail(nodeAt, "流程节点必须是对象。")
+      const unknownNode = rejectUnknownKeys(node, KNOWN_FLOW_NODE_KEYS, nodeAt)
+      if (unknownNode) return unknownNode
+      if (!isText(node.id, 64) || nodeIds.has(node.id)) return fail(`${nodeAt}.id`, "节点 ID 必须非空、在流程内唯一，最多 64 字符。")
+      nodeIds.add(node.id)
+      if (typeof node.kind !== "string" || !Object.hasOwn(references, node.kind)) {
+        return fail(`${nodeAt}.kind`, "节点类型必须为 chapter、scene 或 map。")
+      }
+      if (!isText(node.refId, 128)) return fail(`${nodeAt}.refId`, "引用 ID 必须为 1–128 个字符。")
+      if (!references[node.kind].has(node.refId)) {
+        return fail(`${nodeAt}.refId`, `当前档案中不存在引用的 ${node.kind}："${node.refId}"。`)
+      }
+      const issue = validatePosition(node.position, `${nodeAt}.position`)
+      if (issue) return issue
+    }
+    const issue = validateEdges(flow.edges, `${at}.edges`, nodeIds, "本流程的节点", MAX_FLOW_EDGES)
+    if (issue) return issue
+  }
+  return null
+}
+
+/** 保存期拒绝未知键、无效坐标与引用；由调用方提供项目内地图存在性检查。
  * 返回 null（通过）或 { error, path }。 */
-export function validateStoryDocument(document, chapters, root = "document") {
-  const fail = (path, error) => ({ path, error })
+export function validateStoryDocument(document, chapters, root = "document", { hasMap = () => false } = {}) {
   if (!isObject(document)) return fail(root, "故事档案必须是 JSON 对象。")
-  const unknownKey = Object.keys(document).find(key => !KNOWN_DOCUMENT_KEYS.includes(key))
-  if (unknownKey !== undefined) return fail(`${root}.${unknownKey}`, `未知字段 "${unknownKey}"。`)
+  const unknown = rejectUnknownKeys(document, KNOWN_DOCUMENT_KEYS, root)
+  if (unknown) return unknown
 
   const index = storySceneIndex(chapters)
   if (document.positions !== undefined) {
@@ -161,45 +254,24 @@ export function validateStoryDocument(document, chapters, root = "document") {
     for (const [sceneId, value] of entries) {
       const at = `${root}.positions.${sceneId}`
       if (!index.has(sceneId)) return fail(at, `未知幕 "${sceneId}"（故事源中不存在）。`)
-      if (!isObject(value)) return fail(at, "位置必须是 { x, y } 对象。")
-      const unknownPositionKey = Object.keys(value).find(key => !KNOWN_POSITION_KEYS.includes(key))
-      if (unknownPositionKey !== undefined) return fail(`${at}.${unknownPositionKey}`, `未知字段 "${unknownPositionKey}"。`)
-      for (const axis of KNOWN_POSITION_KEYS) {
-        if (typeof value[axis] !== "number" || !Number.isFinite(value[axis])) {
-          return fail(`${at}.${axis}`, `${axis} 必须是有限数值。`)
-        }
-      }
+      const issue = validatePosition(value, at)
+      if (issue) return issue
     }
   }
 
   if (document.edges !== undefined) {
-    if (!Array.isArray(document.edges)) return fail(`${root}.edges`, "edges 必须是数组。")
-    if (document.edges.length > MAX_EDGES) return fail(`${root}.edges`, `手绘连线最多 ${MAX_EDGES} 条。`)
-    const seenIds = new Set()
-    for (const [position, edge] of document.edges.entries()) {
-      const at = `${root}.edges[${position}]`
-      if (!isObject(edge)) return fail(at, "连线必须是对象。")
-      const unknownEdgeKey = Object.keys(edge).find(key => !KNOWN_EDGE_KEYS.includes(key))
-      if (unknownEdgeKey !== undefined) return fail(`${at}.${unknownEdgeKey}`, `未知字段 "${unknownEdgeKey}"。`)
-      if (!isText(edge.id, 64) || seenIds.has(edge.id)) return fail(`${at}.id`, "连线 ID 必须非空、唯一，最多 64 字符。")
-      seenIds.add(edge.id)
-      for (const key of ["from", "to"]) {
-        if (!isText(edge[key], 128) || !index.has(edge[key])) {
-          return fail(`${at}.${key}`, `"${String(edge[key])}" 不是故事源中的幕 id。`)
-        }
-      }
-      if (edge.from === edge.to) return fail(`${at}.from`, "连线不能指向自身。")
-      if (edge.label !== undefined && (typeof edge.label !== "string" || edge.label.length > 80)) {
-        return fail(`${at}.label`, "连线标签最多 80 字符。")
-      }
-    }
+    const issue = validateEdges(document.edges, `${root}.edges`, index, "故事源中的幕", MAX_EDGES)
+    if (issue) return issue
+  }
+  if (document.flows !== undefined) {
+    return validateFlows(document.flows, `${root}.flows`, chapters, index, hasMap)
   }
   return null
 }
 
 /** 未保存前的默认档案（GET 在信封不存在时返回的虚拟文档）。 */
 export function defaultStoryDocument() {
-  return { positions: {}, edges: [] }
+  return { positions: {}, edges: [], flows: [] }
 }
 
 /** 源章节指纹：归一化章节的 sha256 前 16 位。PATCH 编辑源字段时随 body 回传，

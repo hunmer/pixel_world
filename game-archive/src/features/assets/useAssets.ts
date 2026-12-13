@@ -176,6 +176,13 @@ export function useAssets(projectId: string) {
   async function removeAsset(assetId: string): Promise<boolean> {
     const mySeq = seqRef.current
     try {
+      const key = projectId + "/" + assetId
+      const pending = writes.current.get(key)
+      if (pending) {
+        window.clearTimeout(pending.timer)
+        writes.current.delete(key)
+        await pending.tail
+      }
       await deleteAsset(projectId, assetId)
       if (mySeq !== seqRef.current) return false
       setAssets((current) => (current ? current.filter((candidate) => candidate.id !== assetId) : current))
@@ -200,7 +207,7 @@ export function useAssets(projectId: string) {
       setSaved(null)
       return
     }
-    const local = assets?.find((candidate) => candidate.id === assetId) ?? null
+    const local = writes.current.get(projectId + "/" + assetId)?.draft ?? assets?.find((candidate) => candidate.id === assetId) ?? null
     if (local) {
       setForm(structuredClone(local))
       setSaved(structuredClone(local))
@@ -223,6 +230,45 @@ export function useAssets(projectId: string) {
   function patchForm(patch: Partial<AssetDescriptor>) {
     setForm((current) => (current ? { ...current, ...patch } : current))
   }
+
+  // Keep the debounce and write queue above the keyed editor. Switching assets
+  // must neither cancel a pending edit nor apply its response to another form.
+  const writes = useRef(new Map<string, {timer?: number; tail: Promise<void>; draft?: AssetDescriptor}>())
+  const [writeState, setWriteState] = useState<Record<string, string>>({})
+  function editWeapon(patch: Partial<AssetDescriptor>) {
+    if (form?.kind !== "weapon") return
+    const id = form.id
+    const key = projectId + "/" + id
+    const job = writes.current.get(key) ?? {tail: Promise.resolve()}
+    writes.current.set(key, job)
+    const next = {...(job.draft ?? form), ...patch}
+    job.draft = next
+    setForm(next)
+    upsertInList(next)
+    window.clearTimeout(job.timer)
+    const status = (message: string) => setWriteState(old => ({...old, [key]:message}))
+    const error = validateAssetDescriptor(next)
+    if (error) { status(error.error); return }
+    status("保存中…")
+    job.timer = window.setTimeout(() => {
+      job.tail = job.tail.then(async () => {
+        if (job.draft !== next) return
+        try {
+          const {asset} = await putAsset(projectId, id, next)
+          if (job.draft !== next) return
+          writes.current.delete(key)
+          if (selectedIdRef.current === id && currentProject.current === projectId) {
+            setSaved(asset)
+          }
+          status("已保存")
+        } catch (e) {
+          if (job.draft === next) status("保存失败 · 点击重试")
+        }
+      })
+    }, 300)
+  }
+  const currentProject = useRef(projectId)
+  currentProject.current = projectId
 
   function clearNormalMap() {
     setForm((current) => {
@@ -530,6 +576,8 @@ export function useAssets(projectId: string) {
     saved,
     dirty,
     patchForm,
+    editWeapon,
+    weaponStatus: writeState[projectId + "/" + form?.id] ?? "",
     patchRender,
     patchAnimation,
     clearNormalMap,

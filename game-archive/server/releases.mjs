@@ -145,9 +145,14 @@ export function collectReleaseDependencies(assetsRoot, projectId, documents) {
       if (!references.has(assetId)) references.set(assetId, path)
     }
   }
-  if (references.size === 0) return { assets: new Map(), fingerprint: "" }
-
   const library = readLibrary(assetsRoot, projectId)
+  // Class equipment is implicit, including reinforcements and party members.
+  for (const asset of library.assets) {
+    if (asset.kind === "weapon" && asset.weapon && asset.sha256) {
+      references.set(asset.id, `assets[${asset.id}].weapon`)
+    }
+  }
+  if (references.size === 0) return { assets: new Map(), fingerprint: "" }
   const byId = new Map(library.assets.map((asset) => [asset.id, asset]))
   const assets = new Map()
   for (const [assetId, path] of references) {

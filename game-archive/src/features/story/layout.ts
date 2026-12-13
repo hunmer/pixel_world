@@ -7,6 +7,11 @@ export const COLUMN_WIDTH = 380
 export const ROW_HEIGHT = 132
 export const LANE_OFFSET = 1500
 export const LABEL_LIMIT = 16
+export const FLOW_NODE_WIDTH = 224
+export const FLOW_NODE_HEIGHT = 72
+export const FLOW_PADDING = 32
+export const FLOW_HEADER_HEIGHT = 104
+export const FLOW_GROUP_GAP = 72
 
 export type Lane = "main" | "a" | "b"
 

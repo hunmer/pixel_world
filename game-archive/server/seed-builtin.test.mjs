@@ -2,14 +2,32 @@ import assert from "node:assert/strict"
 import { once } from "node:events"
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
+import { cp, symlink, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { BUILTIN_CONTENT_ROOT } from "../game-paths.mjs"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
 import { FIXED_PROJECT_ID, FIXED_PROJECT_NAME, seedBuiltinContent } from "./seed-builtin.mjs"
-import { GAME_ROOT as gameRoot } from "../game-paths.mjs"
+import { GAME_ROOT as sourceRoot } from "../game-paths.mjs"
+
+// The shipped game no longer contains editable maps. Materialize the six
+// legacy levels alongside both fixture maps so seed still exercises 8 IDs.
+async function fixtureRoot(directory) {
+	const root = join(directory, "game")
+	const fields = join(root, "data/battlefields")
+	const fixtures = join(sourceRoot, "tests/fixtures")
+	await cp(join(fixtures, "battlefields"), fields, { recursive: true })
+	for (const dir of ["tiles", "assets"]) await symlink(join(sourceRoot, dir), join(root, dir), "dir")
+	const campaign = JSON.parse(readFileSync(join(fixtures, "campaign/legacy_campaign.json")))
+	for (const level of campaign.levels) {
+		const field = JSON.parse(readFileSync(join(fields, "building_demo.json")))
+		level.source = "res://data/battlefields/" + level.id + ".json"
+		await writeFile(join(fields, level.id + ".json"), JSON.stringify({...field, id:level.id, name:level.name}))
+	}
+	await writeFile(join(root, "data/campaign.json"), JSON.stringify(campaign))
+	return root
+}
 
 /** SHA-256 校验和格式：64 位小写十六进制。 */
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
@@ -40,6 +58,7 @@ async function json(fetchImpl, url, init) {
 
 test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户编辑", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "game-archive-seed-"))
+	const gameRoot = await fixtureRoot(directory)
 	const database = join(directory, "projects.json")
 	let server
 	try {
@@ -50,8 +69,8 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 		const seeded = await seedBuiltinContent({ baseUrl: base, gameRoot })
 		assert.equal(seeded.seeded, true, seeded.error)
 		assert.equal(seeded.projectId, FIXED_PROJECT_ID)
-		// 2 建筑 + story_cast 目录全部 16 张角色图集（不限地图引用），ID 稳定（重跑不漂移）。
-		assert.equal(seeded.assets.length, 97)
+		// 1 建筑 + 79 地皮植物 + 9 武器 + 16 张角色图集（不限地图引用），ID 稳定（重跑不漂移）。
+		assert.equal(seeded.assets.length, 105)
 		assert.ok(seeded.assets.includes("char_hero"))
 		assert.equal(seeded.assets.filter((id) => id.startsWith("char_")).length, 16)
 		assert.equal(Object.keys(seeded.maps).length, 8)
@@ -98,11 +117,15 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 			globalThis.fetch,
 			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets`,
 		)
-		assert.equal(library.library.assets.length, 97)
+		assert.equal(library.library.assets.length, 105)
 		const hero = library.library.assets.find((asset) => asset.id === "char_hero")
 		assert.ok(hero, "角色 hero 图集应入库")
 		assert.equal(hero.kind, "character")
-		assert.ok(hero.animation)
+		assert.equal(hero.height, 1600)
+		assert.deepEqual(hero.animation.actions.attack.frames, Array.from({length:16}, (_,i)=>132+i))
+		const weapons = library.library.assets.filter(asset=>asset.kind==="weapon")
+		assert.equal(weapons.length,9)
+		for (const {weapon} of weapons) assert.equal(weapon.tracks[weapon.action].bakedFrames.length,16)
 		const blob = await globalThis.fetch(
 			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets/${hero.id}/blob`,
 		)
@@ -168,7 +191,7 @@ test("播种内置战棋内容到固定 UUID 档案，且幂等不覆盖用户�
 			globalThis.fetch,
 			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets`,
 		)
-		assert.equal(libraryAgain.library.assets.length, 97)
+		assert.equal(libraryAgain.library.assets.length, 105)
 		const heroAgain = libraryAgain.library.assets.find((asset) => asset.id === "char_hero")
 		assert.match(heroAgain.profile.voices.sample.sha256, SHA256_PATTERN)
 		assert.equal(heroAgain.profile.expressions?.sheet?.sha256, createHash("sha256").update(expressionBytes).digest("hex"))
@@ -366,6 +389,7 @@ test("目录列举收集保留必需校验：战场引用的角色缺图集时�
 
 test("中断恢复：素材字节上传半途失败后重跑补齐，不产生重复", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "game-archive-seed-recover-"))
+	const gameRoot = await fixtureRoot(directory)
 	const database = join(directory, "projects.json")
 	let server
 	try {
@@ -394,7 +418,7 @@ test("中断恢复：素材字节上传半途失败后重跑补齐，不产生�
 			globalThis.fetch,
 			`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets`,
 		)
-		assert.equal(library.library.assets.length, 97)
+		assert.equal(library.library.assets.length, 105)
 		for (const asset of library.library.assets) {
 			const blob = await globalThis.fetch(
 				`${base}/api/v1/projects/${FIXED_PROJECT_ID}/assets/${asset.id}/blob`,

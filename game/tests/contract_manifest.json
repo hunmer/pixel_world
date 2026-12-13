@@ -327,13 +327,12 @@
    "group": "battle-anim",
    "tags": [
     "render",
-    "known-hang",
     "autoload-startup"
    ],
-   "known_status": "environment-skip",
+   "known_status": "pass",
    "parallel_safe": false,
    "fast_flag_safe": false,
-   "evidence": "tests/action_anim_contract.gd L114 frame｜--script headless 模式不加载 autoload，依赖 Sfx 的脚本编译失败后契约不退出而挂起（基线超时清单；tests/action_anim_contract.gd:114 帧等待）｜加速不安全（初始保守，待 A/B）：帧等待动画演出 L114"
+   "evidence": "TurnDirector 在 autoload 就绪后加载，Godot 4.7.1 headless 验证命中、倍速、跳过与恢复通过"
   },
   {
    "name": "attack_event",
@@ -595,6 +594,16 @@
    "parallel_safe": false,
    "fast_flag_safe": true,
    "evidence": "tests/battlefields_contract.gd L9 user://｜并发不安全：loader 双目录扫描受并发写入干扰（tests/battlefields_contract.gd:9）"
+  },
+  {
+   "name": "weapon_equip",
+   "path": "tests/weapon_equip_contract.gd",
+   "group": "battle-logic",
+   "tags": ["pure"],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "职业默认装备、16 帧攻击动作、镜像与姿态恢复"
   },
   {
    "name": "character_sheet",

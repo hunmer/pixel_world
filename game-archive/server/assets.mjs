@@ -7,6 +7,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import express from "express"
+import { validateWeapon } from "../shared/weapon.mjs"
 import { splitAssetRef } from "../shared/dialogue.mjs"
 import { applyListPaging, parseListPaging } from "../shared/paging.mjs"
 import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
@@ -15,7 +16,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0
 const ASSET_ID_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
-export const ASSET_KINDS = ["terrain", "plant", "building", "character", "text"]
+export const ASSET_KINDS = ["terrain", "plant", "building", "character", "weapon", "text"]
 const RENDER_MODES = ["full", "crop"]
 const PIVOT_SPACES = ["content", "frame"]
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"]
@@ -474,6 +475,7 @@ export function validateAssetDescriptor(descriptor, context = {}) {
     }
   }
 
+  if (descriptor.kind === "weapon") return validateWeapon(descriptor.weapon)
   if (descriptor.kind === "character") {
     const animationError = validateAnimation(descriptor)
     if (animationError) return animationError

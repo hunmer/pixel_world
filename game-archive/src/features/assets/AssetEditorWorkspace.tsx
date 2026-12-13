@@ -6,7 +6,7 @@
 // 保存/上传引起的列表更新不触发重选（selectedId 未变即早退），未保存编辑不被服务端基线覆盖；
 // 编辑（dirty 状态）切换素材不做确认——与拆分前素材库内切换素材的行为一致。
 import { useEffect, useRef, useState } from "react"
-import { Castle, FileText, Grid2X2, Leaf, Plus, Trash2, Users } from "lucide-react"
+import { Castle, FileText, Grid2X2, Leaf, Plus, Swords, Trash2, Users } from "lucide-react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,7 +64,9 @@ export const KIND_ICONS: Record<AssetKind, typeof Castle> = {
   plant: Leaf,
   building: Castle,
   character: Users,
-  text: FileText,}
+  weapon: Swords,
+  text: FileText,
+}
 
 type KindFilter = AssetKind | "all"
 

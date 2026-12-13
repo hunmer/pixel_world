@@ -205,7 +205,7 @@ func run_strike(strike_event: Dictionary) -> void:
 		attacker.set_pose(CharacterSheet.POSE_ATTACK)
 	_spawn_template(strike_event, attacker_id, target_id)
 	_camera_push(attacker, target, strike_seconds, bool(strike_event.get(&"weakness", false)))
-	await _wait(strike_seconds)
+	await _attack_segment(attacker, 0, attacker.attack_impact() if attacker != null else 6, strike_seconds)
 	if _skip_requested:
 		finish_event()
 		return
@@ -215,7 +215,8 @@ func run_strike(strike_event: Dictionary) -> void:
 	if float(strike_event.get(&"hitstop", 0.0)) > 0.0:
 		phase_started.emit(PHASE_HITSTOP, strike_event)
 		await _wait(float(strike_event.get(&"hitstop", 0.0)))
-	await _wait(REACTION_SKILL if skill else REACTION_NORMAL)
+	await _attack_segment(attacker, attacker.attack_impact() if attacker != null else 6, 15,
+		REACTION_SKILL if skill else REACTION_NORMAL)
 	if _skip_requested:
 		finish_event()
 		return
@@ -333,6 +334,20 @@ func _main_property(object: Object, property: NodePath, value: Variant, seconds:
 		return
 	var tween := _new_main_tween()
 	tween.tween_property(object, property, value, seconds)
+	await tween.finished
+	if _active_tween == tween:
+		_active_tween = null
+
+
+# Share the strike clock so fast-forward, hitstop and cancellation cannot desync the grip.
+func _attack_segment(actor: UnitSprite3D, first: int, last: int, seconds: float) -> void:
+	if not is_instance_valid(actor):
+		await _wait(seconds)
+		return
+	if _skip_requested:
+		return
+	var tween := _new_main_tween()
+	tween.tween_method(actor.set_attack_frame, float(first), float(last), seconds)
 	await tween.finished
 	if _active_tween == tween:
 		_active_tween = null

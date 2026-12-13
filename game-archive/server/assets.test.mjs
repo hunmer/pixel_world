@@ -433,7 +433,7 @@ test("缺四向与坏请求可定位字段", async () => {
     const cases = [
       [{ ...buildingDescriptor, id: "wide.house", width: 100, height: 40 }, 400, "width", /四方向/],
       [{ ...plantDescriptor, id: "Bad-ID" }, 400, "id", /小写字母开头/],
-      [{ ...plantDescriptor, id: "oak.tree", kind: "weapon" }, 400, "kind", /kind 必须是/],
+      [{ ...plantDescriptor, id: "oak.tree", kind: "unknown" }, 400, "kind", /kind 必须是/],
       [{ ...plantDescriptor, id: "oak.tree", render: { mode: "full", scale: 32 } }, 400, "render.scale", /scale/],
       [
         { ...plantDescriptor, id: "oak.tree", width: 32, height: 32, render: { mode: "crop", crop: { x: 4, y: 4, w: 64, h: 8 } } },

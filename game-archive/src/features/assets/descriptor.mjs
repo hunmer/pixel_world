@@ -4,13 +4,16 @@
 // docs/building_assets.md（四向帧序 0..3 从左到右、footprint 奇数旋转换宽高）。
 // 服务端仍是权威校验，这里只做提交前拦截与 UI 反馈。
 
-export const ASSET_KINDS = ["terrain", "plant", "building", "character", "text"]
+import { validateWeapon } from "../../../shared/weapon.mjs"
+
+export const ASSET_KINDS = ["terrain", "plant", "building", "character", "weapon", "text"]
 
 export const KIND_LABELS = {
   terrain: "地皮",
   plant: "植物",
   building: "建筑",
   character: "角色",
+  weapon: "武器",
   text: "文本",
 }
 
@@ -167,6 +170,7 @@ export function validateAssetDescriptor(descriptor) {
     }
   }
 
+  if (descriptor.kind === "weapon") return validateWeapon(descriptor.weapon)
   if (descriptor.kind === "character") {
     const animationError = validateAnimation(descriptor)
     if (animationError) return animationError

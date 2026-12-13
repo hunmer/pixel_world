@@ -171,6 +171,9 @@ def build_seed_pack(godot: str, dist_dir: str, keep_stage: bool) -> str:
         content_root = Path(stage, "game-archive", "server", "seed", "content")
         content_root.mkdir(parents=True)
         shutil.copy2(Path(SEED_CONTENT_DIR, MEDIA_MANIFEST), content_root)
+        # Default pose tracks for battles without an installed archive snapshot.
+        (content_root / "weapons").mkdir(exist_ok=True)
+        shutil.copy2(Path(SEED_CONTENT_DIR, "weapons/catalog.json"), content_root / "weapons")
         # 用明确的清单暂存；不发包整个服务端目录，也不复制源码树的 import 旁车。
         for relative, source in files:
             target = content_root.joinpath(*relative.parts)

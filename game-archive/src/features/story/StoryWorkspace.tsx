@@ -11,18 +11,23 @@ import {
   type Edge,
   type EdgeMouseHandler,
   type NodeMouseHandler,
-  type OnEdgesDelete,
   type OnNodeDrag,
 } from "@xyflow/react"
-import { GitBranch, RefreshCw, Save, Undo2, Upload, Workflow } from "lucide-react"
+import { GitBranch, Plus, RefreshCw, Save, Undo2, Workflow } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
+import { listMaps } from "../maps/api"
 import { ConfirmDialog, type ConfirmConfig } from "@/features/maps/dialogs"
+import type { MapMeta } from "../maps/types"
 import type { Project } from "../projects/types"
-import type { StoryChapter } from "./api"
-import { buildSceneNodes, toFlowEdge, toManualFlowEdge, type SceneNodeType } from "./flowGraph"
-import { buildDefaultPositions } from "./layout"
+import type { StoryChapter, StoryEdgeDraft, StoryFlow, StoryPosition } from "./api"
+import { buildFlowGroups, buildSceneNodes, toFlowEdge, toManualFlowEdge, type StoryCanvasNode } from "./flowGraph"
+import type { FlowDropItem } from "./flowDrag"
+import { buildDefaultPositions, FLOW_HEADER_HEIGHT, FLOW_PADDING } from "./layout"
 import { StoryCanvas, type CanvasApi } from "./StoryCanvas"
 import { ChapterSidebar } from "./ChapterSidebar"
 import { ChapterEditorDialog, EdgeEditorDialog, SceneEditorDialog } from "./dialogs"
@@ -42,11 +47,19 @@ export function StoryWorkspace({
 }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<ConfirmConfig | null>(null)
-  const [edgeEditor, setEdgeEditor] = useState<{ id: string; label: string } | null>(null)
+  const [edgeEditor, setEdgeEditor] = useState<{ id: string; label: string; flowId?: string } | null>(null)
   const [chapterEditor, setChapterEditor] = useState<{ id: string; title: string; stageName: string } | null>(null)
   const [sceneEditor, setSceneEditor] = useState<{ id: string; title: string; trigger: string } | null>(null)
   const [detail, setDetail] = useState<{ chapterId: string; focusSceneId: string | null } | null>(null)
   const [activeChapterId, setActiveChapterId] = useState<string | null>(null)
+  const [view, setView] = useState<"flows" | "overview">("flows")
+  const [flowName, setFlowName] = useState<string | null>(null)
+  const [focusFlowId, setFocusFlowId] = useState<string | null>(null)
+  const [selectedBranches, setSelectedBranches] = useState<Record<string, string>>({})
+  const [maps, setMaps] = useState<MapMeta[]>([])
+  const [mapsLoading, setMapsLoading] = useState(true)
+  const [mapsError, setMapsError] = useState<string | null>(null)
+  const [mapsAttempt, setMapsAttempt] = useState(0)
   const importInputRef = useRef<HTMLInputElement>(null)
   const canvasApiRef = useRef<CanvasApi | null>(null)
 
@@ -54,6 +67,7 @@ export function StoryWorkspace({
     envelope,
     positions,
     manualEdges,
+    flows,
     loading,
     error,
     saving,
@@ -71,12 +85,26 @@ export function StoryWorkspace({
     updateScene,
     setPositions,
     setManualEdges,
+    setFlows,
   } = useStoryEditor(project.id, { onNotice: setNotice })
 
   const dirtyRef = useRef(dirty)
   dirtyRef.current = dirty
 
   const chapters = envelope.source.chapters
+  const editable = !loading && !error && !saving && !importing
+
+  useEffect(() => {
+    let cancelled = false
+    setMaps([])
+    setMapsError(null)
+    setMapsLoading(true)
+    void listMaps(project.id).then(
+      (items) => { if (!cancelled) setMaps(items) },
+      (cause: unknown) => { if (!cancelled) setMapsError(cause instanceof Error ? cause.message : "读取地图失败。") },
+    ).finally(() => { if (!cancelled) setMapsLoading(false) })
+    return () => { cancelled = true }
+  }, [mapsAttempt, project.id])
 
   // 顶部提示自动消退。
   useEffect(() => {
@@ -93,8 +121,8 @@ export function StoryWorkspace({
         return
       }
       setConfirm({
-        title: "放弃未保存的故事连线？",
-        description: "画布布局或自定义连线尚未保存，离开将丢失本次修改。",
+        title: "放弃未保存的故事修改？",
+        description: "流程、画布布局或自定义连线尚未保存，离开将丢失本次修改。",
         confirmLabel: "放弃修改",
         destructive: true,
         onConfirm: () => onExitTo(target),
@@ -104,7 +132,7 @@ export function StoryWorkspace({
     return () => registerExitGuard?.(null)
   })
 
-  const flowEdges = useMemo(
+  const overviewEdges = useMemo(
     () => [...envelope.source.derivedEdges.map(toFlowEdge), ...manualEdges.map(toManualFlowEdge)],
     [envelope.source.derivedEdges, manualEdges],
   )
@@ -119,36 +147,152 @@ export function StoryWorkspace({
     }
   }, [chapters, envelope.source.derivedEdges, manualEdges])
 
+  const updateFlow = useCallback((flowId: string, update: (flow: StoryFlow) => StoryFlow) => {
+    setFlows((prev) => prev.map((flow) => flow.id === flowId ? update(flow) : flow))
+  }, [setFlows])
+
+  const deleteFlow = useCallback((flowId: string) => {
+    if (!editable) return
+    const flow = flows.find((item) => item.id === flowId)
+    if (!flow) return
+    setConfirm({
+      title: `删除流程「${flow.name}」？`,
+      description: "流程里的节点和连线将从画布移除，章节和地图源文件会保留。",
+      confirmLabel: "删除流程",
+      destructive: true,
+      onConfirm: () => {
+        setFlows((prev) => prev.filter((item) => item.id !== flowId))
+        setFocusFlowId((prev) => prev === flowId ? null : prev)
+      },
+    })
+  }, [editable, flows, setFlows])
+
+  const selectBranch = useCallback((flowId: string, edgeId: string) => {
+    setSelectedBranches((prev) => ({ ...prev, [flowId]: edgeId }))
+  }, [])
+
+  const groupedCanvas = useMemo(
+    () => buildFlowGroups(flows, chapters, maps, selectedBranches, selectBranch, deleteFlow),
+    [flows, chapters, maps, selectedBranches, selectBranch, deleteFlow],
+  )
+
+  function addFlow(name: string) {
+    if (!editable || flows.length >= 64) return
+    const id = crypto.randomUUID()
+    setFlows((prev) => [...prev, { id, name, nodes: [], edges: [] }])
+    setFocusFlowId(id)
+    setFlowName(null)
+    setView("flows")
+  }
+
+  function addFlowItem(flowId: string, item: FlowDropItem, position: StoryPosition) {
+    if (!editable) return
+    const exists = item.kind === "chapter"
+      ? chapters.some((chapter) => chapter.id === item.refId)
+      : maps.some((map) => map.id === item.refId)
+    const flow = flows.find((candidate) => candidate.id === flowId)
+    if (!exists || !flow) return
+    if (flow.nodes.length >= 500) {
+      setNotice("每个流程最多可添加 500 个节点。")
+      return
+    }
+    const id = crypto.randomUUID()
+    updateFlow(flowId, (current) => ({ ...current, nodes: [...current.nodes, { id, ...item, position }] }))
+  }
+
+  function changeFlowEdges(flowId: string | undefined, change: (edges: StoryEdgeDraft[]) => StoryEdgeDraft[]) {
+    if (flowId) updateFlow(flowId, (flow) => ({ ...flow, edges: change(flow.edges) }))
+    else setManualEdges(change)
+  }
+
   const handleConnect = useCallback((connection: Connection) => {
     const { source, target } = connection
-    if (!source || !target || source === target) return
-    setManualEdges((prev) => {
-      if (prev.some((edge) => edge.from === source && edge.to === target)) {
-        setNotice("这条连线已存在，请在画布上选中后编辑。")
-        return prev
+    if (!editable || !source || !target || source === target) return
+    let from = source
+    let to = target
+    let flow: StoryFlow | undefined
+    if (view === "flows") {
+      const fromNode = groupedCanvas.nodes.find((node) => node.id === source)
+      const toNode = groupedCanvas.nodes.find((node) => node.id === target)
+      if (fromNode?.type !== "flowItem" || toNode?.type !== "flowItem" || fromNode.data.flowId !== toNode.data.flowId) return
+      flow = flows.find((item) => item.id === fromNode.data.flowId)
+      if (!flow) return
+      from = fromNode.data.nodeId
+      to = toNode.data.nodeId
+      if (flow.edges.length >= 1000) {
+        setNotice("每个流程最多可添加 1000 条连线。")
+        return
       }
-      const id = `c-${Date.now().toString(36)}-${prev.length + 1}`
-      return [...prev, { id, from: source, to: target }]
-    })
-  }, [setManualEdges])
+    }
+    if ((flow?.edges ?? manualEdges).some((edge) => edge.from === from && edge.to === to)) {
+      setNotice("这条连线已存在，请在画布上选中后编辑。")
+      return
+    }
+    const draft = { id: crypto.randomUUID(), from, to }
+    if (flow) updateFlow(flow.id, (current) => ({ ...current, edges: [...current.edges, draft] }))
+    else setManualEdges((prev) => [...prev, draft])
+  }, [editable, view, groupedCanvas.nodes, flows, manualEdges, updateFlow, setManualEdges])
 
-  const handleEdgesDelete = useCallback((edges: Edge[]) => {
-    const ids = new Set(edges.map((edge) => edge.id))
-    setManualEdges((prev) => prev.filter((edge) => !ids.has(edge.id)))
-  }, [setManualEdges])
+  function handleEdgesDelete(edges: Edge[]) {
+    if (!editable) return
+    const idsByFlow = new Map<string | undefined, Set<string>>()
+    for (const edge of edges) {
+      const flowId = typeof edge.data?.flowId === "string" ? edge.data.flowId : undefined
+      const edgeId = typeof edge.data?.edgeId === "string" ? edge.data.edgeId : edge.id
+      const ids = idsByFlow.get(flowId) ?? new Set<string>()
+      ids.add(edgeId)
+      idsByFlow.set(flowId, ids)
+    }
+    for (const [flowId, ids] of idsByFlow) changeFlowEdges(flowId, (prev) => prev.filter((edge) => !ids.has(edge.id)))
+  }
 
-  const handleNodeDragStop = useCallback<OnNodeDrag<SceneNodeType>>((_event, node) => {
-    setPositions((prev) => ({ ...prev, [node.id]: { x: node.position.x, y: node.position.y } }))
-  }, [setPositions])
+  function handleNodesDelete(nodes: StoryCanvasNode[]) {
+    if (!editable) return
+    const idsByFlow = new Map<string, Set<string>>()
+    for (const node of nodes) {
+      if (node.type !== "flowItem") continue
+      const ids = idsByFlow.get(node.data.flowId) ?? new Set<string>()
+      ids.add(node.data.nodeId)
+      idsByFlow.set(node.data.flowId, ids)
+    }
+    for (const [flowId, ids] of idsByFlow) {
+      updateFlow(flowId, (flow) => ({
+        ...flow,
+        nodes: flow.nodes.filter((node) => !ids.has(node.id)),
+        edges: flow.edges.filter((edge) => !ids.has(edge.from) && !ids.has(edge.to)),
+      }))
+    }
+  }
+
+  const handleNodeDragStop: OnNodeDrag<StoryCanvasNode> = (_event, _node, nodes) => {
+    if (!editable) return
+    const scenePositions: Record<string, StoryPosition> = {}
+    for (const node of nodes) {
+      if (node.type === "scene") {
+        scenePositions[node.id] = node.position
+      } else if (node.type === "flowItem") {
+        const position = { x: Math.max(FLOW_PADDING, node.position.x), y: Math.max(FLOW_HEADER_HEIGHT, node.position.y) }
+        updateFlow(node.data.flowId, (flow) => ({
+          ...flow,
+          nodes: flow.nodes.map((item) => item.id === node.data.nodeId ? { ...item, position } : item),
+        }))
+      }
+    }
+    if (Object.keys(scenePositions).length) setPositions((prev) => ({ ...prev, ...scenePositions }))
+  }
 
   const handleEdgeClick = useCallback<EdgeMouseHandler<Edge>>(
     (_event, edge) => {
-      const draft = manualEdges.find((item) => item.id === edge.id)
+      if (!editable) return
+      const flowId = typeof edge.data?.flowId === "string" ? edge.data.flowId : undefined
+      const edgeId = typeof edge.data?.edgeId === "string" ? edge.data.edgeId : edge.id
+      const edges = flowId ? flows.find((item) => item.id === flowId)?.edges : manualEdges
+      const draft = edges?.find((item) => item.id === edgeId)
       if (draft) {
-        setEdgeEditor({ id: draft.id, label: draft.label ?? "" })
+        setEdgeEditor({ id: draft.id, label: draft.label ?? "", flowId })
       }
     },
-    [manualEdges],
+    [editable, flows, manualEdges],
   )
 
   // hover 铅笔编辑源数据：列表 = 章节 / 节点 = 幕，写回 story/captions JSON（fingerprint 乐观锁）。
@@ -171,8 +315,11 @@ export function StoryWorkspace({
     setDetail({ chapterId, focusSceneId })
   }, [])
 
-  const handleNodeDoubleClick = useCallback<NodeMouseHandler<SceneNodeType>>((_event, node) => {
-    openDetail(node.data.chapterId, node.id)
+  const handleNodeDoubleClick = useCallback<NodeMouseHandler<StoryCanvasNode>>((_event, node) => {
+    if (node.type === "scene") openDetail(node.data.chapterId, node.id)
+    if (node.type === "flowItem" && node.data.chapterId) {
+      openDetail(node.data.chapterId, node.data.kind === "scene" ? node.data.refId : null)
+    }
   }, [openDetail])
 
   const sceneNodes = useMemo(
@@ -204,8 +351,6 @@ export function StoryWorkspace({
     },
     [sceneEditor, updateScene],
   )
-
-  const emptySource = !loading && chapters.length === 0
 
   return (
     // 锁定为视口高度（外层 StudioShell 已是 h-dvh + overflow-hidden）：
