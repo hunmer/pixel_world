@@ -28,7 +28,13 @@ func _process(delta: float) -> void:
 		update_haze(camera)
 
 
+var brazier := ShaderMaterial.new()
 var canopies := {}
+
+
+func _init() -> void:
+	brazier.shader = preload("res://shaders/battle_brazier.gdshader")
+	materials.append(brazier)
 
 
 func canopy(texture: Texture2D) -> ShaderMaterial:
@@ -202,6 +208,7 @@ var night := 0.0
 
 func set_night(value: float) -> void:
 	night = clampf(value, 0.0, 1.0)
+	brazier.set_shader_parameter("night", night)
 	if sky != null:
 		sky.fog_light_color = Color("c3d5df").lerp(Color("253452"), night)
 	if layers.has("Fireflies"):

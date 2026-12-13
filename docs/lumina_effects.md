@@ -75,3 +75,5 @@ python3 "tools/run_contracts.py" --godot "/Applications/Godot.app/Contents/MacOS
 ## 画面细化
 
 - [x] 21 地表按世界坐标采样，内置草地和疏草地共享色带，保留立体草丛密度差异、柱侧面及自定义地表。
+
+- [x] 22 战棋火把改用像素火盆，保留原火光、底座位置及四向素材回退。火焰每秒更新十次，夜间压暗灯杆。

@@ -653,11 +653,14 @@ func _append_prop(props: Dictionary, cell: Vector2i, block: Dictionary) -> void:
 	var key := "%d:%s:%s:%d:%s" % [atlas.get_instance_id(), str(region), str(display_scale), normal_texture.get_instance_id() if normal_texture != null else 0, str(lit)]
 	if atmosphere != null and block.get("building", false):
 		key += ":building"
+	if atmosphere != null and block.get("torch", false):
+		key += ":brazier"
 	if block.has("canopy"):
 		key += ":tree"
 	if not props.has(key):
 		props[key] = {
 			"canopy": block.get("canopy"),
+			"torch": block.get("torch", false),
 			"atlas": atlas,
 			"normal_texture": normal_texture,
 			"lit": lit,
@@ -721,6 +724,8 @@ func _commit_prop_group(chunk: Node3D, group: Dictionary) -> void:
 	quad.size = (group["region"] as Rect2).size * float(group.get("display_scale", 1.0)) / IsoProjection.TILE_PIXELS
 	var material := _prop_material(group["atlas"], group["region"], group["lit"], group.get("normal_texture", null))
 	quad.material = group.get("canopy") if group.get("canopy") != null else material
+	if group.torch and atmosphere != null:
+		quad.material = atmosphere.brazier
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
