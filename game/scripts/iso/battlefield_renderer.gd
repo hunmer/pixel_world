@@ -197,6 +197,10 @@ func enable_environment() -> void:
 	if atmosphere == null:
 		atmosphere = preload("res://scripts/iso/battle_environment.gd").new()
 		atmosphere.name = "BattleEnvironment"
+		for surface in [&"grass", &"sparse_grass"]:
+			var tex := _surface_texture(surface, &"top")
+			if tex != null:
+				atmosphere.ground(tex).set_shader_parameter("meadow", true)
 		add_child(atmosphere)
 		if _terrain_3d != null:
 			_terrain_3d.atmosphere = atmosphere

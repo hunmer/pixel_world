@@ -44,6 +44,9 @@ func _run() -> void:
 	check(renderer.atmosphere.layers.Leaves.multimesh.instance_count == 2, "树冠落叶")
 	check(renderer.atmosphere.layers.Dust.multimesh.instance_count == 1, "微尘采样")
 	check(not renderer.atmosphere.grounds.is_empty(), "不透明柱体云影")
+	for surface in [&"grass", &"sparse_grass", &"rock"]:
+		var mat: ShaderMaterial = renderer.atmosphere.ground(renderer._surface_texture(surface, &"top"))
+		check((mat.get_shader_parameter("meadow") == true) == (surface != &"rock"), "草地材质隔离 " + String(surface))
 	renderer.set_torch_blocks([{"x": 1, "y": 0}])
 	renderer.set_torch_night_amount(1.0)
 	var torch: OmniLight3D = renderer._torch_lights[0]

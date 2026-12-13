@@ -71,3 +71,7 @@ python3 "tools/run_contracts.py" --godot "/Applications/Godot.app/Contents/MacOS
 ```
 
 最终串行运行 7 项全部通过，退出码均为 0。日志未出现脚本或着色器错误。部分 headless 测试退出时有 ObjectDB 警告，battlefield_render、immersive_stage、battle_presentation_hooks 还报告资源仍被引用。单独诊断 battle_environment 的两项为 AudioStreamMP3 和 AudioStreamPlaybackMP3。并行诊断期间曾与运行中的契约争用 9081，最终串行套件中没有该错误。未修改音频或调试插件。
+
+## 画面细化
+
+- [x] 21 地表按世界坐标采样，内置草地和疏草地共享色带，保留立体草丛密度差异、柱侧面及自定义地表。
