@@ -1,0 +1,404 @@
+{
+	"revision": 1,
+	"updatedAt": "2026-12-13T16:32:04.018Z",
+	"document": {
+		"positions": {},
+		"edges": [],
+		"flows": [
+			{
+				"id": "main-story",
+				"name": "主线剧情流程",
+				"nodes": [
+					{
+						"id": "chapter:ch00",
+						"kind": "chapter",
+						"refId": "ch00",
+						"position": {
+							"x": 0,
+							"y": 0
+						}
+					},
+					{
+						"id": "chapter:ch01",
+						"kind": "chapter",
+						"refId": "ch01",
+						"position": {
+							"x": 300,
+							"y": 0
+						}
+					},
+					{
+						"id": "chapter:ch02",
+						"kind": "chapter",
+						"refId": "ch02",
+						"position": {
+							"x": 600,
+							"y": 0
+						}
+					},
+					{
+						"id": "chapter:ch03",
+						"kind": "chapter",
+						"refId": "ch03",
+						"position": {
+							"x": 900,
+							"y": 0
+						}
+					},
+					{
+						"id": "chapter:ch04",
+						"kind": "chapter",
+						"refId": "ch04",
+						"position": {
+							"x": 1200,
+							"y": 0
+						}
+					},
+					{
+						"id": "chapter:ch05",
+						"kind": "chapter",
+						"refId": "ch05",
+						"position": {
+							"x": 1500,
+							"y": 0
+						}
+					},
+					{
+						"id": "chapter:ch06",
+						"kind": "chapter",
+						"refId": "ch06",
+						"position": {
+							"x": 0,
+							"y": 180
+						}
+					},
+					{
+						"id": "chapter:ch07",
+						"kind": "chapter",
+						"refId": "ch07",
+						"position": {
+							"x": 300,
+							"y": 180
+						}
+					},
+					{
+						"id": "chapter:ch08",
+						"kind": "chapter",
+						"refId": "ch08",
+						"position": {
+							"x": 600,
+							"y": 180
+						}
+					},
+					{
+						"id": "chapter:ch09",
+						"kind": "chapter",
+						"refId": "ch09",
+						"position": {
+							"x": 900,
+							"y": 180
+						}
+					},
+					{
+						"id": "chapter:ch10",
+						"kind": "chapter",
+						"refId": "ch10",
+						"position": {
+							"x": 1200,
+							"y": 180
+						}
+					},
+					{
+						"id": "chapter:ch11",
+						"kind": "chapter",
+						"refId": "ch11",
+						"position": {
+							"x": 1500,
+							"y": 180
+						}
+					},
+					{
+						"id": "chapter:ch12a",
+						"kind": "chapter",
+						"refId": "ch12a",
+						"position": {
+							"x": 0,
+							"y": 360
+						}
+					},
+					{
+						"id": "chapter:ch12b",
+						"kind": "chapter",
+						"refId": "ch12b",
+						"position": {
+							"x": 300,
+							"y": 360
+						}
+					},
+					{
+						"id": "chapter:ch13a",
+						"kind": "chapter",
+						"refId": "ch13a",
+						"position": {
+							"x": 600,
+							"y": 360
+						}
+					},
+					{
+						"id": "chapter:ch13b",
+						"kind": "chapter",
+						"refId": "ch13b",
+						"position": {
+							"x": 900,
+							"y": 360
+						}
+					},
+					{
+						"id": "chapter:ch14a",
+						"kind": "chapter",
+						"refId": "ch14a",
+						"position": {
+							"x": 1200,
+							"y": 360
+						}
+					},
+					{
+						"id": "chapter:ch14b",
+						"kind": "chapter",
+						"refId": "ch14b",
+						"position": {
+							"x": 1500,
+							"y": 360
+						}
+					},
+					{
+						"id": "chapter:ch15a",
+						"kind": "chapter",
+						"refId": "ch15a",
+						"position": {
+							"x": 0,
+							"y": 540
+						}
+					},
+					{
+						"id": "chapter:ch15b",
+						"kind": "chapter",
+						"refId": "ch15b",
+						"position": {
+							"x": 300,
+							"y": 540
+						}
+					},
+					{
+						"id": "chapter:ch16",
+						"kind": "chapter",
+						"refId": "ch16",
+						"position": {
+							"x": 600,
+							"y": 540
+						}
+					},
+					{
+						"id": "map:39bc1e21-5e2b-48a1-b1db-ee66c86b96a7",
+						"kind": "map",
+						"refId": "39bc1e21-5e2b-48a1-b1db-ee66c86b96a7",
+						"position": {
+							"x": 120,
+							"y": 1000
+						}
+					},
+					{
+						"id": "map:7d079e92-de52-4cd9-96b4-538e374deea8",
+						"kind": "map",
+						"refId": "7d079e92-de52-4cd9-96b4-538e374deea8",
+						"position": {
+							"x": 420,
+							"y": 1000
+						}
+					},
+					{
+						"id": "map:c52a779c-c28a-446f-88bb-568d2b04f0d5",
+						"kind": "map",
+						"refId": "c52a779c-c28a-446f-88bb-568d2b04f0d5",
+						"position": {
+							"x": 720,
+							"y": 1000
+						}
+					},
+					{
+						"id": "map:57c5b657-72a1-4508-b9ab-a8260d5459e1",
+						"kind": "map",
+						"refId": "57c5b657-72a1-4508-b9ab-a8260d5459e1",
+						"position": {
+							"x": 1020,
+							"y": 1000
+						}
+					},
+					{
+						"id": "map:8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+						"kind": "map",
+						"refId": "8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+						"position": {
+							"x": 1320,
+							"y": 1000
+						}
+					},
+					{
+						"id": "map:d494be62-be1b-4e06-8afd-599c62d7b5ff",
+						"kind": "map",
+						"refId": "d494be62-be1b-4e06-8afd-599c62d7b5ff",
+						"position": {
+							"x": 120,
+							"y": 1180
+						}
+					},
+					{
+						"id": "map:5ad94a76-61e7-4c52-a746-179801d9f07c",
+						"kind": "map",
+						"refId": "5ad94a76-61e7-4c52-a746-179801d9f07c",
+						"position": {
+							"x": 420,
+							"y": 1180
+						}
+					},
+					{
+						"id": "map:206f0f10-98e8-48dd-abdf-ebf6a63e54b4",
+						"kind": "map",
+						"refId": "206f0f10-98e8-48dd-abdf-ebf6a63e54b4",
+						"position": {
+							"x": 720,
+							"y": 1180
+						}
+					},
+					{
+						"id": "map:f71a26f9-56a5-4565-bf89-3c1c467dbb9b",
+						"kind": "map",
+						"refId": "f71a26f9-56a5-4565-bf89-3c1c467dbb9b",
+						"position": {
+							"x": 1020,
+							"y": 1180
+						}
+					},
+					{
+						"id": "map:729d1627-0413-442b-99b7-f960416be557",
+						"kind": "map",
+						"refId": "729d1627-0413-442b-99b7-f960416be557",
+						"position": {
+							"x": 1320,
+							"y": 1180
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "flow:ch00:ch01",
+						"from": "chapter:ch00",
+						"to": "chapter:ch01"
+					},
+					{
+						"id": "flow:ch01:ch02",
+						"from": "chapter:ch01",
+						"to": "chapter:ch02"
+					},
+					{
+						"id": "flow:ch02:ch03",
+						"from": "chapter:ch02",
+						"to": "chapter:ch03"
+					},
+					{
+						"id": "flow:ch03:ch04",
+						"from": "chapter:ch03",
+						"to": "chapter:ch04"
+					},
+					{
+						"id": "flow:ch04:ch05",
+						"from": "chapter:ch04",
+						"to": "chapter:ch05"
+					},
+					{
+						"id": "flow:ch05:ch06",
+						"from": "chapter:ch05",
+						"to": "chapter:ch06"
+					},
+					{
+						"id": "flow:ch06:ch07",
+						"from": "chapter:ch06",
+						"to": "chapter:ch07"
+					},
+					{
+						"id": "flow:ch07:ch08",
+						"from": "chapter:ch07",
+						"to": "chapter:ch08"
+					},
+					{
+						"id": "flow:ch08:ch09",
+						"from": "chapter:ch08",
+						"to": "chapter:ch09"
+					},
+					{
+						"id": "flow:ch09:ch10",
+						"from": "chapter:ch09",
+						"to": "chapter:ch10"
+					},
+					{
+						"id": "flow:ch10:ch11",
+						"from": "chapter:ch10",
+						"to": "chapter:ch11"
+					},
+					{
+						"id": "flow:ch11:ch12a",
+						"from": "chapter:ch11",
+						"to": "chapter:ch12a",
+						"label": "圣裁路线"
+					},
+					{
+						"id": "flow:ch11:ch12b",
+						"from": "chapter:ch11",
+						"to": "chapter:ch12b",
+						"label": "铁蹄路线"
+					},
+					{
+						"id": "flow:ch12a:ch13a",
+						"from": "chapter:ch12a",
+						"to": "chapter:ch13a"
+					},
+					{
+						"id": "flow:ch12b:ch13b",
+						"from": "chapter:ch12b",
+						"to": "chapter:ch13b"
+					},
+					{
+						"id": "flow:ch13a:ch14a",
+						"from": "chapter:ch13a",
+						"to": "chapter:ch14a"
+					},
+					{
+						"id": "flow:ch13b:ch14b",
+						"from": "chapter:ch13b",
+						"to": "chapter:ch14b"
+					},
+					{
+						"id": "flow:ch14a:ch15a",
+						"from": "chapter:ch14a",
+						"to": "chapter:ch15a"
+					},
+					{
+						"id": "flow:ch14b:ch15b",
+						"from": "chapter:ch14b",
+						"to": "chapter:ch15b"
+					},
+					{
+						"id": "flow:ch15a:ch16",
+						"from": "chapter:ch15a",
+						"to": "chapter:ch16"
+					},
+					{
+						"id": "flow:ch15b:ch16",
+						"from": "chapter:ch15b",
+						"to": "chapter:ch16"
+					}
+				]
+			}
+		]
+	}
+}

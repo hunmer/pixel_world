@@ -291,7 +291,7 @@ test("CLI imports story chapter JSON and manages the branch graph", async (t) =>
     // 首读：虚拟信封（revision 0）+ 源章节与派生连线（顺序 / 选项 / 路线）。
     const first = await call("GET", story, { params })
     assert.equal(first.revision, 0)
-    assert.deepEqual(first.document, { positions: {}, edges: [] })
+    assert.deepEqual(first.document, { positions: {}, edges: [], flows: [] })
     assert.deepEqual(first.source.chapters.map(({ id }) => id), ["ch01", "ch02", "ch03"])
     const kinds = first.source.derivedEdges.map(({ kind }) => kind).sort()
     assert.deepEqual([...new Set(kinds)], ["choice", "route", "sequence"])
@@ -300,6 +300,11 @@ test("CLI imports story chapter JSON and manages the branch graph", async (t) =>
     const document = {
       positions: { ch01_pre_battle: { x: 0, y: 40 }, ch02_branch_a: { x: 320, y: 160 } },
       edges: [{ id: "e1", from: "ch02_branch_a", to: "ch03_pre_battle", label: "路线延续" }],
+      flows: [{
+        id: "main", name: "主线",
+        nodes: [{ id: "n1", kind: "chapter", refId: "ch01", position: { x: 0, y: 0 } }],
+        edges: [],
+      }],
     }
     const saved = await call("PUT", story, { params, json: { revision: first.revision, document } })
     assert.equal(saved.revision, 1)

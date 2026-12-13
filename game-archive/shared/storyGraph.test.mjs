@@ -135,3 +135,37 @@ test("validateStoryDocument：未知键 / 未知幕 / 坐标与连线形状拒�
   // label 可省略。
   assert.equal(validateStoryDocument({ edges: [{ id: "e1", from: "s1", to: "s2" }] }, chapters), null)
 })
+
+test("validateStoryDocument：流程支持多出边、同源复用，并严格校验组内引用", () => {
+  const chapters = [{ id: "c1", scenes: [{ id: "s1" }] }]
+  const chapter = { id: "start", kind: "chapter", refId: "c1", position: { x: 0, y: 0 } }
+  const map = { id: "map", kind: "map", refId: "map1", position: { x: 20, y: 30 } }
+  const scene = { id: "scene", kind: "scene", refId: "s1", position: { x: 50, y: 80 } }
+  const e1 = { id: "e1", from: "start", to: "map" }
+  const e2 = { id: "e2", from: "start", to: "scene", label: "分支" }
+  const flow = { id: "f1", name: "主线", nodes: [chapter, map, scene, { ...map, id: "map-again" }], edges: [e1, e2] }
+  const other = { id: "f2", name: "番外", nodes: [{ ...chapter, id: "only-here" }], edges: [] }
+  const validate = flows => validateStoryDocument({ flows }, chapters, "document", { hasMap: id => id === "map1" })
+  assert.equal(validate([flow, other]), null)
+  assert.equal(validate([]), null)
+  for (const [flows, path] of [
+    [null, "flows"],
+    [Array.from({ length: 65 }, () => flow), "flows"],
+    [[flow, flow], "flows[1].id"],
+    [[{ ...flow, name: " " }], "flows[0].name"],
+    [[{ ...flow, extra: true }], "flows[0].extra"],
+    [[{ ...flow, nodes: null }], "flows[0].nodes"],
+    [[{ ...flow, nodes: [chapter, chapter] }], "flows[0].nodes[1].id"],
+    [[{ ...flow, nodes: [{ ...chapter, kind: "constructor" }] }], "flows[0].nodes[0].kind"],
+    [[{ ...flow, nodes: [{ ...chapter, refId: "missing" }] }], "flows[0].nodes[0].refId"],
+    [[{ ...flow, nodes: [{ ...map, refId: "missing" }] }], "flows[0].nodes[0].refId"],
+    [[{ ...flow, nodes: [{ ...scene, refId: "missing" }] }], "flows[0].nodes[0].refId"],
+    [[{ ...flow, nodes: [{ ...chapter, position: { x: 0, y: Infinity } }] }], "flows[0].nodes[0].position.y"],
+    [[{ ...flow, nodes: [{ ...chapter, position: { x: 0, y: 0, z: 0 } }] }], "flows[0].nodes[0].position.z"],
+    [[{ ...flow, edges: [{ ...e1, to: "only-here" }] }, other], "flows[0].edges[0].to"],
+    [[{ ...flow, edges: [{ ...e1, to: "start" }] }], "flows[0].edges[0].from"],
+    [[{ ...flow, edges: [e1, { ...e2, id: e1.id }] }], "flows[0].edges[1].id"],
+  ]) {
+    assert.equal(validate(flows)?.path, `document.${path}`)
+  }
+})

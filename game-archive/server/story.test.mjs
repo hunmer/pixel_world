@@ -93,7 +93,7 @@ test("故事档案：虚拟信封首读 → 首存（0→1）→ 修订自增与
   const first = await (await request(base, "GET", `/api/v1/projects/${projectId}/story`)).json()
   assert.equal(first.revision, 0)
   assert.equal(first.updatedAt, null)
-  assert.deepEqual(first.document, { positions: {}, edges: [] })
+  assert.deepEqual(first.document, { positions: {}, edges: [], flows: [] })
   assert.ok(first.source.root.startsWith(join(mapsRoot, projectId)), "源目录必须在项目内")
   assert.deepEqual(first.source.chapters.map(({ id }) => id), ["ch01", "ch02", "ch03"])
   assert.ok(first.source.derivedEdges.some((edge) => edge.kind === "sequence"))
@@ -108,12 +108,12 @@ test("故事档案：虚拟信封首读 → 首存（0→1）→ 修订自增与
   assert.equal(created.status, 200)
   const createdBody = await created.json()
   assert.equal(createdBody.revision, 1)
-  assert.deepEqual(createdBody.document, document)
+  assert.deepEqual(createdBody.document, { ...document, flows: [] })
 
   const reread = await (await request(base, "GET", `/api/v1/projects/${projectId}/story`)).json()
   assert.equal(reread.revision, 1)
   assert.equal(reread.updatedAt, createdBody.updatedAt)
-  assert.deepEqual(reread.document, document)
+  assert.deepEqual(reread.document, { ...document, flows: [] })
 
   // 并发首写：另一方仍携带 revision 0 → 409 带当前修订。
   const staleCreate = await request(base, "PUT", `/api/v1/projects/${projectId}/story`, { revision: 0, document: { edges: [] } })
@@ -123,6 +123,67 @@ test("故事档案：虚拟信封首读 → 首存（0→1）→ 修订自增与
   // 正常更新：携带当前修订 → 自增。
   const updated = await request(base, "PUT", `/api/v1/projects/${projectId}/story`, { revision: 1, document: { ...document, edges: [] } })
   assert.equal((await updated.json()).revision, 2)
+})
+
+test("故事流程：旧信封兼容、组内分支保存、同项目地图引用与独立删除", async (t) => {
+  const { base, mapsRoot } = await startStudio(t)
+  const projectId = await createProject(base)
+  const projectUrl = `/api/v1/projects/${projectId}`
+  const url = `${projectUrl}/story`
+  await seedStorySource(mapsRoot, projectId)
+  const path = join(mapsRoot, projectId, "story.json")
+  const legacy = { positions: { ch01_pre_battle: { x: 12, y: 34 } }, edges: [] }
+  const original = JSON.stringify({ revision: 4, updatedAt: "2026-06-01T00:00:00.000Z", document: legacy })
+  await writeFile(path, original)
+  const before = await (await request(base, "GET", url)).json()
+  assert.equal(before.revision, 4)
+  assert.deepEqual(before.document, { ...legacy, flows: [] })
+  assert.equal(await readFile(path, "utf8"), original)
+
+  const mapResponse = await request(base, "POST", `${projectUrl}/maps`, { document: {
+    id: "map1", name: "地图", rows: ["...", ".f.", "..."],
+    playerUnits: [{ class: "swordsman", name: "罗兰", level: 3, x: 0, y: 1 }],
+    enemyUnits: [{ class: "berserker", name: "血斧", level: 3, x: 2, y: 1 }],
+  } })
+  const { id: mapId, error } = await mapResponse.json()
+  assert.equal(mapResponse.status, 201, error)
+  const flow = {
+    id: "main", name: "主线", nodes: [
+      { id: "start", kind: "chapter", refId: "ch01", position: { x: 0, y: 0 } },
+      { id: "battle", kind: "map", refId: mapId, position: { x: 200, y: 0 } },
+      { id: "detour", kind: "scene", refId: "ch02_branch_a", position: { x: 200, y: 140 } },
+    ], edges: [
+      { id: "e1", from: "start", to: "battle" },
+      { id: "e2", from: "start", to: "detour", label: "绕路" },
+    ],
+  }
+  const document = { ...legacy, flows: [flow, { id: "extra", name: "番外", nodes: [], edges: [] }] }
+  const saved = await request(base, "PUT", url, { revision: 4, document })
+  assert.equal(saved.status, 200)
+  assert.equal((await saved.json()).revision, 5)
+  assert.deepEqual(JSON.parse(await readFile(path, "utf8")).document, document)
+  assert.deepEqual((await (await request(base, "GET", url)).json()).document, document)
+
+  const imported = await request(base, "POST", `${url}/import`, { files: [{ name: "extra.json", text: '{"chapter_id":"extra","scenes":[]}' }] })
+  assert.equal(imported.status, 200)
+  assert.deepEqual((await imported.json()).document, document)
+
+  const otherProjectId = await createProject(base)
+  const foreignMap = await request(base, "PUT", `/api/v1/projects/${otherProjectId}/story`, {
+    revision: 0, document: { flows: [{ ...flow, nodes: [flow.nodes[1]], edges: [] }] },
+  })
+  assert.equal(foreignMap.status, 400)
+  assert.equal((await foreignMap.json()).path, "document.flows[0].nodes[0].refId")
+
+  const staleDelete = await request(base, "PUT", url, { revision: 4, document: { ...legacy, flows: [] } })
+  assert.equal(staleDelete.status, 409)
+  const legacyUpdate = await request(base, "PUT", url, { revision: 5, document: legacy })
+  assert.equal(legacyUpdate.status, 200)
+  assert.deepEqual((await legacyUpdate.json()).document, document)
+  const deleteExtra = await request(base, "PUT", url, { revision: 6, document: { ...legacy, flows: [flow] } })
+  assert.deepEqual((await deleteExtra.json()).document.flows, [flow])
+  const clearFlows = await request(base, "PUT", url, { revision: 7, document: { ...legacy, flows: [] } })
+  assert.deepEqual((await clearFlows.json()).document, { ...legacy, flows: [] })
 })
 
 test("故事档案校验：revision 形状、未知键、未知幕、坐标/连线形状", async (t) => {

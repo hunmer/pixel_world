@@ -362,7 +362,9 @@ export function StoryWorkspace({
             <GitBranch className="h-4 w-4 text-violet-500" />
             <h1 className="text-sm font-semibold text-slate-900 dark:text-slate-100">故事分支</h1>
             <Badge variant="secondary" className="font-normal">
-              {stats.chapterCount} 章 · {stats.sceneCount} 幕 · {stats.derivedCount} 派生连线 · {stats.manualCount} 自定义
+              {view === "flows"
+                ? `${flows.length} 个流程`
+                : `${stats.chapterCount} 章 · ${stats.sceneCount} 幕 · ${stats.derivedCount} 派生连线 · ${stats.manualCount} 自定义`}
             </Badge>
             {envelope.revision > 0 && (
               <span className="text-[11px] text-slate-400 dark:text-slate-500">v{envelope.revision}</span>
@@ -374,6 +376,20 @@ export function StoryWorkspace({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border p-0.5" role="group" aria-label="故事画布视图">
+            <Button variant={view === "flows" ? "secondary" : "ghost"} size="sm" aria-pressed={view === "flows"} onClick={() => setView("flows")}>
+              游戏流程
+            </Button>
+            <Button variant={view === "overview" ? "secondary" : "ghost"} size="sm" aria-pressed={view === "overview"} onClick={() => setView("overview")}>
+              章幕总览
+            </Button>
+          </div>
+          {view === "flows" && (
+            <Button variant="outline" size="sm" disabled={!editable || flows.length >= 64} onClick={() => setFlowName("")}>
+              <Plus className="h-4 w-4" />
+              添加流程
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -383,18 +399,18 @@ export function StoryWorkspace({
             <Undo2 className="h-4 w-4" />
             撤销修改
           </Button>
-          <Button
+          {view === "overview" && <Button
             variant="outline"
             size="sm"
-            disabled={loading || saving || chapters.length === 0}
+            disabled={!editable || chapters.length === 0}
             onClick={() => setPositions(buildDefaultPositions(chapters))}
           >
             <Workflow className="h-4 w-4" />
             自动重排
-          </Button>
-          <Button size="sm" disabled={loading || saving || !dirty} onClick={() => void save()}>
+          </Button>}
+          <Button size="sm" disabled={!editable || !dirty} onClick={() => void save()}>
             <Save className="h-4 w-4" />
-            {saving ? "保存中…" : "保存连线"}
+            {saving ? "保存中…" : "保存故事"}
           </Button>
         </div>
       </div>
@@ -432,7 +448,6 @@ export function StoryWorkspace({
       )}
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        {/* 导入入口共享一个隐藏 file input：空态与侧栏按钮都触发它 */}
         <input
           ref={importInputRef}
           type="file"
@@ -448,33 +463,19 @@ export function StoryWorkspace({
           <div className="flex h-full items-center justify-center text-xs text-slate-400 dark:text-slate-500">
             正在读取故事数据…
           </div>
-        ) : emptySource ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-            <GitBranch className="h-8 w-8 text-slate-300 dark:text-slate-600" />
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-400">还没有章节数据</p>
-            <p className="max-w-md text-xs leading-relaxed text-slate-400 dark:text-slate-500">
-              选择本地章节 JSON 文件导入：文件会拷贝到项目源目录（story/captions），
-              之后编辑也作用于这份拷贝；不导入就没有章节数据（服务端不读取仓库或其它本机目录）。
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-1"
-              disabled={importing}
-              onClick={() => importInputRef.current?.click()}
-            >
-              <Upload className="h-3.5 w-3.5" />
-              {importing ? "导入中…" : "导入章节 JSON"}
-            </Button>
-          </div>
         ) : (
-          <ReactFlowProvider>
             <div className="flex h-full w-full">
-              {/* 左侧章节列表侧边栏：单击定位画布到对应章节，双击打开只读详情，hover 铅笔编辑 */}
               <ChapterSidebar
                 chapters={chapters}
+                maps={maps}
+                mapsLoading={mapsLoading}
+                mapsError={mapsError}
+                onRetryMaps={() => setMapsAttempt((attempt) => attempt + 1)}
+                onSelectMap={(mapId) => canvasApiRef.current?.focusMap(mapId)}
                 activeChapterId={activeChapterId}
                 importing={importing}
+                canImport={!saving && !importing}
+                draggableItems={editable && view === "flows" && flows.length > 0}
                 onSelect={(chapterId) => {
                   setActiveChapterId(chapterId)
                   canvasApiRef.current?.focusChapter(chapterId)
@@ -487,22 +488,59 @@ export function StoryWorkspace({
                   canvasApiRef.current?.fit()
                 }}
               />
-              <div className="h-full min-w-0 flex-1">
-                <StoryCanvas
-                  sceneNodes={sceneNodes}
-                  flowEdges={flowEdges}
-                  onConnect={handleConnect}
-                  onEdgesDelete={handleEdgesDelete}
-                  onNodeDragStop={handleNodeDragStop}
-                  onEdgeClick={handleEdgeClick}
-                  onNodeDoubleClick={handleNodeDoubleClick}
-                  onReady={handleReady}
-                />
+              <div className="relative h-full min-w-0 flex-1">
+                <ReactFlowProvider key={view}>
+                  <StoryCanvas
+                    canvasNodes={view === "flows" ? groupedCanvas.nodes : sceneNodes}
+                    flowEdges={view === "flows" ? groupedCanvas.edges : overviewEdges}
+                    overview={view === "overview"}
+                    editable={editable}
+                    focusFlowId={view === "flows" ? focusFlowId : null}
+                    onDropItem={addFlowItem}
+                    onConnect={handleConnect}
+                    onNodesDelete={handleNodesDelete}
+                    onEdgesDelete={handleEdgesDelete}
+                    onNodeDragStop={handleNodeDragStop}
+                    onEdgeClick={handleEdgeClick}
+                    onNodeDoubleClick={handleNodeDoubleClick}
+                    onReady={handleReady}
+                  />
+                </ReactFlowProvider>
+                {view === "flows" && flows.length === 0 && !error && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+                    <p className="rounded-lg border bg-background px-4 py-3 text-sm text-muted-foreground shadow-sm">
+                      添加流程，再从侧栏拖入章节或地图。
+                    </p>
+                  </div>
+                )}
+                {view === "overview" && chapters.length === 0 && !error && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+                    <p className="rounded-lg border bg-background px-4 py-3 text-sm text-muted-foreground shadow-sm">导入章节 JSON 后可查看幕次与派生连线。</p>
+                  </div>
+                )}
               </div>
             </div>
-          </ReactFlowProvider>
         )}
       </div>
+
+      {flowName !== null && (
+        <Dialog open onOpenChange={(open) => { if (!open) setFlowName(null) }}>
+          <DialogContent className="sm:max-w-sm">
+            <DialogHeader>
+              <DialogTitle>添加游戏流程</DialogTitle>
+              <DialogDescription>创建一个分组，用来编排章节与地图。</DialogDescription>
+            </DialogHeader>
+            <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); if (flowName.trim()) addFlow(flowName.trim()) }}>
+              <Label htmlFor="story-flow-name">流程名称</Label>
+              <Input id="story-flow-name" value={flowName} maxLength={120} onChange={(event) => setFlowName(event.target.value)} />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setFlowName(null)}>取消</Button>
+                <Button type="submit" disabled={!flowName.trim()}>添加流程</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* 自定义连线：标签编辑 / 删除 */}
       {edgeEditor && (
@@ -510,11 +548,11 @@ export function StoryWorkspace({
           initial={edgeEditor}
           onClose={() => setEdgeEditor(null)}
           onDelete={(id) => {
-            setManualEdges((prev) => prev.filter((edge) => edge.id !== id))
+            changeFlowEdges(edgeEditor.flowId, (prev) => prev.filter((edge) => edge.id !== id))
             setEdgeEditor(null)
           }}
           onCommit={(id, label) => {
-            setManualEdges((prev) => prev.map((edge) => (edge.id === id ? { ...edge, label } : edge)))
+            changeFlowEdges(edgeEditor.flowId, (prev) => prev.map((edge) => (edge.id === id ? { ...edge, label } : edge)))
             setEdgeEditor(null)
           }}
         />

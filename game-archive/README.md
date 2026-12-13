@@ -153,6 +153,8 @@ npm run test:cli
 
 也可用 `npm run --silent cli -- <命令>`。`commands` 和 `describe` 无需连接服务，返回带 `schemaVersion` 的 JSON，包含 HTTP 方法、路径参数对应的参数名、查询键、请求体类型和响应类型。JSON 请求体沿用服务端字段，例如 `maps.save` 接受 `{ "revision": 1, "document": {...} }`。`--json-file -` 和 `--input -` 从标准输入读取。原始字节下载需要 `--output`，该选项也可用于保存 GET 接口返回的原始 JSON。输出写入新文件，已有文件会保留。
 
+`story.save` 同样接受 `{ revision, document }`。`document.positions` / `document.edges` 保留旧幕图，`document.flows` 保存独立流程（`{ id, name, nodes, edges }` 的数组）。节点为 `{ id, kind, refId, position: { x, y } }`；`kind` 支持 `chapter`（章节 ID）、`scene`（幕 ID）、`map`（同档案的地图草稿 UUID）。流程连线 `{ id, from, to, label? }` 指向组内节点 ID；多条出边表示分支。基于 `story.get` 返回的文档和修订号编辑后提交。旧客户端省略 `flows` 时不会覆盖既有流程，显式传 `[]` 时清空流程。
+
 业务命令成功时在 stdout 输出一行 `{ "ok": true, "status": 200, "data": ... }`。无响应体时 `data` 为 `null`，下载时为含 `file`、`bytes`、`contentType` 的对象。失败时在 stderr 输出一行含 `error.code`、`error.message` 的 JSON，HTTP 错误还保留响应状态和原始 JSON 错误字段，例如冲突时的 `data.revision`。退出码 `0` 表示成功，`1` 表示参数或本地文件错误，`2` 表示 HTTP 错误，`3` 表示连接或响应协议错误。`--timeout` 单位为毫秒，默认 `30000`。
 
 `npm run test:cli` 在临时目录和随机本地端口启动实际服务，通过 CLI 子进程覆盖已注册的业务 API。测试会对照 Express 路由与命令清单，并在新增路由缺少命令或测试时失败。资源定位接口通过缺失路径验证错误响应，避免在自动化测试中打开文件管理器。

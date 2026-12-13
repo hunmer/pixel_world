@@ -145,7 +145,7 @@ export function buildSceneNodes(
 
 /** 组和节点 ID 分开编码；不同流程可以合法使用相同的节点或连线 ID。 */
 function canvasId(kind: "group" | "item" | "edge", flowId: string, itemId?: string) {
-  return JSON.stringify([kind, flowId, itemId])
+  return encodeURIComponent(JSON.stringify([kind, flowId, itemId]))
 }
 
 function getBranchRoute(flow: StoryFlow, branch?: StoryEdgeDraft) {
@@ -176,7 +176,10 @@ export function buildFlowGroups(
   onDelete: FlowGroupData["onDelete"],
 ): { nodes: StoryCanvasNode[]; edges: Edge[] } {
   const chaptersById = new Map(chapters.map((chapter) => [chapter.id, chapter]))
-  const scenesById = new Map(chapters.flatMap((chapter) => chapter.scenes.map((scene) => [scene.id, { chapter, scene }] as const)))
+  // 重复的幕 ID 采用与服务端相同的首个来源。
+  const scenesById = new Map(chapters.slice().reverse().flatMap((chapter) => (
+    chapter.scenes.slice().reverse().map((scene) => [scene.id, { chapter, scene }] as const)
+  )))
   const mapsById = new Map(maps.map((map) => [map.id, map]))
   const result: { nodes: StoryCanvasNode[]; edges: Edge[] } = { nodes: [], edges: [] }
   let x = 0
@@ -226,9 +229,10 @@ export function buildFlowGroups(
       id: groupId,
       type: "flowGroup",
       position: { x, y },
-      style: { width, height },
+      style: { width, height, pointerEvents: "auto" },
       draggable: false,
       selectable: false,
+      focusable: false,
       deletable: false,
       connectable: false,
       data: {

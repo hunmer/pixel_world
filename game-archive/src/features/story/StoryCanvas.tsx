@@ -178,7 +178,7 @@ export function StoryCanvas({
     >
       <Background gap={26} size={1} />
       <Controls showInteractive={false} />
-      <MiniMap
+      <MiniMap<StoryCanvasNode>
         pannable
         zoomable
         nodeColor={(node) => node.type === "scene" ? LANE_STYLE[node.data.lane].minimap : node.type === "flowGroup" ? "#cbd5e1" : "#818cf8"}

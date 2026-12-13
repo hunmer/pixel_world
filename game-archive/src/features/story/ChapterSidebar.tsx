@@ -19,6 +19,8 @@ export function ChapterSidebar({
   onSelectMap,
   activeChapterId,
   importing,
+  canImport,
+  draggableItems,
   onSelect,
   onOpenDetail,
   onEditChapter,
@@ -33,6 +35,8 @@ export function ChapterSidebar({
   onSelectMap: (mapId: string) => void
   activeChapterId: string | null
   importing: boolean
+  canImport: boolean
+  draggableItems: boolean
   /** 单击章节：定位画布并设为高亮当前项。 */
   onSelect: (chapterId: string) => void
   /** 双击章节：打开只读详情。 */
@@ -64,12 +68,13 @@ export function ChapterSidebar({
               <li key={chapter.id} className="group/item relative">
                 <button
                   type="button"
-                  draggable
+                  draggable={draggableItems}
                   onDragStart={(event) => writeFlowItem(event.dataTransfer, { kind: "chapter", refId: chapter.id })}
                   onClick={() => onSelect(chapter.id)}
                   onDoubleClick={() => onOpenDetail(chapter.id)}
                   className={cn(
-                    "w-full cursor-grab rounded-lg border px-2.5 py-2 pr-7 text-left transition-colors active:cursor-grabbing",
+                    "w-full rounded-lg border px-2.5 py-2 pr-7 text-left transition-colors",
+                    draggableItems && "cursor-grab active:cursor-grabbing",
                     active
                       ? "border-indigo-300 bg-white shadow-sm ring-1 ring-indigo-300 dark:border-indigo-400/50 dark:bg-indigo-400/10 dark:ring-indigo-400/30"
                       : "border-transparent hover:border-slate-200 hover:bg-white dark:hover:border-white/[0.08] dark:hover:bg-white/[0.05]",
@@ -118,10 +123,13 @@ export function ChapterSidebar({
               <li key={map.id}>
                 <button
                   type="button"
-                  draggable
+                  draggable={draggableItems}
                   onClick={() => onSelectMap(map.id)}
                   onDragStart={(event) => writeFlowItem(event.dataTransfer, { kind: "map", refId: map.id })}
-                  className="flex w-full cursor-grab items-center gap-2 rounded-lg border border-transparent p-2 text-left text-xs font-medium hover:border-slate-200 hover:bg-white active:cursor-grabbing dark:hover:border-white/[0.08] dark:hover:bg-white/[0.05]"
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-lg border border-transparent p-2 text-left text-xs font-medium hover:border-slate-200 hover:bg-white dark:hover:border-white/[0.08] dark:hover:bg-white/[0.05]",
+                    draggableItems && "cursor-grab active:cursor-grabbing",
+                  )}
                 >
                   {map.thumbnail ? (
                     <img src={map.thumbnail} alt="" draggable={false} loading="lazy" className="h-8 w-10 shrink-0 rounded object-contain" />
@@ -134,7 +142,7 @@ export function ChapterSidebar({
         </TabsContent>
       </Tabs>
       <div className="border-t border-slate-200 p-2 dark:border-white/[0.08]">
-        <Button variant="outline" size="sm" className="w-full text-[11px]" disabled={importing} onClick={onImport}>
+        <Button variant="outline" size="sm" className="w-full text-[11px]" disabled={!canImport} onClick={onImport}>
           <Upload className="h-3.5 w-3.5" />
           {importing ? "导入中…" : "导入章节 JSON"}
         </Button>

@@ -1,0 +1,232 @@
+{
+  "sourceMode": "sheet",
+  "hasWeapon": false,
+  "hasBackFrames": false,
+  "grid": {
+    "cols": 4,
+    "rows": 4,
+    "cellW": 64,
+    "cellH": 64,
+    "ratio": "1:1"
+  },
+  "frameCount": 16,
+  "animations": [
+    {
+      "name": "row1",
+      "file": "sword_slash_strip.png",
+      "count": 16,
+      "cells": [
+        {
+          "row": 0,
+          "col": 0,
+          "frame": 0
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "frame": 1
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "frame": 2
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "frame": 3
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "frame": 4
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "frame": 5
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "frame": 6
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "frame": 7
+        },
+        {
+          "row": 2,
+          "col": 0,
+          "frame": 8
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "frame": 9
+        },
+        {
+          "row": 2,
+          "col": 2,
+          "frame": 10
+        },
+        {
+          "row": 2,
+          "col": 3,
+          "frame": 11
+        },
+        {
+          "row": 3,
+          "col": 0,
+          "frame": 12
+        },
+        {
+          "row": 3,
+          "col": 1,
+          "frame": 13
+        },
+        {
+          "row": 3,
+          "col": 2,
+          "frame": 14
+        },
+        {
+          "row": 3,
+          "col": 3,
+          "frame": 15
+        }
+      ]
+    }
+  ],
+  "cells": [
+    {
+      "index": 0,
+      "row": 0,
+      "col": 0,
+      "anim": "row1",
+      "frame": 0,
+      "isBack": false
+    },
+    {
+      "index": 1,
+      "row": 0,
+      "col": 1,
+      "anim": "row1",
+      "frame": 1,
+      "isBack": false
+    },
+    {
+      "index": 2,
+      "row": 0,
+      "col": 2,
+      "anim": "row1",
+      "frame": 2,
+      "isBack": false
+    },
+    {
+      "index": 3,
+      "row": 0,
+      "col": 3,
+      "anim": "row1",
+      "frame": 3,
+      "isBack": false
+    },
+    {
+      "index": 4,
+      "row": 1,
+      "col": 0,
+      "anim": "row1",
+      "frame": 4,
+      "isBack": false
+    },
+    {
+      "index": 5,
+      "row": 1,
+      "col": 1,
+      "anim": "row1",
+      "frame": 5,
+      "isBack": false
+    },
+    {
+      "index": 6,
+      "row": 1,
+      "col": 2,
+      "anim": "row1",
+      "frame": 6,
+      "isBack": false
+    },
+    {
+      "index": 7,
+      "row": 1,
+      "col": 3,
+      "anim": "row1",
+      "frame": 7,
+      "isBack": false
+    },
+    {
+      "index": 8,
+      "row": 2,
+      "col": 0,
+      "anim": "row1",
+      "frame": 8,
+      "isBack": false
+    },
+    {
+      "index": 9,
+      "row": 2,
+      "col": 1,
+      "anim": "row1",
+      "frame": 9,
+      "isBack": false
+    },
+    {
+      "index": 10,
+      "row": 2,
+      "col": 2,
+      "anim": "row1",
+      "frame": 10,
+      "isBack": false
+    },
+    {
+      "index": 11,
+      "row": 2,
+      "col": 3,
+      "anim": "row1",
+      "frame": 11,
+      "isBack": false
+    },
+    {
+      "index": 12,
+      "row": 3,
+      "col": 0,
+      "anim": "row1",
+      "frame": 12,
+      "isBack": false
+    },
+    {
+      "index": 13,
+      "row": 3,
+      "col": 1,
+      "anim": "row1",
+      "frame": 13,
+      "isBack": false
+    },
+    {
+      "index": 14,
+      "row": 3,
+      "col": 2,
+      "anim": "row1",
+      "frame": 14,
+      "isBack": false
+    },
+    {
+      "index": 15,
+      "row": 3,
+      "col": 3,
+      "anim": "row1",
+      "frame": 15,
+      "isBack": false
+    }
+  ]
+}
