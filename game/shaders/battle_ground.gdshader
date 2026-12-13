@@ -3,6 +3,7 @@ render_mode cull_disabled, specular_disabled;
 uniform sampler2D tiles : source_color, filter_nearest;
 uniform vec2 wind;
 uniform bool meadow = false;
+uniform int drift = 0;
 varying vec2 ground_xz;
 varying float face_up;
 
@@ -54,6 +55,17 @@ void fragment() {
 	vec4 pixel = texture(tiles, UV) * COLOR;
 	if (meadow && face_up > 0.9) {
 		pixel.rgb = meadow_color(ground_xz) * COLOR.rgb;
+	} else if (drift != 0 && face_up > 0.9) {
+		vec2 pos = floor(ground_xz * 32.) / 32.;
+		float bank = patches(pos * 1.45);
+		float t = floor(bank * 6.) / 6.;
+		if (drift == 1) {
+			float ripple = sin(pos.y * 26. + pos.x * 9. + bank * 8.);
+			t += 0.13 * step(0.77,ripple);
+			pixel.rgb *= mix(vec3(0.80,0.57,0.39),vec3(1.,0.91,0.74),t);
+		} else {
+			pixel.rgb *= mix(vec3(0.63,0.76,0.90),vec3(0.99,1.,1.),t);
+		}
 	}
 	ALBEDO = pixel.rgb * mix(vec3(1.), vec3(0.79,0.83,0.89), smoothstep(0.1, 1.8, cloud));
 	ALPHA = pixel.a;

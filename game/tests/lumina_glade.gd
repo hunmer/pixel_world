@@ -57,8 +57,43 @@ func _ready() -> void:
 	field.set_weather("clear")
 	battle.set_lighting_cycle_progress(0.0)
 	await capture("night")
+	for theme in ["desert", "alpine", "town"]:
+		show_variant(theme)
+		await capture(theme)
+	battle.set_lighting_cycle_progress(0.0)
+	await capture("town_night")
 	print("LuminaGlade ", output)
 	get_tree().quit()
+
+
+## 仅替换预览地形，保留原单位、建筑和镜头，便于对照同位置画面。
+func show_variant(theme: String) -> void:
+	var cells: Array = battle.chapter.map.duplicate(true)
+	var props := []
+	for y in cells.size():
+		for x in cells[y].size():
+			var kind: StringName = cells[y][x]
+			if kind in [&"water", &"mountain"]:
+				continue
+			var texture := ""
+			var edge: bool = kind == &"forest" and (x + y) % 2 == 0
+			match theme:
+				"desert":
+					cells[y][x] = &"sand"
+					if edge:
+						texture = "res://tiles/plants/saguaro_cactus.png" if x % 2 else "res://tiles/plants/flowering_cactus.png"
+				"alpine":
+					cells[y][x] = &"snow"
+					if edge:
+						texture = "res://tiles/trees/snowy_pine_dense.png" if x % 2 else "res://tiles/trees/snowy_pine_tall.png"
+				"town":
+					cells[y][x] = &"village" if x % 4 < 2 or y % 3 == 0 else &"plain"
+					if edge and y < 6:
+						texture = "res://tiles/trees/apple_tree.png"
+			props.append({"x": x, "y": y, "texture": texture})
+	battle.renderer.set_custom_props(props)
+	battle.renderer.setup(GridSystem.new(battle.chapter.width, battle.chapter.height, cells))
+	battle.set_lighting_cycle_progress(0.39)
 
 
 func capture(label: String, delay := 0.72) -> void:

@@ -78,10 +78,14 @@ python3 "tools/run_contracts.py" --godot "/Applications/Godot.app/Contents/MacOS
 
 - [x] 22 战棋火把改用像素火盆，保留原火光、底座位置及四向素材回退。火焰每秒更新十次，夜间压暗灯杆。
 
-- [x] 23 远景采用天空、山脊与三层林线。转向、平移、交战时轻微错动，夜间显示月亮星空，雨雪降低色彩饱和度。当前 Battle 战场共用山谷主题。
+- [x] 23 远景采用天空、山脊与三层林线。转向、平移、交战时轻微错动，夜间显示月亮星空，雨雪降低色彩饱和度。山谷为默认主题，其他主题见第 24 项。
 
 重新运行林间渡口并检查上方九张截图。草地没有整格褐色拼块，火盆分层和火星在近景可见，远景填满原黑色区域。第二轮打散林线间距并对齐火芯光晕。battle_environment、battlefield_render、building_visual、isometric_column_projection 四项契约通过。未做大地图性能压测。
 
 - [x] 24 战场可在 JSON 顶层指定 `landscape` 为 `forest`、`desert`、`alpine`、`town`。未指定时，村庄、城堡与城墙合计达到有效地块的五分之一优先选城镇，否则沙地或雪地达到三分之一取较多者，其他使用林谷。
 
 - [x] 25 地基外缘添加分层岩壁与谷雾过渡。只生成外露侧面，复用一个 MultiMesh，不参与碰撞或选格。
+
+- [x] 26 沙面添加风纹，积雪加入蓝色阴影，覆雪松树关闭彩色落叶。测试场景复用同一机位和两名角色，按顺序生成原九张截图和 [沙海](lumina/desert.png)、[雪峰](lumina/alpine.png)、[城镇](lumina/town.png)、[城镇夜景](lumina/town_night.png)。三种变体只替换预览数据，正式地图仍按各自的地形和装饰配置渲染。
+
+实机复查 13 张截图，修正了城镇预览树木遮挡和雪地过亮。16×12 林间渡口外圈 56 段岩壁，转向及交战未见断缝。battle_environment、battlefields、battlefield_render、building_visual、isometric_column_projection 五项契约通过。

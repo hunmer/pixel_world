@@ -100,7 +100,7 @@ func populate(renderer: Node) -> void:
 		var top := Iso.grid_to_world(cell, renderer.visual_top_level(cell.x, cell.y))
 		drops.append(top)
 		for block in blocks:
-			if block.has("canopy"):
+			if block.has("canopy") and block.get("shed_leaves", true):
 				var height: float = -block.render_offset.y * 1.65 / Iso.TILE_PIXELS
 				leaves.append(top + Vector3.UP * maxf(0.5, height))
 		if (cell.x * 7 + cell.y * 11) % 4 == 0:

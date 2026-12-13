@@ -197,10 +197,14 @@ func enable_environment() -> void:
 	if atmosphere == null:
 		atmosphere = preload("res://scripts/iso/battle_environment.gd").new()
 		atmosphere.name = "BattleEnvironment"
-		for surface in [&"grass", &"sparse_grass"]:
+		for surface in [&"grass", &"sparse_grass", &"sand", &"snow"]:
 			var tex := _surface_texture(surface, &"top")
 			if tex != null:
-				atmosphere.ground(tex).set_shader_parameter("meadow", true)
+				var material: ShaderMaterial = atmosphere.ground(tex)
+				if surface in [&"sand", &"snow"]:
+					material.set_shader_parameter("drift", 1 if surface == &"sand" else 2)
+				else:
+					material.set_shader_parameter("meadow", true)
 		add_child(atmosphere)
 		if _terrain_3d != null:
 			_terrain_3d.atmosphere = atmosphere
@@ -769,6 +773,7 @@ func _prop_for(cell: Vector2i, tile_type: StringName) -> Dictionary:
 	block["occluder_class"] = &"prop"
 	if atmosphere != null and path.begins_with("res://tiles/trees/") and not "stump" in path:
 		block["canopy"] = atmosphere.canopy(visual.texture)
+		block["shed_leaves"] = not path.get_file().begins_with("snowy_pine")
 	return block
 
 

@@ -151,6 +151,18 @@ func _run() -> void:
 	demo.battle._sync_building_view()
 	check(terrain.atmosphere.layers.Grass == original_grass, "转向只更新建筑，不重建草丛")
 	check(terrain.pick_cell(board_camera.unproject_position(pos), root.get_visible_rect().size) == cell, "转向后选格")
+	for theme in ["desert", "alpine", "town"]:
+		demo.show_variant(theme)
+		if theme == "alpine":
+			check(not terrain.atmosphere.layers.has("Leaves"), "覆雪松树无彩色落叶")
+		if theme in ["alpine", "desert"]:
+			var surface := &"snow" if theme == "alpine" else &"sand"
+			var material: ShaderMaterial = terrain.atmosphere.ground(terrain._surface_texture(surface, &"top"))
+			check(material.get_shader_parameter("drift") == (2 if theme == 'alpine' else 1), "沙雪表层")
+		check(terrain.atmosphere.landscape == theme, "预览地形自动匹配 " + theme)
+		var expected := Field.LANDSCAPES.find(theme)
+		check(terrain.atmosphere.valley.get_shader_parameter("landscape") == expected, "背景主题同步")
+		check(terrain.atmosphere.layers.Cliffs.material_override.get_shader_parameter("landscape") == expected, "岩壁主题同步")
 	demo.queue_free()
 	await process_frame
 	print("battle_environment failures=", failures)
