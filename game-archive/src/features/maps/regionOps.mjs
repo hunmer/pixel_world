@@ -29,7 +29,7 @@ import {
 import { standLevelAt } from "./isoProjection.mjs"
 import { clearRegion, writeCells } from "./paintOps.mjs"
 
-const SIDES = ["playerUnits", "enemyUnits"]
+const SIDES = ["playerUnits", "enemyUnits", "npcUnits"]
 
 /** 格子键："x,y"。 */
 export function cellKey(x, y) {
@@ -144,6 +144,20 @@ function sceneryFootprintsByCell(document, grid, { buildingFootprints, plantFoot
 
 /** 占地重叠的景物同步升降，任一格到界则整片停止。 */
 export function applyHeightStroke(document, keys, delta, footprints = {}) {
+  return editHeights(document, keys, delta, footprints, false)
+}
+
+// 平移后在目标占地升降，整组选用同一个可行偏移，保留各格高差。
+export function applyMoveHeight(document, rect, ids, delta, footprints) {
+  if (!delta) return document
+  const selected = new Set(ids)
+  const keys = ids
+    ? document.buildings.filter((item) => selected.has(item.instance_id)).map(({ x, y }) => cellKey(x, y))
+    : rectCellKeys(rect)
+  return editHeights(document, keys, delta, footprints, true)
+}
+
+function editHeights(document, keys, delta, footprints, together) {
   if (keys.length === 0) return document
   const { grid } = terrainGrid(document)
   const footprintsByCell = sceneryFootprintsByCell(document, grid, footprints)
@@ -152,7 +166,7 @@ export function applyHeightStroke(document, keys, delta, footprints = {}) {
   let next = document
   for (const key of keys) {
     if (visited.has(key)) continue
-    const group = new Set([key])
+    const group = new Set(together ? keys : [key])
     // 遍历时加入重叠占地，直到整片需要同步升降的格子都被收集。
     for (const member of group) {
       for (const footprint of footprintsByCell.get(member) ?? []) {
@@ -167,10 +181,12 @@ export function applyHeightStroke(document, keys, delta, footprints = {}) {
       if (grid[y]?.[x] === undefined) {
         throw new BattlefieldError(`坐标越界: (${x},${y})`, "block_layout")
       }
-      return { x, y, z: standLevelAt(grid, document.block_layout, x, y) + delta }
+      return { x, y, z: standLevelAt(grid, document.block_layout, x, y) }
     })
-    if (targets.some(({ z }) => z < BLOCK_LAYOUT_MIN_Z || z > BLOCK_LAYOUT_MAX_Z)) continue
-    for (const { x, y, z } of targets) next = setBlockHeight(ensureBlockLayout(next), x, y, z)
+    let offset = delta
+    for (const { z } of targets) offset = Math.max(BLOCK_LAYOUT_MIN_Z - z, Math.min(BLOCK_LAYOUT_MAX_Z - z, offset))
+    if (!offset) continue
+    for (const { x, y, z } of targets) next = setBlockHeight(ensureBlockLayout(next), x, y, z + offset)
   }
   return next
 }
@@ -197,7 +213,10 @@ function documentUnitsOf(document) {
         classId,
         level: Number.isInteger(entry.level) ? entry.level : undefined,
         name: typeof entry.name === "string" ? entry.name : undefined,
+        assetId: entry.asset_id,
         characterId: typeof entry.characterId === "string" ? entry.characterId : undefined,
+        ...(entry.resistances && { resistances: entry.resistances }),
+        ...(entry.immunities && { immunities: entry.immunities }),
         isBoss: entry.is_boss === true,
       })
     }
@@ -241,6 +260,9 @@ export function snapshotRegion({ grid, units, rect, standLevels, document }) {
     if (Number.isInteger(unit.level)) entry.level = unit.level
     if (typeof unit.name === "string" && unit.name !== "") entry.name = unit.name
     if (typeof unit.characterId === "string" && unit.characterId !== "") entry.characterId = unit.characterId
+    if (unit.assetId) entry.assetId = unit.assetId
+    if (unit.resistances) entry.resistances = { ...unit.resistances }
+    if (unit.immunities) entry.immunities = [...unit.immunities]
     if (unit.isBoss === true) entry.isBoss = true
     snapped.push(entry)
   }
@@ -278,22 +300,32 @@ export function snapshotRegion({ grid, units, rect, standLevels, document }) {
 /**
  * 笔刷/填充共用：按 keys 顺序逐格 setTerrain（编辑器内核解锁显式
  * block_layout 的地形编辑），保留原先的站立层。不可变累积：任何一格越界/未知地形抛错时，
- * 原 document 保持不变。全部格子地形未变化时返回原引用（no-op）。
+ * 原 document 保持不变。清除命中格的贴图覆盖，地形和覆盖均未变化时返回原引用。
  */
 export function applyTerrainStroke(document, keys, terrainId) {
   const implicitGrid = document.block_layout === undefined && keys.length > 0
     ? terrainGrid(document).grid
     : null
   let next = document
+  let overrides
   for (const key of keys) {
     const { x, y } = parseCellKey(key)
     const painted = setTerrain(next, x, y, terrainId, { allowWithBlockLayout: true })
+    // 整图铺贴时覆盖表较大，每笔最多复制一次。
+    const tileKey = cellKey(x, y)
+    if (document.tile_overrides?.[tileKey] !== undefined) {
+      overrides ??= { ...document.tile_overrides }
+      delete overrides[tileKey]
+    }
     if (painted !== next && next.block_layout === undefined && implicitGrid &&
         terrainStandLevel(implicitGrid[y][x]) !== terrainStandLevel(terrainId)) {
       next = { ...painted, block_layout: ensureBlockLayout(document).block_layout }
     } else {
       next = painted
     }
+  }
+  if (overrides) {
+    return Object.keys(overrides).length ? { ...next, tile_overrides: overrides } : stripField(next, "tile_overrides")
   }
   return next
 }
@@ -399,6 +431,9 @@ export function applyRegionPaste(document, snapshot, targetX, targetY, options) 
       if (Number.isInteger(unit.level) && unit.level >= 1) entry.level = Math.min(9, unit.level)
       if (typeof unit.name === "string" && unit.name !== "") entry.name = unit.name
       if (typeof unit.characterId === "string" && unit.characterId !== "") entry.characterId = unit.characterId
+      if (unit.assetId) entry.asset_id = unit.assetId
+      if (unit.resistances) entry.resistances = { ...unit.resistances }
+      if (unit.immunities) entry.immunities = [...unit.immunities]
       if (unit.isBoss === true) entry.is_boss = true
       const list = Array.isArray(next[unit.side]) ? next[unit.side] : []
       next = { ...next, [unit.side]: list.concat([entry]) }
@@ -506,6 +541,34 @@ export function applyBuildingsMove(document, instanceIds, dx, dy, footprints) {
   if (missing.size) throw new BattlefieldError(`建筑不存在: "${missing.values().next().value}"`, "buildings.instance_id")
   if (!moved.size || (dx === 0 && dy === 0)) return document
   return applyBuildingTransforms(document, moved, stationary, footprints)
+}
+
+/** 用失败落点的完整占地找阻挡者，再按两座建筑的原始锚点互换。 */
+export function planBuildingSwap(document, ids, dx, dy, footprints) {
+  if (ids.length !== 1) throw new Error("请单独移动一座建筑后再互换。")
+  const buildings = document.buildings ?? []
+  const source = buildings.find((item) => item.instance_id === ids[0])
+  if (!source) throw new Error("原建筑已不存在，请重新选择。")
+  const target = { ...source, x: source.x + dx, y: source.y + dy }
+  const cells = new Set(buildingOccupiedCells(target, footprints).map(([x, y]) => cellKey(x, y)))
+  for (const side of SIDES) {
+    if (document[side]?.some(({ x, y }) => cells.has(cellKey(x, y)))) {
+      throw new Error("目标位置有角色，无法互换。请先移开角色或选择其他位置。")
+    }
+  }
+  const blockers = buildings.filter((item) => item !== source &&
+    buildingOccupiedCells(item, footprints).some(([x, y]) => cells.has(cellKey(x, y))))
+  if (!blockers.length) throw new Error("目标位置没有可互换的建筑，请选择地图内的其他位置。")
+  if (blockers.length > 1) throw new Error("目标位置有多座建筑，请选择只与一座建筑重叠的位置。")
+  const other = blockers[0]
+  const moved = new Map([
+    [source, { ...source, x: other.x, y: other.y }],
+    [other, { ...other, x: source.x, y: source.y }],
+  ])
+  return {
+    document: applyBuildingTransforms(document, moved, buildings.filter((item) => !moved.has(item)), footprints),
+    otherId: other.instance_id,
+  }
 }
 
 /** 批量旋转或等比调整一格宽度，按所有建筑的最终占地统一校验。 */
@@ -765,7 +828,10 @@ export function applyRegionRotation(document, rect, quarterTurns, footprints) {
     }) }
   }
   next = transformRegionBuildings(next, rect, footprints, (building, occupied) => {
-    const cells = occupied.map(([x, y]) => rotate(x, y))
+    // 旋转基准是贴图矩形，外伸或挖空的格子不会移动贴图原点。
+    const size = scaledBuildingFootprint(footprints?.[building.asset_id], building.scale)
+    const [w, h] = building.rotation % 2 ? [size.h, size.w] : [size.w, size.h]
+    const cells = [rotate(building.x, building.y), rotate(building.x + w - 1, building.y + h - 1)]
     return {
       ...building,
       x: Math.min(...cells.map((cell) => cell.x)),

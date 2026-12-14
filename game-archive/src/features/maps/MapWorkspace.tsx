@@ -27,7 +27,7 @@ import { MapGridView } from "./MapGridView"
 import { RecentTerrainPalette } from "./RecentTerrainPalette"
 import { useUnitPortraits } from "./unitPortraits"
 import {
-  applyBuildingBatchAdjustment, cellKey, normalizeRect, rectCellKeys, rectWithinGrid, removeSelectedScenery,
+  applyBuildingBatchAdjustment, cellKey, normalizeRect, rectWithinGrid, removeSelectedScenery,
   type BuildingBatchAction, type RegionMoveSourceFill,
 } from "./regionOps.mjs"
 import { standLevelAt } from "./isoProjection.mjs"
@@ -40,7 +40,8 @@ import { documentName } from "./documentView"
 import { defaultProfessionId } from "./professions"
 import { useMapEditor, type ApplyEdit } from "./useMapEditor"
 import { useStudioRouter } from "@/router/studioRouter"
-import { TOOLS, isTypingTarget } from "./workspaceTools"
+import { buildingOccupiedCells } from "../../../shared/battlefield.mjs"
+import { TOOLS, canvasCells, isTypingTarget } from "./workspaceTools"
 import { useAssetLibrary } from "./useAssetLibrary"
 import { useAssetPlacement } from "./useAssetPlacement"
 import { useTerrainPalette } from "./useTerrainPalette"
@@ -64,6 +65,7 @@ import {
   MenubarShortcut,
   MenubarTrigger,
 } from "@/components/ui/menubar"
+import { revealMap } from "./api"
 import { MapCanvasToolbar } from "./MapCanvasToolbar"
 import { MapEditorToolRail, type HeightBrushTool } from "./MapEditorToolRail"
 import { MapEditorPanels } from "./MapEditorPanels"
@@ -104,7 +106,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const [selection, setSelection] = useState<UnitSelection | null>(null)
   const [selectedMapItem, setSelectedMapItem] = useState<SelectedMapItem | null>(null)
   const [buildingActions, setBuildingActions] = useState<{ instanceId: string; clientX: number; clientY: number } | null>(null)
-  const [placeSide, setPlaceSide] = useState<UnitSide>("playerUnits")
+  const [chosenSide, setPlaceSide] = useState<UnitSide>("enemyUnits")
   const [placeClassId, setPlaceClassId] = useState(defaultProfessionId())
   const [seizePicking, setSeizePicking] = useState(false)
 
@@ -154,7 +156,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       placement.setSelectedAssetId(assetId)
     },
   })
-  const { selectedTerrain, recentTerrainOrder, selectRecentTerrain: selectPaletteTerrain, markTerrainUsed } = palette
+  const { selectedTerrain, recentTerrainOrder, selectRecentTerrain: selectPaletteTerrain, selectTerrainFromAsset, markTerrainUsed } = palette
   const selectRecentTerrain = useCallback((terrainId: string) => {
     setPreferAssetBlock(false)
     selectPaletteTerrain(terrainId)
@@ -173,6 +175,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
 
   // —— 文档投影（单位/胜利条件/引用统计）与头像 ——
   const document = editor.document
+  const isScene = (document as { mapType?: string } | null)?.mapType === "scene"
+  const placeSide: UnitSide = chosenSide === "playerUnits" ? chosenSide : isScene ? "npcUnits" : "enemyUnits"
   const inspect = editor.inspect
   const projections = useDocumentProjections(document)
   const { units, bosses, victory, docProps, docBuildings, docTileOverrides, blockLayout } =
@@ -192,12 +196,12 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       }
     }
   }, [docBuildings, lockedBuildingIds])
-  const applyEdit: ApplyEdit = (label, operation) => editor.applyEdit(label, (doc) => {
+  const applyEdit: ApplyEdit = (label, operation, failureAction) => editor.applyEdit(label, (doc) => {
     const next = operation(doc)
     const error = lockedBuildingError(next)
     if (error) throw new Error(error)
     return next
-  })
+  }, failureAction)
   useEffect(() => {
     const existing = new Set(docBuildings.map(({ instance_id }) => instance_id))
     const prune = (ids: ReadonlySet<string>) => {
@@ -381,9 +385,9 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
   const selectedSceneryCells = useMemo(() => {
     if (!selectedBuildingIds && !selectedPlantCells) return undefined
     const cells = new Set(selectedPlantCells)
-    for (const { instanceId, x, y, w, h } of visibleBuildings) {
-      if (selectedBuildingIds?.has(instanceId)) {
-        for (const key of rectCellKeys({ x, y, width: w, height: h })) cells.add(key)
+    for (const building of visibleBuildings) {
+      if (selectedBuildingIds?.has(building.instanceId)) {
+        for (const [x, y] of canvasCells(building)) cells.add(cellKey(x, y))
       }
     }
     return cells
@@ -425,7 +429,8 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     if (tool !== "asset" || movementActive || pasteArmed || seizePicking || placement.selectedAsset?.kind !== "building") return null
     const { w, h } = placement.buildingFootprints[placement.selectedAsset.id] ?? { w: 1, h: 1 }
     const [width, height] = placement.buildingRotation % 2 ? [h, w] : [w, h]
-    return { assetId: placement.selectedAsset.id, rotation: placement.buildingRotation, w: width, h: height }
+    const offsets = buildingOccupiedCells({ asset_id: placement.selectedAsset.id, x: 0, y: 0, rotation: placement.buildingRotation }, placement.buildingFootprints)
+    return { offsets, assetId: placement.selectedAsset.id, rotation: placement.buildingRotation, w: width, h: height }
   }, [tool, movementActive, pasteArmed, seizePicking, placement.selectedAsset, placement.buildingFootprints, placement.buildingRotation])
   const plantBrush = tool === "asset" && !pasteArmed && !seizePicking && placement.selectedAsset?.kind === "plant"
   const placementFootprint = buildingBrush ?? (plantBrush ? { w: 1, h: 1 } : null)
@@ -529,6 +534,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         const result = resizeCanvas(doc, plan, { footprints: placement.buildingFootprints })
         const { removed } = result
         const parts: string[] = []
+        if (removed.npcUnits) parts.push(`${removed.npcUnits} 个中立 NPC`)
         if (removed.playerUnits) parts.push(`${removed.playerUnits} 个单位`)
         if (removed.props) parts.push(`${removed.props} 个植物`)
         if (removed.buildings) parts.push(`${removed.buildings} 栋建筑`)
@@ -655,10 +661,12 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
     }
   }, [applyEdit, clearRegionContent, deleteBuilding, docBuildings, docProps, regionRect, selectedMapItem, selectedScenery, setPasteArmed, setRegionRect])
 
-  // 素材面板选中素材：切到素材工具并清理吸管/粘贴等跨工具瞬态。
+  // 素材面板选中素材：切到素材工具并清理吸管/粘贴等跨工具瞬态；地皮素材按
+  // terrain_<key> 种子约定反向同步历史方块高亮（selectTerrainFromAsset）。
   function selectPlacementAsset(id: string | null) {
     selectAssetBlock(id)
     if (id === null) return
+    selectTerrainFromAsset(id)
     setTool("asset")
     setSeizePicking(false)
     setPasteArmed(false)
@@ -875,7 +883,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
       }))
     : undefined
   const buildingMoveFootprint = movedBuildings && movePreview ? {
-    cells: new Set(movedBuildings.flatMap(({ x, y, w, h }) => rectCellKeys({ x, y, width: w, height: h }))),
+    cells: new Set(movedBuildings.flatMap(canvasCells).map(([x, y]) => cellKey(x, y))),
     valid: movePreview.valid,
   } : undefined
   const canvasActivate = !pendingShape && !rotationActive && movementActive ? chooseMovementCell : activateCanvasCell
@@ -924,6 +932,17 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
           <MenubarContent>
             <MenubarItem disabled={editor.previewing} onClick={() => void editor.openGodotPreview()}>
               在 Godot 测试
+            </MenubarItem>
+            <MenubarItem
+              disabled={!mapId}
+              onClick={() => {
+                if (!mapId) return
+                void revealMap(project.id, mapId).catch((error: unknown) => {
+                  notify("error", "打开地图所在文件夹失败：", error instanceof Error ? error.message : String(error))
+                })
+              }}
+            >
+              打开地图所在文件夹
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
@@ -977,7 +996,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
               {viewMode === "3d" ? (
                 <Map3DView
                   grid={rotatedView?.grid ?? inspect.grid}
-                  blockLayout={canvasProjections.blockLayout}
+                  blockLayout={movePreview?.previewLayout ?? canvasProjections.blockLayout}
                   torches={canvasTorches}
                   tileOverrides={canvasProjections.docTileOverrides}
                   quadrant={quadrant}
@@ -1105,6 +1124,12 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         )}
 
         <MapEditorPanels
+          difficulty={editor.difficulty}
+          onDifficultyChange={(key) => {
+            setSelection(null)
+            setSelectedMapItem(null)
+            editor.setDifficulty(key)
+          }}
           editorTab={editorTab}
           footerActions={
             <>
@@ -1214,6 +1239,7 @@ function MapWorkspaceInner({ project, initialMapId, onExit, onExitTo, registerEx
         />
       </div>
 
+      {region.swapDialog && <ConfirmDialog config={region.swapDialog} onClose={region.closeSwapDialog} />}
       {confirm && <ConfirmDialog config={confirm} onClose={() => setConfirm(null)} />}
       {showGenerate && (
         <GenerateDialog

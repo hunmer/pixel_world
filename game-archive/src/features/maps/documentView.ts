@@ -2,7 +2,7 @@ import { professionLabel } from "./professions"
 import type { BattlefieldDocument } from "./shared"
 import type { GridShape, UnitSide, UnitView, VictoryView } from "./types"
 
-const SIDE_KEYS: UnitSide[] = ["playerUnits", "enemyUnits"]
+const SIDE_KEYS: UnitSide[] = ["playerUnits", "enemyUnits", "npcUnits"]
 
 function asRecord(document: BattlefieldDocument): Record<string, unknown> {
   return document as unknown as Record<string, unknown>
@@ -36,6 +36,9 @@ export function documentUnits(document: BattlefieldDocument): UnitView[] {
         level: typeof unit.level === "number" ? unit.level : undefined,
         characterId: typeof unit.characterId === "string" ? unit.characterId : undefined,
         assetId: typeof unit.asset_id === "string" ? unit.asset_id : undefined,
+        dialogueId: typeof unit.dialogue_id === "string" ? unit.dialogue_id : undefined,
+        resistances: unit.resistances as UnitView["resistances"],
+        immunities: unit.immunities as UnitView["immunities"],
         isBoss: unit.is_boss === true,
       })
     })
@@ -50,7 +53,7 @@ export function unitLabel(unit: UnitView): string {
 }
 
 export function sideLabel(side: UnitSide): string {
-  return side === "playerUnits" ? "我方" : "敌方"
+  return side === "npcUnits" ? "中立" : side === "playerUnits" ? "我方" : "敌方"
 }
 
 export function bossUnits(document: BattlefieldDocument): UnitView[] {

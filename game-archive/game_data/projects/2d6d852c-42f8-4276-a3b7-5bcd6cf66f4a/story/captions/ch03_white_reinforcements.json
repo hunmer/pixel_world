@@ -93,7 +93,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "西线告急之际，东面苍脊山脉开来一支打着「共抗灰潮、支援盟友」白金旗帜的[神权国]圣裁军团。"
+          "text": "西线告急之际，东面苍脊山脉开来一支打着「共抗灰潮、支援盟友」白金旗帜的[神权国]圣裁军团。",
+          "background": "bg_ch03_pinewind_village"
         },
         {
           "speaker": "pegasus",
@@ -142,7 +143,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "松风村内一片混乱。神权国士兵并未赶赴西线，反而手持绘有银发精灵的羊皮画像，挨家挨户疯狂搜捕逃亡的精灵。"
+          "text": "松风村内一片混乱。神权国士兵并未赶赴西线，反而手持绘有银发精灵的羊皮画像，挨家挨户疯狂搜捕逃亡的精灵。",
+          "background": "bg_ch03_pinewind_village"
         },
         {
           "speaker": "villager",
@@ -171,7 +173,8 @@
         {
           "speaker": "young_paladin",
           "emotion": "calm",
-          "text": "退下。诸位便是中立国义勇军吧？请勿误会，圣裁军团东来，确是为了拯救这片正在被灰潮吞噬的大陆。"
+          "text": "退下。诸位便是中立国义勇军吧？请勿误会，圣裁军团东来，确是为了拯救这片正在被灰潮吞噬的大陆。",
+          "background": "bg_ch03_pinewind_village"
         },
         {
           "speaker": "pegasus",
@@ -211,7 +214,8 @@
         {
           "speaker": "young_paladin",
           "emotion": "serious",
-          "text": "撤退！今日之战我记住了你们的脸。但你们很快就会明白——靠凡人那点微末的怜悯，挡不住正在北上的灰潮。"
+          "text": "撤退！今日之战我记住了你们的脸。但你们很快就会明白——靠凡人那点微末的怜悯，挡不住正在北上的灰潮。",
+          "background": "bg_ch03_pinewind_village"
         },
         {
           "speaker": "pegasus",

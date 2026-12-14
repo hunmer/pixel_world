@@ -211,6 +211,9 @@ static func _validate_render(render: Variant, ctx: String, img_w: int, img_h: in
 	if not (fp is Dictionary):
 		errors.append("%s: render.footprint 必须是 {w,h} 对象" % ctx)
 	else:
+		var shape_error := preload("res://scripts/core/building_layout.gd").footprint_error(fp)
+		if not shape_error.is_empty():
+			errors.append("%s: render.footprint.cells %s" % [ctx, shape_error])
 		var fw := int((fp as Dictionary).get("w", 0))
 		var fh := int((fp as Dictionary).get("h", 0))
 		if fw < 1 or fh < 1 or fw > 8 or fh > 8:
@@ -219,6 +222,8 @@ static func _validate_render(render: Variant, ctx: String, img_w: int, img_h: in
 		var interior_error: String = preload("res://scripts/core/building_interior.gd").validate(r["interior"], r.get("footprint", {}))
 		if not interior_error.is_empty():
 			errors.append("%s: %s" % [ctx, interior_error])
+	if r.get("shadow_mode", "footprint") not in ["footprint", "alpha"]:
+		errors.append("%s: render.shadow_mode 必须为 footprint 或 alpha" % ctx)
 	var ground_width: Variant = r.get("ground_width_px", 0.0)
 	if typeof(ground_width) != TYPE_FLOAT and typeof(ground_width) != TYPE_INT:
 		errors.append("%s: render.ground_width_px 必须是数字，实际 %s" % [ctx, str(ground_width)])
@@ -333,6 +338,8 @@ static func _normalize_descriptor(d: Dictionary) -> Dictionary:
 	render["scale"] = float(render.get("scale", 1.0))
 	var fp: Dictionary = render.get("footprint", {})
 	render["footprint"] = {"w": int(fp.get("w", 1)), "h": int(fp.get("h", 1))}
+	if fp.has("cells"):
+		render.footprint["cells"] = fp.cells
 	render["ground_width_px"] = float(render.get("ground_width_px", 0.0))
 	out["render"] = render
 	return out

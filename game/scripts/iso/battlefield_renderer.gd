@@ -65,7 +65,8 @@ const TOP_TEXTURE_BASE := 26.0
 ## 水体参数（语义同 main.gd：WATER_SURFACE_LEVEL 是水面层，侧壁逐层填充到水面）
 const WATER_SURFACE_ALPHA := 0.38
 const WATER_SIDE_ALPHA := 0.50
-const WATER_SURFACE_DROP_PX := IsoCoords.LEVEL_H * 0.5
+const WATER_DROP := 0.5
+const WATER_SURFACE_DROP_PX := IsoCoords.LEVEL_H * WATER_DROP
 const WATER_COLOR := Color(0.070, 0.320, 0.520, 1.0)
 const SORT_DIAGONAL_STRIDE := 128.0
 
@@ -91,7 +92,9 @@ var _terrain_override_textures: Dictionary = {}
 ## 单实例建筑：每项 {cell,instance_id,asset_id,rotation,visual}。
 ## 只挂在占地包围矩形 origin 格，grid_anchor 指向整片占地中心，绝不逐格复制。
 var _building_visuals: Array = []
+var _building_ground := {}
 var _camera_quadrant := 0
+var building_fade_enabled := true
 var _building_occlusion := preload("res://scripts/iso/building_occlusion_controller.gd").new()
 var _interior_view: Node3D = null
 var _interior_dirty: bool = true
@@ -126,15 +129,17 @@ func _ready() -> void:
 	if _active_camera() != null:
 		_ensure_terrain_3d()
 
-## 编辑器与常规战场共用：已放置单位被建筑遮住时保持可见。
+## 中立居民在建筑旁漫步时不触发淡化。
 func _process(delta: float) -> void:
 	_sync_interiors()
 	if _terrain_3d == null:
 		return
 	var targets: Array[Sprite3D] = []
-	if not _building_visuals.is_empty():
+	if building_fade_enabled and not _building_visuals.is_empty():
 		for node: Node in get_tree().get_nodes_in_group("building_occlusion_units"):
-			if node is UnitSprite3D and node.get_viewport() == get_viewport() and is_instance_valid(node.portrait):
+			if not node is UnitSprite3D or node.unit.get(&"faction") == &"other":
+				continue
+			if node.get_viewport() == get_viewport() and is_instance_valid(node.portrait):
 				targets.append(node.portrait)
 	_building_occlusion.update(delta, _terrain_3d, _active_camera(), targets)
 
@@ -189,6 +194,7 @@ func _ensure_terrain_3d() -> void:
 	_terrain_3d = Terrain3DScript.new()
 	_terrain_3d.name = "BattlefieldTerrain3D"
 	_terrain_3d.atmosphere = atmosphere
+	_terrain_3d.set_building_ground(_building_ground)
 	add_child(_terrain_3d)
 
 
@@ -363,16 +369,61 @@ func set_torch_night_amount(amount: float) -> void:
 				glow.material_override.set_shader_parameter("energy", light.light_energy)
 
 
+## 建筑为避免底座穿地会沿视线前移。按脚点和地基判断前后，
+## 只补偿被前移平面盖住的前排立绘，屏幕投影和逻辑位置保持不变。
+func align_town_portraits(origins: Dictionary) -> void:
+	var camera := _active_camera()
+	if camera == null or _terrain_3d == null:
+		return
+	var axes := camera.global_basis
+	var buildings: Array[Dictionary] = []
+	for raw: Dictionary in _building_visuals:
+		for entry: Dictionary in _terrain_3d.get_prop_block_occlusion_data(_building_cell(raw)):
+			if entry.building:
+				buildings.append(entry)
+	for sprite: UnitSprite3D in origins:
+		var portrait := sprite.portrait
+		var origin: Vector3 = origins[sprite]
+		# 立绘始终面向镜头，世界竖轴却有俯角缩短。让帧的脚点投影落在地面原点。
+		origin.y /= maxf(axes.y.y, 0.001)
+		var center := sprite.to_global(origin)
+		var half := portrait.texture.get_size() * portrait.pixel_size * 0.5
+		var push := 0.0
+		for entry in buildings:
+			var delta: Vector3 = entry.center - center
+			var depth := axes.z.dot(delta)
+			if depth < 0.0 or axes.z.dot(sprite.global_position - entry.anchor) <= 0.0:
+				continue
+			var bounds: Vector2 = half + entry.size_px * entry.display_scale * 0.5 / IsoProjection.TILE_PIXELS
+			if absf(axes.x.dot(delta)) <= bounds.x and absf(axes.y.dot(delta)) <= bounds.y:
+				push = maxf(push, depth + 0.01)
+		portrait.position = origin if push == 0.0 else sprite.to_local(center + axes.z * push)
+
+
 func set_building_visuals(entries: Array, refresh_existing := true) -> void:
 	var affected := {}
 	for old_entry in _building_visuals:
 		if old_entry is Dictionary:
 			_mark_building_cells(affected, old_entry)
 	_building_visuals = entries.duplicate(true)
+	_building_ground = {}
 	_interior_dirty = true
 	for new_entry in _building_visuals:
 		if new_entry is Dictionary:
 			_mark_building_cells(affected, new_entry)
+			var visual: Dictionary = new_entry.get("visual", {})
+			if visual.get("directions", []).size() != 4 or visual.has("alpha_shadow") or visual.has("tree_root"):
+				continue
+			var origin := _building_cell(new_entry)
+			var id := String(new_entry.get("asset_id", ""))
+			var placement := {
+				"asset_id": id, "x": origin.x, "y": origin.y,
+				"rotation": new_entry.get("rotation", 0), "scale": new_entry.get("scale", 1.0),
+			}
+			for cell in BuildingLayout.occupied_cells(placement, {id: {"render": visual}}):
+				_building_ground[cell] = true
+	if _terrain_3d != null:
+		_terrain_3d.set_building_ground(_building_ground)
 	if not refresh_existing or grid == null:
 		return
 	for cell in affected:
@@ -458,7 +509,8 @@ func top_center_for(x: int, y: int) -> Vector2:
 	var level := visual_top_level(x, y)
 	var camera := _active_camera()
 	if camera != null:
-		return IsoProjection.world_to_screen(camera, IsoProjection.grid_to_world(Vector2i(x, y), level))
+		var cell := Vector2i(x, y)
+		return IsoProjection.world_to_screen(camera, IsoProjection.grid_to_world(cell, _surface_level(cell)))
 	return IsoCoords.to_screen(x, y, level) + ColumnBatchScript.TOP_CENTER_OFFSET
 
 
@@ -468,7 +520,7 @@ func top_polygon_for(x: int, y: int) -> PackedVector2Array:
 	var level := visual_top_level(x, y)
 	var camera := _active_camera()
 	if camera != null:
-		var center := IsoProjection.grid_to_world(cell, level)
+		var center := IsoProjection.grid_to_world(cell, _surface_level(cell))
 		var half := IsoProjection.GRID_STEP * 0.5
 		return PackedVector2Array([
 			IsoProjection.world_to_screen(camera, center + Vector3(-half, 0, -half)),
@@ -522,7 +574,7 @@ func pick_cell(screen_pos: Vector2, _viewport_size: Vector2) -> Vector2i:
 	var camera := _active_camera()
 	if camera != null:
 		var hit := IsoProjection.pick_top_face(
-			camera, screen_pos, 0, PICK_MAX_LEVEL, Callable(self, "_pick_visual_top_level")
+			camera, screen_pos, 0, PICK_MAX_LEVEL, _surface_level, _in_bounds, true
 		)
 		return hit.get("cell", Vector2i(-1, -1)) as Vector2i
 	var canvas := get_viewport().get_canvas_transform()
@@ -530,9 +582,11 @@ func pick_cell(screen_pos: Vector2, _viewport_size: Vector2) -> Vector2i:
 	return pick_world(world)
 
 
-func _pick_visual_top_level(cell: Vector2i) -> float:
-	# 拾取必须落在玩家实际看到的顶面；旧陆柱站立层比最上块高一层。
-	return float(visual_top_level(cell.x, cell.y)) if _in_bounds(cell) else -1.0
+## 逻辑层数仍为整数。顶面、拾取和涟漪使用同一个实际水位。
+func _surface_level(cell: Vector2i) -> float:
+	if not _in_bounds(cell):
+		return -1.0
+	return visual_top_level(cell.x, cell.y) - (WATER_DROP if _tile_type(cell.x, cell.y) == &"water" else 0.0)
 
 
 ## 全局（viewport canvas）坐标 → 格子。逐层尝试：命中层的投影点落在该格柱顶。
@@ -654,6 +708,12 @@ func _commit_column(cell: Vector2i, blocks: Array[Dictionary], height: int) -> v
 	if _active_camera() != null:
 		_ensure_terrain_3d()
 	if _terrain_3d != null:
+		if _tile_type(cell.x, cell.y) == &"water":
+			# 自定义水格保留贴图和侧壁，整柱下移，避免相邻层侧壁重叠。
+			for block in blocks:
+				if block.get("terrain_override_faces", false) or block.get("water_part") == &"surface":
+					block.level = float(block.level) - WATER_DROP
+					block.render_offset = Vector2.ZERO
 		_columns[cell] = {"_blocks": blocks, "stand_level": height}
 		_terrain_3d.set_cell(cell, blocks, height)
 		return
@@ -829,6 +889,8 @@ func _asset_block_for(cell: Vector2i, visual: Dictionary, top_aligned := false) 
 	offset.y += top_offset_y
 	var block := _block(tex, visual_top_level(cell.x, cell.y), Color.WHITE, 1, offset)
 	block["occluder_class"] = &"prop"
+	if not top_aligned and visual.has("tree_root"):
+		block["tree_root"] = visual.tree_root
 	block["asset_id"] = String(visual.get("asset_id", ""))  # cell_blocks_snapshot 测试可断言
 	if bool(visual.get("missing", false)):
 		block["modulate"] = Color(1.0, 0.55, 0.55, 0.92)
@@ -925,13 +987,18 @@ func _building_block_for(
 	var footprint: Dictionary = front.get("footprint", {"w": 1, "h": 1})
 	var fw := clampi(int(footprint.get("w", 1)), 1, 8)
 	var fh := clampi(int(footprint.get("h", 1)), 1, 8)
+	var factor := float(entry.get("scale", 1.0))
+	var size := BuildingLayout.scaled_size(Vector2i(fw, fh), factor)
+	var visual_scale := factor * float(size.x + size.y) / (fw + fh)
+	fw = size.x
+	fh = size.y
 	var rotated_w := fh if rotation % 2 != 0 else fw
 	var rotated_h := fw if rotation % 2 != 0 else fh
 	var anchor := Vector2(
 		cell.x + float(rotated_w - 1) * 0.5,
 		cell.y + float(rotated_h - 1) * 0.5
 	)
-	var offset: Vector2 = visual.get("render_offset", Vector2.ZERO)
+	var offset: Vector2 = visual.get("render_offset", Vector2.ZERO) * visual_scale
 	if _active_camera() == null:
 		# 2D 柱以 origin 格为基准；补上占地中心位移与顶面中心偏移。
 		offset += IsoCoords.to_screen(anchor.x, anchor.y, 0.0) - IsoCoords.to_screen(cell.x, cell.y, 0.0)
@@ -941,7 +1008,12 @@ func _building_block_for(
 	block["asset_id"] = String(visual.get("asset_id", ""))
 	block["building"] = true
 	block["normal_texture"] = visual.get("normal_texture", null)
-	block["display_scale"] = float(visual.get("display_scale", 1.0))
+	block["display_scale"] = float(visual.get("display_scale", 1.0)) * visual_scale
+	if visual.has("tree_root"):
+		block["tree_root"] = visual.tree_root
+	elif visual.has("alpha_shadow"):
+		block["alpha_shadow"] = visual.alpha_shadow
+		block["shadow_caster"] = visual.get("shadow_caster")
 	block["building_instance_id"] = String(entry.get("instance_id", ""))
 	block["building_rotation"] = rotation
 	block["grid_anchor"] = anchor

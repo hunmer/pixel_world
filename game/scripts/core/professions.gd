@@ -98,6 +98,7 @@ static func _normalize(p: Dictionary) -> Dictionary:
 		agility = int(g.call("agility")),
 		attackRange = [int(ar[0]), int(ar[1])],
 		weaponType = StringName(g.call("weaponType")),
+		defaultSkills = p.get("defaultSkills", []) if p.get("defaultSkills") is Array else [],
 		moveType = StringName(g.call("moveType")),
 		skl = int(g.call("skl")),
 		luk = int(g.call("luk")),

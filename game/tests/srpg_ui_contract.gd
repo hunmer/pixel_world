@@ -509,8 +509,15 @@ func _assert_regions(view: Control, id: String, viewport: Vector2i, bounds: Rect
 						"Turn-order portrait overlaps HP bar: " + label)
 					var active := avatar.unit_id == "u15"
 					var enemy := avatar.unit_id.trim_prefix("u").to_int() % 2 == 1
-					_check(avatar._ring.visible == (active or not enemy),
-						"Turn-order ring visibility differs from selection/team: " + label)
+					var fill := avatar._hp.get_theme_stylebox("fill") as StyleBoxFlat
+					_check(fill.bg_color == (Color("b22222") if enemy else Color("408cff")),
+						"行动序血条颜色应区分敌我 " + label)
+					_check(avatar._marker.visible == active and avatar._portrait.material == null,
+						"仅选中角色显示箭头，头像不使用圆形遮罩 " + label)
+					if active:
+						var tip := avatar._marker.global_position + Vector2(0, 12)
+						_check(is_equal_approx(tip.x, avatar_rect.get_center().x)
+							and tip.y < avatar._portrait.get_global_rect().position.y, "选中箭头应在头像正上方 " + label)
 			var end_turn := _assert_inside(view, "EndTurnButton", side.get_global_rect() if side != null else bounds, label) as Button
 			_check(end_turn != null and end_turn.alignment == HORIZONTAL_ALIGNMENT_CENTER, "End turn text is not centered: " + label)
 			var skills := _assert_inside(view, "ForecastSkills_attacker", forecast.get_global_rect() if forecast != null else bounds, label)

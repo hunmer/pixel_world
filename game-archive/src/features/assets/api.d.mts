@@ -35,6 +35,13 @@ export function deleteAsset(
   projectId: string,
   assetId: string,
 ): Promise<{ deleted: boolean; library: AssetLibrary }>
+/** 在 Godot 中测试场景或特效（临时快照，不落盘）：POST {document}；204 无响应体。 */
+export const previewEffectInGodot: typeof previewAssetInGodot
+export function previewAssetInGodot(
+  projectId: string,
+  assetId: string,
+  document: AssetDescriptor,
+): Promise<void>
 export function uploadAssetBlob(
   projectId: string,
   assetId: string,

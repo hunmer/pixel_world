@@ -48,6 +48,7 @@ static func create_random_unit(
 	var unit := _base_unit(id, uname, faction, level, pos, prof)
 	ProfessionData.apply_profession(unit, prof) # 写入 生命/力量/敏捷/攻击范围 + 次要属性
 	_apply_default_skills_and_items(unit, prof) # 写入 默认技能 + 初始背包 + 补满 MP
+	WeaponData.add_weapon(unit, unit.weapon.id)
 	return unit
 
 
@@ -59,10 +60,8 @@ static func _apply_default_skills_and_items(unit: Dictionary, prof: Dictionary) 
 	if int(stats.get(&"mp", 0)) == 0:
 		stats[&"mp"] = default_max_mp_for(prof)
 	unit[&"mp"] = stats[&"mp"]
-	# 技能：职业 JSON 显式配置优先，否则回退推荐
-	var skill_ids: Array = prof.get(&"defaultSkills", [])
-	if skill_ids.is_empty():
-		skill_ids = SkillData.DEFAULT_SKILLS_BY_WEAPON_TYPE.get(prof.get(&"weaponType", &""), [])
+	# 显式职业列表优先，其次按技能归属调整武器推荐。
+	var skill_ids := SkillData.default_skills_for(prof)
 	# 转 StringName 去重
 	var owned: Dictionary = {}
 	for sid in unit.get(&"skills", []):

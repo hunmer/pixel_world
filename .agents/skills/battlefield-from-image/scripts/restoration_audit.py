@@ -3,13 +3,14 @@ from collections import deque
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
+from footprints import occupied as occupied_cells
 
 
 def at(entry):
     return entry["x"], entry["y"]
 
 
-def layout(doc, reference):
+def layout(doc, reference, *, buildings_only=False):
     errors = []
     rows = doc["rows"]
     legend = doc["legend"]
@@ -33,43 +34,38 @@ def layout(doc, reference):
             errors.append(f"{name} 缺建筑素材 {asset}")
             continue
         render = descriptor["render"]
-        w, h = (render["footprint"][k] for k in ("w", "h"))
-        r = entry.get("rotation", 0)
-        if r not in range(4) or w not in range(1, 9) or h not in range(1, 9):
-            errors.append(f"{name} 朝向或占地无效")
-            continue
-        w, h, r = int(w), int(h), int(r)
-        interior = render.get("interior") or {}
-        mask = interior["rows"] if interior.get("enabled") else ["#" * w] * h
-        if len(mask) != h or any(len(row) != w for row in mask):
-            errors.append(f"{name} 室内尺寸与占地不符")
+        try:
+            cells = occupied_cells(render, entry)
+        except ValueError as exc:
+            errors.append(f"{name} {exc}")
             continue
         levels = set()
-        for j, row in enumerate(mask):
-            for i, char in enumerate(row):
-                dx, dy = ((i, j), (h-1-j, i), (w-1-i, h-1-j), (j, w-1-i))[r]
-                x, y = pos = (entry["x"] + dx, entry["y"] + dy)
-                if not (0 <= y < len(rows) and 0 <= x < len(rows[y])):
-                    errors.append(f"{name} 占地越界 {pos}")
-                if pos in occupied:
-                    errors.append(f"{name} 与 {occupied[pos]} 占地重叠 {pos}")
-                occupied[pos] = name
-                if char not in ".D":
-                    floor.discard(pos)
-                levels.add(heights.get(pos, default_z))
+        for pos, blocked in cells.items():
+            x, y = pos
+            if not (0 <= y < len(rows) and 0 <= x < len(rows[y])):
+                errors.append(f"{name} 占地越界 {pos}")
+            if pos in occupied:
+                errors.append(f"{name} 与 {occupied[pos]} 占地重叠 {pos}")
+            occupied[pos] = name
+            if blocked:
+                floor.discard(pos)
+            levels.add(heights.get(pos, default_z))
+        interior = render.get("interior") or {}
         if interior.get("enabled") and len(levels) > 1:
             errors.append(f"{name} 室内地面高度不一致")
     units = {}
-    groups = [(k, doc.get(k, [])) for k in ("playerUnits", "enemyUnits")]
+    groups = [(k, doc.get(k, [])) for k in ("playerUnits", "enemyUnits", "npcUnits")]
     for wave in doc.get("reinforcements", []):
-        if len(wave["units"]) != len(wave["positions"]):
+        if not buildings_only and len(wave["units"]) != len(wave["positions"]):
             errors.append(f"第 {wave['turn']} 回合增援人数与落点数不符")
         groups.append((f"第 {wave['turn']} 回合增援", wave["positions"]))
     for side, entries in groups:
         for index, entry in enumerate(entries):
             pos = at(entry)
             label = f"{side}[{index}]"
-            if pos in units:
+            if buildings_only and pos not in occupied:
+                continue
+            if not buildings_only and pos in units:
                 errors.append(f"{label} 与 {units[pos]} 落点重复 {pos}")
             if pos not in floor:
                 errors.append(f"{label} 落点不可站立 {pos} {occupied.get(pos, '')}")

@@ -94,7 +94,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "苍脊裂隙一战后，帝国中军崩盘。[神权国] 趁势吞并帝国大半疆土、夺走「镇岳残卷」，手握双卷彻底撕下仁慈伪装，大军压境。"
+          "text": "苍脊裂隙一战后，帝国中军崩盘。[神权国] 趁势吞并帝国大半疆土、夺走「镇岳残卷」，手握双卷彻底撕下仁慈伪装，大军压境。",
+          "background": "bg_ch12a_highland_camp"
         },
         {
           "speaker": "adjutant",
@@ -160,7 +161,8 @@
         {
           "speaker": "adjutant",
           "emotion": "serious",
-          "text": "「祈光」的治愈与「镇岳」的防御光环同时生效……别让他们合拢盾墙，长枪手卡死石阶拐角！"
+          "text": "「祈光」的治愈与「镇岳」的防御光环同时生效……别让他们合拢盾墙，长枪手卡死石阶拐角！",
+          "background": "bg_ch12a_highland_camp"
         },
         {
           "speaker": "veteran_shield",
@@ -205,7 +207,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "圣裁先遣军在惨重伤亡后缓缓退去，但沉重的阴影并未散开。铅灰天幕压低，寒风挟着初雪降临营地。"
+          "text": "圣裁先遣军在惨重伤亡后缓缓退去，但沉重的阴影并未散开。铅灰天幕压低，寒风挟着初雪降临营地。",
+          "background": "bg_ch12a_highland_camp"
         },
         {
           "speaker": "adjutant",
@@ -235,7 +238,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_wind_snow",
-          "text": "深夜初雪无声飘落。[精灵同伴] 独自来到孤崖边，卸下平日的戒备，将额头轻轻抵在了 [主角] 肩头。"
+          "text": "深夜初雪无声飘落。[精灵同伴] 独自来到孤崖边，卸下平日的戒备，将额头轻轻抵在了 [主角] 肩头。",
+          "background": "bg_ch12_farewell_cliff"
         },
         {
           "speaker": "hero",
@@ -265,7 +269,8 @@
         {
           "speaker": "hero",
           "emotion": "shock",
-          "text": "你在说什么……你从一开始就知道？！从我们在东境救出你的那一天起，你就一直背着这个秘密？！"
+          "text": "你在说什么……你从一开始就知道？！从我们在东境救出你的那一天起，你就一直背着这个秘密？！",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "elf",

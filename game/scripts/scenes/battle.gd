@@ -39,6 +39,7 @@ const SunlightSystemScript = preload("res://scripts/sunlight_system.gd")
 const EncounterTransitionScript = preload("res://scripts/battle/encounter_transition.gd")
 const CampaignAdapter = preload("res://scripts/campaign/srpg_campaign_adapter.gd")
 const BattlePresentationScript = preload("res://scripts/battle/battle_presentation.gd")
+const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 const ActionAnimScript = preload("res://scripts/battle/action_anim.gd")
 const ImmersiveCameraScript = preload("res://scripts/battle/immersive_camera.gd")
 const BattleActionResolver = preload("res://scripts/battle/battle_action_resolver.gd")
@@ -64,6 +65,7 @@ const BattleSpriteFlowScript = preload("res://scripts/battle/battle_sprite_flow.
 var action_anim: Node = null
 var _immersive_camera: Node = null
 # 独立沉浸舞台（SubViewport 场景；开关开启时战斗演出整体进入舞台）。
+var _pixel_library: Dictionary = {}
 var _immersive_stage: ImmersiveStage = null
 var _stage_layer: CanvasLayer = null
 ## 独演期间隐藏的战场侧栏 → 原可见性（演出结束/取消后精确恢复；原本隐藏的不强行打开）。
@@ -171,6 +173,9 @@ var _save_notice := ""
 var _campaign_token := ""
 var _args_difficulty: StringName = &""
 var _studio_map_preview := false
+var _studio_battle := false
+const TestCheats := preload("res://scripts/battle/test_cheats.gd")
+var _cheats: TestCheats
 ## ---- 战场热重载预建（docs/plans/godot_content_sdk.md §P3-3）----
 ## prepare_prebuilt(args) 后本实例成为「候选战场」：配置链完整执行（网格/回合/
 ## 渲染/UI），但输入、自动存档、全局音频、热重载监听全部抑制；停在就绪态
@@ -205,6 +210,17 @@ func _ready() -> void:
 	if not _configure_scene_args():
 		set_process_input(false)
 		set_process_unhandled_input(false)
+		return
+	if _studio_map_preview and chapter.get("mapType") == "scene" and not chapter.playerUnits.is_empty():
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		var town = load("res://scripts/scenes/campaign_town.gd").new()
+		town.name = "Town"
+		town.chapter = chapter
+		town.studio_preview = true
+		add_child(town)
+		get_window().title = "场景测试 · %s" % chapter.name
 		return
 	_configure_battle_grid()
 	if _studio_map_preview:
@@ -260,6 +276,17 @@ func _ready() -> void:
 	range_overlay.create_cursor_particles()
 	set_process_input(true)
 	set_process_unhandled_input(true)
+	if _studio_battle and chapter.get("testMap") == true:
+		_cheats = TestCheats.new()
+		add_child(_cheats)
+		_cheats.setup(grid, _is_hot_reload_idle, _sprites.refresh_all)
+		_cheats.teleported.connect(func(unit: Dictionary):
+			var sprite: UnitSprite3D = _unit_sprites[unit.id]
+			sprite.global_position = sprite._b2_cell_world(unit.position)
+			_sync_sprite_facing(unit)
+			_refresh_enemy_danger()
+			battle_ui.show_info_at(unit.position.x, unit.position.y)
+		)
 	if _standalone_debug:
 		BattleBackdropScript.add_debug_controls(
 			self, _immersive_stage.set_backdrop_scene, _reset_debug_battle, true
@@ -329,6 +356,19 @@ func _start_prebuilt_openings() -> void:
 	_start_first_turn_or_resume()
 
 
+func _load_studio_map(path: String) -> Dictionary:
+	var loaded := BattlefieldLoaderScript.load_battlefield(path, true)
+	if not loaded.ok or loaded.chapter.get("mapType") == "scene" or loaded.chapter.enemyUnits.is_empty():
+		return loaded
+	var draft: Dictionary = loaded.chapter
+	if not draft.has("deploymentLimit") or draft.get("initialRoster", []).is_empty():
+		return loaded
+	var roster := CampaignRoster.build_initial_from_chapter(draft)
+	if not roster.ok:
+		return roster
+	return CampaignRoster.deploy(draft, roster.roster, roster.inventory, roster.templates)
+
+
 func _configure_scene_args() -> bool:
 	# 预建候选：参数由控制器注入（SceneArgs 此时仍描述旧战场，不能读）。
 	var args: Dictionary = _prebuilt_args if _prebuilt_mode else SceneArgs.battle_args
@@ -338,7 +378,7 @@ func _configure_scene_args() -> bool:
 		if _prebuilt_mode:
 			prebuilt_failed.emit("预建候选不支持地图预览模式")
 			return false
-		var loaded := BattlefieldLoaderScript.load_battlefield(preview_path, true)
+		var loaded := _load_studio_map(preview_path)
 		if not loaded.get("ok", false):
 			var message := "地图预览加载失败：%s" % loaded.get("error", "未知错误")
 			push_error(message)
@@ -348,8 +388,12 @@ func _configure_scene_args() -> bool:
 			return false
 		chapter = loaded.chapter
 		chapter["studio_asset_root"] = CmdArgs.get_string("studio-assets-root", "")
-		_studio_map_preview = true
-		return true
+		if chapter.get("mapType") == "scene" or chapter.playerUnits.is_empty() or chapter.enemyUnits.is_empty():
+			_studio_map_preview = true
+			return true
+		_studio_battle = true
+		get_window().title = "战斗测试 · %s" % chapter.name
+		args = {"chapter": chapter, "return_to": scene_file_path}
 	if _prebuilt_mode:
 		# 候选参数最小结构校验：controller 已做过详尽校验，这里兜底装配期失败
 		# （缺 chapter / 非 Dictionary → 预建失败而非静默回退独立调试图）。
@@ -494,7 +538,7 @@ func _configure_ui_layer() -> void:
 	_settlement.name = "BattleSettlementFlow"
 	add_child(_settlement)
 	_settlement.setup(
-		turn, grid, chapter, battle_ui, _campaign_token, _standalone_debug, return_to_scene,
+		turn, grid, chapter, battle_ui, _campaign_token, _standalone_debug or _studio_battle, return_to_scene,
 		Callable(self, "_restore_result_visuals"),
 		Callable(self, "_play_story_post_battle_act")
 	)
@@ -589,9 +633,14 @@ func _configure_action_modules() -> void:
 	_immersive_stage.weapon_chapter = chapter
 	stage_container.add_child(_immersive_stage)
 	_immersive_stage.set_enabled(_standalone_debug or Settings.battle_immersive_presentation)
-	# 关卡配置的演出背景（battlefield_loader 透传；无字段/未知 ID → 默认花海，旧图行为不变）。
+	# 关卡配置的演出背景（按快照取场景，未指定时默认花海）。
+	var backdrop_id := String(chapter.get("backdrop", ""))
+	var asset: Variant = chapter.get("user_assets", {}).get(backdrop_id)
+	var config: Dictionary = {}
+	if asset is Dictionary and asset.get("kind") == "stage" and asset.get("stage") is Dictionary:
+		config = asset.stage
 	_immersive_stage.set_backdrop_scene(
-		BattleBackdropScript.scene_index_for_id(String(chapter.get("backdrop", "")))
+		BattleBackdropScript.scene_index_for_id(str(config.get("preset", ""))), config
 	)
 	if _standalone_debug:
 		battle_ui.immersive_toggle.set_pressed_no_signal(true)
@@ -605,6 +654,7 @@ func _configure_action_modules() -> void:
 ## _ready 拆分件⑥：回合信号 + viewport resize（仅 B2 需要重居中）。
 func _configure_turn_signals() -> void:
 	# 5. 输入 + 回合
+	turn.condition_tick.connect(_on_condition_tick)
 	turn.phase_player.connect(_on_player_phase)
 	turn.phase_enemy.connect(_on_enemy_phase)
 	get_viewport().size_changed.connect(_on_viewport_resized)
@@ -811,6 +861,7 @@ func _inject_battle_ui_callables() -> void:
 	battle_ui.on_clear_selection = _clear_selection
 	battle_ui.on_clear_pending_move_undo = _clear_pending_move_undo
 	battle_ui.on_cancel_move = _cancel_move
+	battle_ui.on_area_preview = _show_area_preview
 	battle_ui.on_show_support_range = _show_support_range
 	battle_ui.on_clear_support_range = _clear_support_range
 	battle_ui.on_select_unit = _select_unit
@@ -962,6 +1013,13 @@ func _on_menu_closed() -> void:
 		mode = Mode.IDLE
 
 
+func _on_condition_tick(unit: Dictionary, delta: int) -> void:
+	_fx.spawn_float_text(unit, "%+d" % delta, Color.LIGHT_GREEN if delta > 0 else Color.SALMON)
+	if unit.isDead:
+		_on_unit_death(unit)
+		_check_battle_end()
+
+
 func _on_player_phase(turn_num: int) -> void:
 	_cancel_next_unit_handoff()
 	if _battle_ended:
@@ -990,6 +1048,8 @@ func _on_player_phase(turn_num: int) -> void:
 	# 托管：玩家回合自动跑移动+攻击
 	if turn_director.is_hosting():
 		turn_director.start_player_auto_phase()
+	elif turn.all_player_acted():
+		_on_end_turn.call_deferred()
 
 
 func _on_enemy_phase(turn_num: int) -> void:
@@ -1017,6 +1077,8 @@ func _spawn_due_reinforcements(turn_num: int) -> void:
 	var spawned: Array = ReinforcementSpawner.spawn_due(chapter, grid, turn, turn_num)
 	if spawned.is_empty():
 		return
+	if _cheats != null:
+		_cheats.sync_units()
 	for u in spawned:
 		_sprites.spawn(u)
 		var us: UnitSprite3D = _unit_sprites[u.id]
@@ -1078,6 +1140,9 @@ func _on_exit_to_list() -> void:
 	if tree != null:
 		if not _campaign_token.is_empty():
 			SceneArgs.battle_args = {}
+		if _studio_battle:
+			tree.quit()
+			return
 		tree.change_scene_to_file(return_to_scene)
 
 
@@ -1434,6 +1499,9 @@ func _handle_right_click(mb: InputEventMouseButton) -> void:
 		return
 	if battle_ui.is_over_ui(mb.position):
 		return
+	if battle_ui.is_picking_area():
+		_on_cancel()
+		return
 	var detail_cell := _pick_battle_cell(mb.position)
 	if detail_cell.x >= 0 and detail_cell.x < grid.width \
 			and detail_cell.y >= 0 and detail_cell.y < grid.height:
@@ -1657,6 +1725,11 @@ func _handle_pan_motion(mm: InputEventMouseMotion) -> void:
 		_dragged = true
 
 func _handle_hover_motion(mm: InputEventMouseMotion) -> void:
+	if mode == Mode.MENU and battle_ui.is_picking_area() and not battle_ui.is_over_ui(mm.position):
+		var center := _pick_battle_cell(mm.position)
+		if center != cursor_pos and grid.in_bounds(center.x, center.y):
+			battle_ui.aim_area(center)
+		return
 	if turn_director.is_hosting() or mode == Mode.ENEMY_TURN or mode == Mode.ANIMATING \
 			or battle_ui.has_open_menu() or battle_ui.is_over_ui(mm.position):
 		return
@@ -1685,6 +1758,9 @@ func _on_tile_click_at_screen(screen_pos: Vector2) -> void:
 	if picking_skill_target:
 		if battle_ui.is_over_ui(screen_pos):
 			return
+		if battle_ui.is_picking_area():
+			battle_ui.aim_area(_pick_battle_cell(screen_pos), true)
+			return
 		var sprite := _unit_sprite_at_screen(screen_pos)
 		if sprite != null:
 			battle_ui.select_skill_target(sprite.unit.id)
@@ -1707,6 +1783,9 @@ func _move_cursor(dx: int, dy: int) -> void:
 		return
 	if mode == Mode.ENEMY_TURN or mode == Mode.ANIMATING:
 		return
+	if battle_ui.is_picking_area():
+		battle_ui.aim_area(Vector2i(clampi(cursor_pos.x + dx, 0, grid.width - 1), clampi(cursor_pos.y + dy, 0, grid.height - 1)))
+		return
 	if battle_ui.has_open_menu():
 		return
 	cursor_pos = Vector2i(clampi(cursor_pos.x + dx, 0, grid.width - 1), clampi(cursor_pos.y + dy, 0, grid.height - 1))
@@ -1719,6 +1798,9 @@ func _move_cursor(dx: int, dy: int) -> void:
 func _on_confirm() -> void:
 	if turn_director.is_hosting():
 		return
+	if mode == Mode.MENU and battle_ui.is_picking_area():
+		battle_ui.aim_area(cursor_pos, true)
+		return
 	if mode == Mode.MENU and battle_ui.has_open_menu():
 		battle_ui.handle_action_menu_shortcut(KEY_ENTER)
 		return
@@ -1728,6 +1810,8 @@ func _on_confirm() -> void:
 
 
 func _on_cancel() -> void:
+	if _cheats != null and _cheats.cancel_teleport():
+		return
 	if battle_ui != null and battle_ui.is_intel_modal_open():
 		battle_ui.set_sidebar_visible(false)
 		return
@@ -1785,6 +1869,8 @@ func _on_tile_click(x: int, y: int) -> void:
 	if mode == Mode.ENEMY_TURN or mode == Mode.ANIMATING:
 		return
 	if battle_ui.has_open_menu():
+		return
+	if _cheats != null and _cheats.pick_cell(Vector2i(x, y)):
 		return
 	battle_ui.show_info_at(x, y)
 	var u := grid.unit_at(x, y)
@@ -1950,6 +2036,21 @@ func _living_enemies() -> Array:
 		if not bool(unit.get(&"isDead", false)) and unit.get(&"faction", &"") != &"player":
 			enemies.append(unit)
 	return enemies
+
+
+func _show_area_preview(unit: Dictionary, skill_id: StringName, center: Vector2i, valid: bool) -> void:
+	if unit.is_empty():
+		range_overlay.clear_area_tiles()
+		return
+	if not grid.in_bounds(center.x, center.y):
+		return
+	cursor_pos = center
+	cursor_visible = true
+	range_overlay.update_cursor_particles(center.x, center.y, true)
+	var skill := SkillData.get_skill(skill_id)
+	var centers := BattleThreatDataScript.tiles_in_range(grid, unit.position, skill.range)
+	var coverage := BattleThreatDataScript.area_tiles(grid, unit.position, center, skill) if valid else {}
+	range_overlay.show_area_tiles(centers, coverage)
 
 
 func _show_support_range(unit: Dictionary, skill_id: StringName) -> void:
@@ -2159,7 +2260,7 @@ func _on_impact_presented(impact: Dictionary) -> void:
 # 技能 / 物品 演出（统一 ActionAnim；物品保留自身短动画）
 # ============================================================
 ## 技能先落地 SkillSystem，再播放其 attack_event；返回 true 告知 TurnDirector 已自行 await。
-func _resolve_skill(caster: Dictionary, targets: Array, skill_id: StringName) -> bool:
+func _resolve_skill(caster: Dictionary, targets: Array, skill_id: StringName, center := Vector2i(-1, -1)) -> bool:
 	_clear_pending_move_undo()
 	_clear_range_highlight()
 	if targets.is_empty():
@@ -2170,6 +2271,10 @@ func _resolve_skill(caster: Dictionary, targets: Array, skill_id: StringName) ->
 	# 结算（execute+死亡标志+hasActed+经验）走共享 resolver；演出在结算后播放。
 	# grid 实参启用物理伤害技能的夹击追击（与普攻同规则，见 resolver 文件头）。
 	var outcome := BattleActionResolver.resolve_skill(caster, targets, skill_id, _drop_ctx, grid)
+	for victim in outcome.deaths:
+		var sprite: UnitSprite3D = _unit_sprites.get(victim.id)
+		if is_instance_valid(sprite):
+			sprite.hold_death_visual = true
 	var result: Dictionary = outcome[&"skill"]
 	_sync_attack_facings(caster, result)
 	var event: Dictionary = result.get(&"attack_event", {})
@@ -2186,15 +2291,52 @@ func _resolve_skill(caster: Dictionary, targets: Array, skill_id: StringName) ->
 		var impacts: Array = event.get(&"impacts", [])
 		var self_only := impacts.all(func(impact: Dictionary) -> bool:
 			return impact[&"target_id"] == caster.id)
-		if not self_only and _use_immersive_stage(event, skipped):
+		if not skipped:
+			var skill := SkillData.get_skill(skill_id)
+			if not String(skill.get("effectId", "")).is_empty():
+				if _pixel_library.is_empty():
+					_pixel_library = PixelEffectLibrary.load_skills()
+				var effect := PixelEffectLibrary.resolve_effect(skill, _pixel_library.get("effects", {}))
+				if not effect.is_empty():
+					var atlas := PixelEffectLibrary.build_atlas(effect)
+					if atlas.ok:
+						event = event.duplicate()
+						event[&"pixel_fx"] = atlas
+		# 选格技能以真实地块为中心，所有受影响单位共享一次战棋演出。
+		if center.x >= 0:
+			event = event.duplicate()
+			event[&"area_world"] = IsoProjection.grid_to_world(center, renderer.visual_top_level(center.x, center.y))
+			event[&"area_cell"] = center
+		if center.x < 0 and not self_only and _use_immersive_stage(event, skipped):
 			# 独立舞台路径：隔离 World3D 内逐 impact 演出，真实战场链路不被驱动。
 			await _immersive_stage.present(event, _unit_sprites, animation_speed, skipped)
 			if not is_inside_tree():
 				return true
 		else:
+			for impact in impacts:
+				if impact.has("destination"):
+					_fx.impact_cells[impact.target_id] = impact.target_cell
 			await action_anim.play(event, animation_speed, skipped)
 			if not is_inside_tree():
 				return true
+			_fx.impact_cells.clear()
+		if not skipped:
+			var slide: Tween
+			for impact in impacts:
+				if not impact.has("destination"):
+					continue
+				var pushed: UnitSprite3D = _unit_sprites.get(impact.target_id)
+				if not is_instance_valid(pushed) or pushed.unit.get("isDead", false):
+					continue
+				if slide == null:
+					slide = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				var cell: Vector2i = impact.destination
+				var end := IsoProjection.grid_to_world(cell, renderer.visual_top_level(cell.x, cell.y))
+				slide.tween_property(pushed, "global_position", end, 0.16 / maxf(animation_speed, 0.1))
+			if slide != null:
+				await slide.finished
+				if not is_inside_tree():
+					return true
 	# 统一刷新施法者与全部目标（命中、未命中、治疗、buff 均由事件负责表现）。
 	if atk_us != null:
 		atk_us.update_state()
@@ -2269,6 +2411,7 @@ func _on_unit_death(u: Dictionary) -> void:
 	var us: UnitSprite3D = _unit_sprites.get(u.id)
 	grid.remove_unit(u)
 	if us != null:
+		us.hold_death_visual = false
 		_result_stage.play_death_fade(StringName(u[&"id"]), us)
 
 
@@ -2434,6 +2577,9 @@ func _rewind_player_action(index: int) -> void:
 
 ## 快照回写后的状态机复位（battle_history_flow 回调）：回退后回到空闲态，玩家重新选择。
 func _reset_state_after_rewind() -> void:
+	if _cheats != null:
+		_cheats.cancel_teleport()
+		_cheats.sync_units()
 	selected_unit = {}
 	_pending_move_undo.clear()
 	_clear_range_highlight()

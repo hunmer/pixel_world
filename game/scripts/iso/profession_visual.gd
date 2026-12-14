@@ -3,6 +3,7 @@ class_name ProfessionVisual
 extends RefCounted
 
 const Sheet = preload("res://scripts/characters/free_character_sheet.gd")
+const SeedResolver = preload("res://scripts/studio/seed_content_resolver.gd")
 const Assets = preload("res://ui/srpg/srpg_assets.gd")
 const CLASS_ICONS := {
 	&"swordsman": "icon_swords.png",
@@ -34,9 +35,9 @@ static func portrait_path(class_id: StringName) -> String:
 
 
 static func portrait_exists(class_id: StringName) -> bool:
-	return ResourceLoader.exists(portrait_path(class_id), "Texture2D")
+	return SeedResolver.exists(portrait_path(class_id))
 
 
 static func unit_portrait_path(unit: Dictionary) -> String:
 	var path := String(Sheet.character_entry(Sheet.character_for_unit(unit)).get("bust", ""))
-	return path if not path.is_empty() and ResourceLoader.exists(path, "Texture2D") else ""
+	return path if SeedResolver.exists(path) else ""

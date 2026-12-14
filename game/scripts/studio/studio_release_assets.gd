@@ -45,6 +45,22 @@ static func validate(manifest: Dictionary, chapter: Dictionary, read: Callable) 
 
 static func _validate_descriptor(d: Dictionary, files: Dictionary, read: Callable) -> String:
 	var id: String = d["id"]
+	if d.get("kind") == "stage":
+		if not d.get("stage") is Dictionary or not d.stage.get("preset") is String:
+			return "场景 %s 的预设无效" % id
+		var textures: Variant = d.stage.get("textures", {})
+		if not textures is Dictionary:
+			return "场景 %s 纹理配置无效" % id
+		for hash_value in textures.values():
+			if not hash_value is String or not Manifest.validate_sha256(hash_value).is_empty():
+				return "场景 %s 纹理哈希无效" % id
+			var texture_file: Dictionary = files.get("blobs/%s/%s" % [hash_value.left(2), hash_value], {})
+			if texture_file.get("sha256") != hash_value:
+				return "场景 %s 缺少纹理文件" % id
+			var texture := Image.new()
+			if AssetService.decode_image_bytes(read.call(texture_file), texture).is_empty():
+				return "场景 %s 纹理无法解码" % id
+		return ""
 	var sha: Variant = d.get("sha256")
 	if not sha is String or not Manifest.validate_sha256(sha).is_empty():
 		return "素材 %s 的哈希无效" % id
@@ -73,7 +89,7 @@ static func _validate_descriptor(d: Dictionary, files: Dictionary, read: Callabl
 		return "素材 %s 的原图格式或尺寸不符" % id
 	var normal_map: Variant = d.get("normal_map")
 	if normal_map != null:
-		if d.get("kind") != "character" or not normal_map is Dictionary:
+		if d.get("kind") not in ["character", "building"] or not normal_map is Dictionary:
 			return "素材 %s 的法线贴图描述符无效" % id
 		var normal_sha: Variant = normal_map.get("sha256")
 		if not normal_sha is String or not Manifest.validate_sha256(normal_sha).is_empty():

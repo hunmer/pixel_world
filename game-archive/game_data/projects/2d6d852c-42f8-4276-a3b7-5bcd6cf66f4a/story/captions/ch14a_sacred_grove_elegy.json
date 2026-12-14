@@ -94,7 +94,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "大雪纷飞的隐匿圣林，[主角] 策马归队，重回众人身旁。"
+          "text": "大雪纷飞的隐匿圣林，[主角] 策马归队，重回众人身旁。",
+          "background": "bg_ch14a_sacred_grove"
         },
         {
           "speaker": "pegasus",
@@ -104,7 +105,8 @@
         {
           "speaker": "hero",
           "emotion": "sad",
-          "text": "对不起。隘口一战是我失职。无论你现在怎么骂我，我都认。"
+          "text": "对不起。隘口一战是我失职。无论你现在怎么骂我，我都认。",
+          "voice_slot": "sorry"
         },
         {
           "speaker": "narrator",
@@ -139,7 +141,8 @@
         {
           "speaker": "hierarch",
           "emotion": "calm",
-          "text": "精灵族长之女，看看被俘的残存族人与中立国士兵吧。只要你走上石碑，用母晶解开「灵语残卷」交予教廷，我便饶他们一命。否则每过十息，我便替神净化一人。"
+          "text": "精灵族长之女，看看被俘的残存族人与中立国士兵吧。只要你走上石碑，用母晶解开「灵语残卷」交予教廷，我便饶他们一命。否则每过十息，我便替神净化一人。",
+          "background": "bg_ch14a_sacred_grove"
         },
         {
           "speaker": "pegasus",
@@ -180,7 +183,8 @@
         {
           "speaker": "hero",
           "emotion": "pain",
-          "text": "我说过绝不会把你交出去！只要我还喘着气，谁也别想碰石碑一步！"
+          "text": "我说过绝不会把你交出去！只要我还喘着气，谁也别想碰石碑一步！",
+          "background": "bg_ch14a_sacred_grove"
         },
         {
           "speaker": "pegasus",
@@ -236,7 +240,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_wind_snow",
-          "text": "银白色的水晶尘埃漫天飘落。定位阵尽毁，圣座被迫狼狈退回圣城。[主角] 跪在雪地里，接住了缓缓倒下的 [精灵同伴]。"
+          "text": "银白色的水晶尘埃漫天飘落。定位阵尽毁，圣座被迫狼狈退回圣城。[主角] 跪在雪地里，接住了缓缓倒下的 [精灵同伴]。",
+          "background": "bg_ch14a_sacred_grove"
         },
         {
           "speaker": "pegasus",

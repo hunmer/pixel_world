@@ -373,6 +373,26 @@ func load_entry_chapter(server_id: String, project_id: String, version := "") ->
 		return {"ok": false, "error": "没有已安装的战役版本"}
 	if not versions.has(v):
 		return {"ok": false, "error": "战役版本未登记: %s" % v}
+	var checked := verify_installed_version(server_id, project_id, v)
+	if not checked.ok:
+		return checked
+	var m: Dictionary = checked.manifest
+	var version_dir: String = checked.version_dir
+	var entry_path := version_dir.path_join(String(m["entry"]["path"]))
+	if not FileAccess.file_exists(entry_path):
+		return {"ok": false, "error": "入口文件缺失: %s" % String(m["entry"]["path"])}
+	var ej := JSON.new()
+	if ej.parse(FileAccess.get_file_as_string(entry_path)) != OK or not (ej.data is Dictionary):
+		return {"ok": false, "error": "入口 JSON 解析失败"}
+	var parsed: Dictionary = entry_validator.call(m, ej.data, func(file: Dictionary) -> PackedByteArray:
+		return FileAccess.get_file_as_bytes(version_dir.path_join(file["path"])))
+	if not bool(parsed.get("ok", false)):
+		return parsed
+	return _assemble_result(parsed, m, server_id, version_dir, true)
+
+
+## 仅检查安装包身份与字节完整性，供清理旧版本时复用。
+func verify_installed_version(server_id: String, project_id: String, v: String) -> Dictionary:
 	var version_dir := _project_root(server_id, project_id).path_join("versions").path_join(safe_dir_name(v))
 	var mf := version_dir.path_join(MANIFEST_FILE)
 	if not FileAccess.file_exists(mf):
@@ -389,17 +409,7 @@ func load_entry_chapter(server_id: String, project_id: String, version := "") ->
 	var verified := _verify_version_dir(version_dir, m)
 	if not verified["ok"]:
 		return verified
-	var entry_path := version_dir.path_join(String(m["entry"]["path"]))
-	if not FileAccess.file_exists(entry_path):
-		return {"ok": false, "error": "入口文件缺失: %s" % String(m["entry"]["path"])}
-	var ej := JSON.new()
-	if ej.parse(FileAccess.get_file_as_string(entry_path)) != OK or not (ej.data is Dictionary):
-		return {"ok": false, "error": "入口 JSON 解析失败"}
-	var parsed: Dictionary = entry_validator.call(m, ej.data, func(file: Dictionary) -> PackedByteArray:
-		return FileAccess.get_file_as_bytes(version_dir.path_join(file["path"])))
-	if not bool(parsed.get("ok", false)):
-		return parsed
-	return _assemble_result(parsed, m, server_id, version_dir, true)
+	return {"ok": true, "manifest": m, "version_dir": version_dir}
 
 
 # ============================================================

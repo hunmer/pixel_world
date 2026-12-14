@@ -4,6 +4,12 @@ extends SrpgView
 const Ui = preload("res://ui/srpg/srpg_ui.gd")
 const Assets = preload("res://ui/srpg/srpg_assets.gd")
 
+const PORTRAIT_FADE_OUT := 0.10
+const PORTRAIT_FADE_IN := 0.15
+
+var _portrait_fade: Tween
+var _target_left: Texture2D
+var _target_right: Texture2D
 var _stage: Control
 var _left: TextureRect
 var _right: TextureRect
@@ -115,6 +121,37 @@ func _layout_portraits() -> void:
 	_right.position = Vector2(_stage.size.x - width, _left.position.y)
 
 
+## 仅章回对话启用。立绘容器独立渐变，不影响背景转场或文字。
+func _set_portraits(left: Texture2D, right: Texture2D) -> void:
+	var animate := bool(model.get("fade_portraits", false)) and not reduce_motion and is_inside_tree()
+	if animate and left == _target_left and right == _target_right:
+		return
+	_target_left = left
+	_target_right = right
+	if _portrait_fade != null and _portrait_fade.is_valid():
+		_portrait_fade.kill()
+	if not animate:
+		_stage.modulate.a = 1.0
+		_apply_portraits()
+		return
+	_portrait_fade = create_tween()
+	if _left.texture != null or _right.texture != null:
+		_portrait_fade.tween_property(_stage, "modulate:a", 0.0, PORTRAIT_FADE_OUT)
+		_portrait_fade.tween_callback(_apply_portraits)
+	else:
+		_stage.modulate.a = 0.0
+		_apply_portraits()
+	if left != null or right != null:
+		_portrait_fade.tween_property(_stage, "modulate:a", 1.0, PORTRAIT_FADE_IN)
+	elif _left.texture == null and _right.texture == null:
+		_portrait_fade.kill()
+
+
+func _apply_portraits() -> void:
+	_left.texture = _target_left
+	_right.texture = _target_right
+
+
 func _rebuild() -> void:
 	var left_value := str(model.get("left_portrait", ""))
 	var right_value := str(model.get("right_portrait", ""))
@@ -124,13 +161,16 @@ func _rebuild() -> void:
 	var right_texture: Variant = model.get("right_texture")
 	var left_is_texture := left_texture is Texture2D
 	var right_is_texture := right_texture is Texture2D
-	_left.texture = left_texture if left_is_texture else Assets.portrait(left_value, true)
-	_right.texture = right_texture if right_is_texture else Assets.portrait(right_value, true)
+	_set_portraits(
+		left_texture if left_is_texture else Assets.portrait(left_value, true),
+		right_texture if right_is_texture else Assets.portrait(right_value, true),
+	)
 	_left.flip_h = bool(model.get("left_flip_h", false if left_is_texture else Assets.should_flip(left_value, "left")))
 	_right.flip_h = bool(model.get("right_flip_h", false if right_is_texture else Assets.should_flip(right_value, "right")))
 	var active := str(model.get("active_side", "left"))
-	_left.modulate.a = 1.0 if active == "left" else 0.42
-	_right.modulate.a = 1.0 if active == "right" else 0.42
+	var single := bool(model.get("fade_portraits", false))
+	_left.modulate.a = 1.0 if single or active == "left" else 0.42
+	_right.modulate.a = 1.0 if single or active == "right" else 0.42
 	_title.text = str(model.get("chapter_title", "剧情"))
 	var speaker := str(model.get("speaker", "未知"))
 	var speaker_title := str(model.get("speaker_title", ""))

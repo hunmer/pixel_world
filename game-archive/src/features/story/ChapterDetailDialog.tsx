@@ -1,4 +1,4 @@
-// ChapterDetailDialog.tsx — 章节只读详情（双击列表章节 / 画布幕节点打开）：自取数展示
+// ChapterDetailDialog.tsx — 章节详情（双击列表章节 / 画布幕节点打开）：自取数展示
 // story/captions/<chapter>.json 的完整对话（说话人配色 / 旁白斜体 / 情绪与音效徽标 /
 // 选项与去向），focusSceneId 让对应幕滚动到视野并高亮。条件挂载：每次打开重新拉取。
 import { useEffect, useState } from "react"
@@ -11,8 +11,92 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
-import { getStoryChapterSource, StoryApiError, type StoryChapterSource } from "./api"
+import { transitionLabels, type BackgroundTransition, setLineBackground, type StoryLine, getStoryChapterSource, StoryApiError, type StoryChapterSource } from "./api"
+import { AssetPickerDialog } from "../assets/AssetPickerDialog"
+import { assetThumbnailUrl, profileBlobUrl } from "../assets/api"
+import { useAssetImage } from "../assets/useAssetImage"
 import { SpeakerAvatar } from "./SpeakerAvatar"
+
+const voiceLabels: Record<string, string> = {
+  question: "询问", surprise: "惊讶", sorry: "道歉", thinking: "思索", understand: "领会",
+}
+
+function VoicePreview({ projectId, speaker, slot }: { projectId: string; speaker: string; slot: string }) {
+  const url = useAssetImage(profileBlobUrl(projectId, `char_${speaker}`, `voice/${slot}`))
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      日语短句 · {voiceLabels[slot] ?? slot}
+      <audio controls preload="none" className="h-8 w-56" src={url} aria-label={`${speaker} ${slot}`} />
+    </span>
+  )
+}
+
+function LineBackground({ projectId, chapterId, sceneId, index, line }: {
+  projectId: string
+  chapterId: string
+  sceneId: string
+  index: number
+  line: StoryLine
+}) {
+  const [current, setCurrent] = useState(line)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+  const id = current.background
+  const effect = current.transition
+  const duration = effect?.duration_ms ?? 600
+  const durations = [200, 400, 600, 800, 1000, 1500, 2000, 3000, 5000]
+  if (!durations.includes(duration)) durations.push(duration)
+  async function save(background: string | null, transition: BackgroundTransition | null = background ? effect ?? null : null) {
+    if (saving || (background === id && transition === effect)) return
+    setSaving(true)
+    setError("")
+    try {
+      await setLineBackground(projectId, chapterId, sceneId, index, current, background, transition ?? null)
+      setCurrent({ ...current, background: background ?? undefined, transition: transition ?? undefined })
+    } catch (cause) {
+      setError(cause instanceof StoryApiError ? cause.message : "背景保存失败，请重试。")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+      <AssetPickerDialog
+        projectId={projectId}
+        kind="dialogue_background"
+        selectedIds={id ? [id] : []}
+        onConfirm={([asset]) => void save(asset.id)}
+        trigger={
+          <button type="button" disabled={saving} aria-label={`第 ${index + 1} 句选择背景图`}
+            className="flex max-w-full items-center gap-2 rounded text-muted-foreground hover:text-primary disabled:opacity-60">
+            {id && <img className="h-9 w-16 rounded object-cover" loading="lazy" alt="" src={assetThumbnailUrl(projectId, id)} />}
+            <span className="truncate">{saving ? "保存中…" : id ? `更换背景 · ${id}` : "＋ 设置背景"}</span>
+          </button>
+        }
+      />
+      {id && <>
+        <select aria-label={`第 ${index + 1} 句转场效果`} disabled={saving} value={effect?.type ?? ""}
+          className="rounded border bg-background px-1.5 py-1"
+          onChange={event => {
+            const type = event.target.value as BackgroundTransition["type"] | ""
+            void save(id, type ? { type, duration_ms: duration } : null)
+          }}>
+          <option value="">直接切换</option>
+          {Object.entries(transitionLabels).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+        </select>
+        {effect && <select aria-label={`第 ${index + 1} 句转场时长`} disabled={saving} value={duration}
+          className="rounded border bg-background px-1.5 py-1"
+          onChange={event => void save(id, { ...effect, duration_ms: Number(event.target.value) })}>
+          {durations.map(ms => <option key={ms} value={ms}>{ms / 1000} 秒</option>)}
+        </select>}
+      </>}
+      {id && <button type="button" disabled={saving} className="text-muted-foreground hover:text-destructive"
+        onClick={() => void save(null)}>取消换景</button>}
+      {error && <span role="alert" className="text-destructive">{error}</span>}
+    </span>
+  )
+}
 
 function speakerOf(speakers: StoryChapterSource["speakers"], speakerId: string | undefined) {
   const id = speakerId?.trim() || "unknown"
@@ -91,6 +175,7 @@ export function ChapterDetailDialog({
               </span>
             </DialogDescription>
           </DialogHeader>
+          <p className="mt-1 text-xs text-muted-foreground">选择背景后自动保存，从该句起生效，直到本幕下一次换景。取消换景可沿用本幕此前的背景。</p>
           {speakerEntries.length > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {speakerEntries.map(([speakerId, meta]) => (
@@ -202,6 +287,10 @@ export function ChapterDetailDialog({
                                   )}
                                 </span>
                               ) : null}
+                              <LineBackground projectId={projectId} chapterId={chapterId} sceneId={scene.id} index={index} line={line} />
+                              {line.voice_slot && line.speaker && !isNarrator && (
+                                <VoicePreview projectId={projectId} speaker={line.speaker} slot={line.voice_slot} />
+                              )}
                             </span>
                           </li>
                         )

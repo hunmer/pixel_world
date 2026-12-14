@@ -4,8 +4,8 @@ import { dirname, join } from "node:path"
 import express from "express"
 import { applyMapType, BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
 import { validateDialogue } from "../shared/dialogue.mjs"
-import { validateStageBackdrop } from "../shared/stages.mjs"
-import { mapPath } from "./maps.mjs"
+import { readLibrary } from "./assets.mjs"
+import { mapPath, readMapEnvelope } from "./map-storage.mjs"
 import { stripRetiredMapMetadata } from "./legacy-map-document.mjs"
 
 // levels.mjs — P4 关卡记录 API：关卡引用地图，覆盖单位 / 目标 / 增援 / 对话 / 奖励。
@@ -35,7 +35,7 @@ const PROJECT_NOT_FOUND = "找不到游戏档案。"
 const LEVEL_NOT_FOUND = "找不到关卡。"
 const MAP_NOT_FOUND = "关卡引用的地图草稿不存在。"
 
-const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "published", "mapType", "isDefault", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards", "backdrop", "bgm", "weather", "time_of_day"]
+const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "published", "testMap", "mapType", "isDefault", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards", "backdrop", "bgm", "weather", "time_of_day"]
 const KNOWN_UNITS_KEYS = ["playerUnits", "enemyUnits"]
 const KNOWN_REWARD_BRANCH_KEYS = ["first_clear", "repeat"]
 const KNOWN_REWARD_ENTRY_KEYS = ["gold", "items", "loot_table", "loot_rolls"]
@@ -70,6 +70,28 @@ export function readLevelEnvelope(path) {
   }
 }
 
+// 与关卡设置一致，同一地图优先使用最近更新的关卡。
+export function listLevelEnvelopes(mapsRoot, projectId) {
+  let names
+  try {
+    names = readdirSync(levelsDirectory(mapsRoot, projectId))
+  } catch (error) {
+    if (error.code === "ENOENT") names = []
+    else throw error
+  }
+  const levels = []
+  for (const name of names) {
+    if (!name.endsWith(".json")) continue
+    const id = name.slice(0, -5)
+    if (!isUUID(id)) continue
+    const envelope = readLevelEnvelope(join(levelsDirectory(mapsRoot, projectId), name))
+    if (!isPlainObject(envelope)) continue
+    levels.push(envelope)
+  }
+  levels.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || (a.id < b.id ? -1 : 1))
+  return levels
+}
+
 // 原子写入：临时文件 + rename，与 maps/projects 同一写法。
 export function saveLevelEnvelope(path, envelope) {
   mkdirSync(dirname(path), { recursive: true })
@@ -88,7 +110,7 @@ function rejectUnknownKeys(value, knownKeys, where) {
 }
 
 // 关卡结构校验（浅层）：单位条目 / 胜负条件 / 增援的深校验交给 compileLevel → inspectBattlefield。
-export function validateLevelDocument(document) {
+export function validateLevelDocument(document, hasStage = () => false) {
   if (!isPlainObject(document)) return { error: "关卡必须是 JSON 对象。", path: "level" }
   const unknown = rejectUnknownKeys(document, KNOWN_LEVEL_KEYS, "level")
   if (unknown) return unknown
@@ -111,6 +133,9 @@ export function validateLevelDocument(document) {
   if (document.isDefault !== undefined && (typeof document.isDefault !== "boolean" || (document.isDefault && document.mapType !== "scene"))) {
     return { error: "只能将场景地图设为默认地图。", path: "level.isDefault" }
   }
+  if (document.testMap !== undefined && typeof document.testMap !== "boolean") {
+    return { error: "testMap 必须是布尔值。", path: "level.testMap" }
+  }
   if (document.published !== undefined && typeof document.published !== "boolean") {
     return { error: "published 必须是布尔值。", path: "level.published" }
   }
@@ -131,8 +156,7 @@ export function validateLevelDocument(document) {
   }
   const dialogueIssue = validateDialogue(document.dialogues, "level.dialogues")
   if (dialogueIssue) return dialogueIssue
-  const backdropIssue = validateStageBackdrop(document.backdrop, "level.backdrop")
-  if (backdropIssue) return backdropIssue
+  if (document.backdrop !== undefined && !hasStage(document.backdrop)) return { error: "场景不存在，请重新选择。", path: "level.backdrop" }
   if (document.bgm !== undefined && (typeof document.bgm !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(document.bgm))) {
     return { error: "BGM 必须是音轨 ID（字母、数字、下划线或短横线）。", path: "level.bgm" }
   }
@@ -252,11 +276,12 @@ export function compileLevel(mapDocument, levelDocument) {
 
 // 保存期校验：结构 + 引用地图存活 + 修订锁定 + 合成结果通过 shared 战场校验。
 // 返回 null（通过）或 { status, body }（直接作为响应）。
-export function validateLevelForSave({ mapsRoot, projectId, document }) {
-  const structure = validateLevelDocument(document)
+export function validateLevelForSave({ mapsRoot, assetsRoot, projectId, document }) {
+  const structure = validateLevelDocument(document, id => assetsRoot &&
+    readLibrary(assetsRoot, projectId).assets.some(asset => asset.kind === "stage" && asset.id === id))
   if (structure) return { status: 400, body: structure }
 
-  const envelope = readLevelEnvelope(mapPath(mapsRoot, projectId, document.mapId))
+  const envelope = readMapEnvelope(mapPath(mapsRoot, projectId, document.mapId))
   if (!isPlainObject(envelope)) {
     return { status: 404, body: { error: MAP_NOT_FOUND, path: "level.mapId" } }
   }
@@ -282,7 +307,7 @@ function levelName(document, fallback = FALLBACK_NAME) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL, live }) {
+export function registerLevelRoutes(app, { mapsRoot, assetsRoot, projectExists, authorize = PERMIT_ALL, live }) {
   // 草稿保存后即时重建实时本地视图（失败仅告警，不影响保存响应）。
   const rebuildLive = (projectId) => live?.rebuild(projectId)
   const parseLevelBody = express.json({ limit: LEVEL_BODY_LIMIT })
@@ -340,22 +365,9 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
   app.get("/api/v1/projects/:projectId/levels", (request, response) => {
     if (!requireProject(request, response)) return
     if (!authorize.preview(request, response, request.params.projectId)) return
-    let names
-    try {
-      names = readdirSync(levelsDirectory(mapsRoot, request.params.projectId))
-    } catch (error) {
-      if (error.code === "ENOENT") names = []
-      else throw error
-    }
-    const levels = []
-    for (const name of names) {
-      if (!name.endsWith(".json")) continue
-      const id = name.slice(0, -5)
-      if (!isUUID(id)) continue
-      const envelope = readLevelEnvelope(join(levelsDirectory(mapsRoot, request.params.projectId), name))
-      if (!isPlainObject(envelope)) continue
+    const levels = listLevelEnvelopes(mapsRoot, request.params.projectId).map((envelope) => {
       const document = isPlainObject(envelope.document) ? envelope.document : {}
-      levels.push({
+      return {
         id: envelope.id,
         name: levelName(document),
         mapId: document.mapId,
@@ -363,9 +375,8 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
         published: document.published === true,
         revision: envelope.revision,
         updatedAt: envelope.updatedAt,
-      })
-    }
-    levels.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || (a.id < b.id ? -1 : 1))
+      }
+    })
     response.json({ levels })
   })
 
@@ -373,7 +384,7 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
     if (!requireProject(request, response)) return
     if (!authorize.write(request, response, request.params.projectId)) return
     const document = isPlainObject(request.body) ? request.body.document : undefined
-    const failure = validateLevelForSave({ mapsRoot, projectId: request.params.projectId, document })
+    const failure = validateLevelForSave({ mapsRoot, assetsRoot, projectId: request.params.projectId, document })
     if (failure) return response.status(failure.status).json(failure.body)
 
     const projectId = request.params.projectId
@@ -410,7 +421,7 @@ export function registerLevelRoutes(app, { mapsRoot, projectExists, authorize = 
     if (!Number.isInteger(body.revision) || body.revision < 1) {
       return response.status(400).json({ error: "revision 必须是不小于 1 的整数。", path: "revision" })
     }
-    const failure = validateLevelForSave({ mapsRoot, projectId: request.params.projectId, document: body.document })
+    const failure = validateLevelForSave({ mapsRoot, assetsRoot, projectId: request.params.projectId, document: body.document })
     if (failure) return response.status(failure.status).json(failure.body)
     if (body.revision !== envelope.revision) {
       return response.status(409).json({ error: "关卡已被更新，请刷新后重试。", revision: envelope.revision })

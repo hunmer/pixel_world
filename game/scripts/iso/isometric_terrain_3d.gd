@@ -12,6 +12,10 @@ const TOP_UV := [Vector2(16, 6), Vector2(32, 14), Vector2(16, 22), Vector2(0, 14
 const RIGHT_SIDE_UV := [Vector2(32, 14), Vector2(16, 22), Vector2(16, 32), Vector2(32, 24)]
 const LEFT_SIDE_UV := [Vector2(0, 14), Vector2(16, 22), Vector2(16, 32), Vector2(0, 24)]
 const TOP_EDGE_NEIGHBORS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+const SHADOW_STRENGTH := 0.28
+const SHADOW_INSET := 0.14
+const SHADOW_FEATHER := 0.50
+const SHADOW_STEPS := [0.0, SHADOW_INSET, 0.32, 0.5, 0.68, 1.0 - SHADOW_INSET, 1.0]
 const SIDE_UVS := [LEFT_SIDE_UV, RIGHT_SIDE_UV, RIGHT_SIDE_UV, LEFT_SIDE_UV]
 const TOP_EDGE_WIDTH := 0.035 # 占顶面边长的比例
 const VERTICAL_EDGE_FACE_WIDTH := TOP_EDGE_WIDTH * 0.5
@@ -22,6 +26,8 @@ const PROP_FADE_IN_RATE := 7.0
 const PROP_FADE_SETTLE := 0.001
 
 var _cells: Dictionary = {}
+var _building_ground: Dictionary = {}
+var _foundation_box := BoxMesh.new()
 var _override_top_uv := _override_face_uv(0)
 var _override_right_uv := _override_face_uv(1, true)
 var _override_left_uv := _override_face_uv(2, true)
@@ -49,6 +55,23 @@ var _hidden_columns: Dictionary = {}
 ## 防止 main.gd 玩家遮挡的 0.5s 周期重建把战斗淡出的植物拉回可见；
 ## chunk 重建会清掉淡化状态，重建末尾按本表重放锁定。
 var _prop_fade_holds: Dictionary = {}
+
+
+## 地基阴影随地形分块烘焙。增删建筑时相邻分块的阴影边缘也要更新。
+func set_building_ground(cells: Dictionary) -> void:
+	for group in [_building_ground, cells]:
+		for cell: Vector2i in group:
+			if _building_ground.has(cell) == cells.has(cell):
+				continue
+			if _cells.has(cell):
+				_mark_chunk_dirty(cell)
+			# 凹角的羽化也取决于斜邻格。
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var neighbor := cell + Vector2i(dx, dy)
+					if neighbor != cell and cells.has(neighbor) and _cells.has(neighbor):
+						_mark_chunk_dirty(neighbor)
+	_building_ground = cells
 
 
 func set_cell(cell: Vector2i, blocks: Array, stand_level: float = 0.0) -> void:
@@ -295,7 +318,9 @@ func spawn_water_ripple(
 		_water_ripples.remove_at(oldest_same_cell)
 	if _water_ripples.size() >= MAX_WATER_RIPPLES:
 		_water_ripples.pop_front()
-	var surface_level := stand_level(cell)
+	var surface_level := _visible_surface_level(cell)
+	if not is_finite(surface_level):
+		surface_level = stand_level(cell)
 	var center := IsoProjection.visual_to_world(
 		Vector2(cell) + local_offset, surface_level
 	) + Vector3.UP * 0.004
@@ -473,6 +498,16 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 				continue
 			if not _cells.has(cell):
 				continue
+			if _building_ground.has(cell):
+				# 按实际阻挡格拼合，保留不规则地基缺口，跟随各格地形高度。
+				var caster := MeshInstance3D.new()
+				caster.name = "FoundationCaster_%d_%d" % [x, y]
+				caster.mesh = _foundation_box
+				caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				var step := IsoProjection.GRID_STEP
+				caster.scale = Vector3(step, step * 1.5, step)
+				caster.position = IsoProjection.grid_to_world(cell, _visible_surface_level(cell)) + Vector3.UP * caster.scale.y * 0.5
+				chunk.add_child(caster)
 			var blocks: Array = _cells[cell]["blocks"]
 			var side_levels := PackedFloat64Array()
 			var corner_levels := PackedFloat64Array()
@@ -485,6 +520,10 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 				var block: Dictionary = block_value
 				if _is_prop(block):
 					_append_prop(props, cell, block)
+					if block.has("tree_root"):
+						_add_tree_shadow(chunk, cell, block)
+					elif block.has("alpha_shadow"):
+						_add_alpha_shadow(chunk, block)
 				else:
 					_append_block(groups, cell, block, side_levels, corner_levels)
 	for group_value in groups.values():
@@ -537,7 +576,7 @@ func _append_block(
 	]
 	var down := Vector3(0, -IsoProjection.LEVEL_HEIGHT, 0)
 	if water_part == &"surface":
-		_add_quad(group, top, TOP_UV, texture, tint)
+		_add_surface(group, cell, level, top, TOP_UV, texture, tint)
 		return
 	if water_part != &"":
 		match water_part:
@@ -554,7 +593,7 @@ func _append_block(
 	var override_faces: bool = block.get("terrain_override_faces", false)
 	var top_uv: Array = _override_top_uv if override_faces else TOP_UV
 	var edge_tint := tint.darkened(0.64)
-	_add_quad(group, top, top_uv, texture, tint)
+	_add_surface(group, cell, level, top, top_uv, texture, tint)
 	if not transparent and level == _visible_surface_level(cell):
 		_add_top_edges(group, side_levels, level, top, top_uv, texture, edge_tint)
 	for edge in TOP_EDGE_NEIGHBORS.size():
@@ -576,6 +615,54 @@ func _append_block(
 			_add_vertical_edge(group, side, uvs, texture, edge_tint, offset, true, start_convex)
 		if end_convex or corner_levels[edge] >= level:
 			_add_vertical_edge(group, side, uvs, texture, edge_tint, offset, false, end_convex)
+
+
+## 只给柱顶着色，沿地基外缘向内渐变。保留原纹理、透明度和光照，不叠加悬空面片。
+func _add_surface(group: Dictionary, cell: Vector2i, level: float, top: Array, uvs: Array,
+		texture: Texture2D, tint: Color) -> void:
+	if not _building_ground.has(cell) or level != _visible_surface_level(cell):
+		_add_quad(group, top, uvs, texture, tint)
+		return
+	# 以整片地基的外轮廓为边界，内格保留单个四边形。
+	var gaps: Array[Rect2] = []
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if not _building_ground.has(cell + Vector2i(dx, dy)):
+				gaps.append(Rect2(dx, dy, 1, 1))
+	if gaps.is_empty():
+		_add_quad(group, top, uvs, texture, tint.darkened(SHADOW_STRENGTH))
+		return
+
+	# 同一条共享边在两侧采用相同的采样位置与距离，避免 L 形地基出现亮缝。
+	var stride := SHADOW_STEPS.size()
+	var colors := PackedColorArray()
+	var positions := PackedVector3Array()
+	var coords := PackedVector2Array()
+	var uv0 := _atlas_uv(texture, uvs[0])
+	var du := _atlas_uv(texture, uvs[1]) - uv0
+	var dv := _atlas_uv(texture, uvs[3]) - uv0
+	for v: float in SHADOW_STEPS:
+		for u: float in SHADOW_STEPS:
+			colors.append(tint.darkened(_shadow_strength(Vector2(u, v), gaps)))
+			positions.append(top[0] + (top[1] - top[0]) * u + (top[3] - top[0]) * v)
+			coords.append(uv0 + du * u + dv * v)
+	var indices := [0, 1, stride + 1, 0, stride + 1, stride]
+	for y in stride - 1:
+		for x in stride - 1:
+			for offset: int in indices:
+				var index := y * stride + x + offset
+				group.vertices.append(positions[index])
+				group.normals.append(Vector3.UP)
+				group.uvs.append(coords[index])
+				group.colors.append(colors[index])
+
+
+static func _shadow_strength(point: Vector2, gaps: Array[Rect2]) -> float:
+	var distance := 1.0
+	for gap in gaps:
+		var closest := point.clamp(gap.position, gap.end)
+		distance = minf(distance, point.distance_to(closest))
+	return SHADOW_STRENGTH * smoothstep(SHADOW_INSET, SHADOW_INSET + SHADOW_FEATHER, distance)
 
 
 func _add_vertical_edge(
@@ -636,6 +723,72 @@ func _override_face_uv(face: int, flip := false) -> Array:
 		left = right
 		right = original_left
 	return [Vector2(left, 0.5), Vector2(right, 0.5), Vector2(right, FACE_SIZE - 0.5), Vector2(left, FACE_SIZE - 0.5)]
+
+
+## 在地面上反投影当前视角的遮罩。使用地基锚点，排除 billboard 的防遮挡前移。
+## 竖直剪影绕树干朝向光源，透明处不写入阴影贴图。独立于可见树图的遮挡偏移。
+func _add_tree_shadow(chunk: Node3D, cell: Vector2i, block: Dictionary) -> void:
+	var texture: Texture2D = block.texture
+	var key := "tree_shadow:%d" % texture.get_instance_id()
+	if not _materials.has(key):
+		var material := StandardMaterial3D.new()
+		material.albedo_texture = texture
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		material.alpha_scissor_threshold = 0.1
+		material.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_materials[key] = material
+	var pixel := float(block.get("display_scale", 1.0)) / IsoProjection.TILE_PIXELS
+	var vertical := pixel / cos(IsoProjection.CAMERA_ELEVATION)
+	var quad := QuadMesh.new()
+	quad.size = texture.get_size() * Vector2(pixel, vertical)
+	quad.material = _materials[key]
+	var caster := MeshInstance3D.new()
+	caster.name = "TreeSunCaster_%d_%d" % [cell.x, cell.y]
+	caster.mesh = quad
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var anchor: Vector2 = block.get("grid_anchor", Vector2(cell))
+	caster.position = IsoProjection.visual_to_world(anchor, block.level) + Vector3.UP * float(block.tree_root) * vertical
+	chunk.add_child(caster)
+
+
+func _add_alpha_shadow(chunk: Node3D, block: Dictionary) -> void:
+	var right: Vector3 = block.camera_right
+	var down := right.cross(Vector3.UP) / sin(IsoProjection.CAMERA_ELEVATION)
+	var anchor := IsoProjection.visual_to_world(block.grid_anchor, block.level)
+	var offset: Vector2 = block.render_offset / IsoProjection.TILE_PIXELS
+	var size: Vector2 = block.texture.get_size() * block.display_scale / IsoProjection.TILE_PIXELS
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_texture = block.alpha_shadow
+	material.albedo_color = Color(1, 1, 1, 0.36)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	material.texture_repeat = false
+	material.render_priority = -1
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.material = material
+	var shadow := MeshInstance3D.new()
+	shadow.name = "BuildingAlphaShadow"
+	shadow.mesh = quad
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shadow.basis = Basis(right, -down, Vector3.UP)
+	shadow.position = anchor + right * offset.x + down * offset.y + Vector3.UP * EDGE_LIFT
+	chunk.add_child(shadow)
+	# 从真实接地点投影，绕开为遮挡排序而前移的 billboard。
+	var strips: MultiMesh = block.get("shadow_caster")
+	if strips == null or strips.instance_count == 0:
+		return
+	var caster := MultiMeshInstance3D.new()
+	caster.name = "BuildingSunCaster"
+	caster.multimesh = strips
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var up := Vector3.UP / cos(IsoProjection.CAMERA_ELEVATION)
+	caster.basis = Basis(right * size.x, up * size.y, down * size.y)
+	caster.position = anchor + right * offset.x + down * offset.y
+	chunk.add_child(caster)
 
 
 func _append_prop(props: Dictionary, cell: Vector2i, block: Dictionary) -> void:
@@ -758,7 +911,8 @@ func _commit_prop_group(chunk: Node3D, group: Dictionary) -> void:
 		(_prop_instances[cell] as Array).append(entry)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = multimesh
-	var casts: bool = atmosphere != null and (group.get("canopy") != null or metas[0].building)
+	# 建筑 billboard 已沿视线前移，从该平面投射的太阳阴影会落在地基之外。
+	var casts: bool = atmosphere != null and group.get("canopy") != null and not metas[0].building
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(instance)
 

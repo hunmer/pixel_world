@@ -8,6 +8,7 @@
 extends Node
 
 const PATH := "user://settings.cfg"
+const PREVIEW_PATH := "user://studio_preview_window.cfg"
 const SECTION_BATTLE := "battle"
 const SECTION_AUDIO := "audio"
 const SECTION_DISPLAY := "display"
@@ -36,7 +37,40 @@ func _ready() -> void:
 	_load()
 	for key: String in VOLUME_BUSES:
 		_apply_volume(key)
-	_apply_display()
+	if CmdArgs.has_flag("studio-map-preview") or CmdArgs.has_flag("story-flow-preview"):
+		if DisplayServer.get_name() != "headless":
+			var window := get_window()
+			var usable := DisplayServer.screen_get_usable_rect(window.current_screen)
+			_restore_preview_window(window, usable, PREVIEW_PATH)
+			tree_exiting.connect(_save_preview_window.bind(window, PREVIEW_PATH))
+	else:
+		_apply_display()
+
+
+## 网页测试独立于正式游戏的全屏偏好，换屏后限制在可用区域内。
+func _restore_preview_window(window: Window, usable: Rect2i, path: String) -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(path) != OK:
+		return
+	var saved: Variant = cfg.get_value(SECTION_DISPLAY, "size", null)
+	if saved is Vector2i and saved.x > 0 and saved.y > 0 and usable.has_area():
+		window.size = saved.min(usable.size)
+		window.position = usable.get_center() - window.size / 2
+	if cfg.get_value(SECTION_DISPLAY, "maximized", false) == true:
+		window.mode = Window.MODE_MAXIMIZED
+
+
+func _save_preview_window(window: Window, path: String) -> void:
+	if window.mode not in [Window.MODE_WINDOWED, Window.MODE_MAXIMIZED]:
+		return
+	var cfg := ConfigFile.new()
+	if window.mode == Window.MODE_WINDOWED:
+		cfg.set_value(SECTION_DISPLAY, "size", window.size)
+	else:
+		cfg.load(path)
+	cfg.set_value(SECTION_DISPLAY, "maximized", window.mode == Window.MODE_MAXIMIZED)
+	if cfg.save(path) != OK:
+		push_warning("无法保存网页测试窗口大小")
 
 
 func _load() -> void:

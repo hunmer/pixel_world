@@ -197,7 +197,8 @@
         {
           "speaker": "mercenary",
           "emotion": "surprised",
-          "text": "哟呵……瞧见没？这两头狼根本不是盟友，都在防着对方背后捅刀子呢。"
+          "text": "哟呵……瞧见没？这两头狼根本不是盟友，都在防着对方背后捅刀子呢。",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "priest",

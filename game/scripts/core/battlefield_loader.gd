@@ -155,6 +155,7 @@ static func load_battlefield_inline(d: Dictionary, fallback_id: String = "inline
 
 
 static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := false) -> Dictionary:
+	SkillData.refresh_builtin()
 	var info := {
 		"id": String(d.get("id", file_id)),
 		"name": String(d.get("name", file_id)),
@@ -181,10 +182,15 @@ static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := 
 				return { "ok": false, "error": "未知地形 \"%s\"（第 %d 行第 %d 列）；可用: plain/forest/mountain/water/fort/village/wall/sand/snow/grass/rocky" % [String(t), y + 1, x + 1] }
 	# 3) 单位（两阵营共享 occupied 做重叠检查）
 	var occupied: Dictionary = {}
-	var pu := _parse_units(d, "playerUnits", &"player", map, width, height, occupied, "u_p", allow_empty_sides)
+	var auto_deploy: bool = d.has("deploymentLimit") and d.get("initialRoster") is Array and not d.initialRoster.is_empty()
+	var pu := _parse_units(d, "playerUnits", &"player", map, width, height, occupied, "u_p", allow_empty_sides or auto_deploy)
 	if not bool(pu.get("ok", false)):
 		return { "ok": false, "error": pu.get("error", "") }
-	var eu := _parse_units(d, "enemyUnits", &"enemy", map, width, height, occupied, "u_e", allow_empty_sides or d.get("mapType") == "scene")
+	var scene_map: bool = d.get("mapType") == "scene"
+	# 旧版场景将居民存在 enemyUnits，加载时统一归为中立。
+	var unit_key := "npcUnits" if scene_map and d.has("npcUnits") else "enemyUnits"
+	var eu := _parse_units(d, unit_key, &"other" if scene_map else &"enemy", map, width, height, occupied,
+			"u_n" if scene_map else "u_e", allow_empty_sides or scene_map)
 	if not bool(eu.get("ok", false)):
 		return { "ok": false, "error": eu.get("error", "") }
 	# 4) 植物层（可选 "props"：{x,y,texture} 或 {x,y,asset_id}；越界/贴图缺失的 texture 条目跳过）
@@ -231,9 +237,27 @@ static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := 
 		"width": width,
 		"height": height,
 		"playerUnits": pu["units"],
-		"enemyUnits": eu["units"],
+		"enemyUnits": [] if scene_map else eu["units"],
 		"props": props,
 	}
+	if allow_empty_sides and d.get("testMap") == true:
+		chapter["testMap"] = true
+	if scene_map:
+		chapter["mapType"] = "scene"
+		chapter["npcUnits"] = eu["units"]
+	if d.has("deploymentLimit"):
+		var limit: Variant = d.deploymentLimit
+		if not _is_json_int(limit) or int(limit) < maxi(1, pu.units.size()):
+			return {"ok": false, "error": "我方出场上限不能少于固定角色数"}
+		chapter["deploymentLimit"] = int(limit)
+	if d.has("difficultyUnits"):
+		if not d.difficultyUnits is Dictionary:
+			return {"ok": false, "error": "难度配置必须是对象"}
+		chapter["_formation_source"] = d
+	if d.has("initialRoster"):
+		if not d.initialRoster is Array:
+			return {"ok": false, "error": "初始队伍必须是数组"}
+		chapter["initialRoster"] = d.initialRoster
 	if d.get("landscape") in ["forest", "desert", "alpine", "town"]:
 		chapter["landscape"] = d.landscape
 	if d.has("weather"):
@@ -241,9 +265,9 @@ static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := 
 			return { "ok": false, "error": "weather 必须是 rain、snow 或 clear" }
 		chapter["weather"] = d.weather
 	if d.has("time_of_day"):
-		if typeof(d["time_of_day"]) != TYPE_INT or d["time_of_day"] < 0 or d["time_of_day"] > 23:
+		if not _is_json_int(d["time_of_day"]) or d["time_of_day"] < 0 or d["time_of_day"] > 23:
 			return { "ok": false, "error": "time_of_day 必须是 0..23 的整数小时" }
-		chapter["time_of_day"] = d.time_of_day
+		chapter["time_of_day"] = int(d.time_of_day)
 	if d.has("bgm"):
 		if typeof(d["bgm"]) != TYPE_STRING or String(d["bgm"]).is_empty() or String(d["bgm"]).length() > 64:
 			return { "ok": false, "error": "bgm 必须是非空音轨 ID（≤64 字符）" }
@@ -270,13 +294,16 @@ static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := 
 		chapter["reinforcements"] = reinforcements["waves"]
 	if not (buildings["entries"] as Array).is_empty():
 		chapter["buildings"] = buildings["entries"]
-	# 演出背景：显式类型 + 轻校验后透传（白名单闭环在 BattleBackdrop.scene_index_for_id，未知回退默认）。
+	# 演出背景：仅允许引用当前关卡快照中的场景素材。
 	if d.has("backdrop"):
 		if typeof(d["backdrop"]) != TYPE_STRING:
-			return { "ok": false, "error": "backdrop 必须是字符串（内置舞台 ID）" }
+			return { "ok": false, "error": "backdrop 必须是字符串（场景素材 ID）" }
 		var backdrop := String(d["backdrop"])
-		if backdrop.is_empty() or backdrop.length() > 32 or backdrop.contains("/") or backdrop.contains("://"):
-			return { "ok": false, "error": "backdrop 必须是内置舞台 ID（非空、≤32 字符、不含路径）" }
+		if backdrop.is_empty() or backdrop.length() > 64 or backdrop.contains("/") or backdrop.contains("://"):
+			return { "ok": false, "error": "backdrop 必须是场景 ID（非空、≤64 字符、不含路径）" }
+		var scene: Variant = user_assets.get(backdrop)
+		if not scene is Dictionary or scene.get("kind") != "stage" or not scene.get("stage") is Dictionary:
+			return { "ok": false, "error": "backdrop 引用的场景不存在：" + backdrop }
 		chapter["backdrop"] = backdrop
 	if d.has("dialogues"):
 		var dialogue := preload("res://scripts/studio/studio_dialogue.gd").parse(d["dialogues"])
@@ -285,6 +312,58 @@ static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := 
 		if not str(dialogue["first"]).is_empty():
 			chapter["studio_dialogue"] = dialogue
 	return { "ok": true, "chapter": chapter, "info": info }
+
+
+## 仅重建实际选中的阵容，复用完整落点、建筑、增援与首领校验，保留安装器注入的路径。
+static func select_formation(chapter: Dictionary, preset: String) -> Dictionary:
+	var source: Dictionary = chapter.get("_formation_source", {})
+	var groups: Dictionary = source.get("difficultyUnits", {})
+	var result := chapter.duplicate()
+	result.erase("_formation_source")
+	if groups.has(preset):
+		var group: Variant = groups[preset]
+		if not group is Dictionary:
+			return {"ok": false, "error": "难度阵容无效"}
+		var data := source.duplicate()
+		data.erase("difficultyUnits")
+		for key in ["playerUnits", "enemyUnits", "deploymentLimit"]:
+			data[key] = group.get(key, data.get(key))
+		if data.deploymentLimit == null:
+			data.erase("deploymentLimit")
+		var parsed := _build_chapter(data, str(chapter.id))
+		if not parsed.ok:
+			return parsed
+		for key in ["playerUnits", "enemyUnits", "deploymentLimit", "victory"]:
+			if parsed.chapter.has(key):
+				result[key] = parsed.chapter[key]
+	return {"ok": true, "chapter": result}
+
+
+## 首关的候补只提供建档模板，不占用地图格。
+static func initial_units(chapter: Dictionary) -> Dictionary:
+	var units: Array = chapter.playerUnits.duplicate()
+	var pos := Vector2i(-1, -1)
+	if not units.is_empty():
+		pos = units[0].position
+	else:
+		for y in chapter.height:
+			for x in chapter.width:
+				if _is_standable(chapter.map[y][x]):
+					pos = Vector2i(x, y)
+					break
+			if pos.x >= 0:
+				break
+	for raw: Variant in chapter.get("initialRoster", []):
+		if not raw is Dictionary:
+			return {"ok": false, "error": "初始角色必须是对象"}
+		var entry: Dictionary = raw.merged({"x": pos.x, "y": pos.y}, true)
+		var parsed := _parse_unit_entries([entry], "initialRoster", &"player", chapter.map,
+			chapter.width, chapter.height, {}, "reserve")
+		if not parsed.ok:
+			return parsed
+		if not units.any(func(u): return u.name == parsed.units[0].name):
+			units.append(parsed.units[0])
+	return {"ok": true, "units": units}
 
 
 ## ---- 内部实现 ----------------------------------------------------------
@@ -578,6 +657,16 @@ static func _parse_unit_entries(
 		var uid := StringName("%s_%d" % [id_prefix, i])
 		var unit := UnitFactory.create_random_unit(
 			uid, uname, faction, level, pos, ProfessionData.get_profession(class_id))
+		if not BuffSystem.valid_defenses(rd.get("resistances", {}), rd.get("immunities", [])):
+			return {"ok": false, "error": "%s 第 %d 项属性抗性或状态免疫无效" % [label, i + 1]}
+		for field in ["resistances", "immunities"]:
+			if rd.has(field):
+				unit[field] = rd[field].duplicate()
+		if rd.has("weaponBag"):
+			unit.weaponBag = rd.weaponBag
+			var bag_error := WeaponData.normalize_bag(unit)
+			if not bag_error.is_empty():
+				return {"ok": false, "error": "%s 第 %d 项 %s" % [label, i + 1, bag_error]}
 		if character_id != &"":
 			unit[&"characterId"] = character_id
 		# P3 单位级自定义角色素材：服务器 attachUnitAsset 写入的 asset_id（snake_case JSON），
@@ -585,6 +674,12 @@ static func _parse_unit_entries(
 		var raw_asset_id: Variant = rd.get("asset_id", "")
 		if raw_asset_id is String and not (raw_asset_id as String).is_empty():
 			unit[&"assetId"] = StringName(raw_asset_id)
+		# NPC 对话组固定：地图编辑器写 unit.dialogue_id（snake_case JSON），
+		# 宽松透传为 unit.dialogueId——组 id 有效性由场景层按素材 profile.dialogues
+		# 判定（缺失/失效回落自动匹配），加载阶段不校验存在性。
+		var raw_dialogue_id: Variant = rd.get("dialogue_id", "")
+		if raw_dialogue_id is String and not (raw_dialogue_id as String).is_empty():
+			unit[&"dialogueId"] = String(raw_dialogue_id)
 		if rd.has("is_boss"):
 			if faction != &"enemy" or not rd["is_boss"] is bool:
 				return { "ok": false, "error": "%s 第 %d 项的 is_boss 仅支持敌方单位布尔值" % [label, i + 1] }
@@ -722,6 +817,8 @@ static func _parse_buildings(
 			"y": int(src.get("y", 0)),
 			"rotation": int(src.get("rotation", 0)),
 		})
+		if src.has("scale"):
+			entries.back()["scale"] = src.scale
 	var err: String = BuildingLayoutScript.validate_entries(entries, width, height, user_assets, occupied)
 	if not err.is_empty():
 		return { "ok": false, "error": err }

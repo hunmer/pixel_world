@@ -177,6 +177,9 @@ static func initial_hp_map(event: Dictionary, participants_units: Dictionary) ->
 	for raw_impact in event.get(&"impacts", []):
 		var impact: Dictionary = raw_impact
 		var target_id := StringName(impact.get(&"target_id", &""))
+		var source_id := StringName(impact.get("source_id", ""))
+		if impact.has("source_hp_before") and participants_units.has(source_id) and not out.has(source_id):
+			out[source_id] = {hp = int(impact.source_hp_before), dies = false}
 		if target_id == &"" or not participants_units.has(target_id):
 			continue
 		if not out.has(target_id):

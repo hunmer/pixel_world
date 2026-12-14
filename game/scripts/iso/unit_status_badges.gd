@@ -72,10 +72,13 @@ func refresh(buffs: Array, profession_texture: Texture2D = null) -> void:
 		var icon_id := StatusIcons.icon_id_for_buff(b)
 		if icon_id == &"":
 			continue
-		entries.append({ icon = icon_id, turns = maxi(1, int(b.get(&"turns", 0))) })
+		entries.append({ icon = icon_id, stacks = int(b.get("stacks", 1)), turns = maxi(1, int(b.get(&"turns", 0))) })
 	var sig := ""
 	for e in entries:
-		sig += "%s:%d|" % [String(e[&"icon"]), int(e[&"turns"])]
+		sig += "%s:%d" % [String(e.icon), int(e.turns)]
+		if e.stacks > 1:
+			sig += "x%d" % e.stacks
+		sig += "|"
 	var current_texture: Texture2D = _profession_icon.texture if _profession_icon != null else null
 	if sig == _signature and profession_texture == current_texture:
 		return
@@ -117,7 +120,7 @@ func refresh(buffs: Array, profession_texture: Texture2D = null) -> void:
 		# 世界位移 = offset * pixel_size，故除以显示比例换算（tex_w / 20px）。
 		sprite.offset = Vector2(center_px * tex_w / STATUS_ICON_SIZE_PX, 0.0)
 		var digits := str(int(e[&"turns"]))
-		label.text = digits
+		label.text = ("×%d\n" % e.stacks if e.stacks > 1 else "") + digits
 		# Label3D.offset 的 y 正向朝上，右下角使用负值。
 		# 位数增加时中心左移半个字宽，右缘恒定不漂移。
 		label.offset = Vector2(

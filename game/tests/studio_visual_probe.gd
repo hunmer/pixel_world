@@ -148,6 +148,9 @@ func _stage_backdrop() -> void:
 	enemy.stats[&"mov"] = 0
 	var chapter := _base_chapter(&"probe_backdrop_scene", "舞台背景", player, enemy)
 	chapter["backdrop"] = "pine_clearing"
+	chapter["user_assets"] = chapter.get("user_assets", {}).merged({
+		"pine_clearing": {"kind": "stage", "stage": {"preset": "pine_clearing"}}
+	}, true)
 	await _mount_battle(chapter, true)
 
 	var stage_node: Node = _battle._immersive_stage
@@ -158,7 +161,7 @@ func _stage_backdrop() -> void:
 	stage_node.preview_units(_battle.chapter.playerUnits[0], _battle.chapter.enemyUnits[0])
 	var bd = stage_node._backdrop
 	_check(bd != null and bd._backdrop != null
-		and String(bd._backdrop.scene_file_path) == "res://scenes/PineClearingBattleStage.tscn",
+		and bd._backdrop.name == &"PineClearingBattleStage",
 		"backdrop: 松林空地背景已实例化")
 	_check(stage_node._sprites.has(&"preview_ally") and stage_node._sprites.has(&"preview_enemy"),
 		"backdrop: 双方代理已布阵（preview_ally/preview_enemy）")

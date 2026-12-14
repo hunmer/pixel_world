@@ -1,16 +1,17 @@
+import { difficultyView, mergeDifficulty, type Difficulty } from "./unitDifficulty"
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { useProjectChanges } from "../../projectChanges"
 import { ApiError, createMap, deleteMap, exportMapBlob, getMap, listMaps, previewMapInGodot, updateMap } from "./api"
 import { defaultProfessionId, listProfessions } from "./professions"
 import { toSharedFailure, tryInspectEditor, type BattlefieldDocument, type InspectOutcome } from "./shared"
 import type { MapMeta, MapRecord } from "./types"
-import { useFeedback } from "./feedback"
+import { useFeedback, type FeedbackAction } from "./feedback"
 import { syncMapBundleAssets, syncMapBundleSeedFiles, type MapBundle } from "./mapBundle.mjs"
 
 export type EditOperation = (document: BattlefieldDocument) => BattlefieldDocument
 
 /** applyEdit 的调用形状：一次带标签的整笔编辑（false = 命令被拒/校验失败，不入撤销栈）。 */
-export type ApplyEdit = (label: string, operation: EditOperation) => boolean
+export type ApplyEdit = (label: string, operation: EditOperation, failureAction?: FeedbackAction) => boolean
 
 export interface NewMapInput {
   name: string
@@ -59,7 +60,9 @@ function starterDocument({ name, width, height }: NewMapInput): BattlefieldDocum
     name,
     rows: Array.from({ length: height }, () => ".".repeat(width)),
     block_layout: { version: 1, default_z: 0, cells: [] },
-    playerUnits: [{ classId: defaultProfessionId(), x: 1, y: midY }],
+    playerUnits: [],
+    deploymentLimit: 5,
+    initialRoster: [{ classId: defaultProfessionId(), name: "队长" }],
     enemyUnits: [{ classId: enemyClass, x: Math.max(1, width - 2), y: (midY + 1) % height }],
   } as unknown as BattlefieldDocument
 }
@@ -69,6 +72,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
   const [maps, setMaps] = useState<MapMeta[] | null>(null)
   const [mapsError, setMapsError] = useState("")
   const [record, setRecord] = useState<MapRecord | null>(null)
+  const [difficulty, setDifficulty] = useState<Difficulty>("veteran")
   const [document, setDocument] = useState<BattlefieldDocument | null>(null)
   const [savedDocument, setSavedDocument] = useState<BattlefieldDocument | null>(null)
   const [undoStack, setUndoStack] = useState<HistoryEntry[]>([])
@@ -81,9 +85,10 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
   const [incoming, setIncoming] = useState<{ mapId: string; record: MapRecord | null } | null>(null)
   const openMapId = record?.id
 
+  const view = useMemo(() => document && difficultyView(document, difficulty), [document, difficulty])
   const inspect: InspectOutcome | null = useMemo(
-    () => (document ? tryInspectEditor(document) : null),
-    [document],
+    () => (view ? tryInspectEditor(view) : null),
+    [view],
   )
   const dirty = useMemo(
     () => Boolean(document && savedDocument && JSON.stringify(document) !== JSON.stringify(savedDocument)),
@@ -153,14 +158,15 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     onMapChange(null)
   }
 
-  function applyEdit(label: string, operation: EditOperation): boolean {
+  function applyEdit(label: string, operation: EditOperation, failureAction?: FeedbackAction): boolean {
     if (!document) return false
     let next: BattlefieldDocument
     try {
-      next = operation(document)
+      const active = difficultyView(document, difficulty)
+      next = mergeDifficulty(document, difficulty, active, operation(active))
     } catch (error) {
       const failure = toSharedFailure(error)
-      feedback.notify("error", `${label}失败：${failure.message}`, failure.path)
+      feedback.notify("error", `${label}失败：${failure.message}`, failure.path, failureAction)
       return false
     }
     if (next === document) return false // no-op：编辑函数返回原引用，不入撤销栈。
@@ -169,7 +175,7 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     // 降级为警告，保存时由 server 侧严格校验兜底（保存即校验，同 Godot）。
     const outcome = tryInspectEditor(next)
     if (!outcome.ok) {
-      feedback.notify("error", `${label}未生效：${outcome.failure.message}`, outcome.failure.path)
+      feedback.notify("error", `${label}未生效：${outcome.failure.message}`, outcome.failure.path, failureAction)
       return false
     }
     setUndoStack((stack) => [...stack.slice(-(UNDO_LIMIT - 1)), { document, label }])
@@ -358,8 +364,8 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     if (!record || !document || previewing) return
     setPreviewing(true)
     try {
-      await previewMapInGodot(projectId, record.id, document)
-      feedback.notify("success", "已启动 Godot 地图预览。")
+      await previewMapInGodot(projectId, record.id, difficultyView(document, difficulty))
+      feedback.notify("success", "已启动 Godot 地图测试。")
     } catch (error) {
       notifyApiError("Godot 预览失败：", error)
     } finally {
@@ -451,7 +457,9 @@ export function useMapEditor(projectId: string, initialMapId: string | null, onM
     mapsError,
     refreshMaps,
     record,
-    document,
+    document: view,
+    difficulty,
+    setDifficulty,
     inspect,
     dirty,
     undoCount: undoStack.length,

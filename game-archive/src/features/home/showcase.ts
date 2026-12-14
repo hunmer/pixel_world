@@ -145,6 +145,7 @@ function buildLibraryShowcase(
 ): ShowcaseState {
   const groups: Record<string, ShowcaseItem[]> = {}
   for (const asset of library.assets) {
+    if (asset.kind === "bgm") continue // 图片展示区不请求音轨缩略图
     const categoryId = KIND_CATEGORY[asset.kind] ?? "misc"
     const list = (groups[categoryId] ??= [])
     if (list.length >= limit) continue

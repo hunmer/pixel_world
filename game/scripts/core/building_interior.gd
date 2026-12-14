@@ -19,13 +19,15 @@ static func validate(raw: Variant, footprint: Dictionary) -> String:
 		return ""
 	for key: String in ["w", "h"]:
 		var value: Variant = footprint.get(key, null)
-		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)) or float(value) != floorf(float(value)) or float(value) < 3 or float(value) > 8:
-			return "interior footprint必须为3..8整数尺寸"
+		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)) or float(value) != floorf(float(value)) or float(value) < 1 or float(value) > 8:
+			return "interior footprint必须为1..8整数尺寸"
 	var w: int = int(footprint.get("w", 0))
 	var h: int = int(footprint.get("h", 0))
 	var rows_value: Variant = interior.get("rows", null)
-	if not rows_value is Array or rows_value.size() != h or w < 3 or h < 3:
-		return "interior.rows 必须与 footprint 尺寸一致，且至少3x3"
+	if not rows_value is Array or rows_value.size() != h:
+		return "interior.rows 必须与 footprint 尺寸一致"
+	# 窄城门、缺口没有室内地板，只允许连通的门与墙。
+	var passage := w < 3 or h < 3
 	var rows: Array = rows_value
 	var doors: Array[Vector2i] = []
 	var walkable: Dictionary = {}
@@ -40,7 +42,7 @@ static func validate(raw: Variant, footprint: Dictionary) -> String:
 			if edge and glyph not in ["#", "D"]:
 				return "interior 边界必须为墙或门"
 			if glyph == "D":
-				if not edge or ((x == 0 or x == w - 1) and (y == 0 or y == h - 1)):
+				if not edge or (not passage and (x == 0 or x == w - 1) and (y == 0 or y == h - 1)):
 					return "interior 门必须位于非角落边界"
 				doors.append(Vector2i(x, y))
 			if glyph in [".", "D"]:
@@ -56,7 +58,7 @@ static func validate(raw: Variant, footprint: Dictionary) -> String:
 			if walkable.has(next) and not visited.has(next):
 				visited[next] = true
 				queue.append(next)
-	if visited.size() != walkable.size() or walkable.size() <= doors.size():
+	if visited.size() != walkable.size() or (not passage and walkable.size() <= doors.size()):
 		return "interior 所有室内通路必须连通到门且有室内地板"
 	for key: String in ["reveal_zoom", "hide_zoom"]:
 		var value: Variant = interior.get(key, null)

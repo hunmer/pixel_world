@@ -298,6 +298,8 @@ func _test_explicit_layout(root: Node2D, grid: GridSystem) -> void:
 				pillar_3d_ok = false
 	_expect(pillar_3d_ok, "3D 显式高块同样画 0..z 实心柱（17 层逐层 0..16）")
 	var water_3d: Dictionary = renderer_3d._terrain_3d._cells[Vector2i(4, 4)]
+	_expect(water_3d.surface_level == 6.5 and water_3d.blocks[0].render_offset == Vector2.ZERO,
+		"默认水面只下沉半层，保持逻辑高度 7")
 	_expect((water_3d.blocks as Array).size() == 1
 		and water_3d.blocks[0].get("water_part", &"") == &"surface", "3D 显式水面同样无湖床")
 
@@ -306,6 +308,7 @@ func _test_explicit_layout(root: Node2D, grid: GridSystem) -> void:
 	tile_image.set_pixel(15, 15, Color.TRANSPARENT)
 	var tile_visual := {"asset_id": "contract_sand", "texture": ImageTexture.create_from_image(tile_image)}
 	renderer_3d.set_custom_assets([
+		{"x": 4, "y": 4, "layer": "tile", "visual": tile_visual},
 		{"x": 4, "y": 3, "layer": "tile", "visual": tile_visual},
 		{"x": empty_cell.x, "y": empty_cell.y, "layer": "tile", "visual": tile_visual},
 	])
@@ -322,4 +325,24 @@ func _test_explicit_layout(root: Node2D, grid: GridSystem) -> void:
 	)
 	_expect(not covered_pillar.is_empty() and opaque_faces, "自定义贴图透明像素不会在 3D 柱面形成孔洞")
 	_expect(renderer_3d.cell_blocks_snapshot(empty_cell).is_empty(), "自定义贴图不会填实显式空气格")
+	var water_column: Array = renderer_3d.cell_blocks_snapshot(Vector2i(4, 4))
+	_expect(water_column.back().level == 6.5 and water_column.front().level == -0.5
+		and renderer_3d.stand_level(4, 4) == 7, "自定义水柱连续下沉半层，逻辑层不变")
+	var camera := preload("res://scripts/iso/isometric_camera_3d.gd").new()
+	root.remove_child(renderer_3d)
+	self.root.add_child(renderer_3d)
+	self.root.add_child(camera)
+	camera.make_current()
+	renderer_3d.set_block_layout(BlockLayoutScript.create(2, 1))
+	renderer_3d.set_custom_assets([{"x": 0, "y": 0, "layer": "tile", "visual": tile_visual}])
+	renderer_3d.setup(GridSystem.new(2, 1, [[&"water", &"plain"]]))
+	var terrain: Node = renderer_3d._terrain_3d
+	_expect(terrain._visible_surface_level(Vector2i.RIGHT) - terrain._visible_surface_level(Vector2i.ZERO) == 0.5,
+		"零层山溪与岸边高差半格")
+	var surface: Vector2 = renderer_3d.top_center_for(0, 0)
+	_expect(renderer_3d.pick_cell(surface, self.root.get_visible_rect().size) == Vector2i.ZERO, "负半层水面可拾取")
+	terrain.spawn_water_ripple(Vector2i.ZERO, Vector2.ZERO, &"rain", 1.0, 32.0)
+	_expect(is_equal_approx(terrain._water_ripples[0].position.y, -0.5 * terrain.IsoProjection.LEVEL_HEIGHT + 0.004),
+		"涟漪跟随下沉的水面")
+	camera.free()
 	renderer_3d.free()

@@ -151,12 +151,112 @@ func bake_image(descriptor: Dictionary, image: Image) -> Image:
 	return img
 
 
+## 每帧只烘焙一次。每列按连续的不透明段分别落地，避免把上下隔开的物件连成一片。
+## 地面只留柔和的接触阴影。把每段轮廓还原成直立薄片，由场景太阳投射方向阴影。
+static func _alpha_shadow(frame: Image, visual: Dictionary) -> void:
+	const SIZE := 128
+	var src := frame.duplicate() as Image
+	src.resize(SIZE, SIZE, Image.INTERPOLATE_BILINEAR)
+	var mask := PackedByteArray()
+	mask.resize(SIZE * SIZE)
+	var bases := PackedInt32Array()
+	bases.resize(mask.size())
+	bases.fill(-1)
+	var solid := PackedByteArray()
+	solid.resize(mask.size())
+	for x in SIZE:
+		var base := -1
+		for y in range(SIZE - 1, -1, -1):
+			if src.get_pixel(x, y).a < 0.15:
+				base = -1
+				continue
+			if base < 0:
+				base = y
+			bases[y * SIZE + x] = base
+			# 排除细绳，避免相连的桩子共用最低点。
+			if base - y >= 3:
+				solid[y * SIZE + x] = 1
+	# 直立小物件以整个连通区域的底部投影。宽大的斜向物件仍沿自身下沿投影。
+	for start in solid.size():
+		if not solid[start]:
+			continue
+		var queue: Array[int] = [start]
+		solid[start] = 0
+		var left := SIZE
+		var right := 0
+		var bottom := 0
+		var cursor := 0
+		while cursor < queue.size():
+			var i := queue[cursor]
+			cursor += 1
+			left = mini(left, i % SIZE)
+			right = maxi(right, i % SIZE)
+			bottom = maxi(bottom, bases[i])
+			for next: int in [i - SIZE, i + SIZE, i - 1, i + 1]:
+				if next >= 0 and next < solid.size() and solid[next] and absi(next % SIZE - i % SIZE) <= 1:
+					solid[next] = 0
+					queue.append(next)
+		if right - left <= mini(32, bottom - start / SIZE):
+			for i in queue:
+				for dy in 4:
+					bases[i + dy * SIZE] = bottom
+	var strips: Array[Transform3D] = []
+	for x in SIZE:
+		var y := 0
+		while y < SIZE:
+			var base := bases[y * SIZE + x]
+			if base < 0:
+				y += 1
+				continue
+			var top := y
+			while y < SIZE and bases[y * SIZE + x] == base:
+				y += 1
+			# 同一列中的悬空部分（如假人的手臂）不向下填满。
+			if y == base + 1:
+				mask[base * SIZE + x] = 255
+				mask[mini(base + 1, SIZE - 1) * SIZE + x] = 255
+			if base - top < 2:
+				continue
+			var center := Vector3(x + 0.5 - SIZE * 0.5, base + 1.0 - (top + y) * 0.5, base + 1.0 - SIZE * 0.5)
+			var dimensions := Vector3(1.0, y - top, 1.0)
+			strips.append(Transform3D(Basis.from_scale(dimensions / SIZE), center / SIZE))
+	var caster := MultiMesh.new()
+	caster.transform_format = MultiMesh.TRANSFORM_3D
+	caster.mesh = BoxMesh.new()
+	caster.instance_count = strips.size()
+	for i in strips.size():
+		caster.set_instance_transform(i, strips[i])
+	visual["shadow_caster"] = caster
+	# 二项式核分两次处理，透明像素只在轮廓边缘参与羽化。
+	for axis in [1, SIZE]:
+		var blurred := PackedByteArray()
+		blurred.resize(mask.size())
+		for y in range(1, SIZE - 1):
+			for x in range(1, SIZE - 1):
+				var i := y * SIZE + x
+				blurred[i] = (mask[i - axis] + 2 * mask[i] + mask[i + axis]) >> 2
+		mask = blurred
+	var rgba := PackedByteArray()
+	rgba.resize(mask.size() * 4)
+	for i in mask.size():
+		rgba[i * 4 + 3] = mask[i]
+	visual["alpha_shadow"] = ImageTexture.create_from_image(Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, rgba))
+
+
 ## 烘焙后的图 → visual：pivot 内容锚定偏移 + 元数据（无像素处理，纯算术）。
 func _visual_from_image(descriptor: Dictionary, img: Image) -> Dictionary:
 	if String(descriptor.get("kind", "")) == "building":
 		if not Catalog.is_four_direction_building(descriptor) or img.get_width() != img.get_height() * 4:
 			return placeholder_visual(String(descriptor.get("id", "")))
 		var frames: Array[Dictionary] = []
+		var normal: Image
+		var normal_map: Variant = descriptor.get("normal_map")
+		if normal_map is Dictionary:
+			var sha := String(normal_map.get("sha256", ""))
+			if sha.length() == 64 and sha.is_valid_hex_number(false):
+				normal = _load_blob_image(sha)
+				if normal != null and normal.get_size() != img.get_size():
+					normal = null
 		var frame_descriptor: Dictionary = descriptor.duplicate(true)
 		frame_descriptor["kind"] = Catalog.KIND_PLANT
 		frame_descriptor["render"] = preload("res://scripts/assets/builtin_building_assets.gd").corrected_render(descriptor)
@@ -170,13 +270,19 @@ func _visual_from_image(descriptor: Dictionary, img: Image) -> Dictionary:
 		var target_width: float = 16.0 * float(clampi(int(footprint.get("w", 1)), 1, 8) + clampi(int(footprint.get("h", 1)), 1, 8))
 		var display_scale: float = target_width / source_width * float(building_render.get("scale", 1.0))
 		for direction: int in 4:
-			var frame: Image = img.get_region(Rect2i(direction * img.get_height(), 0, img.get_height(), img.get_height()))
+			var region := Rect2i(direction * img.get_height(), 0, img.get_height(), img.get_height())
+			var frame: Image = img.get_region(region)
 			var frame_visual: Dictionary = _visual_from_image(frame_descriptor, frame)
 			frame_visual["display_scale"] = display_scale
 			frame_visual["render_offset"] *= display_scale
 			frame_visual["canvas_size"] *= display_scale
 			frame_visual["kind"] = "building"
 			frame_visual["direction"] = direction
+			if normal != null:
+				frame_visual["normal_texture"] = ImageTexture.create_from_image(normal.get_region(region))
+				frame_visual["normal_map"] = true
+			if not frame_visual.has("tree_root") and building_render.get("shadow_mode", "footprint") == "alpha":
+				_alpha_shadow(frame, frame_visual)
 			frames.append(frame_visual)
 		var building: Dictionary = frames[0].duplicate()
 		building["directions"] = frames
@@ -214,6 +320,13 @@ func _visual_from_image(descriptor: Dictionary, img: Image) -> Dictionary:
 		"kind": String(descriptor.get("kind", Catalog.KIND_TERRAIN)),
 		"missing": false,
 	}
+	# 旧四向树木以建筑登记，拆帧时与普通植物共用树根定位。pine 也是营地群系标签，不能单独据此判定。
+	var id := String(descriptor.get("id", ""))
+	if visual.kind == Catalog.KIND_PLANT and bounds.has("max_y") and (
+		"tree" in descriptor.get("tags", []) or String(descriptor.get("name", "")).ends_with("树")
+		or id.ends_with("_pine") or id.ends_with("_tree")
+	):
+		visual["tree_root"] = float(bounds.max_y + 1) - h * 0.5
 	return visual
 
 
@@ -412,6 +525,7 @@ func visual_for_buildings(buildings: Array, user_assets: Dictionary = {}, pinned
 			"instance_id": String(building.get("instance_id", "")),
 			"asset_id": aid,
 			"rotation": posmod(int(building.get("rotation", 0)), 4),
+			"scale": float(building.get("scale", 1.0)),
 			"layer": "building",
 			"visual": front,
 		})
@@ -427,7 +541,7 @@ func _building_visual(aid: String, descriptor: Dictionary) -> Dictionary:
 	visual["asset_id"] = aid
 	visual["footprint"] = source.get("render", {}).get("footprint", {"w": 1, "h": 1})
 	visual["direction_mode"] = "four_directions"
-	if aid.begins_with("medieval_watchtower"):
+	if aid.begins_with("medieval_watchtower") and not visual.has("normal_texture"):
 		var normal_texture := load("res://assets/buildings/medieval_watchtower/normal.png") as Texture2D
 		var normal_frames: Array = []
 		if normal_texture != null:

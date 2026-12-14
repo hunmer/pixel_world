@@ -58,7 +58,7 @@ function sha256(bytes) {
 
 async function startStudio(options = {}) {
   const directory = await mkdtemp(join(tmpdir(), "game-archive-assets-"))
-  const server = createApp({ database: join(directory, "projects.json") }).listen(0, "127.0.0.1")
+  const server = createApp({ database: join(directory, "projects.json"), ...options }).listen(0, "127.0.0.1")
   await once(server, "listening")
   const base = `http://127.0.0.1:${server.address().port}`
   const stop = () => new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
@@ -1021,6 +1021,85 @@ test("角色档案描述符校验可定位字段", async () => {
         "profile.turnaround.width",
         /同时已知或同时未知/,
       ],
+      [
+        { ...characterDescriptor, profile: { dialogues: "warm" } },
+        400,
+        "profile.dialogues",
+        /数组/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: {
+            dialogues: [
+              { id: "welcome", name: "招呼", conditions: [], messages: [{ senderId: "", text: "早" }] },
+              { id: "welcome", name: "重复", conditions: [], messages: [{ senderId: "", text: "早" }] },
+            ],
+          },
+        },
+        400,
+        "profile.dialogues[1].id",
+        /重复/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: {
+            dialogues: [{ id: "welcome", name: "", conditions: [], messages: [{ senderId: "", text: "早" }] }],
+          },
+        },
+        400,
+        "profile.dialogues[0].name",
+        /非空/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: {
+            dialogues: [
+              { id: "welcome", name: "招呼", conditions: [{ type: "mood", value: "happy" }], messages: [{ senderId: "", text: "早" }] },
+            ],
+          },
+        },
+        400,
+        "profile.dialogues[0].conditions[0].type",
+        /level \/ map/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: {
+            dialogues: [
+              { id: "welcome", name: "招呼", conditions: [], messages: [{ senderId: "Bad Key", text: "早" }] },
+            ],
+          },
+        },
+        400,
+        "profile.dialogues[0].messages[0].senderId",
+        /本人/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: {
+            dialogues: [
+              { id: "welcome", name: "招呼", conditions: [], messages: [{ senderId: "", text: "  " }] },
+            ],
+          },
+        },
+        400,
+        "profile.dialogues[0].messages[0].text",
+        /非空/,
+      ],
+      [
+        {
+          ...characterDescriptor,
+          profile: { dialogues: [{ id: "welcome", name: "招呼", conditions: [], messages: [] }] },
+        },
+        400,
+        "profile.dialogues[0].messages",
+        /非空/,
+      ],
     ]
     for (const [body, status, path, pattern] of cases) {
       const response = await request(studio.base, "PUT", assetPath(project.id, "hero.knight"), body)
@@ -1029,6 +1108,67 @@ test("角色档案描述符校验可定位字段", async () => {
       assert.equal(failure.path, path, JSON.stringify(body))
       assert.match(failure.error, pattern)
     }
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("角色档案对话组：保存重载、改名 id 不变、删最后一组与旧档案无损", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "对话组项目")
+    const guardDialogues = [
+      {
+        id: "welcome",
+        name: "招呼",
+        conditions: [
+          { type: "level", value: "ch01" },
+          { type: "map", value: "test_town" },
+        ],
+        messages: [
+          { senderId: "", text: "早安，商人！" },
+          { senderId: "merchant", text: "早安，守卫！" },
+        ],
+      },
+      { id: "idle", name: "闲谈", conditions: [], messages: [{ senderId: "", text: "今天天气不错。" }] },
+    ]
+    const guard = { ...characterDescriptor, id: "town.guard", name: "守卫", profile: { dialogues: guardDialogues } }
+
+    // 保存 + 重载：GET 读回的描述符携带两组完整对话（文字元数据原样持久化，非 blob）。
+    const created = await request(studio.base, "PUT", assetPath(project.id, "town.guard"), guard)
+    assert.equal(created.status, 201)
+    const reloaded = await (await request(studio.base, "GET", assetPath(project.id, "town.guard"))).json()
+    assert.deepEqual(reloaded.asset.profile.dialogues, guardDialogues)
+
+    // 改名只动 name，id 不变；列表 library 同步固化。
+    const renamed = {
+      ...guard,
+      profile: { dialogues: [{ ...guardDialogues[0], name: "问候" }, guardDialogues[1]] },
+    }
+    const renamedResponse = await request(studio.base, "PUT", assetPath(project.id, "town.guard"), renamed)
+    assert.equal(renamedResponse.status, 200)
+    const renamedBody = await renamedResponse.json()
+    assert.equal(renamedBody.asset.profile.dialogues[0].id, "welcome")
+    assert.equal(renamedBody.asset.profile.dialogues[0].name, "问候")
+
+    // 旧档案（无 profile / 无 dialogues 键）照常建档，互不损伤。
+    const plain = await request(studio.base, "PUT", assetPath(project.id, "hero.knight"), characterDescriptor)
+    assert.equal(plain.status, 201)
+    const plainBody = await plain.json()
+    assert.equal(plainBody.asset.profile, undefined)
+
+    // 删除最后一组：profile 无 dialogues 键，守卫档案其余字段无损。
+    const emptied = await request(
+      studio.base,
+      "PUT",
+      assetPath(project.id, "town.guard"),
+      { ...guard, profile: {} },
+    )
+    assert.equal(emptied.status, 200)
+    const emptiedBody = await emptied.json()
+    assert.equal(emptiedBody.asset.profile.dialogues, undefined)
+    assert.equal(emptiedBody.asset.id, "town.guard")
+    assert.equal(emptiedBody.asset.name, "守卫")
   } finally {
     await studio.cleanup()
   }
@@ -1132,6 +1272,584 @@ test("素材列表渐进式分页：limit/offset 切片、hasMore、kind 过滤�
       assert.equal(failure.path, path, query)
       assert.match(failure.error, pattern, query)
     }
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("建筑不规则占地经保存、重读保持，拒绝空、越界和重复格", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "不规则地基")
+    const path = assetPath(project.id, buildingDescriptor.id)
+    const put = cells => request(studio.base, "PUT", path, {
+      ...buildingDescriptor, width: 256, height: 64, render: { footprint: { w: 2, h: 2, cells } },
+    })
+    const shape = [[-1, 0], [0, 0], [0, 1], [0, 2]]
+    assert.equal((await put(shape)).status, 201)
+    for (const invalid of [[], [[0, 4]], [[1, 0], [1, 0]], [[1.5, 1]]]) {
+      const response = await put(invalid)
+      assert.equal(response.status, 400)
+    }
+    const { library } = await (await request(studio.base, "GET", `/api/v1/projects/${project.id}/assets`)).json()
+    assert.deepEqual(library.assets[0].render.footprint.cells, shape)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+// —— 沉浸舞台特效/技能纯描述符（effect / skill）—————————————————————————————
+
+const atlasPng = makePng(128, 128) // 2 列 × 4 帧 64px → 128 × 128 横向优先 atlas。
+
+const effectPayload = {
+  version: 1,
+  frameWidth: 64,
+  frameHeight: 64,
+  columns: 2,
+  frameCount: 4,
+  fps: 12,
+  pivotX: 32,
+  pivotY: 64,
+  pngBase64: atlasPng.toString("base64"),
+  gifBase64: makeGif(96, 96).toString("base64"),
+  source: "pixelfx/sword_slash",
+}
+
+test("特效素材：空草稿建档、完整载荷往返与校验拒绝", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "特效项目")
+
+    // 空草稿（effect 载荷省略）建档 + 读回。
+    const draft = await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+      id: "fx_sword_slash",
+      kind: "effect",
+      name: "剑斩",
+      tags: ["demo"],
+    })
+    assert.equal(draft.status, 201)
+    assert.equal((await draft.json()).asset.effect, undefined)
+
+    // 完整载荷更新（真实 API 往返）。
+    const full = await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+      id: "fx_sword_slash",
+      kind: "effect",
+      name: "剑斩",
+      tags: ["demo"],
+      effect: effectPayload,
+    })
+    assert.equal(full.status, 200)
+    const readBack = await request(studio.base, "GET", assetPath(project.id, "fx_sword_slash"))
+    assert.equal(readBack.status, 200)
+    assert.deepEqual((await readBack.json()).asset.effect, effectPayload)
+
+    // effect 载荷字段非法 → 400 可定位 path=effect。
+    const invalidFps = await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+      id: "fx_sword_slash",
+      kind: "effect",
+      name: "剑斩",
+      effect: { ...effectPayload, fps: 0 },
+    })
+    assert.equal(invalidFps.status, 400)
+    assert.equal((await invalidFps.json()).path, "effect")
+
+    // 纯描述符字段拒收：image / sha256 / bytes / width / render。
+    for (const [patch, path] of [
+      [{ image: "https://example.com/fx.png" }, "image"],
+      [{ sha256: "0".repeat(64) }, "sha256"],
+      [{ bytes: 128 }, "bytes"],
+      [{ width: 128, height: 128 }, "width"],
+      [{ render: { pivot: { x: 0.5, y: 1 } } }, "render"],
+    ]) {
+      const response = await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+        id: "fx_sword_slash",
+        kind: "effect",
+        name: "剑斩",
+        ...patch,
+      })
+      assert.equal(response.status, 400, JSON.stringify(patch))
+      assert.equal((await response.json()).path, path, JSON.stringify(patch))
+    }
+
+    // kind 过滤：只列 effect。
+    await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+    const filtered = await (
+      await request(studio.base, "GET", `/api/v1/projects/${project.id}/assets?kind=effect`)
+    ).json()
+    assert.deepEqual(filtered.library.assets.map((asset) => asset.kind), ["effect"])
+    assert.equal(filtered.total, 1)
+
+    // 字节上传被拒（纯描述符无 blob）。
+    const blob = await fetch(studio.base + assetPath(project.id, "fx_sword_slash", "/blob"), {
+      method: "POST",
+      headers: { "Content-Type": "image/png", "X-Asset-SHA256": sha256(atlasPng) },
+      body: atlasPng,
+    })
+    assert.equal(blob.status, 415)
+
+    // 生图任务被拒（不走生成队列）。
+    const generation = await request(studio.base, "POST", `/api/v1/projects/${project.id}/assets/generations`, {
+      kind: "effect",
+      prompt: "剑光特效",
+    })
+    assert.equal(generation.status, 400)
+    assert.equal((await generation.json()).path, "kind")
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("特效 Godot 预览：临时快照注入、校验拒绝、503 与不落盘", async () => {
+  const snapshots = []
+  const studio = await startStudio({ launchEffectPreview: async (snapshot) => snapshots.push(snapshot) })
+  try {
+    const project = await createProject(studio.base, "特效预览项目")
+
+    // 完整载荷的特效素材（预览目标必须已建档）。
+    await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+      id: "fx_sword_slash",
+      kind: "effect",
+      name: "剑斩",
+      effect: effectPayload,
+    })
+    // 一个植物素材（错类目标）。
+    await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+
+    const previewDocument = { id: "fx_sword_slash", kind: "effect", name: "剑斩", tags: ["demo"], effect: effectPayload }
+    const preview = await request(studio.base, "POST", assetPath(project.id, "fx_sword_slash", "/godot-preview"), {
+      document: previewDocument,
+    })
+    assert.equal(preview.status, 204)
+    // 快照与 context/testbutton 约定完全一致：临时技能库（内存态，不写档案）。
+    assert.deepEqual(snapshots, [
+      {
+        version: 1,
+        assets: [
+          previewDocument,
+          { id: "studio_preview_skill", kind: "skill", name: "剑斩", effectId: "fx_sword_slash" },
+        ],
+      },
+    ])
+
+    // 特效 id 撞上合成技能名 → 合成技能换 id，保证快照内两者互不覆盖。
+    await request(studio.base, "PUT", assetPath(project.id, "studio_preview_skill"), {
+      id: "studio_preview_skill",
+      kind: "effect",
+      name: "同名特效",
+      effect: effectPayload,
+    })
+    await request(studio.base, "POST", assetPath(project.id, "studio_preview_skill", "/godot-preview"), {
+      document: { id: "studio_preview_skill", kind: "effect", name: "同名特效", effect: effectPayload },
+    })
+    assert.deepEqual(snapshots[1].assets[1], {
+      id: "studio_preview_skill_alt",
+      kind: "skill",
+      name: "同名特效",
+      effectId: "studio_preview_skill",
+    })
+    // 预览不落盘：素材库没有新增任何 skill 条目。
+    const listed = await (await request(studio.base, "GET", `/api/v1/projects/${project.id}/assets`)).json()
+    assert.equal(listed.library.assets.filter((asset) => asset.kind === "skill").length, 0)
+
+    // 未知素材 → 404。
+    const missing = await request(studio.base, "POST", assetPath(project.id, "fx_missing", "/godot-preview"), {
+      document: previewDocument,
+    })
+    assert.equal(missing.status, 404)
+
+    // 错类：非 effect 素材不支持预览 → 400 path=kind。
+    const wrongKind = await request(studio.base, "POST", assetPath(project.id, "oak.tree", "/godot-preview"), {
+      document: { id: "oak.tree", kind: "plant", name: "橡树" },
+    })
+    assert.equal(wrongKind.status, 400)
+    assert.equal((await wrongKind.json()).path, "kind")
+
+    // document 缺失 / 非对象 → 400 path=document。
+    for (const body of [{}, { document: "剑斩" }]) {
+      const response = await request(studio.base, "POST", assetPath(project.id, "fx_sword_slash", "/godot-preview"), body)
+      assert.equal(response.status, 400, JSON.stringify(body))
+      assert.equal((await response.json()).path, "document", JSON.stringify(body))
+    }
+
+    // document.id 与路径不一致 → 400 path=id。
+    const mismatched = await request(studio.base, "POST", assetPath(project.id, "fx_sword_slash", "/godot-preview"), {
+      document: { ...previewDocument, id: "fx_other" },
+    })
+    assert.equal(mismatched.status, 400)
+    assert.equal((await mismatched.json()).path, "id")
+
+    // document.kind 不是 effect → 400 path=kind。
+    const wrongDocumentKind = await request(studio.base, "POST", assetPath(project.id, "fx_sword_slash", "/godot-preview"), {
+      document: { id: "fx_sword_slash", kind: "skill", name: "剑斩", effectId: "fx_sword_slash" },
+    })
+    assert.equal(wrongDocumentKind.status, 400)
+    assert.equal((await wrongDocumentKind.json()).path, "kind")
+
+    // 草稿（无 effect 载荷）不可预览 → 400 path=effect。
+    const draft = await request(studio.base, "POST", assetPath(project.id, "fx_sword_slash", "/godot-preview"), {
+      document: { id: "fx_sword_slash", kind: "effect", name: "剑斩" },
+    })
+    assert.equal(draft.status, 400)
+    assert.equal((await draft.json()).path, "effect")
+
+    // 坏图集（fps 非法）→ 400 path=effect。
+    const badAtlas = await request(studio.base, "POST", assetPath(project.id, "fx_sword_slash", "/godot-preview"), {
+      document: { id: "fx_sword_slash", kind: "effect", name: "剑斩", effect: { ...effectPayload, fps: 0 } },
+    })
+    assert.equal(badAtlas.status, 400)
+    assert.equal((await badAtlas.json()).path, "effect")
+
+    // 非 JSON 请求体 → 415。
+    const plain = await fetch(studio.base + assetPath(project.id, "fx_sword_slash", "/godot-preview"), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: "not json",
+    })
+    assert.equal(plain.status, 415)
+
+    // 启动器失败 → 503 且错误信息可读。
+    const broken = await startStudio({
+      launchEffectPreview: async () => {
+        throw new Error("无法启动 Godot，请检查 PATH 或在 .env 中设置 GODOT_BIN。")
+      },
+    })
+    try {
+      const other = await createProject(broken.base, "坏启动器项目")
+      await request(broken.base, "PUT", assetPath(other.id, "fx_sword_slash"), {
+        id: "fx_sword_slash",
+        kind: "effect",
+        name: "剑斩",
+        effect: effectPayload,
+      })
+      const failure = await request(broken.base, "POST", assetPath(other.id, "fx_sword_slash", "/godot-preview"), {
+        document: { id: "fx_sword_slash", kind: "effect", name: "剑斩", effect: effectPayload },
+      })
+      assert.equal(failure.status, 503)
+      assert.equal((await failure.json()).error, "无法启动 Godot，请检查 PATH 或在 .env 中设置 GODOT_BIN。")
+    } finally {
+      await broken.cleanup()
+    }
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("特效 Godot 预览：账号模式无权限 401/403", async () => {
+  const snapshots = []
+  const studio = await startStudio({
+    access: "accounts",
+    launchEffectPreview: async (snapshot) => snapshots.push(snapshot),
+  })
+  try {
+    const owner = await (await request(studio.base, "POST", "/api/v1/users", { name: "作者" })).json()
+    const outsider = await (await request(studio.base, "POST", "/api/v1/users", { name: "路人" })).json()
+    const project = (
+      await (
+        await fetch(studio.base + "/api/v1/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${owner.token}` },
+          body: JSON.stringify({ name: "账号预览项目" }),
+        })
+      ).json()
+    ).project
+    await fetch(studio.base + assetPath(project.id, "fx_sword_slash"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${owner.token}` },
+      body: JSON.stringify({ id: "fx_sword_slash", kind: "effect", name: "剑斩", effect: effectPayload }),
+    })
+    const document = { id: "fx_sword_slash", kind: "effect", name: "剑斩", effect: effectPayload }
+    const preview = (token) =>
+      fetch(studio.base + assetPath(project.id, "fx_sword_slash", "/godot-preview"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ document }),
+      })
+    // 匿名 → 401；无成员资格 → 403；作者 → 204 且快照注入。
+    assert.equal((await preview()).status, 401)
+    assert.equal((await preview(outsider.token)).status, 403)
+    assert.equal((await preview(owner.token)).status, 204)
+    assert.equal(snapshots.length, 1)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("技能素材：关联校验、时序与错类拒绝、解绑与防悬空删除", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "技能项目")
+    const skillPath = assetPath(project.id, "demo_sword_slash")
+
+    // 非法时序：特效尚未建档，技能先引用 → 400。
+    const premature = await request(studio.base, "PUT", skillPath, {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+      effectId: "fx_sword_slash",
+    })
+    assert.equal(premature.status, 400)
+    const prematureBody = await premature.json()
+    assert.equal(prematureBody.path, "effectId")
+    assert.match(prematureBody.error, /fx_sword_slash.*不存在/)
+
+    const invalidIcon = await request(studio.base, "PUT", skillPath, {
+      kind: "skill", name: "演示·剑斩", iconId: "../bad.png",
+    })
+    assert.equal(invalidIcon.status, 400)
+    assert.equal((await invalidIcon.json()).path, "iconId")
+
+    // 空草稿（未绑定 effectId）可建档重读。
+    const draft = await request(studio.base, "PUT", skillPath, {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+      tags: ["demo"],
+    })
+    assert.equal(draft.status, 201)
+    assert.equal((await draft.json()).asset.effectId, undefined)
+
+    // effectId 空串视为未绑定（与 sha256 留空语义一致）。
+    const blank = await request(studio.base, "PUT", skillPath, {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+      effectId: "",
+    })
+    assert.equal(blank.status, 200)
+
+    // 特效建档 + 技能合法关联 → 201，读回保持。
+    assert.equal(
+      (await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+        id: "fx_sword_slash",
+        kind: "effect",
+        name: "剑斩",
+        effect: effectPayload,
+      })).status,
+      201,
+    )
+    const bound = await request(studio.base, "PUT", skillPath, {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+      effectId: "fx_sword_slash",
+      iconId: "37",
+    })
+    assert.equal(bound.status, 200)
+    const readBack = await request(studio.base, "GET", skillPath)
+    const savedSkill = (await readBack.json()).asset
+    assert.equal(savedSkill.effectId, "fx_sword_slash")
+    assert.equal(savedSkill.iconId, "37")
+    const cleared = await request(studio.base, "PUT", skillPath, { ...savedSkill, iconId: undefined })
+    assert.equal(cleared.status, 200)
+    assert.equal((await cleared.json()).asset.iconId, undefined)
+
+    // 错类引用：effectId 指向 plant 素材 → 400。
+    await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), plantDescriptor)
+    const wrongKind = await request(studio.base, "PUT", skillPath, {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+      effectId: "oak.tree",
+    })
+    assert.equal(wrongKind.status, 400)
+    const wrongKindBody = await wrongKind.json()
+    assert.equal(wrongKindBody.path, "effectId")
+    assert.match(wrongKindBody.error, /必须引用 effect 素材.*plant/)
+
+    // 防悬空：特效被技能引用 → 删除 409；解除关联后可删。
+    const guarded = await request(studio.base, "DELETE", assetPath(project.id, "fx_sword_slash"))
+    assert.equal(guarded.status, 409)
+    assert.match((await guarded.json()).error, /demo_sword_slash/)
+    const unbound = await request(studio.base, "PUT", skillPath, {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+    })
+    assert.equal(unbound.status, 200)
+    assert.equal((await request(studio.base, "DELETE", assetPath(project.id, "fx_sword_slash"))).status, 200)
+    assert.equal((await request(studio.base, "GET", assetPath(project.id, "fx_sword_slash"))).status, 404)
+
+    // 技能不反向引用任何人：引用特效的技能可直接删（特效需带图集，草稿不可被绑定）。
+    await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+      id: "fx_sword_slash",
+      kind: "effect",
+      name: "剑斩",
+      effect: effectPayload,
+    })
+    await request(studio.base, "PUT", skillPath, {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+      effectId: "fx_sword_slash",
+    })
+    assert.equal((await request(studio.base, "DELETE", skillPath)).status, 200)
+
+    // 纯描述符与其他类型不得相互覆盖（含 effect ↔ skill 互换）。
+    await request(studio.base, "PUT", skillPath, {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+    })
+    const plantOverEffect = await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+      ...plantDescriptor,
+      id: "fx_sword_slash",
+    })
+    assert.equal(plantOverEffect.status, 409)
+    const effectOverPlant = await request(studio.base, "PUT", assetPath(project.id, "oak.tree"), {
+      id: "oak.tree",
+      kind: "effect",
+      name: "伪特效",
+    })
+    assert.equal(effectOverPlant.status, 409)
+    const skillOverEffect = await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+      id: "fx_sword_slash",
+      kind: "skill",
+      name: "伪技能",
+    })
+    assert.equal(skillOverEffect.status, 409)
+    // 同类型覆盖不受影响：effect 更新 effect。
+    assert.equal(
+      (await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+        id: "fx_sword_slash",
+        kind: "effect",
+        name: "剑斩·改",
+        effect: { ...effectPayload, fps: 24 },
+      })).status,
+      200,
+    )
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("特效/技能载荷字段互斥：effect 载荷与 effectId 不得串位", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "互斥项目")
+
+    // 技能携带 effect 载荷 → 400（技能只通过 effectId 引用特效）。
+    const skillWithPayload = await request(studio.base, "PUT", assetPath(project.id, "demo_sword_slash"), {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+      effect: effectPayload,
+    })
+    assert.equal(skillWithPayload.status, 400)
+    assert.equal((await skillWithPayload.json()).path, "effect")
+
+    // 特效携带 effectId → 400（特效自带 effect 载荷，不引用别人）。
+    const effectWithRef = await request(studio.base, "PUT", assetPath(project.id, "fx_sword_slash"), {
+      id: "fx_sword_slash",
+      kind: "effect",
+      name: "剑斩",
+      effectId: "fx_flame_pillar",
+    })
+    assert.equal(effectWithRef.status, 400)
+    assert.equal((await effectWithRef.json()).path, "effectId")
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("无图集载荷拒收：草稿不可被技能绑定、被引特效不可清空回草稿", async () => {
+  const studio = await startStudio()
+  try {
+    const project = await createProject(studio.base, "空动画防护")
+    const effectPath = assetPath(project.id, "fx_sword_slash")
+    const skillPath = assetPath(project.id, "demo_sword_slash")
+
+    // 载荷存在但缺 pngBase64 → 400（缺 PNG 拒绝）。
+    const { pngBase64, ...payloadWithoutPng } = effectPayload
+    const missingPng = await request(studio.base, "PUT", effectPath, {
+      id: "fx_sword_slash",
+      kind: "effect",
+      name: "剑斩",
+      effect: payloadWithoutPng,
+    })
+    assert.equal(missingPng.status, 400)
+    const missingPngBody = await missingPng.json()
+    assert.equal(missingPngBody.path, "effect")
+    assert.match(missingPngBody.error, /pngBase64/)
+
+    // 草稿（effect 整体省略）本身仍可保存。
+    assert.equal(
+      (await request(studio.base, "PUT", effectPath, {
+        id: "fx_sword_slash",
+        kind: "effect",
+        name: "剑斩",
+      })).status,
+      201,
+    )
+
+    // 绑定空草稿特效 → 400（绑定空草稿拒绝）。
+    const bindDraft = await request(studio.base, "PUT", skillPath, {
+      id: "demo_sword_slash",
+      kind: "skill",
+      name: "演示·剑斩",
+      effectId: "fx_sword_slash",
+    })
+    assert.equal(bindDraft.status, 400)
+    const bindDraftBody = await bindDraft.json()
+    assert.equal(bindDraftBody.path, "effectId")
+    assert.match(bindDraftBody.error, /还没有动画图集/)
+
+    // 补全图集后绑定成功（技能首次建档 → 201），再清空被引特效 → 409 并点名引用技能。
+    assert.equal(
+      (await request(studio.base, "PUT", effectPath, {
+        id: "fx_sword_slash",
+        kind: "effect",
+        name: "剑斩",
+        effect: effectPayload,
+      })).status,
+      200,
+    )
+    assert.equal(
+      (await request(studio.base, "PUT", skillPath, {
+        id: "demo_sword_slash",
+        kind: "skill",
+        name: "演示·剑斩",
+        effectId: "fx_sword_slash",
+      })).status,
+      201,
+    )
+    const clearReferenced = await request(studio.base, "PUT", effectPath, {
+      id: "fx_sword_slash",
+      kind: "effect",
+      name: "剑斩",
+    })
+    assert.equal(clearReferenced.status, 409)
+    const clearReferencedBody = await clearReferenced.json()
+    assert.equal(clearReferencedBody.path, "effect")
+    assert.match(clearReferencedBody.error, /仍被 1 个技能引用/)
+    assert.match(clearReferencedBody.error, /demo_sword_slash/)
+
+    // 解除技能绑定后，清空回草稿成功；再存完整载荷也成功（正常保存通过）。
+    assert.equal(
+      (await request(studio.base, "PUT", skillPath, {
+        id: "demo_sword_slash",
+        kind: "skill",
+        name: "演示·剑斩",
+      })).status,
+      200,
+    )
+    assert.equal(
+      (await request(studio.base, "PUT", effectPath, {
+        id: "fx_sword_slash",
+        kind: "effect",
+        name: "剑斩",
+      })).status,
+      200,
+    )
+    assert.equal(
+      (await request(studio.base, "PUT", effectPath, {
+        id: "fx_sword_slash",
+        kind: "effect",
+        name: "剑斩",
+        effect: effectPayload,
+      })).status,
+      200,
+    )
   } finally {
     await studio.cleanup()
   }

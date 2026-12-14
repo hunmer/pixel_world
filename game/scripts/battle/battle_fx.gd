@@ -23,6 +23,7 @@ const UIFactoryScript = preload("res://scripts/ui/ui_factory.gd")
 ## grid 允许 duck-type：真实 GridSystem 或舞台代理网格（只需 units: {id -> unit dict}）。
 var grid
 var unit_sprites: Dictionary
+var impact_cells: Dictionary = {} # 击退后逻辑位置先变，地图飘字仍锚定受击原格。
 ## 战场局部 cell → 屏幕坐标（默认站立/可见顶面层；battle.gd 的 _float_cell_to_screen）。
 var cell_screen_fn: Callable
 ## 飘字容器（battle_ui.get_float_text_container）。
@@ -46,6 +47,8 @@ func spawn_action_float_text(unit_id: StringName, text: String, color: Color, fo
 	var unit: Dictionary = grid.units.get(unit_id, {})
 	if unit.is_empty():
 		return
+	if impact_cells.has(unit_id):
+		unit = {position = impact_cells[unit_id]}
 	spawn_float_text(unit, text, color, font_size)
 
 

@@ -4,7 +4,36 @@
  * 传输形状对齐 server/assets.mjs 的描述符合同（源头 scripts/assets/user_asset_catalog.gd）。
  */
 
-export type AssetKind = "terrain" | "plant" | "building" | "character" | "weapon" | "text"
+export type CreatableAssetKind =
+  | "terrain"
+  | "plant"
+  | "building"
+  | "character"
+  | "weapon"
+  | "text"
+  | "effect"
+  | "skill"
+  | "dialogue_background"
+  | "stage"
+export type AssetKind = CreatableAssetKind | "bgm"
+
+/** 特效帧动画载荷（shared/pixel_effect.mjs 的 web 侧别名；字段合同见该模块）。 */
+export type PixelEffectField = {
+  events?: import("../../../shared/pixel_effect.mjs").PixelEffect["events"]
+  audio?: import("../../../shared/pixel_effect.mjs").PixelEffect["audio"]
+  version: 1
+  frameWidth: number
+  frameHeight: number
+  columns: number
+  frameCount: number
+  fps: number
+  pivotX: number
+  pivotY: number
+  pngBase64?: string
+  gifBase64?: string
+  source?: string
+  [key: string]: unknown
+}
 
 /** 文本素材分类：script = 剧本，setting = 设定文档。 */
 export type TextCategory = "script" | "setting"
@@ -22,10 +51,11 @@ export interface AssetRender {
   pivot_space?: "content" | "frame"
   pivot?: { x: number; y: number }
   scale?: number
-  footprint?: { w: number; h: number }
+  footprint?: { w: number; h: number; cells?: [number, number][] }
   ground_width_px?: number
   interior?: Record<string, unknown>
   direction_mode?: string
+  shadow_mode?: "footprint" | "alpha"
   [key: string]: unknown
 }
 
@@ -65,11 +95,37 @@ export interface AssetProfileAudioEntry {
   [key: string]: unknown
 }
 
+// ---- 角色档案对话组（profile.dialogues）：NPC 气泡对话 ----
+
+/** 触发条件类型：level = 最近一次成功出征的关卡 id；map = 地图正文 id（非档案 UUID）。 */
+export type DialogueConditionType = "level" | "map"
+
+export interface AssetDialogueCondition {
+  type: DialogueConditionType
+  value: string
+}
+
+/** 单条有序消息：senderId 空串 = 本人，其余为角色素材 ID（运行时缺席则跳过该句）。 */
+export interface AssetDialogueMessage {
+  senderId: string
+  text: string
+}
+
+/** 对话组：id 本素材内唯一且创建后稳定（改名只动 name）；条件全满足才播放，空条件不限。 */
+export interface AssetDialogue {
+  id: string
+  name: string
+  conditions: AssetDialogueCondition[]
+  messages: AssetDialogueMessage[]
+}
+
 export interface AssetProfile {
   avatar?: AssetProfileImageEntry | null
   turnaround?: AssetProfileImageEntry | null
   expressions?: Record<string, AssetProfileImageEntry> | null
   voices?: Record<string, AssetProfileAudioEntry> | null
+  /** NPC 气泡对话组（对话编辑页维护；空组列表应省略该键）。 */
+  dialogues?: AssetDialogue[]
   [key: string]: unknown
 }
 
@@ -77,10 +133,39 @@ export interface AssetDescriptor {
   id: string
   kind: AssetKind
   name: string
-  /** 文本素材可省略（无来源图）；提供时仍必须是非空字符串。 */
+  /** 文本素材可省略。内置 BGM 固定为 res://assets/audio/bgm/<id>.mp3。 */
   image?: string
   /** 仅 kind=text：剧本 / 设定文档分类，必填。 */
   category?: TextCategory
+  /** 仅 kind=skill：绑定的特效素材 ID（同档案内，可省略 = 未绑定）。 */
+  effectId?: string
+  iconId?: string
+  skillId?: string
+  condition?: { kind: string; turns: number; amount?: number; maxStacks?: number }
+  onHit?: {
+    drainPercent?: number
+    knockback?: number
+    status?: { stat: string; value: number; turns: number }
+  }
+  professionIds?: string[]
+  desc?: string
+  type?: string
+  targetType?: string
+  element?: string
+  range?: number[]
+  power?: number
+  mpCost?: number
+  cooldown?: number
+  hitBonus?: number
+  stat?: string
+  buffValue?: number
+  buffTurns?: number
+  areaShape?: string
+  areaRadius?: number
+  effectParams?: { color?: string; particleDensity?: number; boardScale?: number }
+  /** 仅 kind=effect：帧动画载荷（可省略 = 草稿）。 */
+  stage?: import("../../../shared/stages.mjs").StageConfig
+  effect?: PixelEffectField
   tags?: string[]
   sha256?: string
   bytes?: number
@@ -112,6 +197,8 @@ export type PrecheckFile = {
 }
 
 export const ASSET_KINDS: AssetKind[]
+export const CREATABLE_ASSET_KINDS: CreatableAssetKind[]
+export const PURE_DESCRIPTOR_KINDS: AssetKind[]
 export const KIND_LABELS: Record<AssetKind, string>
 export const IMAGE_TYPES: string[]
 export const MAX_IMAGE_BYTES: number
@@ -133,10 +220,13 @@ export function textContentType(file: PrecheckFile & { name?: string }): string 
 export function isTextFile(file: PrecheckFile & { name?: string }): boolean
 
 export function validateAssetId(id: unknown): string | null
+export function bgmMediaPath(asset: AssetDescriptor): string | null
 export function validateAssetDescriptor(descriptor: unknown): DescriptorError | null
+/** 动画 JSON 导入容错解包：裸 effect 载荷或 {effect:{...}} 包裹，其余原样返回。 */
+export function unwrapPixelEffectImport(value: unknown): unknown
 export function validateProfile(descriptor: unknown): DescriptorError | null
 export function slugifyAssetId(name: string): string
-export function defaultDescriptor(input: { id: string; kind: AssetKind; name: string; image?: string; category?: TextCategory }): AssetDescriptor
+export function defaultDescriptor(input: { skillType?: string; id: string; kind: CreatableAssetKind; name: string; image?: string; category?: TextCategory }): AssetDescriptor
 export function precheckProfileUpload(input: { file: PrecheckFile; width: number; height: number; audio?: boolean }): DescriptorError | null
 
 export type ProfileSlotKind = "avatar" | "turnaround" | "expression" | "voice"
@@ -165,7 +255,7 @@ export interface EffectiveRender {
   scale: number
   groundWidthPx: number | null
   interior: Record<string, unknown> | null
-  footprint: { w: number; h: number }
+  footprint: { w: number; h: number; cells?: [number, number][] }
   directionMode?: string
   crop?: RenderCrop
 }
@@ -244,3 +334,25 @@ export function normalizeAnimationActions(
   animation: { [key: string]: unknown } | undefined | null,
   frameCount: number,
 ): { [pose: string]: ActionDecl }
+
+// ---- 角色档案对话组（profile.dialogues）：表单往返 ----
+
+export declare const DIALOGUE_CONDITION_TYPES: DialogueConditionType[]
+export declare const DIALOGUE_CONDITION_LABELS: { [type: string]: string }
+export declare const MAX_DIALOGUE_GROUPS: number
+export declare const MAX_DIALOGUE_CONDITIONS: number
+export declare const MAX_DIALOGUE_MESSAGES: number
+export declare const MAX_DIALOGUE_TEXT_CHARS: number
+
+export function validateProfileDialogues(
+  dialogues: unknown,
+  basePath?: string,
+): DescriptorError | null
+
+/** 描述符 dialogues → 表单模型（防御性归一，缺字段补默认）。 */
+export function dialoguesToForm(dialogues: unknown): AssetDialogue[]
+
+/** 对话表单 → 描述符值：校验失败带 error/path；空数组返回 dialogues: undefined（删键）。 */
+export function dialoguesFromForm(
+  groups: unknown,
+): { error?: string; path?: string; dialogues?: AssetDialogue[] }

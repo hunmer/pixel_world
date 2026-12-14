@@ -9,6 +9,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
+import { mapPath, readMapEnvelope } from "./map-storage.mjs"
 import { compileLevel } from "./levels.mjs"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -147,7 +148,8 @@ test("已保存的旧图层地图只保留展开后的方块、植物和建筑",
     })
     assert.equal(response.status, 200)
     assert.deepEqual((await response.json()).document, edited)
-    assert.deepEqual(JSON.parse(await readFile(file, "utf8")).document, edited)
+    await assert.rejects(readFile(file), { code: "ENOENT" })
+    assert.deepEqual(readMapEnvelope(join(directory, id, "info.json")).document, edited)
   } finally {
     await studio.cleanup()
   }
@@ -274,7 +276,7 @@ test("旧信封无缩略图：列表懒补全并回写盘上信封", async () =>
     assert.equal(maps.length, 1)
     assert.match(maps[0].thumbnail, /^data:image\/svg\+xml;base64,/)
 
-    const stored = JSON.parse(await readFile(envelopePath, "utf8"))
+    const stored = readMapEnvelope(mapPath(mapsRoot, projectId, legacyId))
     assert.match(stored.thumbnail, /^data:image\/svg\+xml;base64,/, "补全的缩略图应回写信封")
     assert.equal(stored.revision, 3, "回写不得改动修订与文档")
     assert.deepEqual(stored.document, rowsDocument)
@@ -460,25 +462,62 @@ test("mapsRoot 默认落在 database 同级 projects，显式指定优先", asyn
     const { id } = await createMap(first.base, projectId, rowsDocument)
     await first.stop()
 
-    const envelope = JSON.parse(await readFile(join(directory, "projects", projectId, "maps", `${id}.json`), "utf8"))
+    const dir = join(directory, "projects", projectId, "maps", id)
+    const envelope = JSON.parse(await readFile(join(dir, "info.json"), "utf8"))
+    assert.ok(!("thumbnail" in envelope))
+    assert.deepEqual(JSON.parse(await readFile(join(dir, "blocks.json"), "utf8")), { rows: rowsDocument.rows })
+    assert.match(await readFile(join(dir, "thumbnail.svg"), "utf8"), /^<svg/)
     assert.equal(envelope.id, id)
     assert.equal(envelope.revision, 1)
     assert.equal(envelope.name, "字符画草稿")
-    assert.deepEqual(envelope.document, rowsDocument)
+    const { rows, ...info } = rowsDocument
+    assert.deepEqual(envelope.document, info)
 
     const mapsRoot = join(directory, "custom-maps")
     const second = await startStudio({ directory, database, mapsRoot })
     try {
       const otherProject = await createProject(second.base, "雾港")
       const other = await createMap(second.base, otherProject, matrixDocument)
-      const stored = await readFile(join(mapsRoot, otherProject, "maps", `${other.id}.json`), "utf8")
-      assert.deepEqual(JSON.parse(stored).document, matrixDocument)
-      await assert.rejects(readFile(join(directory, "projects", otherProject, "maps", `${other.id}.json`), "utf8"))
+      const stored = readMapEnvelope(mapPath(mapsRoot, otherProject, other.id))
+      assert.deepEqual(stored.document, matrixDocument)
+      await assert.rejects(readFile(join(directory, "projects", otherProject, "maps", other.id, "info.json"), "utf8"))
     } finally {
       await second.cleanup()
     }
   } finally {
     await rm(directory, { force: true, recursive: true })
+  }
+})
+
+test("Godot 预览按关卡类型区分场景 NPC 和战斗敌军", async () => {
+  const previews = []
+  const studio = await startStudio({ launchMapPreview: async (document) => previews.push(document) })
+  try {
+    const projectId = await createProject(studio.base)
+    const map = await createMap(studio.base, projectId, rowsDocument)
+    const path = mapsPath(projectId, `/${map.id}/godot-preview`)
+    const levels = `/api/v1/projects/${projectId}/levels`
+    const created = await request(studio.base, "POST", levels, { document: { mapId: map.id, mapType: "scene" } })
+    assert.equal(created.status, 201)
+    const level = await created.json()
+    const document = { ...rowsDocument, victory: { type: "rout" }, rows: ["...", "...", "..."] }
+    assert.equal((await request(studio.base, "POST", path, { document })).status, 204)
+    assert.deepEqual(previews[0], { ...rowsDocument, rows: document.rows, mapType: "scene", npcUnits: rowsDocument.enemyUnits, enemyUnits: [] })
+    assert.equal((await request(studio.base, "POST", path, { document: { ...document, playerUnits: [] } })).status, 400)
+    const updated = await request(studio.base, "PUT", `${levels}/${level.id}`, {
+      revision: level.revision, document: { mapId: map.id, mapType: "battle" },
+    })
+    assert.equal(updated.status, 200)
+    assert.equal((await request(studio.base, "POST", path, { document })).status, 204)
+    assert.deepEqual(previews[1], document)
+    const enabled = await request(studio.base, "PUT", `${levels}/${level.id}`, {
+      revision: (await updated.json()).revision, document: { mapId: map.id, testMap: true },
+    })
+    assert.equal(enabled.status, 200)
+    assert.equal((await request(studio.base, "POST", path, { document })).status, 204)
+    assert.deepEqual(previews[2], { ...document, testMap: true })
+  } finally {
+    await studio.cleanup()
   }
 })
 
@@ -492,12 +531,19 @@ test("Godot 预览使用编辑快照并保留已保存草稿", async () => {
     const edited = { ...rowsDocument, name: "未保存的地图", rows: ["...", "...", "..."], enemyUnits: [] }
     assert.equal((await request(studio.base, "POST", path, { document: edited })).status, 204)
     assert.deepEqual(previews, [edited])
+    const battle = {
+      ...rowsDocument, playerUnits: [], initialRoster: [{ classId: "swordsman", name: "队长" }],
+      deploymentLimit: 1, victory: { type: "defend_turns", turns: 3 },
+      reinforcements: [{ turn: 2, positions: [{ x: 1, y: 0 }], units: [{ class: "berserker" }] }],
+    }
+    assert.equal((await request(studio.base, "POST", path, { document: battle })).status, 204)
+    assert.deepEqual(previews[1], battle)
     const saved = await request(studio.base, "GET", mapsPath(projectId, `/${map.id}`))
     assert.deepEqual(await saved.json(), map)
 
     const invalid = await request(studio.base, "POST", path, { document: { ...edited, rows: ["?"] } })
     assert.equal(invalid.status, 400)
-    assert.equal(previews.length, 1)
+    assert.equal(previews.length, 2)
   } finally {
     await studio.cleanup()
   }
@@ -540,9 +586,9 @@ test("入口支持 STUDIO_DATABASE、STUDIO_MAPS_ROOT 与 STUDIO_GAME_ROOT", asy
 
     const projectId = await createProject(base)
     const { id } = await createMap(base, projectId, rowsDocument)
-    const stored = JSON.parse(await readFile(join(mapsRoot, projectId, "maps", `${id}.json`), "utf8"))
+    const stored = JSON.parse(await readFile(join(mapsRoot, projectId, "maps", id, "info.json"), "utf8"))
     assert.equal(stored.revision, 1)
-    await assert.rejects(readFile(join(directory, "db", "projects", projectId, "maps", `${id}.json`), "utf8"))
+    await assert.rejects(readFile(join(directory, "db", "projects", projectId, "maps", id, "info.json"), "utf8"))
 
     const storage = await fetch(`${base}/api/v1/projects/${projectId}/storage`)
     assert.equal(storage.status, 200)

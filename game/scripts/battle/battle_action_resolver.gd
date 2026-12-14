@@ -117,7 +117,7 @@ static func resolve_skill(
 		return { skill = {}, deaths = [], exp = { amount = 0, gained = false, levels = [] } }
 	# 出手转身（同 resolve_attack：面向首个目标，只转施放者）。
 	FacingRules.face_toward(caster, targets[0][&"position"])
-	var result: Dictionary = SkillSystem.execute(caster, targets, skill_id)
+	var result: Dictionary = SkillSystem.execute(caster, targets, skill_id, grid)
 	var deaths: Array = []
 	for h in result[&"hits"]:
 		if bool(h.get(&"died", false)):
@@ -215,6 +215,7 @@ static func _apply_pincer(
 	if partner.is_empty():
 		return info
 	var dmg: int = CombatSystem.pincer_damage(partner, target, defender_tile_def)
+	WeaponData.spend(partner)
 	# 追击友军面向目标（只转身；不移动、不动 hasActed/hasMoved）。
 	FacingRules.face_toward(partner, target[&"position"])
 	var hp_before := int(target[&"hp"])

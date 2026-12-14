@@ -1,3 +1,4 @@
+import type { Difficulty } from "./unitDifficulty"
 // MapEditorPanels.tsx — 编辑态右栏 Tabs 装配：单位 / 区域（方块替换 + 区域
 // 五件套与预设 + 批量指令）/ 预设（参数化方块高度场）/ 素材 / 选中五页签。
 // 各页签的具体实现已有独立面板组件（UnitsPanel/ReplacePanel/RegionPanel/
@@ -28,6 +29,8 @@ import type { UnitSelection, UnitSide, UnitView } from "./types"
 import type { UnitPortraits } from "./unitPortraits"
 
 export interface MapEditorPanelsProps {
+  difficulty: Difficulty
+  onDifficultyChange: (key: Difficulty) => void
   editorTab: string
   footerActions: ReactNode
   onTabChange: (tab: string) => void
@@ -212,8 +215,14 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
       </TabsList>
       <TabsContent value="units" className="grid content-start gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
       <UnitsPanel
+        isScene={(document as { mapType?: string }).mapType === "scene"}
+        difficulty={props.difficulty}
+        onDifficultyChange={props.onDifficultyChange}
+        limit={(document as { deploymentLimit?: number }).deploymentLimit}
+        onLimitChange={(deploymentLimit) => applyEdit("修改我方出场上限", (doc) => ({ ...doc, deploymentLimit }))}
         units={units}
         portraits={portraits}
+        assets={assets}
         selection={selection}
         onSelectUnit={onSelectUnit}
         onAddCharacter={onAddCharacter}
@@ -287,6 +296,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
       </TabsContent>
       <TabsContent value="asset" className="flex min-h-0 flex-col gap-4 text-sm">
       <AssetBrushPanel
+        isScene={(document as { mapType?: string }).mapType === "scene"}
         {...props.torchBrush}
         projectId={projectId}
         assets={assets}
@@ -332,6 +342,7 @@ export function MapEditorPanels(props: MapEditorPanelsProps) {
           selection={selectedMapItem}
           building={selectedBuilding}
           buildingAsset={selectedBuildingAsset}
+          onAssetSaved={onRetryAssets}
           cell={selectedCell}
           onBuildingRotationChange={onSelectedBuildingRotationChange}
           onBuildingScaleChange={onSelectedBuildingScaleChange}

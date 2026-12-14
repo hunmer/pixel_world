@@ -2,22 +2,14 @@ extends CanvasLayer
 
 const BattleStageSceneScript = preload("res://scripts/battle/battle_stage_scene.gd")
 const BACKDROP_LAYER := -10
-const SCENES := [
-	{"id": "flower_meadow", "label": "花海", "path": "res://scenes/FlowerMeadowBattleStage.tscn"},
-	{"id": "original", "label": "原版舞台", "path": "res://scenes/OriginalBattleStage.tscn"},
-	{
-		"id": "pine_clearing", "label": "松林空地", "path": "res://scenes/PineClearingBattleStage.tscn",
-		"preview_teams": {&"player": [&"hero", &"mercenary"], &"enemy": [&"thief", &"ash_berserker"]},
-	},
-	{
-		"id": "broadleaf_path", "label": "阔叶林小径", "path": "res://scenes/BroadleafPathBattleStage.tscn",
-		"preview_teams": {&"player": [&"knight_officer", &"priest"], &"enemy": [&"best_friend", &"mercenary"]},
-	},
-	{
-		"id": "ancient_grove", "label": "巨木古林", "path": "res://scenes/AncientGroveBattleStage.tscn",
-		"preview_teams": {&"player": [&"elf_companion", &"veteran_shieldbearer"], &"enemy": [&"hierarch", &"young_crusader"]},
-	},
-]
+const STAGE = preload("res://scenes/BattleStage.tscn")
+static var SCENES: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/battle_stages.json"))
+const PREVIEW_TEAMS := {
+	"pine_clearing": {&"player": [&"hero", &"mercenary"], &"enemy": [&"thief", &"ash_berserker"]},
+	"broadleaf_path": {&"player": [&"knight_officer", &"priest"], &"enemy": [&"best_friend", &"mercenary"]},
+	"ancient_grove": {&"player": [&"elf_companion", &"veteran_shieldbearer"], &"enemy": [&"hierarch", &"young_crusader"]},
+}
+var _selected_config: Dictionary = {}
 
 var _environment: Environment
 var _backdrop: BattleStageSceneScript
@@ -75,23 +67,16 @@ static func add_debug_controls(
 	return row
 
 
-func apply_scene(index: int) -> BattleStageSceneScript:
-	if index == _selected_index:
+func apply_scene(index: int, config: Dictionary = {}, chapter: Dictionary = {}) -> BattleStageSceneScript:
+	if index == _selected_index and config == _selected_config:
 		return _backdrop
-	var path: String = SCENES[index].path
-	var scene := load(path) as PackedScene
-	var next_backdrop := scene.instantiate() if scene != null else null
-
 	if is_instance_valid(_backdrop):
 		remove_child(_backdrop)
 		_backdrop.queue_free()
-	_backdrop = next_backdrop as BattleStageSceneScript
-	var show_floor := true
 	_selected_index = index
-	if _backdrop != null:
-		add_child(_backdrop)
-		show_floor = _backdrop.use_stage_floor
-	elif next_backdrop != null:
-		next_backdrop.free()
-	_environment.background_mode = Environment.BG_CLEAR_COLOR if show_floor else Environment.BG_CANVAS
+	_selected_config = config.duplicate(true)
+	_backdrop = STAGE.instantiate()
+	_backdrop.configure(SCENES[index], config, chapter)
+	add_child(_backdrop)
+	_environment.background_mode = Environment.BG_CLEAR_COLOR if _backdrop.use_stage_floor else Environment.BG_CANVAS
 	return _backdrop

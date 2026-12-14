@@ -3,7 +3,7 @@
 // 应用预设 = 把 snapshot 装载进粘贴链路（applyRegionPaste，整笔撤销）。
 const KEY_PREFIX = "game-archive.presets.v1"
 const PRESET_LIMIT = 50
-const SIDES = new Set(["playerUnits", "enemyUnits"])
+const SIDES = new Set(["playerUnits", "enemyUnits", "npcUnits"])
 
 export function presetStorageKey(mapId) {
   return `${KEY_PREFIX}:${mapId}`

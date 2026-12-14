@@ -6,7 +6,7 @@
 // 建筑、角色图集读自固定档案的 content/；地皮读 Godot 导出的方块预览，
 // 植物沿用游戏编辑器共享的 tiles 贴图。描述符与真实字节均入库，image 为来源标识。
 // 地皮/植物补成可摆放素材；不会回写旧地图原生地形或装饰引用。
-// 角色档案（profile）同样播种：语音集读 gameRoot 的 voice_registry.json（样本
+// 角色档案（profile）同样播种：语音集读 gameRoot 的 voice_registry.json（样本和战斗
 // 语音），头像与表情集从 64px 精灵图切姿态帧（与 character_sheet.gd 的
 // POSE_CELLS 对齐）；槽位已有用户版本（哈希不同）不覆盖，与素材同幂等策略。
 // 稳定关卡 ID：战役发布带 campaignLevelIds（= data/campaign.json 的源关卡 ID，
@@ -381,20 +381,28 @@ async function seed({ baseUrl, gameRoot, contentRoot, includePlaceables, fetchIm
 					})
 				}
 			}
-			// 语音集：registry 样本（cut/ 情绪切分未入种子内容，暂只播 sample）。
+			// 旧声线保留在 sample，新声线按注册表指定的槽位播种。
 			const voiceEntry = voiceByCharacter[characterId]
-			if (isPlainObject(voiceEntry) && typeof voiceEntry.sample === "string") {
-				const wavPath = join(contentRoot, VOICE_DIR, basename(voiceEntry.sample.replace("res://", "")))
-				if (existsSync(wavPath)) {
-					await reconcileProfileSlot({
-						assetId: id,
-						slotPath: "voices/sample",
-						currentEntry: profile.voices?.sample,
-						bytes: readFileSync(wavPath),
-						contentType: "audio/wav",
-						label: "样本语音",
-					})
-				}
+			if (!isPlainObject(voiceEntry)) continue
+			const sampleKey = voiceEntry.sample_slot === "sample_2" ? "sample_2" : "sample"
+			const clips = { ...voiceEntry.voices, [sampleKey]: { path: voiceEntry.sample } }
+			if (sampleKey === "sample_2") {
+				clips.sample = { path: `res://assets/audio/voice/voice_${characterId}_sample_ja.wav` }
+			}
+			for (const [key, clip] of Object.entries(clips)) {
+				if (!/^[a-z_0-9]+$/.test(key) || typeof clip?.path !== "string") continue
+				const relative = clip.path.replace(/^res:\/\/assets\/audio\/voice\//, "")
+				if (!/^(?:[a-z0-9_]+\/)?[a-z0-9_]+\.wav$/.test(relative)) continue
+				const wavPath = join(contentRoot, VOICE_DIR, relative)
+				if (!existsSync(wavPath)) continue
+				await reconcileProfileSlot({
+					assetId: id,
+					slotPath: `voices/${key}`,
+					currentEntry: profile.voices?.[key],
+					bytes: readFileSync(wavPath),
+					contentType: "audio/wav",
+					label: clip.line_ja ?? "样本语音",
+				})
 			}
 		}
 	}

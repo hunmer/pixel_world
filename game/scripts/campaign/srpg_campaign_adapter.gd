@@ -13,6 +13,8 @@ extends RefCounted
 
 class_name SrpgCampaignAdapter
 
+const Roster := preload("res://scripts/campaign/campaign_roster.gd")
+const Loader := preload("res://scripts/core/battlefield_loader.gd")
 const CampaignFormatScript := preload("res://scripts/scenes/campaign_format.gd")
 const EquipmentDataScript := preload("res://scripts/core/equipment.gd")
 const EquipmentIconsScript := preload("res://scripts/core/equipment_icons.gd")
@@ -38,7 +40,7 @@ const TERRAIN_LABELS := {
 
 ## 占位系统统一提示（UI 原样显示；不触发任何消费）。
 const NOTICE_SKILLTREE := "技能树 / 转职系统尚未接入：此处仅展示该单位已学技能，不消耗任何资源。"
-const NOTICE_DEPLOY := "当前版本全员出征（无部署选择接口），不可调整出战名单。"
+const NOTICE_DEPLOY := "剧情角色优先出场，其余队员按队伍顺序自动补位。"
 const NOTICE_UIKIT := "素材与立绘来自 srpg-ui-prototype 原型目录；设置为游戏真实设置。"
 
 ## 可由设置屏修改的真实 Settings 键 → {label, kind, options?}。
@@ -210,7 +212,9 @@ static func chapter_model(session: Node, chapter_id: String) -> Dictionary:
 
 static func _chapter_model(level: Dictionary, position_index: int, profile: Dictionary) -> Dictionary:
 	var level_id := String(level.get("id", ""))
-	var chapter: Dictionary = _load_chapter(level)
+	var formation := Loader.select_formation(_load_chapter(level), str(profile.get("difficulty_preset", "")))
+	var chapter: Dictionary = formation.get("chapter", formation)
+	var order := Roster.deployment_order(chapter, profile.get("roster", []))
 	CampaignDifficultyScript.apply_chapter(chapter, str(profile.get("difficulty_preset", "")), profile.get("difficulty_overrides", {}))
 	var victory: Dictionary = chapter.get("victory", {})
 	var completed := bool(level.get("completed", false))
@@ -246,7 +250,9 @@ static func _chapter_model(level: Dictionary, position_index: int, profile: Dict
 			CampaignFormatScript.as_int(chapter.get("height", 0), 0),
 		],
 		"enemy_count": enemy_units.size(),
-		"player_count": player_units.size(),
+		"player_count": order.size() if not order.is_empty() else player_units.size(),
+		"deployment_limit": int(chapter.get("deploymentLimit", order.size())),
+		"deployment_order": order,
 		"enemy_levels": _level_range(enemy_units),
 		"has_reinforcements": not (chapter.get("reinforcements", []) as Array).is_empty() if chapter.get("reinforcements", []) is Array else false,
 		"hosting": bool(chapter.get("hosting", false)),
@@ -410,7 +416,7 @@ static func _reward_items(raw: Variant) -> Array:
 # ============================================================
 
 ## 整备屏模型：真实档案花名册 + 装备（EquipmentData 权威）+ 共享背包 + 关卡简报。
-## 全员出征：deployed 恒 true，deployment_limit = 花名册人数，附占位提示。
+## 与实际出征共用角色顺序与人数上限。
 static func prep_model(session: Node, chapter_id: String, selected_unit_id := "", active_tab := "units", selected_entry_id := "") -> Dictionary:
 	var profile: Dictionary = CampaignFormatScript.call_raw_dict(session, "get_profile")
 	var chapter := chapter_model(session, chapter_id)
@@ -419,7 +425,10 @@ static func prep_model(session: Node, chapter_id: String, selected_unit_id := ""
 	if roster is Array:
 		for raw: Variant in roster:
 			if raw is Dictionary:
-				units.append(_unit_model(raw))
+				var model := _unit_model(raw, int(profile.get("gold", 0)))
+				if chapter.has("deployment_order"):
+					model["deployed"] = units.size() in chapter.deployment_order
+				units.append(model)
 	var selected := _selected_unit(units, selected_unit_id)
 	var inventory: Array = _inventory_model(profile.get("inventory", []))
 	var selected_entry := _selected_entry(selected, inventory, selected_entry_id)
@@ -428,8 +437,8 @@ static func prep_model(session: Node, chapter_id: String, selected_unit_id := ""
 		"units": units,
 		"selected_unit_id": String(selected.get("id", "")),
 		"selected_unit": selected,
-		"deployment_limit": units.size(),
-		"deployed_count": units.size(),
+		"deployment_limit": chapter.get("deployment_limit", units.size()),
+		"deployed_count": chapter.get("player_count", units.size()),
 		"active_tab": active_tab if active_tab != "" else "units",
 		"tabs": ["units", "inventory", "deploy"],
 		"inventory": inventory,
@@ -480,7 +489,7 @@ static func _selected_unit(units: Array, selected_unit_id: String) -> Dictionary
 
 
 ## 档内单位 → 整备屏单位模型（数值全部来自权威 API，不含原型示例值）。
-static func _unit_model(unit: Dictionary) -> Dictionary:
+static func _unit_model(unit: Dictionary, gold: int) -> Dictionary:
 	var uid := String(unit.get("id", ""))
 	var class_id := StringName(String(unit.get("classId", "")))
 	var stats: Dictionary = unit.get("stats", {}) if unit.get("stats", {}) is Dictionary else {}
@@ -501,12 +510,22 @@ static func _unit_model(unit: Dictionary) -> Dictionary:
 			"equipped": entry_id != "",
 		}
 	var catalog: Array = []
+	var listed := {}
 	for item: Variant in EquipmentDataScript.catalog_for(class_id):
 		if item is not Dictionary:
 			continue
 		var entry: Dictionary = item
 		var entry_id := String(entry.get("id", ""))
 		var check: Dictionary = EquipmentDataScript.can_equip(unit, StringName(entry_id))
+		var wid := StringName(EquipmentDataScript.get_entry(StringName(entry_id)).get(&"weapon_id", &""))
+		listed[wid] = true
+		var stock := WeaponDataScript.stock(unit, wid)
+		var emergency := WeaponDataScript.emergency_replacement(unit, wid, gold)
+		if wid != &"" and not emergency and (stock.copies.is_empty() or stock.depleted):
+			check = {ok = false, reason = "请前往商店维修" if stock.depleted else "请前往商店购买"}
+		var durability := PackedStringArray()
+		for copy in stock.copies:
+			durability.append(WeaponDataScript.instance_summary(copy))
 		catalog.append({
 			"id": entry_id,
 			"name": String(entry.get("name", entry_id)),
@@ -517,8 +536,27 @@ static func _unit_model(unit: Dictionary) -> Dictionary:
 			"stats": (entry.get("stats", {}) as Dictionary).duplicate(),
 			"universal": bool(entry.get("universal", false)),
 			"can_equip": bool(check.get("ok", false)),
+			"durability": "、".join(durability),
+			"replace_broken": emergency,
+			"weapon_id": String(wid),
 			"reason": String(check.get("reason", "")),
 			"equipped": equipped.values().has(StringName(entry_id)) or equipped.values().has(entry_id),
+		})
+	for copy in unit.get("weaponBag", []):
+		if listed.has(copy.id):
+			continue
+		listed[copy.id] = true
+		var stock := WeaponDataScript.stock(unit, copy.id)
+		var emergency := WeaponDataScript.emergency_replacement(unit, copy.id, gold)
+		var base: Dictionary = WeaponDataScript.WEAPONS[copy.id]
+		var durability := PackedStringArray()
+		for instance in stock.copies:
+			durability.append(WeaponDataScript.instance_summary(instance))
+		catalog.append({
+			"id": String(copy.id), "name": String(base.name),
+			"slot": "staff" if base.type == &"staff" else "weapon",
+			"durability": "、".join(durability), "replace_broken": emergency,
+			"can_equip": emergency, "equipped": not stock.depleted, "reason": "请前往商店维修" if stock.depleted else "初始武器",
 		})
 	var weapon: Dictionary = WeaponDataScript.unit_weapon(unit)
 	var skills: Array = []
@@ -614,6 +652,35 @@ static func shop_model(session: Node) -> Dictionary:
 			"owned": owned_count, "can_buy": reason.is_empty(), "reason": reason,
 			"sell_price": sell_price, "can_sell": sell_price > 0 and owned_count > 0 and session.has_method("sell_item"),
 		})
+	var roster := {}
+	for unit in profile.get("roster", []):
+		roster[unit.id] = unit
+	if session.has_method("weapon_offers"):
+		for offer in session.call("weapon_offers"):
+			var unit: Dictionary = roster[offer.unit_id]
+			var w: Dictionary = WeaponDataScript.WEAPONS[offer.weapon_id]
+			var title := "%s · %s" % [unit.name, w.name]
+			var detail := ""
+			if offer.category == "weapons":
+				title += " · " + WeaponDataScript.QUALITIES[offer.quality]
+				detail = "威力 %d · 命中 %d · 耐久 %d" % [w.might + offer.quality, w.hit, w.uses]
+				if offer.quality == 2:
+					detail += " · 仅限%s使用" % unit.name
+			else:
+				var entry: Dictionary = unit.weaponBag[offer.slot]
+				title = "%s #%d · %s" % [unit.name, offer.slot + 1, WeaponDataScript.display_name(entry)]
+				if offer.category == "repairs":
+					detail = "耐久 %s → %d/%d" % [WeaponDataScript.durability_text(entry), w.uses, w.uses]
+				else:
+					var might := int(w.might) + WeaponDataScript.bonus(entry)
+					detail = "强化至 +%d · 威力 %d → %d · 伤害战技和治疗量 +1" % [entry.get("upgrade", 0) + 1, might, might + 1]
+			stock.append({
+				"id": offer.id, "name": title, "category": offer.category,
+				"description": detail, "price": offer.price, "remaining": -1,
+				"owned": WeaponDataScript.stock(unit, w.id).copies.size(), "can_buy": gold >= offer.price,
+				"reason": "" if gold >= offer.price else "金币不足", "sell_price": 0, "can_sell": false,
+				"icon": EquipmentIconsScript.get_texture(EquipmentDataScript.get_entry(w.id).get(&"icon_id", "01")),
+			})
 	return {"gold": gold, "stock": stock}
 
 

@@ -77,6 +77,76 @@ func _snapshot(tag: String) -> Dictionary:
 	}
 
 
+func _check_archive_skills(builtin: Dictionary) -> void:
+	var rule := {
+		"id": "storm_arc", "kind": "skill", "skillId": "storm_arc", "name": "雷弧", "desc": "雷电攻击",
+		"type": "damage", "targetType": "enemy", "element": "lightning", "mpCost": 9, "cooldown": 2,
+		"power": 16, "range": [2, 4], "iconId": "12", "effectId": "fx_lightning_strike",
+		"professionIds": ["bishop"], "hitBonus": 100,
+	}
+	var table := SkillData._archive_config([rule])
+	_expect(SkillData.set_context(table, "archive-fixture").ok, "独立档案无需注册或 fireball")
+	var sk := SkillData.get_skill(&"storm_arc")
+	_expect(sk.name == "雷弧" and sk.power == 16 and sk.range == [2, 4] and sk.iconId == &"12" and sk.effectId == "fx_lightning_strike", "新技能完整加载")
+	var mage := UnitFactory.create_random_unit(&"mage", "法师", &"player", 1, Vector2i.ZERO, ProfessionData.get_profession(&"mage"))
+	var bishop := UnitFactory.create_random_unit(&"bishop", "主教", &"player", 1, Vector2i.ZERO, ProfessionData.get_profession(&"bishop"))
+	var sword := UnitFactory.create_random_unit(&"sword", "剑士", &"enemy", 1, Vector2i(2, 0), ProfessionData.get_profession(&"swordsman"))
+	_expect(mage.skills.is_empty() and bishop.skills == [&"storm_arc"] and sword.skills.is_empty(), "只授予档案中现有且勾选的技能")
+	_expect(SkillData.get_skill(&"fireball").is_empty(), "删除的技能不能回退到另一招")
+	var mp := int(bishop.mp)
+	var result := SkillSystem.execute(bishop, [sword], &"storm_arc")
+	_expect(bishop.mp == mp - 9 and bishop.skillCooldowns.storm_arc == 2 and result.skill_id == &"storm_arc", "新技能实际扣费与冷却")
+	_expect(SkillData.set_context(SkillData._archive_config([])).ok and SkillData.SKILL_LIST.is_empty(), "主动清空不能复活内置技能")
+	SkillData.set_context(builtin, "explicit-snapshot")
+	SkillData.refresh_builtin()
+	_expect(SkillData.get_skill(&"fireball").mpCost == 6 and SkillData.default_skills_for(ProfessionData.get_profession(&"mage")).has(&"blizzard"), "显式快照优先")
+	SkillData.clear_context()
+
+
+func _check_in_place_skill_validation() -> void:
+	var base := {
+		"id": "whirlwind_slash", "kind": "skill", "skillId": "whirlwind_slash", "name": "旋风斩",
+		"desc": "以自身为中心攻击周围敌人", "type": "aoe", "targetType": "aoe_enemy",
+		"element": "physical", "mpCost": 7, "cooldown": 3, "power": 5, "hitBonus": 90,
+		"range": [0, 0], "areaShape": "diamond", "areaRadius": 1, "professionIds": ["swordsman"],
+	}
+	var table := SkillData._archive_config([base])
+	_expect(SkillData.set_context(table, "in-place-fixture").ok,
+		"原地范围夹具注入技能上下文")
+	var sk := SkillData.get_skill(&"whirlwind_slash")
+	_expect(not sk.is_empty() and sk.range == [0, 0] and sk.areaShape == "diamond" and sk.areaRadius == 1,
+		"合法原地菱形技能可加载")
+	var default_shape := base.duplicate(true)
+	default_shape.erase("areaShape")
+	_expect(bool(SkillData.validate_context({"defaultSkill": "whirlwind_slash", "skills": [default_shape]}).get("ok", false)),
+		"缺省 areaShape 按菱形接受原地范围")
+	var bad_cases := [
+		{"targetType": "aoe_ally"}, {"areaShape": "line"}, {"areaShape": "ring"}, {"areaShape": "cone"},
+		{"areaRadius": 0}, {"areaRadius": 1.5}, {"range": [1, 0]},
+		{"type": "damage", "targetType": "enemy"},
+	]
+	for patch: Dictionary in bad_cases:
+		var bad: Dictionary = base.duplicate(true)
+		bad.merge(patch, true)
+		_expect(not bool(SkillData.validate_context({"defaultSkill": "whirlwind_slash", "skills": [bad]}).get("ok", false)),
+			"非法原地范围快照被拒绝: %s" % str(patch))
+		_expect((SkillData._archive_config([bad]).get("skills", []) as Array).is_empty(),
+			"非法档案条目被跳过: %s" % str(patch))
+	var self_skill := base.duplicate(true)
+	self_skill.merge({
+		"id": "self_buff", "skillId": "self_buff", "type": "buff", "targetType": "self",
+		"stat": "str", "buffValue": 3, "buffTurns": 2, "range": [0, 0], "areaRadius": 0,
+	}, true)
+	self_skill.erase("areaShape")
+	_expect(bool(SkillData.validate_context({"defaultSkill": "self_buff", "skills": [self_skill]}).get("ok", false)),
+		"自身技能 [0,0] 保持合法")
+	var self_bad := self_skill.duplicate(true)
+	self_bad["range"] = [1, 1]
+	_expect(not bool(SkillData.validate_context({"defaultSkill": "self_buff", "skills": [self_bad]}).get("ok", false)),
+		"自身技能射程非 0 被拒绝")
+	SkillData.clear_context()
+
+
 func _run() -> void:
 	# ---- 0. 内置数据自检锚：内置 JSON/registry 必须恒过各 validate ----
 	var builtin_prof := _load_json("res://data/professions.json")
@@ -85,6 +155,8 @@ func _run() -> void:
 	var builtin_skills := _load_json("res://data/skills.json")
 	_expect(bool(SkillData.validate_context(builtin_skills).get("ok", false)),
 		"builtin skills.json passes validate_context")
+	_check_archive_skills(builtin_skills)
+	_check_in_place_skill_validation()
 	var builtin_items := _load_json("res://data/items.json")
 	_expect(bool(ItemData.validate_context(builtin_items).get("ok", false)),
 		"builtin items.json passes validate_context")

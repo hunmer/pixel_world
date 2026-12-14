@@ -482,7 +482,18 @@ func _run_b2_arena(settings: Node) -> void:
 	death_watcher.attach(battle._immersive_stage, battle.action_anim)
 	_reset_unit(attacker, 999)
 	_reset_unit(defender, 1)
+	var library := preload("res://scripts/studio/pixel_effect_library.gd")
+	var atlas := library.build_atlas(library.load_skills().effects["fx_sword_slash"])
+	var tail := {}
+	stage.impact_presented.connect(func(impact):
+		if impact.died:
+			stage.play_pixel_fx(impact, atlas)
+			stage._fx_player.fx_finished.connect(func(_fx):
+				var target: UnitSprite3D = stage._sprites[impact.target_id]
+				tail.visible = target.visible and target.unit.hp == 0
+			, CONNECT_ONE_SHOT))
 	await battle._resolve_combat(attacker, defender, func() -> void: pass)
+	_expect(tail.get("visible", false), "致死命中后 HP 应归零，目标应保留到特效末帧")
 	_expect(death_watcher.finished.size() == 1, "击杀演出 finished 应恰一次")
 	_expect(bool(defender.get(&"isDead", false)) or not battle.grid.units.has(defender.id),
 		"击杀后真实单位应死亡/移除")

@@ -72,6 +72,8 @@ func _test_fixed_project_campaign_entry() -> void:
 	_serve_live_campaign()
 	var local := LocalSyncScript.new(absolute_root)
 	_expect(local.catalog()["projects"][0]["playVersion"] == "live", "战役实时视图保持优先")
+	_expect(local.live_opening_source("local-contract-srv", PID).get("campaign_document", {}).has("opening"), "旧包可补读同项目开场")
+	_expect(local.live_opening_source("other", PID).is_empty() and local.live_opening_source("local-contract-srv", OTHER_PID).is_empty(), "开场不可跨服务器或项目")
 	_serve_live_battlefield()
 	_expect(local.catalog()["projects"][0]["playVersion"] == "2", "战场实时视图让位于固定档案的战役发布版")
 	var session := root.get_node("CampaignSession")
@@ -88,11 +90,11 @@ func _test_fixed_project_campaign_entry() -> void:
 	var local_list: PixelVBox = projects.get("_view").get("_local")
 	var play := local_list.get_child(0).get_child(1) as PixelButton
 	play.pressed.emit()
+	await scene_changed
 	await process_frame
-	await process_frame
-	_expect(is_instance_valid(current_scene) and current_scene.scene_file_path == "res://scenes/Campaign.tscn"
-		and current_scene.has_method("srpg_screen_id") and current_scene.srpg_screen_id() == "new_adventure",
-		"点击固定档案进入现有难度选择页")
+	var campaign := current_scene.get_node_or_null("Campaign")
+	_expect(current_scene.scene_file_path == "res://scenes/Game.tscn" and current_scene.get("project_id") == PID
+		and campaign != null and campaign.srpg_screen_id() == "title", "应用固定档案进入游戏菜单")
 	_expect(session.is_studio_campaign() and session.list_profiles().is_empty(), "选择前不创建战役存档")
 	if is_instance_valid(current_scene):
 		current_scene.queue_free()
@@ -264,6 +266,7 @@ func _add_campaign_assets(manifest: Dictionary, serve: Callable) -> void:
 ## live 自包含：字节写 releases/<pid>/live/blobs/<sha>（私有库），不落共享库。
 func _serve_live_campaign() -> void:
 	var campaign := JSON.stringify({
+		"opening": {"flow": {"id": "prologue"}},
 		"version": 1,
 		"levels": [{"index": 0, "id": "l1", "name": "第一关（草稿改名）", "source": "campaign/levels/1.json"}],
 		"rewards": {},

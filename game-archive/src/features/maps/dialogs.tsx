@@ -44,6 +44,7 @@ export interface ConfirmConfig {
   description?: string
   confirmLabel: string
   destructive?: boolean
+  confirmDisabled?: boolean
   onConfirm: () => void
 }
 
@@ -138,6 +139,7 @@ export function ConfirmDialog({ config, onClose }: { config: ConfirmConfig; onCl
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>取消</Button>
           <Button
+            disabled={config.confirmDisabled}
             variant={config.destructive ? "destructive" : "default"}
             onClick={() => {
               config.onConfirm()

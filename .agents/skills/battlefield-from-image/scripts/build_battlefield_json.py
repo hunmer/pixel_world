@@ -25,6 +25,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from footprints import initialize
+from restoration_audit import layout
 from seamless_tile import make_seamless_iso_tile
 
 
@@ -153,7 +155,6 @@ def main() -> None:
         bundled_buildings.append(bundle_sheet)
 
         im = Image.open(bundle_sheet)
-        fw, fh = int(b["footprint"]["w"]), int(b["footprint"]["h"])
         user_assets[aid] = {
             "id": aid,
             "name": b["cn_name"],
@@ -169,7 +170,8 @@ def main() -> None:
                 "mode": "full",
                 "crop": None,
                 "direction_mode": "four_directions",
-                "footprint": {"w": fw, "h": fh},
+                "footprint": b.get("footprint"),
+                **({"shadow_mode": b["shadow_mode"]} if "shadow_mode" in b else {}),
                 "ground_width_px": float(b.get("ground_width_px", cal.get("ground_width_px", 240.0))),
                 "pivot": b.get("pivot", cal.get("pivot", {"x": 0.5, "y": 0.84})),
                 "pivot_space": "frame",
@@ -177,6 +179,18 @@ def main() -> None:
                 **({"interior": b["interior"]} if b.get("interior") else {}),
             },
         }
+
+        render = user_assets[aid]["render"]
+        calibrated = all(key in b or key in cal for key in ("pivot", "ground_width_px"))
+        try:
+            fp = initialize(render, im, calibrated)
+        except ValueError as exc:
+            raise ValueError(f"{aid} {exc}") from exc
+        finally:
+            im.close()
+        render["footprint"] = fp
+        count = len(fp["cells"]) if "cells" in fp else fp["w"] * fp["h"]
+        print(f"{aid} 占地 {fp['w']}×{fp['h']}，实际 {count} 格")
 
     # 2. Collect & normalize 128x128 terrain tiles into bundle/tiles/
     for t in spec.get("tile_defs", []):
@@ -264,8 +278,15 @@ def main() -> None:
         "enemyUnits": spec["enemyUnits"],
         "user_assets": user_assets,
     }
+    if "npcUnits" in spec:
+        battlefield["npcUnits"] = spec["npcUnits"]
     if spec.get("reinforcements"):
         battlefield["reinforcements"] = spec["reinforcements"]
+
+    if battlefield["buildings"]:
+        errors = layout(battlefield, {}, buildings_only=True)
+        if errors:
+            raise ValueError("建筑布局检查失败\n" + "\n".join(errors))
 
     bundle_json = os.path.join(bundle_dir, f"{map_id}.json")
     with open(bundle_json, "w", encoding="utf-8") as f:

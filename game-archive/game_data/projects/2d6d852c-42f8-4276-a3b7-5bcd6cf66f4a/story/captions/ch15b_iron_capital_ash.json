@@ -94,7 +94,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "灰潮已席卷大陆腹地，天空飘落漫天灰白石化尘雪。光收集卷轴还不够，必须抵达北方「世界大树」才能发动终极力量。"
+          "text": "灰潮已席卷大陆腹地，天空飘落漫天灰白石化尘雪。光收集卷轴还不够，必须抵达北方「世界大树」才能发动终极力量。",
+          "background": "bg_ch15b_ash_snow_road"
         },
         {
           "speaker": "adjutant",
@@ -135,7 +136,8 @@
           "speaker": "emperor",
           "emotion": "stern",
           "sfx": "sfx_heavy_sword_clash",
-          "text": "回答朕！杀了朕之后，你们这些软弱的城邦拿什么挡住灰潮、拿什么阻止下一个二十年？！"
+          "text": "回答朕！杀了朕之后，你们这些软弱的城邦拿什么挡住灰潮、拿什么阻止下一个二十年？！",
+          "background": "bg_ch15b_ash_snow_road"
         },
         {
           "speaker": "hero",
@@ -160,7 +162,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_shockwave",
-          "text": "[帝国君主]震退周围守军，高举黑铁重剑，朝单膝跪地的[主角]劈出避无可避的致命一击！"
+          "text": "[帝国君主]震退周围守军，高举黑铁重剑，朝单膝跪地的[主角]劈出避无可避的致命一击！",
+          "background": "bg_ch15b_ash_snow_road"
         },
         {
           "speaker": "best_friend",
@@ -197,7 +200,8 @@
         {
           "speaker": "pegasus",
           "emotion": "cry",
-          "text": "什么……原来你那天失踪……是为了去找救她的办法……对不起，我骂你是懦夫，我什么都不知道……对不起！！"
+          "text": "什么……原来你那天失踪……是为了去找救她的办法……对不起，我骂你是懦夫，我什么都不知道……对不起！！",
+          "voice_slot": "sorry"
         },
         {
           "speaker": "hero",
@@ -231,7 +235,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "重创的[帝国君主]力战而亡。主角团踏过灰雪，终于抵达枯荣交界的「世界大树」根下。四卷残卷时隔二十年再次合一，璀璨的源脉光柱直冲云霄。"
+          "text": "重创的[帝国君主]力战而亡。主角团踏过灰雪，终于抵达枯荣交界的「世界大树」根下。四卷残卷时隔二十年再次合一，璀璨的源脉光柱直冲云霄。",
+          "background": "bg_ch15b_world_tree_roots"
         },
         {
           "speaker": "adjutant",

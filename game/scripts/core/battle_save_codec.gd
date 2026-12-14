@@ -432,12 +432,22 @@ static func _validate_units(units: Array, faction_key: String, width: int, heigh
 			if not buff is Dictionary:
 				return "单位 %s buffs[%d] 不是对象" % [id, bi]
 			var stat := StringName(String(buff.get("stat", "")))
-			if not empty_stats.has(stat):
+			if not empty_stats.has(stat) and not BuffSystem.CONDITIONS.has(stat):
 				return "单位 %s buff 未知属性: %s" % [id, String(stat)]
 			buff["stat"] = stat
 			buff["value"] = int(buff.get("value", 0))
 			buff["turns"] = int(buff.get("turns", 0))
 			buff["label"] = String(buff.get("label", ""))
+			if buff.has("stacks"):
+				var stacks_value: Variant = buff["stacks"]
+				if not stacks_value is int or int(stacks_value) <= 0:
+					return "单位 %s buff stacks 无效: %s" % [id, str(stacks_value)]
+				buff["stacks"] = int(stacks_value)
+			if buff.has("active"):
+				var active_value: Variant = buff["active"]
+				if not active_value is bool or not bool(active_value):
+					return "单位 %s buff active 无效: %s" % [id, str(active_value)]
+				buff["active"] = true
 		var cds: Variant = unit.get("skillCooldowns", {})
 		if not cds is Dictionary:
 			return "单位 %s skillCooldowns 不是对象" % id
@@ -453,6 +463,9 @@ static func _validate_units(units: Array, faction_key: String, width: int, heigh
 		var eq_err := EquipmentDataScript.normalize_unit_equipment(unit)
 		if eq_err != "":
 			return eq_err
+		var bag_error := WeaponData.normalize_bag(unit)
+		if not bag_error.is_empty():
+			return "单位 %s %s" % [id, bag_error]
 	return ""
 
 

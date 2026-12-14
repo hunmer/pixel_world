@@ -10,6 +10,7 @@ import {
   getAsset,
   listAssets,
   listAssetsPage,
+  previewEffectInGodot,
   profileBlobUrl,
   putAsset,
   uploadAssetBlob,
@@ -285,6 +286,69 @@ test("listAssetsPage 旧形状响应（无分页字段）回退：total=条数�
   assert.equal(result.limit, null)
   assert.equal(result.hasMore, false)
   assert.deepEqual(result.assets, [{ id: "a" }, { id: "b" }])
+})
+
+// —— previewEffectInGodot：POST {document} 当前描述符快照 → 204；错误码透传 {error} ——
+
+const EFFECT_DOCUMENT = {
+  id: "fx_flame",
+  kind: "effect",
+  name: "火焰柱",
+  effect: {
+    version: 1,
+    frameWidth: 64,
+    frameHeight: 64,
+    frameCount: 12,
+    columns: 8,
+    fps: 12,
+    pivotX: 32,
+    pivotY: 32,
+    pngBase64: "iVBORw0KGgo=",
+    source: "flame/pillar",
+  },
+}
+
+test("previewEffectInGodot POST 当前描述符快照到 godot-preview，204 无响应体即成功", async () => {
+  const calls = mockFetch(() => jsonResponse(204))
+  await previewEffectInGodot(UUID, "fx_flame", EFFECT_DOCUMENT)
+  assert.equal(calls[0].path, `/api/v1/projects/${UUID}/assets/fx_flame/godot-preview`)
+  assert.equal(calls[0].init.method, "POST")
+  assert.equal(calls[0].init.headers["Content-Type"], "application/json")
+  const body = JSON.parse(calls[0].init.body)
+  assert.deepEqual(Object.keys(body).sort(), ["document"])
+  assert.deepEqual(body.document, EFFECT_DOCUMENT)
+})
+
+test("previewEffectInGodot 透传 503 启动失败错误", async () => {
+  mockFetch(() => jsonResponse(503, { error: "Godot 启动失败：未找到可执行文件。" }))
+  await assertApiError(
+    previewEffectInGodot(UUID, "fx_flame", EFFECT_DOCUMENT),
+    503,
+    "Godot 启动失败",
+    undefined,
+  )
+})
+
+test("previewEffectInGodot 透传 400 描述符校验错误", async () => {
+  mockFetch(() => jsonResponse(400, { error: "document.kind 必须是 effect", path: "kind" }))
+  await assertApiError(previewEffectInGodot(UUID, "fx_flame", { ...EFFECT_DOCUMENT, kind: "skill" }), 400, "effect", "kind")
+})
+
+test("previewEffectInGodot 透传 404 素材不存在", async () => {
+  mockFetch(() => jsonResponse(404, { error: "找不到素材。" }))
+  await assertApiError(previewEffectInGodot(UUID, "missing", EFFECT_DOCUMENT), 404, "找不到素材", undefined)
+})
+
+test("previewEffectInGodot 透传 415 Content-Type 拒绝", async () => {
+  mockFetch(() => jsonResponse(415, { error: "Content-Type 必须为 application/json" }))
+  await assertApiError(previewEffectInGodot(UUID, "fx_flame", EFFECT_DOCUMENT), 415, "Content-Type", undefined)
+})
+
+test("previewEffectInGodot 网络失败映射为 status 0 的连接错误", async () => {
+  mockFetch(() => {
+    throw new Error("boom")
+  })
+  await assertApiError(previewEffectInGodot(UUID, "fx_flame", EFFECT_DOCUMENT), 0, "网络请求失败", undefined)
 })
 
 // 测试结束后清理全局 fetch 打桩，避免影响同进程其他测试文件。

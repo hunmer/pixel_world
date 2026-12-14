@@ -52,7 +52,7 @@ static func adjacent_trade_targets(unit: Dictionary, grid) -> Array:
 		var dist := absi(op.x - up.x) + absi(op.y - up.y)
 		if dist != 1:
 			continue
-		if (other.get(&"items", []) as Array).is_empty():
+		if (other.get(&"items", []) as Array).is_empty() and other.get(&"weaponBag", []).is_empty() and unit.get(&"weaponBag", []).is_empty():
 			continue
 		out.append(other)
 	return out
@@ -79,3 +79,21 @@ static func execute_trade(from: Dictionary, to: Dictionary, item_entry: Dictiona
 		to[&"items"] = []
 	(to[&"items"] as Array).append(moved)
 	return { ok = true, reason = &"", entry = moved }
+
+
+## 武器按实例身份移动。重复点击不能把同名同耐久的下一件也送走。
+static func transfer_weapon(from: Dictionary, to: Dictionary, entry: Dictionary) -> Dictionary:
+	var gate := can_trade(from, to)
+	if not gate.ok:
+		return gate
+	var bag: Array = from.get(&"weaponBag", [])
+	for slot in bag.size():
+		if not is_same(bag[slot], entry):
+			continue
+		bag.remove_at(slot)
+		if not to.has(&"weaponBag"):
+			to.weaponBag = []
+		to.weaponBag.append(entry.duplicate(true))
+		WeaponData.clear_missing_equipment(from)
+		return {ok = true}
+	return {ok = false, reason = &"not_owned"}

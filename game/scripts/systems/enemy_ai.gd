@@ -24,6 +24,10 @@ extends RefCounted
 
 const AIDifficulty := preload("res://scripts/systems/ai_difficulty.gd")
 const AIDifficultyScoring := preload("res://scripts/systems/ai_difficulty_scoring.gd")
+## 状态收益权重：每点属性/HP × 剩余回合的估值（3 回合时与旧 buffValue×10 大致等价）。
+const STATUS_VALUE_PER_TURN := 3.0
+## 控制状态按"剥夺目标行动"估值，高于普通属性；每层的 value 为 -1。
+const STATUS_CONTROL_WEIGHT := 10.0
 
 
 ## AI 决策。players = 要攻击的目标列表（敌方阵营）。difficulty = 难度档名。
@@ -67,7 +71,7 @@ static func decide(
 			if p.get(&"isDead", false):
 				continue
 			var dist := absi(stop.x - p[&"position"].x) + absi(stop.y - p[&"position"].y)
-			if dist < attack_range[0] or dist > attack_range[1]:
+			if WeaponData.remaining(enemy) <= 0 or dist < attack_range[0] or dist > attack_range[1]:
 				continue
 			var tile: Dictionary = grid.tile_at(p[&"position"].x, p[&"position"].y)
 			var prev := CombatSystem.preview(attacker, p, tile.get(&"avoid_bonus", 0), tile.get(&"def_bonus", 0), allies)
@@ -127,16 +131,26 @@ static func _evaluate_skill_candidates(
 		var sid: StringName = sk[&"id"]
 		if not SkillSystem.can_use(caster, sid):
 			continue
+		# 群体技能一次只能选择一个中心，按实际覆盖目标评分。
+		if sk.get(&"areaRadius", 0) > 0:
+			var options := SkillSystem.area_options(caster, sid, grid)
+			for center in options:
+				var covered := _filter_by_limit(options[center], String(sk.targetType), limit_targets)
+				if not covered.is_empty():
+					_try_best(best, caster_pos, _score_skill(caster, sk, covered, prof, grid), {
+						&"type": &"skill", &"skillId": sid, &"targets": covered, &"area_center": center,
+					}, prof)
+			continue
 		# 技能目标用施法者当前位置评估（移动决策单独做）
 		var targets: Array = SkillSystem.targets_for(caster, sid, grid)
 		targets = _filter_by_limit(targets, String(sk.get(&"targetType", &"")), limit_targets)
-		if targets.is_empty():
-			continue
-		var score: float = _score_skill(caster, sk, targets, prof)
-		# 技能的 moveTarget = 当前位置（不移动，原地施法）；后续 _pick_move_toward 会处理
-		_try_best(best, caster_pos, score, {
-			&"type": &"skill", &"skillId": sid, &"targets": targets,
-		}, prof)
+		# 单体技能逐个目标独立评分，只提交选中的那一个目标；
+		# 不能把整组 targets 一起提交（那会让单体技能变成命中所有人）。
+		for t in targets:
+			# 技能的 moveTarget = 当前位置（不移动，原地施法）；后续 _pick_move_toward 会处理
+			_try_best(best, caster_pos, _score_skill(caster, sk, [t], prof, grid), {
+				&"type": &"skill", &"skillId": sid, &"targets": [t],
+			}, prof)
 
 
 ## 枚举背包可用物品，评估每个 (item, targets) 组合的分数。
@@ -189,9 +203,10 @@ static func _filter_by_limit(targets: Array, target_type: String, limit_targets:
 
 ## 技能评分：伤害型按总伤害+击杀；治疗型按恢复量；buff/debuff 按价值。
 ## 击杀加分按难度档（prof.skill_kill_bonus）参数化。
-static func _score_skill(caster: Dictionary, sk: Dictionary, targets: Array, prof: Dictionary) -> float:
+static func _score_skill(caster: Dictionary, sk: Dictionary, targets: Array, prof: Dictionary, grid: GridSystem = null) -> float:
 	var skill_kill: int = int(prof[&"skill_kill_bonus"])
 	var score: float = 0.0
+	var condition: Dictionary = sk.get("condition", {})
 	match sk[&"type"]:
 		&"damage":
 			for t in targets:
@@ -201,6 +216,9 @@ static func _score_skill(caster: Dictionary, sk: Dictionary, targets: Array, pro
 					score += skill_kill   # 能击杀
 				# 伤害技能与普攻同款残血集火（hard/nightmare）
 				score += AIDifficultyScoring.focus_bonus(t, prof)
+				# 已击杀的目标不再挂状态；存活时按命中率加权条件状态的实际收益。
+				if preview_dmg < int(t[&"hp"]) and not condition.is_empty():
+					score += _condition_score(caster, t, sk, condition)
 		&"aoe":
 			for t in targets:
 				var preview_dmg := SkillSystem._skill_damage(caster, t, sk)
@@ -208,17 +226,99 @@ static func _score_skill(caster: Dictionary, sk: Dictionary, targets: Array, pro
 				if preview_dmg >= int(t[&"hp"]):
 					score += skill_kill
 				score += AIDifficultyScoring.focus_bonus(t, prof)
+				if preview_dmg < int(t[&"hp"]) and not condition.is_empty():
+					score += _condition_score(caster, t, sk, condition)
 		&"heal":
 			for t in targets:
 				var missing: int = int(t[&"stats"][&"hp"]) - int(t[&"hp"])
 				if missing > 5:   # 只在有明显伤口时奶
 					score += mini(missing, int(sk[&"power"])) * 1.5
+				if not condition.is_empty():
+					score += _condition_score(caster, t, sk, condition)
 		&"buff", &"debuff":
-			# buff/debuff 基础价值较低，但在没有伤害选项时可用
-			score += int(sk[&"buffValue"]) * 10.0 * targets.size()
+			var status := {
+				stat = sk[&"stat"], value = int(sk[&"buffValue"]),
+				turns = int(sk[&"buffTurns"]), label = String(sk[&"name"]),
+				stacks = 1,
+			}
+			for t in targets:
+				# 比较应用前后实际收益：同 stat+label 替换，叠层/延长只计差额。
+				score += _status_gain(caster, t, status)
+				if not condition.is_empty():
+					score += _condition_score(caster, t, sk, condition)
+	if not sk.get("onHit", {}).is_empty():
+		var missing := maxi(0, EquipmentData.capacity_hp(caster) - int(caster.hp))
+		for target in targets:
+			var loss := mini(int(target.hp), SkillSystem._skill_damage(caster, target, sk))
+			var extra := SkillSystem.hit_effects(sk.onHit, caster, target, loss, loss >= int(target.hp), grid)
+			var drain := mini(missing, extra.drain)
+			missing -= drain
+			var bonus := drain * 1.5 + float(extra.pushed)
+			if not extra.status.is_empty():
+				var hit_status: Dictionary = extra.status.duplicate()
+				hit_status[&"label"] = String(sk[&"name"])
+				hit_status[&"stacks"] = 1
+				bonus += _status_gain(caster, target, hit_status)
+			score += bonus * SkillSystem._skill_hit(caster, target, sk) / 100.0
 	# 技能有 MP 成本，轻微惩罚（避免无脑用技能不用普攻）
 	score -= int(sk[&"mpCost"]) * 0.5
 	return score
+
+
+## 条件（condition）命中后的期望状态收益；免疫/已击杀/死亡目标为 0。
+## 伤害类按命中率加权；buff/debuff/heal 类无命中判定，直接生效。
+static func _condition_score(caster: Dictionary, target: Dictionary, sk: Dictionary, condition: Dictionary) -> float:
+	if int(target.get(&"hp", 0)) <= 0 or bool(target.get(&"isDead", false)):
+		return 0.0
+	var outcome: Dictionary = SkillSystem._condition_result(target, condition)
+	var status: Dictionary = outcome.get(&"status", {})
+	if status.is_empty():
+		return 0.0
+	var gain := _status_gain(caster, target, status)
+	if sk[&"type"] in [&"damage", &"aoe"]:
+		gain *= SkillSystem._skill_hit(caster, target, sk) / 100.0
+	return gain
+
+
+## 对目标应用一条状态后的实际收益增量（在副本上比较，不改原单位、不触发 RNG）。
+## 同 stat+label 会被 BuffSystem.apply_buff 替换，因此只计层数/剩余回合的差额，
+## 不重复计入已有层数，也不会因为覆盖更强状态而产生负收益。
+static func _status_gain(caster: Dictionary, target: Dictionary, status: Dictionary) -> float:
+	var stat: StringName = StringName(status.get(&"stat", &""))
+	if stat == &"":
+		return 0.0
+	var turns: int = int(status.get(&"turns", 0))
+	if turns <= 0:
+		return 0.0
+	var value: int = int(status.get(&"value", 0))
+	var label: String = String(status.get(&"label", ""))
+	var stacks: int = int(status.get(&"stacks", 1))
+	var before := _status_worth(caster, target)
+	var clone: Dictionary = target.duplicate(true)
+	BuffSystem.apply_buff(clone, stat, value, turns, label, stacks)
+	return maxf(0.0, _status_worth(caster, clone) - before)
+
+
+## 单位身上 buff 列表按"对施法者阵营的收益"估值：
+## 友方有益状态记正、敌方有益状态记负；负值 debuff/控制落在敌方时为正收益。
+## 普通 buff 按阶段 tick、DOT/条件按目标回合 tick，这里统一用状态自身剩余回合数计价。
+static func _status_worth(caster: Dictionary, unit: Dictionary) -> float:
+	var ally: bool = StringName(unit.get(&"faction", &"")) == StringName(caster.get(&"faction", &""))
+	var sign_f := 1.0 if ally else -1.0
+	var worth: float = 0.0
+	for buff in unit.get(&"buffs", []):
+		var stat: StringName = StringName(buff.get(&"stat", &""))
+		var turns: int = int(buff.get(&"turns", 0))
+		if turns <= 0:
+			continue
+		var value := float(buff.get(&"value", 0))
+		if stat in [&"burn", &"poison", &"regen"]:
+			worth += sign_f * value * float(turns) * STATUS_VALUE_PER_TURN
+		elif stat in [&"freeze", &"stun", &"silence"]:
+			worth += sign_f * value * float(turns) * STATUS_CONTROL_WEIGHT
+		else:
+			worth += sign_f * value * float(turns) * STATUS_VALUE_PER_TURN
+	return worth
 
 
 ## 物品评分：投掷物按伤害；消耗品按恢复；buff 按价值。物品不耗 MP，优先级略低于强力技能。

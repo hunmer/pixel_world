@@ -11,6 +11,7 @@ import express from "express"
 import {
   ASSET_KINDS,
   normalizeDescriptor,
+  PURE_DESCRIPTOR_KINDS,
   probeImage,
   readLibrary,
   storeBlob,
@@ -347,9 +348,16 @@ export function registerGenerationRoutes(app, { assetsRoot, projectExists, autho
       if (!ASSET_KINDS.includes(body.kind)) {
         return response.status(400).json(fail(`kind 必须是 ${ASSET_KINDS.join(" / ")}`, "kind"))
       }
+      if (body.kind === "bgm") return response.status(400).json(fail("BGM 不支持生图任务", "kind"))
       if (body.kind === "text") {
         // 生图任务只覆盖图像类素材；文本素材走直接上传，不进生成队列。
         return response.status(400).json(fail("文本素材不支持生成任务，请直接上传文本文件", "kind"))
+      }
+      if (PURE_DESCRIPTOR_KINDS.includes(body.kind)) {
+        // 特效/技能是纯描述符：动画字节内嵌或同档案引用，不进生图队列。
+        return response
+          .status(400)
+          .json(fail("特效与技能素材是纯描述符，请在特效编辑器中直接编辑，不支持生成任务", "kind"))
       }
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : ""
       if (!prompt || prompt.length > MAX_PROMPT_LENGTH) {

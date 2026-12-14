@@ -241,7 +241,7 @@ export function buildFlowGroups(
           refId: node.refId,
           chapterId: chapter?.id ?? scene?.chapter.id,
           title: chapter?.title ?? scene?.scene.title ?? map?.name
-            ?? (node.kind === "video" ? video?.name ?? node.refId.split("/").at(-1) ?? node.refId : node.refId),
+            ?? (node.kind === "video" ? video?.description?.trim() || video?.name || node.refId.split("/").at(-1) || node.refId : node.refId),
           thumbnail: map?.thumbnail,
           missing,
           dimmed: !!route && !route.routeNodes.has(node.id),

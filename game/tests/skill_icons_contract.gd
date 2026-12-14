@@ -38,10 +38,14 @@ func _expect(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	_run_catalog_shape()
-	_run_binding_integrity()
 	_run_textures()
 	_run_skill_icon_chain()
+	# 固定的八个绑定与数值只约束随包兜底样本，正式档案可自由增删和改值。
+	var fallback := JSON.parse_string(FileAccess.get_file_as_string("res://data/skills.json")) as Dictionary
+	_expect(SkillData.set_context(fallback, "fallback-icons").ok, "兜底技能表应有效")
+	_run_binding_integrity()
 	_run_battle_values_untouched()
+	SkillData.clear_context()
 	if failures == 0:
 		print("SKILL_ICONS_CONTRACT_OK")
 	else:

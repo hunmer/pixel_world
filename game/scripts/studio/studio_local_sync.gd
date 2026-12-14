@@ -65,6 +65,15 @@ func _init(p_root := "") -> void:
 # 根目录解析
 # ============================================================
 
+static func studio_root() -> String:
+	# 与同仓库 Studio 的 game_data 发布目录对齐，显式路径和环境变量仍优先。
+	var checkout := ArchivePaths.source_path("game_data")
+	if OS.get_environment(SYNC_ROOT_ENV).strip_edges().is_empty() and not checkout.is_empty() \
+			and FileAccess.file_exists(checkout.path_join("releases/server.json")):
+		return checkout
+	return default_root()
+
+
 static func default_root() -> String:
 	var override := OS.get_environment(SYNC_ROOT_ENV).strip_edges()
 	return override if not override.is_empty() else user_data_root()
@@ -129,6 +138,30 @@ func _require_root() -> String:
 # ============================================================
 # 战棋业务
 # ============================================================
+
+## 旧发布包未携带开场时，只补读同服务器、同项目的实时剧情。清单读取沿用开发构建限制。
+func live_opening_source(server: String, project: String) -> Dictionary:
+	if not _is_uuid(project) or server_id() != server:
+		return {}
+	var result := _read_manifest(project, LIVE_VERSION)
+	if not result.get("ok", false):
+		return {}
+	var manifest: Dictionary = result.manifest
+	if manifest.entry.kind != "campaign":
+		return {}
+	_activate_blob_dirs(manifest)
+	var entry := _read_file_bytes_sdk(_file_entry(manifest, manifest.entry.path))
+	if entry.is_empty():
+		return {}
+	var doc: Variant = JSON.parse_string(entry.get_string_from_utf8())
+	if not doc is Dictionary or not doc.get("opening") is Dictionary:
+		return {}
+	for file: Dictionary in manifest.files:
+		if (file.path.begins_with("campaign/videos/") or file.path.begins_with("campaign/backgrounds/")) and not _verify_file_sdk(file).ok:
+			return {}
+	return {"campaign_document": doc, "manifest": manifest, "local": true,
+		"root": root, "version": LIVE_VERSION, "version_dir": _asset_blob_root(manifest)}
+
 
 ## 原位加载战役（通用管线在 SDK local_source.load_project；此处附加战棋
 ## pack_dir 防线——本地同步暂不支持角色图集目录）。

@@ -45,7 +45,7 @@ function terrainColor(terrainId) {
 /** 单位标记（x/y 已下采样换算；boss 半径加大并描白边）。 */
 function parseUnits(document, scale, width, height) {
 	const units = []
-	for (const side of ["playerUnits", "enemyUnits"]) {
+	for (const side of ["playerUnits", "enemyUnits", "npcUnits"]) {
 		for (const entry of document[side] ?? []) {
 			if (!isPlainObject(entry)) continue
 			const x = Math.floor((entry.x ?? -1) / scale)

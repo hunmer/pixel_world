@@ -163,7 +163,8 @@
         {
           "speaker": "pegasus",
           "emotion": "shock",
-          "text": "司祭大人……您真的参与过神权国的清洗？！"
+          "text": "司祭大人……您真的参与过神权国的清洗？！",
+          "voice_slot": "question"
         },
         {
           "speaker": "adjutant",

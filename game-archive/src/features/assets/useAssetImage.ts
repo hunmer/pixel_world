@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { studioFetch, TOKEN_STORAGE_KEY } from "../../studioFetch.mjs"
 
 export function useAssetImage(path: string | null): string | undefined {
-  const token = window.localStorage.getItem(TOKEN_STORAGE_KEY)
+  const token = typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_STORAGE_KEY)
   const [resolved, setResolved] = useState<{ path: string; token: string; url: string }>()
   useEffect(() => {
     if (!path || !token) return

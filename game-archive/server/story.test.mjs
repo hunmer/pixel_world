@@ -1,9 +1,11 @@
+import { storeBlob, upsertAsset } from "./assets.mjs"
 import assert from "node:assert/strict"
 import { once } from "node:events"
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
+import { campaignOpening } from "./story.mjs"
 import { createApp } from "./app.mjs"
 
 // story.test.mjs — 故事分支工作区 API 契约：虚拟信封（revision 0）首读、
@@ -86,6 +88,19 @@ async function createProject(base) {
   return project.id
 }
 
+test("序章沿连线收集第一章，遇地图停止，不按分组数组顺序串播", async t => {
+  const { base, mapsRoot, resourcesRoot } = await startStudio(t)
+  const projectId = await createProject(base)
+  await seedStorySource(mapsRoot, projectId)
+  const intro = { id: "intro", nodes: [{ kind: "scene", refId: "ch01_pre_battle" }], transitions: [{ to: "first" }] }
+  const first = { id: "first", nodes: [{ kind: "scene", refId: "ch02_pre_battle" }, { kind: "map", refId: "map" }], transitions: [{ to: "later" }] }
+  const later = { id: "later", nodes: [{ kind: "scene", refId: "unused" }] }
+  await writeFile(join(mapsRoot, projectId, "story.json"), JSON.stringify({ document: { flows: [intro, later, first] } }))
+  const { opening } = campaignOpening(mapsRoot, resourcesRoot, projectId)
+  assert.deepEqual(opening.nextFlows, [first])
+  assert.deepEqual(opening.chapters.map(c => c.chapter_id), ["ch01", "ch02"])
+})
+
 test("故事试玩保存视频引用，按修订启动整组或单个节点", async (t) => {
   const launches = []
   const { base, mapsRoot, resourcesRoot } = await startStudio(t, async (payload) => launches.push(payload))
@@ -128,6 +143,14 @@ test("故事试玩保存视频引用，按修订启动整组或单个节点", as
     chapters: [{ ...chaptersFixture[1], scenes: [chaptersFixture[1].scenes[0]] }],
     videos: { [refId]: await realpath(videoFile) },
   })
+  const packaged = campaignOpening(mapsRoot, resourcesRoot, projectId)
+  assert.deepEqual(packaged.opening.flow, flow)
+  assert.deepEqual(packaged.opening.chapters, launches[0].chapters)
+  assert.equal(packaged.opening.videos[refId], packaged.files[0].path)
+  assert.match(packaged.files[0].path, /^campaign\/videos\/[a-f0-9]{64}\.ogv$/)
+  assert.equal(packaged.blobs[0].bytes.toString(), "fixture")
+  await writeFile(videoFile, "updated")
+  assert.notEqual(campaignOpening(mapsRoot, resourcesRoot, projectId).fingerprint, packaged.fingerprint)
   await rm(videoFile)
   assert.equal((await play(1)).status, 400)
   assert.equal((await play(1, "talk")).status, 204)
@@ -441,4 +464,42 @@ test("故事源导入：导入本地 JSON 建立项目源目录，编辑作用�
   assert.equal((await request(base, "POST", "/api/v1/projects/1f2e3d4c-5b6a-4c9d-8e7f-0a1b2c3d4e5f/story/import", {
     files: [{ name: "a.json", text: "{}" }],
   })).status, 404)
+})
+
+test("逐句换景保存到项目章节，保留其他行，防止过期写入并同步预览", async t => {
+  const launches = []
+  const { base, mapsRoot } = await startStudio(t, async payload => launches.push(payload))
+  const projectId = await createProject(base)
+  const root = join(mapsRoot, "..", "assets")
+  const sha256 = "b".repeat(64)
+  storeBlob(root, sha256, Buffer.from("fixture"))
+  upsertAsset(root, projectId, { id: "hill", kind: "dialogue_background", sha256 })
+  upsertAsset(root, projectId, { id: "tree", kind: "plant", sha256 })
+  const sceneId = "ch01_pre_battle"
+  const first = { text: "开场", background: "camp" }
+  const second = { text: "登高", speaker: "hero", voice_slot: "question" }
+  await seedStorySource(mapsRoot, projectId, [{ chapter_id: "ch01", scenes: [{ id: sceneId, lines: [first, second] }] }])
+  const api = `/api/v1/projects/${projectId}/story`
+  const flow = { id: "intro", name: "开场", nodes: [{ id: "talk", kind: "scene", refId: sceneId, position: { x: 0, y: 0 } }], edges: [] }
+  assert.equal((await request(base, "PUT", api, { revision: 0, document: { flows: [flow] } })).status, 200)
+  const chapter = api + "/chapters/ch01"
+  const patch = (background, expectedLine = second, transition) => request(base, "PATCH", chapter + "/background", { sceneId, index: 1, expectedLine, background, transition })
+  assert.equal((await patch("tree")).status, 400)
+  const transition = { type: "fade_black", duration_ms: 800 }
+  assert.equal((await patch("hill", second, { ...transition, duration_ms: 0 })).status, 400)
+  assert.equal((await patch("hill", second, { ...transition, type: "unknown" })).status, 400)
+  assert.equal((await patch("hill", second, transition)).status, 204)
+  assert.equal((await patch(null)).status, 409)
+  const changed = { ...second, background: "hill", transition }
+  const lines = async () => (await (await request(base, "GET", chapter)).json()).chapter.scenes[0].lines
+  assert.deepEqual(await lines(), [first, changed])
+  assert.equal((await request(base, "POST", api + "/play", { revision: 1, flowId: "intro" })).status, 204)
+  assert.deepEqual(launches[0].chapters[0].scenes[0].lines, [first, changed])
+  assert.equal(launches[0].backgrounds.hill, join(root, "blobs", "bb", sha256))
+  assert.equal((await patch("hill", changed, null)).status, 204)
+  const cut = { ...second, background: "hill" }
+  assert.deepEqual(await lines(), [first, cut])
+  assert.equal((await patch("hill", cut, transition)).status, 204)
+  assert.equal((await patch(null, changed)).status, 204)
+  assert.deepEqual(await lines(), [first, second])
 })

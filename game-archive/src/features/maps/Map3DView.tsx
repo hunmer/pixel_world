@@ -6,9 +6,10 @@
 //   象限旋转旋转世界组而非相机，烘焙面明暗不随象限漂移（对齐「视角旋转只动相机」语义）；
 //   植物 / 建筑优先用素材库贴图。建筑尺寸按 Three.js 占地投影换算，使用素材的 pivot
 //   和四朝向帧，贴图缺失时回退树锥与色块体块。
-// 交互：左键绘制、Ctrl 拖拽复制建筑、Ctrl/⌘ 框选、滚轮缩放及平移；Q/E/R 控制旋转。
+// 交互：左键绘制、Ctrl 拖拽复制建筑、Ctrl/⌘ 框选、滚轮缩放（70%–1800%）及平移；Q/E/R 控制旋转。
 
-import { useEffect, useRef } from "react"
+import { useEffect, useMemo, useRef } from "react"
+import { canvasCells } from "./workspaceTools"
 import { Box3, Matrix4, Mesh, Vector3 } from "three"
 import { Map3DCoordinateLayer } from "./map3d/Map3DCoordinateLayer"
 import { Map3DRegionHandles } from "./map3d/Map3DRegionHandles"
@@ -17,9 +18,9 @@ import { createTorchMarkers } from "./map3d/torchMarkers.mjs"
 import type { Map3DViewProps, SceneBundle } from "./map3d/types"
 import { useMap3DEntities, useMap3DSpriteAssets } from "./map3d/useMap3DEntities"
 import { useMap3DInteraction } from "./map3d/useMap3DInteraction"
-import { useMap3DOverlays, useMap3DRegionBox, useMap3DShapePresetPreview } from "./map3d/useMap3DOverlays"
+import { useMap3DOverlays, useMap3DRegionBox, useMap3DShapePresetPreview, useSelectedFootprint } from "./map3d/useMap3DOverlays"
 import { useMap3DPreviewCapture } from "./map3d/useMap3DPreviewCapture"
-import { useMap3DScene } from "./map3d/useMap3DScene"
+import { clampZoom, useMap3DScene } from "./map3d/useMap3DScene"
 import { useMap3DTerrain, useMap3DTerrainState } from "./map3d/useMap3DTerrain"
 
 export function Map3DView({
@@ -120,6 +121,10 @@ export function Map3DView({
     ...dimensions, grid, blockLayout, hovered, shapePresetPreview,
   })
   const { neededSpriteIds, spriteTick } = useMap3DSpriteAssets(bundleRef, { hasGrid, propsList, buildings, buildingBrush, assetSources })
+  const occupied = useMemo(() => selectedBuildingIds && !buildingMoveFootprint
+    ? (buildings ?? []).filter(b => b.instanceId && selectedBuildingIds.has(b.instanceId)).flatMap(canvasCells)
+    : [], [buildings, selectedBuildingIds, buildingMoveFootprint])
+  useSelectedFootprint(bundleRef, topListRef, occupied, { ...dimensions, grid, blockLayout })
   useMap3DOverlays(bundleRef, topListRef, {
     ...dimensions, hovered, buildingBrush, plantBrush, brushPreviewSize, strokeKeys,
     bandRect: regionDrag ?? bandRect, regionRect: visibleRegionRect, pasteRect, grid, blockLayout, selectedSceneryCells,
@@ -149,10 +154,10 @@ export function Map3DView({
     }
     if (bounds.isEmpty()) return
     const size = bounds.getSize(new Vector3())
-    camera.zoom = Math.min(
+    camera.zoom = clampZoom(Math.min(
       (camera.right - camera.left) / Math.max(5, size.x * 1.8),
       (camera.top - camera.bottom) / Math.max(5, size.y * 1.8),
-    )
+    ))
     edgePan.current.set(0, 0)
     panOffset.copy(camera.localToWorld(bounds.getCenter(new Vector3())))
     camera.position.copy(basePosition).add(panOffset)
@@ -197,6 +202,12 @@ export function Map3DView({
         onDoubleClick={handleDoubleClick}
         onContextMenu={(event) => event.preventDefault()}
       >
+        {occupied.length > 0 && (
+          <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-slate-950/85 px-3 py-1.5 text-xs font-medium text-white">
+            <span className="size-2.5 rotate-45 rounded-[2px] bg-[#06e3ce]" />
+            建筑占地 {occupied.length} 格
+          </div>
+        )}
         {regionDrag && (
           <p className="pointer-events-none absolute left-3 top-2 z-10 rounded bg-card/90 px-2 py-1 text-xs text-muted-foreground">
             框选中：{regionDrag.width}×{regionDrag.height}

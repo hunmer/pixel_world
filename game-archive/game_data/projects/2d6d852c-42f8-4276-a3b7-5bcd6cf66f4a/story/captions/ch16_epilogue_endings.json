@@ -86,7 +86,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "四卷残卷在世界大树前被亲手销毁，神级秘法永绝。蔓延二十年的灰潮终于停滞，但被石化的废土永远留在了大地上。"
+          "text": "四卷残卷在世界大树前被亲手销毁，神级秘法永绝。蔓延二十年的灰潮终于停滞，但被石化的废土永远留在了大地上。",
+          "background": "bg_ch00_ash_ruins"
         },
         {
           "speaker": "narrator",
@@ -131,7 +132,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "借[精灵同伴]自愿牺牲的代价覆写灰潮，漫天灰雾散去，阳光重照大地，四卷残卷化作尘埃。"
+          "text": "借[精灵同伴]自愿牺牲的代价覆写灰潮，漫天灰雾散去，阳光重照大地，四卷残卷化作尘埃。",
+          "background": "bg_ch16_nameless_stele"
         },
         {
           "speaker": "narrator",
@@ -165,7 +167,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "灰潮被暂时封印在烬海边界，残卷被拆解分藏。银泪河对岸，残存的帝国军团收起破损的黑铁战旗，疲惫退兵。"
+          "text": "灰潮被暂时封印在烬海边界，残卷被拆解分藏。银泪河对岸，残存的帝国军团收起破损的黑铁战旗，疲惫退兵。",
+          "background": "bg_ch01_silver_tear_ford"
         },
         {
           "speaker": "pegasus",
@@ -194,7 +197,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "灰潮已除，诸国俯首。无人离队，但昔日并肩的信任已彻底破裂。宏伟冰冷的大殿阶下，同伴们面色冰冷地与王座上的[主角]隔阶相望。"
+          "text": "灰潮已除，诸国俯首。无人离队，但昔日并肩的信任已彻底破裂。宏伟冰冷的大殿阶下，同伴们面色冰冷地与王座上的[主角]隔阶相望。",
+          "background": "bg_ch16_new_throne_hall"
         },
         {
           "speaker": "hero",

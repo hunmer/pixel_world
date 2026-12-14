@@ -193,6 +193,29 @@ func _test_validate_entries() -> void:
 # 4) GridSystem：阻挡语义（移动/寻路挡，攻击射程不挡，place_unit 拒绝）
 # ---------------------------------------------------------------------------
 func _test_grid_blocking() -> void:
+	var shop_map := []
+	var plain := []
+	plain.resize(9)
+	plain.fill(&"plain")
+	shop_map.resize(9)
+	shop_map.fill(plain)
+	var shop_grid := GridSystemScript.new(9, 9, shop_map)
+	var shop_assets := {"pine_shop": _asset("pine_shop", 5, 5)}
+	shop_grid.apply_buildings([_entry("shop", "pine_shop", 2, 2)], shop_assets)
+	_expect(shop_grid.can_stand(2, 7) and shop_grid.can_stand(6, 7), "商店柜台两侧保留通道")
+	_expect(not shop_grid.can_stand(4, 7) and not shop_grid.can_stand(5, 8), "药瓶柜台不能站人")
+	_expect(shop_grid.find_path(Vector2i(2, 7), Vector2i(4, 7), &"foot", 30).is_empty(), "寻路不能进入柜台")
+	shop_grid.apply_buildings([_entry("shop", "pine_shop", 2, 2, 1)], shop_assets)
+	_expect(not shop_grid.can_stand(1, 4) and shop_grid.can_stand(4, 7), "柜台随商店旋转")
+	var custom := _asset("shop", 2, 2)
+	custom.render.footprint.cells = [[0, 0], [0, 1], [1, 1], [0, 2]]
+	var entry := _entry("shop", "shop", 1, 0, 1)
+	var shape := BuildingLayoutScript.occupied_cells(entry, {"shop": custom})
+	_expect(shape == [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(1, 1)], "旋转自定义外伸格和缺口")
+	entry.scale = 2
+	_expect(BuildingLayoutScript.occupied_cells(entry, {"shop": custom}).size() == 16, "不规则地基等比缩放")
+	custom.render.footprint.cells = [[0, 0], [0, 0]]
+	_expect(not BuildingLayoutScript.validate_entries([entry], 9, 9, {"shop": custom}, {}).is_empty(), "拒绝重复占地格")
 	var size := 5
 	var terrain: Array = []
 	for y in range(size):

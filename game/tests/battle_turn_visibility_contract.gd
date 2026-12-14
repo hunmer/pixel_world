@@ -189,6 +189,8 @@ func _test_skill_map_target(battle: Node, caster: Dictionary, target: Dictionary
 	caster.skills = [&"haste"]
 	caster.classId = &"mage"
 	caster.weapon = WeaponData.WEAPONS[&"fire"].duplicate()
+	caster.weaponBag = []
+	WeaponData.add_weapon(caster, &"fire")
 	caster.mp = 20
 	battle._select_unit(caster)
 	battle._hud_command("attack", String(caster.id))

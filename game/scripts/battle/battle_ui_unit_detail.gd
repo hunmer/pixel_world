@@ -64,6 +64,10 @@ func open_unit_detail(u: Dictionary) -> void:
 	var weapon = WeaponData.unit_weapon(u)
 	if weapon is Dictionary and not weapon.is_empty():
 		resources.add_child(Widgets.label("武器 · %s" % String(weapon.get(&"name", weapon.get(&"id", ""))), true, Palette.ACCENT))
+	var weapons := Widgets.card(column, "武器背包", "UnitWeaponsCard")
+	weapons.add_child(Widgets.label(WeaponData.mastery_text(u), true, Palette.ACCENT))
+	for entry in u.get(&"weaponBag", []):
+		weapons.add_child(Widgets.label("%s · 耐久 %s" % [WeaponData.display_name(entry), WeaponData.durability_text(entry)], true, Palette.TEXT_DIM))
 	for item_id in u.get(&"equipped", []):
 		var definition: Dictionary = ItemData.get_item(StringName(item_id))
 		resources.add_child(Widgets.label("已装备 · %s · %s" % [ItemData.item_name(StringName(item_id)), String(definition.get(&"desc", ""))], true, Palette.ACCENT))

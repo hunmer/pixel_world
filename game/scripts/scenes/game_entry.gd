@@ -1,6 +1,6 @@
 ## game_entry.gd — 新默认入口场景 Game.tscn
 ## 职责：
-##   - 冷启动：按 config/startup.cfg 打开最近场景；战斗入口由 GameSession 准备参数
+##   - 接收所选工作室项目，装配战役菜单；无参数冷启动先恢复项目
 ##   - 从战斗返回：显示固定战场列表（继续/进入/重置）
 
 extends Control
@@ -12,6 +12,7 @@ const BattleEntryTransition = preload("res://scripts/scenes/battle_entry_transit
 const GAME_SCENE := "res://scenes/Game.tscn"
 const BATTLE_SCENE := "res://scenes/Battle.tscn"
 
+var project_id := ""
 var _notice_label: Label
 var _list: VBoxContainer
 
@@ -23,12 +24,23 @@ func _ready() -> void:
 
 
 func _start() -> void:
+	project_id = SceneArgs.pending_project_id
+	SceneArgs.pending_project_id = ""
+	if not project_id.is_empty():
+		var identity := CampaignSession.studio_identity()
+		if identity.size() != 3 or identity[1] != project_id:
+			get_tree().change_scene_to_file("res://scenes/StudioProjects.tscn")
+			return
+		SceneArgs.startup_consumed = true
+		var campaign := (load("res://scenes/Campaign.tscn") as PackedScene).instantiate()
+		add_child(campaign)
+		return
 	if not SceneArgs.startup_consumed:
 		SceneArgs.startup_consumed = true
-		# 显式战场参数优先于调试配置，重置参数仍由 GameSession 消费。
+		# 显式战场参数保留开发入口，普通启动先选择项目。
 		var explicit_battle: bool = CmdArgs.get_string("battlefield", "") != "" \
 			or CmdArgs.has_flag("reset-battle")
-		var target: String = BATTLE_SCENE if explicit_battle else SceneArgs.startup_config.launch_scene()
+		var target: String = BATTLE_SCENE if explicit_battle else "res://scenes/Campaign.tscn"
 		if target == BATTLE_SCENE:
 			var entry: Dictionary = GameSession.prepare_entry()
 			if String(entry.get("mode", "list")) != "list":

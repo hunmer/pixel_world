@@ -15,7 +15,7 @@
 ##     正面立绘，不猜测朝向/动作分组，沿用内置 FRAME_FRONT 语义）；
 ##     无帧格 → 整图即单帧。
 ##   - descriptor.animation.actions（可选，Godot 端宽松消费）：
-##     { "<idle|run|attack|hurt|downed>": { frames: [行优先帧索引...], fps } }，
+##     { "<姿态或居民分方向动作>": { frames: [行优先帧索引...], fps } }，
 ##     fps 缺省 8、钳制 [0.5, 30]。非法声明（越界索引/空列表/非数组）整组丢弃
 ##     不猜；未知 pose 名忽略。actions 可透传发布/安装链路（两边都不拒未知字段）。
 ##   - descriptor.render.pivot { x, y }（[0,1] 分位，默认 {0.5, 1}）与
@@ -49,7 +49,7 @@ const MIN_ACTION_FPS := 0.5
 const MAX_ACTION_FPS := 30.0
 
 ## 单位姿态全集（与 CharacterSheet.POSE_* 对应；未知 pose 名的声明被忽略）。
-const KNOWN_UNIT_POSES: Array[String] = ["idle", "run", "attack", "hurt", "downed"]
+const KNOWN_UNIT_POSES: Array[String] = ["idle", "run", "attack", "hurt", "downed", "walk_down", "walk_left", "walk_up", "idle_down", "idle_left", "idle_up"]
 
 ## 无帧格时单帧图片的最大边长（防巨型整图直接当立绘）。
 const MAX_FRAME_SIDE := 4096

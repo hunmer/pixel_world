@@ -52,6 +52,8 @@ func _run() -> void:
 	_group_d_bindings()
 	_group_e_parse_tolerance()
 	await _group_f_overlay_flow()
+	await _background_changes()
+	await _expression_changes()
 	_group_g_profile_store()
 	_cleanup_tmp()
 	if _failures.is_empty():
@@ -341,6 +343,27 @@ func _group_f_overlay_flow() -> void:
 	await process_frame
 	_expect(done2[0], "F11 skip 直接收尾发 finished")
 
+	# 使用第一章实际标注，在同一帧快速推进，验证每次换行都切断上一句。
+	var voiced := OverlayScript.new()
+	root.add_child(voiced)
+	var sample := {"lines": [lines[4], lines[9], lines[0], lines[4],
+		{"speaker": "hero", "text": "未知语音", "voice_slot": "missing"}, lines[9]]}
+	voiced.play(_captions, sample)
+	var player := voiced._voice_player
+	_expect(player != null and player.playing and player.stream.resource_path.ends_with("/char_hero/surprise.wav"), "F12 主角惊讶自动播放")
+	voiced._on_action("dialogue.advance", {})
+	_expect(player != null and player.playing and player.stream.resource_path.ends_with("/char_hero/question.wav"), "F13 翻页切换到询问")
+	voiced._on_action("dialogue.advance", {})
+	_expect(player != null and not player.playing, "F14 无标注行停止语音")
+	voiced._on_action("dialogue.advance", {})
+	voiced._on_action("dialogue.advance", {})
+	_expect(player != null and not player.playing, "F15 未知槽静音")
+	voiced._on_action("dialogue.advance", {})
+	_expect(player != null and player.playing, "F16 缺失语音不阻断后续播放")
+	voiced._on_action("dialogue.skip", {})
+	_expect(player != null and not player.playing, "F17 跳过立即停声")
+	await process_frame
+
 
 # ---------------------------------------------------------------------------
 # G. 档案 store：剧情 sidecar 路径与删除清理
@@ -360,3 +383,96 @@ func _group_g_profile_store() -> void:
 	var res: Dictionary = store.delete_profile("p1")
 	_expect(bool(res.get("ok", false)) and bool(res.get("deleted", false)), "G3 仅存 sidecar 也可删除（removed_any）")
 	_expect(not FileAccess.file_exists(story_path), "G4 delete_profile 连带清理 story sidecar")
+
+
+func _background_changes() -> void:
+	var archive := ProjectSettings.globalize_path("res://../game-archive").simplify_path()
+	var path := Loader.captions_path(Loader.DEFAULT_PROJECT_ID, "ch09_stele_of_ash_sea.json", archive)
+	var chapter: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	chapter.scenes[1].lines[2]["transition"] = {"type": "fade_white", "duration_ms": 800}
+	chapter.scenes[1].lines[4]["transition"] = {"type": "crossfade", "duration_ms": 400}
+	var preview := preload("res://scripts/story/story_flow_preview_data.gd").new({
+		"flow": {"nodes": [{"id": "truth", "kind": "scene"}], "edges": []},
+		"chapters": [chapter], "backgrounds": _captions.get("backgrounds", {}),
+	})
+	var loaded := preview.dialogue("ch09_mid_truth")
+	_expect(loaded.ok, "第九章换景数据加载")
+	if not loaded.ok:
+		return
+	var scene: Dictionary = loaded.captions.scenes[0]
+	var overlay := OverlayScript.new()
+	root.add_child(overlay)
+	overlay.play(loaded.captions, scene)
+	var ruins := overlay._background.texture
+	_expect(ruins != null and ruins.get_size() == Vector2(2816, 1584), "首句显示祭坛遗址")
+	overlay._on_action("dialogue.advance", {})
+	_expect(overlay._background.texture == ruins, "无换景字段时沿用上一张背景")
+	overlay._on_action("dialogue.advance", {})
+	_expect(overlay._veil.visible and overlay._veil.color == Color.WHITE, "白场只覆盖背景")
+	overlay._transition.custom_step(0.2)
+	_expect(is_equal_approx(overlay._veil.modulate.a, 0.5), "800ms 白场的前 200ms 达到半透明")
+	var altar := overlay._background.texture
+	_expect(altar != null and altar != ruins, "回忆切换到纯白祭坛")
+	overlay._on_action("dialogue.advance", {})
+	_expect(not overlay._veil.visible and overlay._background.visible and overlay._transition == null, "快速推进结束白场")
+	overlay._on_action("dialogue.advance", {})
+	_expect(overlay._background.texture != altar and overlay._background.texture != null, "同一幕再次换回祭坛遗址")
+	overlay._transition.custom_step(0.2)
+	_expect(overlay._previous.texture == altar and is_equal_approx(overlay._background.modulate.a, 0.5), "交叉淡化中点")
+	overlay._transition.custom_step(0.3)
+	_expect(overlay._previous.texture == null and overlay._transition == null, "正常完成后释放旧图")
+	for kind in ["slide_left", "slide_right", "fade_black"]:
+		overlay._change_background(scene.lines[2].background, {"type": kind, "duration_ms": 600})
+		overlay._transition.custom_step(0.15)
+		if kind == "fade_black":
+			_expect(overlay._veil.visible and overlay._veil.color == Color.BLACK, "黑场")
+		else:
+			var x := overlay._background.position.x
+			_expect(x < 0 if kind == "slide_left" else x > 0, "滑入方向 " + kind)
+			overlay._transition.custom_step(0.6)
+			_expect(overlay._background.position == Vector2.ZERO, "滑入完成归位")
+	overlay.stop()
+	_expect(overlay._transition == null and not overlay._veil.visible, "跳过时清理动画")
+	await process_frame
+
+
+func _expression_changes() -> void:
+	var overlay := OverlayScript.new()
+	root.add_child(overlay)
+	var lines := []
+	for emotion in ["serious", "angry", "angry", "sad", "shock"]:
+		lines.append({"speaker": "hero", "emotion": emotion, "text": emotion})
+	lines.append({"speaker": "narrator", "text": "旁白"})
+	overlay.play(_captions, {"lines": lines})
+	var view = overlay._view
+	var first := view._left.texture as AtlasTexture
+	_expect(first != null and first.region == Rect2(0, 0, 512, 512), "表情图首格取代半身像")
+	if first == null:
+		overlay.stop()
+		return
+	view._portrait_fade.custom_step(0.2)
+	overlay._on_action("dialogue.advance", {})
+	var fade: Tween = view._portrait_fade
+	fade.custom_step(0.05)
+	_expect(view._left.texture == first and is_equal_approx(view._stage.modulate.a, 0.5), "旧表情渐隐")
+	fade.custom_step(0.125)
+	var angry := view._left.texture as AtlasTexture
+	_expect(angry.atlas == first.atlas and angry.region == Rect2(1024, 512, 512, 512), "生气取第二行第三格")
+	_expect(is_equal_approx(view._stage.modulate.a, 0.5), "新表情渐显")
+	overlay._on_action("dialogue.advance", {})
+	_expect(view._portrait_fade == fade, "连续相同表情不重启动画")
+	fade.custom_step(0.2)
+	overlay._on_action("dialogue.advance", {})
+	view._portrait_fade.custom_step(0.04)
+	overlay._on_action("dialogue.advance", {})
+	view._portrait_fade.custom_step(0.4)
+	_expect(view._left.texture.region == Rect2(0, 1024, 512, 512) and view._stage.modulate.a == 1.0, "快速切换后只显示最新表情")
+	_expect(overlay._resolve_speaker_portrait(_captions.speakers.hero, "unknown") == first, "未知情绪回退首格")
+	var fallback: Dictionary = _captions.speakers.hero.duplicate()
+	fallback.erase("expression_sheet")
+	_expect(overlay._resolve_speaker_portrait(fallback, "angry") != null, "无网格时回退半身像")
+	overlay._on_action("dialogue.advance", {})
+	view._portrait_fade.custom_step(0.2)
+	_expect(view._left.texture == null and view._right.texture == null, "旁白清空表情")
+	overlay.stop()
+	await process_frame

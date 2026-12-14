@@ -1,6 +1,6 @@
 import type { DocumentPropRef } from "./useDocumentProjections"
 
-export type UnitSide = "playerUnits" | "enemyUnits"
+export type UnitSide = "playerUnits" | "enemyUnits" | "npcUnits"
 
 export interface MapMeta {
   id: string
@@ -33,10 +33,16 @@ export interface UnitView {
   level?: number
   characterId?: string
   assetId?: string
+  /** 固定对话组 id（unit.dialogue_id）；缺省 = 自动匹配。 */
+  dialogueId?: string
+  resistances?: Record<string, number>
+  immunities?: string[]
   isBoss: boolean
 }
 
 export interface CanvasBuildingFootprint {
+  /** 已旋转的局部格，随实例移动。 */
+  offsets?: [number, number][]
   instanceId?: string
   locked?: boolean
   x: number

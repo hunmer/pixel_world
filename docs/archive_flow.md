@@ -37,7 +37,7 @@
 
 ## 3. 客户端怎么读档
 
-主入口 [Campaign.tscn](../game/scenes/Campaign.tscn) → [campaign_main.gd](../game/scripts/scenes/campaign_main.gd)。冷启动会尝试恢复已安装战役和最近进度。主动选档走 [StudioProjects.tscn](../game/scenes/StudioProjects.tscn) → [studio_projects.gd](../game/scripts/scenes/studio_projects.gd)。
+主入口 [Campaign.tscn](../game/scenes/Campaign.tscn) → [campaign_main.gd](../game/scripts/scenes/campaign_main.gd)。冷启动只恢复上次选中的项目及来源，成功后把项目 ID 传给 [Game.tscn](../game/scenes/Game.tscn)，在标题菜单选择开始、继续或读档。首次启动、原项目不可用或主动切换时走 [StudioProjects.tscn](../game/scenes/StudioProjects.tscn) → [studio_projects.gd](../game/scripts/scenes/studio_projects.gd)。
 
 | 入口 | 读取顺序 |
 | --- | --- |
@@ -45,11 +45,13 @@
 | HTTP 下载 | `GET /api/v1/catalog` → `GET /api/v1/catalog/P/releases/V/manifest` → 复用缓存或旧版文件 → 缺失项走 `GET /api/v1/blobs/<sha256>`。缓存位于 `user://studio_cache/blobs/`。 |
 | 离线 ZIP | `GET /api/v1/catalog/P/releases/V/package.zip` 导出。客户端从 ZIP 读取清单和文件，复用 HTTP 的安装逻辑。 |
 
-安装器校验清单、文件大小、哈希和战役入口，写入 `user://studio_projects/<服务器>/<项目>/versions/<版本>/`，成功后更新项目下的 `installed.json` 和激活版本。地址与启动偏好在 `user://studio_projects.cfg`。
+安装器校验清单、文件大小、哈希和战役入口，写入 `user://studio_projects/<服务器>/<项目>/versions/<版本>/`，成功后更新项目下的 `installed.json` 和激活版本。工作室刷新安装列表或恢复已安装项目时，校验最高数字版本，再删除同服务器同项目的旧战役版本目录和登记。地址与启动偏好在 `user://studio_projects.cfg`。
 
 三条路径最终进入 `CampaignSession.open_studio_campaign()`。它用 `GameContentContext` 应用规则快照，向 `CampaignConfig` 注册关卡加载函数。选关时按 `levels[].source` 调用本地 `load_level()` 或安装版 `load_campaign_level()`，由 `BattlefieldLoader` 解析成战场数据 `chapter`。
 
-**玩家进度**默认保存在 `user://campaign_saves/studio/<scope>/`。`scope` 是 `JSON.stringify([server_id, project_id, version])` 的 SHA-256。即使是同一项目，`live` 和数字版本也分目录。升级时的进度继承看 `inherit_studio_profiles()`。剧情已读标记另存同目录的 `<stem>.story.json`。
+**玩家进度**默认保存在 `user://campaign_saves/studio/<scope>/`。`scope` 是 `JSON.stringify([server_id, project_id])` 的 SHA-256。同项目的 `live` 和数字版本共用进度。旧版目录由 `_migrate_saves()` 迁入，保留原目录的 `.migrated` 备份。剧情已读标记另存同目录的 `<stem>.story.json`。
+
+**开场剧情**由 `campaignOpening()` 从画布取第一个含视频或对话的分组，将流程和所需对话写入 `campaign.json` 的 `opening`，视频按哈希放在 `campaign/videos/`。实时同步在保存剧情后重建，固定版本需要重新发布。未配置地图的分组播完后沿 `transitions` 进入下一章，多条出线时由玩家选择。遇到地图分组时，播完该组后按地图 ID 匹配已发布场景或战斗关卡。旧存档仅看完序章时可从下一章继续。编辑器运行旧包时，若缺少开场或后续分组，仅从相同服务器和项目的实时清单补读，不替换关卡或规则。导出包不读取本地草稿。
 
 ## 4. 资源如何变成画面
 

@@ -28,3 +28,6 @@ nul
 __pycache__/
 *.pyc
 .tmp/
+
+# Studio 自动生成的实时同步快照
+/game-archive/game_data/releases/*/live/

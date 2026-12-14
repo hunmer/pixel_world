@@ -3,19 +3,22 @@ import { cn } from "@/lib/utils"
 
 export type FeedbackKind = "success" | "error" | "info" | "warning"
 
+export type FeedbackAction = { label: string; onClick: () => void }
+
 interface FeedbackItem {
   id: number
   kind: FeedbackKind
   message: string
   detail?: string
+  action?: FeedbackAction
 }
 
 interface FeedbackApi {
-  notify: (kind: FeedbackKind, message: string, detail?: string) => void
+  notify: NotifyFn
 }
 
 /** 通知回调的最小类型（供拆分出的各功能 hook 声明依赖）。 */
-export type NotifyFn = (kind: FeedbackKind, message: string, detail?: string) => void
+export type NotifyFn = (kind: FeedbackKind, message: string, detail?: string, action?: FeedbackAction) => void
 
 const FeedbackContext = createContext<FeedbackApi | null>(null)
 
@@ -23,11 +26,11 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<FeedbackItem[]>([])
   const nextId = useRef(1)
 
-  const notify = useCallback((kind: FeedbackKind, message: string, detail?: string) => {
+  const notify = useCallback((kind: FeedbackKind, message: string, detail?: string, action?: FeedbackAction) => {
     const id = nextId.current++
     setItems((current) => {
       const otherItems = current.filter((item) => item.kind !== kind || item.message !== message || item.detail !== detail)
-      return [...otherItems.slice(-4), { id, kind, message, detail }]
+      return [...otherItems.slice(-4), { id, kind, message, detail, action }]
     })
     window.setTimeout(() => {
       setItems((current) => current.filter((item) => item.id !== id))
@@ -74,6 +77,18 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             </div>
             {item.detail && (
               <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{item.detail}</p>
+            )}
+            {item.action && (
+              <button
+                type="button"
+                className="mt-2 rounded-md border px-3 py-1 text-sm font-medium hover:bg-accent"
+                onClick={() => {
+                  dismiss(item.id)
+                  item.action?.onClick()
+                }}
+              >
+                {item.action.label}
+              </button>
             )}
           </div>
         ))}

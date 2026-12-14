@@ -23,6 +23,8 @@
 //
 // 错误定位：所有校验返回 {ok, errors: [{path, message}]}，path 形如
 // "equipment[2].allowed_professions[0]" / "characters.registry.characters.hero.file"。
+import { skillRangeError, validateCondition, validateOnHit } from "../shared/battle_skill.mjs"
+import { validateArea } from "../shared/skill_area.mjs"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { GAME_ROOT } from "../game-paths.mjs"
@@ -104,9 +106,10 @@ function posixJoin(base, relative) {
 // 读六张内置表（Godot 端 res://data/*.json + res://assets/character_art_registry.json）。
 // characters 以注入形态返回 {registry, pack_dir: ""}（file 为相对名，仅作缺省回退参照，
 // 不回填进发布快照）。读取/解析失败返回 {error, path}。
-export function loadBuiltinTables(gameRoot = GAME_ROOT) {
+export function loadBuiltinTables(gameRoot = GAME_ROOT, provided = {}) {
 	const tables = {}
 	for (const [table, relative] of Object.entries(BUILTIN_FILES)) {
+		if (table === "skills" && isPlainObject(provided.skills)) continue
 		const path = join(gameRoot, relative)
 		let parsed
 		try {
@@ -186,6 +189,7 @@ export function validateSkills(config) {
 	const errors = []
 	if (!isPlainObject(config)) return { ok: false, errors: [err("skills", "必须是对象")] }
 	const skills = config.skills
+	if (Array.isArray(skills) && !skills.length && config.defaultSkill === "") return { ok: true, errors: [] }
 	if (!Array.isArray(skills) || skills.length === 0) {
 		return { ok: false, errors: [err("skills.skills", "缺少非空 skills 数组")] }
 	}
@@ -212,13 +216,20 @@ export function validateSkills(config) {
 			errors.push(err(`skills[${sid}].type`, `未知值 ${type || "(空)"}（合法: ${SKILL_TYPES.join(", ")}）`))
 		}
 		if (!nonEmptyString(raw.element)) errors.push(err(`skills[${sid}].element`, "缺少 element"))
+		if (raw.professionIds !== undefined && (!Array.isArray(raw.professionIds) || !raw.professionIds.every(nonEmptyString))) {
+			errors.push(err(`skills[${sid}].professionIds`, "必须是职业 ID 数组"))
+		}
+		const conditionError = validateCondition(raw)
+		if (conditionError) errors.push(err(`skills[${sid}].condition`, conditionError))
+		const onHitError = validateOnHit(raw)
+		if (onHitError) errors.push(err(`skills[${sid}].onHit`, onHitError))
+		const areaError = validateArea(raw)
+		if (areaError) errors.push(err(`skills[${sid}].areaShape`, areaError))
 		if (!SKILL_TARGET_TYPES.includes(str(raw.targetType))) {
 			errors.push(err(`skills[${sid}].targetType`, `未知值 ${str(raw.targetType) || "(空)"}（合法: ${SKILL_TARGET_TYPES.join(", ")}）`))
 		}
-		const range = raw.range
-		const rangeOk =
-			Array.isArray(range) && range.length === 2 && isJsonInt(range[0]) && isJsonInt(range[1]) && range[0] >= 0 && range[1] >= range[0]
-		if (!rangeOk) errors.push(err(`skills[${sid}].range`, "必须是 [min,max] 且 0 <= min <= max"))
+		const rangeError = skillRangeError(raw)
+		if (rangeError) errors.push(err(`skills[${sid}].range`, rangeError))
 		for (const key of ["mpCost", "cooldown", "power"]) {
 			if (!isJsonInt(raw[key]) || raw[key] < 0) errors.push(err(`skills[${sid}].${key}`, "必须是 >= 0 的整数"))
 		}
@@ -235,8 +246,8 @@ export function validateSkills(config) {
 			}
 		}
 	})
-	const defId = str(config.defaultSkill) || "fireball"
-	if (!seen.has(defId)) errors.push(err("skills.defaultSkill", `'${defId}' 未定义于本表`))
+	const defId = str(config.defaultSkill)
+	if (config.defaultSkill !== undefined && !seen.has(defId)) errors.push(err("skills.defaultSkill", `'${defId}' 未定义于本表`))
 	return { ok: errors.length === 0, errors }
 }
 
@@ -555,7 +566,7 @@ export function validateProjectContent(snapshot, { builtin, manifestPaths } = {}
 	}
 	let builtinTables = builtin
 	if (!builtinTables) {
-		const loaded = loadBuiltinTables()
+		const loaded = loadBuiltinTables(GAME_ROOT, snapshot)
 		if (loaded.error) return { ok: false, errors: [err("builtin", loaded.error)], snapshot: null, sources: null }
 		builtinTables = loaded.tables
 	}

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { unzipSync } from "fflate"
+import { findStageBackdrop, stageFromPreset } from "../shared/stages.mjs"
 import { createApp } from "./app.mjs"
 
 // levels.test.mjs — P4 关卡与战役发布契约：关卡引用地图、两关同图不同目标、
@@ -26,7 +27,7 @@ const rowsDocumentV2 = { ...rowsDocument, name: "关卡底图二版", rows: ["..
 
 async function startStudio(options = {}) {
   const directory = options.directory ?? (await mkdtemp(join(tmpdir(), "game-archive-levels-")))
-  const server = createApp({ database: join(directory, "projects.json") }).listen(0, "127.0.0.1")
+  const server = createApp({ database: join(directory, "projects.json"), launchStagePreview: options.launchStagePreview }).listen(0, "127.0.0.1")
   await once(server, "listening")
   const base = `http://127.0.0.1:${server.address().port}`
   const stop = () => new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
@@ -135,12 +136,51 @@ test("关卡 CRUD：创建引用存活地图、列表、读取、乐观锁与未
   assert.equal(unknownProject.status, 404)
 })
 
-test("关卡演出背景 backdrop：白名单 ID 保存与透传、路径与自造 ID 拒绝", async (t) => {
+test("项目场景可预览未保存配置，发布只带已保存的场景快照", async (t) => {
+  const snapshots = []
+  const studio = await startStudio({ launchStagePreview: async asset => snapshots.push(asset) })
+  t.after(studio.cleanup)
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+  const asset = {
+    id: "custom_stage", kind: "stage", name: "松林试演",
+    stage: { preset: "pine_clearing", allyCells: [[-3, 1]], enemyCells: [[3, 1]], yaw: 2, elevation: 15, focus: 1, align: true },
+  }
+  await putAsset(studio.base, projectId, asset)
+  const path = `/api/v1/projects/${projectId}/assets/${asset.id}/godot-preview`
+  const textureUrl = path.replace("godot-preview", "stage/background")
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64")
+  const upload = await fetch(studio.base + textureUrl, { method: "POST", headers: { "Content-Type": "image/png" }, body: png })
+  assert.equal(upload.status, 200)
+  const sha = createHash("sha256").update(png).digest("hex")
+  asset.stage.textures = { background: sha }
+  assert.deepEqual((await upload.json()).asset, asset)
+  assert.deepEqual(Buffer.from(await (await fetch(studio.base + textureUrl)).arrayBuffer()), png)
+  const draft = { ...asset, stage: { ...asset.stage, focus: 2, wind: { sunlight: 0.05 } } }
+  assert.equal((await request(studio.base, "POST", path, { document: draft })).status, 204)
+  const invalid = { ...asset, stage: { ...asset.stage, preset: "res://scenes/Battle.tscn" } }
+  assert.equal((await request(studio.base, "POST", path, { document: invalid })).status, 400)
+  assert.deepEqual(snapshots, [draft])
+  const level = await createLevel(studio.base, projectId, {
+    mapId: map.id, backdrop: asset.id, victory: { type: "rout" },
+  })
+  assert.equal(level.response.status, 201)
+  const published = await publishCampaign(studio.base, projectId, [level.body.id])
+  assert.equal(published.response.status, 201, JSON.stringify(published.body))
+  const bytes = await readManifestFile(studio.base, published.body.manifest, "campaign/levels/1.json")
+  const document = JSON.parse(Buffer.from(bytes).toString("utf8"))
+  assert.equal(document.backdrop, asset.id)
+  assert.deepEqual(document.user_assets[asset.id], asset)
+  assert.deepEqual(Buffer.from(await readManifestFile(studio.base, published.body.manifest, `blobs/${sha.slice(0, 2)}/${sha}`)), png)
+})
+
+test("关卡演出背景仅接受本项目的场景 ID", async (t) => {
   const studio = await startStudio()
   t.after(() => studio.cleanup())
   const projectId = await createProject(studio.base)
   const map = await createMap(studio.base, projectId, rowsDocument)
 
+  await putAsset(studio.base, projectId, { id: "flower_meadow", name: "花海", kind: "stage", stage: stageFromPreset(findStageBackdrop("flower_meadow")) })
   const created = await createLevel(studio.base, projectId, {
     mapId: map.id,
     name: "花海关卡",
@@ -160,6 +200,7 @@ test("关卡演出背景 backdrop：白名单 ID 保存与透传、路径与自�
     "res://scenes/FlowerMeadowBattleStage.tscn",
     "assets/bg/battle_flower_meadow.png",
     "custom_stage",
+    "ancient_grove",
     42,
   ]) {
     const rejected = await createLevel(studio.base, projectId, {
@@ -248,6 +289,7 @@ test("两关同图不同目标：战役发布合成声明式产物，固定修�
   const projectId = await createProject(studio.base)
   const map = await createMap(studio.base, projectId, rowsDocument)
 
+  await putAsset(studio.base, projectId, { id: "ancient_grove", name: "古林", kind: "stage", stage: stageFromPreset(findStageBackdrop("ancient_grove")) })
   const levelA = await createLevel(studio.base, projectId, {
     mapId: map.id,
     mapRevision: map.revision,
@@ -900,4 +942,37 @@ test("默认场景唯一，切换后旧修订失效，战役需要战斗关卡",
   assert.equal(previous.revision, 2)
   assert.equal((await request(studio.base, "PUT", url, {revision: 1, document: doc})).status, 409)
   assert.equal((await publishCampaign(studio.base, project, [second.body.id])).response.status, 400)
+})
+
+test("新建档案技能独立发布，显式表优先，清空后不恢复内置表", async t => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+  const level = await createLevel(studio.base, projectId, { mapId: map.id })
+  const base = `/api/v1/projects/${projectId}`
+  const { defaultDescriptor } = await import("../src/features/assets/descriptor.mjs")
+  const skill = defaultDescriptor({ id: "storm_arc", name: "雷弧", kind: "skill", skillType: "damage" })
+  Object.assign(skill, { professionIds: ["bishop"], element: "lightning", power: 16, iconId: "12" })
+  skill.onHit = { drainPercent: 35, knockback: 2, status: { stat: "res", value: -3, turns: 2 } }
+  const put = asset => request(studio.base, "PUT", base + "/assets/" + asset.id, asset)
+  assert.equal((await put(skill)).status, 201)
+  assert.equal((await put({ kind: "skill", id: "demo_arc", name: "演示" })).status, 201)
+  async function published(content) {
+    const response = await request(studio.base, "POST", base + "/campaign-releases", { levelIds: [level.body.id], content })
+    const body = await response.json()
+    assert.equal(response.status, 201, JSON.stringify(body.error))
+    const zip = await downloadZip(studio.base, projectId, body.version)
+    return JSON.parse(Buffer.from(zip["campaign/content.json"]).toString("utf8")).skills
+  }
+  const table = await published()
+  assert.equal(table.defaultSkill, "storm_arc")
+  assert.deepEqual(table.skills.map(s => s.id), ["storm_arc"])
+  assert.deepEqual(table.skills[0].professionIds, ["bishop"])
+  assert.equal(table.skills[0].power, 16)
+  assert.deepEqual(table.skills[0].onHit, skill.onHit)
+  table.skills[0].power = 20
+  assert.equal((await published({ skills: table })).skills[0].power, 20)
+  assert.equal((await request(studio.base, "DELETE", base + "/assets/storm_arc")).status, 200)
+  assert.deepEqual(await published(), { defaultSkill: "", skills: [] })
 })

@@ -52,7 +52,12 @@ static func preview(
 	var atk_dmg: int = FacingRules.apply_backstab(
 		attacker[&"position"], defender,
 		maxi(0, _damage(attacker, defender, defender_tile_def) + tri_dmg))
-	var double_attack := _attack_speed(attacker) - _attack_speed(defender) >= 4
+	# 强制暴击直接计入预测伤害，首击、双击和反击共用预测值。
+	if attacker.get(&"_test_crit", false):
+		atk_dmg *= 3
+	if defender.get(&"_test_crit", false):
+		def_dmg *= 3
+	var double_attack := WeaponData.remaining(attacker) >= 2 and _attack_speed(attacker) - _attack_speed(defender) >= 4
 	var defender_double := _attack_speed(defender) - _attack_speed(attacker) >= 4
 	var atk_backstab := FacingRules.is_backstab(attacker[&"position"], defender)
 	return {
@@ -62,7 +67,7 @@ static func preview(
 		&"defDmg": def_dmg,
 		&"doubleAttack": double_attack,
 		&"defenderDouble": defender_double,
-		&"atkCrit": _crit_chance(attacker, defender),
+		&"atkCrit": 100 if attacker.get(&"_test_crit", false) else _crit_chance(attacker, defender),
 		&"atkBackstab": atk_backstab,
 		&"pincer": _pincer_preview_info(attacker, defender, defender_tile_def, allies),
 	}
@@ -115,6 +120,8 @@ static func execute(
 		&"isDoubleAttack": false, &"isCrit": false,
 	}
 	var impacts: Array = []
+	if WeaponData.remaining(attacker) <= 0:
+		return _finish_combat(attacker, defender, result, impacts)
 	var tri := _triangle_modifier(attacker, defender)
 	var atk_effective := int(tri[&"damage"]) > 0
 	var def_effective := int(tri[&"damage"]) < 0
@@ -123,9 +130,10 @@ static func execute(
 
 	# 攻击者第一次攻击。随机判定顺序与原结算保持一致。
 	if randf() * 100.0 < int(p[&"atkHit"]):
-		var is_crit: bool = randf() * 100.0 < int(p[&"atkCrit"])
+		var forced: bool = attacker.get(&"_test_crit", false)
+		var is_crit: bool = forced or randf() * 100.0 < int(p[&"atkCrit"])
 		var base_dmg: int = int(p[&"atkDmg"])
-		var dmg: int = base_dmg * 3 if is_crit else base_dmg
+		var dmg: int = base_dmg * 3 if is_crit and not forced else base_dmg
 		var hp_before := int(defender[&"hp"])
 		defender[&"hp"] = maxi(0, hp_before - dmg)
 		result[&"attackerHits"] = true
@@ -146,7 +154,7 @@ static func execute(
 	# 无反击、无 MISS 演出、不消耗 randf（弓手隔 2 格打近战不再被"隔空反击"）。
 	# 法杖在射程内仍进入本段：defHit=0 永不命中，保留原 randf 消耗（随机流对齐），
 	# 但 else 分支不伪造反击 MISS 演出。
-	if _in_range(attacker, defender):
+	if WeaponData.remaining(defender) > 0 and _in_range(attacker, defender):
 		if randf() * 100.0 < int(p[&"defHit"]):
 			var dmg: int = int(p[&"defDmg"])
 			var hp_before := int(attacker[&"hp"])
@@ -155,7 +163,7 @@ static func execute(
 			result[&"defenderDamage"] = dmg
 			impacts.append(AttackEventBuilder.make_impact(
 				defender, attacker, true, dmg, hp_before, int(attacker[&"hp"]),
-				false, def_effective, def_element))
+				defender.get(&"_test_crit", false), def_effective, def_element))
 			if int(attacker[&"hp"]) <= 0:
 				result[&"attackerDied"] = true
 				return _finish_combat(attacker, defender, result, impacts)
@@ -170,13 +178,15 @@ static func execute(
 	if p[&"doubleAttack"]:
 		result[&"isDoubleAttack"] = true
 		if randf() * 100.0 < int(p[&"atkHit"]):
+			var double_crit: bool = attacker.get(&"_test_crit", false)
+			result[&"isCrit"] = result[&"isCrit"] or double_crit
 			var dmg: int = int(p[&"atkDmg"])
 			var hp_before := int(defender[&"hp"])
 			defender[&"hp"] = maxi(0, hp_before - dmg)
 			result[&"attackerDamage"] = int(result[&"attackerDamage"]) + dmg
 			impacts.append(AttackEventBuilder.make_impact(
 				attacker, defender, true, dmg, hp_before, int(defender[&"hp"]),
-				false, atk_effective, atk_element))
+				double_crit, atk_effective, atk_element))
 			if int(defender[&"hp"]) <= 0:
 				result[&"defenderDied"] = true
 				return _finish_combat(attacker, defender, result, impacts)
@@ -190,6 +200,8 @@ static func execute(
 static func _finish_combat(
 	attacker: Dictionary, defender: Dictionary, result: Dictionary, impacts: Array
 ) -> Dictionary:
+	for impact in impacts:
+		WeaponData.spend(attacker if impact.source_id == attacker.id else defender)
 	result[&"attack_event"] = AttackEventBuilder.from_combat(attacker, defender, result, impacts)
 	return result
 
@@ -235,7 +247,7 @@ static func _crit_chance(attacker: Dictionary, defender: Dictionary) -> int:
 ## 守方能否反击攻方：非法杖 且 守方自身射程覆盖双方距离。
 ## UI 预览 / autosim 预测 / AI 评分统一走这里，勿再各自拼 `_in_range + staff` 判定。
 static func can_counter(attacker: Dictionary, defender: Dictionary) -> bool:
-	if WeaponData.unit_weapon(defender)[&"type"] == &"staff":
+	if WeaponData.remaining(defender) <= 0 or WeaponData.unit_weapon(defender)[&"type"] == &"staff":
 		return false
 	return _in_range(attacker, defender)
 

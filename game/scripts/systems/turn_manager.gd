@@ -5,6 +5,7 @@
 class_name TurnManager
 extends Node
 
+signal condition_tick(unit: Dictionary, delta: int)
 signal phase_player(turn_number: int)
 signal phase_enemy(turn_number: int)
 
@@ -25,25 +26,27 @@ func _init(p_units: Array = []) -> void:
 
 
 func start_player_phase() -> void:
-	phase = &"player"
-	for u in units:
-		if u[&"faction"] == &"player":
-			u[&"hasMoved"] = false
-			u[&"hasActed"] = false
-			_tick_cooldowns(u)
-	SkillSystem.tick_buffs(units)
+	_start_phase(&"player")
 	phase_player.emit(turn_number)
 
 
 func start_enemy_phase() -> void:
-	phase = &"enemy"
-	for u in units:
-		if u[&"faction"] == &"enemy":
-			u[&"hasMoved"] = false
-			u[&"hasActed"] = false
-			_tick_cooldowns(u)
-	SkillSystem.tick_buffs(units)
+	_start_phase(&"enemy")
 	phase_enemy.emit(turn_number)
+
+
+func _start_phase(side: StringName) -> void:
+	phase = side
+	SkillSystem.tick_buffs(units)
+	for u in units:
+		if u.faction != phase or u.get("isDead", false):
+			continue
+		u.hasMoved = false
+		u.hasActed = false
+		_tick_cooldowns(u)
+		var delta := BuffSystem.start_conditions(u)
+		if delta != 0:
+			condition_tick.emit(u, delta)
 
 
 ## 技能冷却 -1（≥0），在该单位所属阵营回合开始时调用。
@@ -57,6 +60,9 @@ func _tick_cooldowns(u: Dictionary) -> void:
 
 
 func end_turn() -> void:
+	for u in units:
+		if u.faction == phase:
+			BuffSystem.end_conditions(u)
 	if phase == &"player":
 		start_enemy_phase()
 	elif phase == &"enemy":

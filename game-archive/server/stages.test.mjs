@@ -50,6 +50,12 @@ test("预览图端点：白名单文件 200、original/未知/注入 404", async
 		assert.equal(pine.status, 200)
 		assert.equal(pine.headers.get("content-type"), "image/webp")
 
+		for (const slot of ["canopy_mask", "foreground_grass_mask"]) {
+			const mask = await fetch(`${base}/api/v1/stages/pine_clearing/${slot}`)
+			assert.equal(mask.status, 200)
+			assert.equal(mask.headers.get("content-type"), "image/png")
+		}
+		assert.equal((await fetch(`${base}/api/v1/stages/pine_clearing/label`)).status, 404)
 		assert.equal((await fetch(`${base}/api/v1/stages/original/image`)).status, 404)
 		assert.equal((await fetch(`${base}/api/v1/stages/nope/image`)).status, 404)
 		// encodeURI 后的路径注入同样只走白名单查找。

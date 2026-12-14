@@ -1,5 +1,7 @@
 // editor/FootprintTab.tsx — 「占地」页：实例旋转 select + 占地网格 + 占地宽高；
 // building=true 时额外提供底座宽与室内配置（只读）。
+import { BuildingFootprint } from "./BuildingFootprint"
+import { MARGIN } from "../../../../shared/footprint.mjs"
 import { Field, NumberInput } from "./formControls"
 import { FootprintGrid } from "../previews/FootprintGrid"
 import { footprintAfterRotation } from "../descriptor.mjs"
@@ -19,17 +21,24 @@ export function FootprintTab({
   rotation,
   onRotationChange,
   building = false,
+  imageUrl = "",
 }: {
   controller: AssetsController
   rotation: number
   onRotationChange: (rotation: number) => void
   building?: boolean
+  imageUrl?: string
 }) {
   const { form, patchRender } = controller
   if (!form) return null
   const render = (form.render ?? {}) as Record<string, unknown>
-  const footprint = (render.footprint as { w?: number; h?: number } | undefined) ?? {}
-  const base = { w: footprint.w ?? 1, h: footprint.h ?? 1 }
+  const footprint = form.render?.footprint ?? { w: 1, h: 1 }
+  const base = { w: footprint.w, h: footprint.h }
+  function resize(w: number, h: number) {
+    if (![w, h].every(n => Number.isInteger(n) && n >= 1 && n <= 8)) return
+    const cells = footprint.cells?.filter(([x, y]) => x < w + MARGIN && y < h + MARGIN)
+    patchRender({ footprint: { w, h, ...(cells?.length ? { cells } : {}) } })
+  }
   const rotated = footprintAfterRotation(base, rotation)
   return (
     <div className="space-y-4">
@@ -50,17 +59,20 @@ export function FootprintTab({
           </SelectContent>
         </Select>
       </Field>
-      <FootprintGrid footprint={base} rotation={rotation} />
+      {building ? (
+        <BuildingFootprint form={form} url={imageUrl} rotation={rotation}
+          onChange={cells => patchRender({ footprint: { ...base, cells } })} />
+      ) : <FootprintGrid footprint={base} rotation={rotation} />}
       <p className="text-xs text-muted-foreground">
-        当前占地 {rotated.w} × {rotated.h}
+        基础矩形 {rotated.w} × {rotated.h}
         {rotated.w !== base.w && "（旋转后宽高已交换）"}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="占地宽（1–8 格）">
-          <NumberInput value={footprint.w} min={1} max={8} step={1} onChange={(w) => patchRender({ footprint: { ...footprint, w: w ?? 1 } })} />
+          <NumberInput value={footprint.w} min={1} max={8} step={1} onChange={(w) => resize(w ?? 1, base.h)} />
         </Field>
         <Field label="占地高（1–8 格）">
-          <NumberInput value={footprint.h} min={1} max={8} step={1} onChange={(h) => patchRender({ footprint: { ...footprint, h: h ?? 1 } })} />
+          <NumberInput value={footprint.h} min={1} max={8} step={1} onChange={(h) => resize(base.w, h ?? 1)} />
         </Field>
       </div>
       {building && (

@@ -11,6 +11,7 @@ var steps: Dictionary = {}
 var routes: Dictionary = {}
 var insertion_order := false
 var videos: Dictionary = {}
+var _backgrounds: Dictionary = {}
 var _video_names: Dictionary = {}
 var _scenes: Dictionary = {}
 
@@ -43,6 +44,8 @@ func _init(payload: Dictionary) -> void:
 		videos = payload["videos"]
 	if payload.get("videoNames") is Dictionary:
 		_video_names = payload["videoNames"]
+	if payload.get("backgrounds") is Dictionary:
+		_backgrounds = payload["backgrounds"]
 	_index_chapters(payload.get("chapters"))
 	var node_id := _text(payload.get("nodeId"))
 	if not node_id.is_empty():
@@ -138,7 +141,10 @@ func dialogue(ref_id: String) -> Dictionary:
 	# The flow itself triggers this scene. Preserve campaign trigger validation and source JSON.
 	scene["trigger"] = Captions.TRIGGER_PRE_BATTLE
 	chapter["scenes"] = [scene]
-	return Captions.parse_document(chapter)
+	var result := Captions.parse_document(chapter)
+	if result.ok:
+		result.captions["backgrounds"] = _backgrounds
+	return result
 
 
 func label_for(id: String) -> String:

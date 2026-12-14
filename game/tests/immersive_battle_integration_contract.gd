@@ -6,6 +6,7 @@
 ## 一律 root.get_node(...)；场景也用运行时 load()，避免主脚本编译期预载 battle.gd 链。
 extends SceneTree
 
+const PixelFxPlayerScript = preload("res://scripts/battle/pixel_fx_player.gd")
 const BattlefieldLoaderScript = preload("res://scripts/core/battlefield_loader.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
@@ -133,11 +134,19 @@ func _run() -> void:
 	_check(sprite.get_facing_world().is_equal_approx(world_aim), "结束沉浸演出后真实战场单位面向攻击目标")
 	_assert_camera_untouched(camera, original, "演出中关闭真实相机零写入")
 
-	# ④ 关卡演出背景配置：chapter.backdrop=pine_clearing → 装配接线选中索引 2；
+	await _check_board_fx(battle, caster, defender)
+
+	# ④ 关卡演出背景配置：项目场景引用 pine_clearing → 装配接线选中索引 2；
 	#    默认关闭沉浸时背景未实例化且舞台层不可见；开启后演出用松林空地背景，
 	#    演出期间舞台层可见、结束后恢复隐藏。
 	var backdrop_chapter: Dictionary = loaded["chapter"].duplicate(true)
-	backdrop_chapter["backdrop"] = "pine_clearing"
+	backdrop_chapter["backdrop"] = "custom_stage"
+	backdrop_chapter["user_assets"] = {
+		"custom_stage": {"id": "custom_stage", "kind": "stage", "stage": {
+			"preset": "pine_clearing", "focus": 2.25, "yaw": 0, "elevation": 14, "align": true,
+			"allyCells": [[-3, 0]], "enemyCells": [[3, 0]]
+		}}
+	}
 	scene_args.set("battle_args", {
 		"chapter": backdrop_chapter,
 		"return_to": "",
@@ -148,7 +157,7 @@ func _run() -> void:
 	root.add_child(backdrop_battle)
 	await backdrop_battle.battle_ready
 	var backdrop_stage = backdrop_battle._immersive_stage
-	_check(backdrop_stage._backdrop_scene == 2, "chapter.backdrop=pine_clearing → 舞台选中索引 2")
+	_check(backdrop_stage._backdrop_scene == 2, "项目场景引用 pine_clearing → 舞台选中索引 2")
 	_check(backdrop_stage._backdrop == null, "关闭沉浸时背景未实例化")
 	_check(backdrop_battle._stage_layer.visible == false, "关闭沉浸时舞台层不可见（背景不显示）")
 	var bd_caster: Dictionary = backdrop_battle.chapter.playerUnits[0]
@@ -166,7 +175,8 @@ func _run() -> void:
 	var bd_backdrop = backdrop_stage._backdrop
 	_check(bd_backdrop != null and bd_backdrop._selected_index == 2, "演出后背景已实例化且选中松林空地")
 	_check(bd_backdrop != null and bd_backdrop._backdrop != null
-		and String(bd_backdrop._backdrop.scene_file_path) == "res://scenes/PineClearingBattleStage.tscn",
+		and bd_backdrop._backdrop.name == &"PineClearingBattleStage"
+		and is_equal_approx(bd_backdrop._backdrop.camera_focus_height, 2.25),
 		"背景实例为松林空地场景")
 	_check(bd_visible_during.size() == 1 and bool(bd_visible_during[0]), "演出期间舞台层可见（背景显示）")
 	_check(backdrop_battle._stage_layer.visible == false, "演出结束舞台层恢复隐藏（背景不显示）")
@@ -174,12 +184,181 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
+	await _check_area_picker(battle, caster)
+	await _check_board_death(battle, caster, battle.chapter.enemyUnits[2])
 	settings.call("set_battle_immersive_presentation", old_setting)
 	scene_args.set("battle_args", {})
 	battle.queue_free()
 	await process_frame
 	await process_frame
 	_finish()
+
+
+## 关闭沉浸后，真实技能仍在战棋相机下播放，飘字与图集共用事件帧。
+func _check_board_fx(battle, caster: Dictionary, defender: Dictionary) -> void:
+	var anim: Node = battle.action_anim
+	var camera: Camera3D = battle.board.camera
+	var unit: UnitSprite3D = battle._unit_sprites[caster.id]
+	var frames := []
+	var amounts := []
+	var impacts := []
+	var on_hit := func(impact: Dictionary):
+		impacts.append(impact)
+		_check(not battle._stage_layer.visible and not battle._immersive_stage.is_presenting(), "地图技能不打开舞台")
+		if not is_instance_valid(anim.pixel_player) or anim.pixel_player.active_count() != 1:
+			_check(false, "地图治疗命中时应生成图集")
+			return
+		var sprite: AnimatedSprite2D = anim.pixel_player.active_sprites()[0]
+		var height := PixelFxPlayerScript.projected_height(unit, camera)
+		_check(sprite.scale.is_equal_approx(Vector2.ONE * height / 64.0), "未配置地图倍率时保持原尺寸")
+		_check(sprite.get_viewport() == camera.get_viewport(), "图集挂在真实战场视口")
+		_check(sprite.position.distance_to(camera.unproject_position(unit.global_position)) < 1.0, "地图技能首帧对齐角色脚底")
+		_check(frames.is_empty() and impact.get(&"has_pixel_audio", false), "命中时音效由图集接管且未提前飘字")
+	var on_text := func(_id, text, _color, _size):
+		if not is_instance_valid(anim.pixel_player) or anim.pixel_player.active_count() == 0:
+			_check(false, "治疗数字必须在图集播放期间出现")
+			return
+		var sprite: AnimatedSprite2D = anim.pixel_player.active_sprites()[0]
+		frames.append(sprite.frame)
+		amounts.append(int(text))
+		_check(sprite.get_child_count() > 0 and sprite.get_child(0) is AudioStreamPlayer, "治疗音轨在事件帧已启动")
+		_check(sprite.position.distance_to(camera.unproject_position(unit.global_position)) < 2.0, "镜头复原后仍对齐脚底")
+	anim.impact_presented.connect(on_hit)
+	anim.float_text_requested.connect(on_text)
+	_reset_unit(caster, 1)
+	caster[&"mp"] = 999
+	await battle._resolve_skill(caster, [caster], &"heal")
+	anim.impact_presented.disconnect(on_hit)
+	anim.float_text_requested.disconnect(on_text)
+	_check(frames == [18, 33], "地图治疗按两次脉冲飘字，实际 %s" % str(frames))
+	_check(impacts.size() == 1 and amounts.reduce(func(a, b): return a + b, 0) == caster.hp - 1, "地图飘字总和等于实际治疗")
+	if not is_instance_valid(anim.pixel_player):
+		return
+	_check(anim.pixel_player.active_count() == 0, "地图技能返回控制前已清场")
+
+	# 同次范围命中使用两份视觉、一份音频，跳过不能残留。
+	var skill := SkillData.get_skill(&"blizzard")
+	var atlas := PixelEffectLibrary.build_atlas(PixelEffectLibrary.resolve_effect(skill, battle._pixel_library.effects))
+	var hits := []
+	for target in [caster, defender]:
+		hits.append({&"source_id": caster.id, &"target_id": target.id, &"hit": true, &"damage": 2})
+	var event := {&"kind": &"skill", &"attacker_id": caster.id, &"primary_target_id": defender.id,
+		&"impacts": hits, &"pixel_fx": atlas, &"anim": &"burst:ice"}
+	var seen := []
+	var check_scale := func(sprite: AnimatedSprite2D):
+		var target: UnitSprite3D = battle._unit_sprites[sprite.get_meta(&"target_id")]
+		var feet := camera.unproject_position(target.global_position)
+		var head := camera.unproject_position(target.global_position + Vector3.UP * target.visible_body_height())
+		var expected := absf(feet.y - head.y) / 64.0 * 0.55
+		_check(sprite.scale.is_equal_approx(Vector2.ONE * expected), "暴风雪战棋倍率在首帧及后续帧均为 55%")
+		_check(sprite.position.distance_to(feet) < 1.0, "缩放不改变脚底锚点")
+	anim.pixel_player.fx_spawned.connect(check_scale)
+	var on_cue := func(sprite, _kind, _ordinal):
+		check_scale.call(sprite)
+		seen.append(sprite.get_child(0) is AudioStreamPlayer)
+		_check(sprite.self_modulate == Color("#bceaff"), "地图技能应用叠加色")
+		if seen.size() == 2:
+			battle.call_deferred("_skip_action_presentation")
+	anim.pixel_player.cue_reached.connect(on_cue)
+	await anim.play(event, 8.0)
+	anim.pixel_player.cue_reached.disconnect(on_cue)
+	anim.pixel_player.fx_spawned.disconnect(check_scale)
+	_check(seen == [true, false], "范围命中每目标一份图集，只播放一次音轨")
+	_check(anim.is_skip_requested() and anim.pixel_player.active_count() == 0, "等待期间跳过立即回收全部特效")
+	_check(not hits[0].has(&"has_pixel_audio"), "表现层不写回原始 impact")
+
+
+## 真菜单选空地：中心 (3,3)，两敌在十字内，一名友军和一个对角敌人不受伤。
+func _check_area_picker(battle, caster: Dictionary) -> void:
+	var ui = battle.battle_ui
+	var enemies: Array = battle.chapter.enemyUnits
+	var ally: Dictionary = battle.chapter.playerUnits[1]
+	var center := Vector2i(3, 3)
+	var units := [caster, enemies[0], enemies[1], enemies[2], ally]
+	var cells := [Vector2i(1, 4), Vector2i(3, 2), Vector2i(3, 4), Vector2i(2, 4), Vector2i(2, 3)]
+	for i in units.size():
+		_reset_unit(units[i], 999)
+		battle.grid.place_unit(units[i], cells[i].x, cells[i].y)
+		battle._unit_sprites[units[i].id].update_state()
+	caster.classId = &"mage"
+	caster.skills = [&"blizzard"]
+	caster.weapon = WeaponData.WEAPONS[&"fire"].duplicate()
+	caster.weaponBag = []
+	WeaponData.add_weapon(caster, &"fire")
+	caster.mp = 30
+	caster.stats.skl = 200
+	caster.stats.mag = 60
+	caster.stats.hp = 100
+	caster.hp = 50
+	var blizzard := SkillData.get_skill(&"blizzard")
+	var original: Dictionary = blizzard.onHit
+	blizzard.onHit = {"drainPercent": 25, "knockback": 1, "status": {"stat": "res", "value": -2, "turns": 2}}
+	var uses := int(caster.weaponBag[0].uses)
+	battle._select_unit(caster)
+	battle._hud_command("attack", String(caster.id))
+	ui.menu_container.find_child("PlanSkill_blizzard", true, false).pressed.emit()
+	ui.menu_container.find_child("PlanWeapon_fire", true, false).pressed.emit()
+	await process_frame
+	_check(ui.is_picking_area(), "选择魔法书后进入选格")
+	ui.aim_area(Vector2i(9, 4), true)
+	ui.aim_area(Vector2i(0, 5), true)
+	_check(ui.is_picking_area() and caster.mp == 30, "超射程或没有敌人的格子不可提交")
+	battle._on_cancel()
+	_check(not ui.is_picking_area() and battle.range_overlay._area_markers.is_empty(), "取消清除选格范围")
+	ui.menu_container.find_child("PlanWeapon_fire", true, false).pressed.emit()
+	await process_frame
+	ui.aim_area(center + Vector2i.LEFT)
+	battle._move_cursor(1, 0)
+	_check(battle.cursor_pos == center and battle.range_overlay._support_markers.size() == 5, "键盘移动预览十字五格")
+	var screen: Vector2 = battle._b2_cell_to_screen(center.x, center.y)
+	battle._on_tile_click_at_screen(screen)
+	_check(ui.has_attack_plan() and caster.mp == 30, "点击空地确认范围前不扣 MP")
+	if not ui.has_attack_plan():
+		return
+	var anim: Node = battle.action_anim
+	var spawned := []
+	var numbers := []
+	var on_spawn := func(sprite):
+		spawned.append(sprite)
+		_check(sprite.position.distance_to(battle._b2_cell_to_screen(center.x, center.y)) < 2, "群体图集位于选定中心格")
+	var on_number := func(id, _text, _color, _size):
+		numbers.append(id)
+		_check(anim.pixel_player.active_count() == 1 and anim.pixel_player.active_sprites()[0].frame == 7, "群体数值由同一动画事件帧触发")
+	anim.pixel_player.fx_spawned.connect(on_spawn)
+	anim.float_text_requested.connect(on_number)
+	ui.menu_container.find_child("PlanConfirm", true, false).pressed.emit()
+	var deadline := Time.get_ticks_msec() + 7000
+	while battle.mode == battle.Mode.ANIMATING and Time.get_ticks_msec() < deadline:
+		await process_frame
+	anim.pixel_player.fx_spawned.disconnect(on_spawn)
+	anim.float_text_requested.disconnect(on_number)
+	blizzard.onHit = original
+	_check(spawned.size() == 1 and numbers.size() == 3 and numbers.count(caster.id) == 1 and caster.hp > 50, "一次施放一份图集、两处伤害和一次合计吸血")
+	_check(enemies[0].position == Vector2i(4, 2) and enemies[1].position == Vector2i(3, 4), "击退落位且建筑阻挡")
+	var sprite = battle._unit_sprites[enemies[0].id]
+	_check(sprite.global_position.is_equal_approx(sprite._b2_cell_world(enemies[0].position)), "击退后精灵和逻辑格一致")
+	_check(enemies[0].hp < 999 and enemies[1].hp < 999 and enemies[2].hp == 999 and ally.hp == 999, "只命中覆盖区域内敌军")
+	_check(caster.mp == 18 and caster.weaponBag[0].uses == uses - 1 and caster.skillCooldowns.blizzard == 2, "群体技能只消耗一次 MP、冷却及耐久")
+	_check(anim.pixel_player.active_count() == 0 and battle.range_overlay._area_markers.is_empty(), "演出后清理图集与选格")
+
+
+func _check_board_death(battle, caster: Dictionary, target: Dictionary) -> void:
+	battle._immersive_stage.set_enabled(false)
+	target.hp = 1
+	caster.hasActed = false
+	caster.mp = 30
+	caster.skills = [&"fireball"]
+	var sprite: UnitSprite3D = battle._unit_sprites[target.id]
+	var player: Node = battle.action_anim.pixel_player
+	var observed := {}
+	player.fx_finished.connect(func(_sprite):
+		sprite.update_state()
+		observed.visible = target.hp == 0 and target.isDead and sprite.visible
+	, CONNECT_ONE_SHOT)
+	await battle._resolve_skill(caster, [target], &"fireball")
+	_check(observed.get("visible", false), "战棋致死命中后刷新角色仍可见，直到尾粒子结束")
+	await create_timer(0.5).timeout
+	_check(not sprite.visible and not battle.grid.units.has(target.id), "地图特效结束后退场并移除占位")
 
 
 func _finish() -> void:

@@ -45,10 +45,12 @@ static func load_for_binding(binding: Dictionary, root: String = "") -> Dictiona
 		return {"ok": false, "error": "绑定条目缺少 project_id/captions_file", "path": ""}
 	var roots: Array = [root] if not root.is_empty() else root_candidates()
 	var found := ""
+	var assets_root := ""
 	for candidate in roots:
 		var path := captions_path(project_id, captions_file, candidate)
 		if FileAccess.file_exists(path):
 			found = path
+			assets_root = candidate.path_join("game_data/assets")
 			break
 	if found.is_empty():
 		return {"ok": false, "error": "captions 文件不存在（探测根：%s）" % ", ".join(roots), "path": ""}
@@ -57,7 +59,26 @@ static func load_for_binding(binding: Dictionary, root: String = "") -> Dictiona
 	if not parsed.get("ok", false):
 		var error := str(parsed.get("error", "未知错误"))
 		return {"ok": false, "error": "captions 解析失败（%s）：%s" % [found, error], "path": found}
+	parsed["captions"]["backgrounds"] = _background_paths(assets_root, project_id)
 	return {"ok": true, "error": "", "captions": parsed["captions"], "path": found}
+
+
+## 战斗幕从同一工作区的项目素材库解析 ID，字幕不能直接指定磁盘路径。
+static func _background_paths(assets_root: String, project_id: String) -> Dictionary:
+	var paths := {}
+	var library := assets_root.path_join(project_id).path_join("library.json")
+	if not FileAccess.file_exists(library):
+		return paths
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(library))
+	if not data is Dictionary or not data.get("assets") is Array:
+		return paths
+	for asset in data.assets:
+		if not asset is Dictionary or asset.get("kind") != "dialogue_background":
+			continue
+		var sha := str(asset.get("sha256", ""))
+		if sha.length() == 64 and sha.is_valid_hex_number(false):
+			paths[asset.id] = assets_root.path_join("blobs/%s/%s" % [sha.left(2), sha])
+	return paths
 
 
 ## captions 文件绝对路径：root 为空时按 root_candidates() 首个根（保持旧调用

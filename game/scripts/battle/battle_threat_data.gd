@@ -27,7 +27,7 @@ static func unit_ranges(grid: GridSystem, unit: Dictionary, allow_move: bool = t
 		if not occupant.is_empty() and occupant.get(&"id") != unit.get(&"id"):
 			continue
 		tiles.merge(tiles_in_range(grid, stop, weapon_range))
-	if WeaponData.unit_weapon(unit)[&"type"] == &"staff":
+	if WeaponData.remaining(unit) <= 0 or WeaponData.unit_weapon(unit)[&"type"] == &"staff":
 		result[&"supportTiles"] = tiles
 	else:
 		result[&"attackTiles"] = tiles
@@ -47,6 +47,17 @@ static func tiles_in_range(grid: GridSystem, origin: Vector2i, reach: Array) -> 
 			var cell: Vector2i = Vector2i(x, y)
 			var distance: int = GridSystem.distance(origin, cell)
 			if distance >= min_range and distance <= max_range:
+				tiles[_key(cell)] = true
+	return tiles
+
+
+static func area_tiles(grid: GridSystem, origin: Vector2i, center: Vector2i, skill: Dictionary) -> Dictionary:
+	var tiles := {}
+	var radius := int(skill.areaRadius)
+	for y in range(maxi(0, center.y - radius), mini(grid.height, center.y + radius + 1)):
+		for x in range(maxi(0, center.x - radius), mini(grid.width, center.x + radius + 1)):
+			var cell := Vector2i(x, y)
+			if SkillSystem.area_contains(skill, origin, center, cell):
 				tiles[_key(cell)] = true
 	return tiles
 
@@ -80,7 +91,7 @@ static func threats_to(grid: GridSystem, enemies: Array, player: Dictionary, tar
 		var enemy: Dictionary = raw_enemy
 		if enemy.is_empty() or bool(enemy.get(&"isDead", false)) or enemy.get(&"faction") == player.get(&"faction"):
 			continue
-		if WeaponData.unit_weapon(enemy)[&"type"] == &"staff":
+		if WeaponData.remaining(enemy) <= 0 or WeaponData.unit_weapon(enemy)[&"type"] == &"staff":
 			continue
 		var ranges: Dictionary = unit_ranges(snapshot, enemy, allow_enemy_move)
 		if not (ranges[&"attackTiles"] as Dictionary).has(_key(target)):

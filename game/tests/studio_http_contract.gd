@@ -38,7 +38,13 @@ func _run() -> void:
 	var level := CampaignFixture.level_text()
 	var t1 := _campaign_text("studio_http_v1")
 	var t2 := _campaign_text("studio_http_v2")
-	var t3 := _campaign_text("studio_http_v3")
+	var document: Dictionary = JSON.parse_string(_campaign_text("studio_http_v3"))
+	document.opening = {
+		"flow": {"id": "opening", "nodes": [{"id": "intro", "kind": "scene", "refId": "intro"}], "edges": []},
+		"chapters": [{"chapter_id": "ch0", "speakers": {"a": {"name": "Speaker"}},
+			"scenes": [{"id": "intro", "lines": [{"speaker": "a", "text": "序章"}]}]}],
+	}
+	var t3 := JSON.stringify(document)
 	var m1 := _manifest_for(t1, "1")
 	var m2 := _manifest_for(t2, "2")
 	var m3 := _manifest_for(t3, "3")
@@ -243,8 +249,34 @@ func _test_campaign_startup_update(client: StudioClient, stub: StubServer, base:
 				break
 			await process_frame
 		_expect(session.studio_identity() == [SERVER_ID, PROJECT_A, "3"], "确认后启动新版战役")
-		_expect(session.get_profile().get("id") == profile.get("profile_id"), "新版自动恢复旧版进度")
-		_expect(client.load_installed_chapter(SERVER_ID, PROJECT_A, "2").get("ok", false), "旧版仍可读取")
+		_expect(session.get_profile().is_empty() and scene.get("_srpg_screen_id") == "title", "更新后先显示菜单")
+		_expect(session.list_profiles()[0].id == profile.profile_id, "新版可读取旧进度")
+		_expect(client.installer.installed_versions(SERVER_ID, PROJECT_A) == ["3"] and not DirAccess.dir_exists_absolute(previous.version_dir), "只保留新版登记和文件")
+		scene.call("_on_srpg_action", "title.continue", {})
+		var dialogue := scene.get_node_or_null("ModalLayer/StoryFlowPreview/PreviewDialogue")
+		_expect(dialogue != null, "已安装战役先播放开场对话")
+		if dialogue != null:
+			dialogue.get_child(0).emit_action("dialogue.advance", {})
+			await process_frame
+			await process_frame
+			_expect(scene.srpg_screen_id() == "worldmap" and session.list_profiles().size() == 1, "开场结束进地图且已读标记不占存档位")
+			scene.call("_on_srpg_action", "saves.load", {"profile_id": profile.profile_id})
+			_expect(not scene.modal_open(), "重读已完成开场的存档不重复播放")
+		scene.call("_on_srpg_action", "title.start", {})
+		scene.call("_on_srpg_action", "new_adventure.confirm", {"difficulty": "squire"})
+		var start := scene.find_child("Action_confirm", true, false) as Button
+		_expect(start != null and start.text == "开始游戏", "锁定难度后显示开始游戏")
+		if start != null:
+			start.pressed.emit()
+			while scene.get("_creating_adventure"):
+				await process_frame
+			var opening := scene.get_node_or_null("ModalLayer/StoryFlowPreview")
+			_expect(opening != null and opening.get("current_step") == "intro" and scene.get("_town") == null, "新游戏从章节首幕开始")
+			if opening != null:
+				opening.get_node("PreviewDialogue").get_child(0).emit_action("dialogue.advance", {})
+				await process_frame
+				await process_frame
+				_expect(not scene.modal_open() and session.list_profiles().size() == 2, "开场结束后进入新存档")
 		prefs.load(prefs_path)
 		_expect(prefs.get_value("startup", "campaign", []) == [SERVER_ID, PROJECT_A, "3"], "下次启动选择新版")
 	scene.queue_free()

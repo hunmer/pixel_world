@@ -110,7 +110,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "捣毁东境精灵奴隶营后，义勇军连夜撤入风蚀荒谷。残阳如炭，东西两面同时卷起遮天尘烟。"
+          "text": "捣毁东境精灵奴隶营后，义勇军连夜撤入风蚀荒谷。残阳如炭，东西两面同时卷起遮天尘烟。",
+          "background": "bg_ch05_windswept_valley"
         },
         {
           "speaker": "pegasus",
@@ -172,7 +173,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_blade_draw",
-          "text": "北侧隘口，绕后包抄的帝国轻骑与神权国圣裁先锋迎面撞上。两方非但没有合流，反而瞬间拔刃相向、杀气腾腾！"
+          "text": "北侧隘口，绕后包抄的帝国轻骑与神权国圣裁先锋迎面撞上。两方非但没有合流，反而瞬间拔刃相向、杀气腾腾！",
+          "background": "bg_ch05_windswept_valley"
         },
         {
           "speaker": "young_inquisitor",
@@ -197,7 +199,8 @@
         {
           "speaker": "mercenary",
           "emotion": "surprised",
-          "text": "哟呵……瞧见没？这两头狼根本不是盟友，都在防着对方背后捅刀子呢。"
+          "text": "哟呵……瞧见没？这两头狼根本不是盟友，都在防着对方背后捅刀子呢。",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "priest",
@@ -221,7 +224,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "硝烟弥漫的断壁残垣之间，一盏淡蓝色的魔导提灯静静亮着。一名气质从容的神秘行商大姐姐，竟在战火边缘支起了军备摊位。"
+          "text": "硝烟弥漫的断壁残垣之间，一盏淡蓝色的魔导提灯静静亮着。一名气质从容的神秘行商大姐姐，竟在战火边缘支起了军备摊位。",
+          "background": "bg_ch05_blue_lantern_post"
         },
         {
           "speaker": "shopkeeper",
@@ -275,7 +279,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "借着帝国与神权国在北侧的互相掣肘，众人终于撕开缺口，趁夜甩开追兵，在河岸隐蔽林地获得片刻喘息。"
+          "text": "借着帝国与神权国在北侧的互相掣肘，众人终于撕开缺口，趁夜甩开追兵，在河岸隐蔽林地获得片刻喘息。",
+          "background": "bg_ch05_riverbank_night"
         },
         {
           "speaker": "best_friend",

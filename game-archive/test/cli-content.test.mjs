@@ -158,6 +158,46 @@ test("CLI archives asset descriptors, sprite bytes, thumbnails, profile slots an
   })
 })
 
+test("CLI launches godot-preview with a temp effect snapshot", async (t) => {
+  const snapshots = []
+  await withCliServer(
+    t,
+    async ({ call }) => {
+      const projectId = await createProject(call, "特效预览")
+      const params = { projectId, assetId: "fx_sword_slash" }
+      const effect = {
+        version: 1, frameWidth: 64, frameHeight: 64, columns: 2, frameCount: 4, fps: 12,
+        pivotX: 32, pivotY: 64, pngBase64: png(128, 128).toString("base64"),
+      }
+      const descriptor = { id: params.assetId, kind: "effect", name: "剑斩", effect }
+      const { asset: created } = await call("PUT", assetRoute, { params, json: descriptor, status: 201 })
+      assert.equal(created.kind, "effect")
+
+      // 预览成功：CLI 收到 204，模拟启动器收到约定形状的临时技能库快照。
+      const preview = await call("POST", `${assetRoute}/godot-preview`, { params, json: { document: descriptor }, status: 204 })
+      assert.equal(preview, null)
+      assert.deepEqual(snapshots, [
+        {
+          version: 1,
+          assets: [
+            descriptor,
+            { id: "studio_preview_skill", kind: "skill", name: "剑斩", effectId: params.assetId },
+          ],
+        },
+      ])
+
+      // 草稿（无 effect 载荷）不可预览：400 可定位 path=effect。
+      const draft = await call("POST", `${assetRoute}/godot-preview`, {
+        params,
+        json: { document: { id: params.assetId, kind: "effect", name: "剑斩" } },
+        status: 400,
+      })
+      assert.equal(draft.path, "effect")
+    },
+    { launchEffectPreview: async (snapshot) => snapshots.push(snapshot) },
+  )
+})
+
 async function waitForTask(call, params, status) {
   const deadline = Date.now() + 5000
   do {

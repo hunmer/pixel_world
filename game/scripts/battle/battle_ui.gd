@@ -108,6 +108,7 @@ var on_clear_pending_move_undo: Callable
 var on_cancel_move: Callable
 var on_select_unit: Callable
 var on_set_mode: Callable
+var on_area_preview: Callable
 var on_show_support_range: Callable
 var on_clear_support_range: Callable
 ## 每次取消预览递增，阻止已经取消的协程落地行动。
@@ -439,6 +440,14 @@ func open_skill_picker(u: Dictionary) -> void:
 	_menu._open_skill_picker(u)
 
 
+func is_picking_area() -> bool:
+	return _menu != null and _menu.is_picking_area()
+
+
+func aim_area(cell: Vector2i, confirm := false) -> void:
+	_menu.aim_area(cell, confirm)
+
+
 func is_picking_skill_target() -> bool:
 	return _menu != null and _menu.is_picking_skill_target()
 
@@ -606,7 +615,7 @@ func _show_skill_preview(caster: Dictionary, target: Dictionary, skill_id: Strin
 		close_preview()
 	_preview_detail_request = { &"kind": &"skill", &"a": caster, &"b": target, &"skill": skill_id }
 	srpg_set_forecast(SrpgBattleAdapterScript.forecast_skill(
-		caster, target, skill_id, SkillSystem.preview(caster, target, skill_id), grid))
+		caster, target, skill_id, SkillSystem.preview(caster, target, skill_id, grid), grid))
 
 
 ## 旧布局恒弹出详情卡；新布局按显式详情开关决定。

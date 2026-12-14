@@ -52,6 +52,7 @@ func _run() -> void:
 	var swordsman := ProfessionData.get_profession(&"swordsman")
 	var player := UnitScript.create_random_unit(&"ui_player", "组件测试我方", &"player", 3, Vector2i(1, 1), swordsman)
 	var enemy := UnitScript.create_random_unit(&"ui_enemy", "组件测试敌方", &"enemy", 3, Vector2i(2, 1), swordsman)
+	player.characterId = &"hero"
 	player.skills = [&"fireball", &"smite"]
 	player.skillCooldowns = {&"smite": 2}
 	player.mp = 0
@@ -88,7 +89,14 @@ func _run() -> void:
 	_expect(_text(ui.menu_container).contains(player.name), "行动菜单显示真实单位")
 	var menu_portrait := menu.find_child("ActiveUnitPortrait", true, false) as TextureRect
 	_expect(menu_portrait != null and menu_portrait.texture != null, "行动指令右侧显示角色头像")
+	_expect(menu_portrait.texture.resource_path == "res://assets/characters/busts/hero.png", "行动指令应使用角色专属半身像")
 	for button in _buttons(ui.menu_container):
+		var hint := button.get_child(-1) as Label
+		_expect(button.autowrap_mode == TextServer.AUTOWRAP_OFF
+			and button.get_minimum_size().x + hint.get_combined_minimum_size().x + 38 <= button.size.x,
+			"%s 应单行显示并留出提示和刀锋空间" % button.text)
+		var fill := button.get_node_or_null("ActionBackground") as Polygon2D
+		_expect(fill != null and fill.show_behind_parent and fill.color.a > 0.8, "指令底色应位于透明金框下方")
 		_expect(button.theme_type_variation == &"SrpgBladeButton" and button.icon != null, "行动指令用刀锋样式和图标")
 	_expect(ui.handle_action_menu_shortcut(KEY_1), "菜单内 1 应打开战技列表")
 	await _settle()
@@ -97,10 +105,10 @@ func _run() -> void:
 	skill_buttons.pop_front()
 	_expect(skill_buttons[0].text.contains("缺少魔法书") and skill_buttons[0].disabled, "剑士缺少魔法书时火球术禁用")
 	var unarmed := player.duplicate()
-	unarmed.weapon = {}
+	unarmed.weaponBag = []
 	_expect(BattleUiUnitMenu.weapon_options(unarmed, &"smite").is_empty(), "没有武器时不能直接借用装备目录发动重击")
 	var mage := UnitScript.create_random_unit(&"mage", "法师", &"player", 3, Vector2i.ZERO, ProfessionData.get_profession(&"mage"))
-	_expect(BattleUiUnitMenu.weapon_options(mage, &"fireball") == [&""] and BattleUiUnitMenu.weapon_options(mage, &"smite").is_empty(), "魔法书允许火球术，不允许重击")
+	_expect(BattleUiUnitMenu.weapon_options(mage, &"fireball") == [0] and BattleUiUnitMenu.weapon_options(mage, &"smite").is_empty(), "魔法书允许火球术，不允许重击")
 	_expect(skill_buttons.size() == 2, "技能列表必须保留所有已学技能")
 	for index in skill_buttons.size():
 		var button: Button = skill_buttons[index]
@@ -215,6 +223,10 @@ func _run() -> void:
 		SrpgBattleAdapter.commands_model(player, [], true, true, true), true, true, true, false)
 	hud_model["minimap"] = {"columns": 21, "rows": 21}
 	ui.srpg_hud.set_model(hud_model)
+	var avatar := ui.srpg_hud.find_child("TurnUnit_ui_player", true, false) as SrpgRingAvatar
+	_expect(avatar != null and avatar._portrait.texture != null
+		and avatar._portrait.texture.resource_path == "res://assets/characters/busts/hero.png",
+		"行动序应优先显示绑定角色图，不能使用职业或阵营占位图")
 	for viewport in [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1640, 800)]:
 		root.content_scale_size = viewport
 		root.size = viewport
@@ -310,7 +322,7 @@ func _expect_hud_corners(ui: Node, viewport: Vector2i, hovered_name: String) -> 
 	var hud: Control = ui.srpg_hud
 	var map := hud.get_node("BattleMinimap") as Control
 	var turn_bar := hud.get_node("BattleTurnOrderBar") as Control
-	var row := hud.find_child("BattleTurnButtons", true, false) as HBoxContainer
+	var buttons := hud.find_child("BattleTurnButtons", true, false) as VBoxContainer
 	var card := hud.get_node("BattleHoverUnit") as Control
 	var name_label := card.find_child("HoverUnitName", true, false) as Label
 	var viewport_rect := Rect2(Vector2.ZERO, Vector2(viewport))
@@ -321,8 +333,16 @@ func _expect_hud_corners(ui: Node, viewport: Vector2i, hovered_name: String) -> 
 		and absf(turn_bar.get_global_rect().end.y - map.get_global_rect().end.y) <= 1.0
 		and turn_bar.get_global_rect().end.x <= map.get_global_rect().position.x,
 		"行动序条应在底部与小地图同一行且不压小地图 %s" % viewport)
-	_expect(row != null and row.get_child_count() == 3 and viewport_rect.encloses(row.get_global_rect())
-		and row.get_global_rect().get_center().x > viewport.x / 2.0, "三个回合按钮应在右上角横排 %s" % viewport)
+	_expect(buttons != null and buttons.get_child_count() == 3 and viewport_rect.encloses(buttons.get_global_rect())
+		and buttons.get_global_rect().get_center().x > viewport.x / 2.0, "三个回合按钮应在右上角竖排 %s" % viewport)
+	if buttons != null:
+		_expect(not buttons.get_global_rect().intersects(map.get_global_rect()), "回合按钮不能遮挡小地图")
+		for button: Button in buttons.get_children():
+			_expect(button.icon != null and button.size.x == buttons.size.x
+				and button.size.x >= button.get_minimum_size().x + 2 * ComponentThemeScript.SPACE_MD,
+				"%s 应与其他按钮等宽并为图标和文字留出边距 %s" % [button.text, viewport])
+	var commands := hud.get_node("BattleCommands") as Control
+	_expect(commands.size.x >= ComponentThemeScript.SRPG_ROSTER_WIDTH, "左侧指令栏应保留四字按钮宽度")
 	var portrait := hud.get_node("BattleCommands").find_child("ActiveUnitPortrait", true, false) as TextureRect
 	_expect(portrait != null and portrait.texture != null, "选中单位应在左上指令旁显示头像")
 	_expect(card.visible and name_label.text == hovered_name and viewport_rect.encloses(card.get_global_rect())

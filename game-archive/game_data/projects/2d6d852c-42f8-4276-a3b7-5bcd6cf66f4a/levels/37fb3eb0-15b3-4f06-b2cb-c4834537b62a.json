@@ -1,12 +1,12 @@
 {
 	"id": "37fb3eb0-15b3-4f06-b2cb-c4834537b62a",
 	"name": "松溪行营",
-	"revision": 3,
-	"updatedAt": "2026-12-14T01:29:24.032Z",
+	"revision": 4,
+	"updatedAt": "2026-12-14T10:28:00.359Z",
 	"document": {
 		"mapId": "39bc1e21-5e2b-48a1-b1db-ee66c86b96a7",
 		"name": "松溪行营",
-		"bgm": "bgm_battle_ch11_blood",
+		"bgm": "bgm_prep_camp",
 		"weather": "rain",
 		"time_of_day": 12,
 		"mapType": "scene",

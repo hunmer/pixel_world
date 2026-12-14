@@ -6,6 +6,15 @@ extends Node
 const StartupConfigScript = preload("res://scripts/scenes/startup_config.gd")
 var startup_config := StartupConfigScript.new()
 var startup_consumed: bool = false
+var pending_project_id := ""
+
+
+func enter_project(project_id: String) -> Error:
+	pending_project_id = project_id
+	var result := get_tree().change_scene_to_file(StartupConfigScript.GAME_SCENE)
+	if result != OK:
+		pending_project_id = ""
+	return result
 
 
 func _ready() -> void:

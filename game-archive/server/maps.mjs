@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto"
-import { mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs"
+import { readdirSync } from "node:fs"
+import { deleteMapEnvelope, mapPath, readMapEnvelope, saveMapEnvelope } from "./map-storage.mjs"
 import { dirname, join } from "node:path"
 import express from "express"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
 import { collectReferencedAssetIds, readLibrary } from "./assets.mjs"
 import { stripRetiredMapMetadata } from "./legacy-map-document.mjs"
+import { compileLevel, listLevelEnvelopes } from "./levels.mjs"
 import { renderMapThumbnail } from "./mapThumbnail.mjs"
 import { revealInFileExplorer } from "./reveal.mjs"
 
@@ -25,7 +27,7 @@ const FALLBACK_NAME = "未命名"
 const PROJECT_NOT_FOUND = "找不到游戏档案。"
 const MAP_NOT_FOUND = "找不到地图草稿。"
 
-// 默认地图存储：与 database 同级的 projects 子目录（<mapsRoot>/<projectId>/maps/<mapId>.json）。
+// 默认地图存储：与 database 同级的 projects 子目录（<mapsRoot>/<projectId>/maps/<mapId>/）。
 export function defaultMapsRoot(database) {
   return join(dirname(database), "projects")
 }
@@ -42,31 +44,6 @@ function mapDirectory(mapsRoot, projectId) {
   return join(mapsRoot, projectId, "maps")
 }
 
-// 发布 API（releases.mjs）复用此函数读取草稿信封，保持路径布局单一定义。
-export function mapPath(mapsRoot, projectId, mapId) {
-  return join(mapDirectory(mapsRoot, projectId), `${mapId}.json`)
-}
-
-// 不存在返回 null；文件损坏（非法 JSON）原样抛出，交给通用 500 处理器。
-function readEnvelope(path) {
-  try {
-    return JSON.parse(readFileSync(path, "utf8"))
-  } catch (error) {
-    if (error.code === "ENOENT") return null
-    throw error
-  }
-}
-
-// 原子写入：临时文件 + rename，与 saveProjects 同一写法。
-// 处理器全程同步 I/O，单进程内「读-比对-写」在一次事件循环里完成，天然串行。
-function saveEnvelope(path, envelope) {
-  mkdirSync(dirname(path), { recursive: true })
-  const temporary = `${path}.tmp`
-  writeFileSync(temporary, JSON.stringify(envelope, null, "\t") + "\n", { mode: 0o600 })
-  renameSync(temporary, path)
-}
-
-// 列出项目下全部草稿信封。只认 <UUID>.json，自动忽略崩溃遗留的 .tmp 与异物。
 function readEnvelopes(mapsRoot, projectId) {
   let names
   try {
@@ -76,12 +53,11 @@ function readEnvelopes(mapsRoot, projectId) {
     throw error
   }
   const envelopes = []
-  for (const name of names) {
-    if (!name.endsWith(".json")) continue
-    const id = name.slice(0, -5)
+  const ids = new Set(names.map((name) => name.replace(/\.(json|bak)$/, "")))
+  for (const id of ids) {
     if (!isUUID(id)) continue
-    const envelope = readEnvelope(join(mapDirectory(mapsRoot, projectId), name))
-    if (isPlainObject(envelope)) envelopes.push(envelope)
+    const envelope = readMapEnvelope(mapPath(mapsRoot, projectId, id), true)
+    if (isPlainObject(envelope) && envelope.id === id) envelopes.push(envelope)
   }
   return envelopes
 }
@@ -99,7 +75,7 @@ function ensureThumbnail(mapsRoot, projectId, envelope) {
   const thumbnail = renderMapThumbnail(envelope.document)
   if (!thumbnail) return null
   try {
-    saveEnvelope(mapPath(mapsRoot, projectId, envelope.id), { ...envelope, thumbnail })
+    saveMapEnvelope(mapPath(mapsRoot, projectId, envelope.id), { ...envelope, thumbnail })
   } catch {
     // 回写失败仅意味着下次列表重算一次，无需告警。
   }
@@ -160,7 +136,7 @@ export function registerMapRoutes(app, { mapsRoot, assetsRoot, launchMapPreview,
       return null
     }
     const path = mapPath(mapsRoot, projectId, mapId)
-    const envelope = readEnvelope(path)
+    const envelope = readMapEnvelope(path)
     if (!isPlainObject(envelope)) {
       response.status(404).json({ error: MAP_NOT_FOUND })
       return null
@@ -194,7 +170,7 @@ export function registerMapRoutes(app, { mapsRoot, assetsRoot, launchMapPreview,
     const projectId = request.params.projectId
     const mapId = randomUUID()
     const now = new Date().toISOString()
-    saveEnvelope(mapPath(mapsRoot, projectId, mapId), {
+    saveMapEnvelope(mapPath(mapsRoot, projectId, mapId), {
       id: mapId,
       name: draftName(document),
       revision: 1,
@@ -243,20 +219,20 @@ export function registerMapRoutes(app, { mapsRoot, assetsRoot, launchMapPreview,
       thumbnail: renderMapThumbnail(document),
       document,
     }
-    saveEnvelope(path, next)
+    saveMapEnvelope(path, next)
     rebuildLive(request.params.projectId)
     publishChange(request.params.projectId, next.id, "updated", next.revision)
     response.json({ id: next.id, revision: next.revision, updatedAt, document })
   })
 
-  // 删除草稿：unlink 前已由 requireMap 校验 UUID + 信封存在（无路径穿越面）。
+  // 删除草稿：删除前已由 requireMap 校验 UUID + 信封存在（无路径穿越面）。
   // 已发布版本走 blob 快照（releases.mjs），不依赖草稿文件，删除不影响。
   app.delete("/api/v1/projects/:projectId/maps/:mapId", (request, response) => {
     if (!requireProject(request, response)) return
     if (!authorize.write(request, response, request.params.projectId)) return
     const found = requireMap(request, response)
     if (!found) return
-    unlinkSync(found.path)
+    deleteMapEnvelope(found.path)
     rebuildLive(request.params.projectId)
     publishChange(request.params.projectId, found.envelope.id, "deleted", found.envelope.revision)
     response.status(204).end()
@@ -299,11 +275,25 @@ export function registerMapRoutes(app, { mapsRoot, assetsRoot, launchMapPreview,
     if (!isPlainObject(draft)) {
       return response.status(400).json(inspectDocument(draft))
     }
-    // 浏览地图允许没有单位，也不需要战斗流程字段。
-    const { victory, defeat, reinforcements, dialogues, ...document } = draft
+    // 当前难度阵容已由编辑器展开。未布阵完成时仍可浏览地形。
+    const level = listLevelEnvelopes(mapsRoot, projectId)
+      .find(({ document }) => document?.mapId === request.params.mapId)
+    const { difficultyUnits, ...document } = compileLevel(draft, level?.document ?? { mapType: draft.mapType })
+    if (document.mapType === "scene" && !document.playerUnits?.length) {
+      return response.status(400).json({ error: "场景测试需要在地图上放置一个我方角色作为出生点。", path: "playerUnits" })
+    }
+    const hasPlayers = document.playerUnits?.length || (document.deploymentLimit && document.initialRoster?.length)
+    if (!hasPlayers || !document.enemyUnits?.length) {
+      for (const key of ["victory", "defeat", "reinforcements", "dialogues"]) delete document[key]
+    }
     const references = collectReferencedAssetIds(document)
-    if (references.size > 0) {
+    if (references.size > 0 || document.backdrop) {
       const { assets } = readLibrary(assetsRoot, projectId)
+      const stage = assets.find(asset => asset.kind === "stage" && asset.id === document.backdrop)
+      if (document.backdrop && !stage) return response.status(400).json({ error: "关卡场景不存在，请重新选择。", path: "backdrop" })
+      if (stage) references.set(stage.id, "backdrop")
+      const music = assets.find(({ id, kind }) => kind === "bgm" && references.has(id))
+      if (music) return response.status(400).json({ error: "BGM 请通过 bgm 字段引用音轨 ID。", path: references.get(music.id) })
       document.user_assets = {
         ...document.user_assets,
         ...Object.fromEntries(assets.filter(({ id }) => references.has(id)).map((asset) => [asset.id, asset])),
@@ -313,6 +303,9 @@ export function registerMapRoutes(app, { mapsRoot, assetsRoot, launchMapPreview,
     if (failure) return response.status(400).json(failure)
 
     try {
+      // 仅将已保存的关卡开关注入本次预览，不进入发布产物。
+      delete document.testMap
+      if (level?.document.testMap === true && document.mapType !== "scene") document.testMap = true
       await launchMapPreview(document)
       response.status(204).end()
     } catch (error) {

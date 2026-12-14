@@ -9,7 +9,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var loaded := Loader.load_battlefield_inline({
-		"mapType": "scene", "rows": [".......", ".....fw", "......."],
+		"mapType": "scene", "rows": [".......", ".ffff.w", "......."],
+		"block_layout": {"version": 1, "default_z": 0, "cells": [
+			{"x": 0, "y": 0, "z": 2}, {"x": 1, "y": 0, "z": 1},
+			{"x": 0, "y": 2, "z": 3},
+		]},
 		"playerUnits": [{"class": "swordsman", "x": 0, "y": 1}],
 	})
 	var town = load("res://scripts/scenes/campaign_town.gd").new()
@@ -24,14 +28,28 @@ func _run() -> void:
 	main._show_town()
 	await process_frame
 	await process_frame
+	var high := Vector2i(0, 0)
+	var stairs := [Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0), high]
+	if town.step(Vector2i.UP) or town._can_cross(high, town.hero.position) \
+			or town._walking_path(high) != stairs or not town._walking_path(Vector2i(0, 2)).is_empty():
+		push_error("应禁止跨越两层高差，沿单层台阶绕行，无法到达的高台应无路径")
+		quit(1)
+		return
 	var bgm := root.get_node("Bgm") as AudioStreamPlayer
 	var original := bgm.stream
 	var shortcuts_ok := _check_shortcuts(town, main, bgm)
+	var pan_ok := await _check_pan(town)
 	var sfx := root.get_node("Sfx")
 	var frames := {}
 	var steps := 0
 	var cursor: int = sfx._pool_cursor
-	var failed := false
+	town.set_lighting_cycle_progress(0.5)
+	var lamp: OmniLight3D = town._lantern
+	var failed := lamp.visible or lamp.light_energy != 0.0
+	town.set_lighting_cycle_progress(0.0)
+	var offset: Vector3 = lamp.global_position - town.actor.global_position
+	if not lamp.visible or lamp.light_energy <= 0.0:
+		failed = true
 	var deadline := Time.get_ticks_msec() + 5000
 	while Time.get_ticks_msec() < deadline:
 		if not town.moving:
@@ -42,6 +60,8 @@ func _run() -> void:
 				break
 			steps += 1
 		await process_frame
+		if not lamp.global_position.is_equal_approx(town.actor.global_position + offset):
+			failed = true
 		if town.actor.get_pose() != &"run":
 			failed = true
 		frames[town.actor.portrait.texture.region] = true
@@ -58,7 +78,33 @@ func _run() -> void:
 		ok = await _check_clicks(town)
 	main.queue_free()
 	await process_frame
-	quit(0 if ok and shortcuts_ok and bgm.stream == original else 1)
+	quit(0 if ok and shortcuts_ok and pan_ok and bgm.stream == original else 1)
+
+
+func _check_pan(town: Node) -> bool:
+	var key := InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.pressed = true
+	root.push_input(key, true)
+	var click := InputEventMouseButton.new()
+	click.position = town.renderer.top_center_for(2, 1)
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	root.push_input(click, true)
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(70, -35)
+	motion.position = click.position + motion.relative
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(motion, true)
+	key.pressed = false
+	root.push_input(key, true)
+	root.push_input(motion, true)
+	click.pressed = false
+	root.push_input(click, true)
+	await process_frame
+	await process_frame
+	var after: Vector2 = town.renderer.top_center_for(2, 1)
+	return after.distance_to(motion.position) < 1.0 and town._route.is_empty() and not town.moving
 
 
 func _check_shortcuts(town: Node, main: Node, bgm: AudioStreamPlayer) -> bool:
@@ -105,6 +151,12 @@ func _click_at(point: Vector2) -> void:
 func _check_clicks(town: Node) -> bool:
 	await process_frame
 	await process_frame
+	# 直穿森林只需 5 步，绕到旁边的平原需 7 步，但战斗移动力消耗更低。
+	_click(town, Vector2i(0, 1))
+	var straight: bool = town._route.size() == 6 and town._route.all(func(cell): return cell.y == 1)
+	if not straight:
+		push_error("自由移动不应绕开可通行的森林：%s" % [town._route])
+		return false
 	var wall := Vector2i(4, 1)
 	town.grid.building_cells["4,1"] = "tent"
 	_click(town, wall)
@@ -116,6 +168,7 @@ func _check_clicks(town: Node) -> bool:
 		await process_frame
 	await process_frame
 	var arrived: bool = town.hero.position == Vector2i(2, 1) and town.actor.get_pose() == &"idle"
+	arrived = arrived and town.board.camera.focus_position.is_equal_approx(town.actor.global_position)
 	_click(town, Vector2i(0, 1))
 	await process_frame
 	await process_frame

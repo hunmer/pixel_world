@@ -94,7 +94,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_rain_ambient",
-          "text": "阴雨黎明。帝国攻城部队推着包铁冲车逼近河谷要塞，阵前高悬一面黑铁狼牙偏师战旗。"
+          "text": "阴雨黎明。帝国攻城部队推着包铁冲车逼近河谷要塞，阵前高悬一面黑铁狼牙偏师战旗。",
+          "background": "bg_ch06_valley_fortress_ext"
         },
         {
           "speaker": "pegasus",
@@ -134,7 +135,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_weapon_drop",
-          "text": "攻城冲车倾覆燃烧，帝国先遣军溃散。重剑被震飞的[帝国降将]负伤跪倒在泥泞之中。"
+          "text": "攻城冲车倾覆燃烧，帝国先遣军溃散。重剑被震飞的[帝国降将]负伤跪倒在泥泞之中。",
+          "background": "bg_ch06_valley_fortress_ext"
         },
         {
           "speaker": "captive_general",
@@ -149,7 +151,8 @@
         {
           "speaker": "thief",
           "emotion": "surprised",
-          "text": "嚯，还真摸出一卷军机处蜡封铜管，假不了。不过密语口令得靠这老家伙自己开口才能对上。"
+          "text": "嚯，还真摸出一卷军机处蜡封铜管，假不了。不过密语口令得靠这老家伙自己开口才能对上。",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "hero",
@@ -168,7 +171,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "冷雨敲打石阶。双手反绑的[帝国降将]跪在积水里，义勇军众人围立四周，空气紧绷得一触即断。"
+          "text": "冷雨敲打石阶。双手反绑的[帝国降将]跪在积水里，义勇军众人围立四周，空气紧绷得一触即断。",
+          "background": "bg_ch07_fortress_courtyard"
         },
         {
           "speaker": "adjutant",
@@ -189,7 +193,8 @@
         {
           "speaker": "pegasus",
           "emotion": "shock",
-          "text": "……你也有女儿？那你在灰柳村放火的时候……那些哭着喊爸爸的孩子，你难道听不见吗？！"
+          "text": "……你也有女儿？那你在灰柳村放火的时候……那些哭着喊爸爸的孩子，你难道听不见吗？！",
+          "voice_slot": "question"
         },
         {
           "speaker": "captive_general",
@@ -249,7 +254,8 @@
         {
           "speaker": "hero",
           "emotion": "serious",
-          "text": "灰柳村的账，不能拿情报去抵。按军法——处决。"
+          "text": "灰柳村的账，不能拿情报去抵。按军法——处决。",
+          "background": "bg_ch07_fortress_courtyard"
         },
         {
           "speaker": "captive_general",
@@ -308,7 +314,8 @@
         {
           "speaker": "hero",
           "emotion": "determined",
-          "text": "收剑吧，副官。留他一条命，戴上重枷收押进地牢——把帝国防备神权国的布防图与密语，全部套出来。"
+          "text": "收剑吧，副官。留他一条命，戴上重枷收押进地牢——把帝国防备神权国的布防图与密语，全部套出来。",
+          "background": "bg_ch07_fortress_courtyard"
         },
         {
           "speaker": "adjutant",

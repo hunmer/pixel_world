@@ -93,7 +93,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "清晨，营地大乱。[主角]连夜独自离队，只留下一张写着「防线暂托副官与挚友，勿寻」的短笺。"
+          "text": "清晨，营地大乱。[主角]连夜独自离队，只留下一张写着「防线暂托副官与挚友，勿寻」的短笺。",
+          "background": "bg_ch12b_outpost_camp"
         },
         {
           "speaker": "pegasus",
@@ -143,7 +144,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_paper_storm",
-          "text": "激战正酣，帝国后阵射出漫天印刷传单，如大雪般落满义勇军阵地。"
+          "text": "激战正酣，帝国后阵射出漫天印刷传单，如大雪般落满义勇军阵地。",
+          "background": "bg_ch12b_outpost_camp"
         },
         {
           "speaker": "imperial_officer",
@@ -163,7 +165,8 @@
         {
           "speaker": "pegasus",
           "emotion": "shock",
-          "text": "司祭大人……您真的参与过神权国的清洗？！"
+          "text": "司祭大人……您真的参与过神权国的清洗？！",
+          "voice_slot": "question"
         },
         {
           "speaker": "adjutant",
@@ -225,7 +228,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "东南烬海边缘的古学院残垣中，[主角]翻遍了所有关于源脉与灵语残卷的石碑，却只得到同一个冰冷的结论——根本没有替代方案。"
+          "text": "东南烬海边缘的古学院残垣中，[主角]翻遍了所有关于源脉与灵语残卷的石碑，却只得到同一个冰冷的结论——根本没有替代方案。",
+          "background": "bg_ch13_first_era_ruins"
         },
         {
           "speaker": "best_friend",
@@ -275,7 +279,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "帝国侦察兵团被击退，宣传战未能击垮防线。战后营地气氛沉重，成员间裂痕犹在，却无一人真正离开。"
+          "text": "帝国侦察兵团被击退，宣传战未能击垮防线。战后营地气氛沉重，成员间裂痕犹在，却无一人真正离开。",
+          "background": "bg_ch12b_outpost_camp"
         },
         {
           "speaker": "merc",

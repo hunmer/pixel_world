@@ -87,7 +87,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_war_clash_massive",
-          "text": "苍脊山脉主隘口，帝国与神权国终于撕破一切伪装，倾巢而出展开吞并彼此、夺取卷轴的世纪血战！手握「裂隙残卷」的主角团被卷入战局正中。"
+          "text": "苍脊山脉主隘口，帝国与神权国终于撕破一切伪装，倾巢而出展开吞并彼此、夺取卷轴的世纪血战！手握「裂隙残卷」的主角团被卷入战局正中。",
+          "background": "bg_ch11_cangji_rift"
         },
         {
           "speaker": "pegasus",
@@ -157,7 +158,8 @@
           "speaker": "hero",
           "emotion": "determined",
           "sfx": "sfx_scroll_resonance",
-          "text": "全军向西！借「裂隙残卷」共鸣撕碎帝国侧翼，绝不能让铁骑踏进西境难民营！"
+          "text": "全军向西！借「裂隙残卷」共鸣撕碎帝国侧翼，绝不能让铁骑踏进西境难民营！",
+          "background": "bg_ch11_cangji_rift"
         },
         {
           "speaker": "best_friend",
@@ -183,7 +185,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_holy_choir_ominous",
-          "text": "帝国主力惨败溃退，大片疆土沦陷，神权国趁势反吞并夺走了「镇岳残卷」。高崖之上，手握双卷的[神权国圣座]居高临下地望向主角团。"
+          "text": "帝国主力惨败溃退，大片疆土沦陷，神权国趁势反吞并夺走了「镇岳残卷」。高崖之上，手握双卷的[神权国圣座]居高临下地望向主角团。",
+          "background": "bg_ch11_cangji_rift"
         },
         {
           "speaker": "hierarch",
@@ -219,7 +222,8 @@
           "speaker": "hero",
           "emotion": "determined",
           "sfx": "sfx_scroll_resonance",
-          "text": "全军向东！击溃神权国圣裁军，砸开铁笼把被俘的精灵全部救出来！"
+          "text": "全军向东！击溃神权国圣裁军，砸开铁笼把被俘的精灵全部救出来！",
+          "background": "bg_ch11_cangji_rift"
         },
         {
           "speaker": "pegasus",
@@ -245,7 +249,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_iron_march",
-          "text": "神权国主力在黑铁洪流下土崩瓦解，帝国顺势踏平前线圣殿，强行夺走了「祈光残卷」与残存的水晶定位阵。血色残阳下，披挂黑铁重甲的[帝国君主]勒马立于西崖。"
+          "text": "神权国主力在黑铁洪流下土崩瓦解，帝国顺势踏平前线圣殿，强行夺走了「祈光残卷」与残存的水晶定位阵。血色残阳下，披挂黑铁重甲的[帝国君主]勒马立于西崖。",
+          "background": "bg_ch11_cangji_rift"
         },
         {
           "speaker": "emperor",

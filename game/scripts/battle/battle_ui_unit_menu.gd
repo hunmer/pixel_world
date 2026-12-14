@@ -23,6 +23,7 @@
 class_name BattleUiUnitMenu
 extends RefCounted
 
+const ACTION_MENU_WIDTH := 384.0
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const UIFactoryScript = preload("res://scripts/ui/ui_factory.gd")
 const ComponentThemeScript = preload("res://ui/theme/component_theme.gd")
@@ -42,6 +43,8 @@ const TradeSystemScript = preload("res://scripts/systems/trade_system.gd")
 var _ui = null
 var _skill_target_action: Callable
 var _plan: Dictionary = {}
+var _area: Dictionary = {}
+var _area_hint: Label
 var _active_list: VBoxContainer
 var _submenu_back: Callable
 var submenu_open := false
@@ -79,7 +82,7 @@ func open_unit_menu(u: Dictionary, at_pos: Vector2i, _from_pos: Vector2i) -> voi
 			"%d 友军" % trade_targets.size(), true, func() -> void:
 				_ui.close_menu()
 				_open_trade_picker(u, trade_targets))
-		trade.tooltip_text = "与相邻友军转移物品（自由动作，不消耗行动）"
+		trade.tooltip_text = "与相邻友军转移物品或武器（自由动作，不消耗行动）"
 	_add_action(list, "Wait", "原地待命" if _ui.srpg_ui else "等待", "icon_shield.png", KEY_4,
 		"", true, _wait.bind(u))
 	if _ui.srpg_ui:
@@ -97,7 +100,10 @@ func _focus_first_enabled(list: Variant) -> void:
 	var focused: Control = list.get_viewport().gui_get_focus_owner()
 	if focused != null and list.is_ancestor_of(focused):
 		return
-	for button: Button in list.get_children():
+	for child in list.get_children():
+		if not child is Button:
+			continue
+		var button: Button = child
 		if not button.disabled and button.is_visible_in_tree():
 			button.grab_focus()
 			return
@@ -118,6 +124,8 @@ func _add_action(list: VBoxContainer, id: String, caption: String, icon: String,
 	button.text = caption
 	button.disabled = not enabled
 	if _ui.srpg_ui:
+		button.autowrap_mode = TextServer.AUTOWRAP_OFF
+		SrpgBattleHudScript.add_action_background(button)
 		button.icon = SrpgUiScript.Assets.ui_texture(icon)
 		button.set_meta("battle_action_key", shortcut)
 		var key_text := OS.get_keycode_string(shortcut) if shortcut != KEY_NONE else ""
@@ -197,7 +205,7 @@ func _action_list(title: String, description: String, unit: Dictionary) -> VBoxC
 		var available := maxf(0.0, host.size.y - top - margin - bottom)
 		var desired := menu.get_combined_minimum_size().y + list.get_combined_minimum_size().y
 		menu.position = Vector2(margin, maxf(top, (host.size.y - minf(desired, available)) * 0.5))
-		menu.size = Vector2(clampf(host.size.x - margin * 2.0, 0.0, 344.0), minf(desired, available))
+		menu.size = Vector2(clampf(host.size.x - margin * 2.0, 0.0, ACTION_MENU_WIDTH), minf(desired, available))
 		_fit_attack_panels(host, menu)
 	fit.call()
 	host.resized.connect(fit)
@@ -221,27 +229,44 @@ static func _matches_weapon(skill: StringName, weapon: Dictionary) -> bool:
 	return kind in [&"anima", &"dark"] or (kind == &"staff" and sk.type in [&"heal", &"buff"])
 
 
-## 空 ID 代表当前武器。营地目录仅补充职业可用且不重复的武器。
-static func weapon_options(u: Dictionary, skill: StringName) -> Array[StringName]:
-	var options: Array[StringName] = []
-	var current := WeaponData.unit_weapon(u)
-	if current.is_empty():
-		return options
-	if _matches_weapon(skill, current):
-		options.append(&"")
-	for entry in EquipmentData.catalog_for(u.classId):
-		var id := StringName(entry.id)
-		if entry.slot not in ["weapon", "staff"] or not EquipmentData.can_equip(u, id).ok:
+## 选项绑定背包下标，同款武器可以各自消耗耐久。
+static func weapon_options(u: Dictionary, skill: StringName) -> Array[int]:
+	var options: Array[int] = []
+	var bag: Array = u.get(&"weaponBag", [])
+	var current := WeaponData.current_slot(u)
+	for i in bag.size():
+		var entry: Dictionary = bag[i]
+		if entry.uses <= 0 or not _matches_weapon(skill, WeaponData.WEAPONS[entry.id]):
 			continue
-		var wid: StringName = EquipmentData.get_entry(id).weapon_id
-		if wid != current.get(&"id", &"") and _matches_weapon(skill, WeaponData.WEAPONS[wid]):
-			options.append(id)
+		if not WeaponData.owner_matches(u, entry) or not WeaponData.can_wield(u, entry.id):
+			continue
+		if i == current:
+			options.push_front(i)
+		else:
+			options.append(i)
 	return options
+
+
+static func _with_weapon(u: Dictionary, slot: int) -> Dictionary:
+	var actor := u.duplicate()
+	actor.weaponSlot = slot
+	var id: StringName = u.weaponBag[slot].id
+	if id != WeaponData.unit_weapon(u).get(&"id"):
+		if id == u.weapon.get(&"id"):
+			EquipmentData.unequip(actor, &"weapon")
+		else:
+			EquipmentData.equip(actor, id)
+	return actor
 
 
 func _targets(u: Dictionary, skill: StringName) -> Array:
 	if skill == &"":
 		return _ui.attack_targets_for(u, u.position)
+	if SkillData.get_skill(skill).get(&"areaRadius", 0) > 0:
+		for covered in SkillSystem.area_options(u, skill, _ui.grid).values():
+			if not covered.is_empty():
+				return covered
+		return []
 	return SkillSystem.targets_for(u, skill, _ui.grid)
 
 
@@ -258,7 +283,7 @@ func _open_skill_picker(u: Dictionary, selected := &"") -> void:
 		var id: StringName = sk.id
 		var b := _picker_button()
 		b.name = "PlanNormal" if id == &"" else "PlanSkill_" + String(id)
-		b.text = String(sk.name) + (" · MP %d" % sk.mpCost if id != &"" else "")
+		b.text = String(sk.name) + (" · MP %d" % SkillData.mp_cost(u, sk) if id != &"" else "")
 		b.tooltip_text = sk.desc
 		if id != &"":
 			b.icon = SkillData.skill_icon(id)
@@ -271,13 +296,19 @@ func _open_skill_picker(u: Dictionary, selected := &"") -> void:
 			b.mouse_entered.connect(_ui.clear_support_range)
 		var reason := ""
 		var cd := int(u.get(&"skillCooldowns", {}).get(id, 0))
-		if weapon_options(u, id).is_empty():
+		if id != &"" and BuffSystem.silenced(u):
+			reason = "沉默中"
+		elif weapon_options(u, id).is_empty():
 			reason = "缺少匹配武器"
 			if id != &"" and sk.element != &"physical":
 				reason = "缺少魔法书或法杖" if sk.type in [&"heal", &"buff"] else "缺少魔法书"
+			if u.weaponBag.any(func(e): return not WeaponData.owner_matches(u, e) and _matches_weapon(id, WeaponData.WEAPONS[e.id])):
+				reason = "他人专属武器"
+			if u.weaponBag.any(func(e): return WeaponData.owner_matches(u, e) and e.uses == 0 and _matches_weapon(id, WeaponData.WEAPONS[e.id])):
+				reason = "武器耐久耗尽"
 		elif cd > 0:
 			reason = "冷却 %d 回合" % cd
-		elif u.mp < sk.mpCost:
+		elif u.mp < SkillData.mp_cost(u, sk):
 			reason = "MP 不足"
 		elif _targets(u, id).is_empty():
 			reason = "无合法目标"
@@ -293,7 +324,7 @@ func _open_skill_picker(u: Dictionary, selected := &"") -> void:
 
 func _open_weapons(u: Dictionary, skill: StringName) -> void:
 	var options := weapon_options(u, skill)
-	if options.is_empty() or (skill != &"" and not SkillSystem.can_use(u, skill)):
+	if options.is_empty() or (skill != &"" and not SkillSystem.can_use(_with_weapon(u, options[0]), skill)):
 		return
 	_open_skill_picker(u, skill)
 	var title := "普通攻击" if skill == &"" else SkillData.skill_name(skill)
@@ -302,33 +333,37 @@ func _open_weapons(u: Dictionary, skill: StringName) -> void:
 		chosen.text = "✓ " + chosen.text
 	if not _ui.srpg_ui:
 		_ui.close_menu()
-	var list := _picker_list("武器 · " + title, "仅本次行动生效", options.size(), "icon_swords.png",
+	var list := _picker_list("武器 · " + title, WeaponData.mastery_text(u), options.size(), "icon_swords.png",
 		_open_skill_picker.bind(u, skill), 2)
 	for gear in options:
-		var actor := u.duplicate()
-		if gear != &"":
-			EquipmentData.equip(actor, gear)
+		var actor := _with_weapon(u, gear)
 		var w := WeaponData.unit_weapon(actor)
 		var b := _picker_button()
 		b.name = "PlanWeapon_" + String(w.id)
+		if list.has_node(NodePath(b.name)):
+			b.name += "_%d" % gear
 		b.text = ("魔法书 · " if w.type in [&"anima", &"dark"] else "") + String(w.name)
-		b.text += "（当前）" if gear == &"" else ""
+		b.text += "（当前）" if gear == WeaponData.current_slot(u) else ""
+		b.text += " · 耐久 " + WeaponData.durability_text(u.weaponBag[gear]) + "\n"
 		if skill == &"":
-			b.text += " · 威力 %d · 命中 %d" % [w.might, w.hit]
+			b.text += "威力 %d · 命中 %d" % [w.might, w.hit]
 		else:
 			var stat := &"str" if WeaponData.is_physical(w.type) else &"mag"
-			b.text += " · %s %d · 技巧 %d" % ["力量" if stat == &"str" else "魔力",
+			b.text += "%s %d · 技巧 %d" % ["力量" if stat == &"str" else "魔力",
 				SkillSystem.effective_stat(actor, stat), SkillSystem.effective_stat(actor, &"skl")]
+			if WeaponData.bonus(u.weaponBag[gear]) > 0:
+				b.text += " · 武器加成 +%d" % WeaponData.bonus(u.weaponBag[gear])
 		b.pressed.connect(_open_targets.bind(u, skill, gear))
 		list.add_child(b)
 
 
-func _open_targets(u: Dictionary, skill: StringName, gear: StringName) -> void:
+func _open_targets(u: Dictionary, skill: StringName, gear: int) -> void:
 	if not weapon_options(u, skill).has(gear):
 		return
-	var actor := u.duplicate()
-	if gear != &"":
-		EquipmentData.equip(actor, gear)
+	var actor := _with_weapon(u, gear)
+	if skill != &"" and SkillData.get_skill(skill).get(&"areaRadius", 0) > 0:
+		_open_area_picker(u, skill, gear)
+		return
 	var targets := _targets(actor, skill)
 	if targets.is_empty():
 		return
@@ -355,7 +390,85 @@ func _open_targets(u: Dictionary, skill: StringName, gear: StringName) -> void:
 		list.add_child(b)
 
 
-func _select_target(id: StringName, u: Dictionary, skill: StringName, gear: StringName) -> void:
+func _open_area_picker(u: Dictionary, skill: StringName, gear: int) -> void:
+	var options := SkillSystem.area_options(u, skill, _ui.grid)
+	var best := Vector2i(-1, -1)
+	var best_count := 0
+	for center in options:
+		if options[center].size() > best_count:
+			best = center
+			best_count = options[center].size()
+	if best_count == 0:
+		return
+	_ui.close_menu()
+	_ui.cancel_action_preview()
+	_ui.on_set_mode.call(MODE_MENU)
+	submenu_open = true
+	_submenu_back = _open_weapons.bind(u, skill)
+	_area = {unit = u, skill = skill, gear = gear, options = options}
+	_area_hint = SrpgUiScript.label("", ComponentThemeScript.SRPG_GOLD)
+	_area_hint.name = "AreaSkillHint"
+	_area_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_area_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	_area_hint.add_theme_constant_override("outline_size", 6)
+	_ui.menu_container.add_child(_area_hint)
+	_area_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_area_hint.position.y = 76
+	aim_area(best)
+
+
+func is_picking_area() -> bool:
+	return not _area.is_empty()
+
+
+func aim_area(cell: Vector2i, confirm := false) -> void:
+	if not is_picking_area() or not _ui.grid.in_bounds(cell.x, cell.y):
+		return
+	var u: Dictionary = _area.unit
+	var skill: StringName = _area.skill
+	var gear: int = _area.gear
+	var valid: bool = _area.options.has(cell)
+	var targets: Array = _area.options.get(cell, [])
+	var title := SkillData.skill_name(skill)
+	var status := "覆盖 %d 人" % targets.size() if valid else "超出射程"
+	_area_hint.text = "%s · %s   蓝框选中心 · 橙色覆盖   点击 / 回车确认 · Esc 返回" % [title, status]
+	_ui.on_area_preview.call(u, skill, cell, valid)
+	if not confirm or targets.is_empty():
+		return
+	_ui.close_menu()
+	var list := _picker_list("%s · 覆盖 %d 人" % [title, targets.size()], "", targets.size(),
+		"icon_vortex.png", _open_targets.bind(u, skill, gear))
+	# 逐人预测：用所选装备的副本，只读调用共享 preview，不改单位、费用或结算。
+	var actor := _with_weapon(u, gear)
+	for target in targets:
+		var row := SrpgUiScript.label(_area_target_text(actor, target, skill), ComponentThemeScript.SRPG_CAPTION)
+		row.name = "AreaTarget_" + String(target.id)
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_child(row)
+	_plan = {unit = u, target = targets[0], skill = skill, gear = gear, center = cell}
+	_ui.on_area_preview.call(u, skill, cell, true)
+	var commit := _picker_button()
+	commit.name = "PlanConfirm"
+	commit.text = "确认施放 · MP %d" % SkillData.mp_cost(u, SkillData.get_skill(skill))
+	commit.pressed.connect(submit_plan)
+	list.add_child(commit)
+
+
+## 范围技能对单个目标的预测行：沿用 SkillSystem.preview 的共享描述（含抗性/免疫/层数）；
+## 治疗把未封顶的「治疗 ~总量」换成实际 hp_delta，击退只展示预览格数、不承诺落点。
+func _area_target_text(actor: Dictionary, target: Dictionary, skill: StringName) -> String:
+	var prev := SkillSystem.preview(actor, target, skill, _ui.grid)
+	var desc := String(prev.get(&"desc", ""))
+	if StringName(String(prev.get(&"type", ""))) == &"heal":
+		var parts := desc.split(" · ", false, 1)
+		var suffix := (" · " + parts[1]) if parts.size() > 1 else ""
+		desc = "治疗 +%d%s" % [int(prev.get(&"hp_delta", 0)), suffix]
+	return "%s · HP %d/%d · %s" % [String(target.name), int(target.hp),
+		EquipmentData.capacity_hp(target), desc]
+
+
+func _select_target(id: StringName, u: Dictionary, skill: StringName, gear: int) -> void:
 	for target in _targets(u, skill):
 		if target.id == id:
 			open_plan(u, target, skill, gear)
@@ -363,15 +476,19 @@ func _select_target(id: StringName, u: Dictionary, skill: StringName, gear: Stri
 
 
 func is_picking_skill_target() -> bool:
-	return _skill_target_action.is_valid()
+	return is_picking_area() or _skill_target_action.is_valid()
 
 
 func select_skill_target(target_id: StringName) -> void:
-	if is_picking_skill_target() and not target_id.is_empty():
+	if _skill_target_action.is_valid() and not target_id.is_empty():
 		_skill_target_action.call(target_id)
 
 
 func clear_menu_state() -> void:
+	if is_picking_area() or _plan.has("center"):
+		_ui.on_area_preview.call({}, &"", Vector2i.ZERO, false)
+	_area = {}
+	_area_hint = null
 	_active_list = null
 	_plan = {}
 	_skill_target_action = Callable()
@@ -480,25 +597,35 @@ func _open_trade_item_picker(u: Dictionary, ally: Dictionary, back := Callable()
 		entries.append({ entry = ie, owner = u })
 	for ie in ally.get(&"items", []):
 		entries.append({ entry = ie, owner = ally })
+	for owner in [u, ally]:
+		for weapon in owner.get(&"weaponBag", []):
+			entries.append({entry = weapon, owner = owner, weapon = true})
 	if entries.is_empty():
 		_reopen_unit_menu(u)
 		return
-	var vbox := _picker_list("物品交换", "%s ⇄ %s · 选择物品转移给对方" % [String(u.name), String(ally.name)], entries.size() + 1, "icon_crystal.png", back)
+	var vbox := _picker_list("背包交换", "%s ⇄ %s · 选择一件转移" % [String(u.name), String(ally.name)], entries.size() + 1, "icon_crystal.png", back)
 	for rec in entries:
 		var entry: Dictionary = rec[&"entry"]
 		var owner: Dictionary = rec[&"owner"]
 		var receiver: Dictionary = ally if owner == u else u
 		var b := _picker_button()
-		b.text = "%s → %s\n%s ×%d" % [String(owner.name), String(receiver.name), ItemData.item_name(entry.get(&"id", &"")), int(entry.get(&"uses", 0))]
+		var weapon := bool(rec.get("weapon", false))
+		var caption := WeaponData.display_name(entry) if weapon else ItemData.item_name(entry.id)
+		var detail := WeaponData.durability_text(entry) if weapon else "×%d" % entry.uses
+		if weapon and (not WeaponData.owner_matches(receiver, entry) or not WeaponData.can_wield(receiver, entry.id)):
+			detail += " · 仅携带"
+		b.text = "%s → %s\n%s %s" % [owner.name, receiver.name, caption, detail]
 		b.pressed.connect(func():
+			var result := TradeSystemScript.transfer_weapon(owner, receiver, entry) if weapon else TradeSystemScript.execute_trade(owner, receiver, entry)
+			if not result.ok:
+				return
 			_ui.close_menu()
-			TradeSystemScript.execute_trade(owner, receiver, entry)
 			_ui.update_unit_sprite(u)
 			_ui.update_unit_sprite(ally)
 			if _ui.on_record_action.is_valid():
 				_ui.on_record_action.call("交换 %s → %s（%s）" % [
 					String(owner.name), String(receiver.name),
-					ItemData.item_name(entry.get(&"id", &""))])
+					caption])
 			_reopen_unit_menu(u)
 		)
 		vbox.add_child(b)
@@ -527,11 +654,11 @@ func preview_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	_ui._show_preview_panel(attacker, defender, prev)
 
 
-func open_plan(u: Dictionary, target: Dictionary, skill: StringName, gear: StringName) -> void:
+func open_plan(u: Dictionary, target: Dictionary, skill: StringName, gear: int) -> void:
 	_ui.close_menu()
-	var actor := u.duplicate()
-	if gear != &"" and not EquipmentData.equip(actor, gear).ok:
+	if not weapon_options(u, skill).has(gear):
 		return
+	var actor := _with_weapon(u, gear)
 	var title := "普通攻击" if skill == &"" else SkillData.skill_name(skill)
 	var list := _picker_list(title + " · " + String(WeaponData.unit_weapon(actor).name), _target_text(target), 1,
 		"icon_swords.png", _open_targets.bind(u, skill, gear) if target != u else _open_weapons.bind(u, skill))
@@ -557,13 +684,21 @@ func submit_plan() -> void:
 	var u: Dictionary = _plan.unit
 	var target: Dictionary = _plan.target
 	var skill: StringName = _plan.skill
-	var gear: StringName = _plan.gear
+	var gear: int = _plan.gear
 	if u.hasActed or u.isDead or target.isDead or not is_same(_ui.grid.units.get(u.id), u) or not is_same(_ui.grid.units.get(target.id), target):
 		return
-	var actor := u.duplicate()
-	if not weapon_options(u, skill).has(gear) or (gear != &"" and not EquipmentData.equip(actor, gear).ok):
+	if not weapon_options(u, skill).has(gear):
 		return
-	if skill == &"":
+	var actor := _with_weapon(u, gear)
+	var center: Vector2i = _plan.get("center", Vector2i(-1, -1))
+	var targets := [target]
+	if _plan.has("center"):
+		if not u.skills.has(skill) or not SkillSystem.can_use(actor, skill):
+			return
+		targets = SkillSystem.targets_for(actor, skill, _ui.grid, center)
+		if targets.is_empty():
+			return
+	elif skill == &"":
 		if not _ui.attack_targets_for(actor, actor.position).has(target):
 			return
 	elif not u.skills.has(skill) or not SkillSystem.can_use(actor, skill) or not SkillSystem.targets_for(actor, skill, _ui.grid).has(target):
@@ -571,19 +706,22 @@ func submit_plan() -> void:
 	_ui.close_menu()
 	_ui.cancel_action_preview()
 	var previous: Variant = u.get(&"equipment")
-	if gear != &"":
-		u.equipment = actor.equipment
+	u.weaponSlot = gear
+	u.equipment = actor.get(&"equipment", {})
 	var finish := func() -> void:
-		if gear != &"":
-			if previous == null:
-				u.erase(&"equipment")
-			else:
-				u.equipment = previous
+		u.erase(&"weaponSlot")
+		if previous == null:
+			u.erase(&"equipment")
+		else:
+			u.equipment = previous
 		_ui.on_finish_player_action.call(u, "攻击 " + String(target.name) if skill == &"" else "技能 " + SkillData.skill_name(skill))
 	if skill == &"":
 		_ui.on_resolve_combat.call(u, target, finish)
 	else:
-		await _ui.on_resolve_skill.call(u, [target], skill)
+		if center.x >= 0:
+			await _ui.on_resolve_skill.call(u, targets, skill, center)
+		else:
+			await _ui.on_resolve_skill.call(u, targets, skill)
 		finish.call()
 
 
@@ -686,14 +824,14 @@ func _picker_list(title: String, description: String, item_count: int, icon_file
 		var margin := float(ComponentThemeScript.SRPG_SCREEN_MARGIN)
 		var top := margin
 		var width := minf(360.0, host.size.x - 2.0 * margin)
-		var left := minf(margin + ComponentThemeScript.SRPG_ROSTER_WIDTH + inset, host.size.x - width - margin)
+		var left := minf(margin + ACTION_MENU_WIDTH + inset, host.size.x - width - margin)
 		var header_height := content.get_combined_minimum_size().y + 2.0 * inset
 		var rows_height := 60.0 * item_count
 		var bottom := float(ComponentThemeScript.SRPG_TURN_BAR_HEIGHT + ComponentThemeScript.SPACE_SM)
 		var available := host.size.y - top - margin - bottom
 		if section != 0:
 			width = minf(440.0, host.size.x - 2.0 * margin)
-			left = minf(maxf(344.0 + margin + inset, (host.size.x - width) * 0.5), host.size.x - width - margin)
+			left = minf(maxf(ACTION_MENU_WIDTH + margin + inset, (host.size.x - width) * 0.5), host.size.x - width - margin)
 			panel.set_meta("desired_height", header_height + rows_height)
 			panel.position.x = left
 			panel.size.x = maxf(width, 0.0)

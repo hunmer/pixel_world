@@ -22,11 +22,11 @@
  },
  "groups": {
    "battle-anim": 1,
-   "battle-logic": 21,
+   "battle-logic": 22,
   "presentation": 2,
   "battle-3d-editor": 8,
   "battle-automation": 2,
-  "battle-presentation": 10,
+  "battle-presentation": 11,
    "battle-persistence": 3,
    "campaign": 8,
   "config": 2,
@@ -239,6 +239,16 @@
    "evidence": "2026-11-19 装备图标契约：\"01\"..\"11\" 稳定 ID 显式目录（assets/ui/equipment/NN.png）、原始 equipment.json 11 件 iconId 直检锁定绑定表互异（ironSword=01…luckyPendant=11）、get_texture 资产就绪时加载本 ID 真实路径（禁兜底通过）且 64x64 并保留 alpha 透明像素（LibTV 入库后自动生效的资产门，与 item_icons 同标准）/未入库时非 null 应急品红纹理同实例（LibTV 生成前 UI 可用）、缓存同实例、未知 ID 回退默认图标、_load_hook 隔离缝模拟全缺资产仍非 null（与 ItemIcons 同语义）；纯静态无场景依赖"
   },
   {
+   "name": "campaign_town_npc",
+   "path": "tests/campaign_town_npc_contract.gd",
+   "group": "campaign",
+   "tags": ["scene", "audio"],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "行营居民避障、相邻交谈、自动走近商人、进入商店与原地返回。"
+  },
+  {
    "name": "campaign_town_movement",
    "path": "tests/campaign_town_movement_contract.gd",
    "group": "campaign",
@@ -247,6 +257,16 @@
    "parallel_safe": false,
    "fast_flag_safe": false,
    "evidence": "主城连续移动五格，检查动作帧、平地和森林脚步、撞水停步与待机。音效节流使用真实时间。"
+  },
+  {
+   "name": "campaign_town_bubbles",
+   "path": "tests/campaign_town_bubbles_contract.gd",
+   "group": "campaign",
+   "tags": ["scene"],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "自由漫步 NPC 对白气泡：loader dialogue_id 透传、level/map 条件命中与未出征静默、固定组忽略条件与失效回落、组内按序与缺席发件人跳过、气泡跟随真实发件人头顶（含队长）、长文换行与短文收缩、忽略输入、交谈/输入被挡/场景隐藏的抑制与冻结、真实交谈链路互斥及对移动漫步零侵入。"
   },
   {
    "name": "campaign_ui",
@@ -380,6 +400,16 @@
    "parallel_safe": true,
    "fast_flag_safe": false,
    "evidence": "玩家行动记录与整场回退：原地点击弹菜单、行动入档跨回合保留、回退恢复单位状态/回合数、增援单位与波次回滚；Battle.tscn + battle_ready/process_frame await，无 user://。2026-12-13 headless 单跑 exit=0（BATTLE_ACTION_HISTORY_CONTRACT_OK）；加速跑亦过但按 battle_movement/battle_action_chain 族（Battle.tscn+帧 await）初始保守 false；并行实测过"
+  },
+  {
+   "name": "test_map_cheats",
+   "path": "tests/test_map_cheats_contract.gd",
+   "group": "battle-logic",
+   "tags": [],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "工作台测试地图开关、HP/MP 与瞬移落位契约"
   },
   {
    "name": "battle_ai_difficulty",
@@ -537,6 +567,18 @@
    "evidence": "tests/battle_trade_contract.gd 无 tscn/帧等待/计时信号（纯逻辑）"
   },
   {
+   "name": "studio_map_battle",
+   "path": "tests/studio_map_battle_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": false,
+   "evidence": "地图编辑器快照启动 Battle.tscn，等待首个玩家回合"
+  },
+  {
    "name": "battle_turn_visibility",
    "path": "tests/battle_turn_visibility_contract.gd",
    "group": "battle-logic",
@@ -560,6 +602,19 @@
    "parallel_safe": false,
    "fast_flag_safe": false,
    "evidence": "2026-11-18 headless BATTLE_UI_COMPONENTS_CONTRACT_OK；覆盖真实目标/阵营HP刷新/行动回调/技能与物品禁用/预测数据只读/同帧替换/详情与30条奖励列表；960×540、1280×720、1640×800布局通过，须正常process_frame"
+  },
+  {
+   "name": "battle_unit_menu",
+   "path": "tests/battle_unit_menu_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene",
+    "ui"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-12-15 headless BATTLE_UNIT_MENU_CONTRACT_OK（HOME=/tmp/dsh_godot_home /Applications/Godot.app/Contents/MacOS/Godot --headless --path game --script res://tests/battle_unit_menu_contract.gd）；六项自定义 SkillData 夹具覆盖键盘到末项、纵向滚动、逐人预测（抗性/免疫/叠层上限/击退/治疗封顶）、原地范围中心、取消返回武器菜单、无目标禁用、法杖/魔法书限制且选择无副作用"
   },
   {
    "name": "battle_environment",
@@ -653,6 +708,31 @@
    "parallel_safe": true,
    "fast_flag_safe": true,
    "evidence": "项目内容上下文（P4 §6.3/§6.4）：内置数据自检锚、prepare 零副作用、快照激活/A→B→A/回内置、坏快照保留旧上下文、shop·equipment·class_defaults 跨表闭环、外部 pack 图加载链；PROJECT_CONTENT_CONTEXT_CONTRACT_OK checks=66"
+  },
+  {
+   "name": "skill_expansion",
+   "path": "tests/skill_expansion_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "pure",
+    "battle-logic"
+   ],
+   "known_status": "pass",
+   "parallel_safe": true,
+   "fast_flag_safe": true,
+   "evidence": "技能扩充契约 base 阶段：8 技能逐项图标/实际默认装备兼容、目标选择（单体/治疗/友方/自身/菱形范围）、preview 对 resolve_skill、MP/武器耐久/冷却边界、双方新单位完整回合；A/B 阶段需先用 node game-archive/tools/battle-skill-expansion.mjs tables 生成夹具（a.json 20 项 / b.json 32 项），再设 SKILL_EXPANSION_PHASE=a 或 b 验证 20/32 项；夹具缺失时明确退出码 2 不冒报"
+  },
+  {
+   "name": "battle_status_compat",
+   "path": "tests/battle_status_compat_contract.gd",
+   "group": "battle-logic",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "2026-12-15 headless BATTLE_STATUS_COMPAT_CONTRACT_OK checks=33（HOME=/tmp/dsh_godot_home /Applications/Godot.app/Contents/MacOS/Godot --headless --path game --script res://tests/battle_status_compat_contract.gd）；覆盖火伤20遇50%/100%火抗/满抗+免疫灼烧实扣10/0/0与灼烧挂载、沉默仅禁技能（行动标志不锁、物品仍可用）、全员眩晕自动结束回合不软锁、持续扣血击杀末敌移网格并 win 结算、旧存档保留 fireball/heal 技能ID与冷却（补齐计划205/206/207/209缺口）"
   },
   {
    "name": "dialogue_demo",
@@ -821,7 +901,58 @@
    "evidence": "沉浸舞台布局及固定战场接入"
   },
   {
-   "name": "isometric_column_projection",
+   "name": "immersive_stage_fx",
+   "path": "tests/immersive_stage_fx_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "独立沉浸舞台预览·技能命中特效：A 纯适配器 pixel_effect_library（缺库/坏 JSON/坏素材逐字段拒绝/PNG 魔数/解码尺寸匹配，解码前 IHDR 尺寸与 base64 长度上限）；B 实例化 ImmersiveStagePreview.tscn + 夹具库（user://pixel_fx_fixture/library.json 由测试内生成图集 PNG）选技能开战——未选零影响、逐命中 pivot 对位/按 fps 推帧/不早消失、结束与跳过全量回收、可重复播放、坏素材/草稿回退、演出中销毁释放。不依赖真实库内容（真实库验收见 immersive_stage_fx_real 契约）。并行/加速不安全：演出时序断言"
+  },
+  {
+   "name": "immersive_stage_fx_real",
+   "path": "tests/immersive_stage_fx_real_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "真实内置素材库验收（默认路径 game-archive/game_data/assets/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a/library.json，不注入夹具）：六 demo 技能经独立场景选择器选择——解码参数与库声明一致（帧数/fps/帧尺寸/列数/pivot/纹理尺寸）；火柱走 _start_battle 完整演出验证正常收场不截断+自然播完（61 帧全播、收场时仍在台上）；其余技能函数驱动命中/0.4s 帧推进/自然播完自回收；等待期间相机移动仍重新锚定；未选技能零影响；PixelOptionButton/PixelButton 组件合规+工具栏不遮挡队伍面板。并行/加速不安全：真实演出与动画时序"
+  },
+  {
+   "name": "pixel_fx_orientation",
+   "path": "tests/pixel_fx_orientation_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "技能像素特效朝向/卡点：格点主轴与投影翻转、非居中 pivot（offset.x=pivot.x-frame_width）、战棋格点与沉浸演员双路径、area_cell 区域朝向、旧图集/垂直光柱不镜像、低帧跨事件与音轨各一次、未命中只走 MISS、末帧粒子、多目标吸血合计一次、真实库 24 新技能图集独立调用与真实 fx_spear_sweep 横扫千军方向校验、真实十字连斩双命中两次伤害事件各触发一次"
+  },
+  {
+   "name": "studio_effect_preview",
+   "path": "tests/studio_effect_preview_contract.gd",
+   "group": "battle-presentation",
+   "tags": [
+    "scene",
+    "render"
+   ],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "网页特效试玩快照→独立场景自动开战（context/testbutton）：父进程合成临时技能库快照（{version:1,assets:[effect+skill]}，pngBase64 内嵌测试生成的真实图集）并以 OS.execute 拉起 5 个子进程，用与生产一致的命令行用户参数（-- --studio-effect-preview=<绝对路径>）驱动真实 ImmersiveStagePreview——studio_arg 全链路（参数识别→临时库加载→唯一技能自动选中→视口就绪自动开战→命中播放→自然播完→收场清零→手动再战可用）；plain 无参数零变化；快照缺失/坏 JSON/多技能安全回退不误播且回退后手动链路可用。子进程用环境变量判定用例、以 STUDIO_PREVIEW_CHILD_* 标记行回报，父进程按退出码+标记验收。并行/加速不安全：真实演出时序 + 5 个子进程引擎实例"
+  },
+ {
+  "name": "isometric_column_projection",
    "path": "tests/isometric_column_projection_contract.gd",
    "group": "world-3d",
    "tags": [

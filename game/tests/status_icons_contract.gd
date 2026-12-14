@@ -208,6 +208,8 @@ func _run_head_badges() -> void:
 	_expect(sprite._hover_marker != null and absf(sprite._hover_marker.position.y - (head_y + 0.32)) <= 0.065,
 		"无状态时 hover 指针应保持 head_y+0.32 原锚点，实际 %s" % str(sprite._hover_marker.position.y if sprite._hover_marker != null else -1.0))
 	sprite.set_hovered(false)
+	badges.refresh([{stat = "burn", turns = 2, value = -8, stacks = 2}])
+	_expect(badges._labels[0].text == "×2\n2", "叠层状态显示层数和剩余回合")
 	# 真实技能四状态挂头。
 	for sid in [&"powerSurge", &"guard", &"weaken", &"haste"]:
 		SkillSystem.execute(u, [u], sid)

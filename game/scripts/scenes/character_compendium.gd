@@ -27,8 +27,11 @@ const GALLERY_COLUMNS := 3
 const GALLERY_CELL_MIN := 64
 const GALLERY_CELL_TARGET := 120.0
 const VOICE_LABELS := {
-	"attack": "攻击", "hurt": "受击", "confused": "疑惑",
+	"attack": "攻击", "hurt": "受击", "death": "阵亡", "victory": "胜利",
+	"confused": "疑惑",
 	"laugh": "笑声", "shy": "害羞", "cry": "哭泣", "panic": "惊慌",
+	"critical": "暴击", "dodge": "闪避", "question": "询问", "surprise": "惊讶",
+	"sorry": "道歉", "thinking": "思索", "understand": "领会",
 }
 
 var _characters := {}

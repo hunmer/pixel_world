@@ -4,6 +4,7 @@
 // （setMovementTarget），点击目标格经 chooseMovementCell 优先选中新单位。
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react"
 import professions from "../../../../game/data/professions.json"
+import { buildingOccupiedCells } from "../../../shared/battlefield.mjs"
 import { movementRange } from "./movementRange.mjs"
 import { cellKey } from "./regionOps.mjs"
 import type { InspectOutcome } from "./shared"
@@ -56,12 +57,8 @@ export function useMovementPreview({
     const rule = professions.professions.find((entry) => entry.id === origin?.classId)
     if (!origin || !rule) return null
     const blocked = new Set<string>()
-    for (const { x, y, asset_id, rotation } of docBuildings) {
-      const { w, h } = buildingFootprints[asset_id] ?? { w: 1, h: 1 }
-      const [width, height] = rotation % 2 ? [h, w] : [w, h]
-      for (let dy = 0; dy < height; dy += 1) {
-        for (let dx = 0; dx < width; dx += 1) blocked.add(cellKey(x + dx, y + dy))
-      }
+    for (const building of docBuildings) {
+      for (const [x, y] of buildingOccupiedCells(building, buildingFootprints)) blocked.add(cellKey(x, y))
     }
     return movementRange(inspect.grid, origin, units, blocked, rule.moveType, rule.mov)
   }, [movementActive, selection, inspect, units, docBuildings, buildingFootprints])

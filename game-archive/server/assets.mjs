@@ -1,5 +1,6 @@
 // assets.mjs — 项目素材档案：每项目独立 library + 全局内容寻址 blob + 引用校验。
-// 描述符合同对齐 Godot scripts/assets/user_asset_catalog.gd（P3 新增 character kind）；
+// 描述符合同对齐 Godot scripts/assets/user_asset_catalog.gd（P3 新增 character kind；
+// 沉浸舞台 fx 演出新增 effect / skill 纯描述符——字节内嵌或同档案引用，无 blob）；
 // 引用字段语义对齐 scripts/core/battlefield_loader.gd：
 //   buildings[i].asset_id（building）、props[i].asset_id（plant，texture 条目跳过）、
 //   tile_overrides["x,y"].asset_id（terrain）、user_assets 键（快照，任意 kind）。
@@ -7,16 +8,27 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import express from "express"
+import { footprintError } from "../shared/footprint.mjs"
 import { validateWeapon } from "../shared/weapon.mjs"
 import { splitAssetRef } from "../shared/dialogue.mjs"
+import { STAGE_TEXTURES, validateStage } from "../shared/stages.mjs"
+import { validateBattleSkill } from "../shared/battle_skill.mjs"
+import { isSkillIconId } from "../shared/skill_icons.mjs"
+import { validateArea } from "../shared/skill_area.mjs"
+import { validatePixelEffect, validateEffectParams } from "../shared/pixel_effect.mjs"
 import { applyListPaging, parseListPaging } from "../shared/paging.mjs"
 import { ensureThumbnail, readThumbnailBytes } from "./thumbnails.mjs"
+import { resolveBuiltinBgm } from "./media-library.mjs"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const ASSET_ID_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
-export const ASSET_KINDS = ["terrain", "plant", "building", "character", "weapon", "text"]
+export const ASSET_KINDS = ["terrain", "plant", "building", "character", "weapon", "text", "bgm", "dialogue_background", "effect", "skill", "stage"]
+// 纯描述符素材（沉浸舞台特效/技能）：动画字节内嵌在描述符里（effect.pngBase64 等），
+// 无独立 blob / sha256 / 缩略图，不支持生图任务与字节上传；技能通过 effectId
+// 引用同档案特效（存在性与 kind 校验在 PUT 路由做，删除侧防悬空）。
+export const PURE_DESCRIPTOR_KINDS = ["effect", "skill", "stage"]
 const RENDER_MODES = ["full", "crop"]
 const PIVOT_SPACES = ["content", "frame"]
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"]
@@ -39,6 +51,15 @@ const BLOB_BODY_LIMIT = "32mb"
 export const AUDIO_TYPES = ["audio/mpeg", "audio/wav", "audio/x-wav", "audio/ogg"]
 const MAX_PROFILE_ENTRIES = 64
 const MAX_PROFILE_LABEL_CHARS = 64
+// 角色档案对话组（profile.dialogues）：NPC 气泡对话（前端镜像
+// src/features/assets/descriptor.mjs）。conditions 语义：level = 玩家最近一次
+// 成功出征的关卡 id；map = 地图正文 id（章节 id，非素材档案 UUID）；
+// 全部满足才播放，空条件数组不限触发；未知条件类型运行时永不命中。
+export const DIALOGUE_CONDITION_TYPES = ["level", "map"]
+const MAX_DIALOGUE_GROUPS = 64
+const MAX_DIALOGUE_CONDITIONS = 8
+const MAX_DIALOGUE_MESSAGES = 32
+const MAX_DIALOGUE_TEXT_CHARS = 512
 
 const PROJECT_NOT_FOUND = "找不到游戏档案。"
 const ASSET_NOT_FOUND = "找不到素材。"
@@ -125,6 +146,11 @@ function validateRender(descriptor) {
         return fail(`render.footprint.${key} 必须是 1 到 8 的整数`, `render.footprint.${key}`)
       }
     }
+    const error = footprintError(footprint)
+    if (error) return fail(error, "render.footprint.cells")
+  }
+  if (render.shadow_mode !== undefined && !["footprint", "alpha"].includes(render.shadow_mode)) {
+    return fail("建筑阴影模式必须是 footprint 或 alpha", "render.shadow_mode")
   }
   if (render.ground_width_px !== undefined) {
     const width = render.ground_width_px
@@ -266,6 +292,100 @@ function validateProfileCollection(collection, basePath, validateEntry) {
   return null
 }
 
+/**
+ * 校验 profile.dialogues 对话组数组（与前端 descriptor.mjs 同规则）；合法返回 null。
+ * 组 id 本素材内唯一且创建后稳定（改名只动 name）；每组消息必须有序非空；
+ * 逐条 senderId 空串 = 本人，其余必须是合法素材 ID（运行时素材缺席则跳过该句，
+ * 因此不做跨素材引用完整性校验）。文字元数据不占字节，不涉及 blob 语义。
+ */
+export function validateProfileDialogues(dialogues, basePath = "profile.dialogues") {
+  if (dialogues === undefined || dialogues === null) return null
+  if (!Array.isArray(dialogues)) {
+    return fail(`${basePath} 必须是对话组数组（NPC 气泡对话）`, basePath)
+  }
+  if (dialogues.length > MAX_DIALOGUE_GROUPS) {
+    return fail(`${basePath} 最多 ${MAX_DIALOGUE_GROUPS} 组`, basePath)
+  }
+  const seenIds = new Set()
+  for (let index = 0; index < dialogues.length; index += 1) {
+    const group = dialogues[index]
+    const groupPath = `${basePath}[${index}]`
+    if (!isPlainObject(group)) {
+      return fail(`${groupPath} 必须是对象（id / name / conditions / messages）`, groupPath)
+    }
+    if (typeof group.id !== "string" || !ASSET_ID_PATTERN.test(group.id)) {
+      return fail(
+        `${groupPath}.id 必须是小写字母开头、仅含 a-z0-9_.- 且不超过 64 个字符`,
+        `${groupPath}.id`,
+      )
+    }
+    if (seenIds.has(group.id)) {
+      return fail(`对话组 id "${group.id}" 重复（本素材内必须唯一）`, `${groupPath}.id`)
+    }
+    seenIds.add(group.id)
+    if (typeof group.name !== "string" || group.name.trim() === "") {
+      return fail(`${groupPath}.name 必须是非空字符串（显示名，改名不影响 id）`, `${groupPath}.name`)
+    }
+    if (group.name.length > MAX_PROFILE_LABEL_CHARS) {
+      return fail(`${groupPath}.name 最长 ${MAX_PROFILE_LABEL_CHARS} 个字符`, `${groupPath}.name`)
+    }
+    const conditions = group.conditions === undefined ? [] : group.conditions
+    if (!Array.isArray(conditions)) {
+      return fail(`${groupPath}.conditions 必须是条件数组（{ type, value }）`, `${groupPath}.conditions`)
+    }
+    if (conditions.length > MAX_DIALOGUE_CONDITIONS) {
+      return fail(`${groupPath}.conditions 最多 ${MAX_DIALOGUE_CONDITIONS} 条`, `${groupPath}.conditions`)
+    }
+    for (let cIndex = 0; cIndex < conditions.length; cIndex += 1) {
+      const condition = conditions[cIndex]
+      const conditionPath = `${groupPath}.conditions[${cIndex}]`
+      if (!isPlainObject(condition)) {
+        return fail(`${conditionPath} 必须是对象（{ type, value }）`, conditionPath)
+      }
+      if (!DIALOGUE_CONDITION_TYPES.includes(condition.type)) {
+        return fail(`${conditionPath}.type 必须是 ${DIALOGUE_CONDITION_TYPES.join(" / ")}`, `${conditionPath}.type`)
+      }
+      if (typeof condition.value !== "string" || condition.value.trim() === "") {
+        return fail(
+          `${conditionPath}.value 必须是非空字符串（level = 关卡 id；map = 地图正文 id）`,
+          `${conditionPath}.value`,
+        )
+      }
+    }
+    const messages = group.messages
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return fail(`${groupPath}.messages 必须是非空有序消息数组`, `${groupPath}.messages`)
+    }
+    if (messages.length > MAX_DIALOGUE_MESSAGES) {
+      return fail(`${groupPath}.messages 最多 ${MAX_DIALOGUE_MESSAGES} 条`, `${groupPath}.messages`)
+    }
+    for (let mIndex = 0; mIndex < messages.length; mIndex += 1) {
+      const message = messages[mIndex]
+      const messagePath = `${groupPath}.messages[${mIndex}]`
+      if (!isPlainObject(message)) {
+        return fail(`${messagePath} 必须是对象（{ senderId, text }）`, messagePath)
+      }
+      const senderId = message.senderId
+      if (senderId !== undefined && senderId !== null && typeof senderId !== "string") {
+        return fail(`${messagePath}.senderId 必须是字符串（空串 = 本人，其余为角色素材 ID）`, `${messagePath}.senderId`)
+      }
+      if (typeof senderId === "string" && senderId !== "" && !ASSET_ID_PATTERN.test(senderId)) {
+        return fail(
+          `${messagePath}.senderId 必须是小写字母开头、仅含 a-z0-9_.- 的素材 ID（空串 = 本人）`,
+          `${messagePath}.senderId`,
+        )
+      }
+      if (typeof message.text !== "string" || message.text.trim() === "") {
+        return fail(`${messagePath}.text 必须是非空字符串`, `${messagePath}.text`)
+      }
+      if (message.text.length > MAX_DIALOGUE_TEXT_CHARS) {
+        return fail(`${messagePath}.text 最长 ${MAX_DIALOGUE_TEXT_CHARS} 个字符`, `${messagePath}.text`)
+      }
+    }
+  }
+  return null
+}
+
 export function validateProfile(descriptor, context = {}) {
   const maxBytes = context.maxBytes ?? MAX_IMAGE_BYTES
   const maxAudioBytes = context.maxAudioBytes ?? MAX_AUDIO_BYTES
@@ -288,9 +408,11 @@ export function validateProfile(descriptor, context = {}) {
     validateProfileImageEntry(entry, basePath, maxBytes),
   )
   if (expressionsError) return expressionsError
-  return validateProfileCollection(voices, "profile.voices", (entry, basePath) =>
+  const voicesError = validateProfileCollection(voices, "profile.voices", (entry, basePath) =>
     validateProfileAudioEntry(entry, basePath, maxAudioBytes),
   )
+  if (voicesError) return voicesError
+  return validateProfileDialogues(descriptor.profile.dialogues)
 }
 
 // 读描述符档案条目（avatar 直取；expression/voice 按 key；不存在返回 undefined）。
@@ -356,7 +478,7 @@ export function probeAudio(bytes) {
 function validateNormalMap(descriptor, maxBytes = MAX_IMAGE_BYTES) {
   const normal = descriptor.normal_map
   if (normal === undefined || normal === null) return null
-  if (descriptor.kind !== "character") return fail("normal_map 仅支持 character 素材", "normal_map")
+  if (!["character", "building"].includes(descriptor.kind)) return fail("normal_map 仅支持 character 和 building 素材", "normal_map")
   if (!isPlainObject(normal)) return fail("normal_map 必须是对象", "normal_map")
   if (typeof normal.sha256 !== "string" || !SHA256_PATTERN.test(normal.sha256)) {
     return fail("normal_map.sha256 必须是 64 位小写十六进制", "normal_map.sha256")
@@ -370,7 +492,7 @@ function validateNormalMap(descriptor, maxBytes = MAX_IMAGE_BYTES) {
     }
   }
   if (normal.width !== (descriptor.width ?? 0) || normal.height !== (descriptor.height ?? 0)) {
-    return fail("normal_map 尺寸必须与角色精灵图一致", "normal_map.width")
+    return fail("normal_map 尺寸必须与主图一致", "normal_map.width")
   }
   if (normal.mime !== undefined && normal.mime !== "image/png") {
     return fail("normal_map.mime 必须是 image/png（法线图使用无损 PNG）", "normal_map.mime")
@@ -408,8 +530,13 @@ export function validateAssetDescriptor(descriptor, context = {}) {
   } else if (descriptor.category !== undefined) {
     return fail("只有文本素材支持 category", "category")
   }
-  // image：文本素材可省略或留空（无来源图），其余 kind 必填非空。
-  if (descriptor.image === undefined || descriptor.image === "") {
+  // image：文本素材可省略或留空（无来源图），特效/技能是纯描述符（无来源图），
+  // 其余 kind 必填非空。
+  if (PURE_DESCRIPTOR_KINDS.includes(descriptor.kind)) {
+    if (descriptor.image !== undefined && descriptor.image !== "") {
+      return fail("纯描述符素材不支持 image", "image")
+    }
+  } else if (descriptor.image === undefined || descriptor.image === "") {
     if (descriptor.kind !== "text") {
       return fail("image 必须是非空字符串（来源 URL 或文件名）", "image")
     }
@@ -419,6 +546,15 @@ export function validateAssetDescriptor(descriptor, context = {}) {
   if (descriptor.sha256 !== undefined && descriptor.sha256 !== "") {
     if (typeof descriptor.sha256 !== "string" || !SHA256_PATTERN.test(descriptor.sha256)) {
       return fail("sha256 必须是 64 位小写十六进制，或留空表示尚未上传字节", "sha256")
+    }
+  }
+  // 纯描述符素材没有独立字节档案：sha256 / bytes 一律拒收非空值。
+  if (PURE_DESCRIPTOR_KINDS.includes(descriptor.kind)) {
+    if (descriptor.sha256 !== undefined && descriptor.sha256 !== "") {
+      return fail("纯描述符素材不支持 sha256（无独立字节档案）", "sha256")
+    }
+    if (descriptor.bytes !== undefined && descriptor.bytes !== 0) {
+      return fail("纯描述符素材不支持 bytes", "bytes")
     }
   }
   if (descriptor.bytes !== undefined) {
@@ -442,6 +578,62 @@ export function validateAssetDescriptor(descriptor, context = {}) {
   }
   const normalMapError = validateNormalMap(descriptor, maxBytes)
   if (normalMapError) return normalMapError
+  if (descriptor.kind === "bgm") {
+    if (descriptor.image !== `res://assets/audio/bgm/${id}.mp3`) return fail("BGM 来源必须匹配音轨 ID", "image")
+    if (!descriptor.sha256) return fail("BGM 必须提供内置音轨哈希", "sha256")
+    if (!descriptor.bytes) return fail("BGM 必须提供内置音轨字节数", "bytes")
+    for (const key of ["width", "height"]) {
+      if (descriptor[key] !== 0) return fail(`BGM 的 ${key} 必须为 0`, key)
+    }
+    for (const key of ["render", "animation", "profile", "weapon"]) {
+      if (descriptor[key] !== undefined) return fail(`BGM 不支持 ${key}`, key)
+    }
+    return null
+  }
+  if (PURE_DESCRIPTOR_KINDS.includes(descriptor.kind)) {
+    // 特效/技能是纯描述符：无图片尺寸、无渲染档案 / 角色档案 / 武器挂件，
+    if (descriptor.kind === "skill") {
+      if (descriptor.iconId !== undefined && !isSkillIconId(descriptor.iconId)) {
+        return fail("请选择有效的官方技能头像（01～53）", "iconId")
+      }
+      const ruleError = validateBattleSkill(descriptor)
+      if (ruleError) return fail(ruleError.error, ruleError.path)
+      const areaError = validateArea(descriptor)
+      if (areaError) return fail(areaError, "areaShape")
+      const error = validateEffectParams(descriptor.effectParams)
+      if (error) return fail(error, "effectParams")
+    }
+    // 载荷各自校验（effect 帧动画参数 → shared/pixel_effect.mjs；技能 effectId
+    // 形状在此校验，跨条目存在性与 kind 一致性在 PUT 路由做）。
+    if (width > 0 || height > 0) {
+      return fail("纯描述符素材没有图片尺寸，width / height 必须保持未知", "width")
+    }
+    for (const key of ["render", "animation", "profile", "weapon"]) {
+      if (descriptor[key] !== undefined) return fail(`纯描述符素材不支持 ${key}`, key)
+    }
+    if (descriptor.kind === "stage") {
+      if (descriptor.effect !== undefined || descriptor.effectId !== undefined) return fail("场景不支持特效载荷", "stage")
+      const message = validateStage(descriptor.stage)
+      return message ? fail(message, "stage") : null
+    }
+    if (descriptor.kind === "effect") {
+      if (descriptor.effectId !== undefined) {
+        return fail("特效素材不支持 effectId（帧动画参数在 effect 载荷里）", "effectId")
+      }
+      const message = validatePixelEffect(descriptor.effect)
+      if (message) return fail(message, "effect")
+    } else {
+      if (descriptor.effect !== undefined) {
+        return fail("技能素材不支持 effect（技能通过 effectId 引用特效）", "effect")
+      }
+      if (descriptor.effectId !== undefined && descriptor.effectId !== null && descriptor.effectId !== "") {
+        if (typeof descriptor.effectId !== "string" || !ASSET_ID_PATTERN.test(descriptor.effectId)) {
+          return fail("effectId 必须是小写字母开头、仅含 a-z0-9_.- 且不超过 64 个字符的素材 ID", "effectId")
+        }
+      }
+    }
+    return null
+  }
   if (descriptor.kind === "text" && (width > 0 || height > 0)) {
     return fail("文本素材没有图片尺寸，width / height 必须保持未知", "width")
   }
@@ -619,8 +811,13 @@ function visitCharacterReferences(document, visit) {
       }
     })
   }
+  visitUnits(document?.initialRoster, "initialRoster")
+  for (const [key, group] of Object.entries(document?.difficultyUnits ?? {})) {
+    for (const side of ["playerUnits", "enemyUnits"]) visitUnits(group?.[side], `difficultyUnits.${key}.${side}`)
+  }
   visitUnits(document?.playerUnits, "playerUnits")
   visitUnits(document?.enemyUnits, "enemyUnits")
+  visitUnits(document?.npcUnits, "npcUnits")
   if (Array.isArray(document?.reinforcements)) {
     document.reinforcements.forEach((wave, index) => {
       visitUnits(wave?.units, `reinforcements[${index}].units`)
@@ -765,6 +962,8 @@ function collectReferenceErrors(document, assetsById) {
         const asset = assetsById.get(key)
         if (!asset) {
           errors.push({ path: `user_assets[${key}]`, message: `素材库中不存在 asset_id "${key}"` })
+        } else if (asset.kind === "bgm") {
+          errors.push({ path: `user_assets[${key}]`, message: "BGM 请通过 bgm 字段引用音轨 ID" })
         } else if (isPlainObject(snapshot) && snapshot.kind !== undefined && snapshot.kind !== asset.kind) {
           errors.push({
             path: `user_assets[${key}]`,
@@ -782,7 +981,15 @@ function collectReferenceErrors(document, assetsById) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize = PERMIT_ALL, live }) {
+// 描述符可移除槽位，但不能直接指定未上传到该素材的全局哈希。
+function ownsStageTextures(document, existing) {
+  return Object.entries(document.stage.textures ?? {}).every(([key, sha]) => existing?.stage?.textures?.[key] === sha)
+}
+
+export function registerAssetRoutes(
+  app,
+  { assetsRoot, contentRoot, projectExists, authorize = PERMIT_ALL, live, launchEffectPreview, launchStagePreview },
+) {
   // 素材描述符/字节更新后即时重建实时本地视图（失败仅告警，不影响保存响应）。
   const rebuildLive = (projectId) => live?.rebuild(projectId)
   // 权限中间件：置于 requireProject 之后（项目存在性公开，与发布目录一致）。
@@ -853,14 +1060,138 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       const error = validateAssetDescriptor(descriptor)
       if (error) return response.status(400).json(error)
 
-      if (request.get("if-none-match") === "*" &&
-          readLibrary(assetsRoot, request.params.projectId).assets.some((asset) => asset.id === descriptor.id)) {
+      const currentLibrary = readLibrary(assetsRoot, request.params.projectId)
+      const existing = currentLibrary.assets.find((asset) => asset.id === descriptor.id)
+      if (descriptor.kind === "stage" && !ownsStageTextures(descriptor, existing)) {
+        return response.status(409).json(fail("场景纹理已变化，请刷新或重新上传。", "stage.textures"))
+      }
+      if (request.get("if-none-match") === "*" && existing) {
         return response.status(412).json(fail("素材已存在，请刷新后重试。", "id"))
+      }
+      if (existing && (existing.kind === "bgm") !== (descriptor.kind === "bgm")) {
+        return response.status(409).json(fail("BGM 与其他素材不能相互覆盖", "kind"))
+      }
+      // 技能关联校验：effectId 必须命中同档案的 effect 素材——先存特效再存技能
+      //（非法时序直接拒绝）、不得指向其他类型（错类引用拒绝），且被引特效必须
+      // 已带动画图集（空草稿不可被技能绑定），防悬空引用与空动画。
+      if (descriptor.kind === "skill" && descriptor.effectId) {
+        const referenced = currentLibrary.assets.find((asset) => asset.id === descriptor.effectId)
+        if (!referenced) {
+          return response
+            .status(400)
+            .json(fail(`技能引用的特效 "${descriptor.effectId}" 不存在，请先保存特效素材`, "effectId"))
+        }
+        if (referenced.kind !== "effect") {
+          return response
+            .status(400)
+            .json(fail(`effectId 必须引用 effect 素材，"${descriptor.effectId}" 是 ${referenced.kind}`, "effectId"))
+        }
+        if (typeof referenced.effect?.pngBase64 !== "string" || referenced.effect.pngBase64 === "") {
+          return response.status(400).json(
+            fail(
+              `技能引用的特效 "${descriptor.effectId}" 还没有动画图集（草稿），请先在特效素材上保存完整 effect 载荷`,
+              "effectId",
+            ),
+          )
+        }
+      }
+      // 纯描述符素材（effect/skill）与其他类型不得相互覆盖（含 effect ↔ skill 互换：
+      // 特效被技能覆盖会让既有技能引用悬空）。
+      if (
+        existing &&
+        existing.kind !== descriptor.kind &&
+        (PURE_DESCRIPTOR_KINDS.includes(existing.kind) || PURE_DESCRIPTOR_KINDS.includes(descriptor.kind))
+      ) {
+        return response.status(409).json(fail("特效与技能是纯描述符素材，不能与其他类型素材相互覆盖", "kind"))
+      }
+      // 清空防悬空：被技能引用的特效不得回退成无图集草稿——技能绑定的是
+      // “有动画的特效”，清空等于让既有绑定悬空；请先解除技能绑定再清空载荷。
+      if (
+        existing &&
+        existing.kind === "effect" &&
+        (descriptor.effect === undefined || descriptor.effect === null)
+      ) {
+        const dependents = currentLibrary.assets.filter(
+          (asset) => asset.kind === "skill" && asset.effectId === existing.id,
+        )
+        if (dependents.length > 0) {
+          return response.status(409).json(
+            fail(
+              `特效 "${existing.id}" 仍被 ${dependents.length} 个技能引用（${dependents.map((skill) => skill.id).join("、")}），请先解除技能绑定再清空动画载荷`,
+              "effect",
+            ),
+          )
+        }
+      }
+      if (descriptor.kind === "bgm" && !resolveBuiltinBgm(request.params.projectId, descriptor, contentRoot)) {
+        return response.status(400).json(fail("未找到与描述符匹配的内置 BGM", "image"))
       }
       const normalized = normalizeDescriptor(descriptor)
       const { created, library } = upsertAsset(assetsRoot, request.params.projectId, normalized)
       rebuildLive(request.params.projectId)
       response.status(created ? 201 : 200).json({ asset: normalized, library })
+    },
+  )
+
+  // —— POST /assets/:assetId/godot-preview：场景与特效试玩（临时快照）———————
+  // 请求体 { document: 当前完整场景或特效素材描述符 }（未保存的表单也能预览）。
+  // 场景直接传递描述符，特效包成临时技能库快照交给 Godot 预览启动器；快照只存在于
+  // launcher 的临时目录，本路由不写任何档案数据。约定见团队记忆
+  // context/testbutton（快照含合成技能 studio_preview_skill，同名时换
+  // studio_preview_skill_alt）。
+  app.post(
+    "/api/v1/projects/:projectId/assets/:assetId/godot-preview",
+    requireProject,
+    permit(authorize.preview),
+    descriptorJson,
+    async (request, response) => {
+      if (!request.is("application/json")) {
+        return response.status(415).json({ error: "Content-Type 必须是 application/json。" })
+      }
+      const document = request.body?.document
+      if (!isPlainObject(document)) {
+        return response.status(400).json(fail("请求体必须是 { document: <场景或特效素材描述符> }。", "document"))
+      }
+      const assetId = request.params.assetId
+      const existing = readLibrary(assetsRoot, request.params.projectId).assets.find(
+        (candidate) => candidate.id === assetId,
+      )
+      if (!existing) return response.status(404).json({ error: ASSET_NOT_FOUND })
+      if (!["effect", "stage"].includes(existing.kind)) {
+        return response.status(400).json(fail(`只有特效或场景素材支持 Godot 预览，该素材是 ${existing.kind}。`, "kind"))
+      }
+      if (typeof document.id === "string" && document.id !== assetId) {
+        return response.status(400).json(fail("document.id 与路径 assetId 不一致。", "id"))
+      }
+      if (document.kind !== existing.kind) {
+        return response.status(400).json(fail(`预览的描述符必须是 ${existing.kind} 素材，收到 ${document.kind ?? "空"}。`, "kind"))
+      }
+      document.id = assetId
+      const error = validateAssetDescriptor(document)
+      if (error) return response.status(400).json(error)
+      if (document.kind === "stage") {
+        if (!ownsStageTextures(document, existing)) return response.status(409).json(fail("场景纹理已变化，请刷新。", "stage.textures"))
+        try {
+          await launchStagePreview(document)
+          return response.status(204).end()
+        } catch (error) {
+          return response.status(503).json({ error: error.message })
+        }
+      }
+      if (document.effect === undefined || document.effect === null) {
+        return response.status(400).json(fail("特效还没有动画图集（草稿），请先填写完整 effect 载荷再预览。", "effect"))
+      }
+      const skillId = document.id === "studio_preview_skill" ? "studio_preview_skill_alt" : "studio_preview_skill"
+      const snapshot = {
+        version: 1,
+        assets: [document, { id: skillId, kind: "skill", name: document.name, effectId: document.id }],
+      }
+      try {
+        await launchEffectPreview(snapshot)
+        response.status(204).end()
+      } catch (error) {
+        response.status(503).json({ error: error.message })
+      }
     },
   )
 
@@ -877,6 +1208,24 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       const library = readLibrary(assetsRoot, projectId)
       const index = library.assets.findIndex((asset) => asset.id === assetId)
       if (index < 0) return response.status(404).json({ error: ASSET_NOT_FOUND })
+      // 删除防悬空：特效被技能引用时先解除关联（技能改存未绑定草稿）再删。
+      if (library.assets[index].kind === "effect") {
+        const dependents = library.assets.filter(
+          (asset) => asset.kind === "skill" && asset.effectId === assetId,
+        )
+        if (dependents.length > 0) {
+          return response.status(409).json(
+            fail(
+              `仍有 ${dependents.length} 个技能引用该特效（${dependents.map((skill) => skill.id).join("、")}），请先解除关联再删除`,
+              "effectId",
+            ),
+          )
+        }
+      }
+      // 区分从未启用正式技能的旧库与用户主动清空的技能表。
+      if (library.assets[index].kind === "skill" && library.assets[index].skillId) {
+        library.settings = { ...library.settings, battleSkills: true }
+      }
       library.assets.splice(index, 1)
       library.updated_ms = Date.now()
       saveLibrary(assetsRoot, projectId, library)
@@ -905,6 +1254,12 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       const contentType = (request.get("content-type") ?? "").split(";")[0].trim().toLowerCase()
       const isTextUpload = TEXT_TYPES.includes(contentType)
       const asset = library.assets[index]
+      if (asset.kind === "bgm") return response.status(415).json(fail("内置 BGM 不支持上传替换", "kind"))
+      if (PURE_DESCRIPTOR_KINDS.includes(asset.kind)) {
+        return response
+          .status(415)
+          .json(fail("纯描述符素材动画字节内嵌在描述符里，不支持上传字节", "kind"))
+      }
       const previousSha256 = request.get("x-asset-previous-sha256")
       if (previousSha256 !== undefined && previousSha256 !== (asset.sha256 || "")) {
         return response.status(412).json(fail("素材字节已被更新，请刷新后重试。", "sha256"))
@@ -991,6 +1346,11 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       (candidate) => candidate.id === request.params.assetId,
     )
     if (!asset) return response.status(404).json({ error: ASSET_NOT_FOUND })
+    if (asset.kind === "bgm") {
+      const file = resolveBuiltinBgm(request.params.projectId, asset, contentRoot)
+      if (!file) return response.status(404).json({ error: "找不到对应的内置 BGM。" })
+      return response.type("audio/mpeg").set("ETag", `"${asset.sha256}"`).set("Cache-Control", "private, no-cache").sendFile(file)
+    }
     if (!asset.sha256) return response.status(409).json({ error: "素材尚未上传字节。", path: "sha256" })
     const path = blobPath(assetsRoot, asset.sha256)
     if (!SHA256_PATTERN.test(asset.sha256) || !existsSync(path)) {
@@ -1016,6 +1376,7 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
         (candidate) => candidate.id === request.params.assetId,
       )
       if (!asset) return response.status(404).json({ error: ASSET_NOT_FOUND })
+      if (asset.kind === "bgm") return response.status(404).json({ error: "BGM 没有图片缩略图。" })
       if (!asset.sha256) return response.status(409).json({ error: "素材尚未上传字节。", path: "sha256" })
       if (!SHA256_PATTERN.test(asset.sha256)) {
         return response.status(404).json({ error: "素材字节文件缺失。", path: "sha256" })
@@ -1185,6 +1546,47 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
   }
 
   const normalMapRaw = express.raw({ type: ["image/png"], limit: BLOB_BODY_LIMIT })
+  const texturePath = "/api/v1/projects/:projectId/assets/:assetId/stage/:slot"
+  const stageTexture = (request, response, next) => {
+    const { projectId, assetId, slot } = request.params
+    if (!STAGE_TEXTURES.includes(slot)) return response.status(400).json(fail("未知场景纹理", "slot"))
+    const asset = readLibrary(assetsRoot, projectId).assets.find(item => item.id === assetId && item.kind === "stage")
+    if (!asset) return response.status(404).json({ error: ASSET_NOT_FOUND })
+    response.locals.asset = asset
+    next()
+  }
+  app.post(texturePath, requireProject, permit(authorize.write),
+    express.raw({ type: ["image/png", "image/jpeg", "image/webp"], limit: BLOB_BODY_LIMIT }),
+    stageTexture, (request, response) => {
+      const { projectId, slot } = request.params
+      const asset = response.locals.asset
+      const bytes = request.body
+      const image = Buffer.isBuffer(bytes) && bytes.length >= 30 && probeImage(bytes)
+      if (!image || !["png", "jpeg", "webp"].includes(image.format) ||
+          image.width < 1 || image.height < 1 || Math.max(image.width, image.height) > MAX_SIDE_PIXELS) {
+        return response.status(415).json(fail("请上传有效的 PNG、JPEG 或 WebP，单边不超过 8192 像素。", "body"))
+      }
+      const previous = request.get("x-asset-previous-sha256")
+      if (previous !== undefined && previous !== (asset.stage.textures?.[slot] ?? "")) {
+        return response.status(412).json(fail("纹理已更新，请刷新。", "slot"))
+      }
+      const sha = createHash("sha256").update(bytes).digest("hex")
+      storeBlob(assetsRoot, sha, bytes)
+      asset.stage.textures = { ...asset.stage.textures, [slot]: sha }
+      upsertAsset(assetsRoot, projectId, asset)
+      rebuildLive(projectId)
+      response.json({ asset })
+    })
+  app.get(texturePath, requireProject, permit(authorize.preview), stageTexture, (request, response) => {
+    const sha = response.locals.asset.stage.textures?.[request.params.slot]
+    if (!SHA256_PATTERN.test(sha) || !existsSync(blobPath(assetsRoot, sha))) {
+      return response.status(404).json({ error: "场景纹理不存在。" })
+    }
+    const bytes = readFileSync(blobPath(assetsRoot, sha))
+    response.set("Cache-Control", "private, no-cache").set("ETag", `"${sha}"`)
+      .type(`image/${probeImage(bytes).format}`).send(bytes)
+  })
+
   const normalMapPath = "/api/v1/projects/:projectId/assets/:assetId/normal-map/blob"
 
   app.post(
@@ -1194,30 +1596,30 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
     normalMapRaw,
     (request, response) => {
       if (!Buffer.isBuffer(request.body)) {
-        return response.status(415).json({ error: "角色法线贴图必须使用 image/png。", path: "header[Content-Type]" })
+        return response.status(415).json({ error: "法线贴图必须使用 image/png。", path: "header[Content-Type]" })
       }
       const { projectId, assetId } = request.params
       const library = readLibrary(assetsRoot, projectId)
       const index = library.assets.findIndex((candidate) => candidate.id === assetId)
       if (index < 0) return response.status(404).json({ error: ASSET_NOT_FOUND })
       const asset = library.assets[index]
-      if (asset.kind !== "character") {
-        return response.status(400).json({ error: "只有角色素材支持法线贴图。", path: "kind" })
+      if (!["character", "building"].includes(asset.kind)) {
+        return response.status(400).json({ error: "只有角色和建筑素材支持法线贴图。", path: "kind" })
       }
       const previousSha256 = request.get("x-asset-previous-sha256")
       if (previousSha256 !== undefined && previousSha256 !== (asset.normal_map?.sha256 ?? "")) {
-        return response.status(412).json(fail("角色法线贴图已被更新，请刷新后重试。", "normal_map.sha256"))
+        return response.status(412).json(fail("法线贴图已被更新，请刷新后重试。", "normal_map.sha256"))
       }
       const probed = probeImage(request.body)
       if (probed.error || probed.format !== "png") {
-        return response.status(415).json({ error: probed.error ?? "角色法线贴图必须是 PNG。", path: "body" })
+        return response.status(415).json({ error: probed.error ?? "法线贴图必须是 PNG。", path: "body" })
       }
       if (probed.width > MAX_SIDE_PIXELS || probed.height > MAX_SIDE_PIXELS) {
         return response.status(422).json({ error: `法线贴图尺寸超出 ${MAX_SIDE_PIXELS} 上限`, path: "normal_map.width" })
       }
       if (probed.width !== asset.width || probed.height !== asset.height) {
         return response.status(422).json({
-          error: `法线贴图尺寸 ${probed.width} × ${probed.height} 必须与角色精灵图 ${asset.width} × ${asset.height} 完全一致。`,
+          error: `法线贴图尺寸 ${probed.width} × ${probed.height} 必须与主图 ${asset.width} × ${asset.height} 完全一致。`,
           path: "normal_map.width",
         })
       }
@@ -1252,16 +1654,16 @@ export function registerAssetRoutes(app, { assetsRoot, projectExists, authorize 
       (candidate) => candidate.id === request.params.assetId,
     )
     if (!asset) return response.status(404).json({ error: ASSET_NOT_FOUND })
-    if (asset.kind !== "character") {
-      return response.status(400).json({ error: "只有角色素材支持法线贴图。", path: "kind" })
+    if (!["character", "building"].includes(asset.kind)) {
+      return response.status(400).json({ error: "只有角色和建筑素材支持法线贴图。", path: "kind" })
     }
     const normal = asset.normal_map
     if (!normal || !normal.sha256) {
-      return response.status(409).json({ error: "角色尚未上传法线贴图。", path: "normal_map" })
+      return response.status(409).json({ error: "素材尚未上传法线贴图。", path: "normal_map" })
     }
     const path = blobPath(assetsRoot, normal.sha256)
     if (!SHA256_PATTERN.test(normal.sha256) || !existsSync(path)) {
-      return response.status(404).json({ error: "角色法线贴图字节文件缺失。", path: "normal_map.sha256" })
+      return response.status(404).json({ error: "法线贴图字节文件缺失。", path: "normal_map.sha256" })
     }
     response
       .set("ETag", `"${normal.sha256}"`)

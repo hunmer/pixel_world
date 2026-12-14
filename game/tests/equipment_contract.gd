@@ -53,6 +53,8 @@ func _run() -> void:
 	_test_factory_signature()
 	_test_equip_unequip()
 	_test_weapon_priority()
+	_test_durability()
+	_test_weapon_growth()
 	_test_buff_and_capacity()
 	_test_normalize()
 	_test_bad_files()
@@ -411,3 +413,70 @@ func _test_injected_good_file() -> void:
 	_expect(bool(ru.mp_clamped) and int(u[&"mp"]) == mp_base, "卸蓝袍应触发 MP 钳制")
 	# 恢复真实目录（_run 末尾统一清理）
 	_restore()
+
+func _test_durability() -> void:
+	var a := _mk_unit("durability_a", &"swordsman")
+	var b := _mk_unit("durability_b", &"swordsman")
+	b.faction = &"enemy"
+	b.position = Vector2i.RIGHT
+	a.stats.spd = 50
+	a.hp = 500
+	b.hp = 500
+	a.weaponBag[0].uses = 2
+	b.weaponBag[0].uses = 1
+	var prediction := CombatSystem.preview(a, b, 0, 0)
+	_expect(prediction.doubleAttack and WeaponData.remaining(a) == 2, "预览不扣耐久")
+	CombatSystem.execute(a, b, 0, 0)
+	_expect(WeaponData.remaining(a) == 0 and WeaponData.remaining(b) == 0, "双击两次、反击一次各扣耐久")
+	_expect(not CombatSystem.can_counter(a, b) and not SkillSystem.can_use(a, &"smite"), "损坏后不能反击或施放战技")
+	var before := int(b.hp)
+	var result := CombatSystem.execute(a, b, 0, 0)
+	_expect(result.attack_event.impacts.is_empty() and b.hp == before, "不能用损坏武器发起攻击")
+	WeaponData.add_weapon(a, &"ironSword", 1)
+	_expect(not CombatSystem.preview(a, b, 0, 0).doubleAttack, "只剩一点耐久不能追击")
+	result = CombatSystem.execute(a, b, 0, 0)
+	_expect(result.attack_event.impacts.size() == 1 and a.weaponBag[1].uses == 0, "最后一点耐久只允许一次出手")
+	_expect(WeaponData.WEAPONS[&"ironSword"].uses == 46 and _mk_unit("new", &"swordsman").weaponBag[0].uses == 46, "不污染模板和其他单位")
+	EquipmentData.equip(a, &"steelSword")
+	WeaponData.spend(a)
+	EquipmentData.unequip(a, &"weapon")
+	EquipmentData.equip(a, &"steelSword")
+	_expect(WeaponData.remaining(a) == 29 and a.weaponBag.size() == 3, "重新装备不会复制武器或回满耐久")
+	var legacy := a.duplicate(true)
+	legacy.erase(&"weaponBag")
+	legacy.weapon.uses = 4
+	_expect(WeaponData.normalize_bag(legacy) == "" and legacy.weaponBag.size() == 2 and legacy.weaponBag[0].uses == 4, "旧存档迁移基础及装备武器")
+	legacy.weaponBag[0].uses = 999
+	_expect(not WeaponData.normalize_bag(legacy).is_empty(), "超出耐久上限的存档应拒绝")
+
+
+func _test_weapon_growth() -> void:
+	var a := _mk_unit("owner", &"swordsman")
+	var b := _mk_unit("carrier", &"swordsman")
+	b.position = Vector2i.RIGHT
+	b.weaponBag.clear()
+	a.stats.skl = 100
+	a.stats.str = 25
+	b.hp = 500
+	a.weaponBag.clear()
+	WeaponData.add_weapon(a, &"ironSword", 10, 2)
+	var entry: Dictionary = a.weaponBag[0]
+	entry.upgrade = 3
+	a.classMastery = {&"swordsman": 9}
+	var w := WeaponData.unit_weapon(a)
+	_expect(w.might == 10 and w.hit == 90 and w.name.contains("+3"), "稀有 +3 铁剑叠加 5 威力")
+	var preview := SkillSystem.preview(a, b, &"smite")
+	var hp := int(b.hp)
+	SkillSystem.execute(a, [b], &"smite")
+	_expect(b.hp - hp == preview.hp_delta and entry.uses == 9 and WeaponData.mastery(a) == 10, "战技预览与结算一致，扣除耐久后增长熟练度")
+	_expect(WeaponData.unit_weapon(a).hit == 93 and WeaponData.WEAPONS[&"ironSword"].hit == 90, "熟练度跨级只提升本人命中")
+	a.classId = &"assassin"
+	_expect(WeaponData.mastery(a) == 0, "转职后按职业分别记录熟练度")
+	a.classId = &"swordsman"
+	_expect(TradeSystem.transfer_weapon(a, b, entry).ok, "专属武器可以交给友军携带")
+	_expect(WeaponData.remaining(b) == 0 and BattleUiUnitMenu.weapon_options(b, &"smite").is_empty(), "非主人不能使用专属武器")
+	var carried: Dictionary = b.weaponBag[0]
+	_expect(carried.upgrade == 3 and carried.owner == "owner" and carried.uses == 9, "转移保留强化、专属和耐久")
+	_expect(TradeSystem.transfer_weapon(b, a, carried).ok and WeaponData.unit_weapon(a).might == 10, "归还后恢复使用")
+	a.weaponBag[0].upgrade = 4
+	_expect(not WeaponData.normalize_bag(a).is_empty(), "非法强化等级不能读入")

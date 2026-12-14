@@ -55,7 +55,7 @@ func _init() -> void:
 	_commands.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_commands.offset_left = ComponentThemeScript.SRPG_SCREEN_MARGIN
 	_commands.offset_top = ComponentThemeScript.SRPG_SCREEN_MARGIN
-	_commands.offset_right = ComponentThemeScript.SRPG_SCREEN_MARGIN + ComponentThemeScript.SRPG_ROSTER_WIDTH
+	_commands.custom_minimum_size.x = ComponentThemeScript.SRPG_ROSTER_WIDTH
 	_commands.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_commands)
 
@@ -150,7 +150,6 @@ func _layout_corners() -> void:
 		return
 	var margin := float(ComponentThemeScript.SRPG_SCREEN_MARGIN)
 	_commands.reset_size()
-	_commands.position.y = maxf(margin, (size.y - _commands.size.y) * 0.5)
 	_side_frame.reset_size()
 	_side_frame.position = Vector2(size.x - margin - _side_frame.size.x, margin)
 	var bottom_limit := size.y - margin
@@ -168,6 +167,8 @@ func _layout_corners() -> void:
 		bar_right = minf(bar_right, _minimap_frame.position.x - float(ComponentThemeScript.SPACE_SM))
 	_turn_order_bar.position = Vector2(margin, bottom_limit - bar_height)
 	_turn_order_bar.size = Vector2(maxf(bar_right - margin, 0.0), bar_height)
+	var command_limit := _turn_order_bar.position.y - ComponentThemeScript.SPACE_SM - _commands.size.y
+	_commands.position.y = maxf(margin, minf((size.y - _commands.size.y) * 0.5, command_limit))
 	# 悬停情报卡退到行动序行上方，避免遮住头像按钮。
 	_hover_card.reset_size()
 	_hover_card.position = Vector2(margin, bottom_limit - bar_height - ComponentThemeScript.SPACE_SM - _hover_card.size.y)
@@ -199,6 +200,7 @@ func _rebuild() -> void:
 		var command: Dictionary = value
 		var command_id := str(command.get("id", ""))
 		var button := Ui.button(str(command.get("label", command_id)), str(command.get("icon", "")), ComponentThemeScript.SRPG_BLADE_BUTTON)
+		add_action_background(button)
 		button.disabled = not bool(command.get("enabled", true)) or command_id.is_empty()
 		button.pressed.connect(func() -> void:
 			action_requested.emit("battle.command", {"screen_id": "battle", "command_id": command_id, "unit_id": selected_id})
@@ -207,23 +209,22 @@ func _rebuild() -> void:
 
 	_minimap.set_model(model.get("minimap", {}))
 	Ui.clear_children(_side)
-	var phase_row := Ui.hbox(ComponentThemeScript.SPACE_SM)
-	_side.add_child(phase_row)
 	var phase := Ui.label("回合 %s · %s" % [str(model.get("turn", "—")), str(model.get("phase", "未接入"))], ComponentThemeScript.SRPG_GOLD)
 	phase.name = "BattleSidePhase"
-	phase_row.add_child(phase)
+	phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_side.add_child(phase)
 	var objective := Ui.label(str(model.get("objective", "胜利条件未接入")), ComponentThemeScript.SRPG_CAPTION)
 	objective.name = "BattleSideObjective"
 	objective.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	objective.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	phase_row.add_child(objective)
-	var buttons := Ui.hbox(ComponentThemeScript.SPACE_XS)
+	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_side.add_child(objective)
+	var buttons := Ui.vbox(ComponentThemeScript.SPACE_XS)
+	buttons.custom_minimum_size.x = 200
 	buttons.name = "BattleTurnButtons"
 	_side.add_child(buttons)
-	var end_turn := Ui.button("结束回合", "icon_flags.png", ComponentThemeScript.SRPG_BLADE_BUTTON)
+	var end_turn := Ui.button("结束回合", "icon_flags.png", ComponentThemeScript.SRPG_PLAQUE_SECONDARY)
 	end_turn.name = "EndTurnButton"
-	end_turn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	end_turn.disabled = not bool(model.get("can_end_turn", false))
 	end_turn.pressed.connect(func() -> void: action_requested.emit("battle.end_turn", {"screen_id": "battle"}))
 	buttons.add_child(end_turn)
@@ -236,6 +237,25 @@ func _rebuild() -> void:
 	host.pressed.connect(func() -> void: action_requested.emit("battle.host", {"screen_id": "battle", "enabled": not bool(model.get("hosting", false))}))
 	buttons.add_child(host)
 	_layout_corners()
+
+
+## 沿刀锋按钮的九宫格右端收口，保留金框外侧透明区域。
+static func add_action_background(button: Button) -> void:
+	var fill := Polygon2D.new()
+	fill.name = "ActionBackground"
+	fill.show_behind_parent = true
+	fill.color = Color(Palette.SRPG_DEEP_INK, 0.94)
+	button.add_child(fill)
+	var fit := func() -> void:
+		var w := button.size.x
+		var h := button.size.y
+		fill.polygon = PackedVector2Array([
+			Vector2(0, 4), Vector2(w - 33, 4), Vector2(w - 29, h * 0.34),
+			Vector2(w - 17, h * 0.5), Vector2(w - 29, h * 0.66),
+			Vector2(w - 33, h - 4), Vector2(0, h - 4),
+		])
+	button.resized.connect(fit)
+	fit.call()
 
 
 static func action_heading(title: String, portrait_value: String) -> HBoxContainer:

@@ -8,6 +8,8 @@ import { studioFetch } from "../../studioFetch.mjs"
 //   POST /api/v1/projects/:projectId/assets/:assetId/blob → {asset, format}（原始字节 + 图片 MIME）
 //   GET  /api/v1/projects/:projectId/assets/:assetId/blob → 字节流（ETag = sha256）
 //   POST /api/v1/projects/:projectId/assets/validate-references → {ok, errors, checked}
+//   POST /api/v1/projects/:projectId/assets/:assetId/godot-preview → 204（无响应体；
+//   body = {document: 当前完整描述符}，服务端用临时快照启动 Godot 演出，不落盘档案）
 
 const BASE = "/api/v1/projects"
 
@@ -105,6 +107,17 @@ export async function putAsset(projectId, assetId, descriptor, options = {}) {
 /** 删除素材档案（仅 library 条目；blob 与引用的资源文件不动）。 */
 export async function deleteAsset(projectId, assetId) {
   return requestJson(assetsPath(projectId, assetId), { method: "DELETE" })
+}
+
+/** 在 Godot 中测试场景或特效（临时快照，不写入档案）：POST {document}。
+ *  204 = 已启动（无响应体）；400/404/415/503 返回 {error}。 */
+export const previewEffectInGodot = previewAssetInGodot
+export async function previewAssetInGodot(projectId, assetId, document) {
+  return requestJson(`${assetsPath(projectId, assetId)}/godot-preview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ document }),
+  })
 }
 
 /** 上传/替换素材字节（图像或文本）：Content-Type 必须是白名单 MIME（图片四种或

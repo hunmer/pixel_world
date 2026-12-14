@@ -37,6 +37,7 @@ func _run() -> void:
 	_test_rejects()
 	_test_adjacent_targets()
 	_test_swap_roundtrip()
+	_test_weapon_transfer()
 	if failures == 0:
 		print("BATTLE_TRADE_CONTRACT_OK")
 	else:
@@ -142,3 +143,25 @@ func _test_swap_roundtrip() -> void:
 	_expect(int((b[&"items"] as Array)[0][&"uses"]) == 3, "交换后 uses 应保留")
 	_expect(not bool(a.get(&"hasActed", false)) and not bool(b.get(&"hasActed", false)),
 		"转移逻辑本身不应置 hasActed")
+
+
+func _test_weapon_transfer() -> void:
+	var a := _mkunit(&"a", &"player", Vector2i.ZERO, [])
+	var b := _mkunit(&"b", &"player", Vector2i.RIGHT, [])
+	a.classId = &"swordsman"
+	a.weapon = WeaponData.WEAPONS[&"ironSword"]
+	WeaponData.add_weapon(a, &"steelSword", 7)
+	WeaponData.add_weapon(a, &"steelSword", 7)
+	EquipmentData.equip(a, &"steelSword")
+	var grid := FakeGrid.new()
+	grid.units = {a.id: a, b.id: b}
+	_expect(TradeSystemScript.adjacent_trade_targets(a, grid).has(b), "空背包友军可以接收武器")
+	var chosen: Dictionary = a.weaponBag[1]
+	_expect(TradeSystemScript.transfer_weapon(a, b, chosen).ok and b.weaponBag[0].uses == 7, "同款武器按实例转移，保留耐久")
+	_expect(not TradeSystemScript.transfer_weapon(a, b, chosen).ok and a.weaponBag.size() == 1, "重复点击不得转走另一件")
+	_expect(EquipmentData.equipped_weapon_id(a) == &"steelSword", "仍持有同款时保留装备")
+	b.position = Vector2i(3, 0)
+	_expect(not TradeSystemScript.transfer_weapon(a, b, a.weaponBag[0]).ok, "远距离交换拒绝")
+	b.position = Vector2i.RIGHT
+	_expect(TradeSystemScript.transfer_weapon(a, b, a.weaponBag[0]).ok and EquipmentData.equipped_weapon_id(a) == &"", "转出最后一件取消装备")
+	_expect(not a.hasActed and not b.hasActed and b.weaponBag.size() == 2, "交换不消耗行动")

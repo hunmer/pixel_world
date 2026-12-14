@@ -39,7 +39,13 @@ export const TOOLS: ToolSpec[] = [
 
 export const TERRAIN_SLOT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Shift+1"] as const
 
+export function canvasCells({ x, y, w, h, offsets }: CanvasBuildingFootprint): [number, number][] {
+  return offsets ? offsets.map(([dx, dy]) => [x + dx, y + dy])
+    : Array.from({ length: w * h }, (_, i) => [x + i % w, y + Math.floor(i / w)])
+}
+
 export function buildingContainsCell(building: CanvasBuildingFootprint, x: number, y: number) {
+  if (building.offsets) return building.offsets.some(([dx, dy]) => x === building.x + dx && y === building.y + dy)
   return x >= building.x && x < building.x + building.w && y >= building.y && y < building.y + building.h
 }
 

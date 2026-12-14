@@ -63,7 +63,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_campfire_loop",
-          "text": "暴风雨前唯一安静的夜晚。碎月悬在云隙间，[精灵同伴]正半跪在伤兵身侧施展元素疗愈，兜帽阴影下，额头水晶传来的灼痛令她指尖微微发颤。"
+          "text": "暴风雨前唯一安静的夜晚。碎月悬在云隙间，[精灵同伴]正半跪在伤兵身侧施展元素疗愈，兜帽阴影下，额头水晶传来的灼痛令她指尖微微发颤。",
+          "background": "bg_ch08_campfire_hill"
         },
         {
           "speaker": "pegasus",
@@ -83,7 +84,8 @@
         {
           "speaker": "pegasus",
           "emotion": "sincere",
-          "text": "……对不起。刚救你出来那会儿，我一直用看异类的眼神看你。小时候听东境那些白袍神父说精灵冷血傲慢，是招来灾祸的异端……以前是我混蛋，信了教廷的鬼话。"
+          "text": "……对不起。刚救你出来那会儿，我一直用看异类的眼神看你。小时候听东境那些白袍神父说精灵冷血傲慢，是招来灾祸的异端……以前是我混蛋，信了教廷的鬼话。",
+          "voice_slot": "sorry"
         },
         {
           "speaker": "narrator",
@@ -122,7 +124,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "夜色渐深。断墙边，[精灵同伴]独自望着东南方泛着铅灰薄雾的天际，[主角]提着父亲留下的长剑走了过来。"
+          "text": "夜色渐深。断墙边，[精灵同伴]独自望着东南方泛着铅灰薄雾的天际，[主角]提着父亲留下的长剑走了过来。",
+          "background": "bg_ch08_campfire_hill"
         },
         {
           "speaker": "hero",
@@ -181,7 +184,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "北侧高坡上，[主角挚友]靠在巨石旁，慢条斯理地擦拭着系有蓝丝带与金色剑穗的长剑。"
+          "text": "北侧高坡上，[主角挚友]靠在巨石旁，慢条斯理地擦拭着系有蓝丝带与金色剑穗的长剑。",
+          "background": "bg_ch08_campfire_hill"
         },
         {
           "speaker": "best_friend",
@@ -236,7 +240,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "夜色最深时，[精灵同伴]独自掀开兜帽擦拭额头冷汗。碎月清辉正巧落在她额头正中那枚流转着银白脉纹的母晶上。"
+          "text": "夜色最深时，[精灵同伴]独自掀开兜帽擦拭额头冷汗。碎月清辉正巧落在她额头正中那枚流转着银白脉纹的母晶上。",
+          "background": "bg_ch08_campfire_hill"
         },
         {
           "speaker": "narrator",
@@ -267,7 +272,8 @@
         {
           "speaker": "priest",
           "emotion": "sad",
-          "text": "活得久了，在旧卷里见过些往事罢了。二十年了……原来，那把火终究还是烧回我们眼前了。"
+          "text": "活得久了，在旧卷里见过些往事罢了。二十年了……原来，那把火终究还是烧回我们眼前了。",
+          "voice_slot": "understand"
         }
       ]
     }

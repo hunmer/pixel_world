@@ -47,6 +47,9 @@ static func is_backstab(attacker_pos: Vector2i, defender: Dictionary) -> bool:
 ## 伤害背击增幅：背击时 ×BACKSTAB_DAMAGE_MULTIPLIER（roundi 四舍五入），
 ## 否则原值返回。0 伤害乘后仍为 0；暴击 ×3 在调用方（CombatSystem.execute）其后叠乘。
 static func apply_backstab(attacker_pos: Vector2i, defender: Dictionary, base_damage: int) -> int:
+	# 普攻、夹击、技能和道具在预览与结算时共用此伤害入口。
+	if defender.get(&"_test_hp", false):
+		return 0
 	if base_damage <= 0 or not is_backstab(attacker_pos, defender):
 		return base_damage
 	return maxi(0, roundi(base_damage * BACKSTAB_DAMAGE_MULTIPLIER))

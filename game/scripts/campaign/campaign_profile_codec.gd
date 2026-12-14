@@ -30,7 +30,7 @@ const WEAPON_INT_FIELDS: Array[String] = ["might", "hit", "crit", "weight", "use
 
 
 ## ItemData.get_item 对未知 id 会静默回退默认物品（hpPotion）而非返回空，
-## 故用「返回条目的 id 是否等于请求 id」判存在性；技能同理（回退 fireball）。
+## 故用「返回条目的 id 是否等于请求 id」判存在性；未知技能返回空字典。
 static func item_exists(iid: StringName) -> bool:
 	return ItemDataScript.get_item(iid).get("id", &"") == iid
 
@@ -381,6 +381,9 @@ static func _validate_roster(roster: Array) -> String:
 		var eq_err := EquipmentDataScript.normalize_unit_equipment(unit)
 		if eq_err != "":
 			return eq_err
+		var bag_error := WeaponData.normalize_bag(unit)
+		if not bag_error.is_empty():
+			return "单位 %s %s" % [id, bag_error]
 	return ""
 
 

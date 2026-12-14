@@ -63,22 +63,13 @@ func _ready() -> void:
 	_refresh_installed()
 
 
-func _local_root() -> String:
-	# 与同仓库 Studio 的 game_data 发布目录对齐，显式路径和环境变量仍优先。
-	var checkout := preload("res://scripts/studio/archive_paths.gd").source_path("game_data")
-	if OS.get_environment(LocalSyncScript.SYNC_ROOT_ENV).strip_edges().is_empty() and not checkout.is_empty() \
-			and FileAccess.file_exists(checkout.path_join("releases/server.json")):
-		return checkout
-	return LocalSyncScript.default_root()
-
-
 ## 启动时的本地目录接通（静默：无本地数据是常态，不弹错误不写偏好不动地址栏）。
 ## 优先读取上次显式同步的有效目录，再使用 环境变量、源码工程或系统用户数据目录。
 ## 读取失败时保留占位文案，用户可点「本地同步」重试。
 func _load_startup_local() -> void:
 	var root := str(_preferences.get_value("local", "root", ""))
 	if root.is_empty() or not DirAccess.dir_exists_absolute(root):
-		root = _local_root()
+		root = LocalSyncScript.studio_root()
 	if root.is_empty() or not DirAccess.dir_exists_absolute(root):
 		return
 	_local = LocalSyncScript.new(root)
@@ -129,7 +120,7 @@ func _sync_local(explicit_root := "") -> void:
 		if LocalSyncScript.is_local_path(address):
 			root = address
 		else:
-			root = _local_root()
+			root = LocalSyncScript.studio_root()
 	_local = LocalSyncScript.new(root)
 	_view.set_busy(true)
 	var result: Dictionary = _local.catalog()
@@ -155,6 +146,11 @@ func _play_local(project_id: String, version: String) -> void:
 	if _show_error(installed):
 		return
 	var local := _local
+	for project: Dictionary in local.catalog().get("projects", []):
+		if project.id == project_id:
+			_preferences.set_value("project_names", _name_key(installed.server_id, project_id), project.name)
+			_preferences.save(preferences_path)
+			break
 	_open_campaign(installed, func(source: String) -> Dictionary:
 		return local.load_level(installed, source))
 
@@ -181,8 +177,8 @@ func _install(project_id: String, version: String, previous: Dictionary = {}) ->
 			_preferences.set_value("project_names", _name_key(_server_id, project_id), str(project.get("name", project_id)))
 			_preferences.save(preferences_path)
 			break
-	_refresh_installed()
 	_view.set_status("已安装版本 %s" % version)
+	_refresh_installed()
 	return result
 
 
@@ -190,13 +186,15 @@ func _import_package(path: String) -> void:
 	var result := Package.install_zip(path, _client.installer)
 	if _show_error(result):
 		return
-	_refresh_installed()
 	_view.set_status("已导入离线版本 %s" % result["version"])
+	_refresh_installed()
 
 
 func _refresh_installed() -> void:
 	var projects: Array = _client.list_installed().get("projects", [])
 	for project: Dictionary in projects:
+		if project.versions.size() > 1:
+			_show_error(CampaignSession.clean_installed_versions(_client.installer, project.server_id, project.project_id))
 		var key := _name_key(project["server_id"], project["project_id"])
 		project["name"] = _preferences.get_value("project_names", key, project["project_id"])
 	_view.show_installed(projects)
@@ -245,22 +243,8 @@ func _prompt_update(project_name: String, project_id: String, current: String, l
 
 
 func _update_project(project_id: String, current: String, latest: String) -> void:
-	var preferred: Variant = _preferences.get_value("startup", "campaign", [])
-	var is_preferred: bool = preferred is Array and preferred.size() == 3 \
-		and preferred[0] == _server_id and preferred[1] == project_id and preferred[2] is String
-	var source_version: String = preferred[2] if is_preferred else current
-	var previous := _client.load_installed_chapter(_server_id, project_id, source_version)
-	var active: String = _client.installer.active_version(_server_id, project_id)
-	var updated := await _install(project_id, latest, previous)
-	if not updated.get("ok", false):
-		return
-	if previous.get("ok", false):
-		if _show_error(CampaignSession.inherit_studio_profiles(previous, updated)):
-			_client.installer.set_active_version(_server_id, project_id, active)
-			return
-	if is_preferred and previous.get("ok", false):
-		Client.remember_campaign(preferences_path, updated)
-		_preferences.load(preferences_path)
+	var previous := _client.load_installed_chapter(_server_id, project_id, current)
+	await _install(project_id, latest, previous)
 
 
 func _play(server_id: String, project_id: String, version: String) -> void:
@@ -268,19 +252,19 @@ func _play(server_id: String, project_id: String, version: String) -> void:
 	if _show_error(installed):
 		return
 	var installer = _client.installer
-	if _open_campaign(installed, func(source: String) -> Dictionary:
-		return installer.load_campaign_level(installed, source)):
-		Client.remember_campaign(preferences_path, installed)
+	_open_campaign(installed, func(source: String) -> Dictionary:
+		return installer.load_campaign_level(installed, source))
 
 
 func _open_campaign(installed: Dictionary, load_level: Callable) -> bool:
 	if _show_error(CampaignSession.open_studio_campaign(installed, load_level)):
 		return false
-	var error := get_tree().change_scene_to_file(CAMPAIGN_SCENE)
+	var error := SceneArgs.enter_project(installed.project_id)
 	if error != OK:
 		CampaignSession.leave_studio_campaign()
 		_view.set_status("无法打开战役场景（%s）" % error_string(error))
 		return false
+	Client.remember_campaign(preferences_path, installed)
 	return true
 
 

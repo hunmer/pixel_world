@@ -1,0 +1,190 @@
+{
+	"id": "667a819f-57b7-4bac-a51d-3727217a8597",
+	"name": "测试地图 · 平原全职业对战",
+	"revision": 1,
+	"updatedAt": "2026-12-14T15:38:41.294Z",
+	"document": {
+		"id": "test_plain_all_classes",
+		"name": "测试地图 · 平原全职业对战",
+		"description": "双方各 12 人，20 级全职业镜像阵容。可在战斗测试中开启金手指。",
+		"hosting": false,
+		"playerUnits": [
+			{
+				"class": "swordsman",
+				"name": "剑士",
+				"level": 20,
+				"x": 3,
+				"y": 2
+			},
+			{
+				"class": "knight",
+				"name": "重骑士",
+				"level": 20,
+				"x": 3,
+				"y": 3
+			},
+			{
+				"class": "archer",
+				"name": "猎手",
+				"level": 20,
+				"x": 3,
+				"y": 4
+			},
+			{
+				"class": "mage",
+				"name": "魔导师",
+				"level": 20,
+				"x": 3,
+				"y": 5
+			},
+			{
+				"class": "berserker",
+				"name": "狂战士",
+				"level": 20,
+				"x": 3,
+				"y": 6
+			},
+			{
+				"class": "assassin",
+				"name": "影刺客",
+				"level": 20,
+				"x": 3,
+				"y": 7
+			},
+			{
+				"class": "lancer",
+				"name": "枪骑兵",
+				"level": 20,
+				"x": 2,
+				"y": 2
+			},
+			{
+				"class": "priest",
+				"name": "牧师",
+				"level": 20,
+				"x": 2,
+				"y": 3
+			},
+			{
+				"class": "recruitKnight",
+				"name": "见习骑士",
+				"level": 20,
+				"x": 2,
+				"y": 4
+			},
+			{
+				"class": "soldier",
+				"name": "士兵",
+				"level": 20,
+				"x": 2,
+				"y": 5
+			},
+			{
+				"class": "pegasusKnight",
+				"name": "天马骑士",
+				"level": 20,
+				"x": 2,
+				"y": 6
+			},
+			{
+				"class": "bishop",
+				"name": "主教",
+				"level": 20,
+				"x": 2,
+				"y": 7
+			}
+		],
+		"enemyUnits": [
+			{
+				"class": "swordsman",
+				"name": "剑士",
+				"level": 20,
+				"x": 10,
+				"y": 2
+			},
+			{
+				"class": "knight",
+				"name": "重骑士",
+				"level": 20,
+				"x": 10,
+				"y": 3
+			},
+			{
+				"class": "archer",
+				"name": "猎手",
+				"level": 20,
+				"x": 10,
+				"y": 4
+			},
+			{
+				"class": "mage",
+				"name": "魔导师",
+				"level": 20,
+				"x": 10,
+				"y": 5
+			},
+			{
+				"class": "berserker",
+				"name": "狂战士",
+				"level": 20,
+				"x": 10,
+				"y": 6
+			},
+			{
+				"class": "assassin",
+				"name": "影刺客",
+				"level": 20,
+				"x": 10,
+				"y": 7
+			},
+			{
+				"class": "lancer",
+				"name": "枪骑兵",
+				"level": 20,
+				"x": 11,
+				"y": 2
+			},
+			{
+				"class": "priest",
+				"name": "牧师",
+				"level": 20,
+				"x": 11,
+				"y": 3
+			},
+			{
+				"class": "recruitKnight",
+				"name": "见习骑士",
+				"level": 20,
+				"x": 11,
+				"y": 4
+			},
+			{
+				"class": "soldier",
+				"name": "士兵",
+				"level": 20,
+				"x": 11,
+				"y": 5
+			},
+			{
+				"class": "pegasusKnight",
+				"name": "天马骑士",
+				"level": 20,
+				"x": 11,
+				"y": 6
+			},
+			{
+				"class": "bishop",
+				"name": "主教",
+				"level": 20,
+				"x": 11,
+				"y": 7
+			}
+		],
+		"victory": {
+			"type": "rout"
+		},
+		"defeat": {
+			"type": "all_players_dead"
+		}
+	}
+}

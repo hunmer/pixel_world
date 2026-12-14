@@ -14,10 +14,10 @@ export function PivotFields({ controller }: { controller: AssetsController }) {
     <>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="锚点 X（0–1）">
-          <NumberInput value={pivot.x} step={0.05} min={0} max={1} onChange={(x) => patchRender({ pivot: { ...pivot, x: x ?? 0.5 } })} />
+          <NumberInput value={pivot.x} step="any" min={0} max={1} onChange={(x) => patchRender({ pivot: { ...pivot, x: x ?? 0.5 } })} />
         </Field>
         <Field label="锚点 Y（0–1）">
-          <NumberInput value={pivot.y} step={0.05} min={0} max={1} onChange={(y) => patchRender({ pivot: { ...pivot, y: y ?? 1 } })} />
+          <NumberInput value={pivot.y} step="any" min={0} max={1} onChange={(y) => patchRender({ pivot: { ...pivot, y: y ?? 1 } })} />
         </Field>
       </div>
       <Field label="锚点空间">
@@ -41,7 +41,7 @@ export function ScaleField({ controller }: { controller: AssetsController }) {
   const render = (form.render ?? {}) as Record<string, unknown>
   return (
     <Field label="额外缩放 scale（0–16）">
-      <NumberInput value={render.scale as number | undefined} min={0.01} max={16} step={0.1} onChange={(scale) => patchRender({ scale })} />
+      <NumberInput value={render.scale as number | undefined} min={0.01} max={16} step="any" onChange={(scale) => patchRender({ scale })} />
     </Field>
   )
 }

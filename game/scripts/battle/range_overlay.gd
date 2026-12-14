@@ -45,6 +45,7 @@ const _RANGE_COLOR_SUPPORT: Color = Color(0.2, 0.9, 0.4, 0.42)
 const _RANGE_COLOR_DANGER: Color = Color(0.75, 0.35, 1.0, 0.32)
 var _danger_markers: Array[Node2D] = []
 var _support_markers: Array[Node2D] = []
+var _area_markers: Array[Node2D] = []
 # 夹击/背击提示标记：选择攻击目标时自动出现（背击=目标格橙金、追击=对侧友军格青色）。
 const _ENGAGE_COLOR_BACKSTAB: Color = Color(1.0, 0.60, 0.12, 0.95)
 const _ENGAGE_COLOR_PINCER: Color = Color(0.30, 0.92, 1.0, 0.95)
@@ -61,7 +62,7 @@ const _QUAD_INSET_SCALE := 0.85
 
 ## Camera3D 旋转/缩放只改变屏幕投影；刷新轻量标记，不触碰地形 mesh。
 func _process(_delta: float) -> void:
-	var projected_markers: Array = _danger_markers + _support_markers
+	var projected_markers: Array = _danger_markers + _support_markers + _area_markers
 	for marker: Node2D in projected_markers:
 		if not is_instance_valid(marker) or not marker.has_meta("cell"):
 			continue
@@ -285,6 +286,23 @@ func clear_support_tiles() -> void:
 	_free_tile_layer(_support_markers)
 
 
+## 蓝框标出可选中心，橙色填充当前覆盖格。
+func show_area_tiles(centers: Dictionary, coverage: Dictionary) -> void:
+	if _area_markers.is_empty():
+		if is_instance_valid(_range_mesh):
+			_range_mesh.hide()
+		_area_markers = _make_tile_layer(centers, Color(0.32, 0.74, 1.0, 0.8), true)
+	clear_support_tiles()
+	_support_markers = _make_tile_layer(coverage, Color(1.0, 0.36, 0.08, 0.62), false)
+
+
+func clear_area_tiles() -> void:
+	_free_tile_layer(_area_markers)
+	clear_support_tiles()
+	if is_instance_valid(_range_mesh):
+		_range_mesh.show()
+
+
 ## 独立危险层：以紫色描边保证与蓝色移动/绿色辅助叠加后仍可分辨。
 func show_danger_tiles(tiles: Dictionary) -> void:
 	clear_danger_tiles()
@@ -399,7 +417,7 @@ func _higher_neighbor_count(x: int, y: int, level: int) -> int:
 
 func clear_range_highlight() -> void:
 	_clear_range_mesh()
-	clear_support_tiles()
+	clear_area_tiles()
 	clear_path()
 	clear_threat_arrows()
 
@@ -407,7 +425,7 @@ func clear_range_highlight() -> void:
 ## marker 挂在外部投影父节点，overlay 退出时须主动回收。
 func _exit_tree() -> void:
 	# 外部父节点也可能正在退树，此时不能同步移除子节点。
-	for layer: Array in [_support_markers, _danger_markers, _engage_markers,
+	for layer: Array in [_area_markers, _support_markers, _danger_markers, _engage_markers,
 			[_cursor_marker, _path_marker, _threat_marker]]:
 		for marker: Node2D in layer:
 			if is_instance_valid(marker):

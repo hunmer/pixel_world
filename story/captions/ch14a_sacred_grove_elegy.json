@@ -104,7 +104,8 @@
         {
           "speaker": "hero",
           "emotion": "sad",
-          "text": "对不起。隘口一战是我失职。无论你现在怎么骂我，我都认。"
+          "text": "对不起。隘口一战是我失职。无论你现在怎么骂我，我都认。",
+          "voice_slot": "sorry"
         },
         {
           "speaker": "narrator",

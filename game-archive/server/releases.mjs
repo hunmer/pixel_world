@@ -1,3 +1,5 @@
+import { archiveSkillTable } from "../shared/battle_skill.mjs"
+import { campaignOpening } from "./story.mjs"
 import { createHash } from "node:crypto"
 import { readFileSync, readdirSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -5,12 +7,17 @@ import express from "express"
 import { zipSync } from "fflate"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
 import { validateDialogue, splitAssetRef } from "../shared/dialogue.mjs"
-import { mapPath } from "./maps.mjs"
+import { mapPath, readMapEnvelope } from "./map-storage.mjs"
+import { validateStage } from "../shared/stages.mjs"
 import { compileLevel, levelPath, readLevelEnvelope, validateRewardsStructure } from "./levels.mjs"
-import { blobPath as assetBlobPath, collectReferencedAssetIds, probeImage, readLibrary } from "./assets.mjs"
 import {
-	loadBuiltinTables,
-	normalizeSnapshot,
+	blobPath as assetBlobPath,
+	collectReferencedAssetIds,
+	probeImage,
+	PURE_DESCRIPTOR_KINDS,
+	readLibrary,
+} from "./assets.mjs"
+import {
 	validateCharacters,
 	validateProjectContent,
 } from "./project-content.mjs"
@@ -110,6 +117,14 @@ export function collectReleaseDependencies(assetsRoot, projectId, documents) {
     }
   }
   const library = readLibrary(assetsRoot, projectId)
+  for (const { backdrop } of documents) {
+    if (!backdrop) continue
+    if (library.assets.some(asset => asset.kind === "stage" && asset.id === backdrop)) {
+      references.set(backdrop, "backdrop")
+    } else {
+      return { error: `发布失败：场景 "${backdrop}" 不存在。`, path: "backdrop" }
+    }
+  }
   // Class equipment is implicit, including reinforcements and party members.
   for (const asset of library.assets) {
     if (asset.kind === "weapon" && asset.weapon && asset.sha256) {
@@ -118,11 +133,32 @@ export function collectReleaseDependencies(assetsRoot, projectId, documents) {
   }
   if (references.size === 0) return { assets: new Map(), fingerprint: "" }
   const byId = new Map(library.assets.map((asset) => [asset.id, asset]))
+  // 技能依赖闭包：被引用的技能同时携带其关联特效（纯描述符，同档案解析），
+  // 发布库里的 effectId 不悬空。
+  for (const [assetId, path] of [...references]) {
+    const descriptor = byId.get(assetId)
+    if (
+      descriptor?.kind === "skill" &&
+      typeof descriptor.effectId === "string" &&
+      descriptor.effectId !== "" &&
+      !references.has(descriptor.effectId)
+    ) {
+      references.set(descriptor.effectId, `${path}.effectId`)
+    }
+  }
   const assets = new Map()
   for (const [assetId, path] of references) {
     const descriptor = byId.get(assetId)
     if (!isPlainObject(descriptor)) {
       return { error: `发布失败：项目素材库中不存在 asset_id "${assetId}"，请先在素材页补齐或移除该引用。`, path }
+    }
+    if (descriptor.kind === "bgm") {
+      return { error: `发布失败：BGM "${assetId}" 请通过 bgm 字段引用音轨 ID。`, path }
+    }
+    // 特效/技能是纯描述符：无独立字节，随 assets/library.json 整体发布，免 sha256。
+    if (PURE_DESCRIPTOR_KINDS.includes(descriptor.kind)) {
+      assets.set(assetId, descriptor)
+      continue
     }
     if (typeof descriptor.sha256 !== "string" || !SHA256_PATTERN.test(descriptor.sha256)) {
       return { error: `发布失败：素材 "${assetId}" 尚未上传图片字节（sha256 为空），请先完成上传。`, path: `${path}.sha256` }
@@ -161,7 +197,7 @@ export function collectReleaseDependencies(assetsRoot, projectId, documents) {
 
   // 指纹 = 被引素材 id + 规范化描述符 + 原图哈希 的排序摘要：同修订但依赖变化 → 新版本。
   const parts = [...assets.entries()]
-    .map(([assetId, descriptor]) => `${assetId}\t${descriptor.sha256}\t${canonicalJson(descriptor)}`)
+    .map(([assetId, descriptor]) => `${assetId}\t${descriptor.sha256 ?? ""}\t${canonicalJson(descriptor)}`)
     .sort()
   const fingerprint = createHash("sha256").update(parts.join("\n"), "utf8").digest("hex")
   return { assets, fingerprint }
@@ -193,7 +229,21 @@ export function planAssetFiles({ assetsRoot, assets, baseFiles }) {
     assetBlobs.push({ sha256: librarySha, bytes: libraryBytes })
     extraFiles.push({ path: ASSET_LIBRARY_PATH, sha256: librarySha, size: libraryBytes.length, mediaType: "application/json" })
 
-    for (const descriptor of sortedAssets) {
+    const images = []
+    for (const asset of sortedAssets) {
+      if (asset.kind !== "stage") {
+        images.push(asset)
+        continue
+      }
+      const error = validateStage(asset.stage)
+      if (error) return { error, path: `assets[${asset.id}].stage` }
+      for (const [slot, sha256] of Object.entries(asset.stage.textures ?? {})) {
+        images.push({ id: `${asset.id}.${slot}`, sha256 })
+      }
+    }
+    for (const descriptor of images) {
+      // 纯描述符素材：字节内嵌在描述符里，已随 library.json 登记，无独立 blob 可打包。
+      if (PURE_DESCRIPTOR_KINDS.includes(descriptor.kind)) continue
       if (!includedAssets.has(descriptor.sha256)) {
         includedAssets.add(descriptor.sha256)
         let source
@@ -401,7 +451,7 @@ function campaignReleaseBody({ version, record, manifest }) {
 
 const PERMIT_ALL = { write: () => true, preview: () => true }
 
-export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot, projectExists, findProject, authorize = PERMIT_ALL, live }) {
+export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, resourcesRoot, assetsRoot, projectExists, findProject, authorize = PERMIT_ALL, live }) {
   // 发布/推荐指针变化后即时重建实时本地视图（失败仅告警，不影响发布响应）。
   const rebuildLive = (projectId) => live?.rebuild(projectId)
   // UUID 校验必须先于任何文件路径拼接（挡路径穿越）；未知项目一律 404。
@@ -467,7 +517,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
         return response.status(404).json({ error: `找不到关卡：${levelId}`, path: `levelIds[${index}]` })
       }
       const levelDocument = isPlainObject(envelope.document) ? envelope.document : {}
-      const mapEnvelope = readJsonFile(mapPath(mapsRoot, projectId, levelDocument.mapId))
+      const mapEnvelope = readMapEnvelope(mapPath(mapsRoot, projectId, levelDocument.mapId))
       if (!isPlainObject(mapEnvelope)) {
         return response.status(404).json({ error: `关卡 ${levelId} 引用的地图草稿不存在。`, path: `levelIds[${index}]` })
       }
@@ -526,18 +576,16 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       recommendedVersion: null,
       releases: {},
     }
-    // 项目内容快照（Lead 2026-12-07 指令）：body.content 缺省 = 全内置表；
-    // 提供时逐表校验 + 归一化（缺表回填内置），随包固化为 campaign/content.json。
-    // 幂等：快照字节指纹纳入发布身份，同关卡不同内容必落新版本。
-    const contentSource = body.content
-    if (contentSource !== undefined && !isPlainObject(contentSource)) {
+    // 显式快照优先，否则固化本项目正式档案；从未建档的旧项目沿用内置表。
+    if (body.content !== undefined && !isPlainObject(body.content)) {
       return response.status(400).json({ error: "content 必须是项目内容快照对象。", path: "content" })
     }
-    const builtinLoad = loadBuiltinTables()
-    if (builtinLoad.error) {
-      throw new Error(`内置内容表不可用：${builtinLoad.error}`)
+    const contentSource = { ...body.content }
+    if (contentSource.skills === undefined) {
+      const table = archiveSkillTable(readLibrary(assetsRoot, projectId))
+      if (table) contentSource.skills = table
     }
-    const contentCheck = validateProjectContent(contentSource ?? {}, { builtin: builtinLoad.tables })
+    const contentCheck = validateProjectContent(contentSource)
     if (!contentCheck.ok) {
       const [first] = contentCheck.errors
       return response.status(400).json({ error: first.message, path: first.path })
@@ -545,6 +593,8 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     const contentSnapshot = contentCheck.snapshot
     const contentJsonBytes = documentBytes(contentSnapshot)
     const contentFingerprint = createHash("sha256").update(contentJsonBytes).digest("hex")
+    const story = campaignOpening(mapsRoot, resourcesRoot, projectId, assetsRoot)
+    if (story.error) return response.status(422).json({ error: story.error })
     const levelsKey = entries
       .map(
         (entry) =>
@@ -556,6 +606,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
         isPlainObject(record) &&
         record.kind === "campaign" &&
         record.levelsKey === levelsKey &&
+        (record.storyFingerprint ?? "") === story.fingerprint &&
         (record.depsFingerprint ?? "") === dependencies.fingerprint &&
         (record.contentFingerprint ?? "") === contentFingerprint,
     )
@@ -576,7 +627,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     })
 
     // 产物字节：campaign.json + 每关固化快照 + 内容快照（user_assets 从项目库重新固化）。
-    const campaignBytes = documentBytes(buildCampaignDocument(entries))
+    const campaignBytes = documentBytes({ ...buildCampaignDocument(entries), opening: story.opening })
     const contentFiles = [
       {
         path: "campaign/campaign.json",
@@ -626,7 +677,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
     }
 
     // 写序：先写内容，再写不可变清单，最后更新公共目录。
-    for (const blob of plan.blobs) saveBlob(releasesRoot, blob.sha256, blob.bytes)
+    for (const blob of [...plan.blobs, ...story.blobs]) saveBlob(releasesRoot, blob.sha256, blob.bytes)
     for (const blob of contentBlobs) saveBlob(releasesRoot, blob.sha256, blob.bytes)
     const record = {
       kind: "campaign",
@@ -640,6 +691,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       })),
       createdAt: new Date().toISOString(),
       depsFingerprint: dependencies.fingerprint,
+      ...(story.fingerprint && { storyFingerprint: story.fingerprint }),
       contentFingerprint,
     }
     const manifest = buildCampaignManifest({
@@ -650,7 +702,7 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       campaignFile: contentFiles[0],
       levelFiles: contentFiles.slice(1, 1 + documents.length),
       contentFile: contentFiles[contentFiles.length - 1],
-      extraFiles: plan.files,
+      extraFiles: [...plan.files, ...story.files],
       hasAssets: dependencies.assets.size > 0,
       record,
     })

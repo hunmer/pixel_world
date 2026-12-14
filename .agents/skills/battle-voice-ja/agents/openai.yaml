@@ -1,0 +1,4 @@
+interface:
+  display_name: "日语战斗配音"
+  short_description: "用角色样本生成日语战斗合辑，按实际停顿切分、核对并导入项目"
+  default_prompt: "使用 $battle-voice-ja 为指定角色补齐日语战斗语音，沿用现有声线，切分复核后导入项目。"

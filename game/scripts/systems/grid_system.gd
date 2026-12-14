@@ -190,7 +190,9 @@ func compute_attack_range(
 
 
 ## A* 寻路（显示移动轨迹）。返回 [Vector2i, ...] 或空数组（无路）。
-func find_path(start: Vector2i, goal: Vector2i, move_type: StringName, max_cost: int) -> Array:
+## 自由移动按步数计费，战斗默认按地形移动力计费。
+func find_path(start: Vector2i, goal: Vector2i, move_type: StringName, max_cost: int,
+		uniform_cost := false, can_cross := Callable()) -> Array:
 	if start.x == goal.x and start.y == goal.y:
 		return [start]
 	var h := func(a: Vector2i, b: Vector2i) -> int: return abs(a.x - b.x) + abs(a.y - b.y)
@@ -219,7 +221,9 @@ func find_path(start: Vector2i, goal: Vector2i, move_type: StringName, max_cost:
 			var cost: int = _move_cost(nx, ny, move_type)
 			if cost >= 99:
 				continue
-			var g: int = cur[&"g"] + cost
+			if can_cross.is_valid() and not can_cross.call(cp, Vector2i(nx, ny)):
+				continue
+			var g: int = cur[&"g"] + (1 if uniform_cost else cost)
 			if g > max_cost:
 				continue
 			var k := _key(nx, ny)

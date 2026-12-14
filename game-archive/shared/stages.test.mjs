@@ -4,7 +4,7 @@ import {
 	STAGE_BACKDROPS,
 	STAGE_BACKDROP_IDS,
 	isStageBackdropId,
-	validateStageBackdrop,
+	stageFromPreset, validateStage,
 	findStageBackdrop,
 } from "./stages.mjs"
 
@@ -28,28 +28,12 @@ test("目录与 Godot battle_backdrop.gd SCENES 白名单对齐", () => {
 	assert.equal(findStageBackdrop("original").image, null)
 })
 
-test("validateStageBackdrop 只放行枚举白名单", () => {
-	assert.equal(validateStageBackdrop(undefined), null)
-	assert.equal(validateStageBackdrop(null), null)
-	assert.equal(validateStageBackdrop("ancient_grove"), null)
-})
-
-test("validateStageBackdrop 拒绝路径、自造 ID 与非字符串", () => {
-	for (const bad of [
-		"res://scenes/FlowerMeadowBattleStage.tscn",
-		"../../etc/passwd",
-		"assets/bg/battle_flower_meadow.png",
-		"flower_meadow ",
-		"FLOWER_MEADOW",
-		"custom_stage",
-		"flower_meadow2",
-		42,
-	]) {
-		const issue = validateStageBackdrop(bad)
-		assert.ok(issue, `应为非法值拒绝：${JSON.stringify(bad)}`)
-		assert.equal(typeof issue.error, "string")
-		assert.equal(issue.path, "backdrop")
-	}
+test("场景风场与纹理校验", () => {
+  const stage = stageFromPreset(findStageBackdrop("pine_clearing"))
+  assert.equal(validateStage({ ...stage, wind: { sunlight: 0, canopy_sway: 0.025 } }), null)
+  assert.ok(validateStage({ ...stage, wind: { sunlight: 1 } }))
+  assert.ok(validateStage({ ...stage, wind: { cloud_drift: 0.003 } }))
+  assert.ok(validateStage({ ...stage, textures: { background: "../file" } }))
 })
 
 test("isStageBackdropId 与 findStageBackdrop 的一致性", () => {

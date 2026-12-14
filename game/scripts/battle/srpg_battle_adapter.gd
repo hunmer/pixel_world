@@ -88,6 +88,7 @@ static func unit_hud_model(unit: Dictionary) -> Dictionary:
 		"mp": int(unit.get(&"mp", 0)),
 		"max_mp": int(EquipmentDataScript.capacity_mp(unit)),
 		"team": team_of(unit),
+		"hp_color": UnitSprite3D.FACTION_COLOR.get(unit.get(&"faction", &"player"), Color.WHITE),
 		"acted": bool(unit.get(&"hasActed", false)),
 		"dead": bool(unit.get(&"isDead", false)),
 		"deployed": true,
@@ -268,7 +269,7 @@ static func skills_model(unit: Dictionary) -> Array:
 		var sk: Dictionary = skill_value
 		var sid := String(sk.get(&"id", ""))
 		var cooldown_left := int(cooldowns.get(StringName(sid), 0))
-		var mp_cost := int(sk.get(&"mpCost", 0))
+		var mp_cost := SkillData.mp_cost(unit, sk)
 		var reason := ""
 		if cooldown_left > 0:
 			reason = "冷却 %d 回合" % cooldown_left
@@ -399,11 +400,11 @@ static func forecast_skill(caster: Dictionary, target: Dictionary, skill_id: Str
 	if skill_preview.has(&"buff_desc"):
 		notes.append(String(skill_preview[&"buff_desc"]))
 	var model := {
-		"attacker": _combatant_model(grid, caster, 0, 100, 0, int(caster.get(&"hp", 0))),
+		"attacker": _combatant_model(grid, caster, 0, 100, 0, int(caster.get(&"hp", 0)) + int(skill_preview.get("drain", 0))),
 		"defender": _combatant_model(grid, target, -hp_delta if not is_heal else 0, hit, 0, target_remaining),
 		"can_change_weapon": false,
 		"advantage_text": " · ".join(notes),
-		"counter_text": "技能预测 · MP %d" % int(skill.get(&"mpCost", 0)),
+		"counter_text": "技能预测 · MP %d" % SkillData.mp_cost(caster, skill),
 		"skill_title": "%s → %s" % [String(skill.get(&"name", skill_id)), String(target.get(&"name", ""))],
 		"kind": "skill",
 		"heal": is_heal,

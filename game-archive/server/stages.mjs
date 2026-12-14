@@ -28,12 +28,14 @@ export function registerStageRoutes(app, { contentRoot = BUILTIN_CONTENT_ROOT } 
 		})
 	})
 
-	stages.get("/:id/image", (request, response) => {
+	stages.get("/:id/:slot", (request, response) => {
 		const stage = findStageBackdrop(request.params.id)
-		if (stage === null || stage.image === null) {
+		const slot = request.params.slot
+		const filename = ["image", "canopy_mask", "foreground_grass_mask"].includes(slot) && stage?.[slot]
+		if (!filename) {
 			return response.status(404).json({ error: "未知的演出背景，或该舞台无预览图。" })
 		}
-		const filePath = resolve(bgRoot, stage.image)
+		const filePath = resolve(bgRoot, filename)
 		const relativePath = relative(bgRoot, filePath)
 		if (isAbsolute(relativePath) || relativePath === ".." || relativePath.startsWith(`..${sep}`)) {
 			return response.status(404).json({ error: "未知的演出背景。" })
@@ -46,8 +48,8 @@ export function registerStageRoutes(app, { contentRoot = BUILTIN_CONTENT_ROOT } 
 		} catch {
 			return response.status(404).json({ error: "预览图缺失。" })
 		}
-		const dot = stage.image.lastIndexOf(".")
-		const contentType = IMAGE_TYPES[stage.image.slice(dot)] ?? "application/octet-stream"
+		const dot = filename.lastIndexOf(".")
+		const contentType = IMAGE_TYPES[filename.slice(dot)] ?? "application/octet-stream"
 		response.status(200)
 		response.setHeader("Content-Type", contentType)
 		response.setHeader("Content-Length", String(size))

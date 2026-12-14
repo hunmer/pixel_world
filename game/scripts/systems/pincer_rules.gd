@@ -72,5 +72,7 @@ static func pincer_partner(attacker: Dictionary, defender: Dictionary, allies: A
 			continue
 		if StringName(ally.get(&"id", &"")) == StringName(attacker.get(&"id", &"")):
 			continue
+		if WeaponData.remaining(ally) <= 0:
+			continue
 		return ally
 	return {}

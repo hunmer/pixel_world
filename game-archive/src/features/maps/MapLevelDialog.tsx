@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { studioFetch } from "../../studioFetch.mjs"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
@@ -24,10 +23,9 @@ import {
   type MapSummary,
 } from "../campaigns/api"
 import { CampaignLevelForm } from "../campaigns/CampaignLevelForm"
-import { fetchStageBackdrops, type StageBackdropInfo } from "../campaigns/stages"
 import type { PortraitAsset } from "../campaigns/DialogueEditor"
 import { listAssets } from "../assets/api"
-import { listBuiltinMedia, type BuiltinMediaEntry } from "../assets/mediaApi.mjs"
+import { AssetPickerDialog } from "../assets/AssetPickerDialog"
 
 const INHERIT_ENVIRONMENT = "__inherit__"
 
@@ -58,8 +56,9 @@ export function MapLevelDialog(props: {
   const [mapError, setMapError] = useState<string | null>(null)
 
   const [portraitAssets, setPortraitAssets] = useState<PortraitAsset[] | null>(null)
-  const [stageBackdrops, setStageBackdrops] = useState<StageBackdropInfo[] | null>(null)
-  const [bgmEntries, setBgmEntries] = useState<BuiltinMediaEntry[] | null>(null)
+  const [bgmNames, setBgmNames] = useState(new Map<string, string>())
+  const mapBgm = mapEnvelope?.document.bgm
+  const currentBgm = form?.bgm || (typeof mapBgm === "string" ? mapBgm : "")
 
   const [saving, setSaving] = useState(false)
   const [savedAt, setSavedAt] = useState<string | null>(null)
@@ -174,30 +173,15 @@ export function MapLevelDialog(props: {
     }
   }, [projectId])
 
-  // 内置演出背景目录：全局共享端点，拉一次（失败静默为 null，表单退化为默认单项）。
+  // 未登记的历史音轨仍显示原 ID，打开弹窗不会改变关卡配置。
   useEffect(() => {
     let cancelled = false
-    fetchStageBackdrops()
-      .then((backdrops) => {
-        if (!cancelled) setStageBackdrops(backdrops)
+    listAssets(projectId, "bgm")
+      .then(({ assets }) => {
+        if (!cancelled) setBgmNames(new Map(assets.map(({ id, name }) => [id, name])))
       })
       .catch(() => {
-        if (!cancelled) setStageBackdrops(null)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  // 内置 BGM 目录不是每个档案都开放；无法读取时仍允许填写已有音轨 ID。
-  useEffect(() => {
-    let cancelled = false
-    listBuiltinMedia(projectId, { kind: "audio", category: "audio-bgm", limit: 200 })
-      .then((directory) => {
-        if (!cancelled) setBgmEntries(directory.files)
-      })
-      .catch(() => {
-        if (!cancelled) setBgmEntries(null)
+        if (!cancelled) setBgmNames(new Map())
       })
     return () => {
       cancelled = true
@@ -289,7 +273,7 @@ export function MapLevelDialog(props: {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         showCloseButton={!saving}
-        className="flex max-h-[90vh] w-[min(64rem,94vw)] max-w-none flex-col gap-0 overflow-hidden p-0"
+        className="flex max-h-[90vh] w-[min(64rem,94vw)] sm:max-w-none flex-col gap-0 overflow-hidden p-0"
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           document.getElementById("map-back")?.focus()
@@ -338,23 +322,28 @@ export function MapLevelDialog(props: {
                   地图草稿暂不可用（{mapError}），保存时的深校验将由服务端完成。
                 </p>
               )}
-              <section className="grid gap-3 rounded-md border p-4 sm:grid-cols-3" aria-label="战场环境设置">
-                <div className="grid gap-1">
-                  <Label htmlFor="map-level-bgm">BGM 音轨 ID</Label>
-                  <Input
-                    id="map-level-bgm"
-                    list="map-level-bgm-options"
-                    value={form.bgm}
-                    disabled={saving}
-                    placeholder="继承地图配置"
-                    onChange={(event) => setForm((current) => current && ({ ...current, bgm: event.target.value }))}
-                  />
-                  <datalist id="map-level-bgm-options">
-                    {(bgmEntries ?? []).map((entry) => {
-                      const id = entry.path.split("/").at(-1)?.replace(/\.[^.]+$/, "") ?? ""
-                      return <option key={entry.path} value={id}>{entry.name}</option>
-                    })}
-                  </datalist>
+              <section className="grid gap-3 rounded-md border p-4 md:grid-cols-3" aria-label="战场环境设置">
+                <div className="grid min-w-0 gap-1">
+                  <Label htmlFor="map-level-bgm">背景音乐（BGM）</Label>
+                  <div className="flex min-w-0 items-center gap-1">
+                    <AssetPickerDialog
+                      projectId={projectId}
+                      kind="bgm"
+                      selectedIds={currentBgm ? [currentBgm] : []}
+                      trigger={
+                        <Button id="map-level-bgm" type="button" variant="outline" disabled={saving}
+                          className="min-w-0 flex-1 justify-between" title={currentBgm || undefined}>
+                          <span className="truncate">{form.bgm ? bgmNames.get(form.bgm) || form.bgm : "继承地图配置"}</span>
+                          <span className="text-xs text-muted-foreground">选择 BGM</span>
+                        </Button>
+                      }
+                      onConfirm={([asset]) => setForm((current) => current && ({ ...current, bgm: asset.id }))}
+                    />
+                    {form.bgm && <Button type="button" size="sm" variant="ghost" disabled={saving} title="继承地图配置"
+                      onClick={() => setForm((current) => current && ({ ...current, bgm: "" }))}>
+                      恢复继承
+                    </Button>}
+                  </div>
                 </div>
                 <div className="grid content-start gap-1">
                   <Label htmlFor="map-level-weather">天气</Label>
@@ -394,7 +383,6 @@ export function MapLevelDialog(props: {
                 counts={counts ?? { playerUnits: 0, enemyUnits: 0 }}
                 projectId={projectId}
                 portraitAssets={portraitAssets ?? undefined}
-                stageBackdrops={stageBackdrops ?? undefined}
                 onPatch={(updater) => setForm((current) => (current ? updater(current) : current))}
                 onCopyFromMap={copyFromMap}
                 hiddenTabs={["units"]}

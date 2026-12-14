@@ -148,6 +148,9 @@ func list_records() -> Array:
 	dir.list_dir_begin()
 	var fname := dir.get_next()
 	while fname != "":
+		if fname.ends_with(".story.json") or fname.ends_with(".story.json.bak"):
+			fname = dir.get_next()
+			continue
 		if fname.ends_with(".json.bak"):
 			if fname != "index.json.bak":
 				baks[fname.substr(0, fname.length() - ".json.bak".length())] = fname

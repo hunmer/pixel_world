@@ -4,9 +4,31 @@
 // docs/building_assets.md（四向帧序 0..3 从左到右、footprint 奇数旋转换宽高）。
 // 服务端仍是权威校验，这里只做提交前拦截与 UI 反馈。
 
+import { footprintError } from "../../../shared/footprint.mjs"
 import { validateWeapon } from "../../../shared/weapon.mjs"
+import { stageFromPreset, STAGE_BACKDROPS, validateStage } from "../../../shared/stages.mjs"
+import { battleDefaults, validateBattleSkill } from "../../../shared/battle_skill.mjs"
+import { isSkillIconId } from "../../../shared/skill_icons.mjs"
+import { validateArea } from "../../../shared/skill_area.mjs"
+import { validatePixelEffect, validateEffectParams } from "../../../shared/pixel_effect.mjs"
 
-export const ASSET_KINDS = ["terrain", "plant", "building", "character", "weapon", "text"]
+// 内置曲目由曲库登记，只参与分类筛选，不进入新建和批量上传。
+// 纯描述符素材（沉浸舞台特效/技能）：动画字节内嵌在描述符里（effect.pngBase64 等），
+// 无独立 blob / sha256，不支持生图任务与字节上传；技能通过 effectId 引用同档案特效。
+export const CREATABLE_ASSET_KINDS = [
+  "terrain",
+  "plant",
+  "building",
+  "character",
+  "weapon",
+  "text",
+  "effect",
+  "skill",
+  "stage",
+  "dialogue_background",
+]
+export const ASSET_KINDS = [...CREATABLE_ASSET_KINDS, "bgm"]
+export const PURE_DESCRIPTOR_KINDS = ["effect", "skill", "stage"]
 
 export const KIND_LABELS = {
   terrain: "地皮",
@@ -15,6 +37,11 @@ export const KIND_LABELS = {
   character: "角色",
   weapon: "武器",
   text: "文本",
+  effect: "特效",
+  skill: "技能",
+  stage: "场景",
+  dialogue_background: "会话背景图",
+  bgm: "背景音乐（BGM）",
 }
 
 export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"]
@@ -50,6 +77,19 @@ export const AUDIO_TYPES = ["audio/mpeg", "audio/wav", "audio/x-wav", "audio/ogg
 export const MAX_AUDIO_BYTES = 32 * 1024 * 1024
 export const MAX_PROFILE_ENTRIES = 64
 export const MAX_PROFILE_LABEL_CHARS = 64
+// 角色档案对话组（profile.dialogues）：NPC 气泡对话（镜像 server/assets.mjs）。
+// conditions 语义：level = 玩家最近一次成功出征的关卡 id；map = 地图正文 id
+// （章节 id，非素材档案 UUID）；全部满足才播放，空条件数组不限触发；
+// 未知条件类型运行时永不命中（Godot 端跳过该组）。
+export const DIALOGUE_CONDITION_TYPES = ["level", "map"]
+export const DIALOGUE_CONDITION_LABELS = {
+  level: "关卡（最近出征）",
+  map: "地图（正文 ID）",
+}
+export const MAX_DIALOGUE_GROUPS = 64
+export const MAX_DIALOGUE_CONDITIONS = 8
+export const MAX_DIALOGUE_MESSAGES = 32
+export const MAX_DIALOGUE_TEXT_CHARS = 512
 
 const STRICT_ID_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
@@ -75,6 +115,13 @@ export function validateAssetId(id) {
     return "ID 必须以小写字母开头，仅含 a-z、0-9、_、.、-，且不超过 64 个字符。"
   }
   return null
+}
+
+/** 内置媒体接口使用相对路径，曲目 ID 必须与文件名一致。 */
+export function bgmMediaPath(asset) {
+  if (asset?.kind !== "bgm" || validateAssetId(asset.id)) return null
+  const path = `audio/bgm/${asset.id}.mp3`
+  return asset.image === `res://assets/${path}` ? path : null
 }
 
 // 校验顺序与字段规则对齐 server/assets.mjs；返回 {error, path} 或 null。
@@ -103,8 +150,13 @@ export function validateAssetDescriptor(descriptor) {
   } else if (descriptor.category !== undefined) {
     return fail("只有文本素材支持 category", "category")
   }
-  // image：文本素材可省略或留空（无来源图），其余 kind 必填非空。
-  if (descriptor.image === undefined || descriptor.image === "") {
+  // image：文本素材可省略或留空（无来源图），特效/技能是纯描述符（无来源图），
+  // 其余 kind 必填非空。
+  if (PURE_DESCRIPTOR_KINDS.includes(descriptor.kind)) {
+    if (descriptor.image !== undefined && descriptor.image !== "") {
+      return fail("纯描述符素材不支持 image", "image")
+    }
+  } else if (descriptor.image === undefined || descriptor.image === "") {
     if (descriptor.kind !== "text") {
       return fail("image 必须是非空字符串（来源 URL 或文件名）", "image")
     }
@@ -114,6 +166,15 @@ export function validateAssetDescriptor(descriptor) {
   if (descriptor.sha256 !== undefined && descriptor.sha256 !== "") {
     if (typeof descriptor.sha256 !== "string" || !SHA256_PATTERN.test(descriptor.sha256)) {
       return fail("sha256 必须是 64 位小写十六进制，或留空表示尚未上传字节", "sha256")
+    }
+  }
+  // 纯描述符素材没有独立字节档案：sha256 / bytes 一律拒收非空值。
+  if (PURE_DESCRIPTOR_KINDS.includes(descriptor.kind)) {
+    if (descriptor.sha256 !== undefined && descriptor.sha256 !== "") {
+      return fail("纯描述符素材不支持 sha256（无独立字节档案）", "sha256")
+    }
+    if (descriptor.bytes !== undefined && descriptor.bytes !== 0) {
+      return fail("纯描述符素材不支持 bytes", "bytes")
     }
   }
   if (descriptor.bytes !== undefined) {
@@ -137,6 +198,54 @@ export function validateAssetDescriptor(descriptor) {
   }
   const normalMapError = validateNormalMap(descriptor)
   if (normalMapError) return normalMapError
+  if (descriptor.kind === "bgm") {
+    if (!bgmMediaPath(descriptor)) return fail("BGM 来源必须匹配音轨 ID", "image")
+    if (!descriptor.sha256) return fail("BGM 必须提供内置音轨哈希", "sha256")
+    if (!descriptor.bytes) return fail("BGM 必须提供内置音轨字节数", "bytes")
+    for (const key of ["width", "height"]) {
+      if (descriptor[key] !== 0) return fail(`BGM 的 ${key} 必须为 0`, key)
+    }
+    for (const key of ["render", "animation", "profile", "weapon"]) {
+      if (descriptor[key] !== undefined) return fail(`BGM 不支持 ${key}`, key)
+    }
+    return null
+  }
+  if (PURE_DESCRIPTOR_KINDS.includes(descriptor.kind)) {
+    // 特效/技能是纯描述符：无图片尺寸、无渲染档案 / 角色档案 / 武器挂件，
+    if (descriptor.kind === "skill") {
+      if (descriptor.iconId !== undefined && !isSkillIconId(descriptor.iconId)) {
+        return fail("请选择有效的官方技能头像（01～53）", "iconId")
+      }
+      const ruleError = validateBattleSkill(descriptor)
+      if (ruleError) return fail(ruleError.error, ruleError.path)
+      const areaError = validateArea(descriptor)
+      if (areaError) return fail(areaError, "areaShape")
+      const error = validateEffectParams(descriptor.effectParams)
+      if (error) return fail(error, "effectParams")
+    }
+    // 载荷各自校验（effect 帧动画参数 → shared/pixel_effect.mjs；技能 effectId
+    // 形状在此校验，跨条目存在性与 kind 一致性在 PUT 路由做）。
+    if (width > 0 || height > 0) {
+      return fail("纯描述符素材没有图片尺寸，width / height 必须保持未知", "width")
+    }
+    for (const key of ["render", "animation", "profile", "weapon"]) {
+      if (descriptor[key] !== undefined) return fail(`纯描述符素材不支持 ${key}`, key)
+    }
+    if (descriptor.kind === "stage") {
+      if (descriptor.effect !== undefined || descriptor.effectId !== undefined) return fail("场景不支持特效载荷", "stage")
+      const message = validateStage(descriptor.stage)
+      return message ? fail(message, "stage") : null
+    }
+    if (descriptor.kind === "effect") {
+      const message = validatePixelEffect(descriptor.effect)
+      if (message) return fail(message, "effect")
+    } else if (descriptor.effectId !== undefined && descriptor.effectId !== null && descriptor.effectId !== "") {
+      if (typeof descriptor.effectId !== "string" || !STRICT_ID_PATTERN.test(descriptor.effectId)) {
+        return fail("effectId 必须是小写字母开头、仅含 a-z0-9_.- 且不超过 64 个字符的素材 ID", "effectId")
+      }
+    }
+    return null
+  }
   if (descriptor.kind === "text" && (width > 0 || height > 0)) {
     return fail("文本素材没有图片尺寸，width / height 必须保持未知", "width")
   }
@@ -243,6 +352,11 @@ function validateRender(descriptor) {
         return fail(`render.footprint.${key} 必须是 1 到 8 的整数`, `render.footprint.${key}`)
       }
     }
+    const error = footprintError(footprint)
+    if (error) return fail(error, "render.footprint.cells")
+  }
+  if (render.shadow_mode !== undefined && !["footprint", "alpha"].includes(render.shadow_mode)) {
+    return fail("建筑阴影模式必须是 footprint 或 alpha", "render.shadow_mode")
   }
   if (render.ground_width_px !== undefined) {
     const groundWidth = render.ground_width_px
@@ -372,6 +486,95 @@ function validateProfileCollection(collection, basePath, validateEntry) {
   return null
 }
 
+/**
+ * 校验 profile.dialogues 对话组数组（表单/服务端同规则）；合法返回 null。
+ * 组 id 本素材内唯一且创建后稳定（改名只动 name）；每组消息必须有序非空，
+ * 逐条 senderId 缺省空串 = 本人，其余必须是合法角色素材 ID（运行时缺席则跳过该句）。
+ */
+export function validateProfileDialogues(dialogues, basePath = "profile.dialogues") {
+  if (dialogues === undefined || dialogues === null) return null
+  if (!Array.isArray(dialogues)) {
+    return fail(`${basePath} 必须是对话组数组（NPC 气泡对话）`, basePath)
+  }
+  if (dialogues.length > MAX_DIALOGUE_GROUPS) {
+    return fail(`${basePath} 最多 ${MAX_DIALOGUE_GROUPS} 组`, basePath)
+  }
+  const seenIds = new Set()
+  for (let index = 0; index < dialogues.length; index += 1) {
+    const group = dialogues[index]
+    const groupPath = `${basePath}[${index}]`
+    if (!isPlainObject(group)) {
+      return fail(`${groupPath} 必须是对象（id / name / conditions / messages）`, groupPath)
+    }
+    const idError = validateAssetId(group.id)
+    if (idError) return fail(`${groupPath}.id：${idError}`, `${groupPath}.id`)
+    if (seenIds.has(group.id)) {
+      return fail(`对话组 id "${group.id}" 重复（本素材内必须唯一）`, `${groupPath}.id`)
+    }
+    seenIds.add(group.id)
+    if (typeof group.name !== "string" || group.name.trim() === "") {
+      return fail(`${groupPath}.name 必须是非空字符串（显示名，改名不影响 id）`, `${groupPath}.name`)
+    }
+    if (group.name.length > MAX_PROFILE_LABEL_CHARS) {
+      return fail(`${groupPath}.name 最长 ${MAX_PROFILE_LABEL_CHARS} 个字符`, `${groupPath}.name`)
+    }
+    const conditions = group.conditions === undefined ? [] : group.conditions
+    if (!Array.isArray(conditions)) {
+      return fail(`${groupPath}.conditions 必须是条件数组（{ type, value }）`, `${groupPath}.conditions`)
+    }
+    if (conditions.length > MAX_DIALOGUE_CONDITIONS) {
+      return fail(`${groupPath}.conditions 最多 ${MAX_DIALOGUE_CONDITIONS} 条`, `${groupPath}.conditions`)
+    }
+    for (let cIndex = 0; cIndex < conditions.length; cIndex += 1) {
+      const condition = conditions[cIndex]
+      const conditionPath = `${groupPath}.conditions[${cIndex}]`
+      if (!isPlainObject(condition)) {
+        return fail(`${conditionPath} 必须是对象（{ type, value }）`, conditionPath)
+      }
+      if (!DIALOGUE_CONDITION_TYPES.includes(condition.type)) {
+        return fail(`${conditionPath}.type 必须是 ${DIALOGUE_CONDITION_TYPES.join(" / ")}`, `${conditionPath}.type`)
+      }
+      if (typeof condition.value !== "string" || condition.value.trim() === "") {
+        return fail(
+          `${conditionPath}.value 必须是非空字符串（level = 关卡 id；map = 地图正文 id）`,
+          `${conditionPath}.value`,
+        )
+      }
+    }
+    const messages = group.messages
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return fail(`${groupPath}.messages 必须是非空有序消息数组`, `${groupPath}.messages`)
+    }
+    if (messages.length > MAX_DIALOGUE_MESSAGES) {
+      return fail(`${groupPath}.messages 最多 ${MAX_DIALOGUE_MESSAGES} 条`, `${groupPath}.messages`)
+    }
+    for (let mIndex = 0; mIndex < messages.length; mIndex += 1) {
+      const message = messages[mIndex]
+      const messagePath = `${groupPath}.messages[${mIndex}]`
+      if (!isPlainObject(message)) {
+        return fail(`${messagePath} 必须是对象（{ senderId, text }）`, messagePath)
+      }
+      const senderId = message.senderId
+      if (senderId !== undefined && senderId !== null && typeof senderId !== "string") {
+        return fail(`${messagePath}.senderId 必须是字符串（空串 = 本人，其余为角色素材 ID）`, `${messagePath}.senderId`)
+      }
+      if (typeof senderId === "string" && senderId !== "") {
+        const senderError = validateAssetId(senderId)
+        if (senderError) {
+          return fail(`${messagePath}.senderId：${senderError}（空串 = 本人）`, `${messagePath}.senderId`)
+        }
+      }
+      if (typeof message.text !== "string" || message.text.trim() === "") {
+        return fail(`${messagePath}.text 必须是非空字符串`, `${messagePath}.text`)
+      }
+      if (message.text.length > MAX_DIALOGUE_TEXT_CHARS) {
+        return fail(`${messagePath}.text 最长 ${MAX_DIALOGUE_TEXT_CHARS} 个字符`, `${messagePath}.text`)
+      }
+    }
+  }
+  return null
+}
+
 export function validateProfile(descriptor) {
   if (descriptor.profile === undefined || descriptor.profile === null) return null
   if (!isPlainObject(descriptor.profile)) {
@@ -390,13 +593,15 @@ export function validateProfile(descriptor) {
   }
   const expressionsError = validateProfileCollection(expressions, "profile.expressions", validateProfileImageEntry)
   if (expressionsError) return expressionsError
-  return validateProfileCollection(voices, "profile.voices", validateProfileAudioEntry)
+  const voicesError = validateProfileCollection(voices, "profile.voices", validateProfileAudioEntry)
+  if (voicesError) return voicesError
+  return validateProfileDialogues(descriptor.profile.dialogues)
 }
 
 function validateNormalMap(descriptor) {
   const normal = descriptor.normal_map
   if (normal === undefined || normal === null) return null
-  if (descriptor.kind !== "character") return fail("normal_map 仅支持 character 素材", "normal_map")
+  if (!["character", "building"].includes(descriptor.kind)) return fail("normal_map 仅支持 character 和 building 素材", "normal_map")
   if (!isPlainObject(normal)) return fail("normal_map 必须是对象", "normal_map")
   if (typeof normal.sha256 !== "string" || !SHA256_PATTERN.test(normal.sha256)) {
     return fail("normal_map.sha256 必须是 64 位小写十六进制", "normal_map.sha256")
@@ -410,7 +615,7 @@ function validateNormalMap(descriptor) {
     }
   }
   if (normal.width !== (descriptor.width ?? 0) || normal.height !== (descriptor.height ?? 0)) {
-    return fail("normal_map 尺寸必须与角色精灵图一致", "normal_map.width")
+    return fail("normal_map 尺寸必须与主图一致", "normal_map.width")
   }
   if (normal.mime !== undefined && normal.mime !== "image/png") {
     return fail("normal_map.mime 必须是 image/png（法线图使用无损 PNG）", "normal_map.mime")
@@ -431,15 +636,28 @@ export function slugifyAssetId(name) {
   return slug || "asset"
 }
 
+/** 动画 JSON 导入容错解包：接受裸 effect 载荷或 {effect:{...}} 包裹的完整描述符导出。
+ * 不是对象则原样返回（后续由 validatePixelEffect 给出中文错误）。 */
+export function unwrapPixelEffectImport(value) {
+  if (!isPlainObject(value)) return value
+  if (isPlainObject(value.effect)) return value.effect
+  return value
+}
+
 /**
  * 生成最小合法新素材描述符。building 预置 direction_mode 与 Godot
  * make_descriptor 一致的默认 pivot/footprint；其余 kind 的 render 留空，
  * 由 effectiveRender 在预览/导出侧补默认值。text 必须带 category
  * （剧本 / 设定文档），image 可省略。
  */
-export function defaultDescriptor({ id, kind, name, image, category }) {
+export function defaultDescriptor({ id, kind, name, image, category, skillType }) {
+  if (kind === "skill" && skillType) {
+    return { id, kind, name, skillId: id, desc: name, professionIds: [], tags: ["未分配职业"], ...battleDefaults(skillType) }
+  }
   const descriptor = { id, kind, name }
-  if (image !== undefined) descriptor.image = image
+  if (kind === "stage") descriptor.stage = stageFromPreset(STAGE_BACKDROPS[0])
+  // 纯描述符素材（特效/技能）不支持 image：即使调用方传入也防御性丢弃。
+  if (image !== undefined && !PURE_DESCRIPTOR_KINDS.includes(kind)) descriptor.image = image
   if (kind === "building") {
     descriptor.render = {
       direction_mode: "four_directions",
@@ -475,6 +693,7 @@ export function effectiveRender(descriptor) {
   }
   if (isPlainObject(render.footprint)) {
     result.footprint = {
+      ...(render.footprint.cells && !footprintError(render.footprint) ? { cells: render.footprint.cells } : {}),
       w: isInteger(render.footprint.w) ? render.footprint.w : 1,
       h: isInteger(render.footprint.h) ? render.footprint.h : 1,
     }
@@ -627,6 +846,7 @@ export function formatBytes(bytes) {
  * 仅用于提前反馈；服务端仍是权威。
  */
 export function precheckUpload({ file, width, height, descriptor }) {
+  if (descriptor?.kind === "bgm") return fail("内置曲目不支持上传替换", "kind")
   if (!isPlainObject(file)) return fail("未选择文件", "file")
   const isText = isPlainObject(descriptor) && descriptor.kind === "text"
   if (isText) {
@@ -741,18 +961,25 @@ export function profileEntryOf(descriptor, slotKind, key) {
 
 // ---- 角色动作帧（animation.actions，P5）--------------------------------------
 // 对齐 scripts/studio/studio_unit_visual.gd 的宽松消费端：
-//   actions = { "<idle|run|attack|hurt|downed>": { frames: [行优先帧索引...], fps } }
+//   actions = { "<动作名>": { frames: [行优先帧索引...], fps } }
 // Godot 端 fps 缺省 8、钳制 [0.5, 30]；非法声明整组丢弃、未知 pose 忽略。
 // 网页是创作端，取严格口径：保存前把错误暴露出来，让发布描述符与 Godot
 // 输入一致（不依赖运行时丢弃）。
 
-export const UNIT_ACTION_POSES = ["idle", "run", "attack", "hurt", "downed"]
+export const UNIT_ACTION_POSES = [
+  "idle", "run", "attack", "hurt", "downed",
+  "idle_down", "idle_left", "idle_up", "walk", "walk_down", "walk_left", "walk_up",
+  "run_down", "run_left", "run_up",
+]
 export const ACTION_POSE_LABELS = {
   idle: "待机",
   run: "奔跑",
   attack: "攻击",
   hurt: "受击",
   downed: "倒地",
+  idle_down: "待机·正面", idle_left: "待机·侧面", idle_up: "待机·背面",
+  walk: "步行", walk_down: "步行·正面", walk_left: "步行·侧面", walk_up: "步行·背面",
+  run_down: "奔跑·正面", run_left: "奔跑·侧面", run_up: "奔跑·背面",
 }
 export const ACTION_FPS_DEFAULT = 8
 export const ACTION_FPS_MIN = 0.5
@@ -806,7 +1033,7 @@ export function validateAnimationActions(animation, frameCount) {
 }
 
 /**
- * 描述符 → 动作表单：五个 pose 全量给出（无声明 → 空文本 + 缺省 fps），
+ * 描述符 → 动作表单：列出全部动作（无声明 → 空文本 + 缺省 fps），
  * frames 以逗号分隔文本编辑。
  */
 export function animationActionsToForm(animation) {
@@ -840,7 +1067,7 @@ export function parseActionFrames(framesText) {
 }
 
 /**
- * 动作表单 → 描述符 actions 值。五个 pose 都无声明时返回 { actions: undefined }
+ * 动作表单 → 描述符 actions 值。所有动作均无声明时返回 { actions: undefined }
  * （删除该键）；有声明则逐 pose 校验（帧越界/重复、fps 范围），错误带 path。
  */
 export function animationActionsFromForm(form, frameCount) {
@@ -911,4 +1138,56 @@ export function normalizeAnimationActions(animation, frameCount) {
     out[pose] = { frames, fps }
   }
   return out
+}
+
+// ---- 角色档案对话组（profile.dialogues）：表单往返 -------------------------------
+
+/**
+ * 描述符 dialogues → 表单模型：防御性归一（非对象条目丢弃、缺字段补默认），
+ * 形状与描述符值同形（id / name / conditions / messages 全量给出），可直接编辑。
+ */
+export function dialoguesToForm(dialogues) {
+  const groups = Array.isArray(dialogues) ? dialogues : []
+  return groups
+    .filter((group) => isPlainObject(group))
+    .map((group) => ({
+      id: typeof group.id === "string" ? group.id : "",
+      name: typeof group.name === "string" ? group.name : "",
+      conditions: (Array.isArray(group.conditions) ? group.conditions : [])
+        .filter((condition) => isPlainObject(condition))
+        .map((condition) => ({
+          type: DIALOGUE_CONDITION_TYPES.includes(condition.type) ? condition.type : "level",
+          value: typeof condition.value === "string" ? condition.value : "",
+        })),
+      messages: (Array.isArray(group.messages) ? group.messages : [])
+        .filter((message) => isPlainObject(message))
+        .map((message) => ({
+          senderId: typeof message.senderId === "string" ? message.senderId : "",
+          text: typeof message.text === "string" ? message.text : "",
+        })),
+    }))
+}
+
+/**
+ * 对话表单 → 描述符 dialogues 值（表单 → 保存方向）。
+ * 先按 validateProfileDialogues 规则校验（错误带 path 返回，供保存拦截反馈），
+ * 再做规范化输出：只保留契约四字段。空数组返回 { dialogues: undefined }
+ * （保存时省略该键，删除最后一组后 profile 不残留 dialogues）。
+ */
+export function dialoguesFromForm(groups) {
+  const error = validateProfileDialogues(groups)
+  if (error) return { error: error.error, path: error.path }
+  const list = Array.isArray(groups) ? groups : []
+  if (list.length === 0) return { dialogues: undefined }
+  return {
+    dialogues: list.map((group) => ({
+      id: group.id,
+      name: group.name,
+      conditions: (group.conditions ?? []).map((condition) => ({ type: condition.type, value: condition.value })),
+      messages: (group.messages ?? []).map((message) => ({
+        senderId: typeof message.senderId === "string" ? message.senderId : "",
+        text: message.text,
+      })),
+    })),
+  }
 }

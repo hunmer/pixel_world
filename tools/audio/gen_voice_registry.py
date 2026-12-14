@@ -1,52 +1,70 @@
 #!/usr/bin/env python3
-"""gen_voice_registry.py — 生成 game/assets/audio/voice/voice_registry.json 映射表。
-内容：8 角色 × 7 表情 → cut/ 独立文件路径 + 整段源文件 + 音色示例。"""
-import os, json, subprocess
+"""从战斗语音清单及项目 WAV 生成图鉴语音注册表，校验全部文件后写入。"""
+import csv
+import json
+import wave
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(HERE, "..", "..")
-VOICE = os.path.join(ROOT, "game-archive", "game_data/projects/2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a", "content", "audio", "voice")
-EMOTIONS = ["attack", "hurt", "confused", "laugh", "shy", "cry", "panic"]
-EMOTION_JA = {
-    "attack": "攻撃のかけ声「えいっ！」",
-    "hurt": "被弾「っ……！」",
-    "confused": "疑惑「……どういうこと？」",
-    "laugh": "笑い声「ふふっ」",
-    "shy": "照れ「……そんな、勘違いしないで」",
-    "cry": "泣き声「うっ……くっ……」",
-    "panic": "驚きの大声「いやぁっ！？」",
-}
-CHARS = {
-    "elf_companion": "精灵同伴（mage→sage）",
-    "hero": "主角（recruitKnight→paladin）",
-    "veteran": "老将副官（soldier→knight）",
-    "mercenary": "佣兵弓手（archer→sniper）",
-    "pegasus": "天马斥候（pegasusKnight）",
-    "priest": "随军司祭（priest→bishop）",
-    "hierarch": "神权国圣座（boss bishop）",
-    "demon": "恶魔君主（boss knight/sage）",
-}
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / "game/assets"
+SAMPLES = ROOT / "gen/audio/character_samples/manifest.json"
+LINES = ROOT / "gen/audio/battle_ja/lines.tsv"
 
-def dur(p):
-    return round(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                                       "-of", "csv=p=0", p], capture_output=True, text=True).stdout.strip()), 2)
 
-registry = {"meta": {"language": "ja", "model": "seed-audio-1.0", "emo_order": EMOTIONS,
-                     "source_note": "cut/ 由 *_battle_voices_ja.wav 按最长 6 静音切分；源文件保留"}, "characters": {}}
-for c, cn in CHARS.items():
-    entry = {"name_cn": cn,
-             "sample": f"res://assets/audio/voice/voice_{c}_sample_ja.wav",
-             "battle_all": f"res://assets/audio/voice/voice_{c}_battle_voices_ja.wav",
-             "voices": {}}
-    for e in EMOTIONS:
-        p = os.path.join(VOICE, "cut", f"voice_{c}_{e}.wav")
-        if os.path.exists(p):
-            entry["voices"][e] = {"path": f"res://assets/audio/voice/cut/voice_{c}_{e}.wav",
-                                  "line_ja": EMOTION_JA[e], "duration_s": dur(p)}
-    registry["characters"][c] = entry
+def main():
+    samples = json.loads(SAMPLES.read_text(encoding="utf-8"))
+    slots = {entry["id"]: entry["slot"] for entry in samples["voices"]}
+    voice = ROOT / "game-archive/game_data/projects" / samples["project"] / "content/audio/voice"
+    cast = json.loads((ASSETS / "character_art_registry.json").read_text(encoding="utf-8"))["characters"]
+    with LINES.open(encoding="utf-8") as source:
+        reader = csv.DictReader(source, delimiter="\t")
+        order = reader.fieldnames[1:]
+        lines = {row["id"]: row for row in reader}
+    with LINES.with_name("reactions.tsv").open(encoding="utf-8") as source:
+        reader = csv.DictReader(source, delimiter="\t")
+        extra = reader.fieldnames[1:]
+        if set(order).intersection(extra):
+            raise ValueError("新增语音槽与已有语音重复")
+        order.extend(extra)
+        for row in reader:
+            lines[row["id"]].update(row)
+    entries = {}
+    for character_id, character in cast.items():
+        if not character.get("class_id"):
+            continue
+        asset_id = "char_" + character_id
+        base = f"res://assets/audio/voice/{asset_id}/"
+        folder = voice / asset_id
+        for name in ("sample.wav", "battle_all.wav", "reactions_all.wav"):
+            if not (folder / name).is_file():
+                raise FileNotFoundError(folder / name)
+        clips = {}
+        for key in order:
+            with wave.open(str(folder / (key + ".wav")), "rb") as wav:
+                duration = wav.getnframes() / wav.getframerate()
+            clips[key] = {
+                "path": base + key + ".wav",
+                "line_ja": lines[asset_id][key],
+                "duration_s": round(duration, 3),
+            }
+        entries[character["voice_id"]] = {
+            "name_cn": character["name_cn"],
+            "sample": base + "sample.wav",
+            "sample_slot": slots[asset_id],
+            "battle_all": base + "battle_all.wav",
+            "reactions_all": base + "reactions_all.wav",
+            "voices": clips,
+        }
+    if len(entries) != len(lines):
+        raise ValueError("战斗角色和台词表数量不一致或 voice_id 重复")
+    registry = {
+        "meta": {"language": "ja", "model": "seed-audio-1.5", "emo_order": order},
+        "characters": entries,
+    }
+    target = ASSETS / "audio/voice/voice_registry.json"
+    target.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"{len(entries)} characters, {len(entries) * len(order)} clips")
 
-out = os.path.join(ROOT, "game", "assets", "audio", "voice", "voice_registry.json")
-with open(out, "w", encoding="utf-8") as f:
-    json.dump(registry, f, ensure_ascii=False, indent=2)
-total = sum(len(v["voices"]) for v in registry["characters"].values())
-print(f"{out}\ncharacters={len(registry['characters'])} voices={total}")
+
+if __name__ == "__main__":
+    main()

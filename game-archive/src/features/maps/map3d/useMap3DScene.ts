@@ -13,6 +13,14 @@ import type { Map3DViewProps, SceneBundle, SceneRef } from "./types"
 const CAMERA_DISTANCE = 60
 const EDGE_PAN_SPEED = 480
 
+// 缩放范围（状态栏 zoomPct 百分比口径）：最小 70%，最大 1800%。
+export const ZOOM_MIN = 0.7
+export const ZOOM_MAX = 18
+
+export function clampZoom(zoom: number) {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom))
+}
+
 interface SceneOptions {
   bundleRef: SceneRef
   containerRef: RefObject<HTMLDivElement | null>
@@ -233,7 +241,7 @@ export function useMap3DScene({
     function onWheel(event: WheelEvent) {
       event.preventDefault()
       const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12
-      camera.zoom *= factor
+      camera.zoom = clampZoom(camera.zoom * factor)
       applyCameraTransform()
       setZoomPct(Math.round(camera.zoom * 100))
     }

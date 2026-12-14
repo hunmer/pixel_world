@@ -218,7 +218,8 @@
         {
           "speaker": "imperial_friend",
           "emotion": "angry",
-          "text": "竟然真的是你！我冒着军法风险给你送去苍脊绝密布防图，把命和信任押在你身上——你就这样回报我？！"
+          "text": "竟然真的是你！我冒着军法风险给你送去苍脊绝密布防图，把命和信任押在你身上——你就这样回报我？！",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "hero",

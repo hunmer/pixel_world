@@ -1,0 +1,2559 @@
+{
+	"id": "7d079e92-de52-4cd9-96b4-538e374deea8",
+	"name": "第十二章 A · 东境高地临时营寨",
+	"revision": 4,
+	"updatedAt": "2026-12-14T07:00:27.186Z",
+	"document": {
+		"id": "map_12a_east_highland_camp",
+		"name": "第十二章 A · 东境高地临时营寨",
+		"description": "56×56 高地阻击战：西端坡顶营寨、半毁木栅、曲折石阶与南北碎石坡组成四层迟滞阵地；圣裁军自东坡脚三路仰攻，第3/6/9回合自东缘增援。",
+		"hosting": false,
+		"victory": {
+			"type": "defeat_boss",
+			"note": "击退年轻圣裁骑士所率先遣队；其HP降至五成触发败退演出",
+			"custom": {
+				"event": "ch12a_mid_assault",
+				"boss_hp_fraction": 0.5
+			}
+		},
+		"defeat": {
+			"type": "all_players_dead",
+			"turn_limit": 16,
+			"note": "主角或精灵同伴阵亡/被擒，或x≤8、y22–40的主帅营寨区域失守",
+			"custom": {
+				"protect_units": [
+					"主角",
+					"精灵同伴"
+				],
+				"camp_region": {
+					"x_max": 8,
+					"y_min": 22,
+					"y_max": 40
+				}
+			}
+		},
+		"buildings": [
+			{
+				"instance_id": "ch12a_command_tent",
+				"asset_id": "ch12a_command_tent",
+				"x": 4,
+				"y": 34,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch12a_medic_north",
+				"asset_id": "ch12a_medic_tent",
+				"x": 4,
+				"y": 24,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch12a_medic_south",
+				"asset_id": "ch12a_medic_tent",
+				"x": 13,
+				"y": 40,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch12a_watchtower",
+				"asset_id": "ch12a_watchtower",
+				"x": 14,
+				"y": 33,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch12a_stone_throat",
+				"asset_id": "ch12a_stone_throat_tower",
+				"x": 23,
+				"y": 25,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch12a_palisade_n1",
+				"asset_id": "ch12a_palisade_segment",
+				"x": 23,
+				"y": 8,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch12a_palisade_n2",
+				"asset_id": "ch12a_broken_palisade",
+				"x": 23,
+				"y": 11,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch12a_palisade_n3",
+				"asset_id": "ch12a_palisade_segment",
+				"x": 23,
+				"y": 18,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch12a_palisade_n4",
+				"asset_id": "ch12a_broken_palisade",
+				"x": 23,
+				"y": 21,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch12a_palisade_s1",
+				"asset_id": "ch12a_broken_palisade",
+				"x": 23,
+				"y": 32,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch12a_palisade_s2",
+				"asset_id": "ch12a_palisade_segment",
+				"x": 23,
+				"y": 35,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch12a_palisade_s3",
+				"asset_id": "ch12a_broken_palisade",
+				"x": 23,
+				"y": 43,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch12a_palisade_s4",
+				"asset_id": "ch12a_palisade_segment",
+				"x": 23,
+				"y": 46,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch12a_outpost",
+				"asset_id": "ch12a_outpost_hut",
+				"x": 35,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch12a_outpost_barricade_n",
+				"asset_id": "ch12a_wooden_barricade",
+				"x": 33,
+				"y": 24,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch12a_outpost_barricade_s",
+				"asset_id": "ch12a_wooden_barricade",
+				"x": 31,
+				"y": 31,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch12a_north_gap_barricade",
+				"asset_id": "ch12a_wooden_barricade",
+				"x": 20,
+				"y": 18,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch12a_south_gap_barricade",
+				"asset_id": "ch12a_wooden_barricade",
+				"x": 20,
+				"y": 39,
+				"rotation": 0
+			}
+		],
+		"playerUnits": [
+			{
+				"class": "swordsman",
+				"name": "主角",
+				"level": 12,
+				"x": 9,
+				"y": 35
+			},
+			{
+				"class": "mage",
+				"name": "精灵同伴",
+				"level": 12,
+				"x": 9,
+				"y": 38
+			}
+		],
+		"enemyUnits": [
+			{
+				"class": "soldier",
+				"name": "白金盾阵1",
+				"level": 12,
+				"x": 42,
+				"y": 24,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "白金盾阵2",
+				"level": 12,
+				"x": 42,
+				"y": 27,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "白金盾阵3",
+				"level": 12,
+				"x": 42,
+				"y": 30,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "白金盾阵4",
+				"level": 12,
+				"x": 42,
+				"y": 33,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "白金盾阵5",
+				"level": 12,
+				"x": 44,
+				"y": 24,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "白金盾阵6",
+				"level": 12,
+				"x": 44,
+				"y": 27,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "白金盾阵7",
+				"level": 12,
+				"x": 44,
+				"y": 30,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "白金盾阵8",
+				"level": 12,
+				"x": 44,
+				"y": 33,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "圣裁重步兵1",
+				"level": 12,
+				"x": 44,
+				"y": 20,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "圣裁重步兵2",
+				"level": 12,
+				"x": 46,
+				"y": 20,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "圣裁重步兵3",
+				"level": 12,
+				"x": 48,
+				"y": 20,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "圣裁重步兵4",
+				"level": 12,
+				"x": 44,
+				"y": 22,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "圣裁重步兵5",
+				"level": 12,
+				"x": 46,
+				"y": 22,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "圣裁重步兵6",
+				"level": 12,
+				"x": 48,
+				"y": 22,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "bishop",
+				"name": "圣光施法者1",
+				"level": 12,
+				"x": 48,
+				"y": 26,
+				"asset_id": "unit_theocracy_cleric"
+			},
+			{
+				"class": "bishop",
+				"name": "圣光施法者2",
+				"level": 12,
+				"x": 50,
+				"y": 26,
+				"asset_id": "unit_theocracy_cleric"
+			},
+			{
+				"class": "bishop",
+				"name": "圣光施法者3",
+				"level": 12,
+				"x": 48,
+				"y": 30,
+				"asset_id": "unit_theocracy_cleric"
+			},
+			{
+				"class": "bishop",
+				"name": "圣光施法者4",
+				"level": 12,
+				"x": 50,
+				"y": 30,
+				"asset_id": "unit_theocracy_cleric"
+			},
+			{
+				"class": "assassin",
+				"name": "圣裁斥候北翼",
+				"level": 12,
+				"x": 47,
+				"y": 14,
+				"asset_id": "unit_bandit_raider"
+			},
+			{
+				"class": "assassin",
+				"name": "圣裁斥候南翼",
+				"level": 12,
+				"x": 47,
+				"y": 43,
+				"asset_id": "unit_bandit_raider"
+			},
+			{
+				"class": "lancer",
+				"name": "年轻圣裁骑士",
+				"level": 14,
+				"x": 47,
+				"y": 27,
+				"is_boss": true
+			},
+			{
+				"class": "lancer",
+				"name": "银枪亲卫1",
+				"level": 13,
+				"x": 46,
+				"y": 27,
+				"asset_id": "unit_theocracy_lancer"
+			},
+			{
+				"class": "lancer",
+				"name": "银枪亲卫2",
+				"level": 13,
+				"x": 47,
+				"y": 29,
+				"asset_id": "unit_theocracy_lancer"
+			},
+			{
+				"class": "lancer",
+				"name": "银枪亲卫3",
+				"level": 13,
+				"x": 46,
+				"y": 29,
+				"asset_id": "unit_theocracy_lancer"
+			}
+		],
+		"user_assets": {
+			"ch12a_command_tent": {
+				"id": "ch12a_command_tent",
+				"name": "坡顶主帅帆布营帐",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch12a_command_tent_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 456420,
+				"sha256": "72a9e427b47d3779248a1e0fc4c4b1a7e5a645912b2d1790b1cf6f7a9c3b3c81",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"tent",
+					"command"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 5,
+						"h": 6
+					},
+					"ground_width_px": 460,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.6895
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				}
+			},
+			"ch12a_medic_tent": {
+				"id": "ch12a_medic_tent",
+				"name": "坡顶伤兵帆布帐",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch12a_medic_tent_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 390351,
+				"sha256": "81bc23c33943753d69e4c0f4920071e4910c36a590dede81b41453c4eae0a44c",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"tent",
+					"medic"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 3,
+						"h": 3
+					},
+					"ground_width_px": 460,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.6895
+					},
+					"pivot_space": "frame",
+					"scale": 0.9
+				}
+			},
+			"ch12a_watchtower": {
+				"id": "ch12a_watchtower",
+				"name": "高地木石望楼",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch12a_watchtower_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 547882,
+				"sha256": "56075cdc127c6ac466c5495892e345a8bcc0e0a47c3f6fc908174390a258f6f5",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"watchtower"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 3,
+						"h": 3
+					},
+					"ground_width_px": 213.8,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.8223
+					},
+					"pivot_space": "frame",
+					"scale": 0.9
+				}
+			},
+			"ch12a_stone_throat_tower": {
+				"id": "ch12a_stone_throat_tower",
+				"name": "石阶拐角城垛咽喉台",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch12a_stone_throat_tower_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 691776,
+				"sha256": "9e1646fb103b7dc61536a5471c31e93fa96f9e094de1f9f7773a27b7aa4fc09b",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"stone",
+					"throat"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 2
+					},
+					"ground_width_px": 400.8,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7383
+					},
+					"pivot_space": "frame",
+					"scale": 1.2
+				}
+			},
+			"ch12a_palisade_segment": {
+				"id": "ch12a_palisade_segment",
+				"name": "完整尖木栅防线段",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch12a_palisade_segment_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 558673,
+				"sha256": "7007569d8172a57031f50e94c2d0dbdf88caec7cecb73b89d77d57a4768fbbc4",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"palisade",
+					"fortification"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 3,
+						"h": 1
+					},
+					"ground_width_px": 460,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7012
+					},
+					"pivot_space": "frame",
+					"scale": 0.9
+				}
+			},
+			"ch12a_broken_palisade": {
+				"id": "ch12a_broken_palisade",
+				"name": "圣光轰碎的半毁木栅段",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch12a_broken_palisade_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 563841,
+				"sha256": "d647de38132ead62043e2766e6e45aa5adbcd8b63f56e6f01cad50d3cebdee6c",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"palisade",
+					"ruin"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 3,
+						"h": 1
+					},
+					"ground_width_px": 422,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7148
+					},
+					"pivot_space": "frame",
+					"scale": 0.9
+				}
+			},
+			"ch12a_outpost_hut": {
+				"id": "ch12a_outpost_hut",
+				"name": "石阶下段界哨木屋",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch12a_outpost_hut_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 494377,
+				"sha256": "33feb83bb1204818f271545c082378288f8dd29ba0b8083d602543f1d8acf88b",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"outpost",
+					"hut"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 2
+					},
+					"ground_width_px": 287.8,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7793
+					},
+					"pivot_space": "frame",
+					"scale": 0.85
+				}
+			},
+			"ch12a_wooden_barricade": {
+				"id": "ch12a_wooden_barricade",
+				"name": "交叉拒马临时工事",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch12a_wooden_barricade_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 437565,
+				"sha256": "c8ed8756e70306d7de9006b4cbf47e4201a5285f2b09023a24c459822a6df1c1",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"barricade",
+					"fortification"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 1
+					},
+					"ground_width_px": 342.8,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7598
+					},
+					"pivot_space": "frame",
+					"scale": 0.75
+				}
+			},
+			"ch12a_scorched_highland_grass": {
+				"id": "ch12a_scorched_highland_grass",
+				"name": "阴昼焦草高地",
+				"kind": "terrain",
+				"image": "tiles/ch12a_scorched_highland_grass.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9141,
+				"sha256": "a81fe0c43afae9431ec2bda3528e659117f63f3ac3b195c1173575d5b1134e7a",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"grass",
+					"highland"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch12a_camp_ash_crust": {
+				"id": "ch12a_camp_ash_crust",
+				"name": "营寨灰绿板结台地",
+				"kind": "terrain",
+				"image": "tiles/ch12a_camp_ash_crust.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8802,
+				"sha256": "47c7284eb02276d7e14694e476bf8ba222d23580c14fa13a8c95e292ffb3a1eb",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"camp",
+					"plain"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch12a_camp_cobble": {
+				"id": "ch12a_camp_cobble",
+				"name": "营寨旧圆石铺地",
+				"kind": "terrain",
+				"image": "tiles/ch12a_camp_cobble.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8352,
+				"sha256": "393c5a0de57e04d92dbf22171e05e30214f6dc464208f60919a6e3b560b55e1f",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"camp",
+					"cobble"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch12a_fort_stone": {
+				"id": "ch12a_fort_stone",
+				"name": "木栅防线垒石工事",
+				"kind": "terrain",
+				"image": "tiles/ch12a_fort_stone.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9086,
+				"sha256": "bc411fd69cef4b58a24c4974bf2fed028dd1ee03a48db315f55829d7ce93d9c2",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"fort"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch12a_dark_slate_cliff": {
+				"id": "ch12a_dark_slate_cliff",
+				"name": "南北粗粒深板岩峭壁",
+				"kind": "terrain",
+				"image": "tiles/ch12a_dark_slate_cliff.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8251,
+				"sha256": "a29d17a8b02707d61d891759eaf37a2527dea08b9674af643df93f985c6c1c45",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"mountain",
+					"cliff"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch12a_gravel_slope": {
+				"id": "ch12a_gravel_slope",
+				"name": "两翼冷灰碎石缓坡",
+				"kind": "terrain",
+				"image": "tiles/ch12a_gravel_slope.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8856,
+				"sha256": "9fc294fd8b3ae6cd4840dcbf78e9c87c6c4f1550ac0946d8a91e8ee1ff47335b",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"rocky",
+					"slope"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch12a_rubble_wall": {
+				"id": "ch12a_rubble_wall",
+				"name": "塌方乱石死角",
+				"kind": "terrain",
+				"image": "tiles/ch12a_rubble_wall.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9557,
+				"sha256": "7535476433727906a37bf0f8fb38c24eec176037caf16075310ed0c220acca2b",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"wall",
+					"rubble"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch12a_stone_stair": {
+				"id": "ch12a_stone_stair",
+				"name": "高地曲折灰石阶",
+				"kind": "terrain",
+				"image": "tiles/ch12a_stone_stair.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8285,
+				"sha256": "d26bbaed88872297a98072f0fc8156594c27e4bfd50fbad6407259ba65b6cfde",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"road",
+					"stairs"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch12a_mud_slope": {
+				"id": "ch12a_mud_slope",
+				"name": "东坡脚灰褐冲击原",
+				"kind": "terrain",
+				"image": "tiles/ch12a_mud_slope.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9812,
+				"sha256": "49e389b5bcf310641f725494af4ff41dfaca86c8741bbd448941d1203bcfdb1b",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"mud",
+					"plain"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch12a_ember_scorched": {
+				"id": "ch12a_ember_scorched",
+				"name": "圣光弹坑焦黑碎石",
+				"kind": "terrain",
+				"image": "tiles/ch12a_ember_scorched.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9481,
+				"sha256": "e92617acd69422a16b23a3839824b30cfc3d6e18c0b066f5bcc51798465e325c",
+				"saved": true,
+				"tags": [
+					"ch12a",
+					"scorched",
+					"crater"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"unit_theocracy_lancer": {
+				"id": "unit_theocracy_lancer",
+				"name": "圣裁枪兵",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"高难度"
+				],
+				"image": "unit_theocracy_lancer_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "eaa46a41e29124cfbc0be1014a92f57fd4f53b3a9714be3ac86ca03b0c2bde02",
+				"bytes": 77848,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "b88d04bd4bd129cbbaeffaa15bce2b4bd03b3dd83b2c18ba8f7790311adfe588",
+						"bytes": 1274,
+						"width": 128,
+						"height": 128
+					}
+				}
+			},
+			"unit_heavy_knight": {
+				"id": "unit_heavy_knight",
+				"name": "重甲卫兵",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_heavy_knight_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "90404cb9ac99062645ea5ddceeb6287e4d05df06d331ac23457d629b9ef07279",
+				"bytes": 102398,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "f8ffdfb942afc7c30f2d64296bf3fb9193bb3da73ca422747960f8c9e04f0a18",
+						"bytes": 1414,
+						"width": 128,
+						"height": 128
+					}
+				}
+			},
+			"unit_theocracy_cleric": {
+				"id": "unit_theocracy_cleric",
+				"name": "圣裁司祭",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_theocracy_cleric_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "0de8f952d1b7316e15e6e1ed5e1d38b0ee9f2c71bf846ca934e925fb9d8d6382",
+				"bytes": 82506,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "e3ed9634324e6a04351ccb2c998478b90d44e4a9dc53e28d18a8799463e51974",
+						"bytes": 1331,
+						"width": 128,
+						"height": 128
+					}
+				}
+			},
+			"unit_bandit_raider": {
+				"id": "unit_bandit_raider",
+				"name": "轻装斥候",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_bandit_raider_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "eae372e7d58b51217852c166403633bfd49b39ba51cb06011b9643c860ecc57e",
+				"bytes": 95912,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "096e9c2c144831fe6f3a5dc738123adc3d36722488a278c4a7656ee5a70f8f8a",
+						"bytes": 1344,
+						"width": 128,
+						"height": 128
+					}
+				}
+			}
+		},
+		"reinforcements": [
+			{
+				"turn": 3,
+				"warning": "北缘圣光烟尘：圣裁重步兵即将进入",
+				"units": [
+					{
+						"class": "knight",
+						"name": "北缘圣裁重步兵增援1",
+						"level": 12,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "北缘圣裁重步兵增援2",
+						"level": 12,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "北缘圣裁重步兵增援3",
+						"level": 12,
+						"asset_id": "unit_heavy_knight"
+					}
+				],
+				"positions": [
+					{
+						"x": 54,
+						"y": 12
+					},
+					{
+						"x": 55,
+						"y": 14
+					},
+					{
+						"x": 53,
+						"y": 16
+					}
+				]
+			},
+			{
+				"turn": 6,
+				"warning": "南缘光柱微闪：光法与盾兵即将进入",
+				"units": [
+					{
+						"class": "bishop",
+						"name": "南缘圣光施法者增援1",
+						"level": 12,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "南缘圣光施法者增援2",
+						"level": 12,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "soldier",
+						"name": "南缘白金盾阵增援",
+						"level": 12,
+						"asset_id": "unit_heavy_knight"
+					}
+				],
+				"positions": [
+					{
+						"x": 54,
+						"y": 42
+					},
+					{
+						"x": 55,
+						"y": 44
+					},
+					{
+						"x": 53,
+						"y": 46
+					}
+				]
+			},
+			{
+				"turn": 9,
+				"warning": "东缘尘幕推进：白金盾阵增援即将进入",
+				"units": [
+					{
+						"class": "soldier",
+						"name": "东缘白金盾阵增援1",
+						"level": 12,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "东缘白金盾阵增援2",
+						"level": 12,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "东缘白金盾阵增援3",
+						"level": 12,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "东缘白金盾阵增援4",
+						"level": 12,
+						"asset_id": "unit_heavy_knight"
+					}
+				],
+				"positions": [
+					{
+						"x": 53,
+						"y": 26
+					},
+					{
+						"x": 55,
+						"y": 26
+					},
+					{
+						"x": 54,
+						"y": 28
+					},
+					{
+						"x": 55,
+						"y": 30
+					}
+				]
+			}
+		],
+		"initialRoster": [
+			{
+				"class": "swordsman",
+				"name": "主角挚友",
+				"level": 12
+			},
+			{
+				"class": "knight",
+				"name": "骑士团副官",
+				"level": 13
+			},
+			{
+				"class": "archer",
+				"name": "佣兵弓手",
+				"level": 12
+			},
+			{
+				"class": "pegasusKnight",
+				"name": "天马斥候",
+				"level": 12
+			},
+			{
+				"class": "priest",
+				"name": "随军司祭",
+				"level": 12
+			},
+			{
+				"class": "knight",
+				"name": "老将盾卫",
+				"level": 13
+			},
+			{
+				"class": "lancer",
+				"name": "中立国长枪手1",
+				"level": 12,
+				"escort": true
+			},
+			{
+				"class": "lancer",
+				"name": "中立国长枪手2",
+				"level": 12,
+				"escort": true
+			},
+			{
+				"class": "lancer",
+				"name": "中立国长枪手3",
+				"level": 12,
+				"escort": true
+			},
+			{
+				"class": "lancer",
+				"name": "中立国长枪手4",
+				"level": 12,
+				"escort": true
+			},
+			{
+				"class": "soldier",
+				"name": "中立国轻步兵1",
+				"level": 12,
+				"escort": true
+			},
+			{
+				"class": "soldier",
+				"name": "中立国轻步兵2",
+				"level": 12,
+				"escort": true
+			}
+		],
+		"deploymentLimit": 14,
+		"difficultyUnits": {
+			"squire": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 12,
+						"x": 9,
+						"y": 35
+					},
+					{
+						"class": "mage",
+						"name": "精灵同伴",
+						"level": 12,
+						"x": 9,
+						"y": 38
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "soldier",
+						"name": "白金盾阵1",
+						"level": 12,
+						"x": 42,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵2",
+						"level": 12,
+						"x": 42,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵3",
+						"level": 12,
+						"x": 42,
+						"y": 30,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵4",
+						"level": 12,
+						"x": 42,
+						"y": 33,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵5",
+						"level": 12,
+						"x": 44,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵6",
+						"level": 12,
+						"x": 44,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵7",
+						"level": 12,
+						"x": 44,
+						"y": 30,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵8",
+						"level": 12,
+						"x": 44,
+						"y": 33,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵1",
+						"level": 12,
+						"x": 44,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵2",
+						"level": 12,
+						"x": 46,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵3",
+						"level": 12,
+						"x": 48,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵4",
+						"level": 12,
+						"x": 44,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵5",
+						"level": 12,
+						"x": 46,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵6",
+						"level": 12,
+						"x": 48,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者1",
+						"level": 12,
+						"x": 48,
+						"y": 26,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者2",
+						"level": 12,
+						"x": 50,
+						"y": 26,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者3",
+						"level": 12,
+						"x": 48,
+						"y": 30,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者4",
+						"level": 12,
+						"x": 50,
+						"y": 30,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "assassin",
+						"name": "圣裁斥候北翼",
+						"level": 12,
+						"x": 47,
+						"y": 14,
+						"asset_id": "unit_bandit_raider"
+					},
+					{
+						"class": "lancer",
+						"name": "年轻圣裁骑士",
+						"level": 14,
+						"x": 47,
+						"y": 27,
+						"is_boss": true
+					}
+				],
+				"deploymentLimit": 14
+			},
+			"regular": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 12,
+						"x": 9,
+						"y": 35
+					},
+					{
+						"class": "mage",
+						"name": "精灵同伴",
+						"level": 12,
+						"x": 9,
+						"y": 38
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "soldier",
+						"name": "白金盾阵1",
+						"level": 12,
+						"x": 42,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵2",
+						"level": 12,
+						"x": 42,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵3",
+						"level": 12,
+						"x": 42,
+						"y": 30,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵4",
+						"level": 12,
+						"x": 42,
+						"y": 33,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵5",
+						"level": 12,
+						"x": 44,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵6",
+						"level": 12,
+						"x": 44,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵7",
+						"level": 12,
+						"x": 44,
+						"y": 30,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵8",
+						"level": 12,
+						"x": 44,
+						"y": 33,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵1",
+						"level": 12,
+						"x": 44,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵2",
+						"level": 12,
+						"x": 46,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵3",
+						"level": 12,
+						"x": 48,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵4",
+						"level": 12,
+						"x": 44,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵5",
+						"level": 12,
+						"x": 46,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵6",
+						"level": 12,
+						"x": 48,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者1",
+						"level": 12,
+						"x": 48,
+						"y": 26,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者2",
+						"level": 12,
+						"x": 50,
+						"y": 26,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者3",
+						"level": 12,
+						"x": 48,
+						"y": 30,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者4",
+						"level": 12,
+						"x": 50,
+						"y": 30,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "assassin",
+						"name": "圣裁斥候北翼",
+						"level": 12,
+						"x": 47,
+						"y": 14,
+						"asset_id": "unit_bandit_raider"
+					},
+					{
+						"class": "assassin",
+						"name": "圣裁斥候南翼",
+						"level": 12,
+						"x": 47,
+						"y": 43,
+						"asset_id": "unit_bandit_raider"
+					},
+					{
+						"class": "lancer",
+						"name": "年轻圣裁骑士",
+						"level": 14,
+						"x": 47,
+						"y": 27,
+						"is_boss": true
+					},
+					{
+						"class": "lancer",
+						"name": "银枪亲卫1",
+						"level": 13,
+						"x": 46,
+						"y": 27,
+						"asset_id": "unit_theocracy_lancer"
+					}
+				],
+				"deploymentLimit": 14
+			},
+			"hero": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 12,
+						"x": 9,
+						"y": 35
+					},
+					{
+						"class": "mage",
+						"name": "精灵同伴",
+						"level": 12,
+						"x": 9,
+						"y": 38
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "soldier",
+						"name": "白金盾阵1",
+						"level": 12,
+						"x": 42,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵2",
+						"level": 12,
+						"x": 42,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵3",
+						"level": 12,
+						"x": 42,
+						"y": 30,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵4",
+						"level": 12,
+						"x": 42,
+						"y": 33,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵5",
+						"level": 12,
+						"x": 44,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵6",
+						"level": 12,
+						"x": 44,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵7",
+						"level": 12,
+						"x": 44,
+						"y": 30,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵8",
+						"level": 12,
+						"x": 44,
+						"y": 33,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵1",
+						"level": 12,
+						"x": 44,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵2",
+						"level": 12,
+						"x": 46,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵3",
+						"level": 12,
+						"x": 48,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵4",
+						"level": 12,
+						"x": 44,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵5",
+						"level": 12,
+						"x": 46,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵6",
+						"level": 12,
+						"x": 48,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者1",
+						"level": 12,
+						"x": 48,
+						"y": 26,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者2",
+						"level": 12,
+						"x": 50,
+						"y": 26,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者3",
+						"level": 12,
+						"x": 48,
+						"y": 30,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者4",
+						"level": 12,
+						"x": 50,
+						"y": 30,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "assassin",
+						"name": "圣裁斥候北翼",
+						"level": 12,
+						"x": 47,
+						"y": 14,
+						"asset_id": "unit_bandit_raider"
+					},
+					{
+						"class": "assassin",
+						"name": "圣裁斥候南翼",
+						"level": 12,
+						"x": 47,
+						"y": 43,
+						"asset_id": "unit_bandit_raider"
+					},
+					{
+						"class": "lancer",
+						"name": "年轻圣裁骑士",
+						"level": 14,
+						"x": 47,
+						"y": 27,
+						"is_boss": true
+					},
+					{
+						"class": "lancer",
+						"name": "银枪亲卫1",
+						"level": 13,
+						"x": 46,
+						"y": 27,
+						"asset_id": "unit_theocracy_lancer"
+					},
+					{
+						"class": "lancer",
+						"name": "银枪亲卫2",
+						"level": 13,
+						"x": 47,
+						"y": 29,
+						"asset_id": "unit_theocracy_lancer"
+					},
+					{
+						"class": "lancer",
+						"name": "银枪亲卫3",
+						"level": 13,
+						"x": 46,
+						"y": 29,
+						"asset_id": "unit_theocracy_lancer"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵支援1",
+						"level": 12,
+						"x": 42,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵支援2",
+						"level": 12,
+						"x": 44,
+						"y": 26,
+						"asset_id": "unit_heavy_knight"
+					}
+				],
+				"deploymentLimit": 14
+			},
+			"legend": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 12,
+						"x": 9,
+						"y": 35
+					},
+					{
+						"class": "mage",
+						"name": "精灵同伴",
+						"level": 12,
+						"x": 9,
+						"y": 38
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "soldier",
+						"name": "白金盾阵1",
+						"level": 12,
+						"x": 42,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵2",
+						"level": 12,
+						"x": 42,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵3",
+						"level": 12,
+						"x": 42,
+						"y": 30,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵4",
+						"level": 12,
+						"x": 42,
+						"y": 33,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵5",
+						"level": 12,
+						"x": 44,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵6",
+						"level": 12,
+						"x": 44,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵7",
+						"level": 12,
+						"x": 44,
+						"y": 30,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵8",
+						"level": 12,
+						"x": 44,
+						"y": 33,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵1",
+						"level": 12,
+						"x": 44,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵2",
+						"level": 12,
+						"x": 46,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵3",
+						"level": 12,
+						"x": 48,
+						"y": 20,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵4",
+						"level": 12,
+						"x": 44,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵5",
+						"level": 12,
+						"x": 46,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵6",
+						"level": 12,
+						"x": 48,
+						"y": 22,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者1",
+						"level": 12,
+						"x": 48,
+						"y": 26,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者2",
+						"level": 12,
+						"x": 50,
+						"y": 26,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者3",
+						"level": 12,
+						"x": 48,
+						"y": 30,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者4",
+						"level": 12,
+						"x": 50,
+						"y": 30,
+						"asset_id": "unit_theocracy_cleric"
+					},
+					{
+						"class": "assassin",
+						"name": "圣裁斥候北翼",
+						"level": 12,
+						"x": 47,
+						"y": 14,
+						"asset_id": "unit_bandit_raider"
+					},
+					{
+						"class": "assassin",
+						"name": "圣裁斥候南翼",
+						"level": 12,
+						"x": 47,
+						"y": 43,
+						"asset_id": "unit_bandit_raider"
+					},
+					{
+						"class": "lancer",
+						"name": "年轻圣裁骑士",
+						"level": 14,
+						"x": 47,
+						"y": 27,
+						"is_boss": true
+					},
+					{
+						"class": "lancer",
+						"name": "银枪亲卫1",
+						"level": 13,
+						"x": 46,
+						"y": 27,
+						"asset_id": "unit_theocracy_lancer"
+					},
+					{
+						"class": "lancer",
+						"name": "银枪亲卫2",
+						"level": 13,
+						"x": 47,
+						"y": 29,
+						"asset_id": "unit_theocracy_lancer"
+					},
+					{
+						"class": "lancer",
+						"name": "银枪亲卫3",
+						"level": 13,
+						"x": 46,
+						"y": 29,
+						"asset_id": "unit_theocracy_lancer"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵支援1",
+						"level": 12,
+						"x": 42,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "白金盾阵支援2",
+						"level": 12,
+						"x": 44,
+						"y": 26,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "圣裁重步兵支援3",
+						"level": 12,
+						"x": 44,
+						"y": 21,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "bishop",
+						"name": "圣光施法者支援4",
+						"level": 12,
+						"x": 50,
+						"y": 29,
+						"asset_id": "unit_theocracy_cleric"
+					}
+				],
+				"deploymentLimit": 14
+			}
+		}
+	}
+}

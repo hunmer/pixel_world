@@ -52,7 +52,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "「有人想替全世界许愿，于是世界开始了漫长的石化。」"
+          "text": "「有人想替全世界许愿，于是世界开始了漫长的石化。」",
+          "background": "bg_ch00_white_altar"
         },
         {
           "speaker": "narrator",
@@ -93,7 +94,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_blade_slash",
-          "text": "光柱成型的最后一瞬，一名银发染血的精灵族长斩开守卫防线，携着额头燃烧般的母晶微光冲上祭坛！"
+          "text": "光柱成型的最后一瞬，一名银发染血的精灵族长斩开守卫防线，携着额头燃烧般的母晶微光冲上祭坛！",
+          "background": "bg_ch00_white_altar"
         },
         {
           "speaker": "elf_chieftain",
@@ -120,7 +122,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_petrify_wave",
-          "text": "被强行截断、违背自愿之律的愿望轰然反噬。祭坛周围无论信徒还是异端，瞬间在惊恐中化作灰白石像；其余三卷震飞散落大陆，漫天灰雪就此降下。"
+          "text": "被强行截断、违背自愿之律的愿望轰然反噬。祭坛周围无论信徒还是异端，瞬间在惊恐中化作灰白石像；其余三卷震飞散落大陆，漫天灰雪就此降下。",
+          "background": "bg_ch00_ash_ruins"
         }
       ]
     },
@@ -134,7 +137,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "石化边界之外，两名幸存的年轻教廷祭司凝望着满目石像与不断向外爬行的灰雾。"
+          "text": "石化边界之外，两名幸存的年轻教廷祭司凝望着满目石像与不断向外爬行的灰雾。",
+          "background": "bg_ch00_ash_ruins"
         },
         {
           "speaker": "young_priest",

@@ -31,6 +31,7 @@ var _detail_scroll: ScrollContainer
 
 
 func _ready() -> void:
+	SkillData.refresh_builtin()
 	theme = Tokens.create()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_build_ui()
@@ -132,7 +133,7 @@ func _build_ui() -> void:
 	detail.add_child(_effect)
 
 
-## 无效 ID 不采用 SkillData 的默认技能回退，保留当前选择。
+## 无效 ID 保留当前选择。
 func select_skill(skill_id: StringName) -> bool:
 	if not _buttons.has(skill_id):
 		return false
@@ -150,7 +151,10 @@ func select_skill(skill_id: StringName) -> bool:
 	_add_field("冷却", "%d 回合" % int(skill[&"cooldown"]) if int(skill[&"cooldown"]) > 0 else "无冷却")
 	var reach: Array = skill[&"range"]
 	_add_field("射程", "%d–%d 格" % [int(reach[0]), int(reach[1])])
-	_add_field("目标", String(TARGET_NAMES.get(skill[&"targetType"], skill[&"targetType"])))
+	var target := String(TARGET_NAMES.get(skill.targetType, skill.targetType))
+	if skill.get(&"areaRadius", 0) > 0:
+		target = "%s · 范围 %d 格 · %s" % [SkillData.AREA_NAMES[skill.areaShape], skill.areaRadius, "敌人" if skill.targetType == &"aoe_enemy" else "友方"]
+	_add_field("目标", target)
 	match skill[&"type"]:
 		&"buff", &"debuff":
 			_effect.text = "%s %+d，持续 %d 回合。" % [STAT_NAMES.get(skill[&"stat"], skill[&"stat"]), int(skill[&"buffValue"]), int(skill[&"buffTurns"])]
@@ -160,7 +164,7 @@ func select_skill(skill_id: StringName) -> bool:
 		_:
 			_add_field("技能威力", str(int(skill[&"power"])))
 			_add_field("基础命中", "%d%%" % int(skill[&"hitBonus"]))
-			_effect.text = "实际伤害与命中率受施法者和目标属性影响。"
+			_effect.text = "实际伤害与命中率受施法者和目标属性影响。" + SkillSystem.describe_effects(skill.onHit)
 	_detail_scroll.scroll_vertical = 0
 	return true
 

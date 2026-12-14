@@ -233,12 +233,14 @@
         {
           "speaker": "mercenary",
           "emotion": "surprised",
-          "text": "这就是把帝国和神权国搅得天翻地覆的「裂隙残卷」？看着还没我手里这张弓唬人。"
+          "text": "这就是把帝国和神权国搅得天翻地覆的「裂隙残卷」？看着还没我手里这张弓唬人。",
+          "voice_slot": "question"
         },
         {
           "speaker": "pegasus",
           "emotion": "surprised",
-          "text": "就只有这样？传言里不是说，得残卷者可以一念灭国吗？"
+          "text": "就只有这样？传言里不是说，得残卷者可以一念灭国吗？",
+          "voice_slot": "question"
         },
         {
           "speaker": "priest",

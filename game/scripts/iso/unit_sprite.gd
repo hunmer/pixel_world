@@ -9,6 +9,7 @@ extends Node3D
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 const Sheet = preload("res://scripts/characters/free_character_sheet.gd")
 const Animator = preload("res://scripts/characters/free_character_animator.gd")
+const SHORT_ATTACK_TIMELINE := [0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 5]
 
 var unit: Dictionary
 var portrait: Sprite3D
@@ -30,6 +31,7 @@ var _attack_preview_phase := 0.0
 ## 上次头顶锚点的立绘签名；换姿态后只更新伤害数字和指针位置。
 var _hp_bar_y_key := ""
 ## 常驻血条默认显示，编辑器中的单位预览可以关闭。
+var hold_death_visual := false
 var _persistent_bar_visible := true
 var _level_fn: Callable = Callable()
 # 沉浸舞台模式：独立 SubViewport 相机（纯演出代理）。
@@ -47,12 +49,13 @@ const WeaponVisual = preload("res://scripts/iso/weapon_visual.gd")
 var _held: WeaponVisual
 var _attack_frame := 0
 var _native_pixel_size := 0.0
-var _studio_run_elapsed := 0.0
+var _studio_loop_elapsed := 0.0
 var _pose: StringName = CharacterSheet.POSE_IDLE
 var _has_diagonal_atlas := false
 var _diagonal_clip := Vector3i.ZERO
 var _pose_elapsed := 0.0
 const STEP_SECONDS := 0.18
+var strolling := false
 var _run_sample := Vector3.INF
 var _diagonal_cell := -1
 # 世界空间朝向（水平），由相机投影解析成屏幕朝向。
@@ -221,13 +224,14 @@ func copy_battle_visual(original: UnitSprite3D) -> void:
 func _build_visual() -> void:
 	_character_id = Sheet.character_for_unit(unit)
 	if not _studio_frame.is_empty():
-		# P3 自定义角色：帧 0 立绘（无 actions 声明时静态），显示高度对齐内置
+		# 自定义角色按当前姿态初始化，未声明动作时使用帧 0。显示高度对齐内置
 		# 64px 帧语义（frame_height 归一到内置 FRAME_HEIGHT 的世界高度）。
 		var fh := maxi(1, int(_studio_frame.get("frame_height", Sheet.FRAME_HEIGHT)))
 		var fw := maxi(1, int(_studio_frame.get("frame_width", fh)))
 		var anchor: Vector2 = _studio_frame.get("anchor", Vector2(float(fw) * 0.5, float(fh) - 1.0))
 		portrait = Sprite3D.new()
 		portrait.texture = _studio_frame["texture"]
+		_apply_studio_pose_frame()
 		portrait.pixel_size = Sheet.pixel_size() * float(Sheet.FRAME_HEIGHT) / float(fh) \
 				* float(_studio_frame.get("scale", 1.0))
 		# 锚点像素（render.pivot/pivot_space 解析）落在单位原点：
@@ -347,7 +351,9 @@ func _process(delta: float) -> void:
 			if _animator.advance(pose_delta):
 				portrait.texture = _animator.current_texture()
 		else:
-			_advance_studio_run(pose_delta)
+			_advance_studio_loop(pose_delta)
+	elif strolling and _pose == CharacterSheet.POSE_IDLE and not _studio_frame.is_empty():
+		_advance_studio_loop(delta)
 	if portrait != null and _attack_preview_active and not bool(unit.get(&"isDead", false)):
 		_attack_preview_phase += delta * TAU * 4.0
 		var pulse := 0.5 + 0.5 * sin(_attack_preview_phase)
@@ -513,11 +519,22 @@ func get_head_y() -> float:
 	_refresh_hp_bar_y()
 	return _head_y
 
+## 可见身高（世界单位）：脚底原点到可见头顶，不含头顶血条间隙
+## （_head_y 已含 _HP_BAR_GAP_PX/32，此处扣除）。取缓存值——签名未变不重扫图像，
+## 换帧/换立绘时由 _refresh_hp_bar_y 按签名刷新；含立绘 pixel_size 与节点 Y 缩放。
+## 供表现层按角色真实可见尺寸等比缩放特效，勿用整帧高度（会把透明留白也算进去）。
+func visible_body_height() -> float:
+	_refresh_hp_bar_y()
+	return maxf(0.0, (_head_y - _HP_BAR_GAP_PX / 32.0) * maxf(scale.y, 0.0))
+
 func get_bar_y() -> float:
 	return _hp_bar_y
 
 
 func update_state() -> void:
+	if hold_death_visual and unit.get("isDead", false):
+		_refresh_hp_bar()
+		return
 	if _stage_camera != null or _board != null:
 		global_position = _b2_cell_world(unit[&"position"])
 	else:
@@ -560,7 +577,8 @@ func face_movement(target: Vector3) -> void:
 	set_facing_world(target - global_position)
 
 
-func move_along_path(path: Array, on_done: Callable, on_step := Callable(), continuous := false) -> void:
+func move_along_path(path: Array, on_done: Callable, on_step := Callable(),
+		continuous := false, speed_scale := 1.0) -> void:
 	if path.is_empty():
 		on_done.call()
 		return
@@ -571,11 +589,11 @@ func move_along_path(path: Array, on_done: Callable, on_step := Callable(), cont
 			_run_sample = global_position
 		if not continuous or _pose != CharacterSheet.POSE_RUN:
 			set_pose(CharacterSheet.POSE_RUN)
-	var tween := create_tween()
+	var tween := create_tween().set_speed_scale(speed_scale)
 	for cell in path:
 		var target := _b2_cell_world(cell)
 		tween.tween_callback(func(): face_movement(target))
-		tween.tween_property(self, "global_position", target, STEP_SECONDS)
+		tween.tween_property(self, "global_position", target, 0.65 if strolling else STEP_SECONDS)
 		if on_step.is_valid():
 			tween.tween_callback(on_step.bind(cell))
 	tween.tween_callback(func():
@@ -617,7 +635,7 @@ func set_pose(pose: StringName, facing_dir := Vector3.INF) -> void:
 			portrait.flip_h = false
 	if _pose != pose or pose == CharacterSheet.POSE_HURT:
 		_pose_elapsed = 0.0
-		_studio_run_elapsed = 0.0
+		_studio_loop_elapsed = 0.0
 	_pose = pose
 	_refresh_pose_texture()
 
@@ -639,9 +657,13 @@ func set_attack_frame(value: float) -> void:
 func _apply_attack_frame() -> bool:
 	if not _studio_frame.is_empty():
 		var frames: PackedInt32Array = _studio_frame.get("actions", {}).get("attack", {}).get("frames", PackedInt32Array())
-		if frames.size() != CharacterSheet.ATTACK_COUNT:
+		if frames.size() == 6:
+			# 72 帧图集将攻击收在一行。沿用舞台的 16 拍时序，第 6 拍进入出击帧。
+			_apply_studio_frame_index(frames[SHORT_ATTACK_TIMELINE[_attack_frame]])
+		elif frames.size() == CharacterSheet.ATTACK_COUNT:
+			_apply_studio_frame_index(frames[_attack_frame])
+		else:
 			return false
-		_apply_studio_frame_index(frames[_attack_frame])
 	else:
 		var tex := Sheet.atlas_cell(_character_id, CharacterSheet.ATTACK_START_ROW + _attack_frame / 6, _attack_frame % 6)
 		if tex == null:
@@ -662,12 +684,15 @@ func _refresh_pose_texture() -> void:
 		_diagonal_cell = -1
 		return
 	if _animator == null:
-		# 自定义 studio 帧：选姿态代表帧（不依赖相机朝向，不镜像）。
+		# 行营居民有独立的分方向步行动作。
 		if _studio_frame.is_empty():
 			return
-		if _pose == CharacterSheet.POSE_RUN and _studio_run_elapsed > 0.0:
-			_advance_studio_run(0.0)
+		var resident_idle := strolling and _pose == CharacterSheet.POSE_IDLE
+		if resident_idle or (_pose == CharacterSheet.POSE_RUN and (strolling or _studio_loop_elapsed > 0.0)):
+			_advance_studio_loop(0.0)
 		else:
+			if strolling:
+				portrait.flip_h = false
 			_apply_studio_pose_frame()
 		return
 	var visual_facing := _facing_world if _stage_visual_facing == Vector3.ZERO else _stage_visual_facing
@@ -712,7 +737,7 @@ func _apply_diagonal_frame() -> void:
 # ---------------------------------------------------------------------------
 
 ## studio 自定义帧的姿态代表帧：已声明的 pose → frames[0]；未声明 → 帧 0
-## （不猜动作分组）。run 的循环轮播由 _process/_advance_studio_run 推进。
+## （不猜动作分组）。移动与居民待机由 _process/_advance_studio_loop 推进。
 func _apply_studio_pose_frame() -> void:
 	if portrait == null:
 		return
@@ -743,19 +768,25 @@ func _apply_studio_frame_index(idx: int) -> void:
 			atlas_tex.region = Rect2(region)
 
 
-## studio 自定义 run 帧轮播：按声明的 fps 循环推进 frames；
-## 未声明 run 则保持帧 0（静态）。
-func _advance_studio_run(delta: float) -> void:
+## 漫游居民的步行和待机共用朝向，右侧镜像左侧。旧图集回退通用姿态。
+func _advance_studio_loop(delta: float) -> void:
 	if portrait == null or _studio_frame.is_empty():
 		return
 	var actions: Dictionary = _studio_frame.get("actions", {})
-	var decl: Variant = actions.get(String(CharacterSheet.POSE_RUN), {})
+	var decl: Variant = actions.get(String(_pose), {})
+	if strolling:
+		var facing := CharacterSheet.facing_screen_delta(_active_camera(), global_position, _facing_world)
+		var side := absf(facing.x) > absf(facing.y)
+		var direction := "left" if side else ("up" if facing.y < 0 else "down")
+		var action := ("idle_" if _pose == CharacterSheet.POSE_IDLE else "walk_") + direction
+		portrait.flip_h = side and facing.x > 0 and actions.has(action)
+		decl = actions.get(action, decl)
 	if not (decl is Dictionary):
 		return
 	var frames: Variant = (decl as Dictionary).get("frames", PackedInt32Array())
 	if not (frames is PackedInt32Array) or (frames as PackedInt32Array).is_empty():
 		return
-	_studio_run_elapsed += delta
+	_studio_loop_elapsed += delta
 	var fps := maxf(0.1, float((decl as Dictionary).get("fps", 8.0)))
-	var idx := int(_studio_run_elapsed * fps) % (frames as PackedInt32Array).size()
+	var idx := int(_studio_loop_elapsed * fps) % (frames as PackedInt32Array).size()
 	_apply_studio_frame_index((frames as PackedInt32Array)[idx])

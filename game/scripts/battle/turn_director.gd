@@ -155,6 +155,12 @@ func get_action_anim_options(unit_id: StringName) -> Dictionary:
 	return { &"anim_speed": speed, &"skip": skipped }
 
 
+func _play_skill(unit: Dictionary, targets: Array, action: Dictionary) -> Variant:
+	if action.has(&"area_center"):
+		return await on_resolve_skill.call(unit, targets, action.skillId, action.area_center)
+	return await on_resolve_skill.call(unit, targets, action.skillId)
+
+
 func _action_delay(unit_id: StringName, seconds: float) -> void:
 	var options := get_action_anim_options(unit_id)
 	if bool(options[&"skip"]):
@@ -254,7 +260,7 @@ func _player_auto_act(u: Dictionary) -> void:
 	var tgts: Array = act.get(&"targets", [])
 	var acted := false
 	if act_type == &"skill" and act.has(&"skillId"):
-		await on_resolve_skill.call(u, tgts, act[&"skillId"])
+		await _play_skill(u, tgts, act)
 		acted = true
 	elif act_type == &"item" and act.has(&"itemId"):
 		await on_resolve_item.call(u, tgts, act.get(&"entry", {}))
@@ -332,7 +338,7 @@ func _enemy_act(enemy: Dictionary) -> void:
 	var tgts: Array = act.get(&"targets", [])
 	if act_type == &"skill" and act.has(&"skillId"):
 		# 新处理器返回 true 表示已 await ActionAnim；旧处理器保留按偏好缩放后的固定停顿。
-		var handled: Variant = await on_resolve_skill.call(enemy, tgts, act[&"skillId"])
+		var handled: Variant = await _play_skill(enemy, tgts, act)
 		if not bool(handled):
 			await _action_delay(enemy.id, 0.9)
 	elif act_type == &"item" and act.has(&"itemId"):

@@ -72,7 +72,8 @@ static func pick_top_face(
 	min_level: int,
 	max_level: int,
 	level_for_cell: Callable,
-	valid_cell: Callable = Callable()
+	valid_cell: Callable = Callable(),
+	include_water_levels := false
 ) -> Dictionary:
 	var empty: Dictionary = {}
 	if camera == null or not camera.is_inside_tree() or not level_for_cell.is_valid():
@@ -83,8 +84,11 @@ static func pick_top_face(
 		return empty
 	var best: Dictionary = {}
 	var best_distance := INF
-	for level in range(min_level, max_level + 1):
-		var distance := (float(level) * LEVEL_HEIGHT - origin.y) / direction.y
+	# 最低层为 0 时，水面仍可位于 -0.5。
+	var steps := 2 if include_water_levels else 1
+	for index in range(min_level * steps - (steps - 1), max_level * steps + 1):
+		var level := float(index) / steps
+		var distance := (level * LEVEL_HEIGHT - origin.y) / direction.y
 		if distance < 0.0 or distance >= best_distance:
 			continue
 		var point := origin + direction * distance

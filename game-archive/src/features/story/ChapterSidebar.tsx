@@ -1,5 +1,5 @@
 // ChapterSidebar.tsx — 左侧章节列表侧栏：单击定位画布到对应章节（高亮当前项），双击
-// 打开只读详情，hover 铅笔编辑章节源信息；底部为章节 JSON 导入（onImport 触发工作区
+// 打开详情，hover 铅笔编辑章节源信息；底部为章节 JSON 导入（onImport 触发工作区
 // 共享的隐藏 file input）与「适配全部章节」入口（onFitAll 同时清除高亮）。
 import { BookOpen, Film, Map, Maximize2, MessageSquare, Pencil, Upload, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -82,7 +82,7 @@ export function ChapterSidebar({
   draggableItems: boolean
   /** 单击章节：定位画布并设为高亮当前项。 */
   onSelect: (chapterId: string) => void
-  /** 双击章节：打开只读详情。 */
+  /** 双击章节：打开详情。 */
   onOpenDetail: (chapterId: string) => void
   /** hover 铅笔：编辑章节源信息（标题 / 舞台名）。 */
   onEditChapter: (chapter: StoryChapter) => void
@@ -194,7 +194,7 @@ export function ChapterSidebar({
         </TabsContent>
         <TabsContent value="videos" className="scroll-area min-h-0 p-2">
           <div className="flex items-center justify-between gap-2 p-2 text-xs text-muted-foreground">
-            <span>项目资源 · .ogv</span>
+            <span>剧情视频 · {videos?.length ?? "…"}</span>
             <Button type="button" variant="outline" size="sm" disabled={videosLoading} onClick={onRefreshVideos}>
               {videosError ? "重试" : "刷新"}
             </Button>
@@ -207,7 +207,7 @@ export function ChapterSidebar({
           {draggableItems && !!videos?.length && <p className="p-2 text-xs text-muted-foreground">拖入流程，或点击选择流程。</p>}
           <ul className="space-y-1">
             {videos?.map((video) => (
-              <PaletteItem key={video.path} item={{ kind: "video", refId: video.path }} title={video.name} subtitle={video.path}
+              <PaletteItem key={video.path} item={{ kind: "video", refId: video.path }} title={video.description || video.name} subtitle={video.path}
                 icon={Film} canAdd={draggableItems} onAdd={onAddItem} />
             ))}
           </ul>

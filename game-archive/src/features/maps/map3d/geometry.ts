@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { CAMERA_PITCH_3D as PITCH } from "../isoProjection.mjs"
+import { CAMERA_PITCH_3D as PITCH, LEVEL_HEIGHT_3D } from "../isoProjection.mjs"
 
 export const YAW = Math.PI / 4
 export const PITCH_COS = Math.cos(PITCH)
@@ -27,4 +27,14 @@ export function createBakedBoxGeometry(): THREE.BoxGeometry {
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3))
   return geometry
+}
+
+export function dragProjection(rotation: number, pixelsPerUnit: number) {
+  const cos = Math.cos(rotation - YAW) * pixelsPerUnit
+  const sin = Math.sin(rotation - YAW) * pixelsPerUnit
+  return {
+    xAxis: { x: cos, y: -sin * PITCH_SIN },
+    depthAxis: { x: sin, y: cos * PITCH_SIN },
+    pixelsPerLevel: pixelsPerUnit * LEVEL_HEIGHT_3D * PITCH_COS,
+  }
 }

@@ -188,14 +188,14 @@ func _rebuild() -> void:
 	_chapter.text = str(chapter.get("name", "未选择章节"))
 	if chapter.has("number"):
 		_chapter.text = "第 %s 章 · %s" % [str(chapter["number"]), _chapter.text]
-	_back.text = "返回主城" if model.get("town", false) else "返回沙盘"
+	_back.text = "返回营地" if model.get("town", false) else "返回沙盘"
 	_launch.visible = not model.get("town", false)
 	_launch.disabled = not bool(model.get("can_launch", false))
 	var selected := _selected_unit()
 	_rebuild_roster()
 	_rebuild_tabs()
 	_rebuild_inspector(selected)
-	_deployment.text = "全员出征"
+	_deployment.text = "出征 %d / %d" % [model.get("deployed_count", 0), model.get("deployment_limit", 0)]
 	var current_mp := 0
 	var maximum_mp := 0
 	for value: Variant in model.get("units", []):
@@ -782,8 +782,11 @@ func _make_picker_row(entry: Dictionary, unit_id: String) -> Control:
 	var button := Ui.button("", "", ComponentThemeScript.SRPG_PICKER_ROW)
 	button.name = "PrepPick_%s" % entry_id
 	button.custom_minimum_size.y = 48
-	button.disabled = equipped or not can_equip
-	if equipped:
+	var replace_broken := bool(entry.get("replace_broken", false))
+	button.disabled = (equipped and not replace_broken) or not can_equip
+	if replace_broken and can_equip:
+		status_text = "补领"
+	elif equipped:
 		status_text = "已装备"
 		status_variation = ComponentThemeScript.SRPG_GREEN
 	elif not can_equip:
@@ -792,7 +795,8 @@ func _make_picker_row(entry: Dictionary, unit_id: String) -> Control:
 	button.tooltip_text = str(entry.get("reason", "")) if not can_equip else str(entry.get("description", entry.get("desc", "")))
 	button.pressed.connect(func() -> void:
 		_close_equipment_picker()
-		emit_action("prep.equip", {"unit_id": unit_id, "entry_id": entry_id}))
+		var id := str(entry.get("weapon_id", entry_id)) if replace_broken else entry_id
+		emit_action("prep.equip", {"unit_id": unit_id, "entry_id": id, "replace_broken": replace_broken}))
 	var margin := PixelMargin.new()
 	margin.set_margin_all(8)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -802,6 +806,11 @@ func _make_picker_row(entry: Dictionary, unit_id: String) -> Control:
 	margin.add_child(line)
 	line.add_child(_entry_icon(entry, str(SLOT_ICONS.get(str(entry.get("slot", "")), "icon_swords.png")), 30))
 	var name_label := Ui.label(str(entry.get("name", entry_id)))
+	var durability := str(entry.get("durability", ""))
+	if not durability.is_empty():
+		name_label.text += " · " + durability
+		var note := "应急补领一件放入背包" if replace_broken else button.tooltip_text
+		button.tooltip_text = "耐久 " + durability + (" · " + note if not note.is_empty() else "")
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(name_label)

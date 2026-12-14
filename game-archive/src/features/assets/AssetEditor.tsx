@@ -6,8 +6,12 @@
 // 客户端即时校验（descriptor.mjs 镜像服务端规则）；保存失败（PUT）与图像上传失败（blob POST）分开反馈。
 import { lazy, Suspense } from "react"
 import type { AssetsController } from "./useAssets"
+import { BgmAssetEditor } from "./editor/BgmAssetEditor"
 import { BuildingAssetEditor } from "./editor/BuildingAssetEditor"
 import { CharacterAssetEditor } from "./editor/CharacterAssetEditor"
+import { EffectAssetEditor } from "./editor/EffectAssetEditor"
+import { StageAssetEditor } from "./editor/StageAssetEditor"
+import { SkillAssetEditor } from "./editor/SkillAssetEditor"
 import { SimpleAssetEditor } from "./editor/SimpleAssetEditor"
 import { TextAssetEditor } from "./editor/TextAssetEditor"
 
@@ -15,6 +19,8 @@ const WeaponEditor = lazy(() => import("./editor/WeaponEditor"))
 
 export function AssetEditor({ controller }: { controller: AssetsController }) {
   switch (controller.form?.kind) {
+    case "bgm":
+      return <BgmAssetEditor controller={controller} />
     case "weapon":
       return <Suspense fallback="加载动作…"><WeaponEditor key={controller.projectId + controller.form.id} controller={controller} /></Suspense>
     case "building":
@@ -23,6 +29,12 @@ export function AssetEditor({ controller }: { controller: AssetsController }) {
       return <CharacterAssetEditor controller={controller} />
     case "text":
       return <TextAssetEditor controller={controller} />
+    case "effect":
+      return <EffectAssetEditor key={controller.projectId + controller.form.id} controller={controller} />
+    case "stage":
+      return <StageAssetEditor key={controller.projectId + controller.form.id} controller={controller} />
+    case "skill":
+      return <SkillAssetEditor key={controller.projectId + controller.form.id} controller={controller} />
     default:
       return <SimpleAssetEditor controller={controller} />
   }

@@ -33,6 +33,7 @@ export function resizeCanvas(
 	removed: {
 		playerUnits: number
 		enemyUnits: number
+		npcUnits?: number
 		props: number
 		buildings: number
 		seizeCleared: boolean

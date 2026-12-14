@@ -391,6 +391,12 @@ static func equip(unit: Dictionary, entry_id: StringName) -> Dictionary:
 	var slot: StringName = check.slot
 	var eq := equipment_of(unit)
 	var prev := _slot_load(eq, slot)
+	if slot in [&"weapon", &"staff"]:
+		if not unit.has(&"weaponBag"):
+			WeaponData.normalize_bag(unit)
+		var wid: StringName = _entries[entry_id].weapon_id
+		if not unit.weaponBag.any(func(entry): return entry.id == wid):
+			WeaponData.add_weapon(unit, wid)
 	if prev == entry_id:
 		return { ok = true, reason = "", changed = false, prev = prev, slot = slot, hp_clamped = false, mp_clamped = false }
 	eq[slot] = entry_id

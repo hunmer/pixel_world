@@ -109,10 +109,15 @@ func _run() -> void:
 	descriptor = service.find_by_id(front_id)
 	var baked: Image = adapter.bake_image(descriptor, sheet)
 	_expect(baked.get_size() == sheet.get_size() and baked.get_data() == sheet.get_data(), "建筑烘焙保留原始尺寸与全部像素，不预先重采样")
-	var visual: Dictionary = adapter.build_visual(descriptor, sheet)
+	# 复用已导入的四色图作为测试法线，验证分帧与源图一致。
+	descriptor = descriptor.duplicate(true)
+	descriptor["normal_map"] = {"sha256": descriptor["sha256"]}
+	var visual: Dictionary = adapter.resolve_snapshot(descriptor)
 	var frames: Array = visual.get("directions", [])
 	_expect(frames.size() == 4, "烘焙输出四个独立方向")
 	for direction: int in 4:
+		var normal: Texture2D = frames[direction].get("normal_texture")
+		_expect(normal != null and normal.get_size() == Vector2(100, 100) and normal.get_image().get_pixel(80, 80).is_equal_approx(colors[direction]), "dir_%d 建筑法线同步切帧" % direction)
 		var texture: Texture2D = frames[direction].get("texture")
 		_expect(texture.get_image().get_pixel(80, 80).is_equal_approx(colors[direction]), "dir_%d 精确对应横排第%d帧" % [direction, direction])
 		_expect((frames[direction].get("render_offset", Vector2.ZERO) as Vector2).distance_to(Vector2(40, -40)) < 0.001, "dir_%d pivot 按单帧内容计算" % direction)

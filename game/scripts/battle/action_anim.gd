@@ -12,6 +12,7 @@ signal float_text_requested(unit_id: StringName, text: String, color: Color, fon
 signal flash_requested(color: Color, duration: float)
 signal finished(event: Dictionary, skipped: bool)
 
+const PixelFxPlayerScript = preload("res://scripts/battle/pixel_fx_player.gd")
 const AttackEventScript = preload("res://scripts/systems/attack_event.gd")
 const IsoProjection = preload("res://scripts/iso/iso_projection_3d.gd")
 
@@ -64,6 +65,7 @@ const ELEMENT_LABELS := {
 
 var _unit_sprites: Dictionary = {}
 var _camera: Camera3D = null
+var pixel_player: PixelFxPlayerScript
 var _float_text_handler: Callable = Callable()
 var _layer: CanvasLayer = null
 var _effect_root: Control = null
@@ -132,7 +134,17 @@ static func template_for(event: Dictionary) -> StringName:
 func play(event: Dictionary, anim_speed: float = 1.0, skipped: bool = false) -> void:
 	if not await prepare_event(event, anim_speed, skipped):
 		return
+	if event.has(&"pixel_fx") and not is_instance_valid(pixel_player):
+		pixel_player = PixelFxPlayerScript.new()
+		pixel_player.name = "BoardPixelFxPlayer"
+		pixel_player.setup(_unit_sprites, _camera, true)
+		add_child(pixel_player)
 	await run_strike(event)
+	# 原战场同一次出手的范围特效并行播放，最后一个目标的尾粒子结束才交还控制。
+	if is_instance_valid(pixel_player) and pixel_player.active_count() > 0:
+		_restore_visuals()
+		while is_inside_tree() and not _skip_requested and pixel_player.active_count() > 0:
+			await get_tree().process_frame
 	finish_event()
 
 
@@ -184,11 +196,12 @@ func run_strike(strike_event: Dictionary) -> void:
 		return
 
 	phase_started.emit(PHASE_STEP, strike_event)
-	if target != null:
+	if target != null and not strike_event.has(&"area_world"):
 		_spawn_highlight(target_id, strike_seconds + STEP_NORMAL)
 	if attacker != null and target != null and attacker != target:
 		var start: Vector3 = _visual_states[attacker_id][&"position"]
-		var direction := (target.global_position - start)
+		var destination: Vector3 = strike_event.get(&"area_world", target.global_position)
+		var direction := destination - start
 		direction.y = 0.0
 		direction = direction.normalized()
 		var step_position := start + direction * (IsoProjection.GRID_STEP * 0.5)
@@ -203,7 +216,8 @@ func run_strike(strike_event: Dictionary) -> void:
 	phase_started.emit(PHASE_STRIKE, strike_event)
 	if attacker != null:
 		attacker.set_pose(CharacterSheet.POSE_ATTACK)
-	_spawn_template(strike_event, attacker_id, target_id)
+	if not strike_event.has(&"area_world") or not strike_event.has(&"pixel_fx"):
+		_spawn_template(strike_event, attacker_id, target_id)
 	_camera_push(attacker, target, strike_seconds, bool(strike_event.get(&"weakness", false)))
 	await _attack_segment(attacker, 0, attacker.attack_impact() if attacker != null else 6, strike_seconds)
 	if _skip_requested:
@@ -255,6 +269,8 @@ func skip() -> void:
 		return
 	_skip_requested = true
 	_skipped = true
+	if is_instance_valid(pixel_player):
+		pixel_player.clear()
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.custom_step(10000.0)
 		# custom_step 在极端暂停状态下可能不发 finished；下一帧仍由 play 的恢复分支兜底。
@@ -378,7 +394,7 @@ func _spawn_template(event: Dictionary, attacker_id: StringName, target_id: Stri
 	var variant := StringName(parts[1] if parts.size() > 1 else event.get(&"element", &"physical"))
 	var color: Color = ELEMENT_COLORS.get(variant, ELEMENT_COLORS.get(event.get(&"element", &"physical"), Color.WHITE))
 	var from := _screen_position(attacker_id)
-	var to := _screen_position(target_id)
+	var to := _camera.unproject_position(event.area_world) if event.has(&"area_world") else _screen_position(target_id)
 	var seconds := float(STRIKE_SECONDS.get(template, STRIKE_SECONDS[&"slash"]))
 	match template:
 		&"projectile":
@@ -473,14 +489,41 @@ func _spawn_highlight(unit_id: StringName, seconds: float) -> void:
 
 
 func _present_impacts(event: Dictionary) -> void:
-	for raw_impact in event.get(&"impacts", []):
+	var atlas: Dictionary = _event.get(&"pixel_fx", {})
+	var audio_started := false
+	var impacts: Array = event.get(&"impacts", [])
+	var area := false
+	# 同一轮地图演出只在施法者头顶显示一次合计吸血，保留每击的原始结算。
+	if impacts.size() > 1 and impacts.any(func(h): return h.has("drain")):
+		impacts = impacts.duplicate(true)
+		var first := {}
+		for part in impacts:
+			if part.has("drain"):
+				if first.is_empty():
+					first = part
+				else:
+					first.drain += part.drain
+					part.erase("drain")
+	if event.has(&"area_world") and not atlas.is_empty() and is_instance_valid(pixel_player):
+		var copies := impacts.duplicate(true)
+		area = pixel_player.play_area(event, copies, _present_float_text)
+		if area:
+			impacts = copies
+	for raw_impact in impacts:
 		var impact: Dictionary = raw_impact
 		if bool(impact.get(&"pincer", false)):
 			# 夹击追击出手：给追击友军一次金色菱形高亮，指明追加攻击者。
 			# （skipped/关闭演出路径不进本函数，天然无表现。）
 			_spawn_highlight(StringName(impact.get(&"source_id", &"")), 0.35)
-		_present_float_text(impact)
 		_react_to_impact(impact)
+		var deferred := bool(impact.get(&"area_text", false))
+		if not area and not atlas.is_empty() and is_instance_valid(pixel_player) and impact.get(&"hit", false) and not impact.get(&"pincer", false):
+			# 音效标志只属于表现层，不写回原始结算事件。
+			impact = impact.duplicate()
+			deferred = pixel_player.play_impact(impact, atlas, _present_float_text, not audio_started)
+			audio_started = audio_started or impact.get(&"has_pixel_audio", false)
+		if not deferred:
+			_present_float_text(impact)
 		impact_presented.emit(impact)
 
 
@@ -514,12 +557,27 @@ func _present_float_text(impact: Dictionary) -> void:
 			text += " 克制"
 		if bool(impact.get(&"backstab", false)):
 			text += " 背击"
+	elif impact.get("resisted", false):
+		text = "抵抗"
+	elif impact.has("pushed"):
+		text = "命中"
+	elif impact.has("condition_label") and (impact.statuses.is_empty() or BuffSystem.CONDITIONS.has(impact.statuses[0].stat)):
+		text = "命中"
 	elif not (impact.get(&"statuses", []) as Array).is_empty():
 		var status: Dictionary = (impact[&"statuses"] as Array)[0]
 		text = "%s%+d" % [String(status.get(&"stat", &"")), int(status.get(&"value", 0))]
 		color = Color(0.98, 0.84, 0.30)
 	else:
 		return
+	if impact.get("drain", 0) > 0:
+		_present_float_text({target_id = impact.source_id, healing = impact.drain})
+	if impact.get("damage", 0) > 0 or impact.has("pushed"):
+		var details := {pushed = impact.get("pushed", 0)}
+		if impact.has("on_hit_status"):
+			details.status = impact.on_hit_status
+		text += SkillSystem.describe_effects(details)
+	if impact.has("condition_label"):
+		text += " · " + impact.condition_label
 	float_text_requested.emit(unit_id, text, color, font_size)
 	if _float_text_handler.is_valid():
 		_float_text_handler.call(unit_id, text, color, font_size)

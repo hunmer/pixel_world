@@ -322,6 +322,8 @@ func _run_b2() -> void:
 	player.hasActed = false
 	battle.grid.place_unit(enemy, 2, 0)
 	player.skills = [&"smite"]
+	WeaponData.add_weapon(player, &"steelSword", 2)
+	WeaponData.add_weapon(player, &"steelSword", 7)
 	player.mp = 10
 	var attacks := [0]
 	battle.battle_ui.on_resolve_combat = func(attacker: Dictionary, defender: Dictionary, _done: Callable) -> void:
@@ -358,7 +360,7 @@ func _run_b2() -> void:
 	_expect(armed.kind == "skill" and armed.attacker.weapon == "钢剑" and armed.defender.damage > -SkillSystem.preview(player, enemy, &"smite").hp_delta, "钢剑应增强重击预测")
 	_expect(not player.has("equipment") and player.mp == 10 and not player.hasActed, "试装不能修改单位")
 	battle._input(cancel)
-	_expect(not ui.has_attack_plan() and player.mp == 10 and attacks[0] == 0, "取消进攻不能扣费")
+	_expect(not ui.has_attack_plan() and player.mp == 10 and attacks[0] == 0 and player.weaponBag[1].uses == 2, "取消进攻不能扣费")
 	menu.find_child(target_name, true, false).pressed.emit()
 	var finished := [0]
 	var finish_action: Callable = ui.on_finish_player_action
@@ -370,6 +372,7 @@ func _run_b2() -> void:
 	strike.pressed.emit()
 	strike.pressed.emit()
 	_expect(finished[0] == 1 and player.mp == 6 and not player.has("equipment"), "战技仅扣费一次并恢复装备")
+	_expect(player.weaponBag[1].uses == 1 and player.weaponBag[2].uses == 7 and player.weaponBag[0].uses == 46, "仅消耗所选背包格的耐久")
 	ui.on_finish_player_action = finish_action
 	battle._select_unit(player)
 	battle._on_tile_click(2, 0)

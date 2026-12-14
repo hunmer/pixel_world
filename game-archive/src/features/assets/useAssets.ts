@@ -4,13 +4,15 @@
 // 竞态契约：所有异步响应带序号（seqRef），projectId 切换或后发请求使早先响应作废，
 // 旧项目的响应绝不污染当前界面（验收要求「隔离项目状态」）。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { AssetApiError, assetBlobUrl, deleteAsset, getAsset, listAssetsPage, profileBlobUrl, putAsset, uploadAssetBlob, uploadNormalMapBlob, uploadProfileBlob as uploadProfileBlobRequest } from "./api"
+import type { StageSlot } from "../../../shared/stages.mjs"
+import { assetsPath, requestJson, AssetApiError, assetBlobUrl, deleteAsset, getAsset, listAssetsPage, profileBlobUrl, putAsset, uploadAssetBlob, uploadNormalMapBlob, uploadProfileBlob as uploadProfileBlobRequest } from "./api"
 import {
   defaultDescriptor,
   formatBytes,
   mergeAfterUpload,
   mergeProfileAfterUpload,
   parseProfileSlotId,
+  PURE_DESCRIPTOR_KINDS,
   precheckProfileUpload,
   precheckUpload,
   textContentType,
@@ -18,12 +20,14 @@ import {
   validateAssetId,
   type AssetDescriptor,
   type AssetKind,
+  type CreatableAssetKind,
 } from "./descriptor.mjs"
 import { useFeedback } from "./feedback"
 
 export interface NewAssetInput {
+  skillType?: string
   id: string
-  kind: AssetKind
+  kind: CreatableAssetKind
   name: string
   image: string
   /** 仅 kind=text：剧本 / 设定文档分类。 */
@@ -42,7 +46,7 @@ function isSameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
-export function useAssets(projectId: string) {
+export function useAssets(projectId: string, single?: { assetId: string; onSaved: () => void }) {
   const feedback = useFeedback()
   // 已加载的素材页（null = 首页加载中）；kind 过滤时即过滤后的列表。
   const [assets, setAssets] = useState<AssetDescriptor[] | null>(null)
@@ -93,6 +97,7 @@ export function useAssets(projectId: string) {
       setListError("")
       setTotal(null)
       setHasMore(false)
+      setLoadingMore(false)
       loadingMoreRef.current = false
       try {
         const page = await listAssetsPage(projectId, { kind: kindParam, limit: ASSET_PAGE_SIZE })
@@ -136,8 +141,10 @@ export function useAssets(projectId: string) {
       if (mySeq !== seqRef.current) return
       notifyApiError("加载更多素材失败：", error)
     } finally {
-      loadingMoreRef.current = false
-      if (mySeq === seqRef.current) setLoadingMore(false)
+      if (mySeq === seqRef.current) {
+        loadingMoreRef.current = false
+        setLoadingMore(false)
+      }
     }
   }, [projectId, kindParam, hasMore, notifyApiError])
 
@@ -154,14 +161,17 @@ export function useAssets(projectId: string) {
     setUploading(false)
   }, [projectId, commitSelectedId])
 
-  // 初次加载与 kind 过滤切换：从第一页重拉（保留当前选择与表单，不打断编辑）。
+  // 地图内的单素材弹窗只加载目标描述符，无需请求素材列表。
+  const singleId = single?.assetId
   useEffect(() => {
-    void reload()
-  }, [reload])
+    if (singleId) void select(singleId)
+    else void reload()
+  }, [reload, singleId])
 
   const dirty = useMemo(() => Boolean(form && saved && !isSameJson(form, saved)), [form, saved])
 
   function upsertInList(asset: AssetDescriptor) {
+    if (kindFilter !== "all" && asset.kind !== kindFilter) return
     setAssets((current) => {
       if (!current) return [asset]
       const index = current.findIndex((candidate) => candidate.id === asset.id)
@@ -223,6 +233,7 @@ export function useAssets(projectId: string) {
       setSaved(structuredClone(asset))
     } catch (error) {
       if (selectedIdRef.current !== assetId) return
+      if (singleId) setListError("无法加载建筑素材，请关闭后重试。")
       notifyApiError("加载素材失败：", error)
     }
   }
@@ -320,7 +331,9 @@ export function useAssets(projectId: string) {
         return false
       }
     }
-    const descriptor = defaultDescriptor(input.kind === "text" ? { ...input, image: input.image === "" ? undefined : input.image } : input)
+    // 文本 / 特效 / 技能无来源图：image 留空时省略字段（纯描述符不带 image）。
+    const imageOptional = input.kind === "text" || PURE_DESCRIPTOR_KINDS.includes(input.kind)
+    const descriptor = defaultDescriptor(imageOptional ? { ...input, image: input.image === "" ? undefined : input.image } : input)
     const error = validateAssetDescriptor(descriptor)
     if (error) {
       feedback.notify("error", error.error, error.path)
@@ -333,14 +346,23 @@ export function useAssets(projectId: string) {
       if (mySeq !== seqRef.current) return false
       if (kindFilter === "all" || result.asset.kind === kindFilter) {
         upsertInList(result.asset)
-      } else {
-        // 新素材不在当前 kind 过滤范围：只累计数，不混入过滤列表。
-        setTotal((current) => (current ?? 0) + 1)
+        setTotal((current) => current === null ? null : current + 1)
       }
       setSaved(structuredClone(result.asset))
       setForm(structuredClone(result.asset))
       commitSelectedId(result.asset.id)
-      feedback.notify("success", `已创建素材 "${result.asset.name}"，接下来请上传${input.kind === "text" ? "文本" : "图像"}。`)
+      feedback.notify(
+        "success",
+        `已创建素材 "${result.asset.name}"，${
+          input.kind === "text"
+            ? "接下来请上传文本。"
+            : input.kind === "effect"
+              ? "接下来请导入 PixelFX 动画 JSON。"
+              : input.kind === "skill"
+                ? input.skillType ? "请在「战斗」页设置数值和所属职业。" : "接下来可在「特效」页选择绑定的特效。"
+                : input.kind === "stage" ? "接下来可调整背景、站位和相机。" : "接下来请上传图像。"
+        }`,
+      )
       return true
     } catch (error) {
       if (mySeq !== seqRef.current) return false
@@ -367,6 +389,7 @@ export function useAssets(projectId: string) {
       setSaved(structuredClone(result.asset))
       // 采用服务端归一化结果（如 building 补 direction_mode），保留为查看基线。
       setForm(structuredClone(result.asset))
+      single?.onSaved()
       feedback.notify("success", "素材已保存。")
       return true
     } catch (error) {
@@ -402,7 +425,8 @@ export function useAssets(projectId: string) {
 
   /** 上传/替换图像字节：替换保持素材 ID 不变（blob 按 sha256 内容寻址）。文本素材走同一路由上传文本字节。 */
   async function uploadImage(file: File, previousSha256?: string): Promise<boolean> {
-    if (!form || selectedIdRef.current !== form.id) return false
+    if (form && PURE_DESCRIPTOR_KINDS.includes(form.kind)) return false
+    if (!form || form.kind === "bgm" || selectedIdRef.current !== form.id) return false
     const isText = form.kind === "text"
     const mySeq = seqRef.current
     const isCurrentAsset = () => mySeq === seqRef.current && selectedIdRef.current === form.id
@@ -432,6 +456,7 @@ export function useAssets(projectId: string) {
       if (mySeq !== seqRef.current) return false
       upsertInList(result.asset)
       if (!isCurrentAsset()) return true
+      single?.onSaved()
       // 服务端已保存图像字段；表单其余未保存编辑保留，dirty 继续由 save 提交。
       setForm((current) => current?.id === form.id ? mergeAfterUpload(current, result.asset) : current)
       setSaved(structuredClone(result.asset))
@@ -451,9 +476,43 @@ export function useAssets(projectId: string) {
     }
   }
 
-  /** 上传与角色主精灵图逐像素对齐的法线 PNG。 */
+  async function uploadStageTexture(slot: StageSlot, file: File) {
+    if (!form?.stage || saving || uploading) return
+    const mySeq = seqRef.current
+    const id = form.id
+    const isCurrentAsset = () => mySeq === seqRef.current && selectedIdRef.current === id
+    setUploading(true)
+    try {
+      if (file.size > 32 * 1024 * 1024 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        throw new Error("请选择不超过 32 MiB 的 PNG、JPEG 或 WebP。")
+      }
+      const size = await decodeImageSize(file)
+      if (!size || Math.max(size.width, size.height) > 8192) throw new Error("图片无法读取或单边超过 8192 像素。")
+      if (!isCurrentAsset()) return
+      const { asset } = await requestJson<{ asset: AssetDescriptor }>(`${assetsPath(projectId, id)}/stage/${slot}`, {
+        method: "POST", body: file,
+        headers: { "Content-Type": file.type, "X-Asset-Previous-SHA256": saved?.stage?.textures?.[slot] ?? "" },
+      })
+      if (mySeq !== seqRef.current) return
+      upsertInList(asset)
+      if (!isCurrentAsset()) return
+      const sha = asset.stage?.textures?.[slot]
+      setForm(current => current?.id === id && current.stage ? {
+        ...current, stage: { ...current.stage, textures: { ...current.stage.textures, [slot]: sha } },
+      } : current)
+      setSaved(asset)
+      feedback.notify("success", "纹理已上传，其他表单修改仍需保存。")
+      return true
+    } catch (error) {
+      if (isCurrentAsset()) notifyApiError("纹理上传失败：", error)
+    } finally {
+      if (mySeq === seqRef.current) setUploading(false)
+    }
+  }
+
+  /** 上传与素材主图逐像素对齐的法线 PNG。 */
   async function uploadNormalMap(file: File): Promise<boolean> {
-    if (!form || form.kind !== "character" || selectedIdRef.current !== form.id) return false
+    if (!form || !["character", "building"].includes(form.kind) || selectedIdRef.current !== form.id) return false
     const mySeq = seqRef.current
     const isCurrentAsset = () => mySeq === seqRef.current && selectedIdRef.current === form.id
     setUploading(true)
@@ -588,6 +647,7 @@ export function useAssets(projectId: string) {
     removeAsset,
     uploadImage,
     uploadNormalMap,
+    uploadStageTexture,
     uploadProfileBlob: uploadProfileAssetBlob,
     saving,
     uploading,

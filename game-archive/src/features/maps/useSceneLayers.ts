@@ -4,7 +4,7 @@
 // 真实贴图来源（素材的 blob URL + render 元数据）。
 import { useMemo } from "react"
 import { assetBlobUrl } from "../assets/api"
-import { scaledBuildingFootprint } from "../../../shared/battlefield.mjs"
+import { buildingOccupiedCells, scaledBuildingFootprint } from "../../../shared/battlefield.mjs"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
 import type { SceneAssetSource } from "./sceneBillboard.mjs"
 import type { DocumentBuildingRef, DocumentPropRef } from "./useDocumentProjections"
@@ -20,7 +20,7 @@ export interface SceneLayersOptions {
 }
 
 export interface SceneLayers {
-  sceneBuildings: Array<{ instanceId: string; x: number; y: number; w: number; h: number; assetId: string; rotation: number; scale: number }>
+  sceneBuildings: Array<{ offsets: [number, number][]; instanceId: string; x: number; y: number; w: number; h: number; assetId: string; rotation: number; scale: number }>
   sceneProps: CanvasPlant[]
   sceneAssetSources: Map<string, SceneAssetSource>
 }
@@ -31,7 +31,8 @@ export function useSceneLayers({ projectId, assetLibrary, docProps, docBuildings
     return docBuildings.map(({ instance_id, x, y, asset_id, rotation, scale = 1 }) => {
       const { w, h } = scaledBuildingFootprint(buildingFootprints[asset_id], scale)
       const [width, height] = rotation % 2 ? [h, w] : [w, h]
-      return { instanceId: instance_id, x, y, w: width, h: height, assetId: asset_id, rotation, scale }
+      const offsets = buildingOccupiedCells({ asset_id, rotation, scale, x: 0, y: 0 }, buildingFootprints)
+      return { offsets, instanceId: instance_id, x, y, w: width, h: height, assetId: asset_id, rotation, scale }
     })
   }, [docBuildings, buildingFootprints])
   // 3D 画布的植物引用（docProps → assetId）。

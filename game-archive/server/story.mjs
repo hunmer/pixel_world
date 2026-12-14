@@ -1,5 +1,8 @@
-import { readFileSync, writeFileSync, mkdirSync, renameSync, readdirSync, statSync } from "node:fs"
+import { isDeepStrictEqual } from "node:util"
+import { createHash } from "node:crypto"
+import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync, readdirSync, statSync } from "node:fs"
 import { basename, dirname, join } from "node:path"
+import { blobPath, readLibrary } from "./assets.mjs"
 import express from "express"
 import {
   defaultStoryDocument,
@@ -9,7 +12,7 @@ import {
   storySourceFingerprint,
   validateStoryDocument,
 } from "../shared/storyGraph.mjs"
-import { mapPath } from "./maps.mjs"
+import { mapPath } from "./map-storage.mjs"
 import { resolveProjectVideo } from "./resource-tree.mjs"
 
 // story.mjs — 故事分支工作区 API：每个档案一份「故事连线档案」。
@@ -72,7 +75,107 @@ export function saveStoryEnvelope(path, envelope) {
   renameSync(temporary, path)
 }
 
-export function registerStoryRoutes(app, { mapsRoot, resourcesRoot, launchStoryPreview, projectExists, authorize = PERMIT_ALL }) {
+function resolveStorySteps(mapsRoot, resourcesRoot, projectId, steps, assetsRoot) {
+  const videos = new Map()
+  for (const refId of new Set(steps.filter((node) => node.kind === "video").map((node) => node.refId))) {
+    const file = resolveProjectVideo(resourcesRoot, projectId, refId)
+    if (!file) return { status: 400, error: `视频资源已不存在：${refId}` }
+    videos.set(refId, file)
+  }
+  const sceneIds = new Set(steps.filter((node) => node.kind === "scene").map((node) => node.refId))
+  const chapters = []
+  if (sceneIds.size > 0) {
+    const sourceRoot = join(mapsRoot, projectId, "story", "captions")
+    const source = readStoryChapters(sourceRoot)
+    const index = storySceneIndex(source)
+    const selected = new Map()
+    for (const id of sceneIds) {
+      const entry = index.get(id)
+      if (!entry) return { status: 400, error: `对话已不存在：${id}` }
+      const ids = selected.get(entry.chapterIndex) ?? new Set()
+      ids.add(id)
+      selected.set(entry.chapterIndex, ids)
+    }
+    for (const [chapterIndex, ids] of selected) {
+      const { id, file } = source[chapterIndex]
+      const raw = JSON.parse(readFileSync(join(sourceRoot, file), "utf8"))
+      const scenes = []
+      for (const scene of Array.isArray(raw?.scenes) ? raw.scenes : []) {
+        if (ids.delete(scene?.id)) scenes.push(scene)
+      }
+      if (ids.size > 0) return { status: 409, error: "对话源已更新，请刷新后重试。" }
+      chapters.push({ ...raw, chapter_id: id, scenes })
+    }
+  }
+  const ids = new Set()
+  for (const chapter of chapters) {
+    for (const scene of chapter.scenes) {
+      if (!Array.isArray(scene.lines)) continue
+      for (const line of scene.lines) {
+        if (typeof line?.background === "string" && line.background.trim()) ids.add(line.background.trim())
+      }
+    }
+  }
+  const backgrounds = new Map()
+  if (ids.size) {
+    for (const asset of readLibrary(assetsRoot, projectId).assets) {
+      if (asset.kind !== "dialogue_background" || !ids.has(asset.id) || !/^[a-f0-9]{64}$/.test(asset.sha256)) continue
+      const path = blobPath(assetsRoot, asset.sha256)
+      if (existsSync(path)) backgrounds.set(asset.id, path)
+    }
+  }
+  return { chapters, videos, backgrounds }
+}
+
+// 从开场沿跨章连线收集剧情，遇到地图交还战役。分支共享后续分组，环路只收集一次。
+export function campaignOpening(mapsRoot, resourcesRoot, projectId, assetsRoot = join(mapsRoot, "..", "assets")) {
+  const flows = readStoryEnvelope(storyPath(mapsRoot, projectId))?.document?.flows ?? []
+  const playable = node => node.kind === "scene" || node.kind === "video"
+  const flow = flows.find(group => group.nodes.some(playable))
+  const files = []
+  const blobs = []
+  if (!flow) return { files, blobs, fingerprint: "" }
+  const groups = new Map(flows.map(group => [group.id, group]))
+  const reachable = new Map([[flow.id, flow]])
+  for (const group of reachable.values()) {
+    if (group.nodes.some(node => node.kind === "map")) continue
+    for (const { to } of group.transitions ?? []) {
+      if (!groups.has(to)) return { error: `找不到后续章节：${to}` }
+      reachable.set(to, groups.get(to))
+    }
+  }
+  const [first, ...nextFlows] = reachable.values()
+  const steps = [first, ...nextFlows].flatMap(group => group.nodes.filter(playable))
+  const result = resolveStorySteps(mapsRoot, resourcesRoot, projectId, steps, assetsRoot)
+  if (result.error) return result
+  const videos = new Map()
+  for (const [refId, source] of result.videos) {
+    const bytes = readFileSync(source)
+    const sha256 = createHash("sha256").update(bytes).digest("hex")
+    const path = `campaign/videos/${sha256}.ogv`
+    videos.set(refId, path)
+    if (files.some(file => file.path === path)) continue
+    files.push({ path, sha256, size: bytes.length, mediaType: "video/ogg" })
+    blobs.push({ sha256, bytes })
+  }
+  const opening = { flow, nextFlows, chapters: result.chapters, videos: Object.fromEntries(videos) }
+  if (result.backgrounds.size) {
+    opening.backgrounds = {}
+    for (const [id, source] of result.backgrounds) {
+      const bytes = readFileSync(source)
+      const sha256 = createHash("sha256").update(bytes).digest("hex")
+      const path = `campaign/backgrounds/${sha256}.img`
+      opening.backgrounds[id] = path
+      if (files.some(file => file.path === path)) continue
+      files.push({ path, sha256, size: bytes.length, mediaType: "application/octet-stream" })
+      blobs.push({ sha256, bytes })
+    }
+  }
+  const fingerprint = createHash("sha256").update(JSON.stringify(opening)).digest("hex")
+  return { opening, files, blobs, fingerprint }
+}
+
+export function registerStoryRoutes(app, { mapsRoot, resourcesRoot, assetsRoot, live, launchStoryPreview, projectExists, authorize = PERMIT_ALL }) {
   const parseStoryBody = express.json({ limit: STORY_BODY_LIMIT })
 
   // 源目录只认项目内导入目录（POST import 建立）：不读仓库、不支持外部目录注入。
@@ -168,6 +271,7 @@ export function registerStoryRoutes(app, { mapsRoot, resourcesRoot, launchStoryP
       document: documentWithDefaults({ flows: envelope?.document?.flows ?? [], ...body.document }),
     }
     saveStoryEnvelope(path, next)
+    live?.rebuild(projectId)
     response.json({
       revision: next.revision,
       updatedAt,
@@ -202,40 +306,11 @@ export function registerStoryRoutes(app, { mapsRoot, resourcesRoot, launchStoryP
       return response.status(400).json({ error: "没有可试玩的视频或对话节点。", path: nodeId === undefined ? "flowId" : "nodeId" })
     }
 
-    const videos = new Map()
-    for (const refId of new Set(steps.filter((node) => node.kind === "video").map((node) => node.refId))) {
-      const file = resolveProjectVideo(resourcesRoot, projectId, refId)
-      if (!file) return response.status(400).json({ error: `视频资源已不存在：${refId}` })
-      videos.set(refId, file)
-    }
-
-    const sceneIds = new Set(steps.filter((node) => node.kind === "scene").map((node) => node.refId))
-    const chapters = []
-    if (sceneIds.size > 0) {
-      const sourceRoot = resolveSourceRoot(projectId)
-      const source = readStoryChapters(sourceRoot)
-      const index = storySceneIndex(source)
-      const selected = new Map()
-      for (const id of sceneIds) {
-        const entry = index.get(id)
-        if (!entry) return response.status(400).json({ error: `对话已不存在：${id}` })
-        const ids = selected.get(entry.chapterIndex) ?? new Set()
-        ids.add(id)
-        selected.set(entry.chapterIndex, ids)
-      }
-      for (const [chapterIndex, ids] of selected) {
-        const { id, file } = source[chapterIndex]
-        const raw = JSON.parse(readFileSync(join(sourceRoot, file), "utf8"))
-        const scenes = []
-        for (const scene of Array.isArray(raw?.scenes) ? raw.scenes : []) {
-          if (ids.delete(scene?.id)) scenes.push(scene)
-        }
-        if (ids.size > 0) return response.status(409).json({ error: "对话源已更新，请刷新后重试。" })
-        chapters.push({ ...raw, chapter_id: id, scenes })
-      }
-    }
-
+    const result = resolveStorySteps(mapsRoot, resourcesRoot, projectId, steps, assetsRoot)
+    if (result.error) return response.status(result.status).json({ error: result.error })
+    const { chapters, videos } = result
     const payload = { flow, chapters, videos: Object.fromEntries(videos) }
+    if (result.backgrounds.size) payload.backgrounds = Object.fromEntries(result.backgrounds)
     if (nodeId !== undefined) payload.nodeId = nodeId
     try {
       await launchStoryPreview(payload)
@@ -343,6 +418,7 @@ export function registerStoryRoutes(app, { mapsRoot, resourcesRoot, launchStoryP
       renameSync(temporary, path)
     }
     const envelope = readStoryEnvelope(storyPath(mapsRoot, request.params.projectId))
+    live?.rebuild(request.params.projectId)
     response.json({
       imported: files.length,
       revision: isPlainObject(envelope) ? envelope.revision : 0,
@@ -390,6 +466,49 @@ export function registerStoryRoutes(app, { mapsRoot, resourcesRoot, launchStoryP
     return { ok: true, value }
   }
 
+  // 章节摘要的 fingerprint 不含台词内容，按原行比对后一起写入背景和转场。
+  app.patch("/api/v1/projects/:projectId/story/chapters/:chapterId/background", parseStoryBody, (request, response) => {
+    if (!requireProject(request, response)) return
+    const { projectId, chapterId } = request.params
+    if (!authorize.write(request, response, projectId)) return
+    const { sceneId, index, expectedLine, background, transition } = request.body ?? {}
+    if (typeof sceneId !== "string" || !Number.isSafeInteger(index) || index < 0 || !isPlainObject(expectedLine)) {
+      return response.status(400).json({ error: "请指定幕、台词序号和原台词。" })
+    }
+    if (transition != null && (background === null || !isPlainObject(transition) ||
+        !["crossfade", "fade_black", "fade_white", "slide_left", "slide_right"].includes(transition.type) ||
+        !Number.isInteger(transition.duration_ms) || transition.duration_ms < 100 || transition.duration_ms > 5000)) {
+      return response.status(400).json({ error: "请选择有效的转场，时长范围为 100 至 5000 毫秒。" })
+    }
+    if (background !== null) {
+      const asset = readLibrary(assetsRoot, projectId).assets.find(a => a.id === background)
+      if (asset?.kind !== "dialogue_background" || !/^[a-f0-9]{64}$/.test(asset.sha256) ||
+          !existsSync(blobPath(assetsRoot, asset.sha256))) {
+        return response.status(400).json({ error: "请选择当前项目中已上传的会话背景图。" })
+      }
+    }
+    if (!existsSync(projectStoryRoot(projectId))) return response.status(404).json({ error: "找不到章节源。" })
+    const findLine = raw => {
+      if (!Array.isArray(raw.scenes)) return
+      const lines = raw.scenes.find(scene => scene?.id === sceneId)?.lines
+      return Array.isArray(lines) ? lines[index] : undefined
+    }
+    const written = patchSourceFile(
+      projectStoryRoot(projectId),
+      (raw, name) => chapterIdOf(raw, name) === chapterId && isDeepStrictEqual(findLine(raw), expectedLine),
+      raw => {
+        const line = findLine(raw)
+        if (background === null) delete line.background
+        else line.background = background
+        if (background === null || transition === null) delete line.transition
+        else if (transition) line.transition = { type: transition.type, duration_ms: transition.duration_ms }
+      },
+    )
+    if (!written) return response.status(409).json({ error: "台词已变化，请重新打开章节后再编辑。" })
+    live?.rebuild(projectId)
+    response.status(204).end()
+  })
+
   app.patch("/api/v1/projects/:projectId/story/chapters/:chapterId", parseStoryBody, (request, response) => {
     if (!requireProject(request, response)) return
     if (!authorize.write(request, response, request.params.projectId)) return
@@ -415,6 +534,7 @@ export function registerStoryRoutes(app, { mapsRoot, resourcesRoot, launchStoryP
       },
     )
     if (!written) return response.status(404).json({ error: `故事源中不存在章节 "${chapterId}"。` })
+    live?.rebuild(request.params.projectId)
     response.json({ source: sourcePayload(sourceRoot) })
   })
 
@@ -444,6 +564,7 @@ export function registerStoryRoutes(app, { mapsRoot, resourcesRoot, launchStoryP
       },
     )
     if (!written) return response.status(404).json({ error: `故事源中不存在幕 "${sceneId}"。` })
+    live?.rebuild(request.params.projectId)
     response.json({ source: sourcePayload(sourceRoot) })
   })
 }

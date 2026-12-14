@@ -9,6 +9,8 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { createApp } from "./app.mjs"
+import { collectReleaseDependencies } from "./releases.mjs"
+import { upsertAsset } from "./assets.mjs"
 import { FIXED_PROJECT_ID } from "./seed-builtin.mjs"
 import { decodePngToRgba, encodeRgbaPng } from "./thumbnails.mjs"
 
@@ -120,6 +122,69 @@ async function writeContentRoot(root) {
 	await writeFile(join(root, "media_manifest.json"), JSON.stringify(manifest))
 	return { heroPng, themeMp3, openingMd, worldTxt }
 }
+
+test("BGM 素材复用固定档案音轨，支持元数据编辑和 Range，不进入战场图片依赖", async (t) => {
+	const directory = await mkdtemp(join(tmpdir(), "game-archive-bgm-"))
+	const seedContentRoot = join(directory, "content")
+	const assetsRoot = join(directory, "assets")
+	const { themeMp3 } = await writeContentRoot(seedContentRoot)
+	const { server, started } = startServer(join(directory, "projects.json"), { seedContentRoot, assetsRoot })
+	t.after(async () => {
+		await stop(server)
+		await rm(directory, { recursive: true, force: true })
+	})
+	await started
+	const base = `http://127.0.0.1:${server.address().port}`
+	await createFixedProject(base)
+	const projects = `${base}/api/v1/projects`
+	const assets = `${projects}/${FIXED_PROJECT_ID}/assets`
+	const url = `${assets}/theme`
+	const descriptor = {
+		kind: "bgm", id: "theme", name: "主题曲", image: "res://assets/audio/bgm/theme.mp3",
+		sha256: createHash("sha256").update(themeMp3).digest("hex"), bytes: themeMp3.length, width: 0, height: 0,
+	}
+	const write = (path, body, method = "PUT") => json(fetch, path, {
+		method, headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+	})
+	assert.equal((await write(url, descriptor)).status, 201)
+	const edited = { ...descriptor, name: "新主题曲", tags: ["标题"] }
+	assert.equal((await write(url, edited)).status, 200)
+	assert.deepEqual((await json(fetch, url)).json.asset, edited)
+	assert.deepEqual((await json(fetch, `${assets}?kind=bgm`)).json.library.assets, [edited])
+	assert.equal((await json(fetch, `${assets}?kind=plant`)).json.total, 0)
+	for (const patch of [{ width: 1, height: 1 }, { render: {} }, { image: "res://assets/audio/sfx/theme.mp3" },
+		{ bytes: 1 }, { sha256: "0".repeat(64) }, { sha256: "" }]) {
+		assert.equal((await write(url, { ...descriptor, ...patch })).status, 400)
+	}
+	assert.equal((await write(url, { ...descriptor, kind: "plant" })).status, 409)
+	assert.equal((await write(`${assets}/generations`, { kind: "bgm", prompt: "test" }, "POST")).status, 400)
+	for (const type of ["image/png", "text/plain", "audio/mpeg"]) {
+		assert.equal((await fetch(`${url}/blob`, { method: "POST", headers: { "content-type": type }, body: themeMp3 })).status, 415)
+	}
+	assert.equal((await fetch(`${url}/thumbnail`)).status, 404)
+	const audio = await fetch(`${url}/blob`)
+	assert.equal(audio.headers.get("content-type"), "audio/mpeg")
+	assert.equal(audio.headers.get("etag"), `"${edited.sha256}"`)
+	assert.deepEqual(Buffer.from(await audio.arrayBuffer()), themeMp3)
+	const part = await fetch(`${url}/blob`, { headers: { range: "bytes=1-4" } })
+	assert.equal(part.status, 206)
+	assert.deepEqual(Buffer.from(await part.arrayBuffer()), themeMp3.subarray(1, 5))
+	const validate = async (document) => (await write(`${assets}/validate-references`, { document }, "POST")).json.ok
+	const dependencies = (document) => collectReleaseDependencies(assetsRoot, FIXED_PROJECT_ID, [document])
+	assert.equal(await validate({ bgm: "theme" }), true)
+	assert.equal(dependencies({ bgm: "theme" }).assets.size, 0)
+	for (const document of [{ props: [{ asset_id: "theme" }] }, { user_assets: { theme: edited } }]) {
+		assert.equal(await validate(document), false)
+		assert.match(dependencies(document).error, /BGM/)
+	}
+	const other = (await write(projects, { name: "其他档案" }, "POST")).json.project.id
+	const otherUrl = `${projects}/${other}/assets/theme`
+	assert.equal((await write(otherUrl, edited)).status, 400)
+	upsertAsset(assetsRoot, other, edited)
+	assert.equal((await fetch(`${otherUrl}/blob`)).status, 404)
+	await writeFile(join(seedContentRoot, "media_manifest.json"), JSON.stringify({ files: [] }))
+	assert.equal((await fetch(`${url}/blob`)).status, 404)
+})
 
 test("内置媒体目录：列出清单条目、按类目/关键词过滤、字节回读与 Range", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "game-archive-media-"))

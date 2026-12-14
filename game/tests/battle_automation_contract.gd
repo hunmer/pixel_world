@@ -287,13 +287,15 @@ func _test_runner_script_exhausted_fail() -> void:
 ## 轮数/步数上限（僵持保护）→ exit 3。
 func _test_runner_limits_exit3() -> void:
 	print("[runner limits exit 3]")
-	# max_turns：双方 hp 拉满互殴不死，撑满轮数上限
+	# max_turns：双方持续待机，避免 AI 选招影响僵持时长
 	var res := ScenarioLoader.load_from_dict({
 		"version": 1, "id": "stalemate_turns", "seed": 42,
 		"battlefield": "res://tests/fixtures/battlefields/building_demo.json",
 		"limits": {"max_turns": 2},
-		"overrides": {"u_p_0": {"hp": 999}, "u_e_0": {"hp": 999}},
-		"factions": {"player": {"mode": "ai"}, "enemy": {"mode": "ai"}},
+		"factions": {
+			"player": {"mode": "script", "script": []},
+			"enemy": {"mode": "script", "script": []},
+		},
 	})
 	var run := Runner.run(res["scenario"])
 	_expect(int(run["exit_code"]) == 3, "max_turns 到达 → exit 3")
@@ -384,6 +386,10 @@ func _test_runner_buff_tick_expire() -> void:
 	if not bool(res_a["ok"]):
 		_expect(false, "场景 A 错误: %s" % String(res_a.get("error", "")))
 		return
+	var skills: Array = res_a["scenario"]["chapter"]["playerUnits"][0][&"skills"]
+	_expect(skills == [&"smite"], "剑士默认只带重击")
+	# 仅为持续时间测试显式授予自增益。
+	skills.append(&"powerSurge")
 	(res_a["scenario"] as Dictionary)["stop_after_steps"] = 1
 	var run_a := Runner.run(res_a["scenario"])
 	_expect(int(run_a["exit_code"]) == 0, "场景 A：施放后 1 步即停（exit 0）")
@@ -410,6 +416,7 @@ func _test_runner_buff_tick_expire() -> void:
 	cfg_b["limits"] = {"max_turns": 2}
 	var res_b := ScenarioLoader.load_from_dict(cfg_b)
 	_expect(bool(res_b["ok"]), "场景 B 加载成功")
+	res_b["scenario"]["chapter"]["playerUnits"][0][&"skills"].append(&"powerSurge")
 	var run_b := Runner.run(res_b["scenario"])
 	_expect(int(run_b["exit_code"]) == 3, "场景 B：max_turns=2 僵持保护（exit 3）")
 	var unit_b: Dictionary = _find_unit((run_b["result"] as Dictionary).get("final_units", []), "u_p_0")

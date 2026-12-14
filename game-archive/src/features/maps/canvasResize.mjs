@@ -19,7 +19,7 @@ import {
 import { MAP_MIN_SIZE, resizeDocument } from "./paintOps.mjs"
 import { MAP_GENERATION_MAX_CELLS } from "./biomes/generate.mjs"
 
-const SIDES = ["playerUnits", "enemyUnits"]
+const SIDES = ["playerUnits", "enemyUnits", "npcUnits"]
 
 function isLayoutObject(value) {
 	return value !== undefined && value !== null && typeof value === "object" && !Array.isArray(value)
@@ -230,7 +230,7 @@ export function resizeCanvas(document, plan, options = {}) {
 	for (const side of SIDES) {
 		const before = Array.isArray(document[side]) ? document[side].length : 0
 		const after = Array.isArray(next[side]) ? next[side].length : 0
-		removed[side] = Math.max(0, before - after)
+		if (side !== "npcUnits" || before) removed[side] = Math.max(0, before - after)
 	}
 	removed.props = Math.max(0, (Array.isArray(document.props) ? document.props.length : 0) - (Array.isArray(next.props) ? next.props.length : 0))
 	removed.buildings = Math.max(0, (Array.isArray(document.buildings) ? document.buildings.length : 0) - (Array.isArray(next.buildings) ? next.buildings.length : 0))

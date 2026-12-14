@@ -21,12 +21,14 @@ import { loadPresets, removePreset, savePresets, upsertPreset, type RegionPreset
 import {
   applyBuildingsMove,
   applyHeightStroke,
+  applyMoveHeight,
   applyRegionMove,
   applyRegionRotation,
   applyTerrainStroke,
   brushCellKeys,
   normalizeRect,
   parseCellKey,
+  planBuildingSwap,
   rectCellKeys,
   rectContains,
   rectWithinGrid,
@@ -36,10 +38,11 @@ import {
 import type { Rect, RegionMoveSourceFill, RegionSnapshot } from "./regionOps.mjs"
 import { standLevelAt } from "./isoProjection.mjs"
 import { eraseScenery, setTileOverride, toSharedFailure, tryInspectEditor } from "./shared"
+import type { ConfirmConfig } from "./dialogs"
 import type { NotifyFn } from "./feedback"
 import type { BattlefieldDocument } from "./shared"
 import type { ApplyEdit } from "./useMapEditor"
-import { isTypingTarget, type BlockLayoutLike } from "./workspaceTools"
+import { isTypingTarget, readBlockLayout, type BlockLayoutLike } from "./workspaceTools"
 import { clampRegionZ, resizeRegionHeight, type RegionHeights, type RegionResize } from "./regionResize"
 import type { CanvasBuildingFootprint, EditorTool, UnitView } from "./types"
 
@@ -48,6 +51,7 @@ type RegionRotationPreview =
   | { ok: false; rect: Rect; error: string }
 
 interface MoveTarget {
+  dz: number
   rect: Rect
   buildingMove?: { ids: readonly string[]; dx: number; dy: number }
 }
@@ -175,27 +179,59 @@ export function useRegionEditing({
     }
   }
 
-  const moveRegion = useCallback((dx: number, dy: number) => {
-    if (!regionRect || (dx === 0 && dy === 0)) return
+  const moveRegion = useCallback((dx: number, dy: number, dz = 0) => {
+    if (!regionRect || (!dx && !dy && !dz)) return
     let dropped = 0
     let selectionOnly = false
     const applied = applyEdit(`移动区域（${dx},${dy}）`, (doc) => {
       const result = applyRegionMove(doc, regionRect, dx, dy, buildingFootprints, moveSourceFill)
       dropped = result.droppedUnits
       selectionOnly = result.moved && result.document === doc
-      return result.document
+      return applyMoveHeight(result.document, { ...regionRect, x: regionRect.x + dx, y: regionRect.y + dy }, undefined, dz, { buildingFootprints, plantFootprints })
     })
     if (applied || selectionOnly) {
       setRegionRect({ ...regionRect, x: regionRect.x + dx, y: regionRect.y + dy })
       if (dropped > 0) notify("warning", `区域移动已丢弃 ${dropped} 个单位（落点不可驻留）。`)
     }
-  }, [regionRect, applyEdit, notify, buildingFootprints, moveSourceFill])
+  }, [regionRect, applyEdit, notify, buildingFootprints, plantFootprints, moveSourceFill])
 
-  const moveBuildings = useCallback((ids: readonly string[], dx: number, dy: number) => {
-    if (dx === 0 && dy === 0) return
+  const [swapRequest, setSwapRequest] = useState<{
+    document: BattlefieldDocument; ids: readonly string[]; dx: number; dy: number
+  } | null>(null)
+  const swapDialog = useMemo<ConfirmConfig | null>(() => {
+    if (!swapRequest) return null
+    const { ids, dx, dy } = swapRequest
+    const base = { title: "移动建筑 · 解决方案", confirmLabel: "互换位置" }
+    try {
+      if (!document || document !== swapRequest.document) throw new Error("地图已变更，请重新移动建筑。")
+      const plan = planBuildingSwap(document, ids, dx, dy, buildingFootprints)
+      const error = lockedBuildingError(plan.document)
+      if (error) throw new Error(error)
+      return {
+        ...base,
+        description: `将建筑「${ids[0]}」与「${plan.otherId}」互换位置，保留各自的朝向和缩放。地形高度不变。`,
+        onConfirm: () => {
+          if (applyEdit("互换建筑位置", (doc) => planBuildingSwap(doc, ids, dx, dy, buildingFootprints).document)) {
+            notify("success", "已互换两座建筑的位置。")
+          }
+        },
+      }
+    } catch (error) {
+      return { ...base, description: toSharedFailure(error).message, confirmDisabled: true, onConfirm: () => {} }
+    }
+  }, [swapRequest, document, buildingFootprints, lockedBuildingError, applyEdit, notify])
+
+  const moveBuildings = useCallback((ids: readonly string[], dx: number, dy: number, dz = 0) => {
+    if (!dx && !dy && !dz) return
     const label = ids.length === 1 ? `移动建筑 ${ids[0]}` : `移动 ${ids.length} 座建筑`
-    applyEdit(label, (doc) => applyBuildingsMove(doc, ids, dx, dy, buildingFootprints))
-  }, [applyEdit, buildingFootprints])
+    applyEdit(label, (doc) => {
+      const moved = applyBuildingsMove(doc, ids, dx, dy, buildingFootprints)
+      return applyMoveHeight(moved, undefined, ids, dz, { buildingFootprints, plantFootprints })
+    }, document ? {
+      label: "解决方案",
+      onClick: () => setSwapRequest({ document, ids, dx, dy }),
+    } : undefined)
+  }, [applyEdit, buildingFootprints, plantFootprints, document])
 
   useEffect(cancelMoveDrag, [cancelMoveDrag, mapId, tool, regionRect, pasteArmed, seizePicking, selectedBuildingIds])
 
@@ -229,9 +265,9 @@ export function useRegionEditing({
         if (tool === "move" && target && !pasteArmed && !seizePicking) {
           if (target.buildingMove) {
             const { ids, dx, dy } = target.buildingMove
-            moveBuildings(ids, dx, dy)
+            moveBuildings(ids, dx, dy, target.dz)
           } else {
-            moveRegion(target.rect.x - source.x, target.rect.y - source.y)
+            moveRegion(target.rect.x - source.x, target.rect.y - source.y, target.dz)
           }
         }
         return
@@ -313,7 +349,7 @@ export function useRegionEditing({
   )
 
   const handlePointerEnterCell = useCallback(
-    (x: number, y: number, dragging: boolean) => {
+    (x: number, y: number, dragging: boolean, dz = 0) => {
       if (pasteArmed) {
         setPasteCell({ x, y })
         return
@@ -324,6 +360,7 @@ export function useRegionEditing({
         const dx = x - drag.x
         const dy = y - drag.y
         const target = {
+          dz,
           rect: { ...source, x: source.x + dx, y: source.y + dy },
           buildingMove: buildingIds ? { ids: buildingIds, dx, dy } : undefined,
         }
@@ -565,16 +602,21 @@ export function useRegionEditing({
     if (!moveTarget) return null
     const { rect, buildingMove } = moveTarget
     let valid = rectWithinGrid(rect, inspectGrid[0]?.length ?? 0, inspectGrid.length)
-    if (valid && buildingMove && document) {
+    let previewLayout
+    if (valid && document && (buildingMove || moveTarget.dz)) {
       try {
-        const { ids, dx, dy } = buildingMove
-        applyBuildingsMove(document, ids, dx, dy, buildingFootprints)
+        const moved = buildingMove
+          ? applyBuildingsMove(document, buildingMove.ids, buildingMove.dx, buildingMove.dy, buildingFootprints)
+          : applyRegionMove(document, regionRect!, rect.x - regionRect!.x, rect.y - regionRect!.y, buildingFootprints, moveSourceFill).document
+        if (moveTarget.dz) {
+          previewLayout = readBlockLayout(applyMoveHeight(moved, rect, buildingMove?.ids, moveTarget.dz, { buildingFootprints, plantFootprints }))
+        }
       } catch {
         valid = false
       }
     }
-    return { ...moveTarget, valid }
-  }, [moveTarget, inspectGrid, document, buildingFootprints])
+    return { ...moveTarget, valid, previewLayout }
+  }, [moveTarget, inspectGrid, document, buildingFootprints, plantFootprints, regionRect, moveSourceFill])
 
   return {
     // 笔刷/区域状态与 setter（装配层画布 props / 跨工具清理用）。
@@ -601,6 +643,8 @@ export function useRegionEditing({
     handlePointerDownCell,
     handlePointerEnterCell,
     movePreview,
+    swapDialog,
+    closeSwapDialog: () => setSwapRequest(null),
     clearMoveTarget,
     cancelMoveDrag,
     // 区域预设。

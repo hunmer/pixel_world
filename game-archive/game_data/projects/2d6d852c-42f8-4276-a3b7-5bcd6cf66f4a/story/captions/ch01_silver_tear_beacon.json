@@ -61,7 +61,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "黎明前的风带着干涩的石粉味。二十年来，东南方的灰潮从未停歇，一年比一年离银泪河更近。"
+          "text": "黎明前的风带着干涩的石粉味。二十年来，东南方的灰潮从未停歇，一年比一年离银泪河更近。",
+          "background": "bg_ch01_border_watchtower"
         },
         {
           "speaker": "hero",
@@ -82,7 +83,8 @@
         {
           "speaker": "hero",
           "emotion": "shock",
-          "text": "怎么会这么快？北岸斥候哨和城邦援军呢？"
+          "text": "怎么会这么快？北岸斥候哨和城邦援军呢？",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "messenger",
@@ -108,7 +110,8 @@
         {
           "speaker": "hero",
           "emotion": "surprised",
-          "text": "你不是在城邦卫队吗？商会不是下了撤退令？"
+          "text": "你不是在城邦卫队吗？商会不是下了撤退令？",
+          "voice_slot": "question"
         },
         {
           "speaker": "best_friend",
@@ -137,7 +140,8 @@
         {
           "speaker": "adjutant",
           "emotion": "serious",
-          "text": "左翼顶住！长枪压低，别让敌骑冲上桥板！长官弃阵跑了，军纪还在——平民全部过桥之前，谁敢后退半步，我先斩了他！"
+          "text": "左翼顶住！长枪压低，别让敌骑冲上桥板！长官弃阵跑了，军纪还在——平民全部过桥之前，谁敢后退半步，我先斩了他！",
+          "background": "bg_ch01_silver_tear_ford"
         },
         {
           "speaker": "best_friend",
@@ -182,12 +186,14 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_war_drum",
-          "text": "帝国重装骑阵向两侧分开。领军将领策马出阵，缓缓掀开了冰冷的铁面甲。"
+          "text": "帝国重装骑阵向两侧分开。领军将领策马出阵，缓缓掀开了冰冷的铁面甲。",
+          "background": "bg_ch01_silver_tear_ford"
         },
         {
           "speaker": "hero",
           "emotion": "shock",
-          "text": "……怎么会是你？"
+          "text": "……怎么会是你？",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "best_friend",
@@ -233,7 +239,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_bridge_collapse",
-          "text": "最后一批平民冲过石桥，承重索被斩断，木栈道轰然坠入河中，暂时隔开了西岸的黑红铁骑。"
+          "text": "最后一批平民冲过石桥，承重索被斩断，木栈道轰然坠入河中，暂时隔开了西岸的黑红铁骑。",
+          "background": "bg_ch01_silver_tear_ford"
         },
         {
           "speaker": "adjutant",

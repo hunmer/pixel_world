@@ -233,12 +233,12 @@ func show_local(projects: Array, root := "") -> void:
 		if project_id.is_empty() or not version is String or version.is_empty():
 			continue
 		var project_name := str(project.get("name", project_id))
-		var action := _add_row(_local, project_name, version, "游玩实时战役" if version == "live" else "游玩战役")
+		var action := _add_row(_local, project_name, "实时" if version == "live" else version, "应用存档")
 		action.pressed.connect(func() -> void: play_local_requested.emit(project_id, version))
-		# Keep prior published campaign save scopes reachable when live appears.
+		# 实时草稿与已发布内容可分别运行，共用同一项目的玩家进度。
 		var published_version: Variant = project.get("recommendedVersion")
 		if version == "live" and published_version is String and not published_version.is_empty():
-			var published_action := _add_row(_local, project_name, published_version, "游玩已发布战役")
+			var published_action := _add_row(_local, project_name, published_version, "应用存档")
 			published_action.pressed.connect(func() -> void: play_local_requested.emit(project_id, published_version))
 	if _local.get_child_count() == 0:
 		_local.add_child(_label("本地同步目录没有已发布的档案", UIThemeScript.TEXT_DIM))
@@ -252,10 +252,11 @@ func show_installed(projects: Array) -> void:
 		var versions: Variant = project.get("versions", {})
 		if not versions is Dictionary:
 			continue
-		for version_key: Variant in versions:
-			var version := str(version_key)
-			var action := _add_row(_installed, String(project.get("name", project_id)), version, "游玩战役")
-			action.pressed.connect(func() -> void: play_requested.emit(server_id, project_id, version))
+		var version := StudioInstaller.active_campaign_version(versions, "")
+		if version.is_empty():
+			continue
+		var action := _add_row(_installed, String(project.get("name", project_id)), version, "应用存档")
+		action.pressed.connect(func() -> void: play_requested.emit(server_id, project_id, version))
 	if _installed.get_child_count() == 0:
 		_installed.add_child(_label("还没有安装项目", UIThemeScript.TEXT_DIM))
 

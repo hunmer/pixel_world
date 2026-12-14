@@ -50,6 +50,7 @@ var _shop: Control
 var _srpg: Control
 var _srpg_screen_id := ""
 var _creating_adventure := false
+var _playing_opening := false
 var _settling_shop_trade := false
 var _starting_campaign := false
 static var _checked_startup_update := false
@@ -68,12 +69,49 @@ var _srpg_state := {
 
 var _town: Node2D
 var _town_prep := false
+var _loading_town := false
 
 
 func _enter_home(scene_id := "") -> bool:
+	# 读档会先释放旧营地。界面返回则复用原地图、角色和镜头。
+	if _town != null and scene_id.is_empty():
+		_show_town()
+		return true
 	var sess := session()
 	if sess == null or not sess.has_method("load_scene_map"):
 		return false
+	if scene_id.is_empty() and sess.has_method("has_home_map") and not sess.has_home_map():
+		return false
+	# 无序章的新游戏已有建档遮罩，沿用它的进度与关闭时机。
+	if _creating_adventure:
+		_loading_screen.set_loading_text("正在进入营地…")
+		return _build_town(sess, scene_id)
+	_loading_town = true
+	_loading_screen.show_loading("正在进入营地…", true)
+	_loading_screen.set_loading_progress(0.0)
+	# 先让遮罩上屏，再同步解析地图和创建 3D 场景。
+	await get_tree().create_timer(ADVENTURE_LOADING_INTRO_SECONDS, true, false, true).timeout
+	if not _loading_town:
+		return false
+	var entered := _build_town(sess, scene_id)
+	if entered:
+		_loading_screen.set_loading_progress(1.0)
+		await get_tree().process_frame
+		if not _loading_town:
+			return true
+		await get_tree().create_timer(ADVENTURE_LOADING_REVEAL_SECONDS, true, false, true).timeout
+	_finish_town_loading()
+	return entered
+
+
+func _finish_town_loading() -> void:
+	if _loading_town:
+		_loading_town = false
+		if is_instance_valid(_loading_screen):
+			_loading_screen.hide_loading()
+
+
+func _build_town(sess: Node, scene_id: String) -> bool:
 	var loaded: Dictionary = sess.load_scene_map(scene_id)
 	if loaded.is_empty():
 		return false
@@ -85,6 +123,8 @@ func _enter_home(scene_id := "") -> bool:
 	_town.name = "Town"
 	_town.chapter = loaded.chapter
 	_town.facility_requested.connect(_use_facility)
+	_town.dialogue_mount = mount_overlay
+	_town.input_blocked = func(): return _creating_adventure or _loading_town or modal_open()
 	_screens.add_child(_town)
 	_show_town()
 	return true
@@ -107,9 +147,7 @@ func _show_town() -> void:
 
 
 func _home_or_map() -> void:
-	if _town != null:
-		_show_town()
-	elif not _enter_home():
+	if not await _enter_home():
 		show_srpg("worldmap")
 
 
@@ -133,7 +171,7 @@ func _use_facility(action: String) -> void:
 
 
 func _on_town_click(event: InputEvent) -> void:
-	if _town == null or not _town.visible or _creating_adventure or modal_open():
+	if _town == null or not _town.visible or _creating_adventure or _loading_town or modal_open():
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_town.walk_to_screen(event.position)
@@ -147,7 +185,7 @@ func _town_menu() -> void:
 	for entry: Dictionary in session().scene_maps():
 		if entry.source != _town.chapter.get("scene_source", ""):
 			actions.append({"text": entry.name, "id": "scene:" + str(entry.id)})
-	var menu := open_modal(_town.chapter.name, "在设施旁按 E 互动。前往指挥大帐或营门可选择战场。", actions)
+	var menu := open_modal(_town.chapter.name, "靠近居民或设施按 E 互动，也可点击居民走近交谈。前往指挥大帐或营门可选择战场。", actions)
 	menu.connect("chosen", func(choice: String) -> void:
 		match choice:
 			"exit": go_levels()
@@ -165,8 +203,8 @@ func _town_menu() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _town != null and _town.visible and not _creating_adventure and not modal_open():
-		_town.poll_movement()
+	if _town != null and _town.visible and not _creating_adventure and not _loading_town and not modal_open():
+		_town.poll_movement(_delta)
 
 
 func _ready() -> void:
@@ -216,8 +254,12 @@ func _ready() -> void:
 		var preferences := ConfigFile.new()
 		preferences.load(studio_preferences_path)
 		var preferred: Variant = preferences.get_value("startup", "campaign", [])
-		sess.call("restore_installed_campaign", studio_installer, preferred if preferred is Array else [])
-		if not already_open and not _checked_startup_update:
+		var local_root := str(preferences.get_value("startup", "local_root", ""))
+		sess.call("restore_installed_campaign", studio_installer, preferred if preferred is Array else [], local_root)
+		if not sess.call("is_studio_campaign") and not _has_campaign_content(sess) and get_tree().current_scene == self:
+			get_tree().change_scene_to_file.call_deferred("res://scenes/StudioProjects.tscn")
+			return
+		if not already_open and local_root.is_empty() and not _checked_startup_update:
 			var identity: Array = sess.call("studio_identity")
 			if identity.size() == 3:
 				_checked_startup_update = true
@@ -266,44 +308,31 @@ func _apply_startup_update(sess: Node, client: StudioClient, url: String, identi
 	_loading_screen.hide_loading()
 	if not updated.get("ok", false):
 		return str(updated.error)
-	var result: Dictionary = sess.call("inherit_studio_profiles", previous, updated)
-	if result.get("ok", false):
-		result = sess.call("open_installed_campaign", client.installer, updated)
+	var result: Dictionary = sess.call("open_installed_campaign", client.installer, updated)
 	if not result.get("ok", false):
 		client.installer.set_active_version(identity[0], identity[1], active)
 		return str(result.error)
 	StudioClientScript.remember_campaign(studio_preferences_path, updated)
+	var cleaned: Dictionary = sess.call("clean_installed_versions", client.installer, identity[0], identity[1])
+	if not cleaned.ok:
+		push_warning(str(cleaned.get("error", "无法清理旧版本")))
 	return ""
 
 
 func _finish_campaign_startup(sess: Node, update_failure := "") -> void:
 	var has_profile := not CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty()
-	var startup_notice := ""
-	if srpg_ui and not has_profile and _has_campaign_content(sess):
-		var recent_id := _recent_profile_id(sess)
-		if not recent_id.is_empty():
-			var loaded := CampaignFormatScript.call_dict(sess, "load_profile", [recent_id])
-			has_profile = bool(loaded.get("ok", false))
-			startup_notice = str(loaded.get("notice", ""))
+	if srpg_ui and not has_profile and get_tree().current_scene == self and sess != null and sess.call("is_studio_campaign"):
+		var identity: Array = sess.call("studio_identity")
+		_enter_game.call_deferred(identity[1], update_failure)
+		return
 	if sess != null and sess.has_signal("changed"):
 		sess.connect("changed", Callable(self, "_on_session_changed"))
 	if srpg_ui:
-		# 有档恢复进度。工作室入口已点过「游玩」，无档时直接选难度。
 		if has_profile:
 			if not CampaignFormatScript.call_raw_dict(sess, "get_last_result").is_empty():
 				show_srpg("results")
 			else:
 				_home_or_map()
-			if not update_failure.is_empty():
-				startup_notice = "档案更新失败，继续使用当前版本。\n%s\n%s" % [update_failure, startup_notice]
-				update_failure = ""
-			if not startup_notice.is_empty():
-				if not CampaignFormatScript.call_raw_dict(sess, "get_interrupted_battle").is_empty():
-					_open_interrupted_battle_prompt(startup_notice)
-				else:
-					open_error("存档提示", startup_notice)
-		elif sess != null and sess.has_method("is_studio_campaign") and sess.call("is_studio_campaign"):
-			go_new_adventure()
 		else:
 			show_srpg("title")
 	elif has_profile:
@@ -312,6 +341,14 @@ func _finish_campaign_startup(sess: Node, update_failure := "") -> void:
 		go_save_select()
 	if not update_failure.is_empty() and not modal_open():
 		open_error("档案更新失败", "%s\n继续使用当前版本。" % update_failure)
+
+
+func _enter_game(project_id: String, failure: String) -> void:
+	if not failure.is_empty():
+		var modal := open_error("档案更新失败", "%s\n继续使用当前版本。" % failure)
+		await modal.chosen
+	if get_node("/root/SceneArgs").call("enter_project", project_id) != OK:
+		open_error("启动失败", "无法打开游戏入口。")
 
 
 func session() -> Node:
@@ -444,14 +481,22 @@ func _build_srpg_model(screen_id: String) -> Dictionary:
 	var sess := session()
 	match screen_id:
 		"title":
-			return SrpgAdapter.title_model(sess)
+			var model := SrpgAdapter.title_model(sess)
+			if sess != null and sess.has_method("studio_identity"):
+				var identity: Array = sess.call("studio_identity")
+				if identity.size() == 3:
+					var prefs := ConfigFile.new()
+					prefs.load(studio_preferences_path)
+					var key := JSON.stringify(identity.slice(0, 2)).sha256_text()
+					model.subtitle = "当前档案 · %s" % prefs.get_value("project_names", key, identity[1])
+			return model
 		"new_adventure":
 			return SrpgAdapter.new_adventure_model(sess)
 		"worldmap":
 			return SrpgAdapter.worldmap_model(sess, String(_srpg_state.chapter_id))
 		"shop":
 			var shop := SrpgAdapter.shop_model(sess)
-			shop["back_text"] = {"prep": "返回整备", "town": "返回主城"}.get(_srpg_state.shop_return, "返回地图")
+			shop["back_text"] = {"prep": "返回整备", "town": "返回营地"}.get(_srpg_state.shop_return, "返回地图")
 			return shop
 		"prep":
 			var prep := SrpgAdapter.prep_model(
@@ -481,7 +526,9 @@ func _build_srpg_model(screen_id: String) -> Dictionary:
 
 ## SrpgScreen 唯一入口：所有按钮只发 action，这里转发到权威接口。
 func _on_srpg_action(action: String, payload: Dictionary) -> void:
-	if _creating_adventure or _starting_campaign:
+	if _playing_opening:
+		return
+	if _creating_adventure or _loading_town or _starting_campaign:
 		return
 	var sess := session()
 	var screen := String(payload.get("screen_id", _srpg_screen_id))
@@ -611,19 +658,20 @@ func _confirm_shop_trade(sess: Node, item_id: String, selling: bool) -> void:
 			return
 		var price := int(entry["sell_price"] if selling else entry["price"])
 		var gold := int(shop["gold"])
-		var verb := "卖出" if selling else "购买"
+		var category := str(entry.get("category", "items"))
+		var verb := str({"repairs": "维修", "forge": "强化"}.get(category, "卖出" if selling else "购买"))
 		var payment := "获得" if selling else "花费"
 		var balance := gold + price if selling else gold - price
 		var modal := open_modal(verb + "确认", "%s %s ×1，%s %d 金币。\n交易后持有 %d 金币。" % [verb, entry["name"], payment, price, balance], [
 			{"text": verb, "semantic": 0, "id": "confirm", "focus": true},
 			{"text": "取消", "semantic": 1, "id": "cancel"},
 		])
-		modal.connect("chosen", _on_shop_trade_chosen.bind(item_id, str(entry["name"]), selling))
+		modal.connect("chosen", _on_shop_trade_chosen.bind(item_id, str(entry["name"]), selling, category))
 		return
 	_refresh_srpg()
 
 
-func _on_shop_trade_chosen(action_id: String, item_id: String, item_name: String, selling: bool) -> void:
+func _on_shop_trade_chosen(action_id: String, item_id: String, item_name: String, selling: bool, category: String) -> void:
 	if _srpg_screen_id != "shop" or _settling_shop_trade:
 		return
 	_srpg.get_view("shop").restore_trade_selection(item_id)
@@ -631,8 +679,13 @@ func _on_shop_trade_chosen(action_id: String, item_id: String, item_name: String
 		_refresh_srpg()
 		return
 	_settling_shop_trade = true
-	var result := CampaignFormatScript.call_dict(session(), "sell_item", [item_id]) if selling else (
-		CampaignFormatScript.call_dict(session(), "buy_item", [item_id, 1]))
+	var result: Dictionary
+	if category in ["weapons", "repairs", "forge"]:
+		result = CampaignFormatScript.call_dict(session(), "purchase_weapon_offer", [item_id])
+	elif selling:
+		result = CampaignFormatScript.call_dict(session(), "sell_item", [item_id])
+	else:
+		result = CampaignFormatScript.call_dict(session(), "buy_item", [item_id, 1])
 	_settling_shop_trade = false
 	_refresh_srpg()
 	var success := bool(result.get("ok", false))
@@ -640,6 +693,10 @@ func _on_shop_trade_chosen(action_id: String, item_id: String, item_name: String
 	if success:
 		notice = "「%s」我收了，给你 %d G。" % [item_name, result["total_gain"]] if selling else (
 			"谢谢你！「%s」收好了。" % item_name)
+		if category == "repairs":
+			notice = "「%s」耐久已恢复。" % item_name
+		elif category == "forge":
+			notice = "「%s」强化成功，威力 +1。" % item_name
 	_srpg.get_view("shop").show_feedback(notice, success)
 
 
@@ -658,9 +715,9 @@ func _recent_profile_id(sess: Node) -> String:
 
 func _title_continue(sess: Node) -> void:
 	if CampaignFormatScript.call_raw_dict(sess, "get_profile").is_empty():
-		if not _load_profile(sess, _recent_profile_id(sess)):
-			return
-	if _town != null or _enter_home():
+		_load_profile(sess, _recent_profile_id(sess))
+		return
+	if await _enter_home():
 		return
 	var continue_level: Dictionary = CampaignFormatScript.call_raw_dict(sess, "get_last_opened_level")
 	if not continue_level.is_empty():
@@ -692,14 +749,65 @@ func _load_profile(sess: Node, profile_id: String) -> bool:
 	_srpg_state.chapter_id = ""
 	_srpg_state.selected_unit_id = ""
 	_drop_town()
-	_home_or_map()
-	var notice := str(loaded.get("notice", ""))
+	_enter_adventure(sess, CampaignFormatScript.call_raw_dict(sess, "campaign_opening"), str(loaded.get("notice", "")))
+	return true
+
+
+func _enter_adventure(sess: Node, opening: Dictionary, notice := "", created := false) -> void:
+	if not opening.is_empty():
+		var seen: Array = sess.story_seen_scenes("@opening")
+		# 旧包的 done 只代表首组播完，沿原连线接续，避免重放序章。
+		var chained: bool = not opening.get("nextFlows", []).is_empty()
+		if "done" in seen and chained and "chain_done" not in seen and notice.is_empty():
+			opening.skipFirst = true
+		elif "done" in seen:
+			opening = {}
+	if not opening.is_empty():
+		_playing_opening = true
+		_screens.hide()
+		var player := (load("res://scenes/StoryFlowPreview.tscn") as PackedScene).instantiate()
+		player.set("embedded", true)
+		player.connect("first_group_finished", sess.mark_story_scene_seen.bind("@opening", "done"))
+		mount_overlay(player)
+		var bgm := get_node_or_null("/root/Bgm") as AudioStreamPlayer
+		var resume_music := bgm != null and bgm.playing and not bgm.stream_paused
+		if resume_music:
+			bgm.stream_paused = true
+		player.call("start_preview", opening)
+		var success: bool = await player.completed
+		if resume_music:
+			bgm.stream_paused = false
+		var map_id := str(player.destination_map)
+		var chapter_name := str(player.chapter_name)
+		if success:
+			var marker := "done" if opening.get("nextFlows", []).is_empty() else "chain_done"
+			sess.mark_story_scene_seen("@opening", marker)
+		_modal_layer.remove_child(player)
+		player.queue_free()
+		_screens.show()
+		_playing_opening = false
+		if not success:
+			sess.leave_profile()
+			show_srpg("title")
+			return
+		if not map_id.is_empty():
+			var target: Dictionary = sess.story_map_target(map_id)
+			if target.is_empty():
+				show_srpg("worldmap")
+				open_error("章节地图未发布", "《%s》关联的地图未包含在当前战役版本中。" % chapter_name)
+			elif target.get("mapType") == "scene":
+				await _enter_home(target.id)
+			else:
+				show_srpg("worldmap")
+				_enter_chapter(sess, target.id)
+			return
+	if not await _enter_home():
+		show_srpg("prep" if created and not str(_srpg_state.chapter_id).is_empty() else "worldmap")
 	if not notice.is_empty():
 		if not CampaignFormatScript.call_raw_dict(sess, "get_interrupted_battle").is_empty():
 			_open_interrupted_battle_prompt(notice)
 		else:
 			open_error.call_deferred("存档提示", notice)
-	return true
 
 
 func _open_interrupted_battle_prompt(notice: String) -> void:
@@ -788,7 +896,7 @@ func _confirm_adventure(id: String, overrides: Dictionary) -> void:
 	var confirmation: Control = view.call("make_confirmation", preset, overrides)
 	var modal := open_modal("难度已锁定 · %s %s" % [preset["name"], preset["en"]], "", [
 		{"text": "◂ 重新选择", "semantic": 1, "id": "cancel"},
-		{"text": "前往战前整备 ▸", "semantic": 0, "id": "confirm", "focus": true},
+		{"text": "开始游戏", "semantic": 0, "id": "confirm", "focus": true},
 	], false, "", "", true, [], "", {"body": confirmation, "icon": preset["icon"], "close_button": true})
 	modal.connect("chosen", func(choice: String) -> void:
 		if choice == "confirm":
@@ -854,8 +962,9 @@ func _create_adventure(sess: Node, difficulty: String, overrides: Dictionary) ->
 	_srpg_state.selected_unit_id = ""
 	_srpg_state.selected_entry_id = ""
 	_srpg_state.active_tab = "deploy"
-	if not _enter_home():
-		show_srpg("prep" if not str(_srpg_state.chapter_id).is_empty() else "worldmap")
+	var opening := CampaignFormatScript.call_raw_dict(sess, "campaign_opening")
+	if opening.is_empty():
+		_enter_adventure(sess, opening, "", true)
 	var fill_start := Time.get_ticks_msec()
 	var fill_end := reveal_at - int(ADVENTURE_LOADING_REVEAL_SECONDS * 1000.0)
 	var now := fill_start
@@ -867,8 +976,13 @@ func _create_adventure(sess: Node, difficulty: String, overrides: Dictionary) ->
 		var portion := minf(inverse_lerp(fill_start, fill_end, now), 1.0)
 		_loading_screen.set_loading_progress(lerpf(ADVENTURE_LOADING_MAP_PROGRESS, 1.0, portion))
 	_loading_screen.set_loading_progress(1.0)
-	await get_tree().create_timer(ADVENTURE_LOADING_REVEAL_SECONDS, true, false, true).timeout
+	while Time.get_ticks_msec() < reveal_at:
+		await get_tree().process_frame
+		if not _creating_adventure:
+			return
 	_finish_adventure_loading()
+	if not opening.is_empty():
+		_enter_adventure(sess, opening, "", true)
 
 
 func _finish_adventure_loading() -> void:
@@ -879,6 +993,7 @@ func _finish_adventure_loading() -> void:
 
 
 func _exit_tree() -> void:
+	_finish_town_loading()
 	_finish_adventure_loading()
 
 
@@ -922,7 +1037,7 @@ func _equip(sess: Node, payload: Dictionary) -> void:
 	var unit_id := String(payload.get("unit_id", _srpg_state.selected_unit_id))
 	# 视图 payload 键兼容：entry_id（约定）/ item_id（prep 视图历史键）/ id。
 	var entry_id := String(payload.get("entry_id", payload.get("item_id", payload.get("id", ""))))
-	var result: Dictionary = CampaignFormatScript.call_dict(sess, "equip_item", [unit_id, entry_id])
+	var result: Dictionary = CampaignFormatScript.call_dict(sess, "equip_item", [unit_id, entry_id, bool(payload.get("replace_broken", false))])
 	if not bool(result.get("ok", false)):
 		open_error("装备失败", CampaignFormatScript.as_text(result.get("error", ""), "未知错误"))
 
@@ -1038,7 +1153,9 @@ func request_battle(level_id: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _starting_campaign and modal_open():
 		return
-	if _creating_adventure or _starting_campaign:
+	if _playing_opening:
+		return
+	if _creating_adventure or _loading_town or _starting_campaign:
 		get_viewport().set_input_as_handled()
 		return
 	if _modal_layer.get_child_count() > 0:
@@ -1049,7 +1166,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode in [KEY_ESCAPE, KEY_M]:
 			_town_menu()
 		elif _town.CURSOR_KEY_DIRECTIONS.has(event.keycode):
-			_town.step(_town.CURSOR_KEY_DIRECTIONS[event.keycode])
+			_town.step(_town.CURSOR_KEY_DIRECTIONS[event.keycode], event.shift_pressed)
 		else:
 			return
 		get_viewport().set_input_as_handled()

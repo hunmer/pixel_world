@@ -109,7 +109,8 @@ function UploadSlotButton({
   )
 }
 
-function AddKeyRow({
+/** 新增键行：Input + 提交按钮，onAdd 返回错误文案或 null（语音/对话组共用）。 */
+export function AddKeyRow({
   label,
   placeholder,
   disabled,

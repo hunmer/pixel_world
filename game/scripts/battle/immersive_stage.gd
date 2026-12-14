@@ -18,12 +18,23 @@
 class_name ImmersiveStage
 extends SubViewport
 
+const PixelFxPlayerScript = preload("res://scripts/battle/pixel_fx_player.gd")
+
+var _fx_player: Node
+var _fx_waiting := false
+
 signal presentation_started(event: Dictionary)
 signal presentation_finished(event: Dictionary, skipped: bool)
 ## 每次出手循环开始前发出（pseudo_event.anim 已按实际 source 武器解析），
 ## 宿主接 BattleSfx.play_strike；impact_presented 宿主接 BattleSfx.play_impact。
 signal strike_scheduled(pseudo_event: Dictionary)
 signal impact_presented(impact: Dictionary)
+
+## 预览专属收场前等待（可选回调）：设为非空时，present_units 在退出转场
+## （_play_exit）之前、单位/站位/地板仍搭在台上（_presenting 为真）期间挂起，
+## 供宿主等未播完的命中特效等长尾表现自然播完；回调内自行响应 request_skip、
+## cancel、宿主销毁与超时。真实战斗不设置（默认空 Callable），行为零变化。
+var before_exit_hook: Callable = Callable()
 
 const ImmersiveStageLayoutScript = preload("res://scripts/battle/immersive_stage_layout.gd")
 const BattleBackdropScript = preload("res://scripts/battle/battle_backdrop.gd")
@@ -61,6 +72,7 @@ var _unit_root: Node3D = null
 var _floor_root: Node3D = null
 var _backdrop: BattleBackdropScript
 var _backdrop_scene := 0
+var _backdrop_config: Dictionary = {}
 var _ui_layer: CanvasLayer = null
 var _float_container: Control = null
 var _fade_rect: ColorRect = null
@@ -75,7 +87,6 @@ var _skip_requested := false
 var _cancelled := false
 var _speed := 1.0
 var _skipped := false
-var _last_event: Dictionary = {}
 var _real_units := {}      ## id -> 真实单位 dict（只读）
 var _stage_units := {}     ## id -> 代理单位 dict（HP 推进）
 var _source_sprites := {}
@@ -110,8 +121,14 @@ func is_presenting() -> bool:
 	return _presenting
 
 
-func set_backdrop_scene(index: int) -> void:
+## 等待中的宿主侧跳过检测（配合 before_exit_hook 轮询用）。
+func is_skip_requested() -> bool:
+	return _skip_requested
+
+
+func set_backdrop_scene(index: int, config: Dictionary = {}) -> void:
 	_backdrop_scene = index
+	_backdrop_config = config
 
 
 ## 仅搭建预览站位。传入的单位数据与正式演出共用代理表现。
@@ -167,10 +184,11 @@ func present_units(event: Dictionary, units: Dictionary, anim_speed: float = 1.0
 	_skip_requested = false
 	_skipped = skipped
 	_speed = clampf(anim_speed, 0.1, 8.0)
-	_last_event = event
 	_real_units = units
 	presentation_started.emit(event)
 	_build_stage(event)
+	if not skipped and event.has(&"pixel_fx") and not event[&"pixel_fx"].is_empty():
+		_anim.pixel_player = _ensure_fx_player()
 	await get_tree().process_frame
 	if not is_inside_tree():
 		_teardown()
@@ -209,6 +227,8 @@ func present_units(event: Dictionary, units: Dictionary, anim_speed: float = 1.0
 					if is_instance_valid(sprite) and not bool(sprite.unit.get(&"isDead", false)):
 						sprite.set_pose(CharacterSheet.POSE_IDLE, _slots[unit_id][&"facing"])
 				await _hold_after_strike()
+				if impact.get("died", false) and not _cancelled and not _skip_requested:
+					await _fade_defeated_target(impact.target_id)
 			if is_instance_valid(striker):
 				striker.set_hovered(false)
 			if _cancelled:
@@ -220,6 +240,10 @@ func present_units(event: Dictionary, units: Dictionary, anim_speed: float = 1.0
 		_reassert_deaths()
 	if _cancelled:
 		return
+	if not before_exit_hook.is_null():
+		await before_exit_hook.call()
+		if _cancelled:
+			return
 	await _play_exit()
 	if _cancelled:
 		return
@@ -231,6 +255,8 @@ func present_units(event: Dictionary, units: Dictionary, anim_speed: float = 1.0
 ## 整体跳过请求（宿主 skip 输入）：当前出手立即收尾，剩余 impact 只推进状态不再演出。
 func request_skip() -> void:
 	_skip_requested = true
+	if is_instance_valid(_fx_player):
+		_fx_player.clear()
 	if _anim != null and _anim.is_playing():
 		_anim.skip()
 
@@ -258,7 +284,7 @@ func _exit_tree() -> void:
 func _build_stage(event: Dictionary, participants: Array = []) -> void:
 	_ensure_nodes()
 	_teardown_dynamic()
-	var scene := _backdrop.apply_scene(_backdrop_scene)
+	var scene := _backdrop.apply_scene(_backdrop_scene, _backdrop_config, weapon_chapter)
 	var show_floor := scene == null or scene.use_stage_floor
 	var align_side_facing := scene != null and scene.align_side_facing
 	if participants.is_empty():
@@ -370,6 +396,8 @@ func _teardown_dynamic() -> void:
 
 
 func _teardown() -> void:
+	if is_instance_valid(_fx_player):
+		_fx_player.clear()
 	_teardown_dynamic()
 	_presenting = false
 	_current_impact_index = -1
@@ -379,11 +407,15 @@ func _teardown() -> void:
 ## ————— 演出流程 —————
 
 
-## 固定停留按实际时间计算，保持待机动画运行，并允许跳过或关闭场景。
+## 每次出手至少停留原有时长，再等本次图集和粒子自然结束。播放器按素材时长兜底。
 func _hold_after_strike() -> void:
 	var until := Time.get_ticks_msec() + POST_STRIKE_HOLD_MS
-	while not _skip_requested and not _cancelled and Time.get_ticks_msec() < until:
+	while not _skip_requested and not _cancelled:
+		_fx_waiting = is_instance_valid(_fx_player) and _fx_player.active_count() > 0
+		if not _fx_waiting and Time.get_ticks_msec() >= until:
+			break
 		await get_tree().process_frame
+	_fx_waiting = false
 
 
 ## 进入/退出转场：逐帧步进，时长随演出倍速缩短（speed=8 时约 1 帧），
@@ -455,6 +487,11 @@ func _apply_impact_state(impact: Dictionary) -> void:
 	var target_id := StringName(impact.get(&"target_id", &""))
 	if not _stage_units.has(target_id):
 		return
+	if impact.has("source_hp_after") and _stage_units.has(impact.source_id):
+		_stage_units[impact.source_id].hp = impact.source_hp_after
+		var source_sprite: UnitSprite3D = _sprites.get(impact.source_id)
+		if is_instance_valid(source_sprite):
+			source_sprite._refresh_hp_bar()
 	var proxy: Dictionary = _stage_units[target_id]
 	proxy[&"hp"] = int(impact.get(&"hp_after", proxy.get(&"hp", 0)))
 	var died := bool(impact.get(&"died", false))
@@ -465,15 +502,26 @@ func _apply_impact_state(impact: Dictionary) -> void:
 	if sprite == null or not is_instance_valid(sprite):
 		return
 	if died and not _skip_requested:
-		# 先倒地渐隐，再隐藏（update_state 见 isDead 会立即 visible=false，抢先了渐隐）。
-		sprite.set_pose(CharacterSheet.POSE_DOWNED)
-		var tween := sprite.create_tween()
-		tween.tween_method(sprite.fade_alpha, 1.0, 0.0, DEATH_FADE)
-		tween.tween_callback(func() -> void:
-			if is_instance_valid(sprite):
-				sprite.update_state())
-		_death_tweens.append(tween)
+		# 命中时只刷新血条。特效和尾粒子仍需要可见的目标作为锚点。
+		sprite._refresh_hp_bar()
 	else:
+		sprite.update_state()
+
+
+func _fade_defeated_target(target_id: StringName) -> void:
+	var sprite: UnitSprite3D = _sprites.get(target_id)
+	if not is_instance_valid(sprite):
+		return
+	sprite.set_pose(CharacterSheet.POSE_DOWNED)
+	var tween := sprite.create_tween()
+	_death_tweens.append(tween)
+	tween.tween_method(sprite.fade_alpha, 1.0, 0.0, DEATH_FADE / _speed)
+	while tween.is_valid() and not _skip_requested and not _cancelled and is_inside_tree():
+		await get_tree().process_frame
+	if tween.is_valid():
+		tween.kill()
+	_death_tweens.erase(tween)
+	if is_instance_valid(sprite):
 		sprite.update_state()
 
 
@@ -516,6 +564,36 @@ func _cell_to_screen(x: int, y: int) -> Vector2:
 	if _camera == null:
 		return Vector2.ZERO
 	return _camera.unproject_position(IsoProjection.grid_to_world(Vector2i(x, y), 0.0) + Vector3(0.0, 0.5, 0.0))
+
+
+## 参战单位在舞台视口的脚底锚点（像素）：代理精灵真实 global_position（脚底原点），
+## 代理缺失时回退到站位格地面（grid_to_world(cell, 0.0)），不再上抬半身。
+## 只读查询，供预览技能特效等外部表现层把图集 pivot 对齐角色脚底；不影响演出状态与结算。
+## 飘字走 BattleFx.spawn_action_float_text 独立链路，不受本函数影响。
+## 无槽位 / 相机无效 / 点在相机后方返回 Vector2(-1,-1)。
+func unit_anchor_screen(unit_id: StringName) -> Vector2:
+	var point := Vector3.ZERO
+	var sprite: UnitSprite3D = _sprites.get(unit_id)
+	if sprite != null and is_instance_valid(sprite):
+		point = sprite.global_position
+	else:
+		var slot: Dictionary = _slots.get(unit_id, {})
+		if slot.is_empty():
+			return Vector2(-1.0, -1.0)
+		point = IsoProjection.grid_to_world(slot[&"cell"], 0.0)
+	if _camera == null or not is_instance_valid(_camera):
+		return Vector2(-1.0, -1.0)
+	if _camera.is_position_behind(point):
+		return Vector2(-1.0, -1.0)
+	return _camera.unproject_position(point)
+
+
+## 参战单位可见身高在舞台视口的像素高度：脚底到可见头顶（排除头顶血条间隙），
+## 经舞台相机实际投影（含远近/zoom/视口尺寸），随体型与镜头实时变化。
+## 只读查询，供表现层按 64px 参考人物身高等比缩放特效（scale = 本值 / 64）。
+## 单位缺失 / 相机无效 / 点在相机后方返回 -1.0，调用方自行回退（如 scale=1）。
+func unit_visual_height_screen(unit_id: StringName) -> float:
+	return PixelFxPlayerScript.projected_height(_sprites.get(unit_id), _camera)
 
 
 ## ————— 视觉装配 —————
@@ -615,3 +693,18 @@ func _flat_material(color: Color) -> StandardMaterial3D:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = color
 	return material
+
+## 独立预览也可在静态站位上单独播放。
+func play_pixel_fx(impact: Dictionary, atlas: Dictionary, show_text := Callable()) -> bool:
+	return _ensure_fx_player().play_impact(impact, atlas, show_text)
+
+
+## 播放器挂在舞台 SubViewport 内、_teardown 动态清场范围之外：跨场存活可重复播放。
+func _ensure_fx_player() -> Node:
+	if _fx_player != null and is_instance_valid(_fx_player):
+		return _fx_player
+	_fx_player = PixelFxPlayerScript.new()
+	_fx_player.name = "StagePixelFxPlayer"
+	_fx_player.setup(_sprites, _camera)
+	add_child(_fx_player)
+	return _fx_player

@@ -1,0 +1,3543 @@
+{
+	"id": "d494be62-be1b-4e06-8afd-599c62d7b5ff",
+	"name": "第十章 · 苍脊南麓 · 黑松峡谷",
+	"revision": 4,
+	"updatedAt": "2026-12-14T07:00:27.751Z",
+	"document": {
+		"id": "map_10_black_pine_gorge",
+		"name": "第十章 · 苍脊南麓 · 黑松峡谷",
+		"description": "56×56 深夜峡谷伏击战：双崖夹一道、三处北崖暗哨口与三处南崖突击坡道，十二辆黑布重车、侧翻头车与三组连锁火油桶构成官道火海封锁。",
+		"hosting": false,
+		"victory": {
+			"type": "rout",
+			"turns": 15,
+			"note": "截停并全歼车队主力，击败帝国旧友",
+			"custom": {
+				"event": "ch10_branch_intercept",
+				"protect_convoy_escape": true
+			}
+		},
+		"defeat": {
+			"type": "all_players_dead",
+			"note": "主角阵亡，或任一车队单位从西南口 x≤1 逃脱",
+			"custom": {
+				"escape_x": 1,
+				"turn_limit": 15
+			}
+		},
+		"buildings": [
+			{
+				"instance_id": "ch10_lead_wagon_overturned",
+				"asset_id": "ch10_overturned_lead_wagon",
+				"x": 6,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_oil_fire_1",
+				"asset_id": "ch10_burning_oil_barrels",
+				"x": 14,
+				"y": 25,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_oil_fire_2",
+				"asset_id": "ch10_burning_oil_barrels",
+				"x": 24,
+				"y": 24,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_oil_fire_3",
+				"asset_id": "ch10_burning_oil_barrels",
+				"x": 32,
+				"y": 27,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_22_16",
+				"asset_id": "ch10_black_pine",
+				"x": 22,
+				"y": 16,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_47_07",
+				"asset_id": "ch10_black_pine",
+				"x": 47,
+				"y": 7,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_20_01",
+				"asset_id": "ch10_black_pine",
+				"x": 20,
+				"y": 1,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_23_09",
+				"asset_id": "ch10_black_pine",
+				"x": 23,
+				"y": 9,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_03_07",
+				"asset_id": "ch10_black_pine",
+				"x": 3,
+				"y": 7,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_10_03",
+				"asset_id": "ch10_black_pine",
+				"x": 10,
+				"y": 3,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_44_13",
+				"asset_id": "ch10_black_pine",
+				"x": 44,
+				"y": 13,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_13_15",
+				"asset_id": "ch10_black_pine",
+				"x": 13,
+				"y": 15,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_28_14",
+				"asset_id": "ch10_black_pine",
+				"x": 28,
+				"y": 14,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_04_10",
+				"asset_id": "ch10_black_pine",
+				"x": 4,
+				"y": 10,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_02_11",
+				"asset_id": "ch10_black_pine",
+				"x": 2,
+				"y": 11,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_43_07",
+				"asset_id": "ch10_black_pine",
+				"x": 43,
+				"y": 7,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_41_10",
+				"asset_id": "ch10_black_pine",
+				"x": 41,
+				"y": 10,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_09_05",
+				"asset_id": "ch10_black_pine",
+				"x": 9,
+				"y": 5,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_35_05",
+				"asset_id": "ch10_black_pine",
+				"x": 35,
+				"y": 5,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_18_07",
+				"asset_id": "ch10_black_pine",
+				"x": 18,
+				"y": 7,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_06_06",
+				"asset_id": "ch10_black_pine",
+				"x": 6,
+				"y": 6,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_31_12",
+				"asset_id": "ch10_black_pine",
+				"x": 31,
+				"y": 12,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_43_03",
+				"asset_id": "ch10_black_pine",
+				"x": 43,
+				"y": 3,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_49_12",
+				"asset_id": "ch10_black_pine",
+				"x": 49,
+				"y": 12,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_06_10",
+				"asset_id": "ch10_black_pine",
+				"x": 6,
+				"y": 10,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_43_10",
+				"asset_id": "ch10_black_pine",
+				"x": 43,
+				"y": 10,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_21_12",
+				"asset_id": "ch10_black_pine",
+				"x": 21,
+				"y": 12,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_01_04",
+				"asset_id": "ch10_black_pine",
+				"x": 1,
+				"y": 4,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_10_15",
+				"asset_id": "ch10_black_pine",
+				"x": 10,
+				"y": 15,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_18_04",
+				"asset_id": "ch10_black_pine",
+				"x": 18,
+				"y": 4,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_34_01",
+				"asset_id": "ch10_black_pine",
+				"x": 34,
+				"y": 1,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_54_03",
+				"asset_id": "ch10_black_pine",
+				"x": 54,
+				"y": 3,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_52_04",
+				"asset_id": "ch10_black_pine",
+				"x": 52,
+				"y": 4,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_47_13",
+				"asset_id": "ch10_black_pine",
+				"x": 47,
+				"y": 13,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_22_06",
+				"asset_id": "ch10_black_pine",
+				"x": 22,
+				"y": 6,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_16_06",
+				"asset_id": "ch10_black_pine",
+				"x": 16,
+				"y": 6,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_28_07",
+				"asset_id": "ch10_black_pine",
+				"x": 28,
+				"y": 7,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_40_03",
+				"asset_id": "ch10_black_pine",
+				"x": 40,
+				"y": 3,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_29_05",
+				"asset_id": "ch10_black_pine",
+				"x": 29,
+				"y": 5,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_14_05",
+				"asset_id": "ch10_black_pine",
+				"x": 14,
+				"y": 5,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_08_01",
+				"asset_id": "ch10_black_pine",
+				"x": 8,
+				"y": 1,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_34_09",
+				"asset_id": "ch10_black_pine",
+				"x": 34,
+				"y": 9,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_41_15",
+				"asset_id": "ch10_black_pine",
+				"x": 41,
+				"y": 15,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_26_10",
+				"asset_id": "ch10_black_pine",
+				"x": 26,
+				"y": 10,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_50_01",
+				"asset_id": "ch10_black_pine",
+				"x": 50,
+				"y": 1,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_12_10",
+				"asset_id": "ch10_black_pine",
+				"x": 12,
+				"y": 10,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_17_11",
+				"asset_id": "ch10_black_pine",
+				"x": 17,
+				"y": 11,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_52_11",
+				"asset_id": "ch10_black_pine",
+				"x": 52,
+				"y": 11,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_11_13",
+				"asset_id": "ch10_black_pine",
+				"x": 11,
+				"y": 13,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_37_10",
+				"asset_id": "ch10_black_pine",
+				"x": 37,
+				"y": 10,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_17_15",
+				"asset_id": "ch10_black_pine",
+				"x": 17,
+				"y": 15,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_36_01",
+				"asset_id": "ch10_black_pine",
+				"x": 36,
+				"y": 1,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_52_07",
+				"asset_id": "ch10_black_pine",
+				"x": 52,
+				"y": 7,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_49_14",
+				"asset_id": "ch10_black_pine",
+				"x": 49,
+				"y": 14,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_09_12",
+				"asset_id": "ch10_black_pine",
+				"x": 9,
+				"y": 12,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_05_02",
+				"asset_id": "ch10_black_pine",
+				"x": 5,
+				"y": 2,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_23_03",
+				"asset_id": "ch10_black_pine",
+				"x": 23,
+				"y": 3,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_06_08",
+				"asset_id": "ch10_black_pine",
+				"x": 6,
+				"y": 8,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_16_03",
+				"asset_id": "ch10_black_pine",
+				"x": 16,
+				"y": 3,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_12_03",
+				"asset_id": "ch10_black_pine",
+				"x": 12,
+				"y": 3,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_33_16",
+				"asset_id": "ch10_black_pine",
+				"x": 33,
+				"y": 16,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_45_15",
+				"asset_id": "ch10_black_pine",
+				"x": 45,
+				"y": 15,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_23_13",
+				"asset_id": "ch10_black_pine",
+				"x": 23,
+				"y": 13,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_20_04",
+				"asset_id": "ch10_black_pine",
+				"x": 20,
+				"y": 4,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_20_07",
+				"asset_id": "ch10_black_pine",
+				"x": 20,
+				"y": 7,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_45_01",
+				"asset_id": "ch10_black_pine",
+				"x": 45,
+				"y": 1,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_37_05",
+				"asset_id": "ch10_black_pine",
+				"x": 37,
+				"y": 5,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_06_15",
+				"asset_id": "ch10_black_pine",
+				"x": 6,
+				"y": 15,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_12_01",
+				"asset_id": "ch10_black_pine",
+				"x": 12,
+				"y": 1,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_49_16",
+				"asset_id": "ch10_black_pine",
+				"x": 49,
+				"y": 16,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_26_06",
+				"asset_id": "ch10_black_pine",
+				"x": 26,
+				"y": 6,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_35_07",
+				"asset_id": "ch10_black_pine",
+				"x": 35,
+				"y": 7,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_14_09",
+				"asset_id": "ch10_black_pine",
+				"x": 14,
+				"y": 9,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_45_03",
+				"asset_id": "ch10_black_pine",
+				"x": 45,
+				"y": 3,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_19_15",
+				"asset_id": "ch10_black_pine",
+				"x": 19,
+				"y": 15,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_37_08",
+				"asset_id": "ch10_black_pine",
+				"x": 37,
+				"y": 8,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_19_11",
+				"asset_id": "ch10_black_pine",
+				"x": 19,
+				"y": 11,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_38_12",
+				"asset_id": "ch10_black_pine",
+				"x": 38,
+				"y": 12,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_08_07",
+				"asset_id": "ch10_black_pine",
+				"x": 8,
+				"y": 7,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_28_02",
+				"asset_id": "ch10_black_pine",
+				"x": 28,
+				"y": 2,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_31_02",
+				"asset_id": "ch10_black_pine",
+				"x": 31,
+				"y": 2,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_08_03",
+				"asset_id": "ch10_black_pine",
+				"x": 8,
+				"y": 3,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_31_07",
+				"asset_id": "ch10_black_pine",
+				"x": 31,
+				"y": 7,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_46_05",
+				"asset_id": "ch10_black_pine",
+				"x": 46,
+				"y": 5,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_12_07",
+				"asset_id": "ch10_black_pine",
+				"x": 12,
+				"y": 7,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_36_14",
+				"asset_id": "ch10_black_pine",
+				"x": 36,
+				"y": 14,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_54_10",
+				"asset_id": "ch10_black_pine",
+				"x": 54,
+				"y": 10,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_06_12",
+				"asset_id": "ch10_black_pine",
+				"x": 6,
+				"y": 12,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_38_16",
+				"asset_id": "ch10_black_pine",
+				"x": 38,
+				"y": 16,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_32_09",
+				"asset_id": "ch10_black_pine",
+				"x": 32,
+				"y": 9,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_03_14",
+				"asset_id": "ch10_black_pine",
+				"x": 3,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_28_12",
+				"asset_id": "ch10_black_pine",
+				"x": 28,
+				"y": 12,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_10_10",
+				"asset_id": "ch10_black_pine",
+				"x": 10,
+				"y": 10,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_04_12",
+				"asset_id": "ch10_black_pine",
+				"x": 4,
+				"y": 12,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_31_04",
+				"asset_id": "ch10_black_pine",
+				"x": 31,
+				"y": 4,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_43_16",
+				"asset_id": "ch10_black_pine",
+				"x": 43,
+				"y": 16,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_01_06",
+				"asset_id": "ch10_black_pine",
+				"x": 1,
+				"y": 6,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_46_11",
+				"asset_id": "ch10_black_pine",
+				"x": 46,
+				"y": 11,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_26_04",
+				"asset_id": "ch10_black_pine",
+				"x": 26,
+				"y": 4,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_01_02",
+				"asset_id": "ch10_black_pine",
+				"x": 1,
+				"y": 2,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_31_14",
+				"asset_id": "ch10_black_pine",
+				"x": 31,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_33_04",
+				"asset_id": "ch10_black_pine",
+				"x": 33,
+				"y": 4,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_24_16",
+				"asset_id": "ch10_black_pine",
+				"x": 24,
+				"y": 16,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_26_02",
+				"asset_id": "ch10_black_pine",
+				"x": 26,
+				"y": 2,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_35_11",
+				"asset_id": "ch10_black_pine",
+				"x": 35,
+				"y": 11,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_50_07",
+				"asset_id": "ch10_black_pine",
+				"x": 50,
+				"y": 7,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_15_13",
+				"asset_id": "ch10_black_pine",
+				"x": 15,
+				"y": 13,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_54_05",
+				"asset_id": "ch10_black_pine",
+				"x": 54,
+				"y": 5,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_40_07",
+				"asset_id": "ch10_black_pine",
+				"x": 40,
+				"y": 7,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_36_03",
+				"asset_id": "ch10_black_pine",
+				"x": 36,
+				"y": 3,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_16_09",
+				"asset_id": "ch10_black_pine",
+				"x": 16,
+				"y": 9,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_24_05",
+				"asset_id": "ch10_black_pine",
+				"x": 24,
+				"y": 5,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_04_05",
+				"asset_id": "ch10_black_pine",
+				"x": 4,
+				"y": 5,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_26_14",
+				"asset_id": "ch10_black_pine",
+				"x": 26,
+				"y": 14,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_36_16",
+				"asset_id": "ch10_black_pine",
+				"x": 36,
+				"y": 16,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_51_13",
+				"asset_id": "ch10_black_pine",
+				"x": 51,
+				"y": 13,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_24_11",
+				"asset_id": "ch10_black_pine",
+				"x": 24,
+				"y": 11,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_49_04",
+				"asset_id": "ch10_black_pine",
+				"x": 49,
+				"y": 4,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_38_02",
+				"asset_id": "ch10_black_pine",
+				"x": 38,
+				"y": 2,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_10_44",
+				"asset_id": "ch10_black_pine",
+				"x": 10,
+				"y": 44,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_34_50",
+				"asset_id": "ch10_black_pine",
+				"x": 34,
+				"y": 50,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_10_54",
+				"asset_id": "ch10_black_pine",
+				"x": 10,
+				"y": 54,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_17_52",
+				"asset_id": "ch10_black_pine",
+				"x": 17,
+				"y": 52,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_17_46",
+				"asset_id": "ch10_black_pine",
+				"x": 17,
+				"y": 46,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_09_46",
+				"asset_id": "ch10_black_pine",
+				"x": 9,
+				"y": 46,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_09_41",
+				"asset_id": "ch10_black_pine",
+				"x": 9,
+				"y": 41,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_14_53",
+				"asset_id": "ch10_black_pine",
+				"x": 14,
+				"y": 53,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_33_55",
+				"asset_id": "ch10_black_pine",
+				"x": 33,
+				"y": 55,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_13_40",
+				"asset_id": "ch10_black_pine",
+				"x": 13,
+				"y": 40,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_19_48",
+				"asset_id": "ch10_black_pine",
+				"x": 19,
+				"y": 48,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_32_50",
+				"asset_id": "ch10_black_pine",
+				"x": 32,
+				"y": 50,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_25_55",
+				"asset_id": "ch10_black_pine",
+				"x": 25,
+				"y": 55,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_08_52",
+				"asset_id": "ch10_black_pine",
+				"x": 8,
+				"y": 52,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_16_43",
+				"asset_id": "ch10_black_pine",
+				"x": 16,
+				"y": 43,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_33_45",
+				"asset_id": "ch10_black_pine",
+				"x": 33,
+				"y": 45,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_14_49",
+				"asset_id": "ch10_black_pine",
+				"x": 14,
+				"y": 49,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_08_44",
+				"asset_id": "ch10_black_pine",
+				"x": 8,
+				"y": 44,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_30_45",
+				"asset_id": "ch10_black_pine",
+				"x": 30,
+				"y": 45,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_28_53",
+				"asset_id": "ch10_black_pine",
+				"x": 28,
+				"y": 53,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_27_55",
+				"asset_id": "ch10_black_pine",
+				"x": 27,
+				"y": 55,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_32_52",
+				"asset_id": "ch10_black_pine",
+				"x": 32,
+				"y": 52,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_40_48",
+				"asset_id": "ch10_black_pine",
+				"x": 40,
+				"y": 48,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_36_52",
+				"asset_id": "ch10_black_pine",
+				"x": 36,
+				"y": 52,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_20_41",
+				"asset_id": "ch10_black_pine",
+				"x": 20,
+				"y": 41,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_08_55",
+				"asset_id": "ch10_black_pine",
+				"x": 8,
+				"y": 55,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_29_43",
+				"asset_id": "ch10_black_pine",
+				"x": 29,
+				"y": 43,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_22_40",
+				"asset_id": "ch10_black_pine",
+				"x": 22,
+				"y": 40,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_37_48",
+				"asset_id": "ch10_black_pine",
+				"x": 37,
+				"y": 48,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_21_54",
+				"asset_id": "ch10_black_pine",
+				"x": 21,
+				"y": 54,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_29_48",
+				"asset_id": "ch10_black_pine",
+				"x": 29,
+				"y": 48,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_35_43",
+				"asset_id": "ch10_black_pine",
+				"x": 35,
+				"y": 43,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_09_48",
+				"asset_id": "ch10_black_pine",
+				"x": 9,
+				"y": 48,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_18_42",
+				"asset_id": "ch10_black_pine",
+				"x": 18,
+				"y": 42,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_31_43",
+				"asset_id": "ch10_black_pine",
+				"x": 31,
+				"y": 43,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_39_55",
+				"asset_id": "ch10_black_pine",
+				"x": 39,
+				"y": 55,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_23_52",
+				"asset_id": "ch10_black_pine",
+				"x": 23,
+				"y": 52,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_13_46",
+				"asset_id": "ch10_black_pine",
+				"x": 13,
+				"y": 46,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_35_47",
+				"asset_id": "ch10_black_pine",
+				"x": 35,
+				"y": 47,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_21_48",
+				"asset_id": "ch10_black_pine",
+				"x": 21,
+				"y": 48,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_28_46",
+				"asset_id": "ch10_black_pine",
+				"x": 28,
+				"y": 46,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_27_40",
+				"asset_id": "ch10_black_pine",
+				"x": 27,
+				"y": 40,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_11_49",
+				"asset_id": "ch10_black_pine",
+				"x": 11,
+				"y": 49,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_18_44",
+				"asset_id": "ch10_black_pine",
+				"x": 18,
+				"y": 44,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_40_43",
+				"asset_id": "ch10_black_pine",
+				"x": 40,
+				"y": 43,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_07_41",
+				"asset_id": "ch10_black_pine",
+				"x": 7,
+				"y": 41,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_04_38",
+				"asset_id": "ch10_black_pine",
+				"x": 4,
+				"y": 38,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_01_41",
+				"asset_id": "ch10_black_pine",
+				"x": 1,
+				"y": 41,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch10_pine_05_49",
+				"asset_id": "ch10_black_pine",
+				"x": 5,
+				"y": 49,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_pine_07_38",
+				"asset_id": "ch10_black_pine",
+				"x": 7,
+				"y": 38,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_04_44",
+				"asset_id": "ch10_black_pine",
+				"x": 4,
+				"y": 44,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch10_pine_05_55",
+				"asset_id": "ch10_black_pine",
+				"x": 5,
+				"y": 55,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch10_pine_00_54",
+				"asset_id": "ch10_black_pine",
+				"x": 0,
+				"y": 54,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_01",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 9,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_02",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 12,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_03",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 15,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_04",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 18,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_05",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 21,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_06",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 24,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_07",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 27,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_08",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 30,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_09",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 33,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_10",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 36,
+				"y": 30,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch10_convoy_wagon_11",
+				"asset_id": "ch10_covered_convoy_wagon",
+				"x": 39,
+				"y": 30,
+				"rotation": 0
+			}
+		],
+		"playerUnits": [
+			{
+				"class": "swordsman",
+				"name": "主角",
+				"level": 10,
+				"x": 24,
+				"y": 48
+			}
+		],
+		"enemyUnits": [
+			{
+				"class": "knight",
+				"name": "车队护卫亲卫1",
+				"level": 10,
+				"x": 10,
+				"y": 24,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "车队护卫亲卫2",
+				"level": 10,
+				"x": 13,
+				"y": 28,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "车队护卫亲卫3",
+				"level": 10,
+				"x": 18,
+				"y": 24,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "车队护卫亲卫4",
+				"level": 10,
+				"x": 21,
+				"y": 28,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "车队护卫亲卫5",
+				"level": 10,
+				"x": 28,
+				"y": 25,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "车队护卫亲卫6",
+				"level": 10,
+				"x": 30,
+				"y": 28,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "车队护卫亲卫7",
+				"level": 10,
+				"x": 37,
+				"y": 24,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "车队护卫亲卫8",
+				"level": 10,
+				"x": 40,
+				"y": 28,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐1",
+				"level": 10,
+				"x": 11,
+				"y": 28,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐2",
+				"level": 10,
+				"x": 16,
+				"y": 32,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐3",
+				"level": 10,
+				"x": 19,
+				"y": 23,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐4",
+				"level": 10,
+				"x": 22,
+				"y": 27,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐5",
+				"level": 10,
+				"x": 27,
+				"y": 24,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐6",
+				"level": 10,
+				"x": 28,
+				"y": 32,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐7",
+				"level": 10,
+				"x": 30,
+				"y": 25,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐8",
+				"level": 10,
+				"x": 31,
+				"y": 32,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐9",
+				"level": 10,
+				"x": 35,
+				"y": 23,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐10",
+				"level": 10,
+				"x": 36,
+				"y": 32,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐11",
+				"level": 10,
+				"x": 39,
+				"y": 23,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "黑漆甲突袭精锐12",
+				"level": 10,
+				"x": 42,
+				"y": 32,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "archer",
+				"name": "帝国暗哨1",
+				"level": 10,
+				"x": 15,
+				"y": 19,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "archer",
+				"name": "帝国暗哨2",
+				"level": 10,
+				"x": 29,
+				"y": 18,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "archer",
+				"name": "帝国暗哨3",
+				"level": 10,
+				"x": 43,
+				"y": 19,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "archer",
+				"name": "帝国暗哨4",
+				"level": 10,
+				"x": 48,
+				"y": 16,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "knight",
+				"name": "帝国旧友",
+				"level": 12,
+				"x": 45,
+				"y": 27,
+				"is_boss": true
+			},
+			{
+				"class": "knight",
+				"name": "旧友后卫亲卫1",
+				"level": 11,
+				"x": 43,
+				"y": 24,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "旧友后卫亲卫2",
+				"level": 11,
+				"x": 47,
+				"y": 29,
+				"asset_id": "unit_heavy_knight"
+			}
+		],
+		"user_assets": {
+			"ch10_black_pine": {
+				"id": "ch10_black_pine",
+				"name": "深夜黑松",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch10_black_pine_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 410618,
+				"sha256": "75e99c89927a006c257e39ee84e07d9f2e7db6828a6c9dcc2440db603886fdc5",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"pine",
+					"forest"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 262.5,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7695
+					},
+					"pivot_space": "frame",
+					"scale": 0.82
+				}
+			},
+			"ch10_covered_convoy_wagon": {
+				"id": "ch10_covered_convoy_wagon",
+				"name": "蒙黑布重型突袭马车",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch10_covered_convoy_wagon_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 581901,
+				"sha256": "0a492f835c2edc1cbd4ac24ce949782f658639a8d764384b8a8c0a5efe6f61c0",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"wagon",
+					"convoy"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 1
+					},
+					"ground_width_px": 411.5,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7324
+					},
+					"pivot_space": "frame",
+					"scale": 0.82
+				}
+			},
+			"ch10_overturned_lead_wagon": {
+				"id": "ch10_overturned_lead_wagon",
+				"name": "侧翻堵路头车",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch10_overturned_lead_wagon_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 712599,
+				"sha256": "4bf57f79dee259d792b5a077ad61fe2634115dc0ce32fcd61568c3cd23d4c58e",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"wagon",
+					"barricade"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 2
+					},
+					"ground_width_px": 436.2,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.6895
+					},
+					"pivot_space": "frame",
+					"scale": 0.88
+				}
+			},
+			"ch10_burning_oil_barrels": {
+				"id": "ch10_burning_oil_barrels",
+				"name": "连锁爆燃火油桶组",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch10_burning_oil_barrels_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 749335,
+				"sha256": "611e675648ae8e9755a5d0cddb2dbd0d9690d607da8acaa2e8f670b39105d19b",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"oil",
+					"fire",
+					"barricade"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 3,
+						"h": 3
+					},
+					"ground_width_px": 400,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7227
+					},
+					"pivot_space": "frame",
+					"scale": 0.92
+				}
+			},
+			"ch10_gravel_road": {
+				"id": "ch10_gravel_road",
+				"name": "冷夜灰砾官道",
+				"kind": "terrain",
+				"image": "tiles/ch10_gravel_road.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8856,
+				"sha256": "9fc294fd8b3ae6cd4840dcbf78e9c87c6c4f1550ac0946d8a91e8ee1ff47335b",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"road",
+					"gravel"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch10_black_pine_floor": {
+				"id": "ch10_black_pine_floor",
+				"name": "露湿黑松针林地",
+				"kind": "terrain",
+				"image": "tiles/ch10_black_pine_floor.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9124,
+				"sha256": "a51c21273f9a51dc86481e09a20a03b1462d42f79a3feb4baa8e4879eb8c36d4",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"forest",
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch10_dark_slate_cliff": {
+				"id": "ch10_dark_slate_cliff",
+				"name": "苍脊深板岩崖坡",
+				"kind": "terrain",
+				"image": "tiles/ch10_dark_slate_cliff.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8251,
+				"sha256": "a29d17a8b02707d61d891759eaf37a2527dea08b9674af643df93f985c6c1c45",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"mountain",
+					"cliff"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch10_basalt_wall": {
+				"id": "ch10_basalt_wall",
+				"name": "黑玄武岩绝壁",
+				"kind": "terrain",
+				"image": "tiles/ch10_basalt_wall.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8144,
+				"sha256": "748a72f9e082565b93f14e2cdfcf3f3a1a5f0ae6ae0a02e4f10f770ef1e40b6c",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"wall",
+					"basalt"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch10_dark_stone_stair": {
+				"id": "ch10_dark_stone_stair",
+				"name": "峡谷暗色阶梯石",
+				"kind": "terrain",
+				"image": "tiles/ch10_dark_stone_stair.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9596,
+				"sha256": "1906ce2a1ebff9e4950ed55bf84b6a4cac32c71c6d679e402a10c3c6ea4a752a",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"stairs",
+					"pass"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch10_dirt_detour": {
+				"id": "ch10_dirt_detour",
+				"name": "西南麓泥泞迂回道",
+				"kind": "terrain",
+				"image": "tiles/ch10_dirt_detour.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9812,
+				"sha256": "49e389b5bcf310641f725494af4ff41dfaca86c8741bbd448941d1203bcfdb1b",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"dirt",
+					"detour"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch10_ember_scorched_road": {
+				"id": "ch10_ember_scorched_road",
+				"name": "火油爆燃焦黑碎石",
+				"kind": "terrain",
+				"image": "tiles/ch10_ember_scorched_road.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9481,
+				"sha256": "e92617acd69422a16b23a3839824b30cfc3d6e18c0b066f5bcc51798465e325c",
+				"saved": true,
+				"tags": [
+					"ch10",
+					"fire",
+					"ember",
+					"scorched"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"unit_heavy_knight": {
+				"id": "unit_heavy_knight",
+				"name": "重甲卫兵",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_heavy_knight_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "90404cb9ac99062645ea5ddceeb6287e4d05df06d331ac23457d629b9ef07279",
+				"bytes": 102398,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "f8ffdfb942afc7c30f2d64296bf3fb9193bb3da73ca422747960f8c9e04f0a18",
+						"bytes": 1414,
+						"width": 128,
+						"height": 128
+					}
+				}
+			},
+			"unit_crossbowman": {
+				"id": "unit_crossbowman",
+				"name": "弓弩手",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_crossbowman_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "5ecf8abe58fc073348d4eb8da2a4dbd20af0f8b4a30f6972eef2790cf5c5e43a",
+				"bytes": 94193,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "36b4dfe6c4fdf8dd07ec43b2447351af8fee6e54a53e87bef0fcf37eb7e44476",
+						"bytes": 1317,
+						"width": 128,
+						"height": 128
+					}
+				}
+			},
+			"unit_imperial_halberdier": {
+				"id": "unit_imperial_halberdier",
+				"name": "帝国重戟兵",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_imperial_halberdier_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "581ff532dbcc0990a7462a92acda33a437ef1a2b738d9cfb6346e1b1d6272ae3",
+				"bytes": 78745,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "a6671f71ed04ea1b498ea550a329059aa6fae8063bf5b4be979b0d2b1352adbc",
+						"bytes": 1221,
+						"width": 128,
+						"height": 128
+					}
+				}
+			},
+			"unit_imperial_cavalry": {
+				"id": "unit_imperial_cavalry",
+				"name": "帝国重骑",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"高难度"
+				],
+				"image": "unit_imperial_cavalry_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "2943503f9d675c954fd831078394786ffe9dc670e2ad36b241f793a2f976dbfa",
+				"bytes": 140374,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "13757cf3a9ff3a1271032d00f292be8a101b922c67e2f1ec3e3b05d149724b0b",
+						"bytes": 1930,
+						"width": 128,
+						"height": 128
+					}
+				}
+			}
+		},
+		"reinforcements": [
+			{
+				"turn": 4,
+				"condition": {
+					"flag": "flag_ch07_execute",
+					"equals": true
+				},
+				"warning": "东北口火把长龙与马蹄声",
+				"units": [
+					{
+						"class": "soldier",
+						"name": "处决线黑漆甲精锐1",
+						"level": 10,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "处决线黑漆甲精锐2",
+						"level": 10,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "处决线黑漆甲精锐3",
+						"level": 10,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "处决线黑漆甲精锐4",
+						"level": 10,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "处决线黑漆甲精锐5",
+						"level": 10,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "处决线黑漆甲精锐6",
+						"level": 10,
+						"asset_id": "unit_heavy_knight"
+					}
+				],
+				"positions": [
+					{
+						"x": 53,
+						"y": 22
+					},
+					{
+						"x": 54,
+						"y": 23
+					},
+					{
+						"x": 53,
+						"y": 24
+					},
+					{
+						"x": 55,
+						"y": 25
+					},
+					{
+						"x": 52,
+						"y": 26
+					},
+					{
+						"x": 54,
+						"y": 27
+					}
+				]
+			},
+			{
+				"turn": 6,
+				"warning": "烟尘自东北谷口灌入",
+				"units": [
+					{
+						"class": "knight",
+						"name": "帝国轻骑增援1",
+						"level": 10,
+						"asset_id": "unit_imperial_cavalry"
+					},
+					{
+						"class": "knight",
+						"name": "帝国轻骑增援2",
+						"level": 10,
+						"asset_id": "unit_imperial_cavalry"
+					},
+					{
+						"class": "knight",
+						"name": "帝国轻骑增援3",
+						"level": 10,
+						"asset_id": "unit_imperial_cavalry"
+					},
+					{
+						"class": "knight",
+						"name": "帝国轻骑增援4",
+						"level": 10,
+						"asset_id": "unit_imperial_cavalry"
+					}
+				],
+				"positions": [
+					{
+						"x": 52,
+						"y": 30
+					},
+					{
+						"x": 54,
+						"y": 30
+					},
+					{
+						"x": 51,
+						"y": 31
+					},
+					{
+						"x": 53,
+						"y": 32
+					}
+				]
+			}
+		],
+		"initialRoster": [
+			{
+				"class": "swordsman",
+				"name": "主角挚友",
+				"level": 10
+			},
+			{
+				"class": "knight",
+				"name": "骑士团副官",
+				"level": 11
+			},
+			{
+				"class": "archer",
+				"name": "佣兵弓手",
+				"level": 10
+			},
+			{
+				"class": "pegasusKnight",
+				"name": "天马斥候",
+				"level": 10
+			},
+			{
+				"class": "assassin",
+				"name": "黑市窃贼",
+				"level": 10
+			},
+			{
+				"class": "mage",
+				"name": "精灵同伴",
+				"level": 10
+			},
+			{
+				"class": "priest",
+				"name": "随军司祭",
+				"level": 10
+			}
+		],
+		"deploymentLimit": 8,
+		"difficultyUnits": {
+			"squire": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 10,
+						"x": 24,
+						"y": 48
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫1",
+						"level": 10,
+						"x": 10,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫2",
+						"level": 10,
+						"x": 13,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫3",
+						"level": 10,
+						"x": 18,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫4",
+						"level": 10,
+						"x": 21,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫5",
+						"level": 10,
+						"x": 28,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫6",
+						"level": 10,
+						"x": 30,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫7",
+						"level": 10,
+						"x": 37,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫8",
+						"level": 10,
+						"x": 40,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐1",
+						"level": 10,
+						"x": 11,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐2",
+						"level": 10,
+						"x": 16,
+						"y": 32,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐3",
+						"level": 10,
+						"x": 19,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐4",
+						"level": 10,
+						"x": 22,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐5",
+						"level": 10,
+						"x": 27,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐6",
+						"level": 10,
+						"x": 28,
+						"y": 32,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐7",
+						"level": 10,
+						"x": 30,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐8",
+						"level": 10,
+						"x": 31,
+						"y": 32,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐9",
+						"level": 10,
+						"x": 35,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐10",
+						"level": 10,
+						"x": 36,
+						"y": 32,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "帝国旧友",
+						"level": 12,
+						"x": 45,
+						"y": 27,
+						"is_boss": true
+					},
+					{
+						"class": "knight",
+						"name": "旧友后卫亲卫1",
+						"level": 11,
+						"x": 43,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "旧友后卫亲卫2",
+						"level": 11,
+						"x": 47,
+						"y": 29,
+						"asset_id": "unit_heavy_knight"
+					}
+				],
+				"deploymentLimit": 8
+			},
+			"regular": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 10,
+						"x": 24,
+						"y": 48
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫1",
+						"level": 10,
+						"x": 10,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫2",
+						"level": 10,
+						"x": 13,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫3",
+						"level": 10,
+						"x": 18,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫4",
+						"level": 10,
+						"x": 21,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫5",
+						"level": 10,
+						"x": 28,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫6",
+						"level": 10,
+						"x": 30,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫7",
+						"level": 10,
+						"x": 37,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫8",
+						"level": 10,
+						"x": 40,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐1",
+						"level": 10,
+						"x": 11,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐2",
+						"level": 10,
+						"x": 16,
+						"y": 32,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐3",
+						"level": 10,
+						"x": 19,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐4",
+						"level": 10,
+						"x": 22,
+						"y": 27,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐5",
+						"level": 10,
+						"x": 27,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐6",
+						"level": 10,
+						"x": 28,
+						"y": 32,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐7",
+						"level": 10,
+						"x": 30,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐8",
+						"level": 10,
+						"x": 31,
+						"y": 32,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐9",
+						"level": 10,
+						"x": 35,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐10",
+						"level": 10,
+						"x": 36,
+						"y": 32,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐11",
+						"level": 10,
+						"x": 39,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐12",
+						"level": 10,
+						"x": 42,
+						"y": 32,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨1",
+						"level": 10,
+						"x": 15,
+						"y": 19,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "knight",
+						"name": "帝国旧友",
+						"level": 12,
+						"x": 45,
+						"y": 27,
+						"is_boss": true
+					},
+					{
+						"class": "knight",
+						"name": "旧友后卫亲卫1",
+						"level": 11,
+						"x": 43,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "旧友后卫亲卫2",
+						"level": 11,
+						"x": 47,
+						"y": 29,
+						"asset_id": "unit_heavy_knight"
+					}
+				],
+				"deploymentLimit": 8
+			},
+			"hero": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 10,
+						"x": 24,
+						"y": 48
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫1",
+						"level": 10,
+						"x": 10,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫2",
+						"level": 10,
+						"x": 13,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫3",
+						"level": 10,
+						"x": 18,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫4",
+						"level": 10,
+						"x": 21,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫5",
+						"level": 10,
+						"x": 28,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫6",
+						"level": 10,
+						"x": 30,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫7",
+						"level": 10,
+						"x": 37,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫8",
+						"level": 10,
+						"x": 40,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐1",
+						"level": 10,
+						"x": 11,
+						"y": 28,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐2",
+						"level": 10,
+						"x": 16,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐3",
+						"level": 10,
+						"x": 19,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐4",
+						"level": 10,
+						"x": 22,
+						"y": 27,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐5",
+						"level": 10,
+						"x": 27,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐6",
+						"level": 10,
+						"x": 28,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐7",
+						"level": 10,
+						"x": 30,
+						"y": 25,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐8",
+						"level": 10,
+						"x": 31,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐9",
+						"level": 10,
+						"x": 35,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐10",
+						"level": 10,
+						"x": 36,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐11",
+						"level": 10,
+						"x": 39,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐12",
+						"level": 10,
+						"x": 42,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨1",
+						"level": 10,
+						"x": 15,
+						"y": 19,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨2",
+						"level": 10,
+						"x": 29,
+						"y": 18,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨3",
+						"level": 10,
+						"x": 43,
+						"y": 19,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨4",
+						"level": 10,
+						"x": 48,
+						"y": 16,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "knight",
+						"name": "帝国旧友",
+						"level": 12,
+						"x": 45,
+						"y": 27,
+						"is_boss": true
+					},
+					{
+						"class": "knight",
+						"name": "旧友后卫亲卫1",
+						"level": 11,
+						"x": 43,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "旧友后卫亲卫2",
+						"level": 11,
+						"x": 47,
+						"y": 29,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐支援1",
+						"level": 10,
+						"x": 11,
+						"y": 27,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐支援2",
+						"level": 10,
+						"x": 19,
+						"y": 22,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐支援3",
+						"level": 10,
+						"x": 28,
+						"y": 31,
+						"asset_id": "unit_imperial_halberdier"
+					}
+				],
+				"deploymentLimit": 8
+			},
+			"legend": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 10,
+						"x": 24,
+						"y": 48
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫1",
+						"level": 10,
+						"x": 10,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫2",
+						"level": 10,
+						"x": 13,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫3",
+						"level": 10,
+						"x": 18,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫4",
+						"level": 10,
+						"x": 21,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫5",
+						"level": 10,
+						"x": 28,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫6",
+						"level": 10,
+						"x": 30,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫7",
+						"level": 10,
+						"x": 37,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "车队护卫亲卫8",
+						"level": 10,
+						"x": 40,
+						"y": 28,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐1",
+						"level": 10,
+						"x": 11,
+						"y": 28,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐2",
+						"level": 10,
+						"x": 16,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐3",
+						"level": 10,
+						"x": 19,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐4",
+						"level": 10,
+						"x": 22,
+						"y": 27,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐5",
+						"level": 10,
+						"x": 27,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐6",
+						"level": 10,
+						"x": 28,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐7",
+						"level": 10,
+						"x": 30,
+						"y": 25,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐8",
+						"level": 10,
+						"x": 31,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐9",
+						"level": 10,
+						"x": 35,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐10",
+						"level": 10,
+						"x": 36,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐11",
+						"level": 10,
+						"x": 39,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐12",
+						"level": 10,
+						"x": 42,
+						"y": 32,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨1",
+						"level": 10,
+						"x": 15,
+						"y": 19,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨2",
+						"level": 10,
+						"x": 29,
+						"y": 18,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨3",
+						"level": 10,
+						"x": 43,
+						"y": 19,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨4",
+						"level": 10,
+						"x": 48,
+						"y": 16,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "knight",
+						"name": "帝国旧友",
+						"level": 12,
+						"x": 45,
+						"y": 27,
+						"is_boss": true
+					},
+					{
+						"class": "knight",
+						"name": "旧友后卫亲卫1",
+						"level": 11,
+						"x": 43,
+						"y": 24,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "旧友后卫亲卫2",
+						"level": 11,
+						"x": 47,
+						"y": 29,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐支援1",
+						"level": 10,
+						"x": 11,
+						"y": 27,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐支援2",
+						"level": 10,
+						"x": 19,
+						"y": 22,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐支援3",
+						"level": 10,
+						"x": 28,
+						"y": 31,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐支援4",
+						"level": 10,
+						"x": 35,
+						"y": 22,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "黑漆甲突袭精锐支援5",
+						"level": 10,
+						"x": 39,
+						"y": 22,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "archer",
+						"name": "帝国暗哨支援6",
+						"level": 10,
+						"x": 29,
+						"y": 16,
+						"asset_id": "unit_crossbowman"
+					}
+				],
+				"deploymentLimit": 8
+			}
+		}
+	}
+}

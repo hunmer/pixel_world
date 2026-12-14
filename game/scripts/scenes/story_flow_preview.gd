@@ -1,4 +1,4 @@
-## story_flow_preview.gd — 独立播放工作台章回流程，不进入战斗或访问冒险档案。
+## 章回流程播放器，支持工作台独立预览与战役开场。
 extends Control
 
 const FlowData := preload("res://scripts/story/story_flow_preview_data.gd")
@@ -8,8 +8,18 @@ const Ui := preload("res://ui/srpg/srpg_ui.gd")
 const Palette := preload("res://scripts/ui/ui_theme.gd")
 const ThemeTokens := preload("res://ui/theme/component_theme.gd")
 
+signal completed(success: bool)
+signal first_group_finished
+
+var embedded := false
 var state := "idle"
 var current_step := ""
+var destination_map := ""
+var chapter_name := ""
+var _payload: Dictionary
+var _groups := {}
+var _group_options: Array[Dictionary] = []
+var _visited := {}
 var _flow: FlowData
 var _panel: DialogueView
 var _dialogue: Overlay
@@ -39,21 +49,18 @@ func _ready() -> void:
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
 	_video_toolbar = margin
-	var toolbar := Ui.hbox()
-	toolbar.alignment = BoxContainer.ALIGNMENT_END
-	toolbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(toolbar)
 	var skip := Ui.button("跳过视频", "", ThemeTokens.SRPG_PLAQUE_SECONDARY)
+	skip.size_flags_horizontal = Control.SIZE_SHRINK_END
+	skip.size_flags_vertical = Control.SIZE_SHRINK_END
 	skip.pressed.connect(_complete_step)
-	toolbar.add_child(skip)
-	var close := Ui.button("关闭预览", "", ThemeTokens.SRPG_PLAQUE_SECONDARY)
-	close.pressed.connect(_exit_preview)
-	toolbar.add_child(close)
+	margin.add_child(skip)
 	_video_toolbar.hide()
 	_panel = DialogueView.new()
 	_panel.name = "PreviewStatus"
 	_panel.action_requested.connect(_on_panel_action)
 	add_child(_panel)
+	if embedded:
+		return
 	var input_path := CmdArgs.get_string("story-flow-preview", "")
 	if input_path.is_empty():
 		_show_panel("章回流程预览", "请从游戏档案工作台启动预览。")
@@ -72,12 +79,45 @@ func _ready() -> void:
 func start_preview(payload: Dictionary) -> void:
 	if state != "idle":
 		return
-	_flow = FlowData.new(payload)
-	get_window().title = "章回流程预览 · %s" % _flow.title
+	_payload = payload.duplicate()
+	if embedded:
+		for group: Dictionary in payload.get("nextFlows", []):
+			_groups[group.id] = group
+	_start_group(payload.get("flow", {}), payload.get("skipFirst", false))
+
+
+func _start_group(group: Dictionary, skip := false) -> void:
+	_panel.hide()
+	_payload.flow = group
+	_group_options.clear()
+	chapter_name = str(group.get("name", ""))
+	if embedded:
+		var id := str(group.get("id", ""))
+		if _visited.has(id):
+			_fail("章节连线形成循环：%s" % chapter_name)
+			return
+		_visited[id] = true
+		var playable := false
+		for node: Dictionary in group.get("nodes", []):
+			if node.kind in FlowData.PLAYABLE:
+				playable = true
+			elif node.kind == "map" and destination_map.is_empty():
+				destination_map = str(node.refId)
+		if destination_map.is_empty():
+			for edge: Dictionary in group.get("transitions", []):
+				var next: Dictionary = _groups.get(edge.to, {})
+				_group_options.append({"id": edge.to, "label": edge.get("label", next.get("name", edge.to))})
+		if skip or not playable:
+			state = "transition"
+			_finish_group.call_deferred()
+			return
+	_flow = FlowData.new(_payload)
+	if not embedded:
+		get_window().title = "章回流程预览 · %s" % _flow.title
 	# The project's default looping BGM is an autoload. Keep it out of cinematic audio;
 	# a caption scene can still override it through the normal overlay and Music bus.
 	var bgm := get_tree().root.get_node_or_null("Bgm") as AudioStreamPlayer
-	if bgm != null:
+	if bgm != null and not embedded:
 		bgm.stop()
 	if not _flow.error.is_empty():
 		_fail(_flow.error)
@@ -87,7 +127,7 @@ func start_preview(payload: Dictionary) -> void:
 		var choices: Array[Dictionary] = []
 		for id: String in _flow.starts:
 			choices.append({"id": id, "label": _flow.label_for(id)})
-		_show_picker("选择起点", "流程存在多个独立起点。预览沿连线播放，在当前路线末尾结束。", choices)
+		_show_picker("选择起点", "请选择要播放的起点。", choices)
 
 
 func _play(id: String) -> void:
@@ -111,7 +151,7 @@ func _play(id: String) -> void:
 	_dialogue.choice_selected.connect(_on_dialogue_choice)
 	var captions: Dictionary = result["captions"]
 	var options := _flow.next_for(id)
-	_dialogue.play(captions, captions["scenes"][0], "结束" if options.is_empty() else "继续", {
+	_dialogue.play(captions, captions["scenes"][0], "结束" if options.is_empty() and _group_options.is_empty() else "继续", {
 		"choices": options if options.size() > 1 else [],
 	})
 
@@ -120,7 +160,7 @@ func _play_video(ref_id: String) -> void:
 	var path: Variant = _flow.videos.get(ref_id)
 	# Only the server-resolved absolute paths in the launch payload can be opened.
 	if not path is String or not path.is_absolute_path() or path.contains("://") \
-			or path.get_extension().to_lower() != "ogv" or not FileAccess.file_exists(path):
+			or (not embedded and path.get_extension().to_lower() != "ogv") or not FileAccess.file_exists(path):
 		_fail("找不到可播放的 Ogg Theora 视频：%s" % ref_id)
 		return
 	var stream := VideoStreamTheora.new()
@@ -162,11 +202,34 @@ func _follow_route() -> void:
 		_play(choice)
 	elif options.is_empty():
 		state = "finished"
+		if embedded:
+			_finish_group()
+			return
 		_show_panel("预览结束", "已到达预览路线的末尾。" if not _flow.insertion_order else "没有步骤连线，已按添加顺序播放完毕。")
 	elif options.size() == 1:
 		_play(options[0]["id"])
 	else:
-		_show_picker("选择下一步", "请选择要预览的路线。", options)
+		_show_picker("选择下一步", "请选择要继续的路线。", options)
+
+
+func _finish_group() -> void:
+	if _visited.size() == 1 and not _group_options.is_empty() and not _payload.get("skipFirst", false):
+		first_group_finished.emit()
+	if _group_options.is_empty():
+		state = "finished"
+		completed.emit(true)
+	elif _group_options.size() == 1:
+		_next_group(_group_options[0].id)
+	else:
+		_show_picker("选择章节", "请选择要进入的章节。", _group_options)
+		state = "chapter_choice"
+
+
+func _next_group(id: String) -> void:
+	if not _groups.has(id):
+		_fail("当前版本缺少后续章节 %s，请更新档案。" % id)
+		return
+	_start_group(_groups[id])
 
 
 func _on_dialogue_choice(id: String) -> void:
@@ -188,10 +251,10 @@ func _show_panel(heading: String, description: String, choices: Array = []) -> v
 		"speaker": heading,
 		"text": description,
 		"choices": choices,
-		"hint": "Esc 关闭预览" if not choices.is_empty() else "",
+		"hint": "Esc 关闭预览" if not embedded and not choices.is_empty() else "",
 		"show_back": false,
 		"show_skip": false,
-		"advance_text": "关闭预览",
+		"advance_text": "继续" if embedded else "关闭预览",
 	})
 	_panel.focus_first()
 
@@ -199,11 +262,14 @@ func _show_panel(heading: String, description: String, choices: Array = []) -> v
 func _on_panel_action(action: String, payload: Dictionary) -> void:
 	if not _panel.visible:
 		return
-	if state == "choice" and action == "dialogue.choice":
+	if state in ["choice", "chapter_choice"] and action == "dialogue.choice":
 		var id := str(payload.get("choice_id", ""))
 		if _allowed_choices.has(id):
-			_play(id)
-	elif action == "dialogue.back" or (action == "dialogue.advance" and state != "choice"):
+			if state == "chapter_choice":
+				_next_group(id)
+			else:
+				_play(id)
+	elif action == "dialogue.back" or (action == "dialogue.advance" and state not in ["choice", "chapter_choice"]):
 		_exit_preview()
 
 
@@ -211,7 +277,7 @@ func _fail(message: String) -> void:
 	state = "error"
 	_clear_video()
 	printerr("[story-flow-preview] ", message)
-	_show_panel("无法完成预览", message)
+	_show_panel("开场播放失败" if embedded else "无法完成预览", message)
 
 
 func _clear_video() -> void:
@@ -228,10 +294,13 @@ func _exit_preview() -> void:
 	_clear_video()
 	if is_instance_valid(_dialogue):
 		_dialogue.stop()
-	get_tree().quit(exit_code)
+	if embedded:
+		completed.emit(false)
+	else:
+		get_tree().quit(exit_code)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if not embedded and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_exit_preview()

@@ -1,3 +1,5 @@
+import { conditionLabels, elementLabels } from "./battle_skill.mjs"
+import { scaledCells } from "./footprint.mjs"
 // battlefield.mjs — 战场 JSON 的共享纯函数（Node 与浏览器同构）。
 // 契约对齐 scripts/core/battlefield_loader.gd（Godot 端加载器）：Web 侧只判定
 // 能可靠判断的部分；建筑占地、增援波次、职业/物品存在性等深校验留给 Godot
@@ -126,7 +128,7 @@ export function isStandableTerrain(terrainId) {
   return !NON_STANDABLE.has(terrainId)
 }
 
-const SIDES = ["playerUnits", "enemyUnits"]
+const SIDES = ["playerUnits", "enemyUnits", "npcUnits"]
 const VICTORY_TYPES = "rout/defend_turns/seize/defeat_boss"
 // victory 的已知（可编辑）字段；其余字段视为未知，setVictory 原样保留。
 const VICTORY_KNOWN_FIELDS = new Set(["type", "turns", "cell"])
@@ -148,9 +150,15 @@ export function applyMapType(compiled, level) {
     return compiled
   }
   compiled.mapType = "scene"
+  delete compiled.difficultyUnits
+  delete compiled.deploymentLimit
+  delete compiled.initialRoster
   if (Array.isArray(compiled.playerUnits)) compiled.playerUnits = compiled.playerUnits.slice(0, 1)
-  // 自由移动场景把 enemyUnits 当作地图 NPC：保留场景地图中摆放的角色，
-  // Godot campaign_town 会将其作为静态 NPC 呈现，不启动战斗或敌方 AI。
+  // 旧营地把居民放在敌方列表。编译场景时只保留中立角色。
+  if (compiled.npcUnits === undefined) {
+    compiled.npcUnits = (compiled.enemyUnits ?? []).map(({ is_boss, drop_table, ...npc }) => npc)
+  }
+  compiled.enemyUnits = []
   delete compiled.reinforcements
   delete compiled.victory
   delete compiled.defeat
@@ -167,7 +175,29 @@ export function applyMapType(compiled, level) {
 export function inspectBattlefield(document, { allowEmptySides = false } = {}) {
   assertDocument(document)
   const terrain = parseTerrain(document)
-  const units = parseUnits(document, terrain, { strict: !allowEmptySides })
+  const hasReserves = Array.isArray(document.initialRoster) && document.initialRoster.length > 0
+  const units = parseUnits(document, terrain, { strict: !allowEmptySides, hasReserves })
+  const variants = document.difficultyUnits ?? {}
+  if (!isPlainObject(variants)) throw fail("难度配置必须是对象", "difficultyUnits")
+  for (const [key, group] of [["veteran", document], ...Object.entries(variants)]) {
+    const path = group === document ? "" : `difficultyUnits.${key}.`
+    if (!isPlainObject(group) || (path && !["squire", "regular", "hero", "legend"].includes(key))) {
+      throw fail("难度配置无效", path)
+    }
+    if (group.deploymentLimit !== undefined &&
+        (!Number.isSafeInteger(group.deploymentLimit) || group.deploymentLimit < Math.max(1, group.playerUnits?.length ?? 0))) {
+      throw fail("出场上限必须为正整数且不能少于固定角色数", path + "deploymentLimit")
+    }
+    if (path) {
+      try {
+        const army = parseUnits(group, terrain, { strict: !allowEmptySides, hasReserves })
+        if (document.victory !== undefined) validateVictoryValue(document.victory, terrain, army)
+      } catch (error) {
+        if (error instanceof BattlefieldError) error.path = path + error.path
+        throw error
+      }
+    }
+  }
   if (document.victory !== undefined) {
     if (!isPlainObject(document.victory)) throw fail("\"victory\" 必须是对象", "victory")
     validateVictoryValue(document.victory, terrain, units)
@@ -394,14 +424,8 @@ export function removeProp(document, index) {
  */
 export function buildingOccupiedCells(entry, footprints) {
   const footprint = (footprints && footprints[entry.asset_id]) || { w: 1, h: 1 }
-  const { w: baseW, h: baseH } = scaledBuildingFootprint(footprint, entry.scale)
-  const w = entry.rotation % 2 === 1 ? baseH : baseW
-  const h = entry.rotation % 2 === 1 ? baseW : baseH
-  const cells = []
-  for (let dy = 0; dy < h; dy++) {
-    for (let dx = 0; dx < w; dx++) cells.push([entry.x + dx, entry.y + dy])
-  }
-  return cells
+  const size = scaledBuildingFootprint(footprint, entry.scale)
+  return scaledCells(entry.asset_id, footprint, size, entry.rotation).map(([x, y]) => [entry.x + x, entry.y + y])
 }
 
 /** 擦除笔划经过的植物和建筑。旧版 texture 植物也按格处理。 */
@@ -477,6 +501,9 @@ export function placeBuilding(document, entry, options = {}) {
   const terrain = parseTerrain(document)
   const units = parseUnits(document, terrain, { strict: false })
   const normalized = { instance_id: instanceId, asset_id: assetId, x, y, rotation }
+  if (x < 0 || y < 0 || x >= terrain.width || y >= terrain.height) {
+    throw fail(`建筑 ${instanceId} 原点越界 (${x},${y})`, "buildings.x")
+  }
   if (scale !== 1) normalized.scale = scale
   const cells = buildingOccupiedCells(normalized, footprints)
   const seenCells = new Set()
@@ -537,6 +564,8 @@ export function removeBuilding(document, instanceId) {
  * 给指定单位附加/清除角色素材引用（unit 条目 asset_id 字段）。
  * assetId 传 null 删除字段；非空字符串写入。条目其余字段（name/level 等）
  * 原样保留（字段级替换，其他条目按引用共享）。
+ * 换角色会清理旧对话组引用：素材变化（含清除）时一并删除 dialogue_id，
+ * 避免残留指向前一角色的失效对话组（同笔无法给出新组，回落自动匹配）。
  * 注意：当前 Godot battlefield_loader 忽略单位级 asset_id（不报错也不渲染），
  * 引用随 user_assets 快照进入发布版；渲染接缝见任务报告。
  */
@@ -560,13 +589,17 @@ export function attachUnitAsset(document, side, index, assetId) {
     if (target.asset_id === undefined) return document
     const next = list.map((unit, i) => {
       if (i !== index) return unit
-      const { asset_id: _removed, ...rest } = unit
+      const { asset_id: _removed, dialogue_id: _staleDialogue, ...rest } = unit
       return rest
     })
     return { ...document, [side]: next }
   }
   if (target.asset_id === assetId) return document
-  const next = list.map((unit, i) => (i === index ? { ...unit, asset_id: assetId } : unit))
+  const next = list.map((unit, i) => {
+    if (i !== index) return unit
+    const { dialogue_id: _staleDialogue, ...rest } = unit
+    return { ...rest, asset_id: assetId }
+  })
   return { ...document, [side]: next }
 }
 
@@ -641,7 +674,11 @@ export function removeUnit(document, side, index) {
  *   level    1..9 整数（Godot place_unit 的 clampi 口径：越界值夹取而非拒绝）
  *   isBoss   布尔（写 is_boss 字段；传 undefined 不动，false 时移除该字段）
  *   characterId 字符串（角色包引用）
+ *   dialogueId 字符串或 null（对话组引用：非空写入 dialogue_id，null 回落
+ *             自动匹配即删除该字段；传 undefined 不动）
  * 传 undefined 的字段不修改；全部字段解析后与现值等价时返回原引用。
+ * 换角色清旧引用：characterId 变化时 dialogue_id 一并清除（同笔显式给出
+ * dialogueId 的除外——调用方明确为新角色选好了组）。
  */
 export function setUnitMeta(document, side, index, meta = {}) {
   assertDocument(document)
@@ -657,6 +694,8 @@ export function setUnitMeta(document, side, index, meta = {}) {
   if (!isPlainObject(target)) {
     throw fail(`"${side}" 第 ${index + 1} 项必须是对象`, `${side}[${index}]`)
   }
+  const { resistances = target.resistances, immunities = target.immunities } = meta
+  validateDefenses({ resistances, immunities }, `${side}[${index}]`)
   let name = target.name
   if (meta.name !== undefined) {
     if (typeof meta.name !== "string" || meta.name.trim() === "") {
@@ -683,18 +722,41 @@ export function setUnitMeta(document, side, index, meta = {}) {
     }
     isBoss = meta.isBoss
   }
+  let dialogueId = target.dialogue_id
+  if (meta.dialogueId !== undefined) {
+    if (meta.dialogueId !== null && !nonEmptyString(meta.dialogueId)) {
+      throw fail("\"meta.dialogueId\" 必须是非空字符串或 null（回落自动匹配）", `${side}[${index}].dialogue_id`)
+    }
+    dialogueId = meta.dialogueId ?? undefined
+  }
+  if (
+    dialogueId !== undefined &&
+    meta.dialogueId === undefined &&
+    meta.characterId !== undefined &&
+    meta.characterId !== target.characterId
+  ) {
+    dialogueId = undefined
+  }
   if (
     name === target.name &&
     level === target.level &&
     characterId === target.characterId &&
-    isBoss === (target.is_boss === true)
+    isBoss === (target.is_boss === true) &&
+    resistances === target.resistances && immunities === target.immunities &&
+    dialogueId === target.dialogue_id
   ) {
     return document
   }
   const next = { ...target }
+  if (resistances && Object.keys(resistances).length) next.resistances = { ...resistances }
+  else delete next.resistances
+  if (immunities?.length) next.immunities = [...immunities]
+  else delete next.immunities
   if (name !== undefined) next.name = name
   if (level !== undefined) next.level = level
   if (characterId !== undefined) next.characterId = characterId
+  if (dialogueId !== undefined) next.dialogue_id = dialogueId
+  else delete next.dialogue_id
   if (isBoss) next.is_boss = true
   else delete next.is_boss
   const units = list.map((unit, i) => (i === index ? next : unit))
@@ -754,8 +816,8 @@ function assertDocument(document) {
 }
 
 function assertSide(side) {
-  if (side !== "playerUnits" && side !== "enemyUnits") {
-    throw fail("side 必须是 \"playerUnits\" 或 \"enemyUnits\"", "side")
+  if (!SIDES.includes(side)) {
+    throw fail("side 必须是 playerUnits、enemyUnits 或 npcUnits", "side")
   }
 }
 
@@ -908,12 +970,13 @@ function parseMapTerrain(document) {
 // 解析并校验双方初始单位落点。strict（inspect）要求双方至少各 1 个；
 // 编辑函数用 relaxed（允许缺失/空阵营，便于在编辑中途状态上追加）。
 // 返回 { playerUnits, enemyUnits, occupied }：occupied 键 "x,y" → { side, index }。
-function parseUnits(document, terrain, { strict = true } = {}) {
-  const result = { playerUnits: [], enemyUnits: [], occupied: new Map() }
+function parseUnits(document, terrain, { strict = true, hasReserves = false } = {}) {
+  const result = { playerUnits: [], enemyUnits: [], npcUnits: [], occupied: new Map() }
   const { width, height, grid } = terrain
   for (const side of SIDES) {
     const raw = document[side]
-    const required = strict && !(side === "enemyUnits" && document.mapType === "scene")
+    const autoDeploy = side === "playerUnits" && hasReserves && document.deploymentLimit !== undefined
+    const required = strict && side !== "npcUnits" && !autoDeploy && !(side === "enemyUnits" && document.mapType === "scene")
     let list
     if (raw === undefined) {
       if (required) throw fail(`"${side}" 为空（双方至少各 1 个单位）`, side)
@@ -940,6 +1003,12 @@ function parseUnits(document, terrain, { strict = true } = {}) {
       if (entry.characterId !== undefined && typeof entry.characterId !== "string") {
         throw fail("\"characterId\" 必须是字符串", `${side}[${i}].characterId`)
       }
+      if (entry.dialogue_id !== undefined && !nonEmptyString(entry.dialogue_id)) {
+        throw fail(
+          "\"dialogue_id\" 必须是非空字符串（对话组引用；省略即自动匹配）",
+          `${side}[${i}].dialogue_id`,
+        )
+      }
       const characterId = entry.characterId === "" ? undefined : entry.characterId
       if (classId === undefined && characterId === undefined) {
         throw fail("职业缺失：class、classId、characterId 至少其一（characterId 由 Godot 角色表解析）", `${side}[${i}].class`)
@@ -961,6 +1030,7 @@ function parseUnits(document, terrain, { strict = true } = {}) {
         throw fail(`第 ${i + 1} 个单位与 ${holder.side}[${holder.index}] 重叠在 (${x},${y})`, `${side}[${i}]`)
       }
       result.occupied.set(key, { side, index: i })
+      validateDefenses(entry, `${side}[${i}]`)
       if (entry.is_boss !== undefined && (side !== "enemyUnits" || typeof entry.is_boss !== "boolean")) {
         throw fail("is_boss 仅支持敌方单位的布尔值", `${side}[${i}].is_boss`)
       }
@@ -1173,4 +1243,15 @@ export function glyphForTerrain(document, terrain, terrainId) {
     }
   }
   throw fail("图例无可用字形（默认与自定义字形已用尽备选字符）", "legend")
+}
+
+function validateDefenses({ resistances, immunities }, path) {
+  if (resistances !== undefined && (!isPlainObject(resistances) ||
+      Object.entries(resistances).some(([key, n]) => !Object.hasOwn(elementLabels, key) || !isJsonInt(n) || n < 0 || n > 100))) {
+    throw fail("技能抗性须为已知属性的 0～100 整数", path + ".resistances")
+  }
+  if (immunities !== undefined && (!Array.isArray(immunities) || new Set(immunities).size !== immunities.length ||
+      immunities.some(id => typeof id !== "string" || id === "regen" || !Object.hasOwn(conditionLabels, id)))) {
+    throw fail("免疫项须为不重复的负面状态", path + ".immunities")
+  }
 }

@@ -5,6 +5,7 @@
 
 import {
   BattlefieldError,
+  buildingOccupiedCells as buildingCells,
   BLOCK_LAYOUT_MAX_Z,
   BLOCK_LAYOUT_MIN_Z,
   TERRAIN_STAND_LEVELS,
@@ -19,7 +20,7 @@ export const MAP_MIN_SIZE = 4
 export const MAP_DEFAULT_WIDTH = 12
 export const MAP_DEFAULT_HEIGHT = 9
 
-const SIDES = ["playerUnits", "enemyUnits"]
+const SIDES = ["playerUnits", "enemyUnits", "npcUnits"]
 
 // ---------------------------------------------------------------------------
 // 内部小工具
@@ -75,20 +76,6 @@ function stripField(document, field) {
   const next = { ...document }
   delete next[field]
   return next
-}
-
-// 建筑占用格（battlefield.mjs buildingOccupiedCells 同口径）：footprint 缺省
-// 1×1；奇数 rotation 宽高互换。纯派生，不裁界不查重叠。
-function buildingCells(entry, footprints) {
-  const footprint = (footprints && footprints[entry.asset_id]) || { w: 1, h: 1 }
-  const rotation = Number.isInteger(entry.rotation) ? entry.rotation : 0
-  const w = rotation % 2 === 1 ? footprint.h : footprint.w
-  const h = rotation % 2 === 1 ? footprint.w : footprint.h
-  const cells = []
-  for (let dy = 0; dy < h; dy += 1) {
-    for (let dx = 0; dx < w; dx += 1) cells.push([entry.x + dx, entry.y + dy])
-  }
-  return cells
 }
 
 // ---------------------------------------------------------------------------

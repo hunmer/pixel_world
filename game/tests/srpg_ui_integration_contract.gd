@@ -182,7 +182,7 @@ func _test_campaign_to_battle(session: Node) -> void:
 	await process_frame
 	await process_frame
 
-	# ① 标题 → 原型难度选择 → 战前整备；冷启动回战略地图。
+	# ① 标题 → 原型难度选择 → 战前整备；冷启动先回菜单。
 	_expect(bool(campaign.get("srpg_ui")), "默认入口应启用新 UI（srpg_ui=true）")
 	_expect(campaign.call("srpg_screen_id") == "title", "无档应停在标题屏（实际 %s）" % str(campaign.call("srpg_screen_id")))
 	_expect(campaign.find_child("Hub", true, false) != null and not (campaign.find_child("Hub", true, false) as Control).visible,
@@ -300,8 +300,10 @@ func _test_campaign_to_battle(session: Node) -> void:
 	current_scene = campaign
 	campaign.battle_requested.connect(func(level_id: String) -> void: _battle_requested.append(String(level_id)))
 	await process_frame
+	_expect(campaign.call("srpg_screen_id") == "title" and session.get_profile().is_empty(), "冷启动停在标题，等待选择进度")
+	campaign.call("_on_srpg_action", "title.continue", {})
 	_expect(campaign.call("srpg_screen_id") == "worldmap"
-		and str(session.get_profile().get("id", "")) == original_id, "冷启动应打开最后使用的存档并进入战略地图")
+		and str(session.get_profile().get("id", "")) == original_id, "继续应打开最后使用的存档并进入战略地图")
 
 	# 战略地图：真实关卡 / 解锁状态 / 胜利条件 / 战场简报 / 资金。
 	var wm: Dictionary = campaign.call("_build_srpg_model", "worldmap")
@@ -806,8 +808,12 @@ func _test_shop_purchase(campaign: Control, session: Node, shop: Control) -> voi
 	next_category.action = "ui_right"
 	next_category.pressed = true
 	item_tab.gui_input.emit(next_category)
-	_expect(weapon_tab.button_pressed and shop.find_child("ShopItem_mpPotion", true, false) == null and buy.disabled,
-		"右键应切到武器页，显示真实空货架并禁用购买")
+	_expect(weapon_tab.button_pressed and shop.find_child("ShopItem_mpPotion", true, false) == null and not buy.disabled,
+		"右键切到武器页，首位队员可购买铁剑")
+	buy.pressed.emit()
+	var weapon_modal := campaign.find_child("CampaignModal", true, false)
+	(weapon_modal.find_child("Action_cancel", true, false) as Button).pressed.emit()
+	_expect(session.get_profile().gold == 150, "武器交易取消不扣款")
 	item_tab.pressed.emit()
 	var potion := shop.find_child("ShopItem_mpPotion", true, false) as Button
 	if potion == null:
@@ -862,6 +868,33 @@ func _test_shop_purchase(campaign: Control, session: Node, shop: Control) -> voi
 	_expect(loaded.ok and fresh.get_profile()["inventory"] == sold["inventory"] and int(fresh.get_profile()["gold"]) == 90,
 		"卖出后重载应保留金币与库存")
 	fresh.free()
+	state = session.get("_state")
+	state.gold = 300
+	state.roster[0].weaponBag[0].uses = 23
+	campaign.call("_refresh_srpg")
+	weapon_tab.pressed.emit()
+	buy.pressed.emit()
+	(campaign.find_child("CampaignModal", true, false).find_child("Action_confirm", true, false) as Button).pressed.emit()
+	await process_frame
+	var armed: Dictionary = session.get_profile()
+	_expect(armed.gold == 180 and armed.roster[0].weaponBag.size() == 2 and armed.roster[0].weaponBag[1].uses == 46, "武器页购买满耐久铁剑，直接放入指定单位背包")
+	var repair_tab := shop.find_child("ShopTab_repairs", true, false) as Button
+	repair_tab.pressed.emit()
+	_expect(not buy.disabled and buy.text.contains("维修") and not sell.visible, "维修页显示维修按钮")
+	buy.pressed.emit()
+	(campaign.find_child("CampaignModal", true, false).find_child("Action_confirm", true, false) as Button).pressed.emit()
+	await process_frame
+	var repaired: Dictionary = session.get_profile()
+	_expect(repaired.gold == 150 and repaired.roster[0].weaponBag[0].uses == 46 and buy.disabled, "半损铁剑收取 30 金币并在修满后移出维修列表")
+	var forge_tab := shop.find_child("ShopTab_forge", true, false) as Button
+	forge_tab.pressed.emit()
+	_expect(not buy.disabled and buy.text.contains("强化"), "强化页显示本件武器的报价")
+	buy.pressed.emit()
+	(campaign.find_child("CampaignModal", true, false).find_child("Action_confirm", true, false) as Button).pressed.emit()
+	await process_frame
+	var forged: Dictionary = session.get_profile()
+	_expect(forged.gold == 90 and forged.roster[0].weaponBag[0].get("upgrade") == 1, "强化指定背包格扣除 60 金币")
+	item_tab.pressed.emit()
 
 
 

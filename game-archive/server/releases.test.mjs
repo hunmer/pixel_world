@@ -652,6 +652,60 @@ test("角色档案发布：头像 / 表情 / 语音随主图打包且字节同�
   }
 })
 
+test("角色对话组随档案发布：library 固化两组对话内容", async () => {
+  const studio = await startStudio()
+  try {
+    const projectId = await createProject(studio.base)
+    const guardDialogues = [
+      {
+        id: "welcome",
+        name: "招呼",
+        conditions: [
+          { type: "level", value: "ch01" },
+          { type: "map", value: "test_town" },
+        ],
+        messages: [
+          { senderId: "", text: "早安，商人！" },
+          { senderId: "merchant", text: "早安，守卫！" },
+        ],
+      },
+      { id: "idle", name: "闲谈", conditions: [], messages: [{ senderId: "", text: "今天天气不错。" }] },
+    ]
+    await putAsset(studio.base, projectId, {
+      id: "town.guard",
+      kind: "character",
+      name: "守卫",
+      image: "https://example.com/guard.png",
+      animation: { frame_width: 32, frame_height: 32 },
+      profile: { dialogues: guardDialogues },
+    })
+    await uploadAssetBlob(studio.base, projectId, "town.guard", makePng(64, 32))
+
+    const document = {
+      id: "release_dialogues",
+      name: "对话组发布",
+      rows: ["...", ".f.", "..."],
+      playerUnits: [{ class: "swordsman", name: "罗兰", level: 3, x: 0, y: 1 }],
+      enemyUnits: [{ class: "berserker", name: "血斧", level: 3, x: 2, y: 1 }],
+      user_assets: { "town.guard": { id: "town.guard", kind: "character", name: "过期快照" } },
+    }
+    const created = await createMap(studio.base, projectId, document)
+    const level = await createLevel(studio.base, projectId, created.id)
+    const response = await publish(studio.base, projectId, level.id)
+    assert.equal(response.status, 201)
+    const { manifest } = await response.json()
+
+    // library.json 固化的守卫描述符携带两组完整对话（文字元数据原样入包，非 blob）。
+    const libraryFile = fileAt(manifest, LIBRARY_PATH)
+    const libraryBytes = Buffer.from(await (await request(studio.base, "GET", blobPath(libraryFile.sha256))).arrayBuffer())
+    const library = JSON.parse(libraryBytes.toString("utf8"))
+    const guard = library.assets.find((asset) => asset.id === "town.guard")
+    assert.deepEqual(guard.profile.dialogues, guardDialogues)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
 test("角色档案字节缺失：发布前置 422 定位到 profile 且不落文件", async () => {
   const studio = await startStudio()
   try {
@@ -687,6 +741,92 @@ test("角色档案字节缺失：发布前置 422 定位到 profile 且不落文
     assert.equal(body.path, "assets[hero.knight].profile")
     assert.match(body.error, /voice\/orphan/)
     await assert.rejects(readdir(join(studio.directory, "releases", projectId)), /ENOENT/)
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+// —— 沉浸舞台特效/技能纯描述符发布兼容 ——————————————————————————————————
+
+const effectAssetDescriptor = {
+  id: "fx_sword_slash",
+  kind: "effect",
+  name: "剑斩",
+  tags: ["demo"],
+  effect: {
+    version: 1,
+    frameWidth: 64,
+    frameHeight: 64,
+    columns: 2,
+    frameCount: 4,
+    fps: 12,
+    pivotX: 32,
+    pivotY: 64,
+    pngBase64: makePng(128, 128).toString("base64"),
+    source: "pixelfx/sword_slash",
+  },
+}
+
+const skillAssetDescriptor = {
+  id: "demo_sword_slash",
+  kind: "skill",
+  name: "演示·剑斩",
+  tags: ["demo"],
+  effectId: "fx_sword_slash",
+}
+
+// 技能经 user_assets 快照进文档；effect 依赖闭包由发布侧自动携带。
+const effectSkillDocument = {
+  id: "release_fx_skill",
+  name: "特效技能发布",
+  rows: ["....", ".f..", "...."],
+  playerUnits: [{ class: "swordsman", name: "罗兰", level: 3, x: 0, y: 1 }],
+  enemyUnits: [{ class: "berserker", name: "血斧", level: 3, x: 2, y: 1 }],
+  props: [{ x: 0, y: 0, asset_id: "oak.tree" }],
+  user_assets: { "demo_sword_slash": { id: "demo_sword_slash", kind: "skill", name: "过期快照" } },
+}
+
+test("特效/技能纯描述符发布：免 sha、技能闭包携带特效、无独立 blob", async () => {
+  const studio = await startStudio()
+  try {
+    const projectId = await createProject(studio.base)
+    await putAsset(studio.base, projectId, effectAssetDescriptor)
+    await putAsset(studio.base, projectId, skillAssetDescriptor)
+    await putAsset(studio.base, projectId, oakDescriptor)
+    await uploadAssetBlob(studio.base, projectId, "oak.tree", makePng(16, 16))
+
+    const created = await createMap(studio.base, projectId, effectSkillDocument)
+    const level = await createLevel(studio.base, projectId, created.id)
+    const response = await publish(studio.base, projectId, level.id)
+    assert.equal(response.status, 201)
+    const manifest = (await response.json()).manifest
+
+    // files = 4 个 campaign/素材登记文件 + 唯一图像 blob（oak.tree）；特效/技能无 blob。
+    const paths = manifest.files.map((file) => file.path)
+    assert.equal(manifest.files.length, 5)
+    const blobPaths = paths.filter((path) => path.startsWith("blobs/"))
+    assert.equal(blobPaths.length, 1)
+
+    // library.json：技能 + 闭包携带的特效 + 被引植物；纯描述符 sha256 保持缺失。
+    const libraryBytes = Buffer.from(
+      await (await request(studio.base, "GET", blobPath(fileAt(manifest, LIBRARY_PATH).sha256))).arrayBuffer(),
+    )
+    const library = JSON.parse(libraryBytes.toString("utf8"))
+    assert.deepEqual(
+      library.assets.map((asset) => asset.id),
+      ["demo_sword_slash", "fx_sword_slash", "oak.tree"],
+    )
+    assert.equal(library.assets.find((asset) => asset.id === "fx_sword_slash").sha256, undefined)
+    assert.equal(library.assets.find((asset) => asset.id === "demo_sword_slash").effectId, "fx_sword_slash")
+    assert.equal(library.assets.find((asset) => asset.id === "oak.tree").sha256, createHash("sha256").update(makePng(16, 16)).digest("hex"))
+
+    // entry.json 的 user_assets 快照重固化：技能取当前库描述符（过期快照被覆盖）。
+    const entryBytes = Buffer.from(
+      await (await request(studio.base, "GET", blobPath(fileAt(manifest, CHAPTER_PATH).sha256))).arrayBuffer(),
+    )
+    const entry = JSON.parse(entryBytes.toString("utf8"))
+    assert.equal(entry.user_assets["demo_sword_slash"].name, "演示·剑斩")
+    assert.equal(entry.user_assets["fx_sword_slash"].effect.frameWidth, 64)
   } finally {
     await studio.cleanup()
   }

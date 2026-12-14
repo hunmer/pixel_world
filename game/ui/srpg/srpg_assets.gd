@@ -40,7 +40,9 @@ static func portrait(value: String, bust: bool = false) -> Texture2D:
 	var path := portrait_path(value, bust)
 	if path.is_empty():
 		return null
-	return SeedResolver.load_texture(path)
+	# 同一半身像在行动序和指令栏共用，避免反复解码种子 PNG。
+	var cached := ResourceLoader.get_cached_ref(path) as Texture2D
+	return cached if cached != null else SeedResolver.load_texture(path)
 
 
 static func portrait_key(value: String) -> String:

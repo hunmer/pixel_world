@@ -34,12 +34,17 @@ static var ICON_LIST: Array:
 		return ICON_PATHS.keys()
 
 
+const CONDITION_ICONS := {"burn": &"11", "poison": &"46", "regen": &"32", "freeze": &"31", "stun": &"37", "silence": &"52"}
+
+
 static func has_icon(icon_id: StringName) -> bool:
-	return ICON_PATHS.has(icon_id)
+	return ICON_PATHS.has(icon_id) or CONDITION_ICONS.has(icon_id)
 
 
 ## iconId → 纹理路径；未知 ID 返回 ""。
 static func icon_path(icon_id: StringName) -> String:
+	if CONDITION_ICONS.has(icon_id):
+		return SkillIcons.icon_path(CONDITION_ICONS[icon_id])
 	return String(ICON_PATHS.get(icon_id, ""))
 
 
@@ -53,6 +58,8 @@ static func icon_id_for_buff(buff: Dictionary) -> StringName:
 	if value == 0:
 		return &""
 	var stat := StringName(String(buff.get(&"stat", &"")))
+	if CONDITION_ICONS.has(stat):
+		return stat
 	if value > 0:
 		match stat:
 			&"str":

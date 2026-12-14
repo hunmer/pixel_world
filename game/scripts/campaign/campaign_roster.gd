@@ -9,6 +9,8 @@
 class_name CampaignRoster
 extends RefCounted
 
+const Loader := preload("res://scripts/core/battlefield_loader.gd")
+const Buildings := preload("res://scripts/core/building_layout.gd")
 const ItemDataScript := preload("res://scripts/core/items.gd")
 const CampaignConfigScript := preload("res://scripts/campaign/campaign_config.gd")
 const TerrainDataScript := preload("res://scripts/core/terrain.gd")
@@ -21,24 +23,41 @@ const EquipmentDataScript := preload("res://scripts/core/equipment.gd")
 ## - roster：单位 id 重编为 r_0..r_n（稳定跨存档），items 清空（物品汇总进公共库存）。
 ## - templates：按 roster 序的携带方案 [[{id:StringName, count:int}], ...]。
 ## - inventory：初始物品实例（uses 沿用战场单位自带值）。
-static func build_initial(first_level_id: String) -> Dictionary:
+static func build_initial(first_level_id: String, preset := "") -> Dictionary:
 	var level: Dictionary = CampaignConfigScript.get_level(first_level_id)
 	if level.is_empty():
 		return {"ok": false, "error": "未知关卡：%s" % first_level_id}
 	var probe: Dictionary = CampaignConfigScript.load_level_source(str(level.source))
 	if not probe.get("ok", false):
 		return {"ok": false, "error": "战场装载失败：%s" % str(probe.get("error", ""))}
-	var chapter: Dictionary = probe.get("chapter", {})
+	var selected := Loader.select_formation(probe.chapter, preset)
+	if not selected.ok:
+		return selected
+	return build_initial_from_chapter(selected.chapter)
+
+
+## 编辑器测试直接使用未保存的地图快照。
+static func build_initial_from_chapter(chapter: Dictionary) -> Dictionary:
 	var source_units: Array = chapter.get("playerUnits", [])
-	if source_units.is_empty():
+	if source_units.is_empty() and chapter.get("initialRoster", []).is_empty():
 		return {"ok": false, "error": "首关没有玩家单位，无法构建队伍"}
+	var initial := Loader.initial_units(chapter)
+	if not initial.ok:
+		return initial
+	source_units = initial.units
 	var roster: Array = []
 	var templates: Array = []
 	var inventory: Array = []
 	for i in source_units.size():
 		var src: Dictionary = source_units[i]
 		var unit: Dictionary = src.duplicate(true)
+		# 战场防护由本关出场位提供，不带入下一关。
+		unit.erase("resistances")
+		unit.erase("immunities")
 		unit["id"] = StringName("r_%d" % i)
+		for entry in unit.get("weaponBag", []):
+			if entry.get("owner", "") == String(src.id):
+				entry.owner = String(unit.id)
 		var tmpl: Array = []
 		for raw_item: Variant in src.get("items", []):
 			if raw_item is not Dictionary:
@@ -74,15 +93,41 @@ static func build_initial(first_level_id: String) -> Dictionary:
 	}
 
 
-## 出征部署：**全员出征**——档内队伍按战场声明的玩家槽位序先落位，槽位不够的
-## 单位按固定队伍序在「可行走、非敌占、不重复」的空格补位（确定性：按与最近
-## 声明槽位的曼哈顿距离、再按 y、x 排序取首个）；空格不足返回明确错误，绝不静默
-## 留守。补位完成后按携带方案自动补给（固定队伍序 FIFO，缺货跳过，就地扣
-## inventory）。chapter 入参不会被修改（内部先 duplicate(true)）。
-## 返回 {ok, chapter, deployed_count, extra_ids, sit_out_ids(恒空)} 或 {ok:false, error}。
-static func deploy(chapter: Dictionary, roster: Array, inventory: Array, templates: Array) -> Dictionary:
+## 有上限的地图先按角色身份匹配剧情单位。缺席的剧情角色作为临时友军，
+## 用 -1 表示，不消耗档内携带方案。旧地图继续按队伍原顺序填槽。
+static func deployment_order(chapter: Dictionary, roster: Array) -> Array[int]:
+	var order: Array[int] = []
+	if chapter.has("deploymentLimit"):
+		for slot: Dictionary in chapter.playerUnits:
+			var found := -1
+			for i in roster.size():
+				if i in order:
+					continue
+				var member: Dictionary = roster[i]
+				var key := "name"
+				for field in ["characterId", "assetId"]:
+					if not str(slot.get(field, "")).is_empty():
+						key = field
+						break
+				if str(slot.get(key, "")) == str(member.get(key, "")):
+					found = i
+					break
+			order.append(found)
+	for i in roster.size():
+		if order.size() >= int(chapter.get("deploymentLimit", roster.size())):
+			break
+		if i not in order:
+			order.append(i)
+	return order
+
+
+static func deploy(chapter: Dictionary, roster: Array, inventory: Array, templates: Array, preset := "") -> Dictionary:
+	var selected := Loader.select_formation(chapter, preset)
+	if not selected.ok:
+		return selected
+	chapter = selected.chapter
 	var slots: Array = chapter.get("playerUnits", [])
-	if slots.is_empty():
+	if slots.is_empty() and not chapter.has("deploymentLimit"):
 		return {"ok": false, "error": "战场没有玩家槽位"}
 	if roster.is_empty():
 		return {"ok": false, "error": "档内队伍为空"}
@@ -94,23 +139,39 @@ static func deploy(chapter: Dictionary, roster: Array, inventory: Array, templat
 		return {"ok": false, "error": "战场缺少地图数据，无法全员部署"}
 	var deployed: Array = []
 	var extra_ids: Array = []
-	var occupied := {}  # "x,y" -> true
+	var occupied := Buildings.occupancy(chapter.get("buildings", []), chapter.get("user_assets", {}))
+	for wave: Dictionary in chapter.get("reinforcements", []):
+		for enemy: Dictionary in wave.units:
+			occupied[Buildings.cell_key(enemy.position.x, enemy.position.y)] = true
 	for raw_enemy: Variant in chapter.get("enemyUnits", []):
 		if raw_enemy is Dictionary and not bool(raw_enemy.get("isDead", false)):
 			var pos: Variant = raw_enemy.get("position")
 			if pos is Vector2i:
 				occupied["%d,%d" % [pos.x, pos.y]] = true
-	# 槽位序落位
+	var anchors := slots
+	if anchors.is_empty():
+		anchors = [{"position": Vector2i(1, height >> 1)}]
+	var order := deployment_order(chapter, roster)
+	var sit_out: Array = []
 	for i in roster.size():
-		var unit: Dictionary = roster[i].duplicate(true)
+		if i not in order:
+			sit_out.append(str(roster[i].id))
+	for i in order.size():
+		var index := order[i]
+		var unit: Dictionary = (roster[index] if index >= 0 else slots[i]).duplicate(true)
+		if index < 0:
+			unit["storyGuest"] = true
 		_normalize_hub_unit(unit)
 		unit["items"] = []
 		if i < slots.size():
 			var slot: Dictionary = slots[i]
+			for field in ["resistances", "immunities"]:
+				if slot.has(field):
+					unit[field] = slot[field].duplicate()
 			unit["position"] = slot.get("position", Vector2i.ZERO)
 			occupied["%d,%d" % [unit.position.x, unit.position.y]] = true
 		else:
-			var cell := _find_free_cell(unit, map, width, height, occupied, slots)
+			var cell := _find_free_cell(unit, map, width, height, occupied, anchors)
 			if cell == Vector2i(-1, -1):
 				return {
 					"ok": false,
@@ -122,7 +183,8 @@ static func deploy(chapter: Dictionary, roster: Array, inventory: Array, templat
 		deployed.append(unit)
 	# 补给发放
 	for i in deployed.size():
-		var tmpl: Array = templates[i] if i < templates.size() else []
+		var index := order[i]
+		var tmpl: Array = templates[index] if index >= 0 and index < templates.size() else []
 		for entry: Variant in tmpl:
 			if entry is not Dictionary:
 				continue
@@ -140,7 +202,7 @@ static func deploy(chapter: Dictionary, roster: Array, inventory: Array, templat
 		"chapter": out_chapter,
 		"deployed_count": deployed.size(),
 		"extra_ids": extra_ids,
-		"sit_out_ids": [],
+		"sit_out_ids": sit_out,
 	}
 
 
@@ -148,34 +210,18 @@ static func deploy(chapter: Dictionary, roster: Array, inventory: Array, templat
 ## 候选按（与最近声明槽位的曼哈顿距离, y, x）确定性排序取首个。
 static func _find_free_cell(unit: Dictionary, map: Array, width: int, height: int, occupied: Dictionary, anchor_slots: Array) -> Vector2i:
 	var move_type := StringName(String(unit.get("moveType", "foot")))
-	var candidates: Array = []
-	for y in height:
-		var row: Variant = map[y] if y < map.size() else null
-		if row is not Array:
-			continue
-		for x in width:
-			if x >= (row as Array).size():
+	var best := Vector2i(-1, -1)
+	var distance := 1 << 30
+	for y in mini(height, map.size()):
+		var row: Array = map[y]
+		for x in mini(width, row.size()):
+			if occupied.has(Buildings.cell_key(x, y)) or TerrainDataScript.cost(row[x], move_type) >= 99:
 				continue
-			var key := "%d,%d" % [x, y]
-			if occupied.has(key):
-				continue
-			var terrain := StringName(String((row as Array)[x]))
-			if TerrainDataScript.cost(terrain, move_type) >= 99:
-				continue
-			candidates.append({"x": x, "y": y})
-	if candidates.is_empty():
-		return Vector2i(-1, -1)
-	var anchors: Array = anchor_slots
-	candidates.sort_custom(func(a, b):
-		var da := _min_anchor_dist(a, anchors)
-		var db := _min_anchor_dist(b, anchors)
-		if da != db:
-			return da < db
-		if a.y != b.y:
-			return a.y < b.y
-		return a.x < b.x)
-	var first: Dictionary = candidates[0]
-	return Vector2i(int(first.x), int(first.y))
+			var d := _min_anchor_dist({"x": x, "y": y}, anchor_slots)
+			if d < distance:
+				distance = d
+				best = Vector2i(x, y)
+	return best
 
 
 static func _min_anchor_dist(cell: Dictionary, slots: Array) -> int:
@@ -233,7 +279,7 @@ static func import_victory(final_chapter: Dictionary, roster: Array, permanent_l
 		_normalize_hub_unit(unit)
 		unit["items"] = []
 		out.append(unit)
-	if matched == 0:
+	if matched == 0 and not units.all(func(u): return u is Dictionary and u.get("storyGuest", false)):
 		return {"ok": false, "error": "终局战场与档内队伍没有匹配单位（id 不一致）"}
 	return {
 		"ok": true,
@@ -267,6 +313,11 @@ static func _absorb_final(unit: Dictionary, final_unit: Dictionary) -> void:
 	var final_weapon: Variant = final_unit.get("weapon")
 	if final_weapon is Dictionary and not (final_weapon as Dictionary).is_empty():
 		unit["weapon"] = (final_weapon as Dictionary).duplicate(true)
+	if final_unit.has("weaponBag"):
+		unit["weaponBag"] = final_unit.weaponBag.duplicate(true)
+		WeaponData.clear_missing_equipment(unit)
+	if final_unit.has("classMastery"):
+		unit.classMastery = final_unit.classMastery.duplicate()
 	var final_skills: Variant = final_unit.get("skills")
 	if final_skills is Array:
 		var skills_out: Array = []

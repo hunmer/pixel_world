@@ -10,7 +10,7 @@ var _images: Dictionary = {}
 
 func update(delta: float, terrain: Node3D, camera: Camera3D, targets: Array[Sprite3D]) -> void:
 	var current: Dictionary = {}
-	if is_instance_valid(camera):
+	if not targets.is_empty() and is_instance_valid(camera):
 		var viewport_height: float = camera.get_viewport().get_visible_rect().size.y
 		var pixels_per_world: float = viewport_height / maxf(camera.size, 0.0001)
 		for cell: Vector2i in terrain.get_prop_cells():

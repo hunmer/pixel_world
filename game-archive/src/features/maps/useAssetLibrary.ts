@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
 import { AssetApiError, listAssets } from "../assets/api"
-import { effectiveRender, type AssetDescriptor } from "../assets/descriptor.mjs"
+import { dialoguesToForm, effectiveRender, type AssetDescriptor } from "../assets/descriptor.mjs"
 
 // 项目素材库条目（server library.json 的描述符）→ 面板需要的最小形状。
 export function toAssetEntry(raw: Record<string, unknown>): AssetLibraryEntry {
@@ -21,6 +21,7 @@ export function toAssetEntry(raw: Record<string, unknown>): AssetLibraryEntry {
     avatarSha256: typeof avatarSha === "string" && avatarSha.length > 0 ? avatarSha : undefined,
     bytes: typeof raw.bytes === "number" && Number.isFinite(raw.bytes) ? raw.bytes : undefined,
     footprint: render.footprint,
+    dialogues: dialoguesToForm(descriptor.profile?.dialogues),
     render: {
       crop: render.mode === "crop" ? render.crop : null,
       pivot: render.pivot,
@@ -54,7 +55,10 @@ export function useAssetLibrary(projectId: string): AssetLibraryState {
     listAssets(projectId)
       .then((library) => {
         if (cancelled) return
-        setAssetLibrary(library.assets.map((raw) => toAssetEntry(raw as Record<string, unknown>)))
+        // 音轨由关卡设置选择，不进入画笔和 3D 贴图加载流程。
+        setAssetLibrary(library.assets
+          .filter((asset) => asset.kind !== "bgm")
+          .map((raw) => toAssetEntry(raw as Record<string, unknown>)))
       })
       .catch((error: unknown) => {
         if (cancelled) return

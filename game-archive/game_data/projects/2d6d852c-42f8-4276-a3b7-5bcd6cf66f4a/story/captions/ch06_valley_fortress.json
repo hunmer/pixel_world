@@ -93,7 +93,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "深夜浓雾笼罩碎月河谷。黑市寡头盘踞的灰石要塞灯火通明，东西山梁上，帝国与神权国的先遣火把已如鬼火般逼近。"
+          "text": "深夜浓雾笼罩碎月河谷。黑市寡头盘踞的灰石要塞灯火通明，东西山梁上，帝国与神权国的先遣火把已如鬼火般逼近。",
+          "background": "bg_ch06_valley_fortress_ext"
         },
         {
           "speaker": "pegasus",
@@ -133,7 +134,8 @@
           "speaker": "oligarch",
           "emotion": "panic",
           "sfx": "sfx_gate_slam",
-          "text": "降下内闸！快降下内闸！外头那几个跑腿的别管了，全给我留在外面挡刀，撑到帝国老爷的大军赶到！"
+          "text": "降下内闸！快降下内闸！外头那几个跑腿的别管了，全给我留在外面挡刀，撑到帝国老爷的大军赶到！",
+          "background": "bg_ch06_valley_fortress_ext"
         },
         {
           "speaker": "thief",
@@ -193,7 +195,8 @@
         {
           "speaker": "oligarch",
           "emotion": "angry",
-          "text": "你这个吃里扒外的贱骨头！老子养了你三年，你竟敢带外人抄老子的老底！"
+          "text": "你这个吃里扒外的贱骨头！老子养了你三年，你竟敢带外人抄老子的老底！",
+          "background": "bg_ch06_fortress_vault"
         },
         {
           "speaker": "thief",
@@ -228,17 +231,20 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_scroll_resonance",
-          "text": "青铜长匣被打开，第四卷「裂隙残卷」终于落入[主角]手中。然而预想中毁天灭地的光柱并未出现，卷面只流转着温和而沉稳的源脉共鸣。"
+          "text": "青铜长匣被打开，第四卷「裂隙残卷」终于落入[主角]手中。然而预想中毁天灭地的光柱并未出现，卷面只流转着温和而沉稳的源脉共鸣。",
+          "background": "bg_ch06_fortress_vault"
         },
         {
           "speaker": "mercenary",
           "emotion": "surprised",
-          "text": "这就是把帝国和神权国搅得天翻地覆的「裂隙残卷」？看着还没我手里这张弓唬人。"
+          "text": "这就是把帝国和神权国搅得天翻地覆的「裂隙残卷」？看着还没我手里这张弓唬人。",
+          "voice_slot": "question"
         },
         {
           "speaker": "pegasus",
           "emotion": "surprised",
-          "text": "就只有这样？传言里不是说，得残卷者可以一念灭国吗？"
+          "text": "就只有这样？传言里不是说，得残卷者可以一念灭国吗？",
+          "voice_slot": "question"
         },
         {
           "speaker": "priest",

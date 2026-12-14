@@ -20,7 +20,7 @@ import { createProjectChanges } from "./project-changes.mjs"
 import { createStateStore, createUser, findUserById } from "./state.mjs"
 import { createAccessGuard } from "./access.mjs"
 import { movePathsToTrash } from "./trash.mjs"
-import { createGodotPreview, createGodotStoryPreview, resolveGodotProject } from "./godot-preview.mjs"
+import { createGodotStagePreview, createGodotEffectPreview, createGodotPreview, createGodotStoryPreview, resolveGodotProject } from "./godot-preview.mjs"
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -52,6 +52,8 @@ export function createApp({
 	godotBin,
 	launchMapPreview,
 	launchStoryPreview,
+	launchEffectPreview,
+	launchStagePreview,
 	seedContentRoot,
 	seedTerrainRoot = BUILTIN_TERRAIN_ROOT,
 	access,
@@ -67,10 +69,12 @@ export function createApp({
   const resourcesDirectory = resourcesRoot ?? defaultResourcesRoot(database)
   const releaseDirectory = releasesRoot ?? defaultReleasesRoot(database)
   const pluginsDirectory = pluginsRoot ?? defaultPluginsRoot(database)
+  const builtinContentRoot = seedContentRoot ?? BUILTIN_CONTENT_ROOT
 
   // 实时本地视图：草稿/素材/发布写入成功后即时重建 releases/<pid>/live/manifest.json
   //（本地同步模式的 Godot 端优先读取；失败仅告警，不影响保存响应）。
   const live = createLiveSync({
+    resourcesRoot: resourcesDirectory,
     releasesRoot: releaseDirectory,
     mapsRoot: mapsDirectory,
     assetsRoot: assetsDirectory,
@@ -133,13 +137,17 @@ export function createApp({
   // 素材路由也在 16KB 解析器之前：blob 上传走 raw 32MB，描述符/引用校验自带解析器。
   registerAssetRoutes(app, {
     assetsRoot: assetsDirectory,
+    contentRoot: builtinContentRoot,
     projectExists,
     authorize,
     live,
+    launchStagePreview: launchStagePreview ?? createGodotStagePreview({ gameRoot, godotBin, assetsRoot: assetsDirectory }),
+    launchEffectPreview: launchEffectPreview ?? createGodotEffectPreview({ gameRoot, godotBin }),
   })
 
   // 关卡路由同样在 16KB 解析器之前：关卡负载走独立上限（见 levels.mjs）。
   registerLevelRoutes(app, {
+    assetsRoot: assetsDirectory,
     mapsRoot: mapsDirectory,
     projectExists,
     authorize,
@@ -149,6 +157,8 @@ export function createApp({
   // 故事分支路由同样在 16KB 解析器之前：连线档案负载走独立上限（见 story.mjs）。
   // 源目录固定为项目内 <projectId>/story/captions（网页导入建立），不读外部目录。
   registerStoryRoutes(app, {
+    live,
+    assetsRoot: assetsDirectory,
     mapsRoot: mapsDirectory,
     resourcesRoot: resourcesDirectory,
     launchStoryPreview: launchStoryPreview ?? createGodotStoryPreview({ gameRoot, godotBin }),
@@ -156,7 +166,6 @@ export function createApp({
     authorize,
   })
 
-  const builtinContentRoot = seedContentRoot ?? BUILTIN_CONTENT_ROOT
   // 地图包图片使用独立原始负载上限，先于全局 JSON 解析器注册。
   registerMapBundleSeedRoute(app, {
     contentRoot: builtinContentRoot,
@@ -204,6 +213,7 @@ export function createApp({
   // 发布路由复用草稿存储读取信封；请求体只有 mapId 与 revision，16KB 上限足够。
   // 发布同时从项目素材库固化依赖快照，因此需要 assetsRoot。
   registerReleaseRoutes(app, {
+    resourcesRoot: resourcesDirectory,
     releasesRoot: releaseDirectory,
     mapsRoot: mapsDirectory,
     assetsRoot: assetsDirectory,

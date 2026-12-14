@@ -21,7 +21,11 @@ import { cn } from "@/lib/utils"
 import type { LevelForm, MapSummary, SideForm, UnitEntryForm } from "./api"
 import type { Profession } from "../maps/professions"
 import { DialogueEditor, type PortraitAsset } from "./DialogueEditor"
-import type { StageBackdropInfo } from "./stages"
+import { AssetPickerDialog } from "../assets/AssetPickerDialog"
+import { StageBackdropPreview } from "../assets/StageBackdropPreview"
+import type { AssetDescriptor } from "../assets/descriptor.mjs"
+import { getAsset } from "../assets/api"
+import { findStageBackdrop, stageFromPreset } from "../../../shared/stages.mjs"
 
 type Side = "playerUnits" | "enemyUnits"
 type Patch = (updater: (form: LevelForm) => LevelForm) => void
@@ -68,46 +72,42 @@ function Section({
   )
 }
 
-// 演出背景站位预览：背景图（或舞台地板示意渐变）+ 双方站位点阵。
-// 预览目的是表达「左右阵营、槽位数与大致站位分布」，不是像素级等距复刻：
-// 网格坐标 → 屏幕：left = 50% + x·4.8%（左右），top = 50% + y·6%（+y 朝近景下方）。
-function StageBackdropPreview({ backdrop }: { backdrop: StageBackdropInfo }) {
-  const cellStyle = (cell: [number, number]) => ({
-    left: `${50 + cell[0] * 4.8}%`,
-    top: `${50 + cell[1] * 6}%`,
-  })
+function StagePicker({ projectId, value, onChange }: {
+  projectId: string
+  value: string
+  onChange: (id: string) => void
+}) {
+  const [selected, setSelected] = useState<AssetDescriptor | null>(null)
+  const [missing, setMissing] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    setMissing(false)
+    if (value) getAsset(projectId, value).then(asset => {
+      if (cancelled) return
+      setSelected(asset.kind === "stage" ? asset : null)
+      setMissing(asset.kind !== "stage")
+    }).catch(() => {
+      if (cancelled) return
+      setSelected(null)
+      setMissing(true)
+    })
+    return () => { cancelled = true }
+  }, [projectId, value])
+  const asset = selected?.id === value ? selected : null
+  const fallback = value ? null : findStageBackdrop("flower_meadow")
+  const stage = asset?.stage ?? (fallback && stageFromPreset(fallback))
+  const label = asset?.name || fallback?.label || value
   return (
-    <div className="mt-4 space-y-2">
-      <div className="relative h-40 overflow-hidden rounded-lg border bg-gradient-to-b from-sky-200/50 to-emerald-300/40 dark:from-sky-900/50 dark:to-emerald-900/40">
-        {backdrop.hasImage && (
-          <img
-            src={`/api/v1/stages/${backdrop.id}/image`}
-            alt={`${backdrop.label}背景`}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
-        {backdrop.allyCells.map((cell, index) => (
-          <span
-            key={`ally-${index}`}
-            style={cellStyle(cell)}
-            title={`我方站位 ${index + 1}（${cell[0]}, ${cell[1]}）`}
-            className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-blue-500 shadow"
-          />
-        ))}
-        {backdrop.enemyCells.map((cell, index) => (
-          <span
-            key={`enemy-${index}`}
-            style={cellStyle(cell)}
-            title={`敌方站位 ${index + 1}（${cell[0]}, ${cell[1]}）`}
-            className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-red-500 shadow"
-          />
-        ))}
+    <>
+      <div className="flex items-center gap-2">
+        <AssetPickerDialog projectId={projectId} kind="stage" selectedIds={value ? [value] : []}
+          trigger={<Button type="button" variant="outline">选择场景 · {value ? label : "默认（花海）"}</Button>}
+          onConfirm={([item]) => { setSelected(item); onChange(item.id) }} />
+        {value && <Button type="button" variant="ghost" onClick={() => onChange("")}>恢复默认</Button>}
       </div>
-      <p className="text-xs text-muted-foreground">
-        {backdrop.label} · 我方 {backdrop.allyCells.length} 槽 · 敌方 {backdrop.enemyCells.length} 槽
-        {backdrop.useStageFloor ? " · 复用舞台地板" : ""}
-      </p>
-    </div>
+      {missing && value && <p role="alert" className="text-sm text-destructive">无法读取场景，请重新选择或恢复默认。</p>}
+      {stage && <StageBackdropPreview projectId={projectId} id={value} stage={stage} label={label} />}
+    </>
   )
 }
 
@@ -152,7 +152,6 @@ export function CampaignLevelForm(props: {
   counts: { playerUnits: number; enemyUnits: number }
   projectId?: string
   portraitAssets?: PortraitAsset[]
-  stageBackdrops?: StageBackdropInfo[]
   onPatch: Patch
   onCopyFromMap: (side: Side) => void
   /** 隐藏指定页签（如地图工作台语境下「战斗单位」与地图编辑器重复）；
@@ -277,6 +276,17 @@ export function CampaignLevelForm(props: {
                 </Select>
               </div>
             </div>
+            {form.mapType === "battle" && (
+              <label className="mt-4 flex items-center gap-2 text-sm">
+                <input type="checkbox" className="size-4 accent-primary" checked={form.testMap}
+                  onChange={(event) => {
+                    const testMap = event.target.checked
+                    onPatch((current) => ({ ...current, testMap }))
+                  }} />
+                测试地图
+                <span className="text-xs text-muted-foreground">仅在战斗测试中显示金手指菜单</span>
+              </label>
+            )}
             <label className="mt-4 flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -515,41 +525,11 @@ export function CampaignLevelForm(props: {
 
           <Section
             title="演出背景"
-            hint="沉浸演出启用时战场使用的内置舞台背景与双方站位；不配置则使用默认舞台（花海）。"
+            hint="沉浸演出启用时战场使用的场景背景与双方站位；不配置则使用默认舞台（花海）。"
             error={sectionError(props.errorPath, props.errorMessage, "level.backdrop")}
           >
-            <div className="grid max-w-sm gap-2">
-              <Label>背景舞台</Label>
-              <Select
-                value={form.backdrop || NONE}
-                onValueChange={(value) =>
-                  onPatch((current) => ({ ...current, backdrop: value === NONE ? "" : value }))
-                }
-              >
-                <SelectTrigger aria-label="背景舞台">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>默认（花海，不配置）</SelectItem>
-                  {(props.stageBackdrops ?? []).map((stage) => (
-                    <SelectItem key={stage.id} value={stage.id}>
-                      {stage.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {(() => {
-              const backdrop = (props.stageBackdrops ?? []).find((stage) => stage.id === form.backdrop)
-              if (!backdrop) {
-                return form.backdrop ? (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    当前值 {form.backdrop}（目录暂不可用，保存时会按内置白名单校验）
-                  </p>
-                ) : null
-              }
-              return <StageBackdropPreview backdrop={backdrop} />
-            })()}
+            {props.projectId && <StagePicker projectId={props.projectId} value={form.backdrop}
+              onChange={backdrop => onPatch(current => ({ ...current, backdrop }))} />}
           </Section>
         </TabsContent>
 

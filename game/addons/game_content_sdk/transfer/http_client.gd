@@ -80,6 +80,7 @@ static func remember_campaign(path: String, installed: Dictionary) -> void:
 	var preferences := ConfigFile.new()
 	preferences.load(path)
 	preferences.set_value("startup", "campaign", [installed.server_id, installed.project_id, installed.version])
+	preferences.set_value("startup", "local_root", installed.get("root", "") if installed.get("local", false) else "")
 	preferences.save(path)
 
 

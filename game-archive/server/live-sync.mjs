@@ -1,3 +1,4 @@
+import { campaignOpening } from "./story.mjs"
 // live-sync.mjs — 实时本地视图（live view）：保存草稿后即时重建本地同步入口。
 // 职责：把「推荐发布」的内容骨架（关卡顺序、内容快照、素材依赖）与「当前草稿」的
 // 实际字节合成 releases/<projectId>/live/manifest.json，供 Godot StudioLocalSync 在
@@ -30,7 +31,7 @@ import { dirname, join } from "node:path"
 import { collectReferencedAssetIds } from "./assets.mjs"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
 import { validateDialogue } from "../shared/dialogue.mjs"
-import { mapPath } from "./maps.mjs"
+import { mapPath, readMapEnvelope } from "./map-storage.mjs"
 import { compileLevel, levelPath, readLevelEnvelope, validateRewardsStructure } from "./levels.mjs"
 import {
   buildCampaignDocument,
@@ -97,7 +98,7 @@ function liveIndexDirectory(releasesRoot, projectId) {
  * rebuild 永不抛出（内部兜底），返回 { ok, live, reason? / error? } 供测试断言。
  * 幂等：内容未变化（除 createdAt 外逐字段相同）不重写清单，不产生新 blob。
  */
-export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = console }) {
+export function createLiveSync({ releasesRoot, mapsRoot, resourcesRoot, assetsRoot, log = console }) {
   function warn(message) {
     log.warn?.(`[live] ${message}`)
   }
@@ -191,7 +192,7 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
         continue
       }
       const levelDocument = isPlainObject(envelope.document) ? envelope.document : {}
-      const mapEnvelope = readJsonFile(mapPath(mapsRoot, projectId, levelDocument.mapId))
+      const mapEnvelope = readMapEnvelope(mapPath(mapsRoot, projectId, levelDocument.mapId))
       if (!isPlainObject(mapEnvelope)) {
         skip("引用的地图草稿不存在")
         continue
@@ -259,7 +260,9 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
 
     const files = []
     const blobs = []
-    const campaignBytes = documentBytes(buildCampaignDocument(entries))
+    const story = campaignOpening(mapsRoot, resourcesRoot, projectId, assetsRoot)
+    if (story.error) throw new Error(story.error)
+    const campaignBytes = documentBytes({ ...buildCampaignDocument(entries), opening: story.opening })
     files.push({
       path: "campaign/campaign.json",
       sha256: sha256Of(campaignBytes),
@@ -275,6 +278,7 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
       // 索引侧引用：正文引用 + 全武器；blobs 列出该关实际用到的内容寻址哈希
       // （主图 / 法线 / 档案槽位），供客户端按需核对。
       const refs = new Set(weaponIds)
+      if (dependencies.assets.get(document.backdrop)?.kind === "stage") refs.add(document.backdrop)
       for (const id of collectReferencedAssetIds({ ...document, user_assets: undefined }).keys()) {
         refs.add(id)
       }
@@ -283,6 +287,9 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
         const descriptor = dependencies.assets.get(id)
         if (!isPlainObject(descriptor)) continue
         if (typeof descriptor.sha256 === "string" && descriptor.sha256) levelBlobs.add(descriptor.sha256)
+        if (descriptor.kind === "stage") {
+          for (const sha of Object.values(descriptor.stage.textures ?? {})) levelBlobs.add(sha)
+        }
         const normal = isPlainObject(descriptor.normal_map) ? descriptor.normal_map : null
         if (normal && typeof normal.sha256 === "string" && normal.sha256) levelBlobs.add(normal.sha256)
         if (isPlainObject(descriptor.profile)) {
@@ -319,7 +326,7 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
 
     // 自包含：live 引用的全部字节（含与发布同哈希的共享内容）都进 live/blobs，
     // 读端单根解析；共享库不被写，草稿独占哈希因此不可能出现在公开 blob 路由。
-    for (const blob of plan.blobs) saveLiveBlob(projectId, blob.sha256, blob.bytes)
+    for (const blob of [...plan.blobs, ...story.blobs]) saveLiveBlob(projectId, blob.sha256, blob.bytes)
     for (const blob of blobs) saveLiveBlob(projectId, blob.sha256, blob.bytes)
 
     return {
@@ -331,7 +338,7 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
         campaignFile: files[0],
         levelFiles: files.slice(1, 1 + documents.length),
         contentFile: files[files.length - 1],
-        extraFiles: plan.files,
+        extraFiles: [...plan.files, ...story.files],
         hasAssets: dependencies.assets.size > 0,
         record: { kind: "live", sourceVersion: recommended },
       }),

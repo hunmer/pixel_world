@@ -149,7 +149,8 @@
         {
           "speaker": "thief",
           "emotion": "surprised",
-          "text": "嚯，还真摸出一卷军机处蜡封铜管，假不了。不过密语口令得靠这老家伙自己开口才能对上。"
+          "text": "嚯，还真摸出一卷军机处蜡封铜管，假不了。不过密语口令得靠这老家伙自己开口才能对上。",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "hero",
@@ -189,7 +190,8 @@
         {
           "speaker": "pegasus",
           "emotion": "shock",
-          "text": "……你也有女儿？那你在灰柳村放火的时候……那些哭着喊爸爸的孩子，你难道听不见吗？！"
+          "text": "……你也有女儿？那你在灰柳村放火的时候……那些哭着喊爸爸的孩子，你难道听不见吗？！",
+          "voice_slot": "question"
         },
         {
           "speaker": "captive_general",

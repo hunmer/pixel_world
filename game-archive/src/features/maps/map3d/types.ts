@@ -59,7 +59,7 @@ export interface Map3DViewProps {
   movementCosts?: ReadonlyMap<string, number>
   movementPath?: ReadonlySet<string>
   onPointerDownCell?: (x: number, y: number, building?: CanvasBuildingFootprint) => void
-  onPointerEnterCell?: (x: number, y: number, dragging: boolean) => void
+  onPointerEnterCell?: (x: number, y: number, dragging: boolean, dz?: number) => void
   onPointerLeaveCell?: () => void
   // Ctrl/⌘ + 左键拖动 = 框选编辑区域；滚轮缩放、中/右键或空格+左键拖拽平移。
   onRegionSelect?: (rect: Rect) => void

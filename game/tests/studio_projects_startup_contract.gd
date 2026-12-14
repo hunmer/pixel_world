@@ -1,7 +1,7 @@
 ## tests/studio_projects_startup_contract.gd — 工作室入口启动接通本机本地目录契约。
 ## 覆盖（scripts/scenes/studio_projects.gd _ready / _load_startup_local）：
 ##   ①首次启动 + 默认本机数据存在：无需先点「本地同步」即显示固定档案为首项
-##     且游玩按钮接线（play_local_requested 携带固定档案 UUID 与推荐版本）；
+##     且应用存档按钮接线（play_local_requested 携带固定档案 UUID 与推荐版本）；
 ##     地址栏保持默认远程地址；远程目录拉取异步不阻塞本地区渲染。
 ##   ②已保存自定义远程地址：启动不自动拉远程目录（服务器目录区保持占位）、
 ##     不覆盖地址栏、不写偏好（磁盘上 catalog/url 原样），本地区照常接通。
@@ -221,7 +221,7 @@ func _test_first_launch_with_default_root() -> void:
 		(rows[0].get_child(1) as Button).pressed.emit()
 		await process_frame
 		_expect(played.size() == 1 and String(played[0][0]) == PID and String(played[0][1]) == "1",
-			"固定档案游玩按钮发出本机游玩请求（pid+推荐版本），实际 %s" % str(played))
+			"固定档案应用存档按钮发出本机游玩请求（pid+推荐版本），实际 %s" % str(played))
 	# 首次启动没有写死本地地址：地址栏保持默认远程 URL。
 	_expect(_address(scene) == LocalSyncScript.DEFAULT_BASE_URL,
 		"启动加载本机目录不覆盖默认远程地址")
@@ -341,13 +341,13 @@ func _test_projects_view_layout() -> void:
 	var local_rows: Array = view.get("_local").get_children()
 	_expect(local_rows.size() == 2, "实时与已发布战役分别保留游玩入口，实际 %d" % local_rows.size())
 	if local_rows.size() == 2:
-		_expect((local_rows[0].get_child(1) as Button).text == "游玩实时战役"
-			and (local_rows[1].get_child(1) as Button).text == "游玩已发布战役",
-			"本地战役入口标明实时与已发布版本")
+		_expect((local_rows[0].get_child(1) as Button).text == "应用存档"
+			and (local_rows[1].get_child(1) as Button).text == "应用存档",
+			"实时与已发布版本的按钮均显示应用存档")
 		(local_rows[0].get_child(1) as Button).pressed.emit()
 		(local_rows[1].get_child(1) as Button).pressed.emit()
 		_expect(played == [[PID, "live"], [PID, "1"]],
-			"实时和已发布入口分别使用各自的版本存档范围，实际 %s" % str(played))
+			"应用存档时传递所选版本，实际 %s" % str(played))
 	view.set_address("/studio/" + "long-segment/".repeat(64))
 	view.set_status("正在读取目录…")
 	_expect(viewport.gui_get_focus_owner() == view.get("_back"), "打开项目页时返回按钮获得焦点")

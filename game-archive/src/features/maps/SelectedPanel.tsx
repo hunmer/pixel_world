@@ -4,7 +4,11 @@ import { assetThumbnailUrl } from "../assets/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
-import { RotateCcw, RotateCw, Trash2, ZoomIn, ZoomOut } from "lucide-react"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { BuildingAssetEditor } from "../assets/editor/BuildingAssetEditor"
+import { FeedbackProvider } from "../assets/feedback"
+import { useAssets } from "../assets/useAssets"
+import { Pencil, RotateCcw, RotateCw, Trash2, ZoomIn, ZoomOut } from "lucide-react"
 import { scaledBuildingFootprint } from "../../../shared/battlefield.mjs"
 import type { AssetLibraryEntry } from "./AssetBrushPanel"
 import type { DocumentBuildingRef, DocumentPropRef } from "./useDocumentProjections"
@@ -20,6 +24,7 @@ interface SelectedPanelProps {
   selection: SelectedMapItem | null
   building: DocumentBuildingRef | null
   buildingAsset: AssetLibraryEntry | null
+  onAssetSaved: () => void
   cell: { x: number; y: number; terrainId: string; terrainName: string; tileAsset: AssetLibraryEntry | null } | null
   onBuildingRotationChange: (rotation: 0 | 1 | 2 | 3) => void
   onBuildingScaleChange: (scale: number) => void
@@ -151,17 +156,51 @@ function AssetPreview({ projectId, asset }: { projectId: string; asset: AssetLib
   )
 }
 
+function BuildingEditDialog({ projectId, asset, onSaved, onClose }: {
+  projectId: string
+  asset: AssetLibraryEntry
+  onSaved: () => void
+  onClose: () => void
+}) {
+  const controller = useAssets(projectId, { assetId: asset.id, onSaved })
+  function close() {
+    if (controller.saving || controller.uploading) return
+    if (controller.dirty && !window.confirm("放弃未保存的建筑修改？")) return
+    onClose()
+  }
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) close() }}>
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-[min(94vw,76rem)]"
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <DialogHeader>
+          <DialogTitle>编辑建筑 · {asset.name}</DialogTitle>
+          <DialogDescription>修改项目共享素材 {asset.id}，所有引用它的建筑都会受影响。替换图片会立即上传。</DialogDescription>
+        </DialogHeader>
+        {controller.form?.kind === "building" ? (
+          <BuildingAssetEditor controller={controller} />
+        ) : (
+          <p role="status">{controller.listError || (controller.form ? "素材类型不匹配" : "正在加载建筑素材…")}</p>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export function SelectedPanel({
   projectId,
   selection,
   building,
   buildingAsset,
+  onAssetSaved,
   cell,
   onBuildingRotationChange,
   onBuildingScaleChange,
   onBuildingBatchAction,
   onDelete,
 }: SelectedPanelProps) {
+  const [editingId, setEditingId] = useState<string | null>(null)
   if (!selection) {
     return <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">点击建筑或方块查看详情，按住 Ctrl 点击建筑或植物可多选。</p>
   }
@@ -214,7 +253,16 @@ export function SelectedPanel({
             <p className="truncate font-medium">{buildingAsset?.name ?? "未知建筑素材"}</p>
             <p className="truncate text-xs text-muted-foreground">{building.asset_id}</p>
           </div>
+          <Button type="button" size="sm" variant="outline" className="ml-auto shrink-0"
+            disabled={buildingAsset?.kind !== "building"} onClick={() => setEditingId(building.asset_id)}>
+            <Pencil aria-hidden />编辑建筑
+          </Button>
         </div>
+        {buildingAsset && editingId === buildingAsset.id && (
+          <FeedbackProvider>
+            <BuildingEditDialog projectId={projectId} asset={buildingAsset} onSaved={onAssetSaved} onClose={() => setEditingId(null)} />
+          </FeedbackProvider>
+        )}
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
           <dt className="text-muted-foreground">实例</dt><dd>{building.instance_id}</dd>
           <dt className="text-muted-foreground">位置</dt><dd>X{building.x + 1} / Y{building.y + 1}</dd>

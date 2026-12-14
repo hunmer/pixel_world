@@ -1,12 +1,13 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
 import { test } from "node:test"
 import { join } from "node:path"
-import { GAME_ROOT } from "../game-paths.mjs"
+import { FIXED_PROJECT_ID, REPO_ROOT } from "../game-paths.mjs"
 import {
   BattlefieldError,
   DEFAULT_LEGEND,
   TERRAIN_IDS,
+  applyMapType,
   eraseScenery,
   inspectBattlefield,
   isStandableTerrain,
@@ -29,7 +30,11 @@ import {
 //   * 落点/胜利条件校验与 Godot battlefield_loader.gd 同口径；
 //   * 对任意 JSON 输入安全处理（只抛 BattlefieldError，绝不抛原生 TypeError）。
 
-const readFixture = (name) => JSON.parse(readFileSync(join(GAME_ROOT, "data", "battlefields", `${name}.json`), "utf8"))
+// 旧内置地图已迁至归档，避免依赖正在编辑的项目草稿。
+const fixtureDir = join(REPO_ROOT, "game-archive", "server_data", "projects", FIXED_PROJECT_ID, "maps")
+const fixtures = readdirSync(fixtureDir).filter((file) => file.endsWith(".json"))
+  .map((file) => JSON.parse(readFileSync(join(fixtureDir, file), "utf8")).document)
+const readFixture = (name) => structuredClone(fixtures.find((doc) => doc.id === name))
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -798,6 +803,126 @@ test("setUnitMeta：字段级合并（name 去空白 / level 夹取 / is_boss �
   assertBattlefieldError(() => setUnitMeta(frozen, "playerUnits", 9, {}), "index", "超出")
 })
 
+test("setUnitMeta 对话组引用：固定写入 dialogue_id / null 回落自动 / 换角色清旧引用；不污染其他单位", () => {
+  const draft = deepFreeze({
+    id: "dialogue_draft",
+    name: "对话草稿",
+    rows: ["...", ".f.", "..."],
+    playerUnits: [{ class: "swordsman", name: "罗兰", level: 3, x: 0, y: 1 }],
+    enemyUnits: [{ class: "berserker", name: "血斧", level: 3, x: 2, y: 1 }],
+    npcUnits: [
+      { class: "villager", asset_id: "npc_merchant", dialogue_id: "welcome", x: 1, y: 0 },
+      { class: "guard", asset_id: "npc_guard", dialogue_id: "greet", x: 2, y: 0 },
+    ],
+  })
+  assert.doesNotThrow(() => inspectBattlefield(draft), "合法 dialogue_id 文档应过结构校验")
+  // 固定：写入新组 id（素材侧组重命名/换组场景）
+  const fixed = setUnitMeta(draft, "npcUnits", 0, { dialogueId: "farewell" })
+  assert.equal(fixed.npcUnits[0].dialogue_id, "farewell")
+  assert.notStrictEqual(fixed, draft, "值变化返回新文档")
+  assert.strictEqual(fixed.npcUnits[1], draft.npcUnits[1], "其他单位条目引用共享（不整列重建）")
+  assert.strictEqual(fixed.enemyUnits, draft.enemyUnits, "其他阵营不动")
+  assert.equal(fixed.npcUnits[1].dialogue_id, "greet", "相邻单位不受污染")
+  // 等值 no-op：返回原引用
+  assert.strictEqual(setUnitMeta(draft, "npcUnits", 0, { dialogueId: "welcome" }), draft)
+  // 清空：null 删除字段（回落自动匹配）
+  const auto = setUnitMeta(fixed, "npcUnits", 0, { dialogueId: null })
+  assert.equal(auto.npcUnits[0].dialogue_id, undefined)
+  assert.equal("dialogue_id" in auto.npcUnits[0], false, "null 应删除键而非写 null")
+  assert.equal(auto.npcUnits[0].asset_id, "npc_merchant", "素材引用不受影响")
+  // 省略 dialogueId 的其他编辑不动既有固定
+  const leveled = setUnitMeta(fixed, "npcUnits", 0, { level: 4 })
+  assert.equal(leveled.npcUnits[0].level, 4)
+  assert.equal(leveled.npcUnits[0].dialogue_id, "farewell")
+  // 换角色（同笔未给 dialogueId）：清旧引用
+  const switched = setUnitMeta(fixed, "npcUnits", 0, { characterId: "char_roland" })
+  assert.equal(switched.npcUnits[0].characterId, "char_roland")
+  assert.equal(switched.npcUnits[0].dialogue_id, undefined, "换角色清旧对话组引用")
+  // 同笔显式给出 dialogueId：以调用方为准（换角色同时选好新组）
+  const switchedFixed = setUnitMeta(fixed, "npcUnits", 0, { characterId: "char_roland", dialogueId: "greet" })
+  assert.equal(switchedFixed.npcUnits[0].dialogue_id, "greet")
+  // characterId 未变化时不清
+  const bound = setUnitMeta(draft, "npcUnits", 0, { characterId: "char_roland", dialogueId: "welcome" })
+  const kept = setUnitMeta(bound, "npcUnits", 0, { characterId: "char_roland" })
+  assert.strictEqual(kept, bound, "同角色同值 → no-op 原引用")
+  assert.equal(kept.npcUnits[0].dialogue_id, "welcome")
+  // 逐项校验
+  assertBattlefieldError(() => setUnitMeta(draft, "npcUnits", 0, { dialogueId: "" }), "npcUnits[0].dialogue_id", "非空字符串或 null")
+  assertBattlefieldError(() => setUnitMeta(draft, "npcUnits", 0, { dialogueId: 42 }), "npcUnits[0].dialogue_id", "非空字符串或 null")
+})
+
+test("parseUnits 校验 dialogue_id 形状：非空字符串，任意阵营；省略合法", () => {
+  const draft = JSON.parse(
+    JSON.stringify({
+      id: "dialogue_shape",
+      rows: ["...", ".f.", "..."],
+      playerUnits: [{ class: "swordsman", x: 0, y: 1 }],
+      enemyUnits: [{ class: "berserker", x: 2, y: 1 }],
+      npcUnits: [{ class: "villager", dialogue_id: "welcome", x: 1, y: 0 }],
+    }),
+  )
+  assert.doesNotThrow(() => inspectBattlefield(draft))
+  const badNpc = structuredClone(draft)
+  badNpc.npcUnits[0].dialogue_id = ""
+  assertBattlefieldError(() => inspectBattlefield(badNpc), "npcUnits[0].dialogue_id", "非空字符串")
+  const badNumber = structuredClone(draft)
+  badNumber.npcUnits[0].dialogue_id = 7
+  assertBattlefieldError(() => inspectBattlefield(badNumber), "npcUnits[0].dialogue_id", "非空字符串")
+  const badPlayer = structuredClone(draft)
+  badPlayer.playerUnits[0].dialogue_id = ""
+  assertBattlefieldError(() => inspectBattlefield(badPlayer), "playerUnits[0].dialogue_id", "非空字符串")
+  const badEnemy = structuredClone(draft)
+  badEnemy.enemyUnits[0].dialogue_id = []
+  assertBattlefieldError(() => inspectBattlefield(badEnemy), "enemyUnits[0].dialogue_id", "非空字符串")
+  const omitted = structuredClone(draft)
+  delete omitted.npcUnits[0].dialogue_id
+  assert.doesNotThrow(() => inspectBattlefield(omitted), "省略 dialogue_id 合法（自动匹配）")
+})
+
+test("applyMapType 场景编译：对话组引用随单位保留；已有 npcUnits 不被敌方居民覆盖", () => {
+  const compiled = {
+    id: "camp",
+    rows: ["...", "..."],
+    playerUnits: [{ class: "swordsman", dialogue_id: "intro", x: 0, y: 0 }],
+    enemyUnits: [
+      { class: "villager", asset_id: "npc_merchant", dialogue_id: "welcome", x: 1, y: 0 },
+      { class: "guard", asset_id: "npc_guard", x: 2, y: 0 },
+      { class: "berserker", is_boss: true, drop_table: [{ item: "01" }], dialogue_id: "boss", x: 0, y: 1 },
+    ],
+  }
+  const scene = applyMapType(compiled, { mapType: "scene" })
+  assert.equal(scene.mapType, "scene")
+  assert.equal(scene.npcUnits.length, 3, "旧营地把居民放敌方列表，编译转入中立")
+  assert.equal(scene.npcUnits[0].dialogue_id, "welcome", "居民 dialogue_id 保留")
+  assert.equal(scene.npcUnits[0].asset_id, "npc_merchant")
+  assert.equal(scene.npcUnits[1].dialogue_id, undefined)
+  assert.equal(scene.npcUnits[2].is_boss, undefined, "is_boss 不带入中立 NPC")
+  assert.equal(scene.npcUnits[2].drop_table, undefined, "drop_table 不带入中立 NPC")
+  assert.equal(scene.npcUnits[2].dialogue_id, "boss", "带对话引用的敌军同样转中立（字段保真）")
+  assert.deepEqual(scene.enemyUnits, [])
+  assert.equal(scene.playerUnits[0].dialogue_id, "intro", "我方单位的 dialogue_id 保真")
+  assert.equal(scene.playerUnits.length, 1)
+  assert.doesNotThrow(() => inspectBattlefield(scene))
+  // 已有 npcUnits 的地图再编译：引用不变、不被敌方居民覆盖（不污染另一单位列表）
+  const existing = {
+    id: "camp2",
+    rows: ["...", "..."],
+    playerUnits: [{ class: "swordsman", x: 0, y: 0 }],
+    npcUnits: [{ class: "guard", dialogue_id: "greet", x: 1, y: 0 }],
+    enemyUnits: [{ class: "villager", dialogue_id: "welcome", x: 2, y: 0 }],
+  }
+  const recompiled = applyMapType(existing, { mapType: "scene" })
+  assert.strictEqual(recompiled.npcUnits, existing.npcUnits, "已有 npcUnits 引用共享")
+  assert.equal(recompiled.npcUnits.length, 1)
+  assert.equal(recompiled.npcUnits[0].dialogue_id, "greet", "已有 npcUnits 不被敌方居民覆盖")
+  assert.deepEqual(recompiled.enemyUnits, [])
+  assert.doesNotThrow(() => inspectBattlefield(recompiled))
+  // 非场景地图：不转换、原样返回
+  const level = applyMapType({ id: "battle", rows: ["..."], playerUnits: [], enemyUnits: [{ class: "berserker", x: 0, y: 0 }] }, { mapType: undefined })
+  assert.equal(level.npcUnits, undefined)
+  assert.equal(level.enemyUnits.length, 1)
+})
+
 test("setTerrain：显式 block_layout 默认只读，allowWithBlockLayout 解锁（编辑器内核口径）", () => {
   const building = readFixture("building_demo")
   assertBattlefieldError(() => setTerrain(building, 0, 0, "forest"), "block_layout", "只读")
@@ -832,4 +957,45 @@ test("terrainGrid：三种形状网格解析，不做单位校验（与 inspectB
   const emptySides = { id: "empty_sides", rows: ["...", ".f.", "..."], playerUnits: [], enemyUnits: [] }
   assert.equal(terrainGrid(emptySides).grid[1][1], "forest")
   assertBattlefieldError(() => inspectBattlefield(emptySides), "playerUnits", "为空")
+})
+
+test("难度阵容独立检查落点与出场上限，允许仅从初始队伍自动出场", () => {
+  const enemy = { class: "soldier", x: 2, y: 0 }
+  const hero = { class: "swordsman", name: "主角", x: 0, y: 0 }
+  const group = { playerUnits: [hero], enemyUnits: [enemy], deploymentLimit: 1 }
+  const doc = {
+    rows: ["..."], playerUnits: [], initialRoster: [{ class: "swordsman" }], deploymentLimit: 2,
+    enemyUnits: [enemy], difficultyUnits: { hero: group },
+  }
+  assert.doesNotThrow(() => inspectBattlefield(doc))
+  group.enemyUnits.push({ ...enemy })
+  assert.throws(() => inspectBattlefield(doc), (e) => e.path.startsWith("difficultyUnits.hero.enemyUnits"))
+  group.enemyUnits.pop()
+  group.deploymentLimit = 0
+  assert.throws(() => inspectBattlefield(doc), { path: "difficultyUnits.hero.deploymentLimit" })
+})
+
+test("漫步地图可独立移动中立 NPC，保留素材且不生成敌军", () => {
+  const scene = {
+    mapType: "scene", rows: ["..."], playerUnits: [{ class: "soldier", x: 0, y: 0 }],
+    enemyUnits: [], npcUnits: [{ class: "soldier", asset_id: "npc_guard", x: 1, y: 0 }],
+  }
+  inspectBattlefield(scene)
+  assert.throws(() => moveUnit(scene, "playerUnits", 0, 1, 0), BattlefieldError)
+  const moved = moveUnit(scene, "npcUnits", 0, 2, 0)
+  assert.deepEqual(moved.npcUnits, [{ ...scene.npcUnits[0], x: 2 }])
+  assert.deepEqual(moved.enemyUnits, [])
+})
+
+test("战场单位抗性和免疫可独立配置、校验及清除", () => {
+  const meta = { resistances: { fire: 50, ice: 100 }, immunities: ["burn", "freeze"] }
+  const doc = setUnitMeta(rowsDraft, "enemyUnits", 0, meta)
+  assert.deepEqual(doc.enemyUnits[0], { ...rowsDraft.enemyUnits[0], ...meta })
+  inspectBattlefield(doc)
+  for (const patch of [{ resistances: { fire: -1 } }, { resistances: { ice: 101 } },
+    { resistances: { bad: 20 } }, { immunities: ["regen"] }, { immunities: ["burn", "burn"] }]) {
+    assert.throws(() => setUnitMeta(doc, "enemyUnits", 0, patch), BattlefieldError)
+    assert.throws(() => inspectBattlefield({ ...doc, enemyUnits: [{ ...doc.enemyUnits[0], ...patch }] }), BattlefieldError)
+  }
+  assert.deepEqual(setUnitMeta(doc, "enemyUnits", 0, { resistances: {}, immunities: [] }), rowsDraft)
 })

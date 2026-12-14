@@ -101,7 +101,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "苍脊裂隙一战后仅七日，帝国铁骑顺势踏平神权国主力。黑压压的铁骑尘烟压境而来，一名帝国使节将最后通牒钉在营地界碑之上。"
+          "text": "苍脊裂隙一战后仅七日，帝国铁骑顺势踏平神权国主力。黑压压的铁骑尘烟压境而来，一名帝国使节将最后通牒钉在营地界碑之上。",
+          "background": "bg_ch12b_outpost_camp"
         },
         {
           "speaker": "imperial_envoy",
@@ -157,12 +158,14 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_sword_clash",
-          "text": "就在右翼木栅即将被帝国铁骑凿穿之际，一名浑身浴血、银甲残破的骑士从东面山道冲杀而出，硬生生撕开了敌军侧翼！"
+          "text": "就在右翼木栅即将被帝国铁骑凿穿之际，一名浑身浴血、银甲残破的骑士从东面山道冲杀而出，硬生生撕开了敌军侧翼！",
+          "background": "bg_ch12b_outpost_camp"
         },
         {
           "speaker": "hero",
           "emotion": "shock",
-          "text": "……哥？！"
+          "text": "……哥？！",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "best_friend",
@@ -216,7 +219,8 @@
         {
           "speaker": "adjutant",
           "emotion": "serious",
-          "text": "帝国先遣队退回三十里外扎营了。以帝国的作风，下次压上来的就是主力重装军团。"
+          "text": "帝国先遣队退回三十里外扎营了。以帝国的作风，下次压上来的就是主力重装军团。",
+          "background": "bg_ch12b_outpost_camp"
         },
         {
           "speaker": "brother",
@@ -255,7 +259,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "深夜，营火将熄，灰雪无声飘落。[精灵同伴]褪去兜帽，独自走到[主角]身旁坐下，银白母晶在炭火余晖里微微颤动。"
+          "text": "深夜，营火将熄，灰雪无声飘落。[精灵同伴]褪去兜帽，独自走到[主角]身旁坐下，银白母晶在炭火余晖里微微颤动。",
+          "background": "bg_ch12_farewell_cliff"
         },
         {
           "speaker": "hero",

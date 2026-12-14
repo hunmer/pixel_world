@@ -162,7 +162,8 @@
         {
           "speaker": "hero",
           "emotion": "shock",
-          "text": "……哥？！"
+          "text": "……哥？！",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "best_friend",

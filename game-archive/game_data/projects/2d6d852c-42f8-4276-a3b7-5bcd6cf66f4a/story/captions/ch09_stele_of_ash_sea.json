@@ -85,7 +85,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "铅灰色的石粉如死雪般飘落。深入东南烬海边缘，主角团遇见了被诸国当作瘟疫驱逐的[灰母]，以及半条手臂早已石化的[烬民狂战士]。"
+          "text": "铅灰色的石粉如死雪般飘落。深入东南烬海边缘，主角团遇见了被诸国当作瘟疫驱逐的[灰母]，以及半条手臂早已石化的[烬民狂战士]。",
+          "background": "bg_ch09_petrified_village"
         },
         {
           "speaker": "pegasus",
@@ -142,7 +143,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_stone_crumble",
-          "text": "战火震碎了祭坛正面厚重的灰壳。壁画、铭文石碑，以及数十尊身着旧式圣裁教袍、保持惊恐逃跑姿态的石化祭司遗骸，赤裸裸地展现在所有人眼前！"
+          "text": "战火震碎了祭坛正面厚重的灰壳。壁画、铭文石碑，以及数十尊身着旧式圣裁教袍、保持惊恐逃跑姿态的石化祭司遗骸，赤裸裸地展现在所有人眼前！",
+          "background": "bg_ch09_altar_stele_ruins"
         },
         {
           "speaker": "young_inquisitor",
@@ -152,7 +154,8 @@
         {
           "speaker": "ash_mother",
           "emotion": "angry",
-          "text": "因为那从头到尾就是一场弥天大谎！二十年前，是你们神权国的上任圣座在这里强行集齐四卷，妄图许愿「抹除一切不信神者」！"
+          "text": "因为那从头到尾就是一场弥天大谎！二十年前，是你们神权国的上任圣座在这里强行集齐四卷，妄图许愿「抹除一切不信神者」！",
+          "background": "bg_ch00_white_altar"
         },
         {
           "speaker": "ash_mother",
@@ -162,7 +165,8 @@
         {
           "speaker": "young_inquisitor",
           "emotion": "despair",
-          "text": "老司祭……你刚才念的祷词是圣城秘殿的古调！告诉我，这个老妇人在撒谎！告诉我们一路追杀精灵、清理灰民，全都是为了拯救世界……对不对？！"
+          "text": "老司祭……你刚才念的祷词是圣城秘殿的古调！告诉我，这个老妇人在撒谎！告诉我们一路追杀精灵、清理灰民，全都是为了拯救世界……对不对？！",
+          "background": "bg_ch09_altar_stele_ruins"
         },
         {
           "speaker": "priest",
@@ -192,7 +196,8 @@
         {
           "speaker": "best_friend",
           "emotion": "angry",
-          "text": "操……合着这二十年，帝国急着打仗是想抢齐卷轴硬扛灰潮，神权国那群疯子则是嫌二十年前没把全世界洗干净，想再来一次！"
+          "text": "操……合着这二十年，帝国急着打仗是想抢齐卷轴硬扛灰潮，神权国那群疯子则是嫌二十年前没把全世界洗干净，想再来一次！",
+          "background": "bg_ch09_altar_stele_ruins"
         },
         {
           "speaker": "narrator",

@@ -1,0 +1,4 @@
+interface:
+  display_name: "战斗技能与特效制作"
+  short_description: "为战棋项目制作技能、像素特效和卡点音效，接入实战并完成验收"
+  default_prompt: "使用 $battle-skill-fx 创建一个带像素特效和卡点音效的战棋技能，接入实战并验证。"

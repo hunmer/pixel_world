@@ -457,7 +457,26 @@ test("场景设置往返，预览保留主角与场景 NPC 且不改变战斗底
   const form = levelDocumentToForm(doc)
   assert.deepEqual(levelFormToDocument(form).document, doc)
   assert.equal(previewLevelError(mapDocument, doc), null)
-  assert.deepEqual(compileLevelPreview(mapDocument, doc).enemyUnits, mapDocument.enemyUnits)
+  const preview = compileLevelPreview(mapDocument, doc)
+  assert.deepEqual(preview.npcUnits, mapDocument.enemyUnits)
+  assert.deepEqual(preview.enemyUnits, [])
   assert.equal(mapDocument.enemyUnits.length, 1)
   assert.equal(levelDocumentToForm({ mapId: "old" }).mapType, "battle")
+})
+
+test("自定义场景 ID 随关卡往返，恢复默认时移除引用", () => {
+  const doc = { mapId: "grove", backdrop: "custom_stage" }
+  const form = levelDocumentToForm(doc)
+  assert.equal(levelFormToDocument(form).document.backdrop, doc.backdrop)
+  assert.equal(compileLevelPreview(mapDocument, doc).backdrop, doc.backdrop)
+  form.backdrop = ""
+  assert.equal(levelFormToDocument(form).document.backdrop, undefined)
+})
+
+test("测试地图仅战斗关卡可选，关闭后不写入", () => {
+  const doc = { mapId: "map-1", testMap: true }
+  const form = levelDocumentToForm(doc)
+  assert.deepEqual(levelFormToDocument(form).document, doc)
+  assert.equal(levelFormToDocument({ ...form, mapType: "scene" }).document.testMap, undefined)
+  assert.equal(levelFormToDocument({ ...form, testMap: false }).document.testMap, undefined)
 })

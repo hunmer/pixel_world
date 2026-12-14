@@ -13,6 +13,8 @@ extends RefCounted
 
 ## 支持的触发器语法（ch01 契约；新语法由后续章节扩展并补测试）：
 ##   pre_battle / post_battle / turn_<N>_start / boss_engage_or_turn_<N>
+const BACKGROUND_TRANSITIONS := ["crossfade", "fade_black", "fade_white", "slide_left", "slide_right"]
+
 const TRIGGER_PRE_BATTLE := "pre_battle"
 const TRIGGER_POST_BATTLE := "post_battle"
 const TRIGGER_TURN_PREFIX := "turn_"
@@ -24,8 +26,8 @@ const EMOTION_MAX_LEN := 32
 
 
 ## JSON 文本 -> {ok, error, captions}。captions 结构：
-## {chapter_id, chapter_title, stage_name, speakers:{key:{name,title,side,portrait,color(Color|null)}},
-##  scenes:[{id,title,trigger,location,bgm,lines:[{speaker,emotion,text}]}]}
+## {chapter_id, chapter_title, stage_name, speakers:{key:{name,title,side,portrait,expression_sheet,color(Color|null)}},
+##  scenes:[{id,title,trigger,location,bgm,lines:[{speaker,emotion,text,voice_slot?,background?,transition?:{type,duration_ms}}]}]}
 static func parse_text(json_text: String) -> Dictionary:
 	if json_text.strip_edges().is_empty():
 		return {"ok": false, "error": "captions 文本为空"}
@@ -106,6 +108,7 @@ static func _parse_speakers(raw: Variant) -> Dictionary:
 			"title": str(record.get("title", "")),
 			"side": side,
 			"portrait": str(record.get("portrait", "")),
+			"expression_sheet": str(record.get("expression_sheet", "")).strip_edges(),
 			"color": color,
 		}
 	return {"ok": true, "error": "", "speakers": speakers}
@@ -163,9 +166,21 @@ static func _parse_lines(raw: Variant, speakers: Dictionary, scene_id: String) -
 			return {"ok": false, "error": "幕 %s lines[%d].text 为空" % [scene_id, index]}
 		var emotion := str(line.get("emotion", "neutral"))
 		if emotion.length() > EMOTION_MAX_LEN:
-			# 表现字段：超长情绪名截断，不拒绝（当前无表情图消费，仅留字段）。
+			# 表现字段：超长情绪名截断，不拒绝（未知情绪使用默认表情）。
 			emotion = emotion.substr(0, EMOTION_MAX_LEN)
-		lines.append({"speaker": speaker, "emotion": emotion, "text": text})
+		var parsed := {"speaker": speaker, "emotion": emotion, "text": text}
+		var slot: Variant = line.get("voice_slot")
+		if slot is String and not slot.strip_edges().is_empty():
+			parsed["voice_slot"] = slot.strip_edges()
+		var background: Variant = line.get("background")
+		if background is String and not background.strip_edges().is_empty():
+			parsed["background"] = background.strip_edges()
+			var effect: Variant = line.get("transition")
+			if effect is Dictionary and effect.get("type") in BACKGROUND_TRANSITIONS:
+				var ms: Variant = effect.get("duration_ms", 600)
+				if (ms is int or ms is float) and ms >= 100 and ms <= 5000:
+					parsed["transition"] = {"type": effect.type, "duration_ms": int(ms)}
+		lines.append(parsed)
 	return {"ok": true, "error": "", "lines": lines}
 
 

@@ -3,11 +3,12 @@
 // 旋转 select 与占地网格）。建筑契约：四方向帧 4:1 横排、整帧模式锁定 full、
 // 占地 1–8 格。
 import { useState, type ReactNode } from "react"
-import { Field } from "./formControls"
+import { Field, ToggleGroup } from "./formControls"
 import { ModeAndCropFields, PivotFields, ScaleField } from "./renderFields"
 import { AssetEditorShell, type EditorTabSpec } from "./AssetEditorShell"
 import { BasicFieldsForm } from "./BasicFieldsForm"
 import { FootprintTab } from "./FootprintTab"
+import { NormalMapUploadPanel } from "./NormalMapUploadPanel"
 import { BuildingPreview } from "../previews/BuildingPreview"
 import { usePreviewProps } from "../previews/usePreviewProps"
 import type { AssetsController } from "../useAssets"
@@ -27,6 +28,17 @@ export function BuildingAssetEditor({ controller }: { controller: AssetsControll
               four_directions
             </span>
           </Field>
+          <Field label="建筑阴影" hint="大型建筑按占地投影。训练场等分散物件按图像透明度投影，通行范围仍由占地决定。">
+            <ToggleGroup
+              options={[
+                { value: "footprint", label: "占地投影" },
+                { value: "alpha", label: "不透明部分投影" },
+              ]}
+              value={controller.form?.render?.shadow_mode ?? "footprint"}
+              onChange={(shadow_mode) => controller.patchRender({ shadow_mode })}
+            />
+          </Field>
+          <NormalMapUploadPanel controller={controller} />
           <PivotFields controller={controller} />
           <ScaleField controller={controller} />
           <ModeAndCropFields controller={controller} kind="building" />
@@ -42,6 +54,7 @@ export function BuildingAssetEditor({ controller }: { controller: AssetsControll
           rotation={rotation}
           onRotationChange={setRotation}
           building
+          imageUrl={preview?.blobUrl}
         />
       ),
     },

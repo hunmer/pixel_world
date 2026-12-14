@@ -31,6 +31,26 @@ func _run() -> void:
 	start_payload["flow"]["nodes"].append({"id": "extra", "kind": "scene", "refId": "left"})
 	_check(Data.new(start_payload).starts == ["video", "extra"], "linked paths preserve disconnected starts")
 
+	var chain := {
+		"flow": {"id": "prologue", "nodes": [{"id": "a", "kind": "scene", "refId": "left"}], "edges": [], "transitions": [{"to": "first"}]},
+		"nextFlows": [{"id": "first", "name": "第一章", "nodes": [{"id": "b", "kind": "scene", "refId": "right"}, {"id": "m", "kind": "map", "refId": "ford"}], "edges": []}],
+		"chapters": payload.chapters,
+	}
+	for skip in [false, true]:
+		var run: Player = Preview.instantiate()
+		run.embedded = true
+		root.add_child(run)
+		chain.skipFirst = skip
+		run.start_preview(chain)
+		if not skip:
+			_check(run.current_step == "a", "新存档从序章开始")
+			run._dialogue.get_child(0).emit_action("dialogue.advance", {})
+		await process_frame
+		await process_frame
+		_check(run.state == "dialogue" and run.chapter_name == "第一章" and run.current_step == "b", "序章结束或旧档接续后进入第一章")
+		_check(run.destination_map == "ford", "沿用第一章地图")
+		run.free()
+
 	# Use a process-specific external path as the archive endpoint does; don't load an imported resource.
 	var temp_path := ProjectSettings.globalize_path("user://story-flow-preview-test-%s.ogv" % OS.get_process_id())
 	var copy := FileAccess.open(temp_path, FileAccess.WRITE)
@@ -43,6 +63,12 @@ func _run() -> void:
 	payload["videos"] = {"clip": temp_path}
 	var player := _player(payload)
 	_check(player.state == "video" and player.current_step == "video", "real Theora stream starts")
+	await process_frame
+	await process_frame
+	var toolbar := player._video_toolbar as PixelMargin
+	var skip := toolbar.get_child(0) as Control
+	_check(toolbar.get_child_count() == 1, "视频播放时只显示跳过按钮")
+	_check(skip.get_rect().end.is_equal_approx(toolbar.size - Vector2(toolbar.margin_right_v, toolbar.margin_bottom_v)), "跳过按钮位于右下角")
 	var deadline := Time.get_ticks_msec() + 3500
 	while player.state in ["video", "transition"] and Time.get_ticks_msec() < deadline:
 		await create_timer(0.02).timeout
@@ -57,7 +83,7 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		_check(player.state == "dialogue" and player.current_step == "right", "choosing a route starts only its target")
-		var next := player.get_node("PreviewDialogue").get_child(0) as SrpgView
+		var next := player._dialogue.get_child(0) as SrpgView
 		next.emit_action("dialogue.advance", {})
 		await process_frame
 		await process_frame

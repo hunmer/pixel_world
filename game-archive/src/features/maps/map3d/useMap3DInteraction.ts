@@ -6,8 +6,9 @@ import type {
 } from "react"
 import * as THREE from "three"
 import type { Rect } from "../regionOps.mjs"
-import { buildingAtCell, buildingContainsCell } from "../workspaceTools"
-import { cellKeyOf } from "./geometry"
+import { buildingAtCell, buildingContainsCell, canvasCells } from "../workspaceTools"
+import { regionFootprintDragSteps, roundDragSteps } from "../regionResize"
+import { cellKeyOf, dragProjection } from "./geometry"
 import { canEdgePan } from "./edgePan.mjs"
 import { portraitUvCenter, updateBuildingHover, visibleSceneryHit } from "./entityVisuals"
 import type { BuildingView, Cell, GridDimensions, InteractionState, Map3DViewProps, SceneBundle, SceneRef } from "./types"
@@ -34,6 +35,12 @@ export function useMap3DInteraction(
   const [hovered, setHovered] = useState<Cell | null>(null)
   const [zoomPct, setZoomPct] = useState(100)
   const [regionDrag, setRegionDrag] = useState<Rect | null>(null)
+  const moveAxis = useRef<{
+    cell: Cell
+    lastY: number
+    levels: number
+    anchor?: { clientX: number; clientY: number; cell: Cell }
+  } | null>(null)
   const [copyPreview, setCopyPreview] = useState<BuildingView | null>(null)
   const buildingCopy = useRef<{
     pointerId: number
@@ -327,6 +334,9 @@ export function useMap3DInteraction(
     state.downPoint = { x: event.clientX, y: event.clientY }
     state.lastCellKey = cellKeyOf(start.x, start.y)
     state.dragging = true
+    moveAxis.current = pickBuildingForMove
+      ? { cell: start, lastY: event.clientY, levels: 0 }
+      : null
     onPointerDownCell?.(start.x, start.y, dragBuilding)
   }
 
@@ -338,7 +348,8 @@ export function useMap3DInteraction(
     const x = cell.x - drag.offsetX
     const y = cell.y - drag.offsetY
     const { source } = drag
-    if (x < 0 || y < 0 || x + source.w > cols || y + source.h > rows || (x === source.x && y === source.y)) return null
+    if (x < 0 || y < 0 || x >= cols || y >= rows || (x === source.x && y === source.y)) return null
+    if (canvasCells({ ...source, x, y }).some(([cx, cy]) => cx < 0 || cy < 0 || cx >= cols || cy >= rows)) return null
     return { ...source, x, y }
   }
 
@@ -423,6 +434,34 @@ export function useMap3DInteraction(
       setRegionDrag(state.regionRect)
       return
     }
+    const axis = moveAxis.current
+    if (bundle && axis && primaryPressed && state.dragging && state.downPoint) {
+      if (!state.suppressClick && Math.hypot(event.clientX - state.downPoint.x, event.clientY - state.downPoint.y) < 4) return
+      const previousY = axis.lastY
+      axis.lastY = event.clientY
+      if (event.shiftKey || axis.anchor) {
+        const { camera, renderer, world } = bundle
+        const pixelsPerUnit = renderer.domElement.clientWidth * camera.zoom / (camera.right - camera.left)
+        const projection = dragProjection(world.rotation.y, pixelsPerUnit)
+        state.suppressClick = true
+        if (event.shiftKey) {
+          const previous = roundDragSteps(axis.levels)
+          axis.levels += (previousY - event.clientY) / Math.max(1, projection.pixelsPerLevel)
+          axis.anchor = { clientX: event.clientX, clientY: event.clientY, cell: axis.cell }
+          if (previous === roundDragSteps(axis.levels)) return
+        } else if (axis.anchor) {
+          // 升降会改变射线命中格，松开 Shift 后从最后的升降位置按屏幕位移平移。
+          const anchor = axis.anchor
+          const steps = regionFootprintDragSteps(projection, event.clientX - anchor.clientX, event.clientY - anchor.clientY)
+          const x = anchor.cell.x + steps.x
+          const y = anchor.cell.y + steps.depth
+          if (axis.cell.x === x && axis.cell.y === y) return
+          axis.cell = { x, y }
+        }
+        onPointerEnterCell?.(axis.cell.x, axis.cell.y, true, roundDragSteps(axis.levels))
+        return
+      }
+    }
     if (!cell) {
       state.lastCellKey = null
       onPointerLeaveCell?.()
@@ -435,6 +474,7 @@ export function useMap3DInteraction(
       if (key === state.lastCellKey) return
       state.lastCellKey = key
       state.suppressClick = true
+      if (axis) axis.cell = cell
       onPointerEnterCell?.(cell.x, cell.y, true)
       return
     }

@@ -93,7 +93,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "追查失踪难民时，主角团撞破了[神权国]暗中设在东境密林深处的精灵奴隶营与「净世祭」血台。"
+          "text": "追查失踪难民时，主角团撞破了[神权国]暗中设在东境密林深处的精灵奴隶营与「净世祭」血台。",
+          "background": "bg_ch04_slave_camp_altar"
         },
         {
           "speaker": "inquisitor",
@@ -144,7 +145,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_chain_break",
-          "text": "[主角]一剑斩断铜锁。铁笼中蜷缩着一名戴着粗糙遮目铁罩、遍体鳞伤的银发精灵少女。"
+          "text": "[主角]一剑斩断铜锁。铁笼中蜷缩着一名戴着粗糙遮目铁罩、遍体鳞伤的银发精灵少女。",
+          "background": "bg_ch04_slave_camp_altar"
         },
         {
           "speaker": "hero",
@@ -180,12 +182,14 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_iron_drop",
-          "text": "遮目铁罩滑落在地。银发少女抬起头，额头那枚清冽的银白水晶在月光下微微一亮，翠绿眼眸冰冷得像一把随时会反刺恩人的刀。"
+          "text": "遮目铁罩滑落在地。银发少女抬起头，额头那枚清冽的银白水晶在月光下微微一亮，翠绿眼眸冰冷得像一把随时会反刺恩人的刀。",
+          "background": "bg_ch04_forest_stream"
         },
         {
           "speaker": "priest",
           "emotion": "shock",
-          "text": "（……那枚银白色的母晶……难道她是……）"
+          "text": "（……那枚银白色的母晶……难道她是……）",
+          "voice_slot": "thinking"
         },
         {
           "speaker": "pegasus",

@@ -54,6 +54,7 @@ export interface LevelForm {
   name: string
   /** 发布标记：勾选后该关卡纳入战役发布选择；只影响 studio 侧，不进战场 JSON。 */
   published: boolean
+  testMap: boolean
   mapType: "battle" | "scene"
   isDefault: boolean
   sides: { playerUnits: SideForm; enemyUnits: SideForm }
@@ -81,6 +82,7 @@ export interface LevelSummary {
   mapRevision?: number
   /** 列表接口返回的发布标记；旧客户端缺省视为未发布。 */
   published?: boolean
+  testMap?: boolean
   revision: number
   updatedAt: string
 }

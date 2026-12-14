@@ -6,6 +6,8 @@
 // （整笔撤销）。面板不自带外层卡片容器，直接填满「素材」页签高度（列表
 // 内部滚动）。
 import { useState } from "react"
+import { localCells } from "../../../shared/footprint.mjs"
+import type { BuildingFootprint } from "../../../shared/battlefield.mjs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { assetThumbnailUrl, profileBlobUrl } from "../assets/api"
@@ -14,6 +16,7 @@ import { useAssetImage } from "../assets/useAssetImage"
 import { listProfessions } from "./professions"
 import type { SceneAssetRenderMeta } from "./sceneBillboard.mjs"
 import type { UnitSide } from "./types"
+import type { AssetDialogue } from "../assets/descriptor.mjs"
 import type { MapTorch, TorchLightSettings } from "./torchBrush.mjs"
 
 export function AssetThumbnail({ path, kind }: { path: string | null; kind?: string }) {
@@ -44,9 +47,11 @@ export interface AssetLibraryEntry {
   sha256?: string
   avatarSha256?: string
   bytes?: number
-  footprint?: { w: number; h: number }
+  footprint?: BuildingFootprint
   /** 服务端 descriptor 的 render 元数据（3D 视图真实贴图摆放用）。 */
   render?: SceneAssetRenderMeta | null
+  /** 角色素材的对话组（单位页签固定 dialogue_id 用；无组为空数组）。 */
+  dialogues?: AssetDialogue[]
 }
 
 export interface AssetBrushPanelProps {
@@ -61,6 +66,7 @@ export interface AssetBrushPanelProps {
   onSelect: (id: string | null) => void
   rotation: 0 | 1 | 2 | 3
   onRotationChange: (rotation: 0 | 1 | 2 | 3) => void
+  isScene?: boolean
   placeSide: UnitSide
   onPlaceSideChange: (side: UnitSide) => void
   placeClassId: string
@@ -189,6 +195,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
     onSelect,
     rotation,
     onRotationChange,
+    isScene,
     placeSide,
     onPlaceSideChange,
     placeClassId,
@@ -418,10 +425,10 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                旋转后占地 {(() => {
+                旋转后基础矩形 {(() => {
                   const size = rotatedFootprint(selected, rotation)
                   return `${size.w}×${size.h}`
-                })()}；越界或与单位/建筑冲突会被整笔拒绝。
+                })()}，实际占地 {localCells(selected.id, selected.footprint ?? { w: 1, h: 1 }).length} 格。越界或与单位、建筑冲突时无法放置。
               </p>
             </div>
           )}
@@ -432,7 +439,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
                 点击画布放置单位并附加角色素材引用（职业与阵营沿用下方设置；素材渲染接缝见任务报告）。
               </p>
               <div className="flex gap-1">
-                {(["playerUnits", "enemyUnits"] as const).map((side) => (
+                {(["playerUnits", isScene ? "npcUnits" : "enemyUnits"] as const).map((side) => (
                   <button
                     key={side}
                     type="button"
@@ -442,7 +449,7 @@ export function AssetBrushPanel(props: AssetBrushPanelProps) {
                     }`}
                     onClick={() => onPlaceSideChange(side)}
                   >
-                    {side === "playerUnits" ? "玩家方" : "敌方"}
+                    {side === "playerUnits" ? "玩家方" : isScene ? "中立 NPC" : "敌方"}
                   </button>
                 ))}
               </div>

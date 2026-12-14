@@ -101,7 +101,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "[主角]归队。联合中立国残军、精灵流亡者与烬民游群组成的联军，兵临扼守帝国腹地门户的「黑铁壁垒」。"
+          "text": "[主角]归队。联合中立国残军、精灵流亡者与烬民游群组成的联军，兵临扼守帝国腹地门户的「黑铁壁垒」。",
+          "background": "bg_ch14b_iron_bastion_ext"
         },
         {
           "speaker": "pegasus",
@@ -111,7 +112,8 @@
         {
           "speaker": "hero",
           "emotion": "serious",
-          "text": "对不起。这次是我失职。接下来，我不会再离开阵前一步。"
+          "text": "对不起。这次是我失职。接下来，我不会再离开阵前一步。",
+          "voice_slot": "sorry"
         },
         {
           "speaker": "shield_vet",
@@ -145,7 +147,8 @@
         {
           "speaker": "merc",
           "emotion": "serious",
-          "text": "弓箭手根本打不穿他们的黑铁盾墙！这帮铁罐头一层叠一层，连缝都找不到！"
+          "text": "弓箭手根本打不穿他们的黑铁盾墙！这帮铁罐头一层叠一层，连缝都找不到！",
+          "background": "bg_ch14b_iron_bastion_ext"
         },
         {
           "speaker": "bastion_warden",
@@ -186,7 +189,8 @@
           "speaker": "narrator",
           "emotion": "neutral",
           "sfx": "sfx_heavy_gate_drop",
-          "text": "城楼守军拉断绞盘，数千斤重的黑铁闸门轰然下落！一旦合拢，联军将被彻底切断！"
+          "text": "城楼守军拉断绞盘，数千斤重的黑铁闸门轰然下落！一旦合拢，联军将被彻底切断！",
+          "background": "bg_ch14b_iron_gate_wall"
         },
         {
           "speaker": "adjutant",
@@ -241,7 +245,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "黑铁壁垒攻克。北方的天空已彻底被灰潮的铅云遮蔽，细密而化不开的灰白色石化尘埃如雪般飘落。"
+          "text": "黑铁壁垒攻克。北方的天空已彻底被灰潮的铅云遮蔽，细密而化不开的灰白色石化尘埃如雪般飘落。",
+          "background": "bg_ch14b_iron_gate_wall"
         },
         {
           "speaker": "brother",

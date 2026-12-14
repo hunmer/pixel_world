@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog"
 import { listAssets, putAsset, uploadAssetBlob } from "./api"
 import {
-  ASSET_KINDS,
+  CREATABLE_ASSET_KINDS,
   IMAGE_TYPES,
   KIND_LABELS,
   TEXT_CATEGORIES,
@@ -30,7 +30,7 @@ import {
   precheckUpload,
   slugifyAssetId,
   textContentType,
-  type AssetKind,
+  type CreatableAssetKind,
   type TextCategory,
 } from "./descriptor.mjs"
 
@@ -40,13 +40,14 @@ const TEXT_ACCEPT = ".txt,.md,.markdown,text/plain,text/markdown"
 /** 上传目标（判别联合）：一个按钮 = 一个明确落点。图片类按 kind 直达；
  *  文本类自带必填的二级分类（剧本/设定文档），kind 收窄后 category 必存在。 */
 type UploadTarget =
-  | { key: string; label: string; kind: Exclude<AssetKind, "text"> }
+  | { key: string; label: string; kind: Exclude<CreatableAssetKind, "text" | "effect" | "skill" | "stage"> }
   | { key: string; label: string; kind: "text"; category: TextCategory }
 
-/** 扁平目标列表：图片类素材在前，文本二级分类（剧本/设定文档）殿后。 */
+/** 扁平目标列表：图片类素材在前，文本二级分类（剧本/设定文档）殿后；
+ *  特效/技能是纯描述符（无字节上传），不提供批量上传入口。 */
 const UPLOAD_TARGETS: readonly UploadTarget[] = [
-  ...ASSET_KINDS.flatMap((kind): UploadTarget[] =>
-    kind === "text" ? [] : [{ key: kind, label: KIND_LABELS[kind], kind }],
+  ...CREATABLE_ASSET_KINDS.flatMap((kind): UploadTarget[] =>
+    kind === "text" || kind === "effect" || kind === "skill" || kind === "stage" ? [] : [{ key: kind, label: KIND_LABELS[kind], kind }],
   ),
   ...TEXT_CATEGORIES.map((category) => ({
     key: `text-${category}`,

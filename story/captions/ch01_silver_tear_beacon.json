@@ -82,7 +82,8 @@
         {
           "speaker": "hero",
           "emotion": "shock",
-          "text": "怎么会这么快？北岸斥候哨和城邦援军呢？"
+          "text": "怎么会这么快？北岸斥候哨和城邦援军呢？",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "messenger",
@@ -108,7 +109,8 @@
         {
           "speaker": "hero",
           "emotion": "surprised",
-          "text": "你不是在城邦卫队吗？商会不是下了撤退令？"
+          "text": "你不是在城邦卫队吗？商会不是下了撤退令？",
+          "voice_slot": "question"
         },
         {
           "speaker": "best_friend",
@@ -187,7 +189,8 @@
         {
           "speaker": "hero",
           "emotion": "shock",
-          "text": "……怎么会是你？"
+          "text": "……怎么会是你？",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "best_friend",

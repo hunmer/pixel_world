@@ -178,4 +178,5 @@ static func validate_manifest(d: Dictionary, known_capabilities: Array[String],
 		"requires": requires,
 		"entry": {"kind": ekind, "path": epath},
 		"files": files,
+		"levels": d.get("levels", []),
 	}}

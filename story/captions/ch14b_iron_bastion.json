@@ -111,7 +111,8 @@
         {
           "speaker": "hero",
           "emotion": "serious",
-          "text": "对不起。这次是我失职。接下来，我不会再离开阵前一步。"
+          "text": "对不起。这次是我失职。接下来，我不会再离开阵前一步。",
+          "voice_slot": "sorry"
         },
         {
           "speaker": "shield_vet",

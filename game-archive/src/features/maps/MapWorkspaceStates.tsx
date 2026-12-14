@@ -258,7 +258,7 @@ export function PublishLevelsDialog({
               </li>
             ))}
           </ul>
-          <SkillSnapshotEditor value={skillSnapshot} onChange={setSkillSnapshot} />
+          <SkillSnapshotEditor projectId={projectId} value={skillSnapshot} onChange={setSkillSnapshot} />
           {publishError && (
             <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">
               {publishError}

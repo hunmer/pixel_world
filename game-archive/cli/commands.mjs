@@ -63,6 +63,7 @@ export const contentCommands = [
   command("assets.get", "GET", asset),
   command("assets.save", "PUT", asset, json),
   command("assets.delete", "DELETE", asset),
+  command("assets.godot-preview", "POST", `${asset}/godot-preview`, json),
   command("assets.upload", "POST", `${asset}/blob`, upload),
   command("assets.download", "GET", `${asset}/blob`, { ...download, query: ["v"] }),
   command("assets.normal-map.upload", "POST", `${asset}/normal-map/blob`, upload),

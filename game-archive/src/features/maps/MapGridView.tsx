@@ -11,7 +11,7 @@ import { terrainMeta } from "./terrain"
 import { terrainTileStyle } from "./terrainThumbnail"
 import type { BuildingFocusRequest, BuildingMoveFootprint, CanvasBuildingFootprint, CanvasPlant, OpenBuildingActions, SceneryTarget, UnitSide, UnitView } from "./types"
 import { UnitPortrait, type UnitPortraits } from "./unitPortraits"
-import { buildingAtCell } from "./workspaceTools"
+import { buildingAtCell, canvasCells, buildingContainsCell } from "./workspaceTools"
 
 interface MapGridViewProps {
   grid: string[][]
@@ -37,7 +37,7 @@ interface MapGridViewProps {
   moveRegionWithArrows?: boolean
   pickBuildingForMove?: boolean
   buildingMoveFootprint?: BuildingMoveFootprint
-  placementFootprint?: { w: number; h: number } | null
+  placementFootprint?: Pick<CanvasBuildingFootprint, "w" | "h" | "offsets"> | null
   plants?: readonly CanvasPlant[]
   buildings?: ReadonlyArray<CanvasBuildingFootprint>
   buildingFocus?: BuildingFocusRequest | null
@@ -156,11 +156,9 @@ export function MapGridView({
     const cells = new Map<string, string>()
     for (const plant of plants ?? []) cells.set(`${plant.x},${plant.y}`, "植物")
     for (const building of buildings ?? []) {
-      for (let y = building.y; y < building.y + building.h; y += 1) {
-        for (let x = building.x; x < building.x + building.w; x += 1) {
-          const key = `${x},${y}`
-          cells.set(key, cells.has(key) ? "建筑、植物" : "建筑")
-        }
+      for (const [x, y] of canvasCells(building)) {
+        const key = `${x},${y}`
+        cells.set(key, cells.has(key) ? "建筑、植物" : "建筑")
       }
     }
     return cells
@@ -390,7 +388,7 @@ export function MapGridView({
               const inRegion = regionRect !== null && rectContains(regionRect, x, y)
               const targetValid = buildingMoveFootprint?.cells.has(key) ? buildingMoveFootprint.valid
                 : pasteRect && rectContains(pasteRect.rect, x, y) ? pasteRect.valid : undefined
-              const inPreview = previewRect !== null && rectContains(previewRect, x, y)
+              const inPreview = previewRect !== null && placementFootprint && buildingContainsCell({ ...placementFootprint, ...previewRect }, x, y)
               const inBrushPreview = brushPreview !== null && rectContains(brushPreview, x, y)
               const previewZ = shapePreviewCells?.get(key)
               const scenery = sceneryByCell.get(key)

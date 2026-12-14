@@ -400,8 +400,15 @@ static func _collect_refs(document: Dictionary) -> Array:
 			var raw_entry: Variant = (overrides as Dictionary)[key]
 			if raw_entry is Dictionary and (raw_entry as Dictionary).get("asset_id", null) is String:
 				record.call(String((raw_entry as Dictionary)["asset_id"]))
+	_visit_units(document.get("initialRoster", []), record)
+	if document.get("difficultyUnits") is Dictionary:
+		for group: Variant in document.difficultyUnits.values():
+			if group is Dictionary:
+				_visit_units(group.get("playerUnits", []), record)
+				_visit_units(group.get("enemyUnits", []), record)
 	_visit_units(document.get("playerUnits", []), record)
 	_visit_units(document.get("enemyUnits", []), record)
+	_visit_units(document.get("npcUnits", []), record)
 	for raw_wave: Variant in document.get("reinforcements", []):
 		if raw_wave is Dictionary:
 			_visit_units((raw_wave as Dictionary).get("units", []), record)
@@ -420,6 +427,10 @@ static func _collect_refs(document: Dictionary) -> Array:
 	# 全武器规则：所有已登记且已上传字节的武器参与每关依赖。
 	var user_assets: Variant = document.get("user_assets", {})
 	if user_assets is Dictionary:
+		var stage_id := str(document.get("backdrop", ""))
+		var stage_asset: Variant = user_assets.get(stage_id)
+		if stage_asset is Dictionary and stage_asset.get("kind") == "stage":
+			record.call(stage_id)
 		for raw_id: Variant in user_assets:
 			var descriptor: Variant = (user_assets as Dictionary)[raw_id]
 			if descriptor is Dictionary and String((descriptor as Dictionary).get("kind", "")) == "weapon" \

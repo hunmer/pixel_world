@@ -78,7 +78,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "帝国与神权国决裂在即。深夜，[黑市窃贼]截获一封盖着旧时私印的密信——寄信人竟是[帝国旧友]。"
+          "text": "帝国与神权国决裂在即。深夜，[黑市窃贼]截获一封盖着旧时私印的密信——寄信人竟是[帝国旧友]。",
+          "background": "bg_ch10_blackpine_camp"
         },
         {
           "speaker": "thief",
@@ -149,7 +150,8 @@
         {
           "speaker": "hero",
           "emotion": "sad",
-          "text": "……全军按兵不动。如果义勇军在苍脊全军覆没，死的不止一个边镇。这笔血债，记在我一个人头上。"
+          "text": "……全军按兵不动。如果义勇军在苍脊全军覆没，死的不止一个边镇。这笔血债，记在我一个人头上。",
+          "background": "bg_ch10_blackpine_camp"
         },
         {
           "speaker": "pegasus",
@@ -197,7 +199,8 @@
           "speaker": "hero",
           "emotion": "determined",
           "sfx": "sfx_fire_burst",
-          "text": "放箭！点燃油桶——一辆车也别放过！"
+          "text": "放箭！点燃油桶——一辆车也别放过！",
+          "background": "bg_ch10_canyon_ambush"
         },
         {
           "speaker": "thief",
@@ -218,7 +221,8 @@
         {
           "speaker": "imperial_friend",
           "emotion": "angry",
-          "text": "竟然真的是你！我冒着军法风险给你送去苍脊绝密布防图，把命和信任押在你身上——你就这样回报我？！"
+          "text": "竟然真的是你！我冒着军法风险给你送去苍脊绝密布防图，把命和信任押在你身上——你就这样回报我？！",
+          "voice_slot": "surprise"
         },
         {
           "speaker": "hero",
@@ -243,7 +247,8 @@
         {
           "speaker": "narrator",
           "emotion": "neutral",
-          "text": "帝国突袭精锐被彻底击溃，西南方的青石边镇灯火安然。负伤的[帝国旧友]退至峡谷北口，看着怀里被火箭烧成残渣的军情图。"
+          "text": "帝国突袭精锐被彻底击溃，西南方的青石边镇灯火安然。负伤的[帝国旧友]退至峡谷北口，看着怀里被火箭烧成残渣的军情图。",
+          "background": "bg_ch10_canyon_ambush"
         },
         {
           "speaker": "imperial_friend",

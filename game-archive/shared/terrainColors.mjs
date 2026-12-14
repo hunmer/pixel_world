@@ -29,4 +29,4 @@ export function darkenHex(hex, amount) {
 }
 
 /** 缩略图单位标记配色：与俯视网格 MapGridView.tsx 同款（我方蓝 / 敌方红）。 */
-export const UNIT_COLORS = Object.freeze({ playerUnits: "#3b5b8c", enemyUnits: "#a32b37" })
+export const UNIT_COLORS = Object.freeze({ playerUnits: "#3b5b8c", enemyUnits: "#a32b37", npcUnits: "#bd8d32" })

@@ -10,12 +10,17 @@ import type { UnitView } from "./types"
 const BUILTIN_PROJECT_ID = "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a"
 const professionPortraits = new Map(listProfessions().map((profession) => [profession.id, profession.portraitCharacterId]))
 
-export const unitSideColor = { playerUnits: "#4a7bd0", enemyUnits: "#c05050" } as const
+export const unitSideColor = { playerUnits: "#4a7bd0", enemyUnits: "#c05050", npcUnits: "#d5a33c" } as const
 export type UnitPortraits = ReadonlyMap<string, HTMLImageElement>
 export const unitKey = (unit: Pick<UnitView, "side" | "index">) => `${unit.side}:${unit.index}`
 
 function portraitPaths(projectId: string, avatars: ReadonlyMap<string, string>, unit: UnitView): string[] {
   const paths = new Set<string>()
+  // 小兵只显示自身头像，素材库加载中或缺图时保留阵营标记。
+  if (unit.assetId && (unit.side === "npcUnits" || unit.assetId.startsWith("unit_"))) {
+    const sha = avatars.get(unit.assetId)
+    return sha ? [profileBlobUrl(projectId, unit.assetId, "avatar", sha)] : []
+  }
   const characterAsset = unit.characterId
     ? unit.characterId.startsWith("char_") ? unit.characterId : `char_${unit.characterId}`
     : undefined
@@ -125,7 +130,7 @@ export function UnitPortrait({ unit, portraits, className }: { unit: UnitView; p
       style={{ borderColor: unitSideColor[unit.side] }}>
       {image
         ? <img src={image.src} alt="" className="absolute inset-0 size-full rounded-full object-cover object-top" draggable={false} />
-        : unit.side === "playerUnits" ? "我" : "敌"}
+        : unit.side === "npcUnits" ? "民" : unit.side === "playerUnits" ? "我" : "敌"}
       {unit.isBoss && <span className="absolute -right-0.5 -top-0.5 rounded-full bg-amber-950 px-0.5 text-amber-300">★</span>}
     </span>
   )

@@ -49,7 +49,7 @@ func _run() -> void:
 			var document: Variant = JSON.parse_string(FileAccess.get_file_as_string(version_dir.path_join(level["source"])))
 			if not _check(document is Dictionary, level):
 				return
-			var loaded := offline.installer.load_campaign_level(reloaded, level["source"])
+			var loaded: Dictionary = offline.installer.load_campaign_level(reloaded, level["source"])
 			if not _check(loaded.get("ok", false) and loaded["chapter"].get("victory", {}).get("type") == document.get("victory", {}).get("type"), loaded):
 				return
 			if document.has("dialogues"):
@@ -143,7 +143,7 @@ func _run() -> void:
 		return
 	var newest_loader := func(source: String) -> Dictionary: return installer.load_campaign_level(newest_entry, source)
 	opened = session.open_studio_campaign(newest_entry, newest_loader)
-	if not _check(opened.get("ok", false) and session.list_profiles().is_empty() and ProfessionData.profession_name(&"swordsman") == "剑士", opened):
+	if not _check(opened.get("ok", false) and session.list_profiles().size() == 1 and ProfessionData.profession_name(&"swordsman") == "剑士", opened):
 		return
 	caster = {&"stats": {&"mag": 12}, &"mp": 10}
 	target = {&"stats": {&"hp": 50}, &"hp": 10}
@@ -165,7 +165,7 @@ func _run() -> void:
 	if not _check(recovered.get("ok", false) and recovered.get("interrupted_level_id") == args[6], recovered):
 		return
 	session.leave_studio_campaign()
-	# 从实际「已安装」列表启动未建档的新版本，走与玩家相同的入口。
+	# 从实际「已安装」列表应用同一档案的新版本，走与玩家相同的入口。
 	var prefs_path: String = args[1].path_join("studio-projects-test.cfg")
 	var prefs := ConfigFile.new()
 	prefs.set_value("catalog", "url", args[0])
@@ -183,15 +183,17 @@ func _run() -> void:
 		if caption.text == "%s · 版本 %s" % [args[2], args[7]]:
 			play = row.get_child(1) as PixelButton
 			break
-	if not _check(play != null and play.text == "游玩战役", "已安装战役应显示游玩战役。"):
+	if not _check(play != null and play.text == "应用存档", "已安装战役应显示应用存档。"):
 		return
 	play.pressed.emit()
+	await scene_changed
 	await process_frame
-	await process_frame
-	if not _check(is_instance_valid(current_scene) and current_scene.has_method("srpg_screen_id")
-		and current_scene.srpg_screen_id() == "new_adventure", "点击已安装战役应进入难度选择。"):
+	if not _check(current_scene.scene_file_path == "res://scenes/Game.tscn" and current_scene.get("project_id") == args[2], "应用存档应携带项目 ID 进入 Game。"):
 		return
-	if not _check(session.base_dir.begins_with(builtin_store.path_join("studio") + "/") and session.list_profiles().is_empty(), "首次打开战役应切换独立存档路径，等待玩家确认难度。"):
+	var campaign := current_scene.get_node_or_null("Campaign")
+	if not _check(campaign != null and campaign.srpg_screen_id() == "title", "应用存档后应显示游戏主菜单。"):
+		return
+	if not _check(session.base_dir.begins_with(builtin_store.path_join("studio") + "/") and session.get_profile().is_empty() and session.list_profiles().size() == 1, "保留同项目进度，等待玩家选择存档。"):
 		return
 	current_scene.queue_free()
 	await process_frame

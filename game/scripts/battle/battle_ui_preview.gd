@@ -63,10 +63,10 @@ func show_combat(attacker: Dictionary, defender: Dictionary, prev: Dictionary) -
 
 func show_skill(caster: Dictionary, target: Dictionary, skill_id: StringName) -> void:
 	var skill: Dictionary = SkillData.get_skill(skill_id)
-	var preview: Dictionary = SkillSystem.preview(caster, target, skill_id)
+	var preview: Dictionary = SkillSystem.preview(caster, target, skill_id, _ui.grid)
 	var slot: Container = _shell("技能预测", "BattleSkillPreviewCard", SkillData.skill_icon(skill_id))
 	_line(slot, "%s → %s" % [String(caster.name), String(target.name)])
-	_line(slot, "%s · MP %d" % [String(skill.get(&"name", skill_id)), int(skill.get(&"mpCost", 0))], Palette.ACCENT)
+	_line(slot, "%s · MP %d" % [String(skill.get(&"name", skill_id)), SkillData.mp_cost(caster, skill)], Palette.ACCENT)
 	var row: HBoxContainer = HBox.new()
 	slot.add_child(row)
 	row.add_child(_combatant(caster, "施放者", "SkillPreviewCaster"))

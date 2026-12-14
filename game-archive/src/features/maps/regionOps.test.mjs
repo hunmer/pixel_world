@@ -8,7 +8,9 @@ import {
   applyBuildingBatchAdjustment,
   applyBuildingMove,
   applyBuildingsMove,
+  planBuildingSwap,
   applyHeightStroke,
+  applyMoveHeight,
   applyRegionMove,
   applyRegionPaste,
   applyRegionRotation,
@@ -35,7 +37,7 @@ import {
 //     不可站地形上的单位丢弃计数（droppedUnits），不再整笔拒绝；
 //   * 不可变累积：抛错时输入 document 完好；输入 deepFreeze 不被 mutate。
 
-const readFixture = (name) => JSON.parse(readFileSync(join(GAME_ROOT, "data", "battlefields", `${name}.json`), "utf8"))
+const readFixture = (name) => JSON.parse(readFileSync(join(GAME_ROOT, "tests", "fixtures", "battlefields", `${name}.json`), "utf8"))
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -169,6 +171,19 @@ test("applyTerrainStroke：一笔多格成功，输入不被 mutate（deepFreeze
   assert.equal(grid[2][0], "water", "key「0,2」= x0,y2（列,行）")
   assert.equal(grid[1][1], "forest", "未画到的格子保持原样")
   assert.notStrictEqual(next, frozen, "有变化时应返回新对象")
+})
+
+test("applyTerrainStroke：只清除命中格的贴图覆盖，包括底层地形相同的格子", () => {
+  const tile = { asset_id: "custom_ground" }
+  const draft = deepFreeze({
+    ...ensureBlockLayout(rowsDraft),
+    tile_overrides: { "0,0": tile, "1,1": tile, "1,0": tile },
+  })
+  const next = applyTerrainStroke(draft, ["0,0", "1,1"], "plain")
+  assert.deepEqual(next.tile_overrides, { "1,0": tile })
+  assert.equal(terrainGrid(next).grid[1][1], "plain")
+  assert.strictEqual(next.block_layout, draft.block_layout)
+  assert.equal(applyTerrainStroke(next, ["1,0"], "plain").tile_overrides, undefined)
 })
 
 test("applyTerrainStroke：全部格子地形相同 → 返回原引用（applyEdit 视为 no-op）", () => {
@@ -904,4 +919,50 @@ test("applyRegionRotation：保留自定义图例、双字段优先级和字符�
   assert.deepEqual(applyRegionRotation(matrix, source, 1).document.map, [
     " forest  plain ", ["mountain", "water"],
   ])
+})
+
+test("3D 移动升降：多选建筑占地同步限高，选区可整体降低", () => {
+  const draft = deepFreeze({
+    ...rowsDraft,
+    buildings: [
+      { instance_id: "a", x: 0, y: 0, asset_id: "hall" },
+      { instance_id: "b", x: 2, y: 2, asset_id: "hut" },
+    ],
+    block_layout: { version: 1, default_z: 4, cells: [{ x: 1, y: 0, z: 15 }] },
+  })
+  const footprints = { buildingFootprints: { hall: { w: 2, h: 1 } } }
+  const raised = applyMoveHeight(draft, undefined, ["a", "b"], 3, footprints)
+  const level = (x, y) => blockLayoutLevelAt(raised.block_layout, x, y)
+  assert.deepEqual([level(0, 0), level(1, 0), level(2, 2), level(0, 1)], [5, 16, 5, 4])
+  assert.strictEqual(raised.buildings, draft.buildings)
+  const lowered = applyMoveHeight(raised, { x: 0, y: 1, width: 3, height: 2 }, undefined, -3, footprints)
+  assert.equal(blockLayoutLevelAt(lowered.block_layout, 2, 2), 2)
+  assert.equal(blockLayoutLevelAt(lowered.block_layout, 0, 1), 1)
+})
+
+test("互换建筑：命中非锚点也交换原位置，保留朝向和自定义字段", () => {
+  const a = { instance_id: "a", asset_id: "tower", x: 0, y: 0, note: "keep" }
+  const b = { instance_id: "b", asset_id: "hall", x: 3, y: 1, rotation: 1 }
+  const draft = deepFreeze({ rows: Array(4).fill("......"), buildings: [a, b] })
+  const plan = planBuildingSwap(draft, ["a"], 3, 2, { hall: { w: 2, h: 1 } })
+  assert.equal(plan.otherId, "b")
+  assert.deepEqual(plan.document.buildings, [{ ...a, x: 3, y: 1 }, { ...b, x: 0, y: 0 }])
+})
+
+test("互换建筑：目标同时覆盖建筑与任一阵营角色时拒绝，回程也校验占地", () => {
+  const draft = deepFreeze({
+    rows: Array(3).fill("......"),
+    buildings: [
+      { instance_id: "a", asset_id: "hall", x: 0, y: 0 },
+      { instance_id: "b", asset_id: "hut", x: 3, y: 0 },
+    ],
+  })
+  for (const side of ["playerUnits", "enemyUnits", "npcUnits"]) {
+    const doc = { ...draft, [side]: [{ characterId: "hero", x: 4, y: 0 }] }
+    assert.throws(() => planBuildingSwap(doc, ["a"], 3, 0, { hall: { w: 2, h: 1 } }), /角色/)
+  }
+  const occupied = { ...draft, playerUnits: [{ class: "swordsman", x: 1, y: 0 }] }
+  assert.throws(() => planBuildingSwap(occupied, ["a"], 3, 0, { hut: { w: 2, h: 1 } }), /playerUnits/)
+  assert.throws(() => planBuildingSwap(draft, ["a", "b"], 1, 0), /单独/)
+  assert.throws(() => planBuildingSwap(draft, ["a"], 1, 0), /没有可互换/)
 })

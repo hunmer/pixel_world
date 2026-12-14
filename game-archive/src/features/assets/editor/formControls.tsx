@@ -26,7 +26,7 @@ export function NumberInput({
   onChange: (value: number | undefined) => void
   min?: number
   max?: number
-  step?: number
+  step?: number | "any"
   disabled?: boolean
 }) {
   return (

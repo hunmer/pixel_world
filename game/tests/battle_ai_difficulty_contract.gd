@@ -36,6 +36,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	print("[battle_ai_difficulty_contract] start")
+	_test_area_shapes()
 	_test_profile_metadata()
 	_test_normal_equivalence()
 	_test_focus_wounded()
@@ -50,6 +51,7 @@ func _run() -> void:
 	_test_focus_unified()
 	_test_nonauto_fallback_pursue()
 	_test_priority_limits_skills()
+	_test_single_target_and_status_value()
 	if _failures > 0:
 		push_error("[battle_ai_difficulty_contract] FAILED: %d 处断言未过" % _failures)
 		quit(1)
@@ -144,6 +146,32 @@ func _target_id(decision: Dictionary) -> String:
 # ============================================================
 # 组 1：profile 元数据
 # ============================================================
+
+func _test_area_shapes() -> void:
+	var center := Vector2i(3, 3)
+	var caster := _mk_unit(&"caster", &"player", 1, 3, {}, {}, 30, [1, 3])
+	var units := [caster]
+	for y in range(1, 6):
+		for x in range(1, 6):
+			if Vector2i(x, y) != caster.position:
+				units.append(_mk_unit(StringName("%d,%d" % [x,y]), &"enemy", x, y, {}, {}, 30, [1,1]))
+	var grid := _mk_grid(units, 7, 7)
+	var skill := SkillData.get_skill(&"blizzard")
+	var original := skill.duplicate()
+	skill.areaRadius = 2
+	var counts := {"diamond": 13, "ring": 8, "cone": 9, "line": 3, "rectangle": 9}
+	for shape in counts:
+		skill.areaShape = shape
+		var tiles := BattleThreatData.area_tiles(grid, caster.position, center, skill)
+		var targets: Array = SkillSystem.area_options(caster, &"blizzard", grid)[center]
+		_expect(tiles.size() == counts[shape] and tiles.has("3,3") == (shape != "ring"), shape + " 覆盖格与中心")
+		_expect(targets.size() == tiles.size() - int(tiles.has("1,3")) and targets.all(func(u): return tiles.has(String(u.id))), shape + " AI 命中与高亮一致")
+	skill.areaShape = "cone"
+	_expect(SkillSystem.area_contains(skill, Vector2i(3, 5), center, Vector2i(5, 1)) and not SkillSystem.area_contains(skill, Vector2i(3, 5), center, Vector2i(4, 3)), "向上扇形逐行扩张")
+	skill.areaShape = "line"
+	_expect(BattleThreatData.area_tiles(grid, Vector2i.ONE, Vector2i.ZERO, skill).size() == 1, "边界截断")
+	skill.merge(original, true)
+
 
 func _test_profile_metadata() -> void:
 	print("[1] profile 元数据")
@@ -624,8 +652,14 @@ func _test_priority_limits_skills() -> void:
 	# skills=[blizzard, fireball]：blizzard(aoe_enemy) 覆盖 kf+mf → 保留全集（分最高）。
 	var host_b := _priority_host()
 	host_b[&"skills"] = [&"fireball", &"blizzard"]
-	var grid_b := _mk_grid([host_b, kf, mf])
-	var d_b: Dictionary = PlayerAI.decide(host_b, grid_b, [kf, mf],
+	var far_grid := _mk_grid([host_b, kf, mf])
+	var far_options := SkillSystem.area_options(host_b, &"blizzard", far_grid)
+	_expect(not far_options.is_empty() and far_options.values().all(func(group): return group.size() <= 1),
+		"相隔四格的敌人不能被一次十字暴风雪同时覆盖")
+	var nearby := mf.duplicate(true)
+	nearby.position = Vector2i(0, 0)
+	var grid_b := _mk_grid([host_b, kf, nearby])
+	var d_b: Dictionary = PlayerAI.decide(host_b, grid_b, [kf, nearby],
 		{&"priorityTargetId": "u_e_kf"})
 	var act_b: Dictionary = d_b.get(&"action", {})
 	var tg_b: Array = act_b.get(&"targets", [])
@@ -635,7 +669,7 @@ func _test_priority_limits_skills() -> void:
 			has_kf_b = true
 	_expect(String(act_b.get(&"type", &"")) == &"skill"
 		and StringName(act_b.get(&"skillId", &"")) == &"blizzard"
-		and has_kf_b,
+		and has_kf_b and tg_b.size() == 2 and act_b.get(&"area_center") == Vector2i(0, 1),
 		"AOE 覆盖优先目标：blizzard 保留（含 kf，波及 mf 允许）")
 
 	# --- 局面 C：AOE 完全不命中优先目标 → 候选全灭，不得绕开。
@@ -656,3 +690,152 @@ func _test_priority_limits_skills() -> void:
 		and String(act_c.get(&"type", &"")) == &"normal"
 		and d_c[&"moveTarget"] != null,
 		"AOE/单体均够不到 kf：不绕打 mf，朝 kf 移动（attackTarget 空 + moveTarget 非 null）")
+
+
+# ============================================================
+# 组 15：状态收益评分与单体技能逐目标选择
+# ============================================================
+
+func _test_single_target_and_status_value() -> void:
+	print("[15] 状态收益与单体目标选择")
+	var weaken_default: Dictionary = SkillData.get_skill(&"weaken")
+	var heal_default: Dictionary = SkillData.get_skill(&"heal")
+	_expect(not weaken_default.is_empty() and not heal_default.is_empty(), "weaken/heal 默认技能存在")
+
+	# --- 单体技能逐个目标评分：damage 只提交更优的那一个目标。
+	var caster := _mk_unit(
+		&"u_e_aim_mage", &"enemy", 2, 2, _wpn("anima", 5, 90, 0),
+		{&"mag": 20, &"str": 1, &"skl": 10, &"spd": 1, &"luk": 1, &"def": 5, &"res": 5},
+		30, [1, 2]
+	)
+	caster[&"mp"] = 30
+	caster[&"skills"] = [&"fireball"]
+	var low_res := _mk_unit(&"u_p_lowres", &"player", 0, 2, _wpn("lance", 5, 80, 0),
+		{&"str": 1, &"def": 5, &"res": 0, &"spd": 1, &"luk": 0}, 40, [1, 1])
+	var high_res := _mk_unit(&"u_p_highres", &"player", 4, 2, _wpn("lance", 5, 80, 0),
+		{&"str": 1, &"def": 5, &"res": 10, &"spd": 1, &"luk": 0}, 40, [1, 1])
+	var grid := _mk_grid([caster, low_res, high_res])
+	var d_damage: Dictionary = EnemyAI.decide(caster, grid, [low_res, high_res], &"normal")
+	var act_damage: Dictionary = d_damage.get(&"action", {})
+	var tg_damage: Array = act_damage.get(&"targets", [])
+	_expect(String(act_damage.get(&"type", "")) == &"skill"
+		and StringName(act_damage.get(&"skillId", &"")) == &"fireball"
+		and tg_damage.size() == 1
+		and (tg_damage[0] as Dictionary).get(&"id", &"") == &"u_p_lowres"
+		and (d_damage.get(&"attackTarget", {}) as Dictionary).get(&"id", &"") == &"u_p_lowres"
+		and low_res[&"hp"] == 40 and high_res[&"hp"] == 40 and low_res[&"buffs"].is_empty(),
+		"单体伤害技能：同距两目标只选中低抗性者，targets 仅 1 人且不改单位")
+
+	# --- 单体治疗技能同样逐个目标评分：只奶伤势更重的那个友军。
+	var healer := _mk_unit(
+		&"u_e_healer", &"enemy", 1, 1, _wpn("anima", 5, 90, 0),
+		{&"mag": 5, &"str": 1, &"skl": 5, &"spd": 1, &"luk": 1, &"def": 1, &"res": 1},
+		30, [1, 1]
+	)
+	healer[&"mp"] = 30
+	healer[&"skills"] = [&"heal"]
+	var hurt_more := _mk_unit(&"u_e_hurt_more", &"enemy", 0, 1, _wpn("lance", 5, 80, 0),
+		{&"str": 1, &"def": 1, &"res": 1}, 10, [1, 1])
+	var hurt_less := _mk_unit(&"u_e_hurt_less", &"enemy", 2, 1, _wpn("lance", 5, 80, 0),
+		{&"str": 1, &"def": 1, &"res": 1}, 22, [1, 1])
+	var far_player := _mk_unit(&"u_p_far", &"player", 4, 4, _wpn("lance", 5, 80, 0),
+		{&"str": 1, &"def": 1, &"res": 1}, 30, [1, 1])
+	var grid_heal := _mk_grid([healer, hurt_more, hurt_less, far_player])
+	var d_heal: Dictionary = EnemyAI.decide(healer, grid_heal, [far_player], &"normal")
+	var act_heal: Dictionary = d_heal.get(&"action", {})
+	var tg_heal: Array = act_heal.get(&"targets", [])
+	_expect(String(act_heal.get(&"type", "")) == &"skill"
+		and StringName(act_heal.get(&"skillId", &"")) == &"heal"
+		and tg_heal.size() == 1
+		and (tg_heal[0] as Dictionary).get(&"id", &"") == &"u_e_hurt_more",
+		"单体治疗技能：只提交伤势最重的 1 个友军（targets=%d）" % tg_heal.size())
+
+	# --- 自定义状态技能：灼烧叠层与眩晕控制。
+	var burn_rule := {
+		"id": "burn_stack", "name": "灼烧叠层", "desc": "测试灼烧叠层",
+		"type": "damage", "element": "fire", "targetType": "enemy",
+		"range": [1, 3], "mpCost": 0, "cooldown": 0, "power": 0,
+		"condition": {"kind": "burn", "turns": 2, "amount": 3, "maxStacks": 2},
+	}
+	var stun_rule := {
+		"id": "stun_strike", "name": "震慑打击", "desc": "测试控制",
+		"type": "damage", "element": "fire", "targetType": "enemy",
+		"range": [1, 3], "mpCost": 0, "cooldown": 0, "power": 20,
+		"condition": {"kind": "stun", "turns": 1},
+	}
+	var ctx := SkillData.set_context({"skills": [burn_rule, stun_rule]})
+	_expect(ctx.ok, "状态测试技能表可加载")
+	var burn_skill: Dictionary = SkillData.get_skill(&"burn_stack")
+	var stun_skill: Dictionary = SkillData.get_skill(&"stun_strike")
+	var burn_pure: Dictionary = burn_skill.merged({"condition": {}}, true)
+	var stun_pure: Dictionary = stun_skill.merged({"condition": {}}, true)
+	var prof0 := {skill_kill_bonus = 0, focus_wounded = false}
+	var stat_caster := _mk_unit(
+		&"u_e_stat_mage", &"enemy", 2, 2, _wpn("anima", 5, 100, 0),
+		{&"mag": 20, &"skl": 10, &"str": 1, &"def": 5, &"res": 5}, 30, [1, 3]
+	)
+	var mk_target := func(id: StringName, hp: int) -> Dictionary:
+		return _mk_unit(id, &"player", 0, 2, _wpn("lance", 5, 80, 0),
+			{&"str": 1, &"def": 0, &"res": 0, &"spd": 1, &"luk": 0}, hp, [1, 1])
+
+	# 所有目标都在同一格 (0,2)、与施法者同距；只改变其身上状态/免疫。
+	var fresh: Dictionary = mk_target.call(&"t_fresh", 30)
+	var immune: Dictionary = mk_target.call(&"t_immune", 30)
+	immune[&"immunities"] = ["burn"]
+	var low_stack: Dictionary = mk_target.call(&"t_stack", 30)
+	low_stack[&"buffs"] = [{&"stat": &"burn", &"value": -3, &"turns": 2, &"label": &"灼烧", &"stacks": 1}]
+	var full_same: Dictionary = mk_target.call(&"t_full_same", 30)
+	full_same[&"buffs"] = [{&"stat": &"burn", &"value": -6, &"turns": 2, &"label": &"灼烧", &"stacks": 2}]
+	var full_extend: Dictionary = mk_target.call(&"t_full_extend", 30)
+	full_extend[&"buffs"] = [{&"stat": &"burn", &"value": -6, &"turns": 1, &"label": &"灼烧", &"stacks": 2}]
+	var full_shrink: Dictionary = mk_target.call(&"t_full_shrink", 30)
+	full_shrink[&"buffs"] = [{&"stat": &"burn", &"value": -6, &"turns": 5, &"label": &"灼烧", &"stacks": 2}]
+	var resisted: Dictionary = mk_target.call(&"t_resisted", 30)
+	resisted[&"resistances"] = {"fire": 50}
+
+	var pure := EnemyAI._score_skill(stat_caster, burn_pure, [fresh], prof0)
+	var s_fresh := EnemyAI._score_skill(stat_caster, burn_skill, [fresh], prof0)
+	var s_stack := EnemyAI._score_skill(stat_caster, burn_skill, [low_stack], prof0)
+	var s_immune := EnemyAI._score_skill(stat_caster, burn_skill, [immune], prof0)
+	var s_full_same := EnemyAI._score_skill(stat_caster, burn_skill, [full_same], prof0)
+	var s_full_extend := EnemyAI._score_skill(stat_caster, burn_skill, [full_extend], prof0)
+	var s_full_shrink := EnemyAI._score_skill(stat_caster, burn_skill, [full_shrink], prof0)
+	var s_resisted := EnemyAI._score_skill(stat_caster, burn_skill, [resisted], prof0)
+	var pure_resisted := EnemyAI._score_skill(stat_caster, burn_pure, [resisted], prof0)
+
+	_expect(absf((s_fresh - pure) - 18.0) < 0.001,
+		"新挂灼烧：3 伤害 × 2 回合 × 3 = 18（差 %.2f）" % (s_fresh - pure))
+	_expect(absf((s_stack - pure) - 18.0) < 0.001 and s_stack > s_immune,
+		"可叠层：1 层升 2 层只计新增层（+18），同距优于免疫（%.2f > %.2f）" % [s_stack, s_immune])
+	_expect(absf(s_immune - pure) < 0.001, "免疫灼烧：不产生状态收益（=纯伤害 %.2f）" % pure)
+	_expect(absf(s_full_same - pure) < 0.001 and s_stack > s_full_same,
+		"满层同回合无刷新：不计收益（=纯伤害 %.2f），劣于可叠层" % pure)
+	_expect(absf((s_full_extend - pure) - 18.0) < 0.001,
+		"满层只延长 1 回合：只计延长差额 +18（差 %.2f）" % (s_full_extend - pure))
+	_expect(absf(s_full_shrink - pure) < 0.001,
+		"满层覆盖更短时长：不得计负收益（%.2f == %.2f）" % [s_full_shrink, pure])
+	_expect(s_resisted < s_fresh and absf((s_resisted - pure_resisted) - 18.0) < 0.001,
+		"抗性只降伤害分（%.2f < %.2f），状态收益仍计 +18" % [s_resisted, s_fresh])
+
+	# weaken 对敌方的负 debuff 必须是正收益。
+	var w_enemy: Dictionary = mk_target.call(&"t_weaken", 30)
+	var w_ally := _mk_unit(&"u_e_ally", &"enemy", 0, 2, _wpn("lance", 5, 80, 0),
+		{&"str": 1, &"def": 0, &"res": 0}, 30, [1, 1])
+	var s_weaken := EnemyAI._score_skill(stat_caster, weaken_default, [w_enemy], prof0)
+	var s_weaken_ally := EnemyAI._score_skill(stat_caster, weaken_default, [w_ally], prof0)
+	_expect(s_weaken > 0.0, "weaken 对敌方 def-4 3 回合为正收益（%.2f）" % s_weaken)
+	_expect(s_weaken > s_weaken_ally, "weaken 对敌方收益高于对己方（%.2f > %.2f）" % [s_weaken, s_weaken_ally])
+
+	# 击杀不计控制；存活目标控制计正收益。
+	var kill_target: Dictionary = mk_target.call(&"t_kill", 1)
+	var live_target: Dictionary = mk_target.call(&"t_live", 100)
+	var s_stun_kill := EnemyAI._score_skill(stat_caster, stun_skill, [kill_target], prof0)
+	var s_pure_kill := EnemyAI._score_skill(stat_caster, stun_pure, [kill_target], prof0)
+	var s_stun_live := EnemyAI._score_skill(stat_caster, stun_skill, [live_target], prof0)
+	var s_pure_live := EnemyAI._score_skill(stat_caster, stun_pure, [live_target], prof0)
+	_expect(absf(s_stun_kill - s_pure_kill) < 0.001,
+		"击杀目标不额外计控制（%.2f == %.2f）" % [s_stun_kill, s_pure_kill])
+	_expect(absf((s_stun_live - s_pure_live) - 10.0) < 0.001,
+		"存活目标眩晕 1 回合计 +10（差 %.2f）" % (s_stun_live - s_pure_live))
+
+	SkillData.clear_context()

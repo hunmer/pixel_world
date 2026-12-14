@@ -28,6 +28,15 @@ export function SimpleAssetEditor({ controller }: { controller: AssetsController
 			),
 		},
 	]
+	if (kind === "dialogue_background") {
+		return (
+			<AssetEditorShell
+				controller={controller}
+				tabs={tabs.slice(0, 1)}
+				preview={preview?.hasImage && <img className="w-full object-contain" src={preview.blobUrl} alt={preview.form.name} />}
+			/>
+		)
+	}
 	if (kind === "plant") {
 		tabs.push({
 			value: "footprint",

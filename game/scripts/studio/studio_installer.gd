@@ -181,3 +181,28 @@ func load_campaign_level(installed: Dictionary, source: String) -> Dictionary:
 	if loaded.get("ok", false) and ASSETS_CAPABILITY in manifest["requires"]:
 		loaded["chapter"]["studio_asset_root"] = dir
 	return loaded
+
+
+## 只在新版清单与文件校验通过后提交登记表，再移除本项目旧版。共享缓存不动。
+func retain_latest(server: String, project: String) -> Dictionary:
+	var registry := installed_registry(server, project)
+	if not registry.get("ok", false):
+		return registry
+	var data: Dictionary = registry.registry
+	var versions := campaign_versions(data.versions)
+	var latest := active_campaign_version(versions, "")
+	if versions.size() <= 1 or latest.is_empty():
+		return {"ok": true}
+	var checked := verify_installed_version(server, project, latest)
+	if not checked.get("ok", false):
+		return checked
+	versions.erase(latest)
+	for version: String in versions:
+		data.versions.erase(version)
+	data.active_version = latest
+	var saved := _write_registry(server, project, data)
+	if saved.get("ok", false):
+		var root := _project_root(server, project).path_join("versions")
+		for version: String in versions:
+			CacheScript.remove_tree(root.path_join(safe_dir_name(version)))
+	return saved

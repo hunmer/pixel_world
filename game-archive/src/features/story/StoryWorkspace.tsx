@@ -2,7 +2,7 @@
 // 保存 / 撤销 / 导入 + 章节 / 幕源编辑），画布 StoryCanvas（ReactFlow 浏览章节幕次与
 // 派生连线：顺序 / 选项 / 路线；手绘自定义连线保存到 story 文档，revision 乐观锁，
 // 节点布局可拖拽保存），章节侧栏 ChapterSidebar 与对话框层（连线标签 / 章节 / 幕编辑
-// dialogs + 只读详情 ChapterDetailDialog + 退出确认）。顶部工具栏 / 提示横幅 / 退出
+// dialogs + 详情 ChapterDetailDialog + 退出确认）。顶部工具栏 / 提示横幅 / 退出
 // 守卫（脏连线确认）在这里，具体功能实现都在同目录各模块里。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
-import { fetchResourceTree, type ResourceFileNode, type ResourceNode } from "../assets/resourceApi.mjs"
+import { useProjectVideos } from "../assets/useProjectVideos"
 import { listMaps } from "../maps/api"
 import { ConfirmDialog, type ConfirmConfig } from "@/features/maps/dialogs"
 import type { MapMeta } from "../maps/types"
@@ -34,16 +34,6 @@ import { ChapterSidebar } from "./ChapterSidebar"
 import { ChapterEditorDialog, EdgeEditorDialog, SceneEditorDialog } from "./dialogs"
 import { ChapterDetailDialog } from "./ChapterDetailDialog"
 import { useStoryEditor } from "./useStoryEditor"
-
-function collectProjectVideos(node: ResourceNode, videos: ResourceFileNode[] = []) {
-  if (node.official || node.path === "official" || node.path.startsWith("official/")) return videos
-  if (node.type === "dir") {
-    for (const child of node.children) collectProjectVideos(child, videos)
-  } else if (node.path.length <= 512 && /\.ogv$/i.test(node.path)) {
-    videos.push(node)
-  }
-  return videos
-}
 
 export function StoryWorkspace({
   project,
@@ -71,10 +61,7 @@ export function StoryWorkspace({
   const [mapsLoading, setMapsLoading] = useState(true)
   const [mapsError, setMapsError] = useState<string | null>(null)
   const [mapsAttempt, setMapsAttempt] = useState(0)
-  const [videos, setVideos] = useState<ResourceFileNode[] | null>(null)
-  const [videosLoading, setVideosLoading] = useState(true)
-  const [videosError, setVideosError] = useState<string | null>(null)
-  const [videosAttempt, setVideosAttempt] = useState(0)
+  const { videos, videosLoading, videosError, refreshVideos } = useProjectVideos(project.id, "story")
   const [addItem, setAddItem] = useState<{ item: FlowDropItem; title: string; flowId: string } | null>(null)
   const [launching, setLaunching] = useState<{ flowId: string; nodeId?: string } | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
@@ -124,19 +111,6 @@ export function StoryWorkspace({
     ).finally(() => { if (!cancelled) setMapsLoading(false) })
     return () => { cancelled = true }
   }, [mapsAttempt, project.id])
-
-  useEffect(() => {
-    let cancelled = false
-    setVideos(null)
-    setVideosError(null)
-    setVideosLoading(true)
-    void fetchResourceTree(project.id).then(({ tree }) => {
-      if (!cancelled) setVideos(collectProjectVideos(tree).sort((a, b) => a.path.localeCompare(b.path)))
-    }).catch((cause: unknown) => {
-      if (!cancelled) setVideosError(cause instanceof Error ? cause.message : "读取项目视频失败。")
-    }).finally(() => { if (!cancelled) setVideosLoading(false) })
-    return () => { cancelled = true }
-  }, [project.id, videosAttempt])
 
   // 顶部提示自动消退。
   useEffect(() => {
@@ -382,7 +356,7 @@ export function StoryWorkspace({
     [chapters],
   )
 
-  // 双击 = 只读详情：列表双击章节、画布双击幕节点（focusSceneId 让对应幕滚动到视野并高亮）。
+  // 双击 = 详情：列表双击章节、画布双击幕节点（focusSceneId 让对应幕滚动到视野并高亮）。
   const openDetail = useCallback((chapterId: string, focusSceneId: string | null = null) => {
     setDetail({ chapterId, focusSceneId })
   }, [])
@@ -554,7 +528,7 @@ export function StoryWorkspace({
                 videos={videos}
                 videosError={videosError}
                 videosLoading={videosLoading}
-                onRefreshVideos={() => setVideosAttempt((attempt) => attempt + 1)}
+                onRefreshVideos={refreshVideos}
                 onAddItem={(item, title) => {
                   const flow = flows.find((candidate) => candidate.id === focusFlowId) ?? flows[0]
                   if (editable && view === "flows" && flow) setAddItem({ item, title, flowId: flow.id })
@@ -689,7 +663,7 @@ export function StoryWorkspace({
       {/* 未保存退出确认（与 MapWorkspace 同协议） */}
       {confirm && <ConfirmDialog config={confirm} onClose={() => setConfirm(null)} />}
 
-      {/* 章节详情（只读）：双击列表章节 / 画布幕节点展示 captions JSON 的完整对话信息 */}
+      {/* 章节详情：双击列表章节 / 画布幕节点展示 captions JSON 的完整对话信息 */}
       {detail && (
         <ChapterDetailDialog
           projectId={project.id}

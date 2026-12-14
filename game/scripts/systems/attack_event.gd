@@ -102,6 +102,8 @@ static func from_skill(caster: Dictionary, skill_data: Dictionary, result: Dicti
 		impacts.append(make_impact(
 			caster, target, true, int(hit.get(&"dmg", 0)), hp_before, hp_after,
 			false, _has_element_weakness(target, element), element))
+		if hit.get("resisted", false):
+			impacts.back().resisted = true
 	for raw_heal in result.get(&"healed", []):
 		var heal: Dictionary = raw_heal
 		var target: Dictionary = heal[&"unit"]

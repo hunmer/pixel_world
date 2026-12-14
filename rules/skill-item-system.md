@@ -4,6 +4,10 @@
 
 每个单位有自己的技能集、背包、MP、冷却和 buff。静态数据用 JSON + 懒加载（仿 `professions.json`），战斗结算走独立系统；敌方 AI 与玩家托管都会自动使用技能/物品。
 
+群体技能可配置 `areaRadius`。例如暴风雪的 `range: [1, 3]` 限制可选中心，`areaRadius: 1` 覆盖中心及四邻格。中心可为空地，必须覆盖合法目标才能确认。玩家选格和 AI 评分共用 `SkillSystem.area_options`。未配置半径或半径为 0 时沿用原目标规则。
+
+`areaShape` 默认菱形（`diamond`），环形（`ring`）仅保留曼哈顿距离等于半径的外圈。直线（`line`）、扇形（`cone`）、矩形（`rectangle`）从选定格向前延伸 `areaRadius` 格，宽度分别为 1 格、从 1 格开始每排增加 2 格、固定 3 格。朝向取施法者到选定格的主轴，等距优先横向，原地向上。超出地图的格子截断。战役显式技能快照优先。源码工程未注入技能快照时，内置战棋档案中含 skillId 的正式技能独立组成完整技能表。新技能在档案创建并绑定职业即可。战役默认发布当前项目的正式技能，显式快照优先。缺库或旧库未建档才读内置 JSON，删除最后一项后空表保持有效。
+
 ## 相关文件
 
 | 文件 | 职责 |
@@ -43,6 +47,21 @@ MP 上限由职业推导（`unit.gd:default_max_mp_for`）：`anima`/`dark` 30�
 - `buff` — 增益（自身/友方，挂正面 buff）
 - `debuff` — 减益（敌方，挂负面 buff）
 
+### 命中附加效果
+
+`damage` 和 `aoe` 可在顶层添加 `"onHit":{"drainPercent":25,"knockback":2,"status":{"stat":"def","value":-3,"turns":2}}`，三个键独立可选。主伤害结束后按目标顺序结算，每个命中目标按实际 HP 损失向下取整吸血，施法者满血即止。仅对存活目标追加属性减益和位移。击退按主轴逐格检查可站立性和占位，保留原朝向。地图飘字锚定受击原格，演出结束后滑到结算格。多段显示不会重复结算。
+
+### 持续状态与退场
+
+技能编辑器的「持续状态」对应顶层 `condition`。每个技能可选一种，仅命中且存活的目标获得状态。重复施加同类状态会刷新数值与时长。
+
+- 伤害、范围伤害和减益可配灼烧或中毒，如 `"condition":{"kind":"burn","turns":2,"amount":4}`。中毒用 `poison`。治疗和增益可用 `regen` 再生。每回合数值均填正整数。
+- 敌方目标还可选 `freeze` 冻结、`stun` 眩晕或 `silence` 沉默，如 `"condition":{"kind":"stun","turns":1}`。冻结和眩晕跳过行动，沉默限制技能，保留普攻和物品。
+- 灼烧、中毒、再生可加 `maxStacks`（1～9，默认 1）。例如 `"condition":{"kind":"burn","turns":2,"amount":4,"maxStacks":3}`。同类每次命中加一层，达到上限后刷新时长。单层数值、上限、回合数按最后一次施加的配置计算，净化一次清除整个负面状态。
+- 在地图编辑器选中战斗单位，展开「技能抗性与状态免疫」。例如单位字段 `"resistances":{"fire":50,"ice":100},"immunities":["burn","stun"]`。抗性为 0～100 的整数百分比，适用于 physical、fire、ice、lightning、wind、holy、dark 七类技能直接伤害，背击后减免并向下取整。普攻、持续扣血不受影响。满抗仍算命中，免疫单独阻止指定负面状态。战役我方出场位配置只作用于本关。
+- 目标阵营回合开始时合并持续伤害和恢复，回合结束时扣除已生效状态的剩余回合。头顶图标显示回合数。读档不重复结算。
+- 致死命中保留 HP 结算及飘字时间，等待图集和尾粒子结束后再倒地淡出。验收运行 `python3 "tools/run_contracts.py" --test attack_event status_icons immersive_stage immersive_battle_integration immersive_stage_fx_real --no-warmup`。
+
 ## 物品类型（`type`）
 
 - `consumable` — 消耗品（回 HP/MP/解毒，`uses -= 1`，归零从背包移除）；`heal_hp` 对满血、`heal_mp` 对满 MP 的单位**不是合法目标**（`ItemSystem.targets_for` 过滤）
@@ -58,11 +77,11 @@ MP 上限由职业推导（`unit.gd:default_max_mp_for`）：`anima`/`dark` 30�
 create_random_unit (unit.gd:40)
   → _base_unit + ProfessionData.apply_profession
   → _apply_default_skills_and_items (unit.gd:54)
-      技能：professions.json 的 defaultSkills → 否则 SkillData.DEFAULT_SKILLS_BY_WEAPON_TYPE
+      技能：职业 defaultSkills → 否则按各技能的 professionIds 调整武器类型推荐
       物品：professions.json 的 defaultItems → 否则 ItemData.DEFAULT_ITEMS
 ```
 
-- **当前 `data/professions.json` 没有配置 `defaultSkills` / `defaultItems`**，所以实际全部走「武器类型推荐技能 + 默认消耗品」。
+- 当前内置职业未指定 defaultSkills。正式技能在「素材 → 技能 → 战斗」配置所属职业，`professionIds` 缺省沿用武器推荐，空数组取消自动授予。装配只影响新建单位，已有存档保留已学技能。
 - 想给某职业固定技能/背包：在 `professions.json` 对应职业里加 `defaultSkills: ["id"...]` / `defaultItems: [{id, uses}]`，`_apply_default_skills_and_items` 会去重后写入。
 - **`PlacedUnit.skillIds` / `itemIds` 不是运行时路径**：`unit.gd:130 create_placed_unit` 只在结构里保留这两个字段（L154-155），`reclass()`（L160）重建时也不传，全仓库没有代码把它们展开成 `skills`/`items`。旧文档说 `level_to_chapter.gd` 会展开——该文件与 `BattleTest` 均已不存在（B2 改造后战场由 `WorldToChapter` 从真实世界生成，`test_skills.gd` 的转换用例也已删空）。
 - 测试里手动塞技能/物品：

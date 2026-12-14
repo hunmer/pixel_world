@@ -95,6 +95,10 @@ func _run(scenario: Dictionary) -> Dictionary:
 		"units": _initial_units.duplicate(true),
 	})
 	# 6) 主循环（镜像 battle.gd/turn_director 的相位驱动）
+	_turn.condition_tick.connect(func(unit: Dictionary, _delta: int):
+		if unit.isDead:
+			_grid.remove_unit(unit)
+			_check_battle_end())
 	_turn.start_player_phase()
 	while true:
 		if _battle_over or _illegal != "":
@@ -267,6 +271,9 @@ func _exec_script_entry(faction: StringName, entry: Dictionary) -> void:
 	var payload: Dictionary = action["payload"]
 	match kind:
 		&"attack":
+			if WeaponData.remaining(u) <= 0:
+				_illegal = "武器耐久耗尽"
+				return
 			var target: Dictionary = _grid.units.get(payload["target"], {})
 			if target.is_empty() or bool(target[&"isDead"]):
 				_illegal = "step=%d %s 的攻击目标 %s 不存在或已死亡" % [

@@ -6,7 +6,7 @@
 // 出的路径一律 404；自定义测试根没有 manifest 时返回空目录（无附加媒体）。
 // 仅 FIXED_PROJECT_ID 档案挂载本目录；权限沿用项目读（preview）。
 import { spawn, spawnSync } from "node:child_process"
-import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { createReadStream, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path"
 import express from "express"
 import { BUILTIN_CONTENT_ROOT, FIXED_PROJECT_ID } from "../game-paths.mjs"
@@ -87,7 +87,7 @@ function isSafeRelativePath(path) {
 function classifyEntry(path) {
 	const segments = path.split("/")
 	const top = segments[0]
-	if (top === "bg") return { category: "bg", group: "" }
+	if (top === "bg" || top === "backgrounds") return { category: "bg", group: segments.length > 2 ? segments[1] : "" }
 	if (top === "audio" && segments.length > 2) {
 		const subcategory = AUDIO_SUBCATEGORY[segments[1]]
 		if (subcategory !== undefined) {
@@ -271,6 +271,25 @@ function readMediaManifest(contentRoot) {
 		files.push(file)
 	}
 	return { version: Number.isInteger(parsed.version) ? parsed.version : 1, files }
+}
+
+// BGM 素材复用固定档案的清单与原文件，不从描述符中的 URL 直接读盘。
+export function resolveBuiltinBgm(projectId, asset, contentRoot = BUILTIN_CONTENT_ROOT) {
+	if (projectId !== FIXED_PROJECT_ID || asset.kind !== "bgm") return null
+	const path = `audio/bgm/${asset.id}.mp3`
+	if (asset.image !== `res://assets/${path}`) return null
+	const entry = readMediaManifest(contentRoot).files?.find((file) => file.path === path)
+	if (!entry || entry.sha256 !== asset.sha256 || entry.bytes !== asset.bytes) return null
+	try {
+		const root = realpathSync(contentRoot)
+		const filePath = realpathSync(resolve(root, entry.path))
+		const withinRoot = relative(root, filePath)
+		if (!withinRoot || withinRoot.startsWith("..") || isAbsolute(withinRoot)) return null
+		const stats = statSync(filePath)
+		return stats.isFile() && stats.size === entry.bytes ? filePath : null
+	} catch {
+		return null
+	}
 }
 
 export function registerMediaRoutes(

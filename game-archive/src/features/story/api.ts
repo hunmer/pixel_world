@@ -94,7 +94,16 @@ export interface StorySpeakerMeta {
   color?: string
 }
 
+export const transitionLabels = {
+  crossfade: "交叉淡化", fade_black: "淡出至黑", fade_white: "淡出至白",
+  slide_left: "从左滑入", slide_right: "从右滑入",
+}
+export type BackgroundTransition = { type: keyof typeof transitionLabels; duration_ms: number }
+
 export interface StoryLine {
+  transition?: BackgroundTransition
+  background?: string
+  voice_slot?: string
   speaker?: string
   emotion?: string
   sfx?: string
@@ -247,5 +256,16 @@ export function importStoryChapters(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ files }),
+  })
+}
+
+export function setLineBackground(
+  projectId: string, chapterId: string, sceneId: string, index: number, expectedLine: StoryLine, background: string | null,
+  transition: BackgroundTransition | null,
+) {
+  return requestJson<void>(`${BASE}/${projectId}/story/chapters/${encodeURIComponent(chapterId)}/background`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sceneId, index, expectedLine, background, transition }),
   })
 }

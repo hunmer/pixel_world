@@ -149,7 +149,7 @@ export function setTileOverride(document: object, x: number, y: number, assetId:
  * @throws {@link BattlefieldError} path `"side"` / `"classId"` / `"x"` / `"y"`，或落点
  *   `"playerUnits[i]"` / `"enemyUnits[i]"` / `"rows[y]"` / `"map[y][x]"`。
  */
-export function placeUnit(document: object, side: "playerUnits" | "enemyUnits", classId: string, x: number, y: number): object
+export function placeUnit(document: object, side: "playerUnits" | "enemyUnits" | "npcUnits", classId: string, x: number, y: number): object
 
 /** 摆放植物素材引用：props 追加 {x, y, asset_id}（同格允许多株）。 */
 export function placeProp(document: object, assetId: string, x: number, y: number): object
@@ -158,6 +158,7 @@ export function removeProp(document: object, index: number): object
 
 /** 建筑素材占地表（asset_id → footprint；UI 从项目素材库构建）。 */
 export interface BuildingFootprint {
+  cells?: [number, number][]
   w: number
   h: number
 }
@@ -190,10 +191,10 @@ export function placeBuilding(document: object, entry: BuildingEntryInput, optio
 /** 按 instance_id 删除建筑；删空后移除 buildings 字段。 */
 export function removeBuilding(document: object, instanceId: string): object
 export function eraseScenery(document: object, keys: readonly string[], footprints: Record<string, BuildingFootprint>, lockedBuildingIds?: ReadonlySet<string>): object
-/** 给单位附加/清除角色素材引用（unit.asset_id；null 删除）。 */
+/** 给单位附加/清除角色素材引用（unit.asset_id；null 删除）。换/清引用时连带删除该单位的 `dialogue_id`（对话组引用随角色失效）。 */
 export function attachUnitAsset(
   document: object,
-  side: "playerUnits" | "enemyUnits",
+  side: "playerUnits" | "enemyUnits" | "npcUnits",
   index: number,
   assetId: string | null,
 ): object
@@ -208,29 +209,34 @@ export function attachUnitAsset(
  * @throws {@link BattlefieldError} path `"index"` / `"x"` / `"y"`，或落点冲突路径
  *   （指向占位的既有单位或不可站立地形）。
  */
-export function moveUnit(document: object, side: "playerUnits" | "enemyUnits", index: number, x: number, y: number): object
+export function moveUnit(document: object, side: "playerUnits" | "enemyUnits" | "npcUnits", index: number, x: number, y: number): object
 
 /**
  * 删除第 index 个单位（0 起，纯函数）。阵营缺省视为空数组（index 必为越界）；
  * 越界抛 `BattlefieldError`（path `"index"`）。删空后保留空数组（与 Godot
  * 单位表口径一致——「空阵营」是合法中间态，保存校验兜底）。
  */
-export function removeUnit(document: object, side: "playerUnits" | "enemyUnits", index: number): object
+export function removeUnit(document: object, side: "playerUnits" | "enemyUnits" | "npcUnits", index: number): object
 
 /**
  * 更新单位元数据（纯函数，字段级）：`name` trim 非空写入（空串删除该键）、
- * `level` 夹取 1..9、`characterId` 非空写入、`isBoss` 写/删 `is_boss`。
+ * `level` 夹取 1..9、`characterId` 非空写入、`isBoss` 写/删 `is_boss`、
+ * `dialogueId` 非空写入 `dialogue_id`（固定对话组；`null` 删除该键回落自动匹配，省略不动）。
+ * 同笔变更 `characterId` 且未提供 `dialogueId` 时，视为换角色并清除旧 `dialogue_id`
+ * （避免指向新角色不存在的对话组）；同笔显式提供 `dialogueId` 则以调用方为准。
  * 全部字段与现值等价时返回原引用（no-op）。越界 index 抛错（path `"index"`）。
  */
 export function setUnitMeta(
   document: object,
-  side: "playerUnits" | "enemyUnits",
+  side: "playerUnits" | "enemyUnits" | "npcUnits",
   index: number,
   meta: {
     name?: string
     level?: number
     characterId?: string
     isBoss?: boolean
+    /** 固定对话组 id（写入 `dialogue_id`）；`null` 删除回落自动匹配；省略不修改。 */
+    dialogueId?: string | null
   },
 ): object
 

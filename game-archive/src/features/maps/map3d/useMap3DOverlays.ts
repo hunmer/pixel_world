@@ -137,7 +137,9 @@ export function useMap3DOverlays(
     push(brushPreview, "#f5f2e8")
     push(regionRect, "#3b5b8c")
     push(pasteRect?.rect, pasteRect?.valid === false ? "#a32b37" : "#057a55")
-    push(previewRect, "#10b981")
+    if (hovered && buildingBrush?.offsets) {
+      pushKeys(buildingBrush.offsets.map(([x, y]) => cellKeyOf(hovered.x + x, hovered.y + y)), "#10b981")
+    } else push(previewRect, "#10b981")
 
     const capacity = bundle.overlayCapacity
     overlay.count = Math.min(entries.length, capacity)
@@ -154,5 +156,40 @@ export function useMap3DOverlays(
     }
     overlay.instanceMatrix.needsUpdate = true
     if (overlay.instanceColor) overlay.instanceColor.needsUpdate = true
-  }, [strokeKeys, selectedSceneryCells, bandRect, regionRect, pasteRect, buildingMoveFootprint, previewRect, brushPreview, grid, blockLayout, hasGrid, rows, cols])
+  }, [buildingBrush, hovered, strokeKeys, selectedSceneryCells, bandRect, regionRect, pasteRect, buildingMoveFootprint, previewRect, brushPreview, grid, blockLayout, hasGrid, rows, cols])
+}
+
+// 选中地基按真实柱顶投影。比建筑描边晚绘制，避免立面挡住脚下格子。
+export function useSelectedFootprint(
+  bundleRef: SceneRef,
+  topListRef: RefObject<number[]>,
+  cells: [number, number][],
+  { cols, rows, grid, blockLayout, hasGrid }: GridDimensions & Pick<Map3DViewProps, "grid" | "blockLayout">,
+) {
+  useEffect(() => {
+    const bundle = bundleRef.current
+    if (!bundle || !hasGrid || !cells.length) return
+    const tile = new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2)
+    const material = new THREE.MeshBasicMaterial({
+      color: "#06e3ce", transparent: true, opacity: 0.55, depthWrite: false, depthTest: false,
+    })
+    const mesh = new THREE.InstancedMesh(tile, material, cells.length)
+    const matrix = new THREE.Matrix4()
+    mesh.renderOrder = 12
+    mesh.raycast = () => {}
+    mesh.count = 0
+    for (const [x, y] of cells) {
+      if (x < 0 || y < 0 || x >= cols || y >= rows) continue
+      mesh.setMatrixAt(mesh.count++, matrix.makeTranslation(
+        x + 0.5 - cols / 2, topListRef.current[y * cols + x] + 0.025, y + 0.5 - rows / 2,
+      ))
+    }
+    bundle.world.add(mesh)
+    return () => {
+      bundle.world.remove(mesh)
+      mesh.dispose()
+      tile.dispose()
+      material.dispose()
+    }
+  }, [bundleRef, topListRef, cells, cols, rows, grid, blockLayout, hasGrid])
 }

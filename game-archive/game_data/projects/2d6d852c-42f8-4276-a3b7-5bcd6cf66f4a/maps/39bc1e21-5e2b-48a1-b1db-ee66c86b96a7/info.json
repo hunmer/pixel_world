@@ -1,0 +1,5977 @@
+{
+	"id": "39bc1e21-5e2b-48a1-b1db-ee66c86b96a7",
+	"name": "松溪行营",
+	"revision": 8,
+	"updatedAt": "2026-12-14T11:18:55.586Z",
+	"document": {
+		"id": "pinebrook_camp_56",
+		"name": "松溪行营",
+		"description": "主城 · 松溪行营。在营火集结，前往各处设施整备，从营门出城。",
+		"hosting": false,
+		"buildings": [
+			{
+				"instance_id": "pine_command_13_13",
+				"asset_id": "pine_command",
+				"x": 13,
+				"y": 13,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_forge_12_31",
+				"asset_id": "pine_forge",
+				"x": 12,
+				"y": 31,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_shop_26_47",
+				"asset_id": "pine_shop",
+				"x": 26,
+				"y": 47,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_medic_47_25",
+				"asset_id": "pine_medic",
+				"x": 47,
+				"y": 25,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_fire_28_28",
+				"asset_id": "pine_fire",
+				"x": 28,
+				"y": 28,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_tower_15_1",
+				"asset_id": "pine_tower",
+				"x": 15,
+				"y": 1,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_drill_43_8",
+				"asset_id": "pine_drill",
+				"x": 43,
+				"y": 8,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_tent_29_5",
+				"asset_id": "pine_tent",
+				"x": 29,
+				"y": 5,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_tent_29_11",
+				"asset_id": "pine_tent",
+				"x": 29,
+				"y": 11,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_tent_29_17",
+				"asset_id": "pine_tent",
+				"x": 29,
+				"y": 17,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_tent_36_5",
+				"asset_id": "pine_tent",
+				"x": 36,
+				"y": 5,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_tent_36_11",
+				"asset_id": "pine_tent",
+				"x": 36,
+				"y": 11,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_tent_36_17",
+				"asset_id": "pine_tent",
+				"x": 36,
+				"y": 17,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_handcart_45_36",
+				"asset_id": "pine_handcart",
+				"x": 45,
+				"y": 36,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_handcart_52_39",
+				"asset_id": "pine_handcart",
+				"x": 52,
+				"y": 39,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_stores_41_50",
+				"asset_id": "pine_stores",
+				"x": 41,
+				"y": 50,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_stores_48_41",
+				"asset_id": "pine_stores",
+				"x": 48,
+				"y": 41,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_stores_12_19",
+				"asset_id": "pine_stores",
+				"x": 12,
+				"y": 19,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_crates_39_52",
+				"asset_id": "pine_crates",
+				"x": 39,
+				"y": 52,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_crates_50_40",
+				"asset_id": "pine_crates",
+				"x": 50,
+				"y": 40,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_crates_19_11",
+				"asset_id": "pine_crates",
+				"x": 19,
+				"y": 11,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_palisade_5_8",
+				"asset_id": "pine_palisade",
+				"x": 5,
+				"y": 8,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_palisade_5_11",
+				"asset_id": "pine_palisade",
+				"x": 5,
+				"y": 11,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_palisade_5_17",
+				"asset_id": "pine_palisade",
+				"x": 5,
+				"y": 17,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_palisade_5_20",
+				"asset_id": "pine_palisade",
+				"x": 5,
+				"y": 20,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_palisade_18_3",
+				"asset_id": "pine_palisade",
+				"x": 18,
+				"y": 3,
+				"rotation": 1
+			},
+			{
+				"instance_id": "pine_palisade_21_3",
+				"asset_id": "pine_palisade",
+				"x": 21,
+				"y": 3,
+				"rotation": 1
+			},
+			{
+				"instance_id": "pine_palisade_28_3",
+				"asset_id": "pine_palisade",
+				"x": 28,
+				"y": 3,
+				"rotation": 1
+			},
+			{
+				"instance_id": "pine_palisade_31_3",
+				"asset_id": "pine_palisade",
+				"x": 31,
+				"y": 3,
+				"rotation": 1
+			},
+			{
+				"instance_id": "pine_palisade_44_47",
+				"asset_id": "pine_palisade",
+				"x": 44,
+				"y": 47,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_palisade_44_50",
+				"asset_id": "pine_palisade",
+				"x": 44,
+				"y": 50,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_palisade_47_43",
+				"asset_id": "pine_palisade",
+				"x": 47,
+				"y": 43,
+				"rotation": 1
+			},
+			{
+				"instance_id": "pine_palisade_50_43",
+				"asset_id": "pine_palisade",
+				"x": 50,
+				"y": 43,
+				"rotation": 1
+			},
+			{
+				"instance_id": "pine_pine_0_0",
+				"asset_id": "pine_pine",
+				"x": 0,
+				"y": 0,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_1_4",
+				"asset_id": "pine_pine",
+				"x": 0,
+				"y": 4,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_4_1",
+				"asset_id": "pine_pine",
+				"x": 4,
+				"y": 0,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_1_9",
+				"asset_id": "pine_pine",
+				"x": 0,
+				"y": 9,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_8_1",
+				"asset_id": "pine_pine",
+				"x": 8,
+				"y": 0,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_0_21",
+				"asset_id": "pine_pine",
+				"x": 0,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_3_25",
+				"asset_id": "pine_pine",
+				"x": 3,
+				"y": 24,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_0_26",
+				"asset_id": "pine_pine",
+				"x": 0,
+				"y": 26,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_32_0",
+				"asset_id": "pine_pine",
+				"x": 32,
+				"y": 0,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_39_1",
+				"asset_id": "pine_pine",
+				"x": 39,
+				"y": 1,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_45_3",
+				"asset_id": "pine_pine",
+				"x": 45,
+				"y": 3,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_48_1",
+				"asset_id": "pine_pine",
+				"x": 48,
+				"y": 1,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_52_3",
+				"asset_id": "pine_pine",
+				"x": 52,
+				"y": 3,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_53_7",
+				"asset_id": "pine_pine",
+				"x": 53,
+				"y": 7,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_2_49",
+				"asset_id": "pine_pine",
+				"x": 2,
+				"y": 49,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_1_53",
+				"asset_id": "pine_pine",
+				"x": 1,
+				"y": 53,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_6_53",
+				"asset_id": "pine_pine",
+				"x": 6,
+				"y": 53,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_53_49",
+				"asset_id": "pine_pine",
+				"x": 53,
+				"y": 49,
+				"rotation": 0
+			},
+			{
+				"instance_id": "pine_pine_50_53",
+				"asset_id": "pine_pine",
+				"x": 50,
+				"y": 53,
+				"rotation": 0
+			}
+		],
+		"playerUnits": [
+			{
+				"class": "swordsman",
+				"name": "队长",
+				"x": 34,
+				"y": 34,
+				"level": 1
+			}
+		],
+		"enemyUnits": [],
+		"user_assets": {
+			"pine_command": {
+				"id": "pine_command",
+				"name": "指挥大帐",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_command_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 580868,
+				"sha256": "f5c634dfca6926f02f9c0a75f263cd37e90546cd97637c20100c3b16e8a41986",
+				"saved": true,
+				"tags": [
+					"pine",
+					"command"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 7,
+						"h": 6,
+						"cells": [
+							[
+								0,
+								0
+							],
+							[
+								1,
+								0
+							],
+							[
+								2,
+								0
+							],
+							[
+								3,
+								0
+							],
+							[
+								4,
+								0
+							],
+							[
+								5,
+								0
+							],
+							[
+								6,
+								0
+							],
+							[
+								0,
+								1
+							],
+							[
+								1,
+								1
+							],
+							[
+								2,
+								1
+							],
+							[
+								3,
+								1
+							],
+							[
+								4,
+								1
+							],
+							[
+								5,
+								1
+							],
+							[
+								6,
+								1
+							],
+							[
+								0,
+								2
+							],
+							[
+								1,
+								2
+							],
+							[
+								2,
+								2
+							],
+							[
+								3,
+								2
+							],
+							[
+								4,
+								2
+							],
+							[
+								5,
+								2
+							],
+							[
+								6,
+								2
+							],
+							[
+								0,
+								3
+							],
+							[
+								1,
+								3
+							],
+							[
+								2,
+								3
+							],
+							[
+								3,
+								3
+							],
+							[
+								4,
+								3
+							],
+							[
+								5,
+								3
+							],
+							[
+								6,
+								3
+							],
+							[
+								7,
+								3
+							],
+							[
+								0,
+								4
+							],
+							[
+								1,
+								4
+							],
+							[
+								2,
+								4
+							],
+							[
+								3,
+								4
+							],
+							[
+								4,
+								4
+							],
+							[
+								5,
+								4
+							],
+							[
+								6,
+								4
+							],
+							[
+								7,
+								4
+							],
+							[
+								0,
+								5
+							],
+							[
+								1,
+								5
+							],
+							[
+								2,
+								5
+							],
+							[
+								3,
+								5
+							],
+							[
+								4,
+								5
+							],
+							[
+								5,
+								5
+							],
+							[
+								6,
+								5
+							],
+							[
+								2,
+								6
+							],
+							[
+								3,
+								6
+							],
+							[
+								4,
+								6
+							]
+						]
+					},
+					"ground_width_px": 578.448,
+					"pivot": {
+						"x": 0.50390625,
+						"y": 0.708984375
+					},
+					"pivot_space": "frame",
+					"scale": 1.08
+				},
+				"normal_map": {
+					"sha256": "7bb6d4f561e7ce9918d24ec2e60f661617b2d69bbd1b21b28eaca28d3e3da102",
+					"bytes": 592569,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-bHEOKOxHQp / OpenGL +Y"
+				}
+			},
+			"pine_forge": {
+				"id": "pine_forge",
+				"name": "装备铺",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_forge_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 674159,
+				"sha256": "15308549173bdd9c39362859b559e5625e473834cb7b4adfee68d569832e3a04",
+				"saved": true,
+				"tags": [
+					"pine",
+					"forge"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 6,
+						"h": 6,
+						"cells": [
+							[
+								0,
+								0
+							],
+							[
+								1,
+								0
+							],
+							[
+								2,
+								0
+							],
+							[
+								3,
+								0
+							],
+							[
+								4,
+								0
+							],
+							[
+								5,
+								0
+							],
+							[
+								0,
+								1
+							],
+							[
+								1,
+								1
+							],
+							[
+								2,
+								1
+							],
+							[
+								3,
+								1
+							],
+							[
+								4,
+								1
+							],
+							[
+								5,
+								1
+							],
+							[
+								6,
+								1
+							],
+							[
+								0,
+								2
+							],
+							[
+								1,
+								2
+							],
+							[
+								2,
+								2
+							],
+							[
+								3,
+								2
+							],
+							[
+								4,
+								2
+							],
+							[
+								5,
+								2
+							],
+							[
+								6,
+								2
+							],
+							[
+								0,
+								3
+							],
+							[
+								1,
+								3
+							],
+							[
+								2,
+								3
+							],
+							[
+								3,
+								3
+							],
+							[
+								4,
+								3
+							],
+							[
+								5,
+								3
+							],
+							[
+								0,
+								4
+							],
+							[
+								1,
+								4
+							],
+							[
+								2,
+								4
+							],
+							[
+								3,
+								4
+							],
+							[
+								4,
+								4
+							],
+							[
+								5,
+								4
+							],
+							[
+								0,
+								5
+							],
+							[
+								1,
+								5
+							],
+							[
+								2,
+								5
+							],
+							[
+								3,
+								5
+							],
+							[
+								4,
+								5
+							],
+							[
+								1,
+								6
+							],
+							[
+								2,
+								6
+							],
+							[
+								3,
+								6
+							],
+							[
+								4,
+								6
+							]
+						]
+					},
+					"ground_width_px": 576,
+					"pivot": {
+						"x": 0.50390625,
+						"y": 0.67578125
+					},
+					"pivot_space": "frame",
+					"scale": 1,
+					"shadow_mode": "alpha"
+				},
+				"normal_map": {
+					"sha256": "9eb6a90331b63d6cf9d57426d783eab99474ec3356557fb7293777e6a5c18cce",
+					"bytes": 718644,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-MKxc6udbAU / OpenGL +Y"
+				}
+			},
+			"pine_shop": {
+				"id": "pine_shop",
+				"name": "旅行商店",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_shop_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 696092,
+				"sha256": "74584d83a988acdc45e9edd6e5a4750334da8aaa519d7ab77a607a9af9932e1e",
+				"saved": true,
+				"tags": [
+					"pine",
+					"shop"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 5,
+						"h": 5,
+						"cells": [
+							[
+								0,
+								-1
+							],
+							[
+								2,
+								-1
+							],
+							[
+								0,
+								0
+							],
+							[
+								1,
+								0
+							],
+							[
+								2,
+								0
+							],
+							[
+								3,
+								0
+							],
+							[
+								4,
+								0
+							],
+							[
+								0,
+								1
+							],
+							[
+								1,
+								1
+							],
+							[
+								2,
+								1
+							],
+							[
+								3,
+								1
+							],
+							[
+								4,
+								1
+							],
+							[
+								0,
+								2
+							],
+							[
+								1,
+								2
+							],
+							[
+								2,
+								2
+							],
+							[
+								3,
+								2
+							],
+							[
+								1,
+								3
+							],
+							[
+								2,
+								3
+							],
+							[
+								3,
+								3
+							],
+							[
+								4,
+								3
+							],
+							[
+								1,
+								4
+							],
+							[
+								2,
+								4
+							],
+							[
+								3,
+								4
+							],
+							[
+								1,
+								5
+							],
+							[
+								2,
+								5
+							],
+							[
+								3,
+								5
+							],
+							[
+								3,
+								6
+							]
+						]
+					},
+					"ground_width_px": 583,
+					"pivot": {
+						"x": 0.58203125,
+						"y": 0.765625
+					},
+					"pivot_space": "frame",
+					"scale": 1.1
+				},
+				"normal_map": {
+					"sha256": "f5849b8bfa1a03df5c752b166b5734c34f9a010bdaca6eec82a685bbe2ce049d",
+					"bytes": 754651,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-1br9ye6VpI / OpenGL +Y"
+				}
+			},
+			"pine_tent": {
+				"id": "pine_tent",
+				"name": "行军帐",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_tent_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 444607,
+				"sha256": "18c9c6201841b9e46d0c84e6f8a31858e1520e54d6888a98189a9e39e224bd7a",
+				"saved": true,
+				"tags": [
+					"pine",
+					"tent"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 3,
+						"h": 3,
+						"cells": [
+							[
+								0,
+								0
+							],
+							[
+								1,
+								0
+							],
+							[
+								2,
+								0
+							],
+							[
+								0,
+								1
+							],
+							[
+								1,
+								1
+							],
+							[
+								2,
+								1
+							],
+							[
+								0,
+								2
+							],
+							[
+								1,
+								2
+							],
+							[
+								2,
+								2
+							]
+						]
+					},
+					"ground_width_px": 564.06,
+					"pivot": {
+						"x": 0.50390625,
+						"y": 0.69921875
+					},
+					"pivot_space": "frame",
+					"scale": 1.19
+				},
+				"normal_map": {
+					"sha256": "7b655c054e5c77364614fd6f653e9ee585f7ef4bbecf3e4cd646e9c47ac4e862",
+					"bytes": 500858,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-4zBuLFJjFr / OpenGL +Y"
+				}
+			},
+			"pine_drill": {
+				"id": "pine_drill",
+				"name": "训练场",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_drill_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 398850,
+				"sha256": "a9a7f0037ed696d1701c7ef4f5a4ea981f15b9180b3865b6e74926ce93224269",
+				"saved": true,
+				"tags": [
+					"pine",
+					"drill"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 5,
+						"h": 3,
+						"cells": [
+							[
+								1,
+								-2
+							],
+							[
+								2,
+								-2
+							],
+							[
+								3,
+								-2
+							],
+							[
+								1,
+								-1
+							],
+							[
+								2,
+								-1
+							],
+							[
+								3,
+								-1
+							],
+							[
+								1,
+								0
+							],
+							[
+								3,
+								0
+							],
+							[
+								4,
+								0
+							],
+							[
+								5,
+								0
+							],
+							[
+								0,
+								1
+							],
+							[
+								2,
+								1
+							],
+							[
+								3,
+								1
+							],
+							[
+								5,
+								1
+							],
+							[
+								0,
+								2
+							],
+							[
+								3,
+								2
+							],
+							[
+								4,
+								2
+							],
+							[
+								0,
+								3
+							],
+							[
+								1,
+								3
+							],
+							[
+								4,
+								3
+							]
+						]
+					},
+					"ground_width_px": 552,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.623046875
+					},
+					"pivot_space": "frame",
+					"scale": 1,
+					"shadow_mode": "alpha"
+				},
+				"normal_map": {
+					"sha256": "e86d5a0a882e593dde65bdcb26ce272d8959cc1d9af15e59c6e8eb5cfa5bd1f0",
+					"bytes": 418311,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-otHywlevj7 / OpenGL +Y"
+				}
+			},
+			"pine_medic": {
+				"id": "pine_medic",
+				"name": "医务帐",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_medic_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 559610,
+				"sha256": "8e7de02a0a24862ee9dcd6f6e681128bf259ec6c88526d3d3deebe0e34ac6fd3",
+				"saved": true,
+				"tags": [
+					"pine",
+					"medic"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 5,
+						"h": 5,
+						"cells": [
+							[
+								0,
+								0
+							],
+							[
+								1,
+								0
+							],
+							[
+								2,
+								0
+							],
+							[
+								3,
+								0
+							],
+							[
+								0,
+								1
+							],
+							[
+								1,
+								1
+							],
+							[
+								2,
+								1
+							],
+							[
+								3,
+								1
+							],
+							[
+								4,
+								1
+							],
+							[
+								5,
+								1
+							],
+							[
+								-1,
+								2
+							],
+							[
+								0,
+								2
+							],
+							[
+								1,
+								2
+							],
+							[
+								2,
+								2
+							],
+							[
+								3,
+								2
+							],
+							[
+								4,
+								2
+							],
+							[
+								5,
+								2
+							],
+							[
+								0,
+								3
+							],
+							[
+								1,
+								3
+							],
+							[
+								2,
+								3
+							],
+							[
+								3,
+								3
+							],
+							[
+								4,
+								3
+							],
+							[
+								-1,
+								4
+							],
+							[
+								0,
+								4
+							],
+							[
+								1,
+								4
+							],
+							[
+								2,
+								4
+							],
+							[
+								3,
+								4
+							],
+							[
+								4,
+								4
+							],
+							[
+								0,
+								5
+							],
+							[
+								1,
+								5
+							],
+							[
+								3,
+								5
+							]
+						]
+					},
+					"ground_width_px": 592.8,
+					"pivot": {
+						"x": 0.46484375,
+						"y": 0.6875
+					},
+					"pivot_space": "frame",
+					"scale": 1.14
+				},
+				"normal_map": {
+					"sha256": "63b0363778571d7937cd0544999464ffd26e96e2482f6fa33108f002a27b8cdf",
+					"bytes": 581755,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-ArtxMD5e4x / OpenGL +Y"
+				}
+			},
+			"pine_fire": {
+				"id": "pine_fire",
+				"name": "营火",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_fire_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 562200,
+				"sha256": "7a1e533c8d50fbad2f77146e2cea9ff697f4846e91eadbd5094db734f5b16119",
+				"saved": true,
+				"tags": [
+					"pine",
+					"fire"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 5,
+						"h": 5,
+						"cells": [
+							[
+								1,
+								-1
+							],
+							[
+								2,
+								-1
+							],
+							[
+								3,
+								-1
+							],
+							[
+								-1,
+								1
+							],
+							[
+								1,
+								1
+							],
+							[
+								2,
+								1
+							],
+							[
+								3,
+								1
+							],
+							[
+								5,
+								1
+							],
+							[
+								-1,
+								2
+							],
+							[
+								1,
+								2
+							],
+							[
+								2,
+								2
+							],
+							[
+								3,
+								2
+							],
+							[
+								5,
+								2
+							],
+							[
+								-1,
+								3
+							],
+							[
+								1,
+								3
+							],
+							[
+								2,
+								3
+							],
+							[
+								3,
+								3
+							],
+							[
+								5,
+								3
+							],
+							[
+								1,
+								5
+							],
+							[
+								2,
+								5
+							],
+							[
+								3,
+								5
+							]
+						]
+					},
+					"ground_width_px": 500,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.69140625
+					},
+					"pivot_space": "frame",
+					"scale": 1,
+					"shadow_mode": "alpha"
+				},
+				"normal_map": {
+					"sha256": "1054fe1e904ec9aa6cb369a2e8ee7348b5af7838ac768d63bf8aa9e903cbb5a9",
+					"bytes": 560020,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-rE5Q8ZViPk / OpenGL +Y"
+				}
+			},
+			"pine_pine": {
+				"id": "pine_pine",
+				"name": "松树",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_pine_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 382676,
+				"sha256": "bdd501b8a7702821fe41ef1cd84e8510e825c0cb6e37a4d2733b15711e331eb4",
+				"saved": true,
+				"tags": [
+					"pine",
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 2
+					},
+					"ground_width_px": 252.2,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.88
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"normal_map": {
+					"sha256": "a1700e906bdd4542d0bf16db8a767d0786de531ea475752de380285b10aec881",
+					"bytes": 519178,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-58h8QthPlE / OpenGL +Y"
+				}
+			},
+			"pine_tower": {
+				"id": "pine_tower",
+				"name": "瞭望塔",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_tower_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 531482,
+				"sha256": "341eab7e535213d4a3bc473b940e8b74be25c9bd3a0ebfa9790d2cae24991b87",
+				"saved": true,
+				"tags": [
+					"pine",
+					"tower"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 3,
+						"h": 3
+					},
+					"ground_width_px": 223.8,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.8203
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"normal_map": {
+					"sha256": "caa43754553ee4489cb3ca0ffd73e1855900d54737b09096ada409fb72a848f4",
+					"bytes": 577308,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-RgCWIoUu02 / OpenGL +Y"
+				}
+			},
+			"pine_palisade": {
+				"id": "pine_palisade",
+				"name": "尖桩栅墙",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_palisade_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 534234,
+				"sha256": "008351ed04e7f53ab446f7aaaca14fa4fbe521822be723b206fe13a538cff805",
+				"saved": true,
+				"tags": [
+					"pine",
+					"palisade"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 1,
+						"h": 3
+					},
+					"ground_width_px": 592,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.693359375
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"normal_map": {
+					"sha256": "e8ba08ed26747e89152066e330af75d3e8677d7841f06020bf2504c560220b1b",
+					"bytes": 598065,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-HsuKjgZUDF / OpenGL +Y"
+				}
+			},
+			"pine_handcart": {
+				"id": "pine_handcart",
+				"name": "敞篷木车",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_handcart_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 450763,
+				"sha256": "fa5e1368ef80e7a6f31ceb48ebd4c6b7ef1d5800a4e7493597577d8d188e0c4c",
+				"saved": true,
+				"tags": [
+					"pine",
+					"handcart"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 3,
+						"cells": [
+							[
+								0,
+								0
+							],
+							[
+								1,
+								0
+							],
+							[
+								0,
+								1
+							],
+							[
+								1,
+								1
+							],
+							[
+								0,
+								2
+							],
+							[
+								1,
+								2
+							]
+						]
+					},
+					"ground_width_px": 412.8,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.76171875
+					},
+					"pivot_space": "frame",
+					"scale": 0.86
+				},
+				"normal_map": {
+					"sha256": "7740be887b925b175d606fee12df947fe95cffe618252205e5390ba01a2bc877",
+					"bytes": 639677,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-nbbXdAaGWW / OpenGL +Y"
+				}
+			},
+			"pine_crates": {
+				"id": "pine_crates",
+				"name": "木箱堆",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_crates_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 545249,
+				"sha256": "54bcca7bc0662e7734a8817e9130c8488422f86193ef65bf1525ac8a2591b591",
+				"saved": true,
+				"tags": [
+					"pine",
+					"crates"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 2
+					},
+					"ground_width_px": 460,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.6777
+					},
+					"pivot_space": "frame",
+					"scale": 1.03
+				},
+				"normal_map": {
+					"sha256": "e682ce20be0d36b84214ce6284725bfba6a6f03fbdefb78f59a53049367e1dcc",
+					"bytes": 869579,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-lQw1kwQJ7C / OpenGL +Y"
+				}
+			},
+			"pine_stores": {
+				"id": "pine_stores",
+				"name": "营地补给",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/pine_stores_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 598264,
+				"sha256": "a9d30ba3d5a0728ca7e4dddea21909ba39d03e7bf8ce352b95482c8f4ece12d1",
+				"saved": true,
+				"tags": [
+					"pine",
+					"stores"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 2,
+						"cells": [
+							[
+								0,
+								0
+							],
+							[
+								1,
+								0
+							],
+							[
+								0,
+								1
+							],
+							[
+								1,
+								1
+							]
+						]
+					},
+					"ground_width_px": 461.44,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.71484375
+					},
+					"pivot_space": "frame",
+					"scale": 1.03
+				},
+				"normal_map": {
+					"sha256": "4735a768bcb9a2bd0c3047136b4a6ce5641b51bb589c41545de1aeea6398f776",
+					"bytes": 822980,
+					"width": 2048,
+					"height": 512,
+					"mime": "image/png",
+					"source": "LibTV General Image 3 / g-ipRANp1DWB / i-CJjX1WeVoK / OpenGL +Y"
+				}
+			},
+			"pine_grass": {
+				"id": "pine_grass",
+				"name": "草甸",
+				"kind": "terrain",
+				"image": "tiles/pine_grass.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 10344,
+				"sha256": "0da83bc852d98d0b99308ede968f9ac0ffb3ee9c114726fb4632c142b3575419",
+				"saved": true,
+				"tags": [
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"pine_dirt": {
+				"id": "pine_dirt",
+				"name": "营地夯土",
+				"kind": "terrain",
+				"image": "tiles/pine_dirt.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 6382,
+				"sha256": "a284b4e03ca4c5b4854cf41a170e6bcf1f7d9441e9451f58317b1c6cf219a64c",
+				"saved": true,
+				"tags": [
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"pine_rock": {
+				"id": "pine_rock",
+				"name": "溪石",
+				"kind": "terrain",
+				"image": "tiles/pine_rock.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 6064,
+				"sha256": "ffa9c2b704d35bef3e83895d58f687fc0627587e422c2fee2bcd903af60ddc26",
+				"saved": true,
+				"tags": [
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"pine_water": {
+				"id": "pine_water",
+				"name": "山溪",
+				"kind": "terrain",
+				"image": "tiles/pine_water.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8900,
+				"sha256": "5a1cccf490a9f5e62b2bef34a6a2185fba829d82fc5a2affd7ce8f1c4ccad365",
+				"saved": true,
+				"tags": [
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"pine_planks": {
+				"id": "pine_planks",
+				"name": "木桥",
+				"kind": "terrain",
+				"image": "tiles/pine_planks.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9286,
+				"sha256": "b445889fe598040580130442365668f128500fe55c10aaea5e42a28ce83065da",
+				"saved": true,
+				"tags": [
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"pine_forest": {
+				"id": "pine_forest",
+				"name": "林地",
+				"kind": "terrain",
+				"image": "tiles/pine_forest.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9915,
+				"sha256": "378b273a715205b1422faccc16ec85f2dc9c28c11faf4368fe93cd12f9cdb252",
+				"saved": true,
+				"tags": [
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"pine_steps": {
+				"id": "pine_steps",
+				"name": "石阶",
+				"kind": "terrain",
+				"image": "tiles/pine_steps.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 7866,
+				"sha256": "fada726134dc213838f69b2f4897bf9430d0f97ac8e4f2ca188b0b758894a26c",
+				"saved": true,
+				"tags": [
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"pine_mud": {
+				"id": "pine_mud",
+				"name": "车道",
+				"kind": "terrain",
+				"image": "tiles/pine_mud.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 7150,
+				"sha256": "63e022285d5bbb7a37ee33726cc35b241592c11fdbf661b1f85d412fd0d50922",
+				"saved": true,
+				"tags": [
+					"pine"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"npc_traveling_peddler": {
+				"id": "npc_traveling_peddler",
+				"name": "背包行脚商贩",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_traveling_peddler_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "9e089f96e4d3a9d10af89202a205ab8ee6c8a757c62f4d9383764b746225c653",
+				"bytes": 62858,
+				"width": 384,
+				"height": 576
+			},
+			"npc_appraiser": {
+				"id": "npc_appraiser",
+				"name": "收购估价掌柜",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_appraiser_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "357278be1dbfc6f703df00399b1f4ab921636a57b1948de3bcf617fa61b75c11",
+				"bytes": 44687,
+				"width": 384,
+				"height": 576
+			},
+			"npc_merchant": {
+				"id": "npc_merchant",
+				"name": "商会大商人",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_merchant_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "12869dada68ce23492dd7372979b02e956de245f79f187bad4d3e687fb75a7b6",
+				"bytes": 51099,
+				"width": 384,
+				"height": 576
+			},
+			"npc_mystic_shopkeeper": {
+				"id": "npc_mystic_shopkeeper",
+				"name": "神秘商店店主",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_mystic_shopkeeper_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "471e81db9f3abc34fce27ed056baa83b2ac1fadc74eb49774cf35b4c92f11f35",
+				"bytes": 45721,
+				"width": 384,
+				"height": 576
+			},
+			"npc_coachman": {
+				"id": "npc_coachman",
+				"name": "商队马车夫",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_coachman_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "4975cc3518625f57d7bf92d42cf006414d4970cc523cc17f10db5514919554e3",
+				"bytes": 55526,
+				"width": 384,
+				"height": 576
+			},
+			"npc_blacksmith": {
+				"id": "npc_blacksmith",
+				"name": "锻造铁匠",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_blacksmith_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "00fd591daf52831f1beadc0d850190dcedf6ae17fe34602e8985166233a76615",
+				"bytes": 57937,
+				"width": 384,
+				"height": 576
+			},
+			"npc_fletcher": {
+				"id": "npc_fletcher",
+				"name": "制箭师",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_fletcher_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "a38e55ad1a70ff8dbf4d538440a63a331192c9521a46927a746982b221df5dd7",
+				"bytes": 50777,
+				"width": 384,
+				"height": 576
+			},
+			"npc_leatherworker": {
+				"id": "npc_leatherworker",
+				"name": "制革护甲匠",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_leatherworker_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "21a129ee915b724627aa104a82019b4dd989541165fd71dc499cb489612d9474",
+				"bytes": 53682,
+				"width": 384,
+				"height": 576
+			},
+			"npc_quartermaster": {
+				"id": "npc_quartermaster",
+				"name": "军需书记官",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_quartermaster_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "394ac9fe39cb00b1badc6937a644860bf3ff26ea53f7b45ed245e173dde9ae1c",
+				"bytes": 38910,
+				"width": 384,
+				"height": 576
+			},
+			"npc_camp_cook": {
+				"id": "npc_camp_cook",
+				"name": "兵营炊事长",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_camp_cook_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "6988c1d78a2e3c567e1914da62dceedf6b69bb916e4d32d64344fda4479909a3",
+				"bytes": 54503,
+				"width": 384,
+				"height": 576
+			},
+			"npc_guard": {
+				"id": "npc_guard",
+				"name": "中立国城卫兵",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_guard_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "fdcce44f161bcfd84774a0828ba0f3c29d9dd9099f8b1d343c02aa7a22c9fc9a",
+				"bytes": 55828,
+				"width": 384,
+				"height": 576
+			},
+			"npc_messenger": {
+				"id": "npc_messenger",
+				"name": "前线信使",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_messenger_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "8d5368f3dbd07f9bd490a3b1e90daaffae4d642015706600e4249872b6a162b0",
+				"bytes": 50242,
+				"width": 384,
+				"height": 576
+			},
+			"npc_healer": {
+				"id": "npc_healer",
+				"name": "草药医师",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_healer_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "f1051d2d9f7e72036f33585d175e6034beb0d209c66835b2eff6467c197f5945",
+				"bytes": 53020,
+				"width": 384,
+				"height": 576
+			},
+			"npc_alchemist": {
+				"id": "npc_alchemist",
+				"name": "药剂炼金师",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_alchemist_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "5f08fbe0a42d12a2fc625f086f108898ecb5ac024811623d599310038b320def",
+				"bytes": 46473,
+				"width": 384,
+				"height": 576
+			},
+			"npc_herbalist": {
+				"id": "npc_herbalist",
+				"name": "随军采药人",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_herbalist_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "22e5a3985043a408b3d848fd97ce88f64abdc2a4fe9bc4dc4ad729ed8966f0a1",
+				"bytes": 52106,
+				"width": 384,
+				"height": 576
+			},
+			"npc_nun": {
+				"id": "npc_nun",
+				"name": "修女",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_nun_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "fbabbfc7e61fc44cf3f88d7d64d9ef760f9993975aadb2a97d23553dbe92fea9",
+				"bytes": 39582,
+				"width": 384,
+				"height": 576
+			},
+			"npc_astromancer": {
+				"id": "npc_astromancer",
+				"name": "星盘导师",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_astromancer_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "f8e51f5f2382234f2e956792c65b98693d9532c889e816b7b7632aa4ca275b3a",
+				"bytes": 46788,
+				"width": 384,
+				"height": 576
+			},
+			"npc_drill_instructor": {
+				"id": "npc_drill_instructor",
+				"name": "重甲格斗教官",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_drill_instructor_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "0051dac7ff43c38d90f1f12ab39e84288b7877eaadb4f25899231d7c556e0b2d",
+				"bytes": 48716,
+				"width": 384,
+				"height": 576
+			},
+			"npc_scholar": {
+				"id": "npc_scholar",
+				"name": "学院学者",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_scholar_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "69e9f11a22fe592f99b7cad84c3b7e3fa26b4cc6e4f0362566eb077f7c5842b2",
+				"bytes": 48532,
+				"width": 384,
+				"height": 576
+			},
+			"npc_innkeeper": {
+				"id": "npc_innkeeper",
+				"name": "酒馆老板",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_innkeeper_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "2b7b13230a3f7cd9bcb24c1b59e7c0e654b8bba8da586135354911c87d5ac8f3",
+				"bytes": 52179,
+				"width": 384,
+				"height": 576
+			},
+			"npc_elder": {
+				"id": "npc_elder",
+				"name": "老村长",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_elder_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "ae9278f250a21b11a3ef49190ca8bcee351322aeebafd4e84ae645e8ea65e4de",
+				"bytes": 40577,
+				"width": 384,
+				"height": 576
+			},
+			"npc_noble": {
+				"id": "npc_noble",
+				"name": "商会贵族",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_noble_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "07d8c93ba806a2f077b6e14e79b832b3d50335c1d38336af4e2bf005a80a05e1",
+				"bytes": 57078,
+				"width": 384,
+				"height": 576
+			},
+			"npc_villager": {
+				"id": "npc_villager",
+				"name": "村民",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_villager_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "7ff258cd68c7f5df464c3803fc5f9e3f2427aced9a424d8140f725f736090e47",
+				"bytes": 49905,
+				"width": 384,
+				"height": 576
+			},
+			"npc_refugee": {
+				"id": "npc_refugee",
+				"name": "战乱难民",
+				"kind": "character",
+				"tags": [
+					"NPC",
+					"非战斗"
+				],
+				"image": "npc_refugee_384x576.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"run_down": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								12,
+								13,
+								14,
+								15,
+								16,
+								17
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								24,
+								25,
+								26,
+								27,
+								28,
+								29
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 7
+						},
+						"run": {
+							"frames": [
+								0,
+								1,
+								2,
+								3,
+								4,
+								5
+							],
+							"fps": 10
+						},
+						"walk": {
+							"frames": [
+								18,
+								19,
+								20,
+								21,
+								22,
+								23
+							],
+							"fps": 7
+						},
+						"idle_down": {
+							"frames": [
+								36,
+								37,
+								38,
+								39,
+								40,
+								41
+							],
+							"fps": 2.8
+						},
+						"idle_left": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 2.8
+						},
+						"idle_up": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 2.8
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "cb7f8ee9b336ad06cd0c5568f2fbcbb00f56fdc3a465dced8afc6b21b3d860b5",
+				"bytes": 49542,
+				"width": 384,
+				"height": 576
+			}
+		},
+		"mapType": "scene",
+		"npcUnits": [
+			{
+				"class": "soldier",
+				"asset_id": "npc_traveling_peddler",
+				"name": "背包行脚商贩",
+				"x": 26,
+				"y": 52
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_appraiser",
+				"name": "收购估价掌柜",
+				"x": 31,
+				"y": 49
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_merchant",
+				"name": "商会大商人",
+				"x": 22,
+				"y": 48
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_mystic_shopkeeper",
+				"name": "神秘商店店主",
+				"x": 32,
+				"y": 52
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_coachman",
+				"name": "商队马车夫",
+				"x": 46,
+				"y": 39
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_blacksmith",
+				"name": "锻造铁匠",
+				"x": 13,
+				"y": 38
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_fletcher",
+				"name": "制箭师",
+				"x": 18,
+				"y": 31
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_leatherworker",
+				"name": "制革护甲匠",
+				"x": 10,
+				"y": 35
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_quartermaster",
+				"name": "军需书记官",
+				"x": 15,
+				"y": 20
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_camp_cook",
+				"name": "兵营炊事长",
+				"x": 32,
+				"y": 24
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_guard",
+				"name": "中立国城卫兵",
+				"x": 6,
+				"y": 14
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_messenger",
+				"name": "前线信使",
+				"x": 21,
+				"y": 16
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_healer",
+				"name": "草药医师",
+				"x": 47,
+				"y": 31
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_alchemist",
+				"name": "药剂炼金师",
+				"x": 53,
+				"y": 27
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_herbalist",
+				"name": "随军采药人",
+				"x": 44,
+				"y": 28
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_nun",
+				"name": "修女",
+				"x": 50,
+				"y": 22
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_astromancer",
+				"name": "星盘导师",
+				"x": 39,
+				"y": 12
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_drill_instructor",
+				"name": "重甲格斗教官",
+				"x": 44,
+				"y": 13
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_scholar",
+				"name": "学院学者",
+				"x": 40,
+				"y": 8
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_innkeeper",
+				"name": "酒馆老板",
+				"x": 26,
+				"y": 32
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_elder",
+				"name": "老村长",
+				"x": 34,
+				"y": 31
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_noble",
+				"name": "商会贵族",
+				"x": 17,
+				"y": 11
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_villager",
+				"name": "村民",
+				"x": 24,
+				"y": 26
+			},
+			{
+				"class": "soldier",
+				"asset_id": "npc_refugee",
+				"name": "战乱难民",
+				"x": 37,
+				"y": 21
+			}
+		]
+	}
+}

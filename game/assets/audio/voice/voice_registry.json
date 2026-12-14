@@ -1,352 +1,1359 @@
 {
   "meta": {
     "language": "ja",
-    "model": "seed-audio-1.0",
+    "model": "seed-audio-1.5",
     "emo_order": [
       "attack",
       "hurt",
+      "death",
+      "victory",
       "confused",
       "laugh",
       "shy",
       "cry",
-      "panic"
-    ],
-    "source_note": "cut/ 由 *_battle_voices_ja.wav 按最长 6 静音切分；源文件保留"
+      "panic",
+      "critical",
+      "dodge",
+      "question",
+      "surprise",
+      "sorry",
+      "thinking",
+      "understand"
+    ]
   },
   "characters": {
-    "elf_companion": {
-      "name_cn": "精灵同伴（mage→sage）",
-      "sample": "res://assets/audio/voice/voice_elf_companion_sample_ja.wav",
-      "battle_all": "res://assets/audio/voice/voice_elf_companion_battle_voices_ja.wav",
-      "voices": {
-        "attack": {
-          "path": "res://assets/audio/voice/cut/voice_elf_companion_attack.wav",
-          "line_ja": "攻撃のかけ声「えいっ！」",
-          "duration_s": 0.26
-        },
-        "hurt": {
-          "path": "res://assets/audio/voice/cut/voice_elf_companion_hurt.wav",
-          "line_ja": "被弾「っ……！」",
-          "duration_s": 1.11
-        },
-        "confused": {
-          "path": "res://assets/audio/voice/cut/voice_elf_companion_confused.wav",
-          "line_ja": "疑惑「……どういうこと？」",
-          "duration_s": 1.96
-        },
-        "laugh": {
-          "path": "res://assets/audio/voice/cut/voice_elf_companion_laugh.wav",
-          "line_ja": "笑い声「ふふっ」",
-          "duration_s": 2.82
-        },
-        "shy": {
-          "path": "res://assets/audio/voice/cut/voice_elf_companion_shy.wav",
-          "line_ja": "照れ「……そんな、勘違いしないで」",
-          "duration_s": 1.96
-        },
-        "cry": {
-          "path": "res://assets/audio/voice/cut/voice_elf_companion_cry.wav",
-          "line_ja": "泣き声「うっ……くっ……」",
-          "duration_s": 1.11
-        },
-        "panic": {
-          "path": "res://assets/audio/voice/cut/voice_elf_companion_panic.wav",
-          "line_ja": "驚きの大声「いやぁっ！？」",
-          "duration_s": 1.37
-        }
-      }
-    },
     "hero": {
-      "name_cn": "主角（recruitKnight→paladin）",
-      "sample": "res://assets/audio/voice/voice_hero_sample_ja.wav",
-      "battle_all": "res://assets/audio/voice/voice_hero_battle_voices_ja.wav",
+      "name_cn": "主角",
+      "sample": "res://assets/audio/voice/char_hero/sample.wav",
+      "sample_slot": "sample_2",
+      "battle_all": "res://assets/audio/voice/char_hero/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_hero/reactions_all.wav",
       "voices": {
         "attack": {
-          "path": "res://assets/audio/voice/cut/voice_hero_attack.wav",
-          "line_ja": "攻撃のかけ声「えいっ！」",
-          "duration_s": 1.19
+          "path": "res://assets/audio/voice/char_hero/attack.wav",
+          "line_ja": "そこだっ！",
+          "duration_s": 0.79
         },
         "hurt": {
-          "path": "res://assets/audio/voice/cut/voice_hero_hurt.wav",
-          "line_ja": "被弾「っ……！」",
-          "duration_s": 2.05
+          "path": "res://assets/audio/voice/char_hero/hurt.wav",
+          "line_ja": "ぐあっ！",
+          "duration_s": 0.63
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_hero/death.wav",
+          "line_ja": "みんな、すまない……",
+          "duration_s": 2.12
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_hero/victory.wav",
+          "line_ja": "よし、みんなで帰ろう！",
+          "duration_s": 2.64
         },
         "confused": {
-          "path": "res://assets/audio/voice/cut/voice_hero_confused.wav",
-          "line_ja": "疑惑「……どういうこと？」",
-          "duration_s": 2.82
+          "path": "res://assets/audio/voice/char_hero/confused.wav",
+          "line_ja": "どういうことだ？",
+          "duration_s": 1.27
         },
         "laugh": {
-          "path": "res://assets/audio/voice/cut/voice_hero_laugh.wav",
-          "line_ja": "笑い声「ふふっ」",
-          "duration_s": 2.13
+          "path": "res://assets/audio/voice/char_hero/laugh.wav",
+          "line_ja": "はははっ！",
+          "duration_s": 1.63
         },
         "shy": {
-          "path": "res://assets/audio/voice/cut/voice_hero_shy.wav",
-          "line_ja": "照れ「……そんな、勘違いしないで」",
-          "duration_s": 1.45
+          "path": "res://assets/audio/voice/char_hero/shy.wav",
+          "line_ja": "照れるじゃないか。",
+          "duration_s": 1.24
         },
         "cry": {
-          "path": "res://assets/audio/voice/cut/voice_hero_cry.wav",
-          "line_ja": "泣き声「うっ……くっ……」",
-          "duration_s": 1.28
+          "path": "res://assets/audio/voice/char_hero/cry.wav",
+          "line_ja": "うっ、泣くもんか……",
+          "duration_s": 2.08
         },
         "panic": {
-          "path": "res://assets/audio/voice/cut/voice_hero_panic.wav",
-          "line_ja": "驚きの大声「いやぁっ！？」",
-          "duration_s": 2.05
+          "path": "res://assets/audio/voice/char_hero/panic.wav",
+          "line_ja": "危ないっ！",
+          "duration_s": 0.79
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_hero/critical.wav",
+          "line_ja": "ここで決める！",
+          "duration_s": 1.06
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_hero/dodge.wav",
+          "line_ja": "見えた！",
+          "duration_s": 0.7
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_hero/question.wav",
+          "line_ja": "そうなのか？",
+          "duration_s": 1.1
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_hero/surprise.wav",
+          "line_ja": "まさか！",
+          "duration_s": 0.79
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_hero/sorry.wav",
+          "line_ja": "すまない。",
+          "duration_s": 0.92
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_hero/thinking.wav",
+          "line_ja": "うーん…",
+          "duration_s": 0.92
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_hero/understand.wav",
+          "line_ja": "なるほど。",
+          "duration_s": 0.87
         }
       }
     },
-    "veteran": {
-      "name_cn": "老将副官（soldier→knight）",
-      "sample": "res://assets/audio/voice/voice_veteran_sample_ja.wav",
-      "battle_all": "res://assets/audio/voice/voice_veteran_battle_voices_ja.wav",
+    "best_friend": {
+      "name_cn": "主角挚友",
+      "sample": "res://assets/audio/voice/char_best_friend/sample.wav",
+      "sample_slot": "sample",
+      "battle_all": "res://assets/audio/voice/char_best_friend/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_best_friend/reactions_all.wav",
       "voices": {
         "attack": {
-          "path": "res://assets/audio/voice/cut/voice_veteran_attack.wav",
-          "line_ja": "攻撃のかけ声「えいっ！」",
+          "path": "res://assets/audio/voice/char_best_friend/attack.wav",
+          "line_ja": "遅いっ！",
+          "duration_s": 0.65
+        },
+        "hurt": {
+          "path": "res://assets/audio/voice/char_best_friend/hurt.wav",
+          "line_ja": "くそっ！",
+          "duration_s": 1.03
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_best_friend/death.wav",
+          "line_ja": "先に行けよ……",
+          "duration_s": 1.49
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_best_friend/victory.wav",
+          "line_ja": "ほら、約束通りだ！",
+          "duration_s": 2.37
+        },
+        "confused": {
+          "path": "res://assets/audio/voice/char_best_friend/confused.wav",
+          "line_ja": "何だって？",
+          "duration_s": 0.92
+        },
+        "laugh": {
+          "path": "res://assets/audio/voice/char_best_friend/laugh.wav",
+          "line_ja": "ははっ！",
+          "duration_s": 1.01
+        },
+        "shy": {
+          "path": "res://assets/audio/voice/char_best_friend/shy.wav",
+          "line_ja": "別に、お前のためじゃない。",
+          "duration_s": 2.73
+        },
+        "cry": {
+          "path": "res://assets/audio/voice/char_best_friend/cry.wav",
+          "line_ja": "くっ、泣かせんなよ……",
+          "duration_s": 2.46
+        },
+        "panic": {
+          "path": "res://assets/audio/voice/char_best_friend/panic.wav",
+          "line_ja": "後ろだっ！",
+          "duration_s": 0.67
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_best_friend/critical.wav",
+          "line_ja": "もらった！",
+          "duration_s": 0.94
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_best_friend/dodge.wav",
+          "line_ja": "遅いぜ！",
+          "duration_s": 1.06
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_best_friend/question.wav",
+          "line_ja": "そうなのかよ？",
+          "duration_s": 1.44
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_best_friend/surprise.wav",
+          "line_ja": "マジか！",
+          "duration_s": 1.1
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_best_friend/sorry.wav",
+          "line_ja": "ごめん！",
+          "duration_s": 0.95
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_best_friend/thinking.wav",
+          "line_ja": "うーん…",
+          "duration_s": 0.96
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_best_friend/understand.wav",
+          "line_ja": "なるほどな！",
+          "duration_s": 1.11
+        }
+      }
+    },
+    "elf_companion": {
+      "name_cn": "精灵同伴",
+      "sample": "res://assets/audio/voice/char_elf_companion/sample.wav",
+      "sample_slot": "sample_2",
+      "battle_all": "res://assets/audio/voice/char_elf_companion/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_elf_companion/reactions_all.wav",
+      "voices": {
+        "attack": {
+          "path": "res://assets/audio/voice/char_elf_companion/attack.wav",
+          "line_ja": "風よ！",
+          "duration_s": 1.61
+        },
+        "hurt": {
+          "path": "res://assets/audio/voice/char_elf_companion/hurt.wav",
+          "line_ja": "あうっ！",
+          "duration_s": 0.54
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_elf_companion/death.wav",
+          "line_ja": "森へ、帰りたい……",
+          "duration_s": 2.27
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_elf_companion/victory.wav",
+          "line_ja": "また、風が歌ってる。",
+          "duration_s": 2.41
+        },
+        "confused": {
+          "path": "res://assets/audio/voice/char_elf_companion/confused.wav",
+          "line_ja": "あの声は？",
+          "duration_s": 1.15
+        },
+        "laugh": {
+          "path": "res://assets/audio/voice/char_elf_companion/laugh.wav",
+          "line_ja": "ふふっ。",
+          "duration_s": 1.05
+        },
+        "shy": {
+          "path": "res://assets/audio/voice/char_elf_companion/shy.wav",
+          "line_ja": "そんなに見ないで。",
+          "duration_s": 1.49
+        },
+        "cry": {
+          "path": "res://assets/audio/voice/char_elf_companion/cry.wav",
+          "line_ja": "うっ、お母さま……",
+          "duration_s": 2.02
+        },
+        "panic": {
+          "path": "res://assets/audio/voice/char_elf_companion/panic.wav",
+          "line_ja": "来ないで！",
+          "duration_s": 0.73
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_elf_companion/critical.wav",
+          "line_ja": "逃がさない！",
+          "duration_s": 0.9
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_elf_companion/dodge.wav",
+          "line_ja": "当たらないわ。",
+          "duration_s": 1.08
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_elf_companion/question.wav",
+          "line_ja": "そうなの？",
+          "duration_s": 1.06
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_elf_companion/surprise.wav",
+          "line_ja": "まあ！",
+          "duration_s": 0.82
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_elf_companion/sorry.wav",
+          "line_ja": "ごめんなさい。",
+          "duration_s": 1.06
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_elf_companion/thinking.wav",
+          "line_ja": "うーん…",
           "duration_s": 0.77
         },
+        "understand": {
+          "path": "res://assets/audio/voice/char_elf_companion/understand.wav",
+          "line_ja": "なるほどね。",
+          "duration_s": 1.09
+        }
+      }
+    },
+    "knight_officer": {
+      "name_cn": "骑士团副官",
+      "sample": "res://assets/audio/voice/char_knight_officer/sample.wav",
+      "sample_slot": "sample",
+      "battle_all": "res://assets/audio/voice/char_knight_officer/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_knight_officer/reactions_all.wav",
+      "voices": {
+        "attack": {
+          "path": "res://assets/audio/voice/char_knight_officer/attack.wav",
+          "line_ja": "進めっ！",
+          "duration_s": 0.81
+        },
         "hurt": {
-          "path": "res://assets/audio/voice/cut/voice_veteran_hurt.wav",
-          "line_ja": "被弾「っ……！」",
-          "duration_s": 1.71
+          "path": "res://assets/audio/voice/char_knight_officer/hurt.wav",
+          "line_ja": "ぐっ！",
+          "duration_s": 0.53
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_knight_officer/death.wav",
+          "line_ja": "あとは、任せた……",
+          "duration_s": 2.03
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_knight_officer/victory.wav",
+          "line_ja": "全員、よく耐えた！",
+          "duration_s": 2.04
         },
         "confused": {
-          "path": "res://assets/audio/voice/cut/voice_veteran_confused.wav",
-          "line_ja": "疑惑「……どういうこと？」",
-          "duration_s": 2.22
+          "path": "res://assets/audio/voice/char_knight_officer/confused.wav",
+          "line_ja": "何が起きた？",
+          "duration_s": 1.09
         },
         "laugh": {
-          "path": "res://assets/audio/voice/cut/voice_veteran_laugh.wav",
-          "line_ja": "笑い声「ふふっ」",
-          "duration_s": 1.54
+          "path": "res://assets/audio/voice/char_knight_officer/laugh.wav",
+          "line_ja": "ふっ、ははっ！",
+          "duration_s": 1.81
         },
         "shy": {
-          "path": "res://assets/audio/voice/cut/voice_veteran_shy.wav",
-          "line_ja": "照れ「……そんな、勘違いしないで」",
-          "duration_s": 0.68
+          "path": "res://assets/audio/voice/char_knight_officer/shy.wav",
+          "line_ja": "褒めすぎです。",
+          "duration_s": 1.08
         },
         "cry": {
-          "path": "res://assets/audio/voice/cut/voice_veteran_cry.wav",
-          "line_ja": "泣き声「うっ……くっ……」",
-          "duration_s": 0.51
+          "path": "res://assets/audio/voice/char_knight_officer/cry.wav",
+          "line_ja": "くっ、また仲間を……",
+          "duration_s": 2.61
         },
         "panic": {
-          "path": "res://assets/audio/voice/cut/voice_veteran_panic.wav",
-          "line_ja": "驚きの大声「いやぁっ！？」",
-          "duration_s": 1.88
+          "path": "res://assets/audio/voice/char_knight_officer/panic.wav",
+          "line_ja": "下がれっ！",
+          "duration_s": 1.12
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_knight_officer/critical.wav",
+          "line_ja": "貫け！",
+          "duration_s": 0.92
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_knight_officer/dodge.wav",
+          "line_ja": "甘い！",
+          "duration_s": 0.69
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_knight_officer/question.wav",
+          "line_ja": "本当か？",
+          "duration_s": 0.94
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_knight_officer/surprise.wav",
+          "line_ja": "何だと！",
+          "duration_s": 0.99
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_knight_officer/sorry.wav",
+          "line_ja": "すまない。",
+          "duration_s": 0.93
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_knight_officer/thinking.wav",
+          "line_ja": "うーむ…",
+          "duration_s": 0.93
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_knight_officer/understand.wav",
+          "line_ja": "了解した。",
+          "duration_s": 0.98
         }
       }
     },
     "mercenary": {
-      "name_cn": "佣兵弓手（archer→sniper）",
-      "sample": "res://assets/audio/voice/voice_mercenary_sample_ja.wav",
-      "battle_all": "res://assets/audio/voice/voice_mercenary_battle_voices_ja.wav",
+      "name_cn": "佣兵弓手",
+      "sample": "res://assets/audio/voice/char_mercenary/sample.wav",
+      "sample_slot": "sample_2",
+      "battle_all": "res://assets/audio/voice/char_mercenary/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_mercenary/reactions_all.wav",
       "voices": {
         "attack": {
-          "path": "res://assets/audio/voice/cut/voice_mercenary_attack.wav",
-          "line_ja": "攻撃のかけ声「えいっ！」",
-          "duration_s": 0.26
+          "path": "res://assets/audio/voice/char_mercenary/attack.wav",
+          "line_ja": "いただきだ！",
+          "duration_s": 1.83
         },
         "hurt": {
-          "path": "res://assets/audio/voice/cut/voice_mercenary_hurt.wav",
-          "line_ja": "被弾「っ……！」",
-          "duration_s": 1.28
+          "path": "res://assets/audio/voice/char_mercenary/hurt.wav",
+          "line_ja": "いてっ！",
+          "duration_s": 1.14
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_mercenary/death.wav",
+          "line_ja": "ついてねえな……",
+          "duration_s": 3.16
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_mercenary/victory.wav",
+          "line_ja": "今夜はおごりだ！",
+          "duration_s": 2.58
         },
         "confused": {
-          "path": "res://assets/audio/voice/cut/voice_mercenary_confused.wav",
-          "line_ja": "疑惑「……どういうこと？」",
-          "duration_s": 1.37
+          "path": "res://assets/audio/voice/char_mercenary/confused.wav",
+          "line_ja": "おい、マジか？",
+          "duration_s": 2.7
         },
         "laugh": {
-          "path": "res://assets/audio/voice/cut/voice_mercenary_laugh.wav",
-          "line_ja": "笑い声「ふふっ」",
-          "duration_s": 0.85
+          "path": "res://assets/audio/voice/char_mercenary/laugh.wav",
+          "line_ja": "がははっ！",
+          "duration_s": 2.05
         },
         "shy": {
-          "path": "res://assets/audio/voice/cut/voice_mercenary_shy.wav",
-          "line_ja": "照れ「……そんな、勘違いしないで」",
-          "duration_s": 1.45
+          "path": "res://assets/audio/voice/char_mercenary/shy.wav",
+          "line_ja": "おだてても無駄だぜ。",
+          "duration_s": 3.06
         },
         "cry": {
-          "path": "res://assets/audio/voice/cut/voice_mercenary_cry.wav",
-          "line_ja": "泣き声「うっ……くっ……」",
-          "duration_s": 1.62
+          "path": "res://assets/audio/voice/char_mercenary/cry.wav",
+          "line_ja": "くそ、目にゴミが……",
+          "duration_s": 4.73
         },
         "panic": {
-          "path": "res://assets/audio/voice/cut/voice_mercenary_panic.wav",
-          "line_ja": "驚きの大声「いやぁっ！？」",
-          "duration_s": 0.94
+          "path": "res://assets/audio/voice/char_mercenary/panic.wav",
+          "line_ja": "おい、逃げろ！",
+          "duration_s": 2.52
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_mercenary/critical.wav",
+          "line_ja": "ど真ん中だ！",
+          "duration_s": 1.3
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_mercenary/dodge.wav",
+          "line_ja": "おっと！",
+          "duration_s": 1.0
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_mercenary/question.wav",
+          "line_ja": "そうかい？",
+          "duration_s": 1.19
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_mercenary/surprise.wav",
+          "line_ja": "こいつは驚いた。",
+          "duration_s": 1.95
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_mercenary/sorry.wav",
+          "line_ja": "悪いな。",
+          "duration_s": 1.27
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_mercenary/thinking.wav",
+          "line_ja": "さてねえ…",
+          "duration_s": 1.65
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_mercenary/understand.wav",
+          "line_ja": "なるほどな。",
+          "duration_s": 1.37
         }
       }
     },
     "pegasus": {
-      "name_cn": "天马斥候（pegasusKnight）",
-      "sample": "res://assets/audio/voice/voice_pegasus_sample_ja.wav",
-      "battle_all": "res://assets/audio/voice/voice_pegasus_battle_voices_ja.wav",
+      "name_cn": "天马斥候",
+      "sample": "res://assets/audio/voice/char_pegasus/sample.wav",
+      "sample_slot": "sample_2",
+      "battle_all": "res://assets/audio/voice/char_pegasus/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_pegasus/reactions_all.wav",
       "voices": {
         "attack": {
-          "path": "res://assets/audio/voice/cut/voice_pegasus_attack.wav",
-          "line_ja": "攻撃のかけ声「えいっ！」",
-          "duration_s": 1.02
+          "path": "res://assets/audio/voice/char_pegasus/attack.wav",
+          "line_ja": "いっけえ！",
+          "duration_s": 1.58
         },
         "hurt": {
-          "path": "res://assets/audio/voice/cut/voice_pegasus_hurt.wav",
-          "line_ja": "被弾「っ……！」",
-          "duration_s": 1.71
+          "path": "res://assets/audio/voice/char_pegasus/hurt.wav",
+          "line_ja": "きゃっ！",
+          "duration_s": 1.48
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_pegasus/death.wav",
+          "line_ja": "もう、飛べない……",
+          "duration_s": 3.1
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_pegasus/victory.wav",
+          "line_ja": "やった、みんな無事だよ！",
+          "duration_s": 3.56
         },
         "confused": {
-          "path": "res://assets/audio/voice/cut/voice_pegasus_confused.wav",
-          "line_ja": "疑惑「……どういうこと？」",
-          "duration_s": 1.37
+          "path": "res://assets/audio/voice/char_pegasus/confused.wav",
+          "line_ja": "えっ、なんで？",
+          "duration_s": 2.27
         },
         "laugh": {
-          "path": "res://assets/audio/voice/cut/voice_pegasus_laugh.wav",
-          "line_ja": "笑い声「ふふっ」",
-          "duration_s": 1.54
+          "path": "res://assets/audio/voice/char_pegasus/laugh.wav",
+          "line_ja": "あははっ！",
+          "duration_s": 1.82
         },
         "shy": {
-          "path": "res://assets/audio/voice/cut/voice_pegasus_shy.wav",
-          "line_ja": "照れ「……そんな、勘違いしないで」",
-          "duration_s": 1.45
+          "path": "res://assets/audio/voice/char_pegasus/shy.wav",
+          "line_ja": "もう、恥ずかしいよ。",
+          "duration_s": 3.82
         },
         "cry": {
-          "path": "res://assets/audio/voice/cut/voice_pegasus_cry.wav",
-          "line_ja": "泣き声「うっ……くっ……」",
-          "duration_s": 1.19
+          "path": "res://assets/audio/voice/char_pegasus/cry.wav",
+          "line_ja": "うう、よかった……",
+          "duration_s": 4.55
         },
         "panic": {
-          "path": "res://assets/audio/voice/cut/voice_pegasus_panic.wav",
-          "line_ja": "驚きの大声「いやぁっ！？」",
-          "duration_s": 1.28
+          "path": "res://assets/audio/voice/char_pegasus/panic.wav",
+          "line_ja": "待って、危ない！",
+          "duration_s": 2.09
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_pegasus/critical.wav",
+          "line_ja": "一気に行くよ！",
+          "duration_s": 1.14
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_pegasus/dodge.wav",
+          "line_ja": "こっちだよ！",
+          "duration_s": 1.0
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_pegasus/question.wav",
+          "line_ja": "そうなの？",
+          "duration_s": 1.03
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_pegasus/surprise.wav",
+          "line_ja": "まあ！",
+          "duration_s": 0.78
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_pegasus/sorry.wav",
+          "line_ja": "ごめん！",
+          "duration_s": 0.95
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_pegasus/thinking.wav",
+          "line_ja": "うーん…",
+          "duration_s": 1.1
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_pegasus/understand.wav",
+          "line_ja": "なるほど！",
+          "duration_s": 0.98
         }
       }
     },
     "priest": {
-      "name_cn": "随军司祭（priest→bishop）",
-      "sample": "res://assets/audio/voice/voice_priest_sample_ja.wav",
-      "battle_all": "res://assets/audio/voice/voice_priest_battle_voices_ja.wav",
+      "name_cn": "随军司祭",
+      "sample": "res://assets/audio/voice/char_priest/sample.wav",
+      "sample_slot": "sample_2",
+      "battle_all": "res://assets/audio/voice/char_priest/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_priest/reactions_all.wav",
       "voices": {
         "attack": {
-          "path": "res://assets/audio/voice/cut/voice_priest_attack.wav",
-          "line_ja": "攻撃のかけ声「えいっ！」",
-          "duration_s": 0.26
+          "path": "res://assets/audio/voice/char_priest/attack.wav",
+          "line_ja": "光よ！",
+          "duration_s": 1.73
         },
         "hurt": {
-          "path": "res://assets/audio/voice/cut/voice_priest_hurt.wav",
-          "line_ja": "被弾「っ……！」",
-          "duration_s": 1.71
+          "path": "res://assets/audio/voice/char_priest/hurt.wav",
+          "line_ja": "うぐっ！",
+          "duration_s": 0.5
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_priest/death.wav",
+          "line_ja": "どうか、許しを……",
+          "duration_s": 2.06
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_priest/victory.wav",
+          "line_ja": "皆の無事に感謝を。",
+          "duration_s": 2.1
         },
         "confused": {
-          "path": "res://assets/audio/voice/cut/voice_priest_confused.wav",
-          "line_ja": "疑惑「……どういうこと？」",
-          "duration_s": 2.13
+          "path": "res://assets/audio/voice/char_priest/confused.wav",
+          "line_ja": "おや、これは？",
+          "duration_s": 2.03
         },
         "laugh": {
-          "path": "res://assets/audio/voice/cut/voice_priest_laugh.wav",
-          "line_ja": "笑い声「ふふっ」",
-          "duration_s": 2.47
+          "path": "res://assets/audio/voice/char_priest/laugh.wav",
+          "line_ja": "ほっほっほ。",
+          "duration_s": 1.67
         },
         "shy": {
-          "path": "res://assets/audio/voice/cut/voice_priest_shy.wav",
-          "line_ja": "照れ「……そんな、勘違いしないで」",
-          "duration_s": 1.79
+          "path": "res://assets/audio/voice/char_priest/shy.wav",
+          "line_ja": "恐縮ですな。",
+          "duration_s": 1.36
         },
         "cry": {
-          "path": "res://assets/audio/voice/cut/voice_priest_cry.wav",
-          "line_ja": "泣き声「うっ……くっ……」",
-          "duration_s": 1.02
+          "path": "res://assets/audio/voice/char_priest/cry.wav",
+          "line_ja": "うっ、救えなかった……",
+          "duration_s": 2.19
         },
         "panic": {
-          "path": "res://assets/audio/voice/cut/voice_priest_panic.wav",
-          "line_ja": "驚きの大声「いやぁっ！？」",
-          "duration_s": 1.37
+          "path": "res://assets/audio/voice/char_priest/panic.wav",
+          "line_ja": "いけません！",
+          "duration_s": 1.25
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_priest/critical.wav",
+          "line_ja": "光よ、照らせ！",
+          "duration_s": 1.79
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_priest/dodge.wav",
+          "line_ja": "危ないところだ。",
+          "duration_s": 1.1
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_priest/question.wav",
+          "line_ja": "そうですか？",
+          "duration_s": 0.96
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_priest/surprise.wav",
+          "line_ja": "これは驚いた。",
+          "duration_s": 1.46
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_priest/sorry.wav",
+          "line_ja": "すみません。",
+          "duration_s": 1.01
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_priest/thinking.wav",
+          "line_ja": "うーむ…",
+          "duration_s": 1.02
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_priest/understand.wav",
+          "line_ja": "なるほど。",
+          "duration_s": 0.93
         }
       }
     },
     "hierarch": {
-      "name_cn": "神权国圣座（boss bishop）",
-      "sample": "res://assets/audio/voice/voice_hierarch_sample_ja.wav",
-      "battle_all": "res://assets/audio/voice/voice_hierarch_battle_voices_ja.wav",
+      "name_cn": "神权国圣座",
+      "sample": "res://assets/audio/voice/char_hierarch/sample.wav",
+      "sample_slot": "sample_2",
+      "battle_all": "res://assets/audio/voice/char_hierarch/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_hierarch/reactions_all.wav",
       "voices": {
         "attack": {
-          "path": "res://assets/audio/voice/cut/voice_hierarch_attack.wav",
-          "line_ja": "攻撃のかけ声「えいっ！」",
-          "duration_s": 0.26
+          "path": "res://assets/audio/voice/char_hierarch/attack.wav",
+          "line_ja": "裁きを！",
+          "duration_s": 1.24
         },
         "hurt": {
-          "path": "res://assets/audio/voice/cut/voice_hierarch_hurt.wav",
-          "line_ja": "被弾「っ……！」",
-          "duration_s": 1.19
+          "path": "res://assets/audio/voice/char_hierarch/hurt.wav",
+          "line_ja": "ぐあっ！",
+          "duration_s": 1.48
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_hierarch/death.wav",
+          "line_ja": "光が、消える……",
+          "duration_s": 4.52
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_hierarch/victory.wav",
+          "line_ja": "祈りは届きました。",
+          "duration_s": 2.59
         },
         "confused": {
-          "path": "res://assets/audio/voice/cut/voice_hierarch_confused.wav",
-          "line_ja": "疑惑「……どういうこと？」",
-          "duration_s": 1.71
+          "path": "res://assets/audio/voice/char_hierarch/confused.wav",
+          "line_ja": "なぜです？",
+          "duration_s": 2.5
         },
         "laugh": {
-          "path": "res://assets/audio/voice/cut/voice_hierarch_laugh.wav",
-          "line_ja": "笑い声「ふふっ」",
-          "duration_s": 2.22
+          "path": "res://assets/audio/voice/char_hierarch/laugh.wav",
+          "line_ja": "ふふふっ。",
+          "duration_s": 1.7
         },
         "shy": {
-          "path": "res://assets/audio/voice/cut/voice_hierarch_shy.wav",
-          "line_ja": "照れ「……そんな、勘違いしないで」",
-          "duration_s": 1.37
+          "path": "res://assets/audio/voice/char_hierarch/shy.wav",
+          "line_ja": "お恥ずかしい。",
+          "duration_s": 2.45
         },
         "cry": {
-          "path": "res://assets/audio/voice/cut/voice_hierarch_cry.wav",
-          "line_ja": "泣き声「うっ……くっ……」",
-          "duration_s": 1.11
+          "path": "res://assets/audio/voice/char_hierarch/cry.wav",
+          "line_ja": "ああ、我が子らよ……",
+          "duration_s": 3.98
         },
         "panic": {
-          "path": "res://assets/audio/voice/cut/voice_hierarch_panic.wav",
-          "line_ja": "驚きの大声「いやぁっ！？」",
-          "duration_s": 1.37
+          "path": "res://assets/audio/voice/char_hierarch/panic.wav",
+          "line_ja": "そんなはずは！",
+          "duration_s": 1.99
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_hierarch/critical.wav",
+          "line_ja": "裁きを受けよ！",
+          "duration_s": 1.5
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_hierarch/dodge.wav",
+          "line_ja": "無駄ですよ。",
+          "duration_s": 1.29
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_hierarch/question.wav",
+          "line_ja": "そうですか？",
+          "duration_s": 1.31
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_hierarch/surprise.wav",
+          "line_ja": "おやまあ。",
+          "duration_s": 1.36
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_hierarch/sorry.wav",
+          "line_ja": "お許しを。",
+          "duration_s": 1.2
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_hierarch/thinking.wav",
+          "line_ja": "ふうむ…",
+          "duration_s": 1.15
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_hierarch/understand.wav",
+          "line_ja": "なるほど。",
+          "duration_s": 1.33
         }
       }
     },
-    "demon": {
-      "name_cn": "恶魔君主（boss knight/sage）",
-      "sample": "res://assets/audio/voice/voice_demon_sample_ja.wav",
-      "battle_all": "res://assets/audio/voice/voice_demon_battle_voices_ja.wav",
+    "emperor": {
+      "name_cn": "帝国君主",
+      "sample": "res://assets/audio/voice/char_emperor/sample.wav",
+      "sample_slot": "sample",
+      "battle_all": "res://assets/audio/voice/char_emperor/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_emperor/reactions_all.wav",
       "voices": {
         "attack": {
-          "path": "res://assets/audio/voice/cut/voice_demon_attack.wav",
-          "line_ja": "攻撃のかけ声「えいっ！」",
-          "duration_s": 0.68
+          "path": "res://assets/audio/voice/char_emperor/attack.wav",
+          "line_ja": "砕けろ！",
+          "duration_s": 1.47
         },
         "hurt": {
-          "path": "res://assets/audio/voice/cut/voice_demon_hurt.wav",
-          "line_ja": "被弾「っ……！」",
-          "duration_s": 1.02
+          "path": "res://assets/audio/voice/char_emperor/hurt.wav",
+          "line_ja": "ぐうっ！",
+          "duration_s": 0.68
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_emperor/death.wav",
+          "line_ja": "我が夢も、ここまでか……",
+          "duration_s": 3.3
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_emperor/victory.wav",
+          "line_ja": "勝利は我らのものだ！",
+          "duration_s": 2.3
         },
         "confused": {
-          "path": "res://assets/audio/voice/cut/voice_demon_confused.wav",
-          "line_ja": "疑惑「……どういうこと？」",
-          "duration_s": 2.99
+          "path": "res://assets/audio/voice/char_emperor/confused.wav",
+          "line_ja": "何だと？",
+          "duration_s": 1.26
         },
         "laugh": {
-          "path": "res://assets/audio/voice/cut/voice_demon_laugh.wav",
-          "line_ja": "笑い声「ふふっ」",
-          "duration_s": 2.39
+          "path": "res://assets/audio/voice/char_emperor/laugh.wav",
+          "line_ja": "はっはっは！",
+          "duration_s": 1.54
         },
         "shy": {
-          "path": "res://assets/audio/voice/cut/voice_demon_shy.wav",
-          "line_ja": "照れ「……そんな、勘違いしないで」",
-          "duration_s": 1.28
+          "path": "res://assets/audio/voice/char_emperor/shy.wav",
+          "line_ja": "世辞はよせ。",
+          "duration_s": 1.41
         },
         "cry": {
-          "path": "res://assets/audio/voice/cut/voice_demon_cry.wav",
-          "line_ja": "泣き声「うっ……くっ……」",
-          "duration_s": 3.33
+          "path": "res://assets/audio/voice/char_emperor/cry.wav",
+          "line_ja": "くっ、友よ……",
+          "duration_s": 2.43
         },
         "panic": {
-          "path": "res://assets/audio/voice/cut/voice_demon_panic.wav",
-          "line_ja": "驚きの大声「いやぁっ！？」",
+          "path": "res://assets/audio/voice/char_emperor/panic.wav",
+          "line_ja": "馬鹿なっ！",
+          "duration_s": 1.22
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_emperor/critical.wav",
+          "line_ja": "ひれ伏せ！",
+          "duration_s": 0.98
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_emperor/dodge.wav",
+          "line_ja": "遅い。",
+          "duration_s": 0.8
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_emperor/question.wav",
+          "line_ja": "そうなのか？",
+          "duration_s": 1.21
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_emperor/surprise.wav",
+          "line_ja": "なんと！",
+          "duration_s": 0.95
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_emperor/sorry.wav",
+          "line_ja": "悪かった。",
+          "duration_s": 1.06
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_emperor/thinking.wav",
+          "line_ja": "うーむ…",
+          "duration_s": 1.12
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_emperor/understand.wav",
+          "line_ja": "なるほどな。",
+          "duration_s": 1.27
+        }
+      }
+    },
+    "ash_berserker": {
+      "name_cn": "烬民狂战士",
+      "sample": "res://assets/audio/voice/char_ash_berserker/sample.wav",
+      "sample_slot": "sample",
+      "battle_all": "res://assets/audio/voice/char_ash_berserker/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_ash_berserker/reactions_all.wav",
+      "voices": {
+        "attack": {
+          "path": "res://assets/audio/voice/char_ash_berserker/attack.wav",
+          "line_ja": "おらあっ！",
+          "duration_s": 1.88
+        },
+        "hurt": {
+          "path": "res://assets/audio/voice/char_ash_berserker/hurt.wav",
+          "line_ja": "がはっ！",
+          "duration_s": 1.48
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_ash_berserker/death.wav",
+          "line_ja": "腕が、重い……",
+          "duration_s": 3.57
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_ash_berserker/victory.wav",
+          "line_ja": "まだ立ってるぞ！",
+          "duration_s": 2.55
+        },
+        "confused": {
+          "path": "res://assets/audio/voice/char_ash_berserker/confused.wav",
+          "line_ja": "なんだこりゃ？",
+          "duration_s": 2.81
+        },
+        "laugh": {
+          "path": "res://assets/audio/voice/char_ash_berserker/laugh.wav",
+          "line_ja": "がはははっ！",
+          "duration_s": 2.67
+        },
+        "shy": {
+          "path": "res://assets/audio/voice/char_ash_berserker/shy.wav",
+          "line_ja": "よせよ、照れるぜ。",
+          "duration_s": 3.3
+        },
+        "cry": {
+          "path": "res://assets/audio/voice/char_ash_berserker/cry.wav",
+          "line_ja": "うっ、すまねえ……",
+          "duration_s": 3.2
+        },
+        "panic": {
+          "path": "res://assets/audio/voice/char_ash_berserker/panic.wav",
+          "line_ja": "逃げろっ！",
+          "duration_s": 1.75
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_ash_berserker/critical.wav",
+          "line_ja": "ぶち砕く！",
+          "duration_s": 1.18
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_ash_berserker/dodge.wav",
+          "line_ja": "ぬるいぞ！",
+          "duration_s": 1.0
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_ash_berserker/question.wav",
+          "line_ja": "そうかよ？",
+          "duration_s": 1.26
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_ash_berserker/surprise.wav",
+          "line_ja": "なんだって！",
           "duration_s": 1.19
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_ash_berserker/sorry.wav",
+          "line_ja": "すまねえ。",
+          "duration_s": 1.2
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_ash_berserker/thinking.wav",
+          "line_ja": "うーむ…",
+          "duration_s": 1.25
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_ash_berserker/understand.wav",
+          "line_ja": "そういうことか！",
+          "duration_s": 1.82
+        }
+      }
+    },
+    "young_crusader": {
+      "name_cn": "年轻圣裁骑士",
+      "sample": "res://assets/audio/voice/char_young_crusader/sample.wav",
+      "sample_slot": "sample",
+      "battle_all": "res://assets/audio/voice/char_young_crusader/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_young_crusader/reactions_all.wav",
+      "voices": {
+        "attack": {
+          "path": "res://assets/audio/voice/char_young_crusader/attack.wav",
+          "line_ja": "聖なる光よ！",
+          "duration_s": 2.42
+        },
+        "hurt": {
+          "path": "res://assets/audio/voice/char_young_crusader/hurt.wav",
+          "line_ja": "うあっ！",
+          "duration_s": 0.64
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_young_crusader/death.wav",
+          "line_ja": "私は、間違って……",
+          "duration_s": 3.17
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_young_crusader/victory.wav",
+          "line_ja": "守り抜いたぞ！",
+          "duration_s": 2.05
+        },
+        "confused": {
+          "path": "res://assets/audio/voice/char_young_crusader/confused.wav",
+          "line_ja": "これが正義か？",
+          "duration_s": 2.7
+        },
+        "laugh": {
+          "path": "res://assets/audio/voice/char_young_crusader/laugh.wav",
+          "line_ja": "ははっ！",
+          "duration_s": 1.62
+        },
+        "shy": {
+          "path": "res://assets/audio/voice/char_young_crusader/shy.wav",
+          "line_ja": "私なんて、まだまだです。",
+          "duration_s": 3.36
+        },
+        "cry": {
+          "path": "res://assets/audio/voice/char_young_crusader/cry.wav",
+          "line_ja": "うっ、どうして……",
+          "duration_s": 2.85
+        },
+        "panic": {
+          "path": "res://assets/audio/voice/char_young_crusader/panic.wav",
+          "line_ja": "やめてくれ！",
+          "duration_s": 1.83
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_young_crusader/critical.wav",
+          "line_ja": "誓いのために！",
+          "duration_s": 1.2
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_young_crusader/dodge.wav",
+          "line_ja": "見切った！",
+          "duration_s": 0.85
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_young_crusader/question.wav",
+          "line_ja": "そうなんですか？",
+          "duration_s": 1.65
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_young_crusader/surprise.wav",
+          "line_ja": "そんな！",
+          "duration_s": 1.11
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_young_crusader/sorry.wav",
+          "line_ja": "すみません！",
+          "duration_s": 1.22
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_young_crusader/thinking.wav",
+          "line_ja": "うーん…",
+          "duration_s": 0.92
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_young_crusader/understand.wav",
+          "line_ja": "なるほど！",
+          "duration_s": 1.07
+        }
+      }
+    },
+    "thief": {
+      "name_cn": "黑市窃贼",
+      "sample": "res://assets/audio/voice/char_thief/sample.wav",
+      "sample_slot": "sample",
+      "battle_all": "res://assets/audio/voice/char_thief/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_thief/reactions_all.wav",
+      "voices": {
+        "attack": {
+          "path": "res://assets/audio/voice/char_thief/attack.wav",
+          "line_ja": "もらった！",
+          "duration_s": 1.36
+        },
+        "hurt": {
+          "path": "res://assets/audio/voice/char_thief/hurt.wav",
+          "line_ja": "あいたっ！",
+          "duration_s": 1.08
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_thief/death.wav",
+          "line_ja": "逃げ損ねたな……",
+          "duration_s": 2.07
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_thief/victory.wav",
+          "line_ja": "へへっ、楽勝だね！",
+          "duration_s": 2.79
+        },
+        "confused": {
+          "path": "res://assets/audio/voice/char_thief/confused.wav",
+          "line_ja": "あれ、変だぞ？",
+          "duration_s": 2.42
+        },
+        "laugh": {
+          "path": "res://assets/audio/voice/char_thief/laugh.wav",
+          "line_ja": "ひひひっ！",
+          "duration_s": 0.96
+        },
+        "shy": {
+          "path": "res://assets/audio/voice/char_thief/shy.wav",
+          "line_ja": "照れるってば。",
+          "duration_s": 1.53
+        },
+        "cry": {
+          "path": "res://assets/audio/voice/char_thief/cry.wav",
+          "line_ja": "うっ、置いてくなよ……",
+          "duration_s": 3.01
+        },
+        "panic": {
+          "path": "res://assets/audio/voice/char_thief/panic.wav",
+          "line_ja": "やばいっ！",
+          "duration_s": 1.19
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_thief/critical.wav",
+          "line_ja": "隙だらけだ！",
+          "duration_s": 1.22
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_thief/dodge.wav",
+          "line_ja": "残念でした！",
+          "duration_s": 1.5
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_thief/question.wav",
+          "line_ja": "そうなの？",
+          "duration_s": 1.06
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_thief/surprise.wav",
+          "line_ja": "うわ、本当？",
+          "duration_s": 1.8
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_thief/sorry.wav",
+          "line_ja": "ごめん！",
+          "duration_s": 1.03
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_thief/thinking.wav",
+          "line_ja": "うーん…",
+          "duration_s": 1.14
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_thief/understand.wav",
+          "line_ja": "なるほどね！",
+          "duration_s": 1.14
+        }
+      }
+    },
+    "imperial_friend": {
+      "name_cn": "帝国旧友",
+      "sample": "res://assets/audio/voice/char_imperial_friend/sample.wav",
+      "sample_slot": "sample",
+      "battle_all": "res://assets/audio/voice/char_imperial_friend/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_imperial_friend/reactions_all.wav",
+      "voices": {
+        "attack": {
+          "path": "res://assets/audio/voice/char_imperial_friend/attack.wav",
+          "line_ja": "行くぞっ！",
+          "duration_s": 1.48
+        },
+        "hurt": {
+          "path": "res://assets/audio/voice/char_imperial_friend/hurt.wav",
+          "line_ja": "ぐはっ！",
+          "duration_s": 1.13
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_imperial_friend/death.wav",
+          "line_ja": "また、三人で……",
+          "duration_s": 4.12
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_imperial_friend/victory.wav",
+          "line_ja": "これで終わりだ。",
+          "duration_s": 2.13
+        },
+        "confused": {
+          "path": "res://assets/audio/voice/char_imperial_friend/confused.wav",
+          "line_ja": "お前なのか？",
+          "duration_s": 2.47
+        },
+        "laugh": {
+          "path": "res://assets/audio/voice/char_imperial_friend/laugh.wav",
+          "line_ja": "はははっ！",
+          "duration_s": 1.53
+        },
+        "shy": {
+          "path": "res://assets/audio/voice/char_imperial_friend/shy.wav",
+          "line_ja": "昔の話はよせ。",
+          "duration_s": 2.82
+        },
+        "cry": {
+          "path": "res://assets/audio/voice/char_imperial_friend/cry.wav",
+          "line_ja": "くっ、友を失うなんて……",
+          "duration_s": 5.12
+        },
+        "panic": {
+          "path": "res://assets/audio/voice/char_imperial_friend/panic.wav",
+          "line_ja": "待てっ！",
+          "duration_s": 1.16
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_imperial_friend/critical.wav",
+          "line_ja": "これで終わりだ！",
+          "duration_s": 1.19
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_imperial_friend/dodge.wav",
+          "line_ja": "読めていた。",
+          "duration_s": 0.98
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_imperial_friend/question.wav",
+          "line_ja": "そうなのか？",
+          "duration_s": 1.14
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_imperial_friend/surprise.wav",
+          "line_ja": "まさか！",
+          "duration_s": 1.1
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_imperial_friend/sorry.wav",
+          "line_ja": "すまなかった。",
+          "duration_s": 1.21
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_imperial_friend/thinking.wav",
+          "line_ja": "うーむ…",
+          "duration_s": 0.9
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_imperial_friend/understand.wav",
+          "line_ja": "なるほど。",
+          "duration_s": 0.9
+        }
+      }
+    },
+    "veteran_shieldbearer": {
+      "name_cn": "老将盾卫",
+      "sample": "res://assets/audio/voice/char_veteran_shieldbearer/sample.wav",
+      "sample_slot": "sample",
+      "battle_all": "res://assets/audio/voice/char_veteran_shieldbearer/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_veteran_shieldbearer/reactions_all.wav",
+      "voices": {
+        "attack": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/attack.wav",
+          "line_ja": "どりゃあっ！",
+          "duration_s": 0.89
+        },
+        "hurt": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/hurt.wav",
+          "line_ja": "ぐおっ！",
+          "duration_s": 0.76
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/death.wav",
+          "line_ja": "ここは、通さん……",
+          "duration_s": 2.23
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/victory.wav",
+          "line_ja": "みんな、よくやった！",
+          "duration_s": 2.17
+        },
+        "confused": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/confused.wav",
+          "line_ja": "どうした？",
+          "duration_s": 0.9
+        },
+        "laugh": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/laugh.wav",
+          "line_ja": "わっはっは！",
+          "duration_s": 1.67
+        },
+        "shy": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/shy.wav",
+          "line_ja": "年寄りをからかうな。",
+          "duration_s": 1.9
+        },
+        "cry": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/cry.wav",
+          "line_ja": "うっ、よく帰ったな……",
+          "duration_s": 3.65
+        },
+        "panic": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/panic.wav",
+          "line_ja": "伏せろっ！",
+          "duration_s": 0.7
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/critical.wav",
+          "line_ja": "押し返すぞ！",
+          "duration_s": 1.3
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/dodge.wav",
+          "line_ja": "まだまだだ！",
+          "duration_s": 1.31
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/question.wav",
+          "line_ja": "そうかね？",
+          "duration_s": 1.11
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/surprise.wav",
+          "line_ja": "なんと！",
+          "duration_s": 0.94
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/sorry.wav",
+          "line_ja": "すまんな。",
+          "duration_s": 1.28
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/thinking.wav",
+          "line_ja": "うーむ…",
+          "duration_s": 1.06
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_veteran_shieldbearer/understand.wav",
+          "line_ja": "なるほどな。",
+          "duration_s": 1.3
+        }
+      }
+    },
+    "hero_brother": {
+      "name_cn": "主角兄长",
+      "sample": "res://assets/audio/voice/char_hero_brother/sample.wav",
+      "sample_slot": "sample",
+      "battle_all": "res://assets/audio/voice/char_hero_brother/battle_all.wav",
+      "reactions_all": "res://assets/audio/voice/char_hero_brother/reactions_all.wav",
+      "voices": {
+        "attack": {
+          "path": "res://assets/audio/voice/char_hero_brother/attack.wav",
+          "line_ja": "そこをどけ！",
+          "duration_s": 1.23
+        },
+        "hurt": {
+          "path": "res://assets/audio/voice/char_hero_brother/hurt.wav",
+          "line_ja": "ぐっ！",
+          "duration_s": 0.49
+        },
+        "death": {
+          "path": "res://assets/audio/voice/char_hero_brother/death.wav",
+          "line_ja": "弟を、頼む……",
+          "duration_s": 2.32
+        },
+        "victory": {
+          "path": "res://assets/audio/voice/char_hero_brother/victory.wav",
+          "line_ja": "家の名は守ったぞ。",
+          "duration_s": 1.68
+        },
+        "confused": {
+          "path": "res://assets/audio/voice/char_hero_brother/confused.wav",
+          "line_ja": "どういう意味だ？",
+          "duration_s": 1.27
+        },
+        "laugh": {
+          "path": "res://assets/audio/voice/char_hero_brother/laugh.wav",
+          "line_ja": "ふっ、ははっ！",
+          "duration_s": 1.03
+        },
+        "shy": {
+          "path": "res://assets/audio/voice/char_hero_brother/shy.wav",
+          "line_ja": "礼などいらん。",
+          "duration_s": 2.33
+        },
+        "cry": {
+          "path": "res://assets/audio/voice/char_hero_brother/cry.wav",
+          "line_ja": "くっ、弟よ……",
+          "duration_s": 2.22
+        },
+        "panic": {
+          "path": "res://assets/audio/voice/char_hero_brother/panic.wav",
+          "line_ja": "無茶をするな！",
+          "duration_s": 1.19
+        },
+        "critical": {
+          "path": "res://assets/audio/voice/char_hero_brother/critical.wav",
+          "line_ja": "覚悟しろ！",
+          "duration_s": 1.02
+        },
+        "dodge": {
+          "path": "res://assets/audio/voice/char_hero_brother/dodge.wav",
+          "line_ja": "浅いな。",
+          "duration_s": 0.95
+        },
+        "question": {
+          "path": "res://assets/audio/voice/char_hero_brother/question.wav",
+          "line_ja": "そうなのか？",
+          "duration_s": 1.02
+        },
+        "surprise": {
+          "path": "res://assets/audio/voice/char_hero_brother/surprise.wav",
+          "line_ja": "まさか…",
+          "duration_s": 1.4
+        },
+        "sorry": {
+          "path": "res://assets/audio/voice/char_hero_brother/sorry.wav",
+          "line_ja": "すまない。",
+          "duration_s": 0.85
+        },
+        "thinking": {
+          "path": "res://assets/audio/voice/char_hero_brother/thinking.wav",
+          "line_ja": "ふむ…",
+          "duration_s": 0.61
+        },
+        "understand": {
+          "path": "res://assets/audio/voice/char_hero_brother/understand.wav",
+          "line_ja": "なるほど。",
+          "duration_s": 0.89
         }
       }
     }

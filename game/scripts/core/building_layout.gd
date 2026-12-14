@@ -15,6 +15,11 @@ extends RefCounted
 ## 占用矩形边长上限（与素材契约 render.footprint 1..8 一致）
 const MAX_FOOTPRINT: int = 8
 const Interior = preload("res://scripts/core/building_interior.gd")
+## 旅行商店左侧药瓶柜台伸出车身地基。保留 5×5 的贴图锚点和两侧通道。
+const SHOP_COUNTER := [
+	Vector2i(1, 5), Vector2i(2, 5), Vector2i(3, 5),
+	Vector2i(2, 6), Vector2i(3, 6),
+]
 
 
 ## 归一化占用 key："x,y"（与 GridSystem._key 一致；occupied 可传 Vector2i 或 String key）
@@ -34,7 +39,7 @@ static func as_json_int(v: Variant) -> Variant:
 
 ## 读取 entry 的旋转后占用矩形尺寸；rotation 奇数时交换 w/h。
 ## footprint 缺失/非法回退 (1,1) 并 push_warning（素材快照不完整时保证可用）。
-static func footprint_size(entry: Dictionary, assets: Dictionary) -> Vector2i:
+static func _base_size(entry: Dictionary, assets: Dictionary) -> Vector2i:
 	var size := Vector2i(1, 1)
 	var asset_id := String(entry.get("asset_id", ""))
 	if assets.has(asset_id):
@@ -55,6 +60,11 @@ static func footprint_size(entry: Dictionary, assets: Dictionary) -> Vector2i:
 				size = Vector2i(w, h)
 	else:
 		push_warning("[building_layout] 素材 %s 不在快照中，占用回退 1x1" % asset_id)
+	return size
+
+
+static func footprint_size(entry: Dictionary, assets: Dictionary) -> Vector2i:
+	var size := scaled_size(_base_size(entry, assets), float(entry.get("scale", 1.0)))
 	var rotation_value: Variant = as_json_int(entry.get("rotation", 0))
 	var rotation := 0 if rotation_value == null else int(rotation_value)
 	rotation = rotation & 3
@@ -63,16 +73,56 @@ static func footprint_size(entry: Dictionary, assets: Dictionary) -> Vector2i:
 	return size
 
 
-## 单个建筑占用的全部格子：以 entry.x/y 为旋转后矩形左上格，展开 w×h。
-## 纯派生：不裁界（越界由 validate_entries 拒绝）、不查重叠。
+static func scaled_size(base: Vector2i, factor: float) -> Vector2i:
+	return Vector2i(ceili(base.x * factor), ceili(base.y * factor))
+
+
+static func footprint_error(fp: Dictionary) -> String:
+	if not fp.has("cells"):
+		return ""
+	if as_json_int(fp.get("w")) == null or as_json_int(fp.get("h")) == null:
+		return "基础矩形宽高必须为整数"
+	if not fp.cells is Array or fp.cells.is_empty():
+		return "至少保留一个占地格"
+	var seen := {}
+	for pair in fp.cells:
+		if not pair is Array or pair.size() != 2 or as_json_int(pair[0]) == null or as_json_int(pair[1]) == null:
+			return "占地格必须是整数坐标 [x, y]"
+		var pos := Vector2i(int(pair[0]), int(pair[1]))
+		if pos.x < -2 or pos.y < -2 or pos.x >= int(fp.w) + 2 or pos.y >= int(fp.h) + 2:
+			return "占地最多向外延伸两格"
+		if seen.has(pos):
+			return "占地格不能重复"
+		seen[pos] = true
+	return ""
+
+
+## 自定义格相对未旋转矩形的左上格；先按面积缩放去重，再按实例朝向旋转。
 static func occupied_cells(entry: Dictionary, assets: Dictionary) -> Array[Vector2i]:
+	var id := String(entry.get("asset_id", ""))
+	var fp: Dictionary = assets.get(id, {}).get("render", {}).get("footprint", {})
+	var base := _base_size(entry, assets)
+	var size := scaled_size(base, float(entry.get("scale", 1.0)))
 	var cells: Array[Vector2i] = []
-	var size := footprint_size(entry, assets)
-	var x := int(entry.get("x", 0))
-	var y := int(entry.get("y", 0))
-	for dy in range(size.y):
-		for dx in range(size.x):
-			cells.append(Vector2i(x + dx, y + dy))
+	var local_cells: Array[Vector2i] = []
+	if fp.has("cells") and footprint_error(fp).is_empty():
+		for pair in fp.cells:
+			local_cells.append(Vector2i(int(pair[0]), int(pair[1])))
+	else:
+		for y in base.y:
+			for x in base.x:
+				local_cells.append(Vector2i(x, y))
+		if id == "pine_shop" and base == Vector2i(5, 5):
+			local_cells.append_array(SHOP_COUNTER)
+	var seen := {}
+	for p in local_cells:
+		for y in range(floori(float(p.y * size.y) / base.y), ceili(float((p.y + 1) * size.y) / base.y)):
+			for x in range(floori(float(p.x * size.x) / base.x), ceili(float((p.x + 1) * size.x) / base.x)):
+				var cell := Interior.cell_at(entry, Vector2i(x, y), size)
+				if not seen.has(cell):
+					seen[cell] = true
+					cells.append(cell)
+	cells.sort_custom(func(a, b): return a.y < b.y if a.y != b.y else a.x < b.x)
 	return cells
 
 
@@ -143,6 +193,12 @@ static func validate_entries(
 			return "建筑 %s 缺 asset_id" % instance_id
 		var descriptor: Dictionary = assets.get(asset_id, {})
 		var render: Dictionary = descriptor.get("render", {})
+		var shape_error := footprint_error(render.get("footprint", {}))
+		if not shape_error.is_empty():
+			return "建筑 %s %s" % [instance_id, shape_error]
+		var factor: Variant = entry.get("scale", 1.0)
+		if not (factor is int or factor is float) or not is_finite(factor) or factor < 0.5 or factor > 4:
+			return "建筑 %s scale 必须在 0.5..4 之间" % instance_id
 		if render.has("interior"):
 			var interior_error: String = Interior.validate(render["interior"], render.get("footprint", {}))
 			if not interior_error.is_empty():
@@ -159,7 +215,9 @@ static func validate_entries(
 		var y_value: Variant = as_json_int(entry.get("y", null))
 		if x_value == null or y_value == null:
 			return "建筑 %s x/y 必须是整数" % instance_id
-		# 旋转后矩形全格界内 + 不重叠 + 不与既有占用冲突
+		if x_value < 0 or y_value < 0 or x_value >= width or y_value >= height:
+			return "建筑 %s 占用越界，原点不在地图内" % instance_id
+		# 旋转后的实际占地必须在界内，允许其他单位站在缺口内。
 		var blocked: Array[Vector2i] = blocking_cells(entry, assets)
 		var cells := occupied_cells(entry, assets)
 		for cell in cells:

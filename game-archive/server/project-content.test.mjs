@@ -384,3 +384,26 @@ test("loadBuiltinTables 自定义 gameRoot 缺文件时返回可定位错误", a
 test("TABLE_ORDER 与 Godot TABLE_ORDER 一致（六表依赖序）", () => {
 	assert.deepEqual(TABLE_ORDER, ["professions", "skills", "items", "equipment", "shop", "characters"])
 })
+
+test("战役技能选格仅允许合法形状、整数半径和群体目标", () => {
+	const check = patch => validateSkills({ defaultSkill: "testBolt", skills: [validSkill({ type: "aoe", targetType: "aoe_enemy", areaRadius: 2, ...patch })] }).ok
+	assert.equal(check({ areaShape: "ring" }), true)
+	assert.equal(check({ areaShape: "unknown" }), false)
+	assert.equal(check({ areaRadius: 1.5 }), false)
+	assert.equal(check({ targetType: "enemy" }), false)
+})
+
+test("战役技能快照：原地菱形仅限群体敌军，self 保持射程 0", () => {
+	const inPlace = patch => validSkill({ type: "aoe", targetType: "aoe_enemy", areaShape: "diamond", areaRadius: 1, range: [0, 0], ...patch })
+	const check = patch => validateSkills({ defaultSkill: "testBolt", skills: [inPlace(patch)] }).ok
+	assert.equal(check({}), true)
+	assert.equal(check({ areaShape: undefined }), true)
+	for (const patch of [{ targetType: "aoe_ally" }, { areaShape: "line" }, { areaShape: "ring" },
+		{ areaRadius: 0 }, { areaRadius: 1.5 }, { range: [1, 0] }, { type: "damage", targetType: "enemy" }]) {
+		assert.equal(check(patch), false, JSON.stringify(patch))
+	}
+	const self = patch => validateSkills({ defaultSkill: "testBolt", skills: [validSkill({
+		type: "buff", targetType: "self", range: [0, 0], stat: "str", buffValue: 3, buffTurns: 2, ...patch })] }).ok
+	assert.equal(self({}), true)
+	assert.equal(self({ range: [1, 1] }), false)
+})

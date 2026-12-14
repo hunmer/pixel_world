@@ -54,6 +54,8 @@ func play_strike(event: Dictionary) -> void:
 
 ## 受击/闪避/治疗/死亡/暴击/低血量警报音；素材缺失时 Sfx 内部静默。
 func play_impact(impact: Dictionary) -> void:
+	if impact.get(&"has_pixel_audio", false):
+		return
 	if int(impact.get(&"healing", 0)) > 0:
 		Sfx.play(&"heal")
 		return

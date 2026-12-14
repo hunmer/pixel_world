@@ -6,12 +6,15 @@
 // 精灵图上传放进「动画」tab，传 null 表示完全由编辑器自置）。
 // tabs 只是 UI 分组，全部字段都读 controller.form，
 // 跨页修改统一由保存行提交（保存行左：重置 + 状态，右：保存）。
+import { useState } from "react"
+import { previewAssetInGodot } from "../api"
 import type { FormEvent, ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 import { KIND_LABELS, type AssetKind } from "../descriptor.mjs"
 import type { AssetsController } from "../useAssets"
+import { SkillAvatarField } from "./SkillAvatar"
 import { UploadPanel } from "./UploadPanel"
 
 export interface EditorTabSpec {
@@ -29,6 +32,7 @@ export interface AssetEditorShellProps {
 	previewLayout?: "side" | "top"
 	/** 图像上传面板：缺省渲染在保存行上方；传节点接管位置，传 null 表示编辑器已自置。 */
 	uploadPanel?: ReactNode | null
+	pendingMask?: boolean
 }
 
 export function AssetEditorShell({
@@ -37,14 +41,17 @@ export function AssetEditorShell({
 	preview,
 	previewLayout = "side",
 	uploadPanel,
+	pendingMask = false,
 }: AssetEditorShellProps) {
+	const [testing, setTesting] = useState(false)
+	const [message, setMessage] = useState("")
 	const { form, dirty, saving, uploading, save, resetForm } = controller
 	if (!form) return null
 	const kind = form.kind as AssetKind
 
 	function onSubmit(event: FormEvent) {
 		event.preventDefault()
-		if (saving || uploading || !dirty) return
+		if (saving || uploading || pendingMask || !dirty) return
 		void save()
 	}
 
@@ -70,6 +77,7 @@ export function AssetEditorShell({
 				)}
 
 				<section className="min-w-0 rounded-xl border bg-card p-5" aria-label={`${KIND_LABELS[kind]}参数`}>
+					{kind === "skill" && <SkillAvatarField controller={controller} />}
 					<Tabs defaultValue={tabs[0]?.value} className="w-full">
 						<TabsList
 							className="grid w-full"
@@ -92,13 +100,30 @@ export function AssetEditorShell({
 					<div className="mt-5 border-t pt-4">
 						{uploadPanel === undefined ? <UploadPanel controller={controller} /> : uploadPanel}
 						<div className="mt-4 flex flex-wrap items-center gap-3">
-							<Button type="button" variant="outline" onClick={resetForm} disabled={!dirty || saving}>
+							<Button type="button" variant="outline" onClick={resetForm} disabled={!dirty || saving || uploading || pendingMask}>
 								重置表单
 							</Button>
 							<span className={cn("text-xs", dirty ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
-								{dirty ? "有未保存的修改" : "与已保存版本一致"}
+								{pendingMask ? "请先应用或放弃遮罩草稿" : dirty ? "有未保存的修改" : "与已保存版本一致"}
 							</span>
-							<Button type="submit" className="ml-auto" disabled={saving || uploading || !dirty}>
+							{kind === "stage" && (
+								<Button type="button" variant="outline" disabled={testing || saving || uploading || pendingMask} onClick={async () => {
+									setTesting(true)
+									setMessage("")
+									try {
+										await previewAssetInGodot(controller.projectId, form.id, form)
+										setMessage("已启动 Godot，使用当前表单快照。")
+									} catch (error) {
+										setMessage(error instanceof Error ? error.message : "场景测试启动失败")
+									} finally {
+										setTesting(false)
+									}
+								}}>
+									{testing ? "启动中…" : "测试场景"}
+								</Button>
+							)}
+							{message && <span role="status" className="text-xs">{message}</span>}
+							<Button type="submit" className="ml-auto" disabled={saving || uploading || pendingMask || !dirty}>
 								{saving ? "保存中…" : "保存素材"}
 							</Button>
 						</div>

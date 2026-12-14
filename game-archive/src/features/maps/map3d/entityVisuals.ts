@@ -158,7 +158,7 @@ export function createPortraitMaterial(unit: UnitView, image?: HTMLImageElement)
     ctx.font = "bold 52px sans-serif"
     ctx.textAlign = "center"
     ctx.textBaseline = "middle"
-    ctx.fillText(unit.side === "playerUnits" ? "我" : "敌", 64, 64)
+    ctx.fillText(unit.side === "npcUnits" ? "民" : unit.side === "playerUnits" ? "我" : "敌", 64, 64)
   }
   ctx.restore()
   ctx.lineWidth = 8

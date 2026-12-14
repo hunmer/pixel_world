@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import * as THREE from "three"
 import { studioFetch } from "../../../studioFetch.mjs"
+import { canvasCells } from "../workspaceTools"
 import { scaledBuildingFootprint } from "../../../../shared/battlefield.mjs"
 import { CAMERA_PITCH_3D as PITCH } from "../isoProjection.mjs"
 import { billboardPlacement, depthLift, disposeSpriteSheet, frameForDirection, loadSpriteSheet } from "../sceneBillboard.mjs"
@@ -186,11 +187,7 @@ export function useMap3DEntities(
     const width = Math.max(1, building.w)
     const depth = Math.max(1, building.h)
     let base = Infinity
-    for (let dy = 0; dy < depth; dy += 1) {
-      for (let dx = 0; dx < width; dx += 1) {
-        base = Math.min(base, columnTop(building.x + dx, building.y + dy))
-      }
-    }
+    for (const [x, y] of canvasCells(building)) base = Math.min(base, columnTop(x, y))
     if (!Number.isFinite(base)) base = 0
     if (flatColor) {
       const style = flatBuildingStyle(building.assetId)

@@ -1,13 +1,14 @@
 // editor/CharacterAssetEditor.tsx — 角色编辑器：tabs（基本〔含立绘〕/ 渲染 /
-// 动画〔精灵图拆帧预览 + 帧格 + 动作帧〕/ 语音）。
+// 动画〔精灵图拆帧预览 + 帧格 + 动作帧〕/ 语音 / 对话〔NPC 气泡对话组 profile.dialogues〕）。
 // 动作帧表单：本地文本中间态，素材切换时回读描述符（无 effect）。
-// 立绘/语音页：角色档案（profile）= 头像 + 表情集 + 语音集，与精灵图同描述符整合。
+// 立绘/语音/对话页：角色档案（profile）= 头像 + 表情集 + 语音集 + 对话组，与精灵图同描述符整合。
 import { useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Field, NumberInput } from "./formControls"
 import { ModeAndCropFields, PivotFields, ScaleField } from "./renderFields"
 import { AssetEditorShell, type EditorTabSpec } from "./AssetEditorShell"
 import { BasicFieldsForm } from "./BasicFieldsForm"
+import { DialogueTab } from "./DialogueTab"
 import { ProfileTab, VoiceTab } from "./ProfilePanels"
 import { UploadPanel } from "./UploadPanel"
 import { NormalMapUploadPanel } from "./NormalMapUploadPanel"
@@ -186,6 +187,7 @@ export function CharacterAssetEditor({ controller }: { controller: AssetsControl
 			),
 		},
 		{ value: "voice", label: "语音", content: <VoiceTab controller={controller} /> },
+		{ value: "dialogue", label: "对话", content: <DialogueTab controller={controller} /> },
 	]
 	// 精灵图上传面板移入「动画」tab（与拆帧预览、帧格同页）；Shell 底部不再渲染。
 	return <AssetEditorShell controller={controller} tabs={tabs} uploadPanel={null} />

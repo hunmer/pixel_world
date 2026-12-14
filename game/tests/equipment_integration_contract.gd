@@ -50,6 +50,7 @@ func _run() -> void:
 		return
 	_test_battle_save_roundtrip()
 	_test_session_equip_api()
+	_test_forge()
 	_test_session_attempt_rejection()
 	_test_victory_preserves_camp_slots()
 	_test_profile_json_equipment_rejected()
@@ -77,6 +78,8 @@ func _test_battle_save_roundtrip() -> void:
 		_expect(false, "装备后单位应有 equipment 键")
 		return
 
+	u0.weaponBag[0].uses = 0
+	WeaponData.add_weapon(u0, u0.weapon.id, 3)
 	var vErr := Codec.validate_chapter(chapter)
 	_expect(vErr == "", "带装备 chapter 应通过校验，实际: %s" % vErr)
 
@@ -104,6 +107,7 @@ func _test_battle_save_roundtrip() -> void:
 	_expect(bool(jr.get("ok", false)), "JSON 往返 restore 失败: %s" % String(jr.get("error", "")))
 	if not bool(jr.get("ok", false)):
 		return
+	_expect(jr.chapter.playerUnits[0].weaponBag == u0.weaponBag, "战斗存档保留损坏武器及同名备用武器的耐久")
 	var j0: Dictionary = ((jr["chapter"]["playerUnits"] as Array)[0] as Dictionary).get(&"equipment", {})
 	_expect(String(j0.get(&"shield", "")) == "leatherShield", "JSON 往返后 shield 槽丢失")
 	_expect(String(j0.get(&"relic", "")) == "campaignCloak", "JSON 往返后 relic 槽丢失")
@@ -235,6 +239,8 @@ func _test_victory_preserves_camp_slots() -> void:
 	# 战场快照（战内不发生装卸；即便快照缺字段/被污染，营地档也不回写吸收）。
 	var final_unit: Dictionary = ((profile["roster"] as Array)[0] as Dictionary).duplicate(true)
 	final_unit.erase(&"equipment")
+	final_unit.weaponBag[0].uses = 0
+	final_unit.classMastery = {final_unit.classId: 11}
 	final_unit["exp"] = int(final_unit.get("exp", 0)) + 40
 	var final_chapter := {"playerUnits": [final_unit], "enemyUnits": []}
 	var settled: Dictionary = session.settle_battle(token, "win", final_chapter)
@@ -242,6 +248,36 @@ func _test_victory_preserves_camp_slots() -> void:
 	if not bool(settled.get("ok", false)):
 		return
 	var after: Dictionary = ((session.get_profile()["roster"] as Array)[0] as Dictionary)
+	_expect(after.weaponBag[0].uses == 0, "胜利回营保留损坏状态")
+	var reloaded := _mk_session()
+	_expect(reloaded.load_profile(String(profile.id)).ok and reloaded.get_profile().roster[0].weaponBag[0].uses == 0, "档案重载保留零耐久")
+	_expect(WeaponData.mastery(reloaded.get_profile().roster[0]) == 11, "回营读档保留职业熟练度")
+	var wid := String(after.weaponBag[0].id)
+	reloaded._state.gold = 500
+	_expect(not reloaded.equip_item(rid, wid, true).ok, "足以维修时不能免费补领")
+	var repair := ""
+	var purchase := ""
+	for offer in reloaded.weapon_offers():
+		if offer.unit_id == rid and offer.weapon_id == wid:
+			if offer.slot == 0 and offer.category == "repairs":
+				repair = offer.id
+			elif offer.slot == -1 and offer.quality == 0:
+				purchase = offer.id
+	var price := int(WeaponData.PRICES[StringName(wid)])
+	_expect(reloaded.purchase_weapon_offer(purchase).ok and reloaded.get_profile().gold == 500 - price, "购买扣除实际价格")
+	var bag: Array = reloaded.get_profile().roster[0].weaponBag
+	_expect(bag.size() == 2 and bag[0].uses == 0 and bag[1].uses > 0, "同名新武器入包不覆盖原件")
+	_expect(reloaded.purchase_weapon_offer(repair).ok and not reloaded.purchase_weapon_offer(repair).ok, "重复维修报价失效")
+	var saved := _mk_session()
+	_expect(saved.load_profile(String(profile.id)).ok and saved.get_profile().gold == 500 - price - ceili(price * 0.5), "维修扣款落盘")
+	_expect(saved.get_profile().roster[0].weaponBag[0].uses == bag[1].uses, "维修恢复指定格耐久")
+	reloaded._state.gold = 0
+	reloaded._state.roster[0].weaponBag[0].uses = 0
+	reloaded._state.roster[0].weaponBag[1].uses = 0
+	_expect(not reloaded.purchase_weapon_offer(purchase).ok and reloaded.get_profile().roster[0].weaponBag.size() == 2, "余额不足不能购买")
+	var replacement := reloaded.equip_item(rid, wid, true)
+	_expect(replacement.ok, "损坏后允许补领 %s %s" % [wid, replacement])
+	_expect(not reloaded.equip_item(rid, wid, true).ok and WeaponData.remaining(reloaded.get_profile().roster[0]) > 0, "补领后恢复可用且不能重复补领")
 	var eq: Dictionary = after.get(&"equipment", {})
 	_expect(String(eq.get(&"shield", "")) == "leatherShield", "回营后 shield 槽应保留营地档原值")
 	_expect(String(eq.get(&"relic", "")) == "campaignCloak", "回营后 relic 槽应保留营地档原值")
@@ -336,3 +372,29 @@ func _finish() -> void:
 			push_error("  - " + m)
 		printerr("EQUIPMENT_INTEGRATION_CONTRACT_FAILED")
 		quit(1)
+
+
+func _test_forge() -> void:
+	_cur_dir = "%s/forge" % ROOT
+	var session := _mk_session()
+	session.create_profile("强化测试")
+	session._state.gold = 1000
+	var unit: Dictionary = session.get_profile().roster[0]
+	var rare := "weapon_%s_%s_q2" % [unit.id, unit.weapon.id]
+	_expect(session.purchase_weapon_offer(rare).ok, "商店可购稀有专属武器")
+	var cost := 3 * int(WeaponData.PRICES[unit.weapon.id])
+	for level in 3:
+		var key := ""
+		for offer in session.weapon_offers():
+			if offer.category == "forge" and offer.unit_id == unit.id and offer.slot == 1:
+				key = offer.id
+				cost += offer.price
+		_expect(session.purchase_weapon_offer(key).ok and not session.purchase_weapon_offer(key).ok, "强化一次后旧报价失效")
+	var loaded := _mk_session()
+	_expect(loaded.load_profile(session.get_profile().id).ok, "强化后可读档")
+	var profile: Dictionary = loaded.get_profile()
+	var bag: Array = profile.roster[0].weaponBag
+	_expect(profile.gold == 1000 - cost and bag[1].quality == 2 and bag[1].upgrade == 3 and bag[1].owner == String(unit.id), "读档保留扣款、专属和强化等级")
+	_expect(not bag[0].has("upgrade") and bag[1].uses == unit.weapon.uses, "强化不改变另一件同款或耐久")
+	for offer in loaded.weapon_offers():
+		_expect(offer.category != "forge" or offer.unit_id != unit.id or offer.slot != 1, "满级不再提供强化报价")

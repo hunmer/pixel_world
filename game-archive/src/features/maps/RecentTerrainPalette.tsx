@@ -1,6 +1,7 @@
 // RecentTerrainPalette.tsx — 历史方块栏：按最近使用排序的地形方块快速选择，
 // 缩略图复用 3D 图集顶面切片（terrainThumbnail）。选中会同步 selectedTerrain
-// 与素材面板的地皮条目（联动逻辑在 MapWorkspace 的 selectRecentTerrain）。
+// 与素材面板的地皮条目；素材面板选中地皮素材也会反向同步本栏高亮（双向
+// 联动逻辑在 MapWorkspace 与 useTerrainPalette）。
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { TERRAIN_META } from "./terrain"

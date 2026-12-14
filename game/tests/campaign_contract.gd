@@ -53,6 +53,7 @@ func _run() -> void:
 	_test_list_profiles()
 	_test_prepare()
 	_test_deploy_full_roster_error()
+	_test_difficulty_formation()
 	_test_settle_win_first()
 	_test_settle_win_repeat_and_idempotent()
 	_test_settle_win_level_ups()
@@ -358,6 +359,33 @@ func _test_prepare() -> void:
 
 
 ## 全员部署的空格不足错误路径（直接调 Roster.deploy，构造无空格小图）。
+func _test_difficulty_formation() -> void:
+	var fixed := {"class": "swordsman", "name": "乙", "x": 0, "y": 0,
+		"resistances": {"fire": 40}, "immunities": ["stun"]}
+	var enemy := {"class": "soldier", "x": 3, "y": 1}
+	var doc := {
+		"rows": ["....", "...."], "playerUnits": [], "enemyUnits": [enemy],
+		"initialRoster": [{"class": "swordsman", "name": "甲"}], "deploymentLimit": 3,
+		"difficultyUnits": {"hero": {"playerUnits": [fixed], "deploymentLimit": 2,
+			"enemyUnits": [enemy, {"class": "soldier", "x": 1, "y": 0}]}},
+	}
+	var loaded := BattlefieldLoaderScript.load_battlefield_inline(doc)
+	_expect(loaded.ok, "无固定角色应可载入")
+	if not loaded.ok:
+		return
+	var roster := [{"id": "a", "name": "甲"}, {"id": "b", "name": "乙"}, {"id": "c", "name": "丙"}]
+	var result := RosterScript.deploy(loaded.chapter, roster, [], [], "hero")
+	_expect(result.ok and result.deployed_count == 2 and result.sit_out_ids == ["c"], "按档位限制出场人数")
+	if result.ok:
+		var players: Array = result.chapter.playerUnits
+		_expect(result.chapter.enemyUnits.size() == 2 and players[0].id == "b", "固定角色按身份优先")
+		_expect(players[0].get("resistances", {}).get("fire") == 40 and players[0].get("immunities") == ["stun"]
+			and not roster[1].has("immunities"), "固定角色获得本关防护，不污染队伍")
+		_expect(players[1].position == Vector2i(0, 1), "自动补位避开敌人")
+	var base := RosterScript.deploy(loaded.chapter, roster, [], [], "veteran")
+	_expect(base.ok and base.deployed_count == 3 and base.chapter.enemyUnits.size() == 1, "默认阵容独立且自动出场")
+
+
 func _test_deploy_full_roster_error() -> void:
 	var session := _begin("deploy_err")
 	session.create_profile("满员队")

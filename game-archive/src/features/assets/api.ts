@@ -10,6 +10,8 @@ export {
   listAssets,
   listAssetsPage,
   normalMapBlobUrl,
+  previewEffectInGodot,
+  previewAssetInGodot,
   profileBlobUrl,
   putAsset,
   requestJson,

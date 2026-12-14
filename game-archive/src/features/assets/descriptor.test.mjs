@@ -6,6 +6,8 @@ import assert from "node:assert/strict"
 
 import {
 	ASSET_KINDS,
+	CREATABLE_ASSET_KINDS,
+	bgmMediaPath,
 	KIND_LABELS,
 	AUDIO_TYPES,
 	TEXT_CATEGORIES,
@@ -16,6 +18,8 @@ import {
 	footprintAfterRotation,
 	formatBytes,
 	frameGrid,
+	dialoguesFromForm,
+	dialoguesToForm,
 	isTextFile,
 	mergeAfterUpload,
 	mergeProfileAfterUpload,
@@ -27,10 +31,14 @@ import {
 	spritePosition,
 	slugifyAssetId,
 	textContentType,
+	unwrapPixelEffectImport,
 	validateAssetDescriptor,
 	validateAssetId,
 	validateProfile,
+	validateProfileDialogues,
 } from "./descriptor.mjs"
+import { GENERATION_KINDS } from "./generationsClient.mjs"
+import { builtinMediaFileUrl } from "./mediaApi.mjs"
 
 const A = "a".repeat(64)
 
@@ -70,13 +78,36 @@ test("slugifyAssetId 生成合法建议并在无法转写时回退 asset", () =>
 
 // ---- 描述符校验 --------------------------------------------------------------
 
-test("validateAssetDescriptor 接受各类型最小合法描述符", () => {
-	for (const kind of ASSET_KINDS) {
+test("validateAssetDescriptor 接受可新建类型的最小合法描述符", () => {
+	for (const kind of CREATABLE_ASSET_KINDS) {
 		const descriptor = defaultDescriptor({ id: `${kind}-01`, kind, name: KIND_LABELS[kind], image: `${kind}-01.png` })
 		assert.equal(validateAssetDescriptor(descriptor), null, kind)
 	}
 	// 文本素材可省略 image：描述符只是元数据，字节在「内容」tab 上传
 	assert.equal(validateAssetDescriptor(defaultDescriptor({ id: "script-01", kind: "text", name: "剧本" })), null)
+})
+
+test("内置 BGM 可筛选、试听和修改名称标签，不开放创建、生成或替换", () => {
+	const track = {
+		id: "bgm_menu_title", kind: "bgm", name: "标题音乐", tags: ["菜单"],
+		image: "res://assets/audio/bgm/bgm_menu_title.mp3", sha256: A, bytes: 123456, width: 0, height: 0,
+	}
+	assert.ok(ASSET_KINDS.includes("bgm"))
+	assert.ok(!CREATABLE_ASSET_KINDS.includes("bgm"))
+	assert.ok(!GENERATION_KINDS.includes("bgm"))
+	assert.equal(validateAssetDescriptor(track), null)
+	assert.equal(bgmMediaPath(track), "audio/bgm/bgm_menu_title.mp3")
+	assert.equal(builtinMediaFileUrl("demo", bgmMediaPath(track), track.sha256),
+		"/api/v1/projects/demo/media/file/audio%2Fbgm%2Fbgm_menu_title.mp3?v=aaaaaaaaaaaa")
+	assert.equal(bgmMediaPath({ ...track, id: "other" }), null)
+	assert.equal(bgmMediaPath({ ...track, kind: "plant" }), null)
+	assert.equal(precheckUpload({ descriptor: track, file: { type: "image/png", size: 100 }, width: 1, height: 1 }).path, "kind")
+	for (const [key, value] of Object.entries({
+		image: "res://assets/audio/bgm/other.mp3", sha256: "", bytes: 0, width: 1, height: undefined,
+		render: {}, animation: {}, profile: {}, normal_map: {}, category: "script", weapon: {},
+	})) {
+		assert.equal(validateAssetDescriptor({ ...track, [key]: value })?.path, key)
+	}
 })
 
 test("validateAssetDescriptor 拒绝基础字段错误并定位 path", () => {
@@ -680,4 +711,238 @@ test("profileEntryOf 按槽位读取条目", () => {
 	assert.equal(profileEntryOf(descriptor, "voice", "hello").sha256, A)
 	assert.equal(profileEntryOf(descriptor, "expression", "absent"), undefined)
 	assert.equal(profileEntryOf(baseCharacter(), "avatar", null), undefined)
+})
+
+// ---- 角色档案对话组（profile.dialogues：NPC 气泡对话） --------------------------
+
+const guardDialogues = [
+	{
+		id: "welcome",
+		name: "招呼",
+		conditions: [
+			{ type: "level", value: "ch01" },
+			{ type: "map", value: "test_town" },
+		],
+		messages: [
+			{ senderId: "", text: "早安，商人！" },
+			{ senderId: "merchant", text: "早安，守卫！" },
+		],
+	},
+	{ id: "idle", name: "闲谈", conditions: [], messages: [{ senderId: "", text: "今天天气不错。" }] },
+]
+
+test("validateProfileDialogues 接受守卫两组对话并拦截非法数据", () => {
+	assert.equal(validateAssetDescriptor(baseCharacter({ profile: { dialogues: guardDialogues } })), null)
+	// 旧档案（无 dialogues / 空 profile / 无 profile）均无损。
+	assert.equal(validateAssetDescriptor(baseCharacter({ profile: {} })), null)
+	assert.equal(validateAssetDescriptor(baseCharacter()), null)
+	assert.equal(validateProfileDialogues(undefined), null)
+	assert.equal(validateProfileDialogues(null), null)
+
+	assert.equal(validateProfileDialogues("x")?.path, "profile.dialogues")
+	assert.equal(
+		validateProfileDialogues([guardDialogues[0], { ...guardDialogues[1], id: "welcome" }])?.path,
+		"profile.dialogues[1].id",
+	)
+	assert.equal(validateProfileDialogues([{ ...guardDialogues[0], id: 42 }])?.path, "profile.dialogues[0].id")
+	assert.equal(validateProfileDialogues([{ ...guardDialogues[0], name: "  " }])?.path, "profile.dialogues[0].name")
+	assert.equal(
+		validateProfileDialogues([{ ...guardDialogues[0], conditions: "warm" }])?.path,
+		"profile.dialogues[0].conditions",
+	)
+	assert.equal(
+		validateProfileDialogues([{ ...guardDialogues[0], conditions: [{ type: "mood", value: "happy" }] }])?.path,
+		"profile.dialogues[0].conditions[0].type",
+	)
+	assert.equal(
+		validateProfileDialogues([{ ...guardDialogues[0], conditions: [{ type: "level", value: "  " }] }])?.path,
+		"profile.dialogues[0].conditions[0].value",
+	)
+	assert.equal(
+		validateProfileDialogues([{ ...guardDialogues[0], messages: [{ senderId: "", text: "  " }] }])?.path,
+		"profile.dialogues[0].messages[0].text",
+	)
+	assert.equal(
+		validateProfileDialogues([{ ...guardDialogues[0], messages: [{ senderId: "Bad Key", text: "早" }] }])?.path,
+		"profile.dialogues[0].messages[0].senderId",
+	)
+	assert.equal(validateProfileDialogues([{ ...guardDialogues[0], messages: [] }])?.path, "profile.dialogues[0].messages")
+})
+
+test("对话组表单往返：toForm 防御归一、fromForm 校验与空数组删键", () => {
+	const form = dialoguesToForm(guardDialogues)
+	assert.deepEqual(form, guardDialogues)
+	const roundtrip = dialoguesFromForm(form)
+	assert.equal(roundtrip.error, undefined)
+	assert.deepEqual(roundtrip.dialogues, guardDialogues)
+
+	// 空数组 → dialogues undefined（编辑器删最后一组时省略该键）。
+	const emptied = dialoguesFromForm([])
+	assert.equal(emptied.error, undefined)
+	assert.equal(emptied.dialogues, undefined)
+
+	// 非法表单：fromForm 带错误与 path 返回（保存拦截与 validateProfileDialogues 同规则）。
+	const invalid = dialoguesFromForm([
+		{ id: "welcome", name: "招呼", conditions: [], messages: [{ senderId: "", text: "" }] },
+	])
+	assert.equal(invalid.error !== undefined, true)
+	assert.equal(invalid.path, "profile.dialogues[0].messages[0].text")
+
+	// 缺字段防御归一：senderId 缺省 ""（本人）、conditions 缺省 []、未知 type 回落 level。
+	assert.deepEqual(dialoguesToForm([{ id: "welcome", messages: [{ text: "早" }] }]), [
+		{ id: "welcome", name: "", conditions: [], messages: [{ senderId: "", text: "早" }] },
+	])
+	assert.deepEqual(dialoguesToForm([{ id: "welcome", name: "x", messages: [{ text: "早" }], conditions: [{ type: "mood", value: "y" }] }]), [
+		{
+			id: "welcome",
+			name: "x",
+			conditions: [{ type: "level", value: "y" }],
+			messages: [{ senderId: "", text: "早" }],
+		},
+	])
+})
+
+// ---- 特效 / 技能（纯描述符素材）----------------------------------------------
+
+/** 最小 PNG：签名 + IHDR（宽高正确，CRC 置零 —— shared 校验只探测头部）。 */
+function pngHeaderBytes(width, height) {
+	const bytes = new Uint8Array(33)
+	bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
+	const view = new DataView(bytes.buffer)
+	view.setUint32(8, 13)
+	bytes.set([0x49, 0x48, 0x44, 0x52], 12) // "IHDR"
+	view.setUint32(16, width)
+	view.setUint32(20, height)
+	bytes[24] = 8 // bit depth
+	bytes[25] = 6 // color type RGBA
+	return bytes
+}
+
+/** 最小 GIF：GIF89a 签名 + 逻辑屏幕宽高（小端）。 */
+function gifHeaderBytes(width, height) {
+	const bytes = new Uint8Array(10)
+	bytes.set([0x47, 0x49, 0x46, 0x38, 0x39, 0x61], 0)
+	bytes[6] = width & 0xff
+	bytes[7] = (width >> 8) & 0xff
+	bytes[8] = height & 0xff
+	bytes[9] = (height >> 8) & 0xff
+	return bytes
+}
+
+const toBase64 = (bytes) => Buffer.from(bytes).toString("base64")
+
+function validEffectPayload() {
+	return {
+		version: 1,
+		frameWidth: 4,
+		frameHeight: 4,
+		columns: 2,
+		frameCount: 4,
+		fps: 12,
+		pivotX: 2,
+		pivotY: 4,
+		pngBase64: toBase64(pngHeaderBytes(8, 8)),
+		gifBase64: toBase64(gifHeaderBytes(8, 8)),
+		source: "fx/slash",
+	}
+}
+
+test("素材分类收录特效与技能（可新建 + 可筛选）", () => {
+	assert.equal(CREATABLE_ASSET_KINDS.includes("effect"), true)
+	assert.equal(CREATABLE_ASSET_KINDS.includes("skill"), true)
+	assert.equal(ASSET_KINDS.includes("effect"), true)
+	assert.equal(ASSET_KINDS.includes("skill"), true)
+	assert.equal(KIND_LABELS.effect, "特效")
+	assert.equal(KIND_LABELS.skill, "技能")
+})
+
+test("特效描述符：完整载荷与草稿（省略 effect）均合法", () => {
+	assert.equal(validateAssetDescriptor({ id: "fx-slash", kind: "effect", name: "挥砍", effect: validEffectPayload() }), null)
+	assert.equal(validateAssetDescriptor({ id: "fx-slash", kind: "effect", name: "挥砍" }), null)
+})
+
+test("特效描述符：载荷字段错误经 shared 校验回报（path=effect）", () => {
+	const payload = { ...validEffectPayload(), fps: 0 }
+	const error = validateAssetDescriptor({ id: "fx-slash", kind: "effect", name: "挥砍", effect: payload })
+	assert.equal(error?.path, "effect")
+	assert.equal(error?.error.includes("fps"), true)
+})
+
+test("特效描述符：atlas 实际尺寸与布局不一致被拒", () => {
+	const payload = { ...validEffectPayload(), pngBase64: toBase64(pngHeaderBytes(16, 4)) }
+	const error = validateAssetDescriptor({ id: "fx-slash", kind: "effect", name: "挥砍", effect: payload })
+	assert.equal(error?.path, "effect")
+	assert.equal(error?.error.includes("不一致"), true)
+})
+
+test("特效描述符：纯描述符拒收 image / render / 尺寸 / sha256 / bytes", () => {
+	const cases = [
+		[{ image: "a.png" }, "image"],
+		[{ render: { pivot: { x: 0.5, y: 1 } } }, "render"],
+		[{ animation: { frame_width: 8 } }, "animation"],
+		[{ weapon: {} }, "weapon"],
+		[{ width: 8, height: 4 }, "width"],
+		[{ sha256: A }, "sha256"],
+		[{ bytes: 12 }, "bytes"],
+	]
+	for (const [extra, path] of cases) {
+		const error = validateAssetDescriptor({ id: "fx-slash", kind: "effect", name: "挥砍", ...extra })
+		assert.equal(error?.path, path, `字段 ${path} 应被拒收`)
+	}
+})
+
+test("技能描述符：effectId 形状合法 / 可省略 / 非法被拒", () => {
+	assert.equal(validateAssetDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍", effectId: "fx-slash" }), null)
+	assert.equal(validateAssetDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍" }), null)
+	assert.equal(validateAssetDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍", effectId: "" }), null)
+	const error = validateAssetDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍", effectId: "BAD!" })
+	assert.equal(error?.path, "effectId")
+	assert.equal(validateAssetDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍", render: {} })?.path, "render")
+})
+
+test("技能描述符：纯描述符同样拒收 image / sha256 / bytes / 尺寸", () => {
+	assert.equal(validateAssetDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍", image: "a.png" })?.path, "image")
+	assert.equal(validateAssetDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍", sha256: A })?.path, "sha256")
+	assert.equal(validateAssetDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍", bytes: 9 })?.path, "bytes")
+	assert.equal(validateAssetDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍", width: 4, height: 4 })?.path, "width")
+})
+
+test("defaultDescriptor：特效 / 技能基础档案不带 image / render（草稿态）", () => {
+	const effect = defaultDescriptor({ id: "fx-slash", kind: "effect", name: "挥砍", image: "" })
+	assert.equal(effect.kind, "effect")
+	assert.equal("image" in effect, false)
+	assert.equal("render" in effect, false)
+	const skill = defaultDescriptor({ id: "demo-slash", kind: "skill", name: "演示挥砍", image: "" })
+	assert.equal(skill.kind, "skill")
+	assert.equal("image" in skill, false)
+})
+
+test("特效载荷 JSON 往返：内嵌 base64 字段无损保持合法", () => {
+	const descriptor = { id: "fx-slash", kind: "effect", name: "挥砍", effect: validEffectPayload() }
+	const roundTrip = JSON.parse(JSON.stringify(descriptor))
+	assert.equal(validateAssetDescriptor(roundTrip), null)
+	assert.equal(JSON.stringify(roundTrip.effect) === JSON.stringify(descriptor.effect), true)
+})
+
+test("技能清除引用：effectId=undefined 序列化后键消失（PUT 干净载荷）", () => {
+	const form = { id: "demo-slash", kind: "skill", name: "演示挥砍", effectId: "fx-slash", effectIdCleared: undefined }
+	const cleared = { ...form, effectId: undefined }
+	assert.equal("effectId" in JSON.parse(JSON.stringify(cleared)), false)
+})
+
+test("unwrapPixelEffectImport：裸载荷 / {effect:…} 包裹 / 非对象原样返回", () => {
+	const payload = validEffectPayload()
+	assert.equal(unwrapPixelEffectImport(payload) === payload, true)
+	assert.equal(unwrapPixelEffectImport({ effect: payload }) === payload, true)
+	assert.equal(unwrapPixelEffectImport({ kind: "effect", effect: payload, id: "x" }) === payload, true)
+	assert.equal(unwrapPixelEffectImport(42), 42)
+	assert.equal(unwrapPixelEffectImport(null), null)
+})
+
+test("技能头像仅接受官方图标编号，可省略", () => {
+	const skill = { id: "test", kind: "skill", name: "测试" }
+	for (const iconId of [undefined, "01", "31", "53"]) assert.equal(validateAssetDescriptor({ ...skill, iconId }), null)
+	for (const iconId of ["00", "54", "1", 1, "../a.png", "__proto__"]) {
+		assert.equal(validateAssetDescriptor({ ...skill, iconId })?.path, "iconId")
+	}
 })

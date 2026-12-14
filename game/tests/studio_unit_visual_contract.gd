@@ -38,6 +38,7 @@ func _run() -> void:
 	_group_d_save_roundtrip()
 	_group_e_anchor()
 	_group_f_actions()
+	_group_resident_idle()
 	_cleanup_tmp()
 	if _failures.is_empty():
 		print("STUDIO_UNIT_VISUAL_CONTRACT_OK checks=%d" % _checks)
@@ -175,17 +176,19 @@ func _group_a_environment_config() -> void:
 	document["bgm"] = "bgm_battle_boss"
 	document["weather"] = "rain"
 	document["time_of_day"] = 21
-	var loaded := BattlefieldLoader.load_battlefield_inline(document)
+	var loaded := BattlefieldLoader.load_battlefield_inline(JSON.parse_string(JSON.stringify(document)))
 	_expect(bool(loaded.get("ok", false)), "环境配置战场应加载成功: %s" % str(loaded.get("error", "")))
 	if bool(loaded.get("ok", false)):
 		var chapter: Dictionary = loaded["chapter"]
 		_expect(chapter.get("bgm") == "bgm_battle_boss", "A6 BGM 配置透传")
 		_expect(chapter.get("weather") == "rain", "A6 天气配置透传")
-		_expect(chapter.get("time_of_day") == 21, "A6 时间配置透传")
+		_expect(chapter.get("time_of_day") is int and chapter.time_of_day == 21, "A6 JSON 小时还原为整数")
 	for invalid in [
 		{"bgm": "../escape"},
 		{"weather": "fog"},
 		{"time_of_day": 24},
+		{"time_of_day": 12.5},
+		{"time_of_day": "12"},
 	]:
 		var bad_document := _battlefield_doc()
 		for key in invalid:
@@ -426,7 +429,7 @@ func _group_e_anchor() -> void:
 func _group_f_actions() -> void:
 	var sha := _write_blob(_sheet_png(64, 64, 3))
 	var anim := {"frame_width": 64, "frame_height": 64, "actions": {
-		"idle": {"frames": [0]},
+		"idle": {"frames": [2]},
 		"run": {"frames": [1, 2], "fps": 2},
 		"downed": {"frames": [2]},
 	}}
@@ -444,9 +447,8 @@ func _group_f_actions() -> void:
 	var us := UnitSprite3D.new()
 	us.set_studio_frame(f)
 	us.setup(_make_unit(), IsoBoard.new())
-	# F1 idle=帧0；run 代表帧=帧1；未声明 hurt 回落帧 0。
-	_expect(us.portrait != null and (us.portrait.texture as AtlasTexture).region.position == Vector2(0.0, 0.0),
-		"F1 idle=帧0")
+	_expect(us.portrait != null and (us.portrait.texture as AtlasTexture).region.position == Vector2(128.0, 0.0),
+		"F1 首次移动前显示声明的待机帧 2")
 	us.set_pose(CharacterSheet.POSE_RUN)
 	_expect((us.portrait.texture as AtlasTexture).region.position == Vector2(64.0, 0.0),
 		"F1 run 代表帧=帧1")
@@ -471,6 +473,24 @@ func _group_f_actions() -> void:
 	_expect((us.portrait.texture as AtlasTexture).region.position == Vector2(128.0, 0.0),
 		"F3 downed 代表帧=帧2")
 	us.free()
+
+	var short_sha := _write_blob(_sheet_png(64, 64, 6))
+	var short_frame := StudioUnitVisual.resolve_frame(TMP, _character_descriptor(short_sha,
+		{"frame_width": 64, "frame_height": 64, "actions": {"attack": {"frames": [0, 1, 2, 3, 4, 5]}}}))
+	var attacker := UnitSprite3D.new()
+	root.add_child(attacker)
+	attacker.set_studio_frame(short_frame)
+	attacker.setup(_make_unit(), IsoBoard.new())
+	attacker.set_pose(CharacterSheet.POSE_ATTACK)
+	var visited := {}
+	for tick in range(CharacterSheet.ATTACK_COUNT):
+		attacker.set_attack_frame(tick)
+		var column := int((attacker.portrait.texture as AtlasTexture).region.position.x / 64.0)
+		visited[column] = true
+		if tick == 6:
+			_expect(column == 3, "短攻击在命中时显示第 4 格")
+	_expect(visited.keys() == [0, 1, 2, 3, 4, 5], "六帧攻击完整播放")
+	attacker.free()
 
 	# F4 非法声明丢弃：越界索引 / 空 frames / 非 Array / 未知 pose；fps 钳制不丢。
 	var bad_sha := _write_blob(_sheet_png(64, 64, 2))
@@ -503,3 +523,40 @@ func _group_f_actions() -> void:
 	_expect(us5.portrait != null and not (us5.portrait.texture is AtlasTexture),
 		"F5 无帧格保持整图纹理")
 	us5.free()
+
+
+func _group_resident_idle() -> void:
+	var sha := _write_blob(_sheet_png(64, 64, 8))
+	var descriptor := _character_descriptor(sha, {"frame_width": 64, "frame_height": 64, "actions": {
+		"idle_down": {"frames": [0, 1], "fps": 2},
+		"idle_left": {"frames": [2, 3], "fps": 2},
+		"idle_up": {"frames": [4, 5], "fps": 2},
+		"walk_left": {"frames": [6, 7], "fps": 2},
+	}})
+	descriptor.width = 512
+	var board := IsoBoard.new()
+	board.camera = Camera3D.new()
+	board.camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	board.camera.position = Vector3(0, 10, 10)
+	board.camera.rotation.x = -PI / 4.0
+	root.add_child(board.camera)
+	var resident := UnitSprite3D.new()
+	root.add_child(resident)
+	resident.set_studio_frame(StudioUnitVisual.resolve_frame(TMP, descriptor))
+	resident.setup(_make_unit(), board)
+	resident.strolling = true
+	var atlas := resident.portrait.texture as AtlasTexture
+	for facing: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		resident.set_pose(CharacterSheet.POSE_RUN, facing)
+		if facing.x != 0:
+			_expect(atlas.region.position.x == 384, "居民侧向移动仍使用原步行帧")
+		resident.set_pose(CharacterSheet.POSE_IDLE)
+		var start := 2 if facing.x != 0 else (4 if facing.z < 0 else 0)
+		_expect(atlas.region.position.x == start * 64 and resident.portrait.flip_h == (facing == Vector3.RIGHT), "停步保留朝向 %s" % facing)
+		resident._process(0.6)
+		_expect(atlas.region.position.x == (start + 1) * 64, "居民待机推进 %s" % facing)
+		resident._process(0.5)
+		_expect(atlas.region.position.x == start * 64, "居民待机循环 %s" % facing)
+	resident.free()
+	board.camera.free()
+	board.free()

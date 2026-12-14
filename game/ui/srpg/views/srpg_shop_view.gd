@@ -8,6 +8,8 @@ const PARCHMENT := Color("f2ede0")
 const CATEGORIES := {
 	"items": ["道具", "ITEMS", "哦，你好呀。", "进来看看吧，旅人。药剂刚补过货。"],
 	"weapons": ["武器", "WEAPONS", "哦，想找件趁手的兵器？", "想找件趁手的兵器？试试右边那几件。"],
+	"repairs": ["维修", "REPAIR", "哪件武器需要维修？", "按缺损耐久收费，编号对应单位背包格。"],
+	"forge": ["强化", "FORGE", "想强化哪一件？", "最高 +3。损坏武器请先维修。"],
 	"relics": ["圣物", "RELICS", "圣物都是老物件了，价钱可谈。", "圣物都是老物件了，价钱可谈。"],
 }
 
@@ -59,7 +61,7 @@ func _init() -> void:
 	_footer = Ui.label("", ComponentThemeScript.SRPG_CAPTION, true)
 	_footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(_footer)
-	for hint in [["↑↓", "选择"], ["←→", "分类"], ["A", "购买"], ["X", "卖出"], ["B", "返回"]]:
+	for hint in [["↑↓", "选择"], ["←→", "分类"], ["A", "确认"], ["X", "卖出"], ["B", "返回"]]:
 		_add_hint(footer, hint[0], hint[1])
 	_notice_timer = Timer.new()
 	_notice_timer.one_shot = true
@@ -181,9 +183,9 @@ func _build_board(body: Container) -> void:
 	var group := ButtonGroup.new()
 	for category: String in CATEGORIES:
 		var spec: Array = CATEGORIES[category]
-		var tab := Ui.button("%s   %s" % [spec[0], spec[1]], "", ComponentThemeScript.SRPG_TAB)
+		var tab := Ui.button(str(spec[0]), "", ComponentThemeScript.SRPG_TAB)
 		tab.name = "ShopTab_" + category
-		tab.custom_minimum_size.x = 124
+		tab.custom_minimum_size.x = 78
 		tab.toggle_mode = true
 		tab.button_group = group
 		tab.pressed.connect(_change_category.bind(category, false))
@@ -260,11 +262,11 @@ func _rebuild_rows() -> void:
 	if not _rows.has(_selected_id):
 		_selected_id = str(_rows.keys().front()) if not _rows.is_empty() else ""
 	if _rows.is_empty():
-		_catalog.add_child(Ui.placeholder(str(model.get("error", "此分类暂无商品"))))
+		_catalog.add_child(Ui.placeholder(str(model.get("error", {"repairs": "所有武器耐久已满", "forge": "暂无可强化武器"}.get(_active_category, "此分类暂无商品")))))
 	_board_title.text = "货架 · %s" % CATEGORIES[_active_category][1]
 	_tabs[_active_category].set_pressed_no_signal(true)
 	var category: Array = CATEGORIES[_active_category]
-	_footer.text = "%s暂未到货。" % category[0] if _rows.is_empty() else str(category[3])
+	_footer.text = "%s暂未到货。" % category[0] if _rows.is_empty() and _active_category not in ["repairs", "forge"] else str(category[3])
 	if _notice_timer.is_stopped():
 		_update_greeting()
 	_update_selection()
@@ -276,6 +278,7 @@ func _make_row(entry: Dictionary) -> Button:
 	var button := Ui.button("", "", ComponentThemeScript.SRPG_PICKER_ROW)
 	button.name = "ShopItem_" + id
 	button.set_meta("shop_item_id", id)
+	button.tooltip_text = str(entry["name"]) + "\n" + str(entry.get("description", ""))
 	button.custom_minimum_size.y = 48
 	button.pressed.connect(_select.bind(id))
 	button.focus_entered.connect(_select.bind(id))
@@ -297,6 +300,7 @@ func _make_row(entry: Dictionary) -> Button:
 	line.add_child(title)
 	var dots := _row_label("····························", ComponentThemeScript.SRPG_MUTED)
 	dots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dots.visible = _active_category not in ["weapons", "repairs", "forge"]
 	dots.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
 	line.add_child(dots)
 	var sold_out := int(entry.get("remaining", -1)) == 0
@@ -342,6 +346,8 @@ func _select(id: String) -> void:
 func _update_selection() -> void:
 	Ui.clear_children(_detail)
 	var entry: Dictionary = _stock.get(_selected_id, {})
+	_buy.text = {"repairs": "维修  REPAIR", "forge": "强化  FORGE"}.get(_active_category, "购买  BUY")
+	_sell.visible = _active_category not in ["weapons", "repairs", "forge"]
 	_buy.disabled = not bool(entry.get("can_buy", false))
 	_sell.disabled = not bool(entry.get("can_sell", false))
 	if entry.is_empty():
@@ -368,8 +374,9 @@ func _update_selection() -> void:
 		status = ("本周期剩 %d 件" % limit) + (" · " + status if not status.is_empty() else "")
 	if not status.is_empty():
 		info.add_child(Ui.label(status, ComponentThemeScript.SRPG_CAPTION))
-	_add_number("买入", "%d G" % entry["price"] if limit != 0 else "—")
-	_add_number("卖出", "%d G" % entry.get("sell_price", 0) if bool(entry.get("can_sell", false)) else "—")
+	_add_number({"repairs": "维修", "forge": "强化"}.get(_active_category, "买入"), "%d G" % entry["price"] if limit != 0 else "—")
+	if _sell.visible:
+		_add_number("卖出", "%d G" % entry.get("sell_price", 0) if bool(entry.get("can_sell", false)) else "—")
 	_add_number("持有", str(entry.get("owned", 0)))
 
 
@@ -438,6 +445,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _request(action: String) -> void:
+	if action == "shop.sell" and not _sell.visible:
+		return
 	emit_action(action, {"item_id": _selected_id})
 
 

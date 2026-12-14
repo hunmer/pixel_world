@@ -2,7 +2,7 @@
 
 import type { BuildingFootprint } from "../../../shared/battlefield.mjs"
 
-export type RegionUnitSide = "playerUnits" | "enemyUnits"
+export type RegionUnitSide = "playerUnits" | "enemyUnits" | "npcUnits"
 
 export interface Rect {
   x: number
@@ -27,6 +27,7 @@ export interface RegionSnapshotUnit {
   /** 1..9；缺省 1。 */
   level?: number
   name?: string
+  assetId?: string
   characterId?: string
   isBoss?: boolean
 }
@@ -66,6 +67,7 @@ export interface RegionSnapshotInput {
     classId?: string
     level?: number
     name?: string
+    assetId?: string
     characterId?: string
     isBoss?: boolean
   }>
@@ -115,6 +117,10 @@ export function applyHeightStroke(
   document: object, keys: ReadonlyArray<string>, delta: 1 | -1,
   footprints?: { buildingFootprints?: Record<string, BuildingFootprint>; plantFootprints?: Record<string, BuildingFootprint> },
 ): object
+export function applyMoveHeight(
+  document: object, rect: Rect | undefined, ids: readonly string[] | undefined, delta: number,
+  footprints: NonNullable<Parameters<typeof applyHeightStroke>[3]>,
+): object
 export function applyRegionPaste(
   document: object,
   snapshot: RegionSnapshot,
@@ -140,6 +146,9 @@ export function applyBuildingMove(
 export function applyBuildingsMove(
   document: object, instanceIds: readonly string[], dx: number, dy: number, footprints?: Record<string, BuildingFootprint>,
 ): object
+export function planBuildingSwap(
+  document: object, ids: readonly string[], dx: number, dy: number, footprints?: Record<string, BuildingFootprint>,
+): { document: object; otherId: string }
 export type BuildingBatchAction = "clockwise" | "counterclockwise" | "grow" | "shrink"
 export function applyBuildingBatchAdjustment(
   document: object, instanceIds: readonly string[], action: BuildingBatchAction, footprints?: Record<string, BuildingFootprint>,

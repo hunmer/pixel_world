@@ -7,12 +7,14 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import {
   attachUnitAsset,
+  buildingOccupiedCells,
   inspectBattlefield,
   placeBuilding,
   placeProp,
   placeUnit,
   removeBuilding,
   removeProp,
+  setUnitMeta,
 } from "./battlefield.mjs"
 
 function assertBattlefieldError(fn, { path, message }) {
@@ -185,6 +187,35 @@ test("attachUnitAsset 参数非法整笔拒绝", () => {
   assertBattlefieldError(() => attachUnitAsset(draft, "enemyUnits", -1, "hero"), { path: "index" })
 })
 
+test("attachUnitAsset 换/清角色素材时连带清理 dialogue_id（回落自动匹配）", () => {
+  const draft = deepFreeze({
+    ...makeDraft(),
+    npcUnits: [
+      { class: "villager", asset_id: "npc_guard", dialogue_id: "welcome", name: "守卫", x: 1, y: 0 },
+      { class: "guard", asset_id: "npc_guard", dialogue_id: "greet", x: 0, y: 1 },
+    ],
+  })
+  // 同值幂等：字段保留（重选同一角色不清对话组）
+  assert.equal(attachUnitAsset(draft, "npcUnits", 0, "npc_guard"), draft)
+  // 换角色：asset_id 更新，旧 dialogue_id 一并清除
+  const switched = attachUnitAsset(draft, "npcUnits", 0, "npc_merchant")
+  assert.deepEqual(switched.npcUnits[0], { class: "villager", asset_id: "npc_merchant", name: "守卫", x: 1, y: 0 })
+  assert.equal(switched.npcUnits[1], draft.npcUnits[1], "其他单位条目引用共享")
+  assert.equal(switched.npcUnits[1].dialogue_id, "greet", "相邻单位不受污染")
+  // 清除素材引用：连同 dialogue_id 删除
+  const cleared = attachUnitAsset(draft, "npcUnits", 0, null)
+  assert.deepEqual(cleared.npcUnits[0], { class: "villager", name: "守卫", x: 1, y: 0 })
+  // 清后再清幂等；结构仍合法（省略 dialogue_id = 自动匹配）
+  assert.equal(attachUnitAsset(cleared, "npcUnits", 0, null), cleared)
+  assert.doesNotThrow(() => inspectBattlefield(draft))
+  assert.doesNotThrow(() => inspectBattlefield(switched))
+  // 换角色后可再固定新角色的对话组（attach → setUnitMeta 组合）
+  const refixed = setUnitMeta(switched, "npcUnits", 0, { dialogueId: "bargain" })
+  assert.equal(refixed.npcUnits[0].asset_id, "npc_merchant")
+  assert.equal(refixed.npcUnits[0].dialogue_id, "bargain")
+  assert.doesNotThrow(() => inspectBattlefield(refixed))
+})
+
 // ---------------------------------------------------------------------------
 // 四类引用共存：inspect 通过 + JSON 往返保真（导入/发布链路不丢字段）
 // ---------------------------------------------------------------------------
@@ -222,4 +253,16 @@ test("placeUnit 后 attachUnitAsset 组合可撤销链路（每步独立命令�
   assert.equal(draft.enemyUnits[1].class, "archer")
   assert.equal(draft.enemyUnits[1].asset_id, "ranger_green")
   inspectBattlefield(draft) // 不抛错 = 结构通过
+})
+
+test("不规则地基允许缺口共用，外伸阻挡，旋转和缩放以原矩形为准", () => {
+  const footprints = { shop: { w: 2, h: 2, cells: [[0, 0], [0, 1], [1, 1], [0, 2]] } }
+  const shop = { assetId: "shop", x: 0, y: 0 }
+  const doc = placeBuilding(makeDraft(), shop, { footprints })
+  const entry = doc.buildings[0]
+  assert.deepEqual(buildingOccupiedCells({ ...entry, x: 1, rotation: 1 }, footprints), [[0,0], [1,0], [2,0], [1,1]])
+  assert.equal(buildingOccupiedCells({ ...entry, scale: 2 }, footprints).length, 16)
+  assert.doesNotThrow(() => placeBuilding(doc, { assetId: "box", x: 1, y: 0 }, { footprints }))
+  assert.throws(() => placeBuilding(doc, { assetId: "box", x: 0, y: 2 }, { footprints }), /重叠/)
+  assert.throws(() => placeBuilding(makeDraft(), { ...shop, rotation: 1 }, { footprints }), /越界/)
 })

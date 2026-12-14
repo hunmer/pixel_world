@@ -54,5 +54,4 @@ func _on_skills() -> void:
 
 
 func _on_start() -> void:
-	# 新默认入口：Game.tscn 自动续玩最近战旗（冷启动无记录则进默认战场）
-	get_tree().change_scene_to_file("res://scenes/Game.tscn")
+	get_tree().change_scene_to_file("res://scenes/Campaign.tscn")

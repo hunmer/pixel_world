@@ -1,0 +1,3548 @@
+{
+	"id": "5ad94a76-61e7-4c52-a746-179801d9f07c",
+	"name": "第七章 · 碎月河谷要塞 · 雨晨守城",
+	"revision": 3,
+	"updatedAt": "2026-12-14T07:00:26.833Z",
+	"document": {
+		"id": "map_07_valley_fortress_defense",
+		"name": "第七章 · 碎月河谷要塞 · 雨晨守城",
+		"description": "28×28 可玩抽象网格承载 84×84 分区设定：阴雨黎明的碎月河谷要塞守城反击战，外门与西墙破损、警钟塔坍塌，依托外城缺口→瓮城→内闸三段纵深抵御攻城并反冲生擒敌将。",
+		"hosting": false,
+		"victory": {
+			"type": "defeat_boss",
+			"turns": 20
+		},
+		"defeat": {
+			"type": "all_players_dead"
+		},
+		"buildings": [
+			{
+				"instance_id": "ch07_inner_keep",
+				"asset_id": "ch07_inner_keep_hall",
+				"x": 2,
+				"y": 7,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_vault",
+				"asset_id": "ch07_gabled_infirmary",
+				"x": 7,
+				"y": 2,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_armory",
+				"asset_id": "ch07_gabled_infirmary",
+				"x": 13,
+				"y": 3,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_inner_gate",
+				"asset_id": "ch07_inner_gatehouse_open",
+				"x": 10,
+				"y": 13,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_outer_gate",
+				"asset_id": "ch07_gate_breach",
+				"x": 15,
+				"y": 20,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_bell_tower",
+				"asset_id": "ch07_bell_tower_ruin",
+				"x": 19,
+				"y": 16,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_west_corner_tower",
+				"asset_id": "ch07_watch_bastion",
+				"x": 1,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_inner_west_bastion",
+				"asset_id": "ch07_watch_bastion",
+				"x": 7,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_inner_east_bastion",
+				"asset_id": "ch07_watch_bastion",
+				"x": 15,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_east_corner_tower",
+				"asset_id": "ch07_watch_bastion",
+				"x": 18,
+				"y": 3,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_001",
+				"asset_id": "ch07_wall_segment",
+				"x": 2,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_002",
+				"asset_id": "ch07_wall_segment",
+				"x": 3,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_003",
+				"asset_id": "ch07_wall_segment",
+				"x": 5,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_004",
+				"asset_id": "ch07_wall_segment",
+				"x": 6,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_005",
+				"asset_id": "ch07_wall_segment",
+				"x": 8,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_006",
+				"asset_id": "ch07_wall_segment",
+				"x": 9,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_007",
+				"asset_id": "ch07_wall_segment",
+				"x": 13,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_008",
+				"asset_id": "ch07_wall_segment",
+				"x": 14,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_009",
+				"asset_id": "ch07_wall_segment",
+				"x": 16,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_010",
+				"asset_id": "ch07_wall_segment",
+				"x": 17,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_011",
+				"asset_id": "ch07_wall_postern",
+				"x": 4,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_012",
+				"asset_id": "ch07_watch_bastion",
+				"x": 18,
+				"y": 14,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_013",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 4,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_014",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 5,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_015",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 6,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_016",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 7,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_017",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 8,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_018",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 9,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_019",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 10,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_020",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 11,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_021",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 12,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_022",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 13,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_023",
+				"asset_id": "ch07_wall_segment",
+				"x": 9,
+				"y": 15,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch07_w_024",
+				"asset_id": "ch07_wall_segment",
+				"x": 9,
+				"y": 16,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch07_w_025",
+				"asset_id": "ch07_watch_bastion",
+				"x": 9,
+				"y": 17,
+				"rotation": 1
+			},
+			{
+				"instance_id": "ch07_w_026",
+				"asset_id": "ch07_wall_segment",
+				"x": 10,
+				"y": 17,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_027",
+				"asset_id": "ch07_wall_postern",
+				"x": 11,
+				"y": 17,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_028",
+				"asset_id": "ch07_wall_segment",
+				"x": 12,
+				"y": 17,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_029",
+				"asset_id": "ch07_watch_bastion",
+				"x": 13,
+				"y": 17,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_030",
+				"asset_id": "ch07_wall_segment",
+				"x": 13,
+				"y": 15,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_031",
+				"asset_id": "ch07_wall_segment",
+				"x": 13,
+				"y": 16,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_outer_west_bastion",
+				"asset_id": "ch07_watch_bastion",
+				"x": 2,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_033",
+				"asset_id": "ch07_wall_segment",
+				"x": 3,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_034",
+				"asset_id": "ch07_wall_segment",
+				"x": 4,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_035",
+				"asset_id": "ch07_wall_segment",
+				"x": 5,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_036",
+				"asset_id": "ch07_wall_segment",
+				"x": 6,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_037",
+				"asset_id": "ch07_wall_segment",
+				"x": 7,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_038",
+				"asset_id": "ch07_wall_segment",
+				"x": 8,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_039",
+				"asset_id": "ch07_wall_segment",
+				"x": 10,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_040",
+				"asset_id": "ch07_wall_segment",
+				"x": 11,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_041",
+				"asset_id": "ch07_wall_segment",
+				"x": 12,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_042",
+				"asset_id": "ch07_wall_segment",
+				"x": 13,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_043",
+				"asset_id": "ch07_wall_segment",
+				"x": 14,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_044",
+				"asset_id": "ch07_wall_segment",
+				"x": 18,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_045",
+				"asset_id": "ch07_wall_segment",
+				"x": 19,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_046",
+				"asset_id": "ch07_wall_segment",
+				"x": 20,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_047",
+				"asset_id": "ch07_wall_segment",
+				"x": 21,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_048",
+				"asset_id": "ch07_west_breach",
+				"x": 9,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_049",
+				"asset_id": "ch07_watch_bastion",
+				"x": 22,
+				"y": 21,
+				"rotation": 0
+			},
+			{
+				"instance_id": "ch07_w_050",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 11,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_051",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 12,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_052",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 13,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_053",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 14,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_054",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 15,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_055",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 16,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_056",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 17,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_057",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 18,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_058",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 19,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_059",
+				"asset_id": "ch07_wall_segment",
+				"x": 22,
+				"y": 20,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_060",
+				"asset_id": "ch07_watch_bastion",
+				"x": 22,
+				"y": 10,
+				"rotation": 3
+			},
+			{
+				"instance_id": "ch07_w_061",
+				"asset_id": "ch07_wall_segment",
+				"x": 19,
+				"y": 10,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch07_w_062",
+				"asset_id": "ch07_wall_segment",
+				"x": 20,
+				"y": 10,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch07_w_063",
+				"asset_id": "ch07_wall_segment",
+				"x": 21,
+				"y": 10,
+				"rotation": 2
+			},
+			{
+				"instance_id": "ch07_battering_ram",
+				"asset_id": "ch07_battering_ram_wreck",
+				"x": 15,
+				"y": 24,
+				"rotation": 0
+			}
+		],
+		"playerUnits": [
+			{
+				"class": "swordsman",
+				"name": "主角",
+				"level": 7,
+				"x": 14,
+				"y": 19
+			}
+		],
+		"enemyUnits": [
+			{
+				"class": "archer",
+				"name": "河湾弩手",
+				"level": 7,
+				"x": 20,
+				"y": 22,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "archer",
+				"name": "河湾弩手",
+				"level": 7,
+				"x": 21,
+				"y": 22,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "archer",
+				"name": "河湾弩手",
+				"level": 7,
+				"x": 22,
+				"y": 22,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "archer",
+				"name": "河湾弩手",
+				"level": 7,
+				"x": 20,
+				"y": 23,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "archer",
+				"name": "河湾弩手",
+				"level": 7,
+				"x": 21,
+				"y": 23,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "archer",
+				"name": "河湾弩手",
+				"level": 7,
+				"x": 22,
+				"y": 23,
+				"asset_id": "unit_crossbowman"
+			},
+			{
+				"class": "lancer",
+				"name": "重枪手侧翼",
+				"level": 7,
+				"x": 4,
+				"y": 24,
+				"asset_id": "unit_imperial_halberdier"
+			},
+			{
+				"class": "lancer",
+				"name": "重枪手侧翼",
+				"level": 7,
+				"x": 5,
+				"y": 24,
+				"asset_id": "unit_imperial_halberdier"
+			},
+			{
+				"class": "lancer",
+				"name": "重枪手侧翼",
+				"level": 7,
+				"x": 6,
+				"y": 24,
+				"asset_id": "unit_imperial_halberdier"
+			},
+			{
+				"class": "lancer",
+				"name": "重枪手侧翼",
+				"level": 7,
+				"x": 7,
+				"y": 24,
+				"asset_id": "unit_imperial_halberdier"
+			},
+			{
+				"class": "lancer",
+				"name": "重枪手侧翼",
+				"level": 7,
+				"x": 8,
+				"y": 24,
+				"asset_id": "unit_imperial_halberdier"
+			},
+			{
+				"class": "lancer",
+				"name": "重枪手侧翼",
+				"level": 7,
+				"x": 9,
+				"y": 24,
+				"asset_id": "unit_imperial_halberdier"
+			},
+			{
+				"class": "lancer",
+				"name": "重枪手侧翼",
+				"level": 7,
+				"x": 4,
+				"y": 23,
+				"asset_id": "unit_imperial_halberdier"
+			},
+			{
+				"class": "lancer",
+				"name": "重枪手侧翼",
+				"level": 7,
+				"x": 5,
+				"y": 23,
+				"asset_id": "unit_imperial_halberdier"
+			},
+			{
+				"class": "soldier",
+				"name": "冲车推进兵",
+				"level": 7,
+				"x": 14,
+				"y": 24,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "冲车推进兵",
+				"level": 7,
+				"x": 17,
+				"y": 24,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "冲车推进兵",
+				"level": 7,
+				"x": 16,
+				"y": 23,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "knight",
+				"name": "降将亲卫",
+				"level": 8,
+				"x": 14,
+				"y": 25,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "降将亲卫",
+				"level": 8,
+				"x": 16,
+				"y": 25,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "降将亲卫",
+				"level": 8,
+				"x": 14,
+				"y": 23,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "knight",
+				"name": "降将亲卫",
+				"level": 8,
+				"x": 15,
+				"y": 23,
+				"asset_id": "unit_heavy_knight"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 10,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 11,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 12,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 13,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 14,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 15,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 16,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 17,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 18,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 19,
+				"y": 22,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 10,
+				"y": 23,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 11,
+				"y": 23,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 12,
+				"y": 23,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 13,
+				"y": 23,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 17,
+				"y": 23,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "soldier",
+				"name": "攻城步兵",
+				"level": 6,
+				"x": 18,
+				"y": 23,
+				"asset_id": "unit_imperial_soldier"
+			},
+			{
+				"class": "knight",
+				"name": "帝国降将",
+				"level": 10,
+				"x": 15,
+				"y": 25,
+				"is_boss": true,
+				"asset_id": "unit_heavy_knight"
+			}
+		],
+		"user_assets": {
+			"ch07_inner_keep_hall": {
+				"id": "ch07_inner_keep_hall",
+				"name": "雨晨内堡石木大厅",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_inner_keep_hall_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 1105172,
+				"sha256": "bfe0d0d888b736e63cc5e942e032823c3be148261c96512fab3c9e1f2c0e4a06",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"keep",
+					"hall"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 5,
+						"h": 5
+					},
+					"ground_width_px": 460,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.6992
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				}
+			},
+			"ch07_gabled_infirmary": {
+				"id": "ch07_gabled_infirmary",
+				"name": "内堡伤兵站与军械石屋",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_gabled_infirmary_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 1044632,
+				"sha256": "5523e75cece5b7f4a99b50aa25139f9e8b45e34fa21f947b47049ea05ceef205",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"infirmary",
+					"armory"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 4,
+						"h": 3
+					},
+					"ground_width_px": 409.8,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7227
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				}
+			},
+			"ch07_inner_gatehouse_open": {
+				"id": "ch07_inner_gatehouse_open",
+				"name": "敞升内闸双塔门楼",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_inner_gatehouse_open_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 945732,
+				"sha256": "08a74d9bdd32da62a612651e2dbd85f0dfc8c1f0ea1d73d6cd4665dedd50a300",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"gatehouse",
+					"open"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 3,
+						"h": 2
+					},
+					"ground_width_px": 402.8,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7266
+					},
+					"pivot_space": "frame",
+					"scale": 0.96,
+					"interior": {
+						"enabled": true,
+						"rows": [
+							"#D#",
+							"#D#"
+						],
+						"reveal_zoom": 3.9,
+						"hide_zoom": 3.8
+					}
+				}
+			},
+			"ch07_bell_tower_ruin": {
+				"id": "ch07_bell_tower_ruin",
+				"name": "坍塌警钟塔废墟",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_bell_tower_ruin_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 822825,
+				"sha256": "7bafe3b49825f6607495cf247c5cf54858ee482f3ad1b1144e70bcefccc29e7e",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"tower",
+					"ruin"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 2
+					},
+					"ground_width_px": 460,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7344
+					},
+					"pivot_space": "frame",
+					"scale": 0.95
+				}
+			},
+			"ch07_gate_breach": {
+				"id": "ch07_gate_breach",
+				"name": "外门破损缺口与木梁沙袋",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_gate_breach_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 791148,
+				"sha256": "7ac15910b7c673543529bcfbfa9fb50b8af64ad4b4026bcd5fef9785cee0a1ff",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"breach",
+					"barricade"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 3,
+						"h": 2
+					},
+					"ground_width_px": 427,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7441
+					},
+					"pivot_space": "frame",
+					"scale": 1,
+					"interior": {
+						"enabled": true,
+						"rows": [
+							"DDD",
+							"DDD"
+						],
+						"reveal_zoom": 3.9,
+						"hide_zoom": 3.8
+					}
+				}
+			},
+			"ch07_battering_ram_wreck": {
+				"id": "ch07_battering_ram_wreck",
+				"name": "倾覆燃烧包铁冲车",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_battering_ram_wreck_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 811941,
+				"sha256": "321a631a433c1be922f1741f230cd925060117b1a82c97a76430dd971ac68252",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"ram",
+					"wreck"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 2,
+						"h": 1
+					},
+					"ground_width_px": 454.5,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.6934
+					},
+					"pivot_space": "frame",
+					"scale": 0.8
+				}
+			},
+			"ch07_watch_bastion": {
+				"id": "ch07_watch_bastion",
+				"name": "方形城垛箭塔哨台",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_watch_bastion_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 846269,
+				"sha256": "45398e89401455691336adf49e03e4d51221d7f3efa202bd7fadf70f7d25854d",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"bastion",
+					"tower"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 240,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.84
+					},
+					"pivot_space": "frame",
+					"scale": 1.18
+				}
+			},
+			"ch07_wall_segment": {
+				"id": "ch07_wall_segment",
+				"name": "无缝灰石城垛直墙",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_wall_segment_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 19559,
+				"sha256": "83aca95b5629900f81f1d695a5a6eafdc1d841be9018f8fa78fad6f9c06fad90",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"wall",
+					"modular"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 448,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.75
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				}
+			},
+			"ch07_wall_postern": {
+				"id": "ch07_wall_postern",
+				"name": "无缝灰石拱门城墙",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_wall_postern_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 19908,
+				"sha256": "d7d93a19409a9f561a332f699db53fb42d496cd7e3f42195699625f29db16067",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"wall",
+					"gate",
+					"modular"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 448,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.75
+					},
+					"pivot_space": "frame",
+					"scale": 1,
+					"interior": {
+						"enabled": true,
+						"rows": [
+							"D"
+						],
+						"reveal_zoom": 3.9,
+						"hide_zoom": 3.8
+					}
+				}
+			},
+			"ch07_west_breach": {
+				"id": "ch07_west_breach",
+				"name": "西墙小型缺口与沙袋",
+				"kind": "building",
+				"image": "buildings/sheets_2048x512/ch07_west_breach_sheet.png",
+				"width": 2048,
+				"height": 512,
+				"bytes": 791148,
+				"sha256": "7ac15910b7c673543529bcfbfa9fb50b8af64ad4b4026bcd5fef9785cee0a1ff",
+				"saved": true,
+				"tags": [
+					"ch07",
+					"breach",
+					"barricade"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"direction_mode": "four_directions",
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 260,
+					"pivot": {
+						"x": 0.5,
+						"y": 0.7441
+					},
+					"pivot_space": "frame",
+					"scale": 0.62,
+					"interior": {
+						"enabled": true,
+						"rows": [
+							"D"
+						],
+						"reveal_zoom": 3.9,
+						"hide_zoom": 3.8
+					}
+				}
+			},
+			"ch07_plaza_stone": {
+				"id": "ch07_plaza_stone",
+				"name": "要塞广场灰白砖板",
+				"kind": "terrain",
+				"image": "tiles/ch07_plaza_stone.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 10262,
+				"sha256": "7edc285387659b6fbe4e5ae6a0b0f43b18fcdc8e8d374118e066d814945ea442",
+				"saved": true,
+				"tags": [
+					"stone",
+					"plaza"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch07_inner_slab": {
+				"id": "ch07_inner_slab",
+				"name": "内堡深蓝灰石板",
+				"kind": "terrain",
+				"image": "tiles/ch07_inner_slab.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8935,
+				"sha256": "9a56455fb7779e281d5e5bfe32436824a634f69ffb1ab498a6c830bf16ec686c",
+				"saved": true,
+				"tags": [
+					"stone",
+					"inner"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch07_battlement_fort": {
+				"id": "ch07_battlement_fort",
+				"name": "城垛防御砖台",
+				"kind": "terrain",
+				"image": "tiles/ch07_battlement_fort.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9910,
+				"sha256": "8c1ab3f1276a6340b39183a1dc94aa1edc81c3fd57f23b50e609cdaf6ed9cfe5",
+				"saved": true,
+				"tags": [
+					"fort",
+					"stone"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch07_dark_slate_cliff": {
+				"id": "ch07_dark_slate_cliff",
+				"name": "北岸粗粒深板岩",
+				"kind": "terrain",
+				"image": "tiles/ch07_dark_slate_cliff.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 8507,
+				"sha256": "734f0ed70b4f567918092e633db35829cf87a9515ee06cb17ce9e1e2daa78695",
+				"saved": true,
+				"tags": [
+					"mountain",
+					"cliff"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch07_gravel_slope": {
+				"id": "ch07_gravel_slope",
+				"name": "灰岩碎石坡地",
+				"kind": "terrain",
+				"image": "tiles/ch07_gravel_slope.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9638,
+				"sha256": "6313c2f215b9b2e05b04efc2930981bf7560dac26570acb9665745efac088d80",
+				"saved": true,
+				"tags": [
+					"rocky",
+					"slope"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch07_mud_slope": {
+				"id": "ch07_mud_slope",
+				"name": "前场砾石泥土坡",
+				"kind": "terrain",
+				"image": "tiles/ch07_mud_slope.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 10715,
+				"sha256": "cd61f0bfd60e3cedf9ce159c9cbf92c6dbe5510b5ad8989456fad5704e30d765",
+				"saved": true,
+				"tags": [
+					"dirt",
+					"mud"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch07_pier_stone": {
+				"id": "ch07_pier_stone",
+				"name": "走私码头条石板",
+				"kind": "terrain",
+				"image": "tiles/ch07_pier_stone.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 10151,
+				"sha256": "8b7a55033b17bbcb4c8992ef121555f29af886d27bfbd785e1be04d1956c1e5d",
+				"saved": true,
+				"tags": [
+					"stone",
+					"dock"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"ch07_moon_river": {
+				"id": "ch07_moon_river",
+				"name": "碎月深青河水",
+				"kind": "terrain",
+				"image": "tiles/ch07_moon_river.png",
+				"width": 128,
+				"height": 128,
+				"bytes": 9563,
+				"sha256": "0acd60fce35dcd7bb54e5cdead3abea829176bf515eb53377289a68db1838d82",
+				"saved": true,
+				"tags": [
+					"water",
+					"river"
+				],
+				"render": {
+					"mode": "full",
+					"crop": null,
+					"footprint": {
+						"w": 1,
+						"h": 1
+					},
+					"ground_width_px": 0,
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"scale": 1
+				}
+			},
+			"unit_crossbowman": {
+				"id": "unit_crossbowman",
+				"name": "弓弩手",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_crossbowman_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "5ecf8abe58fc073348d4eb8da2a4dbd20af0f8b4a30f6972eef2790cf5c5e43a",
+				"bytes": 94193,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "36b4dfe6c4fdf8dd07ec43b2447351af8fee6e54a53e87bef0fcf37eb7e44476",
+						"bytes": 1317,
+						"width": 128,
+						"height": 128
+					}
+				}
+			},
+			"unit_imperial_halberdier": {
+				"id": "unit_imperial_halberdier",
+				"name": "帝国重戟兵",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_imperial_halberdier_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "581ff532dbcc0990a7462a92acda33a437ef1a2b738d9cfb6346e1b1d6272ae3",
+				"bytes": 78745,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "a6671f71ed04ea1b498ea550a329059aa6fae8063bf5b4be979b0d2b1352adbc",
+						"bytes": 1221,
+						"width": 128,
+						"height": 128
+					}
+				}
+			},
+			"unit_imperial_soldier": {
+				"id": "unit_imperial_soldier",
+				"name": "帝国步兵",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_imperial_soldier_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "0731eddfd6b5e4cc453c3411d73c622b5f123e542c88f34045bf149ca480b1cb",
+				"bytes": 97806,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "fda346395294e77da46c4f73c50518dd91c672adfbdb7e404d0395835c2b6dc2",
+						"bytes": 1338,
+						"width": 128,
+						"height": 128
+					}
+				}
+			},
+			"unit_heavy_knight": {
+				"id": "unit_heavy_knight",
+				"name": "重甲卫兵",
+				"kind": "character",
+				"tags": [
+					"战斗单位",
+					"小兵"
+				],
+				"image": "unit_heavy_knight_frames64_384x832.png",
+				"animation": {
+					"frame_width": 64,
+					"frame_height": 64,
+					"actions": {
+						"idle": {
+							"frames": [
+								30,
+								31,
+								32,
+								33,
+								34,
+								35
+							],
+							"fps": 8
+						},
+						"run": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"attack": {
+							"frames": [
+								6,
+								7,
+								8,
+								9,
+								10,
+								11
+							],
+							"fps": 9
+						},
+						"hurt": {
+							"frames": [
+								0
+							]
+						},
+						"downed": {
+							"frames": [
+								24
+							]
+						},
+						"run_down": {
+							"frames": [
+								42,
+								43,
+								44,
+								45,
+								46,
+								47
+							],
+							"fps": 10
+						},
+						"run_left": {
+							"frames": [
+								48,
+								49,
+								50,
+								51,
+								52,
+								53
+							],
+							"fps": 10
+						},
+						"run_up": {
+							"frames": [
+								54,
+								55,
+								56,
+								57,
+								58,
+								59
+							],
+							"fps": 10
+						},
+						"walk_down": {
+							"frames": [
+								60,
+								61,
+								62,
+								63,
+								64,
+								65
+							],
+							"fps": 7
+						},
+						"walk_left": {
+							"frames": [
+								66,
+								67,
+								68,
+								69,
+								70,
+								71
+							],
+							"fps": 7
+						},
+						"walk_up": {
+							"frames": [
+								72,
+								73,
+								74,
+								75,
+								76,
+								77
+							],
+							"fps": 7
+						}
+					}
+				},
+				"render": {
+					"pivot": {
+						"x": 0.5,
+						"y": 1
+					},
+					"pivot_space": "frame",
+					"scale": 1
+				},
+				"sha256": "90404cb9ac99062645ea5ddceeb6287e4d05df06d331ac23457d629b9ef07279",
+				"bytes": 102398,
+				"width": 384,
+				"height": 832,
+				"profile": {
+					"avatar": {
+						"sha256": "f8ffdfb942afc7c30f2d64296bf3fb9193bb3da73ca422747960f8c9e04f0a18",
+						"bytes": 1414,
+						"width": 128,
+						"height": 128
+					}
+				}
+			}
+		},
+		"reinforcements": [
+			{
+				"turn": 4,
+				"units": [
+					{
+						"class": "archer",
+						"name": "河湾弩车队",
+						"level": 7,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩车队",
+						"level": 7,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩车队",
+						"level": 7,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩车队",
+						"level": 7,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩车队",
+						"level": 7,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩车队",
+						"level": 7,
+						"asset_id": "unit_crossbowman"
+					}
+				],
+				"positions": [
+					{
+						"x": 20,
+						"y": 24
+					},
+					{
+						"x": 21,
+						"y": 24
+					},
+					{
+						"x": 22,
+						"y": 24
+					},
+					{
+						"x": 20,
+						"y": 25
+					},
+					{
+						"x": 19,
+						"y": 24
+					},
+					{
+						"x": 18,
+						"y": 24
+					}
+				]
+			},
+			{
+				"turn": 8,
+				"units": [
+					{
+						"class": "lancer",
+						"name": "重枪手增援",
+						"level": 8,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手增援",
+						"level": 8,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手增援",
+						"level": 8,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手增援",
+						"level": 8,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手增援",
+						"level": 8,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手增援",
+						"level": 8,
+						"asset_id": "unit_imperial_halberdier"
+					}
+				],
+				"positions": [
+					{
+						"x": 4,
+						"y": 25
+					},
+					{
+						"x": 5,
+						"y": 25
+					},
+					{
+						"x": 6,
+						"y": 25
+					},
+					{
+						"x": 7,
+						"y": 25
+					},
+					{
+						"x": 8,
+						"y": 25
+					},
+					{
+						"x": 9,
+						"y": 25
+					}
+				]
+			},
+			{
+				"turn": 12,
+				"units": [
+					{
+						"class": "knight",
+						"name": "降将大旗亲卫",
+						"level": 8,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将大旗亲卫",
+						"level": 8,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将大旗亲卫",
+						"level": 8,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将大旗亲卫",
+						"level": 8,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "备用撞木组",
+						"level": 7,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "备用撞木组",
+						"level": 7,
+						"asset_id": "unit_imperial_soldier"
+					}
+				],
+				"positions": [
+					{
+						"x": 14,
+						"y": 26
+					},
+					{
+						"x": 15,
+						"y": 26
+					},
+					{
+						"x": 17,
+						"y": 26
+					},
+					{
+						"x": 18,
+						"y": 26
+					},
+					{
+						"x": 18,
+						"y": 25
+					},
+					{
+						"x": 19,
+						"y": 25
+					}
+				]
+			}
+		],
+		"initialRoster": [
+			{
+				"class": "swordsman",
+				"name": "主角挚友",
+				"level": 7
+			},
+			{
+				"class": "knight",
+				"name": "骑士团副官",
+				"level": 8
+			},
+			{
+				"class": "lancer",
+				"name": "老将盾卫",
+				"level": 8
+			},
+			{
+				"class": "archer",
+				"name": "佣兵弓手",
+				"level": 7
+			},
+			{
+				"class": "pegasusKnight",
+				"name": "天马斥候",
+				"level": 7
+			},
+			{
+				"class": "mage",
+				"name": "精灵同伴",
+				"level": 7
+			},
+			{
+				"class": "priest",
+				"name": "随军司祭",
+				"level": 7
+			},
+			{
+				"class": "assassin",
+				"name": "黑市窃贼",
+				"level": 7
+			}
+		],
+		"deploymentLimit": 9,
+		"difficultyUnits": {
+			"squire": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 7,
+						"x": 14,
+						"y": 19
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 20,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 21,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 22,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 20,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 21,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 22,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 4,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 5,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 6,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 7,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 8,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 9,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 4,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 5,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 14,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 17,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 16,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 14,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 16,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 14,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 15,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 10,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 11,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 12,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 13,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 14,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 15,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 16,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 17,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "knight",
+						"name": "帝国降将",
+						"level": 10,
+						"x": 15,
+						"y": 25,
+						"is_boss": true,
+						"asset_id": "unit_heavy_knight"
+					}
+				],
+				"deploymentLimit": 9
+			},
+			"regular": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 7,
+						"x": 14,
+						"y": 19
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 20,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 21,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 22,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 20,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 21,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 22,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 4,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 5,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 6,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 7,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 8,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 9,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 4,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 5,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 14,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 17,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 16,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 14,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 16,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 14,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 15,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 10,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 11,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 12,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 13,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 14,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 15,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 16,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 17,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 18,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 19,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 10,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 11,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "knight",
+						"name": "帝国降将",
+						"level": 10,
+						"x": 15,
+						"y": 25,
+						"is_boss": true,
+						"asset_id": "unit_heavy_knight"
+					}
+				],
+				"deploymentLimit": 9
+			},
+			"hero": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 7,
+						"x": 14,
+						"y": 19
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 20,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 21,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 22,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 20,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 21,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 22,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 4,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 5,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 6,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 7,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 8,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 9,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 4,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 5,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 14,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 17,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 16,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 14,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 16,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 14,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 15,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 10,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 11,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 12,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 13,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 14,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 15,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 16,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 17,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 18,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 19,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 10,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 11,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 12,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 13,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 17,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 18,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "knight",
+						"name": "帝国降将",
+						"level": 10,
+						"x": 15,
+						"y": 25,
+						"is_boss": true,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手支援1",
+						"level": 7,
+						"x": 20,
+						"y": 20,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手支援2",
+						"level": 7,
+						"x": 19,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼支援3",
+						"level": 7,
+						"x": 7,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼支援4",
+						"level": 7,
+						"x": 5,
+						"y": 22,
+						"asset_id": "unit_imperial_halberdier"
+					}
+				],
+				"deploymentLimit": 9
+			},
+			"legend": {
+				"playerUnits": [
+					{
+						"class": "swordsman",
+						"name": "主角",
+						"level": 7,
+						"x": 14,
+						"y": 19
+					}
+				],
+				"enemyUnits": [
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 20,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 21,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 22,
+						"y": 22,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 20,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 21,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手",
+						"level": 7,
+						"x": 22,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 4,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 5,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 6,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 7,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 8,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 9,
+						"y": 24,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 4,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼",
+						"level": 7,
+						"x": 5,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 14,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 17,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "冲车推进兵",
+						"level": 7,
+						"x": 16,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 14,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 16,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 14,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫",
+						"level": 8,
+						"x": 15,
+						"y": 23,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 10,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 11,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 12,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 13,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 14,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 15,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 16,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 17,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 18,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 19,
+						"y": 22,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 10,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 11,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 12,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 13,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 17,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵",
+						"level": 6,
+						"x": 18,
+						"y": 23,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "knight",
+						"name": "帝国降将",
+						"level": 10,
+						"x": 15,
+						"y": 25,
+						"is_boss": true,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手支援1",
+						"level": 7,
+						"x": 20,
+						"y": 20,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "archer",
+						"name": "河湾弩手支援2",
+						"level": 7,
+						"x": 19,
+						"y": 23,
+						"asset_id": "unit_crossbowman"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼支援3",
+						"level": 7,
+						"x": 7,
+						"y": 23,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "lancer",
+						"name": "重枪手侧翼支援4",
+						"level": 7,
+						"x": 5,
+						"y": 22,
+						"asset_id": "unit_imperial_halberdier"
+					},
+					{
+						"class": "knight",
+						"name": "降将亲卫支援5",
+						"level": 8,
+						"x": 17,
+						"y": 25,
+						"asset_id": "unit_heavy_knight"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵支援6",
+						"level": 6,
+						"x": 12,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵支援7",
+						"level": 6,
+						"x": 18,
+						"y": 20,
+						"asset_id": "unit_imperial_soldier"
+					},
+					{
+						"class": "soldier",
+						"name": "攻城步兵支援8",
+						"level": 6,
+						"x": 11,
+						"y": 24,
+						"asset_id": "unit_imperial_soldier"
+					}
+				],
+				"deploymentLimit": 9
+			}
+		}
+	}
+}

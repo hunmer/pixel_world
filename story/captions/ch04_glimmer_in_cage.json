@@ -185,7 +185,8 @@
         {
           "speaker": "priest",
           "emotion": "shock",
-          "text": "（……那枚银白色的母晶……难道她是……）"
+          "text": "（……那枚银白色的母晶……难道她是……）",
+          "voice_slot": "thinking"
         },
         {
           "speaker": "pegasus",

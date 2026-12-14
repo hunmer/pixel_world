@@ -104,7 +104,7 @@ static func parse_config(data: Dictionary, opts: Dictionary = {}) -> Dictionary:
 		if not probe.get("ok", false):
 			return fail.call("关卡 %s source 无法装载：%s" % [level_id, str(probe.get("error", ""))])
 		var chapter: Dictionary = probe.get("chapter", {})
-		if chapter.get("playerUnits", []).is_empty():
+		if chapter.get("playerUnits", []).is_empty() and chapter.get("initialRoster", []).is_empty():
 			return fail.call("关卡 %s 没有玩家单位槽位，无法作为冒险关卡" % level_id)
 		var level := {
 			"index": levels.size(),
