@@ -169,3 +169,16 @@ test("validateStoryDocument：流程支持多出边、同源复用，并严格�
     assert.equal(validate(flows)?.path, `document.${path}`)
   }
 })
+
+test("validateStoryDocument：跨组连线可分支，目标必须是另一个现有分组", () => {
+  const group = (id, transitions) => ({ id, name: id, nodes: [], edges: [], transitions })
+  const a = { id: "route-a", to: "a", label: "A 路线" }
+  const b = { id: "route-b", to: "b" }
+  const validate = (transitions) => validateStoryDocument({
+    flows: [group("main", transitions), group("a"), group("b")],
+  }, [])
+  assert.equal(validate([a, b]), null)
+  assert.equal(validate([a, { ...b, to: "missing" }]).path, "document.flows[0].transitions[1].to")
+  assert.equal(validate([{ ...a, to: "main" }]).path, "document.flows[0].transitions[0].to")
+  assert.equal(validate([a, { ...b, id: a.id }]).path, "document.flows[0].transitions[1].id")
+})

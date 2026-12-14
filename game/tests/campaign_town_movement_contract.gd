@@ -14,12 +14,19 @@ func _run() -> void:
 	})
 	var town = load("res://scripts/scenes/campaign_town.gd").new()
 	town.chapter = loaded.chapter
+	for action in ["units", "deploy", "skilltree", "shop", "inventory", "exit", "exit"]:
+		town._facilities.append({"action": action, "label": action, "cells": [Vector2i(0, 1)]})
 	var main = load("res://scenes/Campaign.tscn").instantiate()
 	main.srpg_ui = false
 	root.add_child(main)
 	main._screens.add_child(town)
 	main._town = town
 	main._show_town()
+	await process_frame
+	await process_frame
+	var bgm := root.get_node("Bgm") as AudioStreamPlayer
+	var original := bgm.stream
+	var shortcuts_ok := _check_shortcuts(town, main, bgm)
 	var sfx := root.get_node("Sfx")
 	var frames := {}
 	var steps := 0
@@ -51,11 +58,43 @@ func _run() -> void:
 		ok = await _check_clicks(town)
 	main.queue_free()
 	await process_frame
-	quit(0 if ok else 1)
+	quit(0 if ok and shortcuts_ok and bgm.stream == original else 1)
+
+
+func _check_shortcuts(town: Node, main: Node, bgm: AudioStreamPlayer) -> bool:
+	var left := town.get_node("LeftShortcuts")
+	var right := town.get_node("RightShortcuts")
+	var actions := []
+	var map_clicks := []
+	town.facility_requested.connect(func(action): actions.append(action))
+	main._screens.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.pressed:
+			map_clicks.append(event.position))
+	town.interact()
+	town._route.append(Vector2i.ZERO)
+	for button: Button in left.get_children() + right.get_children():
+		var rect := button.get_global_rect()
+		if button.icon == null or not root.get_visible_rect().encloses(rect):
+			return false
+		if (rect.get_center().x < root.get_visible_rect().size.x / 2) != (button.get_parent() == left):
+			return false
+		_click_at(rect.get_center())
+	var music := right.get_node("music") as Button
+	var first := bgm.stream
+	_click_at(music.get_global_rect().get_center())
+	var switched: bool = first != bgm.stream and bgm.playing and bgm.stream.loop
+	print("快捷入口=%s 点击穿透=%s 切歌=%s" % [actions, map_clicks, switched])
+	return actions == ["units", "units", "deploy", "skilltree", "shop", "inventory", "exit"] \
+			and map_clicks.is_empty() and town._route.is_empty() and switched
+
 
 func _click(town: Node, cell: Vector2i) -> void:
+	_click_at(town.renderer.top_center_for(cell.x, cell.y))
+
+
+func _click_at(point: Vector2) -> void:
 	var event := InputEventMouseButton.new()
-	event.position = town.renderer.top_center_for(cell.x, cell.y)
+	event.position = point
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
 	root.push_input(event, true)

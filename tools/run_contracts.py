@@ -423,11 +423,16 @@ def run_contract(
 	log_path.write_text(output, encoding="utf-8")
 	if verbose and output:
 		sys.stdout.write(f"[{contract.name}] {output}")
-	if proc.returncode == 0:
-		status = "pass"
-	else:
-		status = "fail"
+	status = "pass" if proc.returncode == 0 else "fail"
 	reason = native_note
+	# Godot 4.7 can exit 0 after failing to compile the requested script.
+	if status == "pass":
+		for line in output.splitlines():
+			if line.startswith(("SCRIPT ERROR:", 'ERROR: Failed to load script "',
+			                    "ERROR: Can't load script:", "ERROR: Attempt to open script '")):
+				status = "fail"
+				reason = f"{native_note}Godot 退出码为 0 但脚本报错：{line[:300]}"
+				break
 	return RunResult(
 		contract.name, status, proc.returncode, elapsed, str(log_path), command, reason, accelerated,
 	)

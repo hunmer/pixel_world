@@ -28,7 +28,6 @@ func setup(board: Node, renderer: Node, grid: GridSystem, chapter: Dictionary, s
 
 func spawn(u: Dictionary) -> void:
 	var us := UnitSprite3D.new()
-	us.equipment = UnitSprite3D.WeaponVisual.resolve(u, _chapter)
 	us.portrait_receives_battle_light = true
 	us.battle_sun = _sunlight.sun
 	us.show_profession_icon = true

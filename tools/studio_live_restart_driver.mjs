@@ -4,7 +4,7 @@
 // 场景（对应验收标准「服务端普通保存至少四次且推荐切换后，旧进程仍能读取它
 // 启动时固定的关卡与素材；新进程读最新；未发布文件保持 404，不生成客户端副本」）：
 //   1) 隔离目录里启动真实 game-archive 服务器（STUDIO_DATABASE/STUDIO_PORT 指向
-//      临时区；启动播种固定档案 + 启动自愈重建 live 视图）；
+//      临时区；显式播种隔离六关夹具，发布生成 live 视图）；
 //   2) 嵌套 Godot 进程 №1：res://tools/studio_live_probe.gd 原位读取固定档案；
 //   3) 进程 №1 以等待模式运行（load 后停在等待文件），期间服务端普通保存四次
 //      （PUT /levels/:id 连续改四次关卡名，不产生新发布），再正式发布新版本（推荐
@@ -24,7 +24,9 @@
 
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { access, mkdtemp, rm, readFile, readdir, writeFile } from "node:fs/promises"
+import { access, mkdir, mkdtemp, rm, readFile, readdir, writeFile } from "node:fs/promises"
+import { seedBuiltinContent } from "../game-archive/server/seed-builtin.mjs"
+import { encodeRgbaPng } from "../game-archive/server/thumbnails.mjs"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
@@ -131,7 +133,7 @@ async function fileExists(path) {
 function startProbe(syncRoot, phase, extraEnv = {}) {
 	const child = spawn(godotBin, ["--headless", "--path", gameRoot, "--script", probeScript], {
 		cwd: gameRoot,
-		env: { ...process.env, STUDIO_SYNC_ROOT: syncRoot, ...extraEnv },
+		env: { ...process.env, BREAKPOINT_RUNTIME_PORT: "0", STUDIO_SYNC_ROOT: syncRoot, ...extraEnv },
 		stdio: ["ignore", "pipe", "pipe"],
 	})
 	const getOutput = attachOutputCollector(child)
@@ -155,6 +157,29 @@ async function probeReport(phase, probe) {
 	return JSON.parse(reportLine.slice("LIVE_PROBE_JSON ".length))
 }
 
+async function seedFixture(baseUrl, workDir) {
+	const root = join(workDir, "fixture")
+	const maps = join(root, "data", "battlefields")
+	const sheets = join(root, "characters", "story_cast")
+	await mkdir(maps, { recursive: true })
+	await mkdir(sheets, { recursive: true })
+	await writeFile(join(sheets, "hero.png"), encodeRgbaPng(384, 768, Buffer.alloc(384 * 768 * 4, 255)))
+	const levels = []
+	for (let i = 0; i < 6; i++) {
+		const id = i === 0 ? "plains_skirmish" : `restart_${i}`
+		const name = `重启测试第${i + 1}关`
+		levels.push({ id, name, source: `battlefields/${id}.json` })
+		await writeFile(join(maps, `${id}.json`), JSON.stringify({
+			id, name, rows: ["....", "....", "....", "..f."],
+			playerUnits: [{ class: "swordsman", characterId: "hero", name: "斥候", level: 3, x: 0, y: 1 }],
+			enemyUnits: [{ class: "berserker", name: "守卫", level: 3, x: 2, y: 1 }],
+		}))
+	}
+	await writeFile(join(root, "data", "campaign.json"), JSON.stringify({ levels }))
+	const result = await seedBuiltinContent({ baseUrl, gameRoot: root, contentRoot: root, includePlaceables: false })
+	if (!result.campaignVersion) throw new Error(result.error || "六关夹具未发布")
+}
+
 async function main() {
 	expect(godotBin.length > 0, "Godot 可执行文件已提供（--godot 或 GODOT_BIN）")
 	if (!godotBin) throw new Error("缺少 Godot 可执行文件")
@@ -169,6 +194,10 @@ async function main() {
 		env: {
 			...process.env,
 			STUDIO_DATABASE: database,
+			STUDIO_SEED_BUILTIN: "0",
+			STUDIO_MAPS_ROOT: "",
+			STUDIO_RELEASES_ROOT: "",
+			STUDIO_ASSETS_ROOT: "",
 			STUDIO_GAME_ROOT: gameRoot,
 			STUDIO_PORT: String(port),
 		},
@@ -177,7 +206,8 @@ async function main() {
 	const getServerOutput = attachOutputCollector(server)
 	let seeded = false
 	try {
-		// 服务器就绪 = 目录里出现固定档案（播种完成之后再继续）。
+		await waitUntil(async () => (await fetchJson(`${baseUrl}/api/v1/catalog`)).status === 200, timeoutMs, "服务器启动")
+		await seedFixture(baseUrl, workDir)
 		await waitUntil(async () => {
 			const response = await fetchJson(`${baseUrl}/api/v1/catalog`)
 			const projects = response.json?.projects ?? []
@@ -234,7 +264,8 @@ async function main() {
 			STUDIO_LIVE_WAIT_FILE: waitFile,
 			STUDIO_LIVE_STATE_FILE: stateFile,
 		})
-		await waitUntil(() => fileExists(stateFile), 30000, "进程 1 状态文件（live 清单已捕获）")
+		await waitUntil(async () => (await fileExists(stateFile)) || probe1.child.exitCode !== null || !!probe1.child.signalCode, 30000, "进程 1 状态文件（live 清单已捕获）")
+		if (!(await fileExists(stateFile))) throw new Error(`探针提前退出：${probe1.getOutput().slice(-1600)}`)
 
 		// —— 定位服务端关卡信封（按旧名字；关卡 id 是 UUID）——
 		const levelsList = await fetchJson(`${baseUrl}/api/v1/projects/${FIXED_PROJECT_ID}/levels`)
@@ -372,7 +403,7 @@ async function main() {
 				"进程 1：消费的素材包含 char_* 角色图集",
 			)
 			expect(phase1.zero_copy === true, "进程 1：零客户端内容副本（无烘焙派生物）")
-			expect(phase1.live_layout_ok === true, "进程 1：live 布局 = manifest + blobs/history 子目录")
+			expect(phase1.live_layout_ok === true, "进程 1：live 布局 = manifest + blobs/history/index 子目录")
 		}
 
 		// —— 进程 2（模拟重启）：全新 Godot 进程原位读取 ——
@@ -392,7 +423,7 @@ async function main() {
 			expect(phase2.level_ok === true, "进程 2：关卡惰性加载成功")
 			expect(phase2.consumption?.ok === true, "进程 2：角色素材消费链保持可用")
 			expect(phase2.zero_copy === true, "进程 2：零客户端内容副本")
-			expect(phase2.live_layout_ok === true, "进程 2：live 布局 = manifest + blobs/history 子目录")
+			expect(phase2.live_layout_ok === true, "进程 2：live 布局 = manifest + blobs/history/index 子目录")
 		}
 
 		// 服务器侧交叉验证：live 私有库战役 blob 确实是最新草稿名（驱动读磁盘）。

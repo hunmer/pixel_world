@@ -195,17 +195,15 @@ static func hud_model(
 ## 指令清单（仅文案与可用性；执行由 battle.gd 状态机决定）。
 static func commands_model(
 	unit: Dictionary,
-	attack_targets: Array,
-	has_skills: bool,
+	_attack_targets: Array,
+	_has_skills: bool,
 	has_items: bool,
 	panel_enabled: bool
 ) -> Array:
 	var selected := not unit.is_empty()
 	return [
-		{"id": CMD_ATTACK, "label": "攻击" if attack_targets.size() != 1 else "攻击（1 目标）",
-			"icon": "icon_swords.png", "enabled": selected and not attack_targets.is_empty()},
-		{"id": CMD_SKILL, "label": "技能", "icon": "icon_flame.png", "enabled": selected and has_skills},
-		{"id": CMD_ITEM, "label": "物品", "icon": "icon_potion.png", "enabled": selected and has_items},
+		{"id": CMD_ATTACK, "label": "攻击", "icon": "icon_swords.png", "enabled": selected},
+		{"id": CMD_ITEM, "label": "随身物品", "icon": "icon_potion.png", "enabled": selected and has_items},
 		{"id": CMD_WAIT, "label": "待机", "icon": "icon_shield.png", "enabled": selected},
 		{"id": CMD_CANCEL, "label": "取消", "icon": "icon_close.png", "enabled": selected},
 		{"id": CMD_PANEL, "label": "情报面板", "icon": "icon_scroll.png", "enabled": panel_enabled},
@@ -292,7 +290,7 @@ static func skills_model(unit: Dictionary) -> Array:
 			"usable": usable_ids.has(sid),
 			"disabled_reason": reason,
 			"selectable": false,
-			"select_hint": "确认预览阶段不可切换战技：请取消后经左侧战技菜单选择",
+			"select_hint": "返回攻击菜单切换战技",
 		})
 	return out
 

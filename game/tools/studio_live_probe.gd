@@ -96,7 +96,7 @@ func _probe() -> Dictionary:
 		"live_skeleton_only": live_files.size() == 1 and String(live_files[0]) == "manifest.json",
 		"live_dirs": live_dirs.map(func (value): return String(value)),
 		"live_layout_ok": live_files.size() == 1 and String(live_files[0]) == "manifest.json"
-			and live_dirs.all(func (value): return String(value) == "blobs" or String(value) == "history"),
+			and live_dirs.size() == 3 and live_dirs.has("blobs") and live_dirs.has("history") and live_dirs.has("index"),
 	}
 
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { once } from "node:events"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
@@ -48,16 +48,17 @@ const chaptersFixture = [
   },
 ]
 
-async function startStudio(t) {
+async function startStudio(t, launchStoryPreview) {
   const directory = await mkdtemp(join(tmpdir(), "game-archive-story-"))
   t.after(() => rm(directory, { force: true, recursive: true }))
   const mapsRoot = join(directory, "maps")
-  const server = createApp({ database: join(directory, "projects.json"), mapsRoot }).listen(0, "127.0.0.1")
+  const resourcesRoot = join(directory, "resources")
+  const server = createApp({ database: join(directory, "projects.json"), mapsRoot, resourcesRoot, launchStoryPreview }).listen(0, "127.0.0.1")
   await once(server, "listening")
   const base = `http://127.0.0.1:${server.address().port}`
   const stop = () => new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
   t.after(() => stop())
-  return { base, mapsRoot }
+  return { base, mapsRoot, resourcesRoot }
 }
 
 // 把 fixture 章节直接落盘到项目源目录（等价于导入完成后的状态），返回源目录路径。
@@ -84,6 +85,55 @@ async function createProject(base) {
   const { project } = await response.json()
   return project.id
 }
+
+test("故事试玩保存视频引用，按修订启动整组或单个节点", async (t) => {
+  const launches = []
+  const { base, mapsRoot, resourcesRoot } = await startStudio(t, async (payload) => launches.push(payload))
+  const projectId = await createProject(base)
+  await seedStorySource(mapsRoot, projectId)
+  const projectResources = join(resourcesRoot, projectId)
+  await mkdir(join(projectResources, "videos"), { recursive: true })
+  const refId = "videos/开场.ogv"
+  const videoFile = join(projectResources, refId)
+  await writeFile(videoFile, "fixture")
+  const otherProject = await createProject(base)
+  const otherVideo = join(resourcesRoot, otherProject, "outside.ogv")
+  await mkdir(join(resourcesRoot, otherProject))
+  await writeFile(otherVideo, "fixture")
+  await symlink(otherVideo, join(projectResources, "escape.ogv"), "file")
+
+  const api = `/api/v1/projects/${projectId}/story`
+  const position = { x: 0, y: 0 }
+  const video = { id: "intro", kind: "video", refId, position }
+  const dialogue = { id: "talk", kind: "scene", refId: "ch02_pre_battle", position }
+  const flow = {
+    id: "flow1", name: "开场", nodes: [video, dialogue], edges: [{ id: "next", from: "intro", to: "talk" }],
+  }
+  for (const invalid of ["escape.ogv", `../${otherProject}/outside.ogv`, "videos/missing.ogv", "videos/开场.mp4"]) {
+    const response = await request(base, "PUT", api, { revision: 0, document: { flows: [{ ...flow, nodes: [{ ...video, refId: invalid }, dialogue] }] } })
+    assert.equal(response.status, 400)
+    assert.equal((await response.json()).path, "document.flows[0].nodes[0].refId")
+  }
+  const saved = await request(base, "PUT", api, { revision: 0, document: { flows: [flow] } })
+  assert.equal(saved.status, 200)
+  assert.deepEqual((await saved.json()).document.flows, [flow])
+  const play = (revision, nodeId) => request(base, "POST", `${api}/play`, { revision, flowId: flow.id, nodeId })
+  assert.equal((await play(0)).status, 409)
+  assert.equal((await play(1, "bad-node")).status, 400)
+  assert.equal(launches.length, 0)
+
+  assert.equal((await play(1)).status, 204)
+  assert.deepEqual(launches[0], {
+    flow,
+    chapters: [{ ...chaptersFixture[1], scenes: [chaptersFixture[1].scenes[0]] }],
+    videos: { [refId]: await realpath(videoFile) },
+  })
+  await rm(videoFile)
+  assert.equal((await play(1)).status, 400)
+  assert.equal((await play(1, "talk")).status, 204)
+  assert.equal(launches[1].nodeId, "talk")
+  assert.deepEqual(launches[1].videos, {})
+})
 
 test("故事档案：虚拟信封首读 → 首存（0→1）→ 修订自增与 409 乐观锁", async (t) => {
   const { base, mapsRoot } = await startStudio(t)

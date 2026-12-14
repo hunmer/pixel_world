@@ -68,6 +68,7 @@ var _anim: Node = null
 var _fx: Node = null
 
 ## 演出状态（真实单位引用仅只读：武器/职业查询）。
+var weapon_chapter: Dictionary = {}
 var _enabled := false
 var _presenting := false
 var _skip_requested := false
@@ -288,7 +289,7 @@ func _build_stage(event: Dictionary, participants: Array = []) -> void:
 		var original: UnitSprite3D = _source_sprites.get(unit_id)
 		if is_instance_valid(original):
 			sprite.copy_battle_visual(original)
-		sprite.setup_stage(proxy, _camera, visual_facing)
+		sprite.setup_stage(proxy, _camera, visual_facing, weapon_chapter)
 		sprite.set_facing_world(slot[&"facing"])
 		_sprites[unit_id] = sprite
 		if show_floor:

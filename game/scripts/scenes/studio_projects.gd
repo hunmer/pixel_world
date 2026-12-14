@@ -7,6 +7,7 @@ const View = preload("res://scripts/scenes/studio_projects_view.gd")
 const Client = preload("res://scripts/studio/studio_client.gd")
 const LocalSyncScript = preload("res://scripts/studio/studio_local_sync.gd")
 const Package = preload("res://scripts/studio/studio_package.gd")
+const LiveWatcherScript = preload("res://scripts/studio/studio_live_watcher.gd")
 const ModalScript = preload("res://scripts/scenes/campaign_modal.gd")
 const CAMPAIGN_SCENE := "res://scenes/Campaign.tscn"
 const PREFERENCES := Client.PREFERENCES
@@ -36,7 +37,14 @@ func _ready() -> void:
 	_view.play_requested.connect(_play)
 	_view.cancel_requested.connect(_client.cancel)
 	_view.back_requested.connect(_back)
+	_view.hot_reload_toggled.connect(_toggle_hot_reload)
 	_preferences.load(preferences_path)
+	# 战场热更新偏好与目录偏好同文件（[development] battle_hot_reload）。
+	LiveWatcherScript.preferences_path = preferences_path
+	_view.set_hot_reload(
+		LiveWatcherScript.preference_enabled(),
+		true,
+		_hot_reload_hint_text())
 	var saved := str(_preferences.get_value("catalog", "url", ""))
 	var first_launch := saved.is_empty()
 	_view.set_address(saved if not first_launch else LocalSyncScript.DEFAULT_BASE_URL)
@@ -152,7 +160,7 @@ func _play_local(project_id: String, version: String) -> void:
 
 
 func _install_from_catalog(project_id: String, version: String) -> void:
-	var current := _client.installer.active_version(_server_id, project_id)
+	var current: String = _client.installer.active_version(_server_id, project_id)
 	if not current.is_empty() and version.to_int() > current.to_int():
 		await _update_project(project_id, current, version)
 	else:
@@ -242,7 +250,7 @@ func _update_project(project_id: String, current: String, latest: String) -> voi
 		and preferred[0] == _server_id and preferred[1] == project_id and preferred[2] is String
 	var source_version: String = preferred[2] if is_preferred else current
 	var previous := _client.load_installed_chapter(_server_id, project_id, source_version)
-	var active := _client.installer.active_version(_server_id, project_id)
+	var active: String = _client.installer.active_version(_server_id, project_id)
 	var updated := await _install(project_id, latest, previous)
 	if not updated.get("ok", false):
 		return
@@ -259,7 +267,7 @@ func _play(server_id: String, project_id: String, version: String) -> void:
 	var installed: Dictionary = _client.load_installed_chapter(server_id, project_id, version)
 	if _show_error(installed):
 		return
-	var installer := _client.installer
+	var installer = _client.installer
 	if _open_campaign(installed, func(source: String) -> Dictionary:
 		return installer.load_campaign_level(installed, source)):
 		Client.remember_campaign(preferences_path, installed)
@@ -279,6 +287,22 @@ func _open_campaign(installed: Dictionary, load_level: Callable) -> bool:
 func _back() -> void:
 	_client.cancel()
 	get_tree().change_scene_to_file(CAMPAIGN_SCENE)
+
+
+## 工作室开关：写偏好（运行环境不支持时偏好仍保存，只是不监听）。
+func _toggle_hot_reload(enabled_value: bool) -> void:
+	LiveWatcherScript.set_enabled(enabled_value)
+	_view.set_hot_reload(
+		LiveWatcherScript.preference_enabled(),
+		true,
+		_hot_reload_hint_text())
+
+
+## 开关范围说明：不支持的环境给出明确原因，避免用户以为坏了。
+func _hot_reload_hint_text() -> String:
+	if not LiveWatcherScript.supported():
+		return "当前运行环境不支持热更新（仅调试运行可用；导出构建无效）。"
+	return "游玩本地同步的实时战役时，自动提示重载（仅调试运行生效）。"
 
 
 func _show_error(result: Dictionary) -> bool:

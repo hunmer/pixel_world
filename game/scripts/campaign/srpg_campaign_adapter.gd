@@ -20,7 +20,6 @@ const SkillDataScript := preload("res://scripts/core/skills.gd")
 const ItemDataScript := preload("res://scripts/core/items.gd")
 const WeaponDataScript := preload("res://scripts/core/weapons.gd")
 const ProfessionDataScript := preload("res://scripts/core/professions.gd")
-const BattlefieldLoaderScript := preload("res://scripts/core/battlefield_loader.gd")
 const ProfessionVisualScript := preload("res://scripts/iso/profession_visual.gd")
 const CampaignDifficultyScript := preload("res://scripts/campaign/campaign_difficulty.gd")
 const AIDifficultyScript := preload("res://scripts/systems/ai_difficulty.gd")
@@ -279,7 +278,7 @@ static func _load_chapter(level: Dictionary) -> Dictionary:
 	var source := String(level.get("source", ""))
 	if source == "":
 		return {}
-	var loaded: Dictionary = BattlefieldLoaderScript.load_battlefield(source)
+	var loaded: Dictionary = CampaignConfigScript.load_level_source(source)
 	if not bool(loaded.get("ok", false)):
 		return {"ok": false, "error": String(loaded.get("error", "战场加载失败"))}
 	var chapter: Variant = loaded.get("chapter", {})

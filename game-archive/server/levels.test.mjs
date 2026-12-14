@@ -182,6 +182,18 @@ test("关卡演出背景 backdrop：白名单 ID 保存与透传、路径与自�
   assert.equal((await legacyRead.json()).document.backdrop, undefined)
 })
 
+test("关卡环境覆盖校验 BGM、天气和时间的值域", async (t) => {
+  const studio = await startStudio()
+  t.after(() => studio.cleanup())
+  const projectId = await createProject(studio.base)
+  const map = await createMap(studio.base, projectId, rowsDocument)
+  for (const [field, value] of [["bgm", "../escape"], ["weather", "fog"], ["time_of_day", 24]]) {
+    const rejected = await createLevel(studio.base, projectId, { mapId: map.id, [field]: value })
+    assert.equal(rejected.response.status, 400)
+    assert.equal(rejected.body.path, `level.${field}`)
+  }
+})
+
 test("关卡发布标记 published：布尔校验、列表返回与保存透传", async (t) => {
   const studio = await startStudio()
   t.after(() => studio.cleanup())
@@ -242,6 +254,9 @@ test("两关同图不同目标：战役发布合成声明式产物，固定修�
     name: "歼灭战",
     victory: { type: "rout" },
     backdrop: "ancient_grove",
+    bgm: "bgm_battle_boss",
+    weather: "rain",
+    time_of_day: 21,
     rewards: { first_clear: { gold: 120, items: [{ id: "hpPotion", count: 2 }] } },
   })
   assert.equal(levelA.response.status, 201)
@@ -295,6 +310,9 @@ test("两关同图不同目标：战役发布合成声明式产物，固定修�
   assert.equal(level1Blob.mapId, undefined)
   assert.equal(level1Blob.rewards, undefined)
   assert.equal(level1Blob.backdrop, "ancient_grove")
+  assert.equal(level1Blob.bgm, "bgm_battle_boss")
+  assert.equal(level1Blob.weather, "rain")
+  assert.equal(level1Blob.time_of_day, 21)
   assert.equal(level2Blob.backdrop, undefined)
 
   // 幂等：同 levelsKey 同依赖重发 → 200 同版本，不落新文件。

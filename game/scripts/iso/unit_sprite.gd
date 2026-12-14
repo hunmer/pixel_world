@@ -44,7 +44,6 @@ var _animator: FreeCharacterAnimator
 # 动作帧（未声明的姿态回落帧 0，run 按 fps 轮播）。
 var _studio_frame: Dictionary = {}
 const WeaponVisual = preload("res://scripts/iso/weapon_visual.gd")
-var equipment: Dictionary = {}
 var _held: WeaponVisual
 var _attack_frame := 0
 var _native_pixel_size := 0.0
@@ -104,7 +103,7 @@ func setup(p_unit: Dictionary, board: IsoBoard, p_level_fn := Callable()) -> voi
 
 ## 沉浸舞台代理初始化：坐标走 IsoProjection.grid_to_world(level 0)，
 ## 相机取舞台 SubViewport 的独立相机；unit 为舞台持有的深拷贝，不写回真实数据。
-func setup_stage(p_unit: Dictionary, p_camera: Camera3D, visual_facing := Vector3.ZERO) -> void:
+func setup_stage(p_unit: Dictionary, p_camera: Camera3D, visual_facing := Vector3.ZERO, chapter: Dictionary = {}) -> void:
 	unit = p_unit
 	_stage_camera = p_camera
 	_stage_visual_facing = visual_facing
@@ -113,6 +112,13 @@ func setup_stage(p_unit: Dictionary, p_camera: Camera3D, visual_facing := Vector
 	if portrait != null:
 		var shadow := _add_foot_shadow(0.95)
 		shadow.scale.y = 0.8
+		# 手持层只属于沉浸式舞台代理，随代理一起销毁。
+		if portrait.texture.get_size() == Vector2(64, 64):
+			var equipment := WeaponVisual.resolve(unit, chapter)
+			if not equipment.is_empty():
+				_held = WeaponVisual.new()
+				_held.setup(equipment, portrait)
+				_held.sync(portrait, _pose, 0)
 
 func _add_foot_shadow(diameter: float) -> Sprite3D:
 	if _foot_shadow_texture == null:
@@ -204,7 +210,6 @@ func set_studio_frame(frame: Dictionary) -> void:
 	_studio_frame = frame if frame.get("texture", null) is Texture2D else {}
 
 func copy_battle_visual(original: UnitSprite3D) -> void:
-	equipment = original.equipment
 	if not original._studio_frame.is_empty():
 		var visual := original._studio_frame.duplicate()
 		# The stage must not advance the board portrait's mutable atlas region.
@@ -250,12 +255,6 @@ func _build_visual() -> void:
 		_head_y = _visible_top_world() + _HP_BAR_GAP_PX / 32.0
 	if portrait != null:
 		_native_pixel_size = portrait.pixel_size
-		if equipment.is_empty():
-			equipment = WeaponVisual.resolve(unit, {})
-		if not equipment.is_empty() and portrait.texture.get_size() == Vector2(64, 64):
-			_held = WeaponVisual.new()
-			_held.setup(equipment, portrait)
-			_held.sync(portrait, _pose, 0)
 	_hp_bar = Sprite3D.new()
 	_hp_bar.pixel_size = 1.0 / 32.0
 	_hp_bar.position = Vector3(0.0, _hp_bar_y, 0.0)

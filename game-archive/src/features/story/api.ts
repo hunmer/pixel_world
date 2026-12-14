@@ -17,7 +17,7 @@ export interface StoryEdgeDraft {
 
 export interface StoryFlowNode {
   id: string
-  kind: "chapter" | "scene" | "map"
+  kind: "chapter" | "scene" | "map" | "video"
   refId: string
   position: StoryPosition
 }
@@ -27,6 +27,7 @@ export interface StoryFlow {
   name: string
   nodes: StoryFlowNode[]
   edges: StoryEdgeDraft[]
+  transitions?: Omit<StoryEdgeDraft, "from">[]
 }
 
 export interface StoryDocument {
@@ -186,6 +187,15 @@ export function saveStory(projectId: string, revision: number, document: StoryDo
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ revision, document }),
+  })
+}
+
+/** 由本机服务启动 Godot，按已保存的版本试玩指定流程。 */
+export async function playStoryFlow(projectId: string, revision: number, flowId: string, nodeId?: string): Promise<void> {
+  await requestJson<unknown>(`${BASE}/${projectId}/story/play`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ revision, flowId, nodeId }),
   })
 }
 

@@ -187,11 +187,14 @@ func _run() -> void:
 func _test_skill_map_target(battle: Node, caster: Dictionary, target: Dictionary) -> void:
 	var ui = battle.battle_ui
 	caster.skills = [&"haste"]
+	caster.classId = &"mage"
+	caster.weapon = WeaponData.WEAPONS[&"fire"].duplicate()
 	caster.mp = 20
 	battle._select_unit(caster)
-	battle._hud_command("skill", String(caster.id))
-	var skill := ui.menu_container.find_child("BattleMenuList", true, false).get_child(0) as Button
+	battle._hud_command("attack", String(caster.id))
+	var skill := ui.menu_container.find_child("PlanSkill_haste", true, false) as Button
 	skill.pressed.emit()
+	ui.menu_container.find_child("PlanWeapon_fire", true, false).pressed.emit()
 	_expect(ui.is_picking_skill_target() and caster.mp == 20, "唯一合法技能目标也应等待点选")
 	var sprite: UnitSprite3D = battle._unit_sprites[target.id]
 	var camera := sprite._active_camera()
@@ -207,15 +210,18 @@ func _test_skill_map_target(battle: Node, caster: Dictionary, target: Dictionary
 	_tap_key(KEY_K)
 	battle._on_tile_click_at_screen(target_pos)
 	_expect(not ui.is_picking_skill_target() and caster.mp == 20, "取消后地图点击不能提交旧技能")
-	_expect(ui.has_action_submenu() and ui.has_open_menu(), "K 应先从技能目标返回技能列表")
+	_expect(ui.has_action_submenu() and ui.has_open_menu(), "K 应先从技能目标返回武器列表")
 	_tap_key(KEY_K)
-	var skill_action := ui.menu_container.find_child("BattleActionSkill", true, false) as Button
+	_expect(ui.menu_container.find_child("WeaponPicker", true, false) == null, "武器列表返回战技列表")
+	_tap_key(KEY_K)
+	var skill_action := ui.menu_container.find_child("BattleActionAttack", true, false) as Button
 	_expect(skill_action != null, "再按 K 应从技能列表返回行动菜单")
 	if skill_action == null:
 		return
 	skill_action.pressed.emit()
-	skill = ui.menu_container.find_child("BattleMenuList", true, false).get_child(0) as Button
+	skill = ui.menu_container.find_child("PlanSkill_haste", true, false) as Button
 	skill.pressed.emit()
+	ui.menu_container.find_child("PlanWeapon_fire", true, false).pressed.emit()
 	await process_frame
 	_expect(battle._unit_sprite_at_screen(target_pos) == sprite, "目标点必须命中角色立绘")
 	_expect(not ui.is_over_ui(target_pos), "测试目标立绘应位于可点击战场区域")
@@ -234,6 +240,7 @@ func _test_skill_map_target(battle: Node, caster: Dictionary, target: Dictionary
 	root.push_input(click, true)
 	_expect(not ui.is_picking_skill_target() and ui.get_srpg_forecast().get("kind") == "skill",
 		"点击战场立绘应关闭选目标列表并显示技能预览")
+	ui.menu_container.find_child("PlanConfirm", true, false).pressed.emit()
 	await create_timer(1.2).timeout
 	_expect(caster.mp == 20 - int(SkillData.get_skill(&"haste")[&"mpCost"]) and not target.buffs.is_empty(),
 		"应消耗 MP 并对点中的角色施加加速")

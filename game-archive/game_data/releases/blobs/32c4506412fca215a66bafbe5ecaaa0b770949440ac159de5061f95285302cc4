@@ -1,0 +1,27 @@
+{
+	"version": 1,
+	"levels": [
+		{
+			"index": 0,
+			"id": "37fb3eb0-15b3-4f06-b2cb-c4834537b62a",
+			"name": "松溪行营",
+			"source": "campaign/levels/1.json",
+			"mapType": "scene",
+			"isDefault": true
+		},
+		{
+			"index": 1,
+			"id": "1d42ffaf-aa46-4293-ad27-bbfe13bf3ca5",
+			"name": "第二章 · 通商古道 · 中段隘口",
+			"source": "campaign/levels/2.json"
+		},
+		{
+			"index": 2,
+			"id": "2d4d289f-b10c-4051-b376-b7d3c675a721",
+			"name": "第一章 · 银泪河东渡口",
+			"source": "campaign/levels/3.json"
+		}
+	],
+	"content": "campaign/content.json",
+	"rewards": {}
+}

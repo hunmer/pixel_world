@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url"
 
 const ARCHIVE_ROOT = fileURLToPath(new URL("../", import.meta.url))
 const BATTLE_SCENE = "res://scenes/Battle.tscn"
+const STORY_SCENE = "res://scenes/StoryFlowPreview.tscn"
 
 export function resolveGodotProject(directory = "..") {
   const root = resolve(ARCHIVE_ROOT, directory || "..")
@@ -16,18 +17,30 @@ export function resolveGodotProject(directory = "..") {
 }
 
 export function createGodotPreview({ gameRoot, godotBin, assetsRoot }) {
-  return async function launchMapPreview(document) {
-    if (!existsSync(join(gameRoot, "project.godot")) || !existsSync(join(gameRoot, "scenes", "Battle.tscn"))) {
-      throw new Error("找不到 Godot 工程或战场场景，请检查 STUDIO_GAME_ROOT。")
+  return createPreviewLauncher({
+    gameRoot, godotBin, scene: BATTLE_SCENE, snapshotName: "map.json", argument: "studio-map-preview",
+    extraArgs: [`--studio-assets-root=${resolve(assetsRoot)}`],
+  })
+}
+
+export function createGodotStoryPreview({ gameRoot, godotBin }) {
+  return createPreviewLauncher({
+    gameRoot, godotBin, scene: STORY_SCENE, snapshotName: "story.json", argument: "story-flow-preview",
+  })
+}
+
+function createPreviewLauncher({ gameRoot, godotBin, scene, snapshotName, argument, extraArgs = [] }) {
+  return async function launchPreview(document) {
+    if (!existsSync(join(gameRoot, "project.godot")) || !existsSync(join(gameRoot, scene.slice("res://".length)))) {
+      throw new Error("找不到 Godot 工程或预览场景，请检查 STUDIO_GAME_ROOT。")
     }
     const directory = await mkdtemp(join(tmpdir(), "studio-godot-preview-"))
-    const snapshot = join(directory, "map.json")
+    const snapshot = join(directory, snapshotName)
     const cleanup = () => rm(directory, { recursive: true, force: true })
     try {
       await writeFile(snapshot, JSON.stringify(document), { mode: 0o600 })
       const child = spawn(godotBin || "godot", [
-        "--path", gameRoot, BATTLE_SCENE, "--",
-        `--studio-map-preview=${snapshot}`, `--studio-assets-root=${resolve(assetsRoot)}`,
+        "--path", gameRoot, scene, "--", `--${argument}=${snapshot}`, ...extraArgs,
       ], { cwd: gameRoot, detached: true, stdio: "ignore" })
       child.once("exit", () => void cleanup().catch((error) => console.warn(error.message)))
       await once(child, "spawn")

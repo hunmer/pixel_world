@@ -46,6 +46,12 @@ FAKE_GODOT = textwrap.dedent("""\
 	if mode == "pass":
 		print("[OK] fake godot pass")
 		sys.exit(0)
+	if mode == "parse_error":
+		print("SCRIPT ERROR: Parse Error: Too few arguments", file=sys.stderr)
+		sys.exit(0)
+	if mode == "missing_script":
+		print("ERROR: Can't load script: res://tests/missing.gd", file=sys.stderr)
+		sys.exit(0)
 	if mode == "fail":
 		print("[FAIL] fake godot fail")
 		sys.exit(1)
@@ -193,6 +199,16 @@ class RunContractTests(unittest.TestCase):
 		self.assertEqual((r_bad.status, r_bad.exit_code), ("fail", 1))
 		self.assertTrue((self.out / "t_ok.log").exists())
 		self.assertIn("fake godot", (self.out / "t_ok.log").read_text())
+
+	def test_script_error_with_zero_exit_fails(self):
+		result = self._run(make_contract("t_parse"), "parse_error", timeout=10)
+		self.assertEqual((result.status, result.exit_code), ("fail", 0))
+		self.assertIn("Parse Error", result.reason)
+
+	def test_missing_script_with_zero_exit_fails(self):
+		result = self._run(make_contract("t_missing"), "missing_script", timeout=10)
+		self.assertEqual((result.status, result.exit_code), ("fail", 0))
+		self.assertIn("missing.gd", result.reason)
 
 	def test_executor_error_when_godot_missing(self):
 		r = rc.run_contract(

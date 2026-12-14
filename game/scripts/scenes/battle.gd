@@ -50,6 +50,7 @@ const BattleSfxScript = preload("res://scripts/battle/battle_sfx.gd")
 const BattleResultStageScript = preload("res://scripts/battle/battle_result_stage.gd")
 const BattlePrefPanelScript = preload("res://scripts/battle/battle_pref_panel.gd")
 const BattleSaveScript = preload("res://scripts/battle/battle_save.gd")
+const BattleHotReloadScript = preload("res://scripts/battle/battle_hot_reload.gd")
 const BattleActionHistoryScript = preload("res://scripts/battle/battle_action_history.gd")
 const BattleCameraKickScript = preload("res://scripts/battle/battle_camera_kick.gd")
 const LevelUpPresentationScript = preload("res://scripts/battle/level_up_presentation.gd")
@@ -73,6 +74,8 @@ var _sfx: BattleSfx = null
 var _result_stage: BattleResultStage = null
 var _pref_panel: BattlePrefPanel = null
 var _save: BattleSave = null
+## 战场内容热重载控制器（仅 debug + live-sync studio 战役出征时激活；见 battle_hot_reload.gd）。
+var _hot_reload: Node = null
 ## 玩家行动记录与回退（回合内撤销；【记录】Tab 数据源）。
 ## 不写类型标注：新 class_name 未进 .godot 全局类缓存时会 unknown identifier
 ## （同 grid_system.gd 的 preload 惯例）。
@@ -99,6 +102,11 @@ var srpg_ui := true
 ## 统一开场链：EncounterStart → 转场/对峙 anim → BattleReady → 首个玩家回合。
 signal encounter_started(mode: StringName)
 signal battle_ready
+## 热重载预建（prepare_prebuilt 模式）：战场实例装配完成、已就绪未开局时发出。
+## battle_hot_reload.apply_candidate 预建阶段等待本信号确认候选可用后才提交。
+signal prebuilt_ready
+## 预建装配失败（参数缺失/结构非法）时发出；控制器释放候选、保留旧局。
+signal prebuilt_failed(reason: String)
 
 var _encounter_transition: CanvasLayer = null
 var _battle_presentation: Node = null
@@ -111,6 +119,11 @@ var renderer: Node2D = null
 const LIGHTING_CYCLE_SECONDS := 180.0
 var _lighting_progress := 0.35
 var _sunlight: Node3D = null
+var _battle_bgm_player: AudioStreamPlayer
+var _battle_bgm_previous_stream: AudioStream
+var _battle_bgm_previous_playing := false
+var _battle_bgm_previous_paused := false
+var _battle_bgm_previous_position := 0.0
 var _standalone_debug := false
 var _unit_sprites: Dictionary = {}  # unitId -> UnitSprite3D
 # 范围/光标可视化层（地形回退铺底 + 移动/攻击范围菱形墙 + 光标金色呼吸墙）
@@ -158,6 +171,14 @@ var _save_notice := ""
 var _campaign_token := ""
 var _args_difficulty: StringName = &""
 var _studio_map_preview := false
+## ---- 战场热重载预建（docs/plans/godot_content_sdk.md §P3-3）----
+## prepare_prebuilt(args) 后本实例成为「候选战场」：配置链完整执行（网格/回合/
+## 渲染/UI），但输入、自动存档、全局音频、热重载监听全部抑制；停在就绪态
+## （prebuilt_ready），等 start_prebuilt()（控制器提交成功后调用）才正式开局。
+## 交接全程旧战场保持在场——候选失败直接释放，旧局不受任何影响。
+var _prebuilt_mode := false
+var _prebuilt_args: Dictionary = {}
+var _prebuilt_started := false
 # 击杀掉落（W4）：独立 RNG + pending 数组（挂 chapter.pending_loot，胜利结算随收据入账；
 # 失败/撤退不入账——新一次出征构建新 chapter，pending 自然清空）。
 var _drop_rng: RandomNumberGenerator = null
@@ -206,6 +227,12 @@ func _ready() -> void:
 	mode = Mode.ANIMATING
 	set_process_input(false)
 	set_process_unhandled_input(false)
+	if _prebuilt_mode:
+		# 热重载预建：装配到此为止（禁输入/存档休眠/无音频），保持就绪未开局；
+		# 开场演出与首回合由 start_prebuilt()（提交成功后）驱动。
+		print("[Battle] PrebuiltReady units=%d" % _unit_sprites.size())
+		prebuilt_ready.emit()
+		return
 	var dialogue: Dictionary = chapter.get("studio_dialogue", {})
 	if not dialogue.is_empty() and _save_state.is_empty():
 		var overlay := preload("res://scripts/battle/studio_dialogue_overlay.gd").new()
@@ -244,9 +271,73 @@ func _ready() -> void:
 func _reset_debug_battle() -> void:
 	get_tree().reload_current_scene()
 
+
+## 热重载预建入口（battle_hot_reload 控制器在 add_child 之前调用）：
+## 注入候选参数并切预建模式。此后本实例的 _ready 走配置链但停在就绪态
+## （prebuilt_ready）；SceneArgs 交接时才被控制器写入正式参数。
+func prepare_prebuilt(args: Dictionary) -> void:
+	_prebuilt_mode = true
+	_prebuilt_args = args
+
+
+## 预建候选正式接管（控制器 commit 成功后调用）：解除存档休眠/音频抑制，
+## 走与常规 _ready 一致的开场 → 首回合链（战前对话 → 章回幕 → 遭遇开场 →
+## 解锁输入 → 首个玩家回合 / 恢复）。此时旧战场已释放、BGM 已复位，本函数
+## 接管全局 BGM 快照不会与旧局退出恢复打架。
+func start_prebuilt() -> void:
+	if not _prebuilt_mode or _prebuilt_started:
+		return
+	_prebuilt_started = true
+	# 落盘解除休眠：从现在起完整行动边界恢复自动提交。
+	if _save != null:
+		_save.dormant = false
+	# 延迟到此刻的续玩提示（预建期间弹 toast 会落在隐藏的候选上且被开场遮盖）。
+	battle_ui.visible = true
+	if not _save_notice.is_empty():
+		battle_ui.show_toast(_save_notice)
+	_apply_battle_bgm(String(chapter.get("bgm", "")))
+	# 候选成为现役战场：挂自己的热重载控制器（新监听基线 = 本次提交后的指纹）。
+	_setup_hot_reload()
+	_start_prebuilt_openings()
+
+
+## start_prebuilt 的演出链（拆出以便协程独立续跑；内容与 _ready 后半逐句一致）。
+func _start_prebuilt_openings() -> void:
+	var dialogue: Dictionary = chapter.get("studio_dialogue", {})
+	if not dialogue.is_empty() and _save_state.is_empty():
+		var overlay := preload("res://scripts/battle/studio_dialogue_overlay.gd").new()
+		add_child(overlay)
+		var hud_visible := battle_ui.visible
+		battle_ui.visible = false
+		overlay.start(dialogue, str(chapter.get("name", "战前对话")), {
+			"root": String(chapter.get("studio_asset_root", "")),
+			"snapshot": chapter.get("user_assets", {}) if chapter.get("user_assets", {}) is Dictionary else {},
+			"blob_root": String(chapter.get("studio_blob_root", "")),
+		})
+		await overlay.finished
+		battle_ui.visible = hud_visible
+	await _play_story_pre_battle_act()
+	if not is_inside_tree() or _battle_ended:
+		return
+	await _play_encounter_opening()
+	if not is_inside_tree() or _battle_ended:
+		return
+	range_overlay.create_cursor_particles()
+	set_process_input(true)
+	set_process_unhandled_input(true)
+	print("[Battle] BattleReady units=%d" % _unit_sprites.size())
+	_start_first_turn_or_resume()
+
+
 func _configure_scene_args() -> bool:
+	# 预建候选：参数由控制器注入（SceneArgs 此时仍描述旧战场，不能读）。
+	var args: Dictionary = _prebuilt_args if _prebuilt_mode else SceneArgs.battle_args
 	var preview_path := CmdArgs.get_string("studio-map-preview", "")
 	if not preview_path.is_empty():
+		# 预建路径不支持地图预览分支（那是编辑器独立窗口用法）。
+		if _prebuilt_mode:
+			prebuilt_failed.emit("预建候选不支持地图预览模式")
+			return false
 		var loaded := BattlefieldLoaderScript.load_battlefield(preview_path, true)
 		if not loaded.get("ok", false):
 			var message := "地图预览加载失败：%s" % loaded.get("error", "未知错误")
@@ -259,29 +350,38 @@ func _configure_scene_args() -> bool:
 		chapter["studio_asset_root"] = CmdArgs.get_string("studio-assets-root", "")
 		_studio_map_preview = true
 		return true
-	if chapter.is_empty() and SceneArgs.battle_args.is_empty():
+	if _prebuilt_mode:
+		# 候选参数最小结构校验：controller 已做过详尽校验，这里兜底装配期失败
+		# （缺 chapter / 非 Dictionary → 预建失败而非静默回退独立调试图）。
+		var candidate_chapter: Variant = args.get("chapter", null)
+		if not (candidate_chapter is Dictionary) or (candidate_chapter as Dictionary).is_empty():
+			prebuilt_failed.emit("预建候选缺少战场数据（chapter）")
+			return false
+	if chapter.is_empty() and args.is_empty():
 		var sample := BattlefieldLoaderScript.load_battlefield(DEBUG_BATTLEFIELD)
 		if not sample.get("ok", false):
 			push_error("独立战场调试地图加载失败：%s" % sample.get("error", "未知错误"))
+			if _prebuilt_mode:
+				prebuilt_failed.emit("预建候选参数为空")
 			return false
 		setup_battle(sample.chapter, scene_file_path)
 		_standalone_debug = true
-	if SceneArgs.battle_args.has("chapter"):
-		chapter = SceneArgs.battle_args["chapter"]
-		return_to_scene = SceneArgs.battle_args.get("return_to", BATTLE_LIST_SCENE)
+	if args.has("chapter"):
+		chapter = args["chapter"]
+		return_to_scene = args.get("return_to", BATTLE_LIST_SCENE)
 		block_titles = chapter.get("blockTitles", [])
 		_remap_legacy_studio_roots()
 	# 战旗记录参数：save_identity 非空开启自动存档；save_state 非空表示恢复进度
-	_save_identity = String(SceneArgs.battle_args.get("save_identity", ""))
-	_save_state = SceneArgs.battle_args.get("save_state", {})
-	_save_notice = String(SceneArgs.battle_args.get("save_notice", ""))
-	_campaign_token = String(SceneArgs.battle_args.get("campaign_token", ""))
+	_save_identity = String(args.get("save_identity", ""))
+	_save_state = args.get("save_state", {})
+	_save_notice = String(args.get("save_notice", ""))
+	_campaign_token = String(args.get("campaign_token", ""))
 	# 冒险出征注入的档案难度档（campaign_battle_bridge）；空 = 非冒险局，
 	# 敌方 AI 难度回退全局 Settings（_configure_battle_core 消费）。
-	_args_difficulty = StringName(String(SceneArgs.battle_args.get("difficulty", "")))
+	_args_difficulty = StringName(String(args.get("difficulty", "")))
 	if not _campaign_token.is_empty():
 		_save_identity = ""
-		if not bool(SceneArgs.battle_args.get("campaign_resume", false)):
+		if not bool(args.get("campaign_resume", false)):
 			_save_state = {}
 	# 击杀掉落上下文（W4）：种子 = 战场 id + campaign token 的哈希 —— 独立随机流，
 	# 不消耗全局 randf（结算/经验契约不变），同一场战斗重放/保存重试掷出相同掉落；
@@ -341,9 +441,13 @@ func _configure_battle_core() -> void:
 		func(msg: String) -> void: battle_ui.show_toast(msg),
 		campaign_commit
 	)
+	# 预建候选在就绪前不落盘（dormant）；start_prebuilt 解除。
+	if _prebuilt_mode:
+		_save.dormant = true
 	_inject_turn_director_callables()
 	add_child(turn_director)
-	if SceneArgs.battle_args.get("hosting", false):
+	var args: Dictionary = _prebuilt_args if _prebuilt_mode else SceneArgs.battle_args
+	if args.get("hosting", false):
 		turn_director.set_hosting(true)
 
 func _configure_render_layer() -> void:
@@ -367,6 +471,10 @@ func _configure_render_layer() -> void:
 func _configure_ui_layer() -> void:
 	# 3. UI 层（屏幕空间，两种模式共用）
 	_build_ui()
+	# 预建候选：battle_ui 是 CanvasLayer，不随父 Node2D 的 visible 隐藏，
+	# 须显式收起 HUD，start_prebuilt（正式接管）时恢复。
+	if _prebuilt_mode:
+		battle_ui.visible = false
 	# 章回剧情幕表现接线（HUD 遮挡 + mode 锁经回调，模块不持有本场景）
 	if _story_flow != null:
 		_story_flow.setup_presentation(
@@ -399,8 +507,12 @@ func _configure_ui_layer() -> void:
 
 	if not _save_identity.is_empty() or not _campaign_token.is_empty():
 		battle_ui.set_exit_callback(_on_exit_to_list)
-	if _save_notice != "":
+	if _save_notice != "" and not _prebuilt_mode:
 		battle_ui.show_toast(_save_notice)
+	# 战场内容热重载：本地 live-sync 战役出征时监听战役侧变化（控制器自判激活条件）。
+	# 预建候选不在此挂载（隐藏候选弹提示/换基线都为时过早），start_prebuilt 才挂。
+	if not _prebuilt_mode:
+		_setup_hot_reload()
 	# 4. 单位
 	for u in grid.units.values():
 		_sprites.spawn(u)
@@ -474,6 +586,7 @@ func _configure_action_modules() -> void:
 	stage_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_layer.add_child(stage_container)
 	_immersive_stage = ImmersiveStageScript.instantiate() as ImmersiveStage
+	_immersive_stage.weapon_chapter = chapter
 	stage_container.add_child(_immersive_stage)
 	_immersive_stage.set_enabled(_standalone_debug or Settings.battle_immersive_presentation)
 	# 关卡配置的演出背景（battlefield_loader 透传；无字段/未知 ID → 默认花海，旧图行为不变）。
@@ -568,7 +681,13 @@ func _setup_b2_render() -> void:
 	renderer.setup(grid)
 	renderer.atmosphere.set_weather(chapter.get("weather", "clear"))
 	renderer.set_torch_blocks(chapter.get("torches", []))
+	if chapter.has("time_of_day"):
+		_lighting_progress = float(chapter["time_of_day"]) / 24.0
 	set_lighting_cycle_progress(_lighting_progress)
+	# 预建候选不接管全局音频（旧战场 BGM 仍在放；此刻换歌还会打架），
+	# start_prebuilt（旧局已释放）时才应用。
+	if not _prebuilt_mode:
+		_apply_battle_bgm(String(chapter.get("bgm", "")))
 	_sync_building_view()
 	# 单位 sprite 流水线模块（本函数为预览/完整两条路径共用段，模块在此就位；
 	# _unit_sprites 按引用共享，字典仍由本文件持有，契约直戳不受影响）。
@@ -709,7 +828,8 @@ func _inject_battle_ui_callables() -> void:
 	battle_ui.on_hud_select_unit = _hud_select_unit
 	battle_ui.on_hud_command = _hud_command
 	battle_ui.on_hud_undo = _hud_undo
-	battle_ui.on_attack_target_selected = _on_attack_target_selected
+	battle_ui.can_submit_plan = func() -> bool:
+		return mode == Mode.MENU and turn.phase == &"player" and not turn_director.is_hosting() and not _battle_ended
 
 
 # ============================================================
@@ -763,7 +883,7 @@ func _build_hud_model() -> Dictionary:
 ## 行动序头像点选：我方未行动 → 选中并把光标移过去；其它 → 详情面板。
 func _hud_select_unit(unit_id: String) -> void:
 	if unit_id.is_empty() or mode == Mode.ANIMATING or mode == Mode.ENEMY_TURN \
-			or turn_director.is_hosting() or battle_ui.is_picking_skill_target() \
+			or turn_director.is_hosting() or battle_ui.is_picking_skill_target() or battle_ui.has_attack_plan() \
 			or (mode == Mode.MENU and not battle_ui.preview_engagement_pair().is_empty()):
 		return
 	var unit: Dictionary = grid.units.get(StringName(unit_id), {})
@@ -796,16 +916,7 @@ func _hud_command(command_id: String, unit_id: String) -> void:
 	if unit.is_empty() or mode != Mode.UNIT_SELECTED:
 		return
 	match command_id:
-		SrpgBattleAdapterScript.CMD_ATTACK:
-			var targets := battle_ui.attack_targets_for(unit, unit.position)
-			if targets.is_empty():
-				return
-			# 保存行动菜单的出发点，子菜单取消后仍可撤销移动。
-			if _pending_move_undo.is_empty():
-				_pending_move_undo = { &"unit": unit, &"from": unit.position, &"facing": FacingRules.get_facing(unit) }
-			battle_ui.close_unit_detail()
-			battle_ui.open_attack_target_picker(unit, targets)
-		SrpgBattleAdapterScript.CMD_SKILL:
+		SrpgBattleAdapterScript.CMD_ATTACK, SrpgBattleAdapterScript.CMD_SKILL:
 			battle_ui.close_unit_detail()
 			if _pending_move_undo.is_empty():
 				_pending_move_undo = { &"unit": unit, &"from": unit.position, &"facing": FacingRules.get_facing(unit) }
@@ -839,16 +950,6 @@ func _hud_undo() -> void:
 	if labels.is_empty():
 		return
 	_rewind_player_action(labels.size() - 1)
-
-
-## 目标点选时复查单位、阶段和射程。键盘点选同样可以提交。
-func _on_attack_target_selected(attacker: Dictionary, defender: Dictionary) -> void:
-	if mode != Mode.MENU or turn.phase != &"player" or turn_director.is_hosting():
-		return
-	if attacker.isDead or attacker.hasActed or not battle_ui.attack_targets_for(attacker, attacker.position).has(defender):
-		return
-	battle_ui.close_menu()
-	battle_ui.confirm_attack(attacker, defender)
 
 
 func _clear_pending_move_undo() -> void:
@@ -980,6 +1081,58 @@ func _on_exit_to_list() -> void:
 		tree.change_scene_to_file(return_to_scene)
 
 
+## ---------------------------------------------------------------------------
+## 战场内容热重载（P2/P3，见 docs/plans/godot_content_sdk.md 与 battle_hot_reload.gd）
+## ---------------------------------------------------------------------------
+
+
+## 仅 debug 构建 + campaign_token 非空 + 会话端具备 live 出征来源时挂载控制器。
+## 控制器内部再做二次判定（studio_live_source 非空、监听端可用），不满足即全惰性。
+func _setup_hot_reload() -> void:
+	if _studio_map_preview or _standalone_debug:
+		return
+	if not OS.is_debug_build():
+		return
+	if _campaign_token.is_empty():
+		return
+	var session: Node = get_tree().root.get_node_or_null("CampaignSession")
+	if session == null or not session.has_method("studio_live_source"):
+		return
+	_hot_reload = BattleHotReloadScript.new()
+	_hot_reload.name = "BattleHotReload"
+	add_child(_hot_reload)
+	_hot_reload.setup(self, battle_ui)
+
+
+## 战场热重载的「玩家空闲」口径：控制器按此排队弹提示与执行交接。
+func _is_hot_reload_idle() -> bool:
+	if mode != Mode.IDLE or _battle_ended:
+		return false
+	if turn_director != null and is_instance_valid(turn_director) and turn_director.is_hosting():
+		return false
+	if turn != null and is_instance_valid(turn) and String(turn.phase) != "player":
+		return false
+	return not (battle_ui != null and is_instance_valid(battle_ui) and (
+		battle_ui.has_open_menu()
+		or battle_ui.is_intel_modal_open()
+		or battle_ui.is_unit_detail_open()
+		or battle_ui.is_preview_open()
+		or battle_ui.is_picking_skill_target()
+	))
+
+
+## 出征令牌只读访问（battle_hot_reload 交接事务用）。
+func campaign_token() -> String:
+	return _campaign_token
+
+
+## 战场热重载交接成功后由控制器调用：本场战斗被新场景原子取代，
+## BattleSave 停写回（新出征态已由会话端 commit_live_reload 落盘）。
+func mark_hot_reload_superseded() -> void:
+	if _save != null:
+		_save.retired = true
+
+
 ## 解析单位的自定义角色立绘帧（P3）（契约兼容委托，studio_presentation_scene
 ## 直戳；权威实现 BattleSpriteFlow.studio_frame_for；注释见模块）。
 func _studio_frame_for(u: Dictionary) -> Dictionary:
@@ -1078,6 +1231,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		var cancel_key: InputEventKey = event as InputEventKey
+		if mode == Mode.MENU and cancel_key.pressed and not battle_ui.is_intel_modal_open() and cancel_key.keycode in [KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z]:
+			if cancel_key.echo and not CURSOR_KEY_DIRECTIONS.has(cancel_key.keycode) or battle_ui.handle_action_menu_shortcut(cancel_key.keycode):
+				get_viewport().set_input_as_handled()
+				return
 		if cancel_key.is_action_pressed("ui_cancel") or cancel_key.is_action_pressed("menu_back"):
 			_on_cancel()
 			get_viewport().set_input_as_handled()
@@ -1322,6 +1479,44 @@ func set_lighting_cycle_progress(progress: float) -> void:
 			renderer.atmosphere.set_night(night)
 
 
+func _apply_battle_bgm(bgm_id: String) -> bool:
+	if bgm_id.is_empty():
+		return false
+	var stream := preload("res://scripts/studio/seed_content_resolver.gd").load_audio("res://assets/audio/bgm/%s.mp3" % bgm_id)
+	if stream == null:
+		push_warning("Battle: 地图 BGM 缺失（%s），保持当前音乐" % bgm_id)
+		return false
+	var player := get_tree().root.get_node_or_null("Bgm") as AudioStreamPlayer
+	if player == null:
+		return false
+	# 主城连续换曲时只记录首次进入前的播放状态。
+	if not is_instance_valid(_battle_bgm_player):
+		_battle_bgm_player = player
+		_battle_bgm_previous_stream = player.stream
+		_battle_bgm_previous_playing = player.playing
+		_battle_bgm_previous_paused = player.stream_paused
+		_battle_bgm_previous_position = player.get_playback_position()
+	var looping := stream.duplicate() as AudioStream
+	if looping is AudioStreamMP3:
+		(looping as AudioStreamMP3).loop = true
+	player.stream = looping
+	player.stream_paused = false
+	player.play()
+	return true
+
+
+func _restore_battle_bgm() -> void:
+	if not is_instance_valid(_battle_bgm_player):
+		return
+	_battle_bgm_player.stream = _battle_bgm_previous_stream
+	if _battle_bgm_previous_playing and _battle_bgm_previous_stream != null:
+		_battle_bgm_player.play(_battle_bgm_previous_position)
+	else:
+		_battle_bgm_player.stop()
+	_battle_bgm_player.stream_paused = _battle_bgm_previous_paused
+	_battle_bgm_player = null
+
+
 ## 鼠标静止时也更新指针，保证镜头移动、死亡和演出切换后不会留下旧目标。
 func _process(delta: float) -> void:
 	set_lighting_cycle_progress(_lighting_progress + delta / LIGHTING_CYCLE_SECONDS)
@@ -1524,11 +1719,9 @@ func _move_cursor(dx: int, dy: int) -> void:
 func _on_confirm() -> void:
 	if turn_director.is_hosting():
 		return
-	if mode == Mode.MENU:
-		var pair := battle_ui.preview_engagement_pair()
-		if not pair.is_empty():
-			_on_attack_target_selected(pair[&"attacker"], pair[&"defender"])
-			return
+	if mode == Mode.MENU and battle_ui.has_open_menu():
+		battle_ui.handle_action_menu_shortcut(KEY_ENTER)
+		return
 	if not grid.in_bounds(cursor_pos.x, cursor_pos.y):
 		return
 	_on_tile_click(cursor_pos.x, cursor_pos.y)
@@ -1611,7 +1804,7 @@ func _on_tile_click(x: int, y: int) -> void:
 			var distance: int = GridSystem.distance(selected_unit.position, u.position)
 			if distance >= int(reach[0]) and distance <= int(reach[1]):
 				_pending_move_undo = { &"unit": selected_unit, &"from": selected_unit.position, &"facing": FacingRules.get_facing(selected_unit) }
-				battle_ui.open_attack_target_picker(selected_unit, [u])
+				battle_ui.open_skill_picker(selected_unit)
 			else:
 				# 红格包含移动后射程，必须先走到合法站位，不能隔空结算。
 				var stand: Vector2i = _find_attack_stand(u.position)
@@ -2424,6 +2617,7 @@ func _play_story_post_battle_act() -> void:
 # 切换场景入口
 # ============================================================
 func _exit_tree() -> void:
+	_restore_battle_bgm()
 	if is_instance_valid(_immersive_camera):
 		_immersive_camera.cancel()
 	# 独立舞台：中止在途演出并清理代理（finished 信号不再保证顺序）。
@@ -2439,7 +2633,10 @@ func _exit_tree() -> void:
 	# 防御：加载遮罩只在战斗演出预热窗口内使用，任何退出路径（胜/负/切场景/异常）都不残留。
 	LoadingScreen.hide_loading()
 	_restore_result_visuals()
-	if _save != null and (_settlement == null or not _settlement.has_receipt()):
+	# 战场热重载交接：先停监听/收提示 UI；superseded 的旧战场不再补落盘。
+	if _hot_reload != null and is_instance_valid(_hot_reload):
+		_hot_reload.shutdown()
+	if _save != null and not _save.retired and (_settlement == null or not _settlement.has_receipt()):
 		_save.flush()  # 防半途退出：用最近一次完整快照补落盘（幂等）
 	if _presentation_audio != null:
 		_presentation_audio.stop()

@@ -63,6 +63,12 @@ export interface LevelForm {
   rewards: { first_clear: RewardBranchForm; repeat: RewardBranchForm }
   /** 内置演出背景 ID；空串 = 不配置（默认舞台花海）。 */
   backdrop: string
+  /** BGM 音轨 ID；空串 = 继承地图配置。 */
+  bgm: string
+  /** clear/rain/snow；空串 = 继承地图配置。 */
+  weather: "" | "clear" | "rain" | "snow"
+  /** 0..23 小时；空串 = 继承地图配置。 */
+  timeOfDay: string
 }
 
 /** 服务端关卡 document（未知字段宽松保留）。 */

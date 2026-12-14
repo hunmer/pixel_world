@@ -27,6 +27,11 @@
 ##     render.crop 不参与单位立绘（帧格整除校验基于原始宽高，裁切破坏分帧）。
 ##   - 图片格式按魔数识别（PNG/JPEG/WebP/BMP），TGA 无魔数放最后兜底。
 ##   - 全部失败路径返回 { ok:false, error }，绝不抛错——调用方降级到内置立绘。
+##   - 缓存约定（P3 热更）：本类不做任何缓存——resolve_frame/load_blob_texture
+##     每次按 descriptor.sha256 内容寻址原位读盘，同 id 换图（新 sha）天然得到
+##     新字节。调用方若要自建缓存，键必须包含内容哈希或渲染描述指纹
+##     （同 user_asset_visual_adapter 的 "v:<id>:<指纹>" 口径），否则跨代失效
+##     需靠场景重建兜底（见 studio_dialogue_overlay 的实例级缓存说明）。
 class_name StudioUnitVisual
 extends RefCounted
 

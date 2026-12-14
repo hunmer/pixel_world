@@ -97,6 +97,24 @@ test("CLI archives asset descriptors, sprite bytes, thumbnails, profile slots an
     assert.equal(width, 512)
     assert.ok(height < asset.height)
 
+    // 法线贴图：尺寸须与精灵图一致（576×128），上传后按登记 mime 回读。
+    const normalMap = png(576, 128)
+    const normalUpload = await call("POST", `${assetRoute}/normal-map/blob`, {
+      params,
+      input: await writeFixture(join(root, "knight normal.png"), normalMap),
+      contentType: "image/png",
+    })
+    assert.equal(normalUpload.format, "png")
+    assert.equal(normalUpload.asset.normal_map.sha256, sha256(normalMap))
+    assert.equal(normalUpload.asset.normal_map.bytes, normalMap.length)
+    await expectDownload(
+      call,
+      `${assetRoute}/normal-map/blob`,
+      { params, output: join(root, "normal-copy.png") },
+      normalMap,
+      "image/png",
+    )
+
     const slots = [
       { suffix: "avatar/blob", profile: "avatar", bytes: png(24, 24) },
       { suffix: "turnaround/blob", profile: "turnaround", bytes: png(36, 24) },
@@ -317,4 +335,104 @@ test("CLI discovers public editor plugins and reads project plugins through sign
       params: { ...params, splat: "pages/missing.html" }, output: join(root, "missing.html"), status: 404,
     })
   }, { pluginsRoot })
+})
+
+test("CLI publishes, reads and rolls back generic content releases (P5 content SDK channel)", async (t) => {
+  await withCliServer(t, async ({ call, root }) => {
+    const projectId = await createProject(call, "内容发布 CLI")
+    const gameId = "battle-chess"
+    const contentRoute = "/api/v1/content/:gameId/:projectId"
+    const itemsBytes = Buffer.from(`${JSON.stringify({ items: [] })}\n`)
+    const mapBytes = Buffer.from(`${JSON.stringify({ terrain: "cave" })}\n`)
+    const forestBytes = Buffer.from(`${JSON.stringify({ terrain: "forest" })}\n`)
+    const itemsSha = sha256(itemsBytes)
+    const mapSha = sha256(mapBytes)
+    const forestSha = sha256(forestBytes)
+    const itemsFile = await writeFixture(join(root, "items.json"), itemsBytes)
+    const mapFile = await writeFixture(join(root, "maps", "cave.json"), mapBytes)
+    const forestFile = await writeFixture(join(root, "forest.json"), forestBytes)
+
+    // 字节上传（--input 原始字节）：与声明哈希一致才入共享池，幂等重传。
+    const uploaded = await call("PUT", `${contentRoute}/blobs/:sha256`, {
+      params: { gameId, projectId, sha256: itemsSha },
+      input: itemsFile,
+      contentType: "application/octet-stream",
+    })
+    assert.equal(uploaded.size, itemsBytes.length)
+    await call("PUT", `${contentRoute}/blobs/:sha256`, {
+      params: { gameId, projectId, sha256: itemsSha },
+      input: itemsFile,
+      contentType: "application/octet-stream",
+    })
+    await call("PUT", `${contentRoute}/blobs/:sha256`, {
+      params: { gameId, projectId, sha256: mapSha },
+      input: mapFile,
+      contentType: "application/octet-stream",
+    })
+
+    // 发布声明（--json）：清单落盘、schemaVersion 2、推荐指针随版本。
+    const declare = {
+      entry: "items.json",
+      capabilities: ["content.v1"],
+      minSdkVersion: "1.0.0",
+      files: [
+        { path: "items.json", sha256: itemsSha, size: itemsBytes.length, mediaType: "application/json", group: "startup" },
+        { path: "maps/cave.json", sha256: mapSha, size: mapBytes.length, mediaType: "application/json", group: "map2" },
+      ],
+    }
+    const published = await call("POST", `${contentRoute}/publish`, { params: { gameId, projectId }, json: declare, status: 201 })
+    assert.equal(published.version, "1")
+    assert.equal(published.manifest.schemaVersion, 2)
+    assert.equal(published.manifest.entry, "items.json")
+
+    // 幂等重发：同内容 200 回既有版本，不新建。
+    const replay = await call("POST", `${contentRoute}/publish`, { params: { gameId, projectId }, json: declare })
+    assert.equal(replay.version, "1")
+    assert.equal(replay.created, false)
+
+    // 公共目录：列出内容项目与推荐版本 + 签名公钥（SPKI PEM）。
+    const catalog = await call("GET", "/api/v1/content/:gameId/catalog", { params: { gameId } })
+    const row = catalog.projects.find((item) => item.id === projectId)
+    assert.equal(row.recommendedVersion, "1")
+    assert.ok(catalog.publicKeyPem.includes("BEGIN PUBLIC KEY"))
+
+    // 签名清单：payload 即存盘清单字节（base64），可被公钥验签。
+    const signed = await call("GET", `${contentRoute}/:version/manifest`, { params: { gameId, projectId, version: "1" } })
+    const diskManifest = Buffer.from(`${JSON.stringify(published.manifest, null, "\t")}\n`)
+    assert.equal(signed.payload, diskManifest.toString("base64"))
+    assert.equal(typeof signed.signature, "string")
+
+    // 版本字节（--output 下载）：媒体类型取清单登记值。
+    await expectDownload(
+      call,
+      `${contentRoute}/:version/blobs/:sha256`,
+      { params: { gameId, projectId, version: "1", sha256: mapSha }, output: join(root, "cave-out.json") },
+      mapBytes,
+      "application/json",
+    )
+
+    // 发布 v2 后用 CLI 把推荐指针切回 v1（P7 回退入口）。
+    await call("PUT", `${contentRoute}/blobs/:sha256`, {
+      params: { gameId, projectId, sha256: forestSha },
+      input: forestFile,
+      contentType: "application/octet-stream",
+    })
+    const second = await call("POST", `${contentRoute}/publish`, {
+      params: { gameId, projectId },
+      json: {
+        entry: "forest.json",
+        capabilities: ["content.v1"],
+        files: [{ path: "forest.json", sha256: forestSha, size: forestBytes.length, mediaType: "application/json" }],
+      },
+      status: 201,
+    })
+    assert.equal(second.version, "2")
+    const rolled = await call("PUT", `${contentRoute}/recommended`, { params: { gameId, projectId }, json: { version: "1" } })
+    assert.equal(rolled.recommendedVersion, "1")
+    const catalogAfter = await call("GET", "/api/v1/content/:gameId/catalog", { params: { gameId } })
+    assert.equal(catalogAfter.projects.find((item) => item.id === projectId).recommendedVersion, "1")
+
+    // 未知版本回退被拒（404），不移动指针。
+    await call("PUT", `${contentRoute}/recommended`, { params: { gameId, projectId }, json: { version: "99" }, status: 404 })
+  })
 })

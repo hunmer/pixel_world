@@ -10,6 +10,8 @@
 ##   ④无本地数据（默认根不存在）：本地区静默保留占位文案、不弹错误、
 ##     原有流程可用（地址栏与远程占位不受影响）。
 ##   ⑤local/root 优先级：上次显式同步目录（存在）优先于环境变量默认根。
+##   ⑥战场热更新开关：勾选框接线 hot_reload_toggled、偏好落盘
+##     [development] battle_hot_reload、启动只读不写、勾选状态回显。
 ## 运行：godot --headless --path . --script res://tests/studio_projects_startup_contract.gd
 extends SceneTree
 
@@ -44,6 +46,7 @@ func _run() -> void:
 	await _test_no_local_data()
 	await _test_saved_local_root_priority()
 	await _test_projects_view_layout()
+	await _test_hot_reload_toggle()
 	_teardown()
 	if _fails.is_empty():
 		print("STUDIO_PROJECTS_STARTUP_CONTRACT_OK checks=%d" % _checks)
@@ -364,3 +367,47 @@ func _test_projects_view_layout() -> void:
 	view.set_busy(false)
 	_expect(viewport.gui_get_focus_owner() == refresh, "忙碌结束后焦点返回读取目录按钮")
 	await _free_scene(viewport)
+
+
+# ============================================================
+# ⑥ 战场热更新开关（P2 工作室侧：偏好门控）
+# ============================================================
+
+func _test_hot_reload_toggle() -> void:
+	var prefs := TMP.path_join("prefs_hot_reload.cfg")
+	OS.set_environment(LocalSyncScript.SYNC_ROOT_ENV, _root_default)
+	var scene := _build_scene(prefs)
+	await process_frame
+	var view: Node = scene.get("_view")
+	var checkbox := view.get("_hot_reload") as PixelCheckButton
+	var hint := view.get("_hot_reload_hint") as Label
+	_expect(checkbox != null and hint != null, "目录面板提供战场热更新开关与说明")
+	if checkbox == null:
+		await _free_scene(scene)
+		return
+	_expect(not checkbox.button_pressed, "偏好默认关闭：开关未勾选")
+	_expect(_prefs_value(prefs, "development", "battle_hot_reload").is_empty(),
+		"启动只读不写：未动开关不落盘偏好")
+	_expect(not hint.text.is_empty(), "开关带范围说明文案")
+	# 勾选 → 视图信号 → 偏好落盘 true → 状态回显。
+	var requested: Array = []
+	view.connect("hot_reload_toggled", func(on: bool) -> void: requested.append(on))
+	checkbox.set_pressed_no_signal(true)
+	checkbox.toggled.emit(true)
+	await process_frame
+	_expect(requested == [true], "勾选切换发出 hot_reload_toggled(true)")
+	_expect(_prefs_flag(prefs), "勾选后偏好落盘 [development] battle_hot_reload=true")
+	_expect(checkbox.button_pressed, "勾选状态回显")
+	# 取消勾选 → 偏好回写 false。
+	checkbox.set_pressed_no_signal(false)
+	checkbox.toggled.emit(false)
+	await process_frame
+	_expect(not _prefs_flag(prefs), "取消勾选后偏好回写 false")
+	await _free_scene(scene)
+
+
+func _prefs_flag(path: String) -> bool:
+	var config := ConfigFile.new()
+	if config.load(path) != OK:
+		return false
+	return bool(config.get_value("development", "battle_hot_reload", false))

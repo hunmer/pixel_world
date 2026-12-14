@@ -79,12 +79,13 @@ func _run() -> void:
 		battle.grid.remove_unit(enemy)
 	battle._check_battle_end()
 	# 探针保留当前场景检查持久化；正常玩家流程仍由原回调返回营地。
-	var finish_callback := Callable(battle, "_on_result_presentation_finished")
+	var finish_callback := Callable(battle._settlement, "_on_result_finished")
 	if battle.battle_ui.result_finished.is_connected(finish_callback):
 		battle.battle_ui.result_finished.disconnect(finish_callback)
 	_check(battle._battle_ended, "真实胜负判定进入终局")
-	_check(bool(battle._campaign_receipt.get("ok", false)), "真实终局提交冒险成功")
-	var receipt_ups: Array = battle._campaign_receipt.get("level_ups", [])
+	var receipt: Dictionary = _session.get_last_result()
+	_check(battle._settlement.has_receipt() and bool(receipt.get("ok", false)), "真实终局提交冒险成功")
+	var receipt_ups: Array = receipt.get("level_ups", [])
 	_check(
 		receipt_ups.size() == 1
 			and String(receipt_ups[0].get("id", "")) == "r_0"
@@ -120,9 +121,17 @@ func _run() -> void:
 		_check(int(rolled_back["gold"]) == 200, "失败不发奖")
 		_check(int(rolled_back["roster"][0]["exp"]) == expected_exp, "失败不保留本次经验")
 		_check(int(rolled_back["roster"][0]["level"]) == expected_level, "失败回退后档案等级保持")
+	# 本探针的按钮和结算弹窗断言针对经典界面，在进入树后、_ready 前选择该界面。
+	get_tree().node_added.connect(_select_classic_ui)
 	await _check_ui_roundtrip()
 	await _check_upgrade_modal_view()
+	get_tree().node_added.disconnect(_select_classic_ui)
 	_finish()
+
+
+func _select_classic_ui(node: Node) -> void:
+	if node.scene_file_path == "res://scenes/Campaign.tscn":
+		node.set("srpg_ui", false)
 
 
 func _check_ui_roundtrip() -> void:

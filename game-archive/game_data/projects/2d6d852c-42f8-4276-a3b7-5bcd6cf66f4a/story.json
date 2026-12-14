@@ -1,219 +1,117 @@
 {
-	"revision": 1,
-	"updatedAt": "2026-12-13T16:32:04.018Z",
+	"revision": 2,
+	"updatedAt": "2026-12-14T00:47:11.362Z",
 	"document": {
 		"positions": {},
 		"edges": [],
 		"flows": [
 			{
-				"id": "main-story",
-				"name": "主线剧情流程",
+				"id": "ch00",
+				"name": "序章 · 二十年前的灰雪",
 				"nodes": [
 					{
 						"id": "chapter:ch00",
 						"kind": "chapter",
 						"refId": "ch00",
 						"position": {
-							"x": 0,
-							"y": 0
+							"x": 32,
+							"y": 352
 						}
 					},
+					{
+						"id": "ch00_prologue_ritual",
+						"kind": "scene",
+						"refId": "ch00_prologue_ritual",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch00_prologue_fracture",
+						"kind": "scene",
+						"refId": "ch00_prologue_fracture",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch00_prologue_parting",
+						"kind": "scene",
+						"refId": "ch00_prologue_parting",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch00_prologue_ritual",
+						"to": "ch00_prologue_fracture"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch00_prologue_fracture",
+						"to": "ch00_prologue_parting"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch00:ch01",
+						"to": "ch01"
+					}
+				]
+			},
+			{
+				"id": "ch01",
+				"name": "第一章 · 银泪河的烽火",
+				"nodes": [
 					{
 						"id": "chapter:ch01",
 						"kind": "chapter",
 						"refId": "ch01",
 						"position": {
-							"x": 300,
-							"y": 0
+							"x": 32,
+							"y": 352
 						}
 					},
 					{
-						"id": "chapter:ch02",
-						"kind": "chapter",
-						"refId": "ch02",
+						"id": "ch01_pre_battle",
+						"kind": "scene",
+						"refId": "ch01_pre_battle",
 						"position": {
-							"x": 600,
-							"y": 0
+							"x": 32,
+							"y": 108
 						}
 					},
 					{
-						"id": "chapter:ch03",
-						"kind": "chapter",
-						"refId": "ch03",
+						"id": "ch01_mid_rally",
+						"kind": "scene",
+						"refId": "ch01_mid_rally",
 						"position": {
-							"x": 900,
-							"y": 0
+							"x": 317,
+							"y": 108
 						}
 					},
 					{
-						"id": "chapter:ch04",
-						"kind": "chapter",
-						"refId": "ch04",
+						"id": "ch01_mid_old_friend",
+						"kind": "scene",
+						"refId": "ch01_mid_old_friend",
 						"position": {
-							"x": 1200,
-							"y": 0
+							"x": 32,
+							"y": 230
 						}
 					},
 					{
-						"id": "chapter:ch05",
-						"kind": "chapter",
-						"refId": "ch05",
+						"id": "ch01_post_battle",
+						"kind": "scene",
+						"refId": "ch01_post_battle",
 						"position": {
-							"x": 1500,
-							"y": 0
-						}
-					},
-					{
-						"id": "chapter:ch06",
-						"kind": "chapter",
-						"refId": "ch06",
-						"position": {
-							"x": 0,
-							"y": 180
-						}
-					},
-					{
-						"id": "chapter:ch07",
-						"kind": "chapter",
-						"refId": "ch07",
-						"position": {
-							"x": 300,
-							"y": 180
-						}
-					},
-					{
-						"id": "chapter:ch08",
-						"kind": "chapter",
-						"refId": "ch08",
-						"position": {
-							"x": 600,
-							"y": 180
-						}
-					},
-					{
-						"id": "chapter:ch09",
-						"kind": "chapter",
-						"refId": "ch09",
-						"position": {
-							"x": 900,
-							"y": 180
-						}
-					},
-					{
-						"id": "chapter:ch10",
-						"kind": "chapter",
-						"refId": "ch10",
-						"position": {
-							"x": 1200,
-							"y": 180
-						}
-					},
-					{
-						"id": "chapter:ch11",
-						"kind": "chapter",
-						"refId": "ch11",
-						"position": {
-							"x": 1500,
-							"y": 180
-						}
-					},
-					{
-						"id": "chapter:ch12a",
-						"kind": "chapter",
-						"refId": "ch12a",
-						"position": {
-							"x": 0,
-							"y": 360
-						}
-					},
-					{
-						"id": "chapter:ch12b",
-						"kind": "chapter",
-						"refId": "ch12b",
-						"position": {
-							"x": 300,
-							"y": 360
-						}
-					},
-					{
-						"id": "chapter:ch13a",
-						"kind": "chapter",
-						"refId": "ch13a",
-						"position": {
-							"x": 600,
-							"y": 360
-						}
-					},
-					{
-						"id": "chapter:ch13b",
-						"kind": "chapter",
-						"refId": "ch13b",
-						"position": {
-							"x": 900,
-							"y": 360
-						}
-					},
-					{
-						"id": "chapter:ch14a",
-						"kind": "chapter",
-						"refId": "ch14a",
-						"position": {
-							"x": 1200,
-							"y": 360
-						}
-					},
-					{
-						"id": "chapter:ch14b",
-						"kind": "chapter",
-						"refId": "ch14b",
-						"position": {
-							"x": 1500,
-							"y": 360
-						}
-					},
-					{
-						"id": "chapter:ch15a",
-						"kind": "chapter",
-						"refId": "ch15a",
-						"position": {
-							"x": 0,
-							"y": 540
-						}
-					},
-					{
-						"id": "chapter:ch15b",
-						"kind": "chapter",
-						"refId": "ch15b",
-						"position": {
-							"x": 300,
-							"y": 540
-						}
-					},
-					{
-						"id": "chapter:ch16",
-						"kind": "chapter",
-						"refId": "ch16",
-						"position": {
-							"x": 600,
-							"y": 540
-						}
-					},
-					{
-						"id": "map:39bc1e21-5e2b-48a1-b1db-ee66c86b96a7",
-						"kind": "map",
-						"refId": "39bc1e21-5e2b-48a1-b1db-ee66c86b96a7",
-						"position": {
-							"x": 120,
-							"y": 1000
-						}
-					},
-					{
-						"id": "map:7d079e92-de52-4cd9-96b4-538e374deea8",
-						"kind": "map",
-						"refId": "7d079e92-de52-4cd9-96b4-538e374deea8",
-						"position": {
-							"x": 420,
-							"y": 1000
+							"x": 317,
+							"y": 230
 						}
 					},
 					{
@@ -221,53 +119,82 @@
 						"kind": "map",
 						"refId": "c52a779c-c28a-446f-88bb-568d2b04f0d5",
 						"position": {
-							"x": 720,
-							"y": 1000
+							"x": 317,
+							"y": 352
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch01_pre_battle",
+						"to": "ch01_mid_rally"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch01_mid_rally",
+						"to": "ch01_mid_old_friend"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch01_mid_old_friend",
+						"to": "ch01_post_battle"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch01:ch02",
+						"to": "ch02"
+					}
+				]
+			},
+			{
+				"id": "ch02",
+				"name": "第二章 · 商会的算盘与雇佣兵的枪",
+				"nodes": [
+					{
+						"id": "chapter:ch02",
+						"kind": "chapter",
+						"refId": "ch02",
+						"position": {
+							"x": 32,
+							"y": 352
 						}
 					},
 					{
-						"id": "map:57c5b657-72a1-4508-b9ab-a8260d5459e1",
-						"kind": "map",
-						"refId": "57c5b657-72a1-4508-b9ab-a8260d5459e1",
+						"id": "ch02_pre_brothers_rift",
+						"kind": "scene",
+						"refId": "ch02_pre_brothers_rift",
 						"position": {
-							"x": 1020,
-							"y": 1000
+							"x": 32,
+							"y": 108
 						}
 					},
 					{
-						"id": "map:8ccff09c-74b5-4c3a-b037-69320cfacbcb",
-						"kind": "map",
-						"refId": "8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+						"id": "ch02_pre_hire_allies",
+						"kind": "scene",
+						"refId": "ch02_pre_hire_allies",
 						"position": {
-							"x": 1320,
-							"y": 1000
+							"x": 317,
+							"y": 108
 						}
 					},
 					{
-						"id": "map:d494be62-be1b-4e06-8afd-599c62d7b5ff",
-						"kind": "map",
-						"refId": "d494be62-be1b-4e06-8afd-599c62d7b5ff",
+						"id": "ch02_mid_shield_veteran",
+						"kind": "scene",
+						"refId": "ch02_mid_shield_veteran",
 						"position": {
-							"x": 120,
-							"y": 1180
+							"x": 32,
+							"y": 230
 						}
 					},
 					{
-						"id": "map:5ad94a76-61e7-4c52-a746-179801d9f07c",
-						"kind": "map",
-						"refId": "5ad94a76-61e7-4c52-a746-179801d9f07c",
+						"id": "ch02_post_battle",
+						"kind": "scene",
+						"refId": "ch02_post_battle",
 						"position": {
-							"x": 420,
-							"y": 1180
-						}
-					},
-					{
-						"id": "map:206f0f10-98e8-48dd-abdf-ebf6a63e54b4",
-						"kind": "map",
-						"refId": "206f0f10-98e8-48dd-abdf-ebf6a63e54b4",
-						"position": {
-							"x": 720,
-							"y": 1180
+							"x": 317,
+							"y": 230
 						}
 					},
 					{
@@ -275,8 +202,156 @@
 						"kind": "map",
 						"refId": "f71a26f9-56a5-4565-bf89-3c1c467dbb9b",
 						"position": {
-							"x": 1020,
-							"y": 1180
+							"x": 317,
+							"y": 352
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch02_pre_brothers_rift",
+						"to": "ch02_pre_hire_allies"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch02_pre_hire_allies",
+						"to": "ch02_mid_shield_veteran"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch02_mid_shield_veteran",
+						"to": "ch02_post_battle"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch02:ch03",
+						"to": "ch03"
+					}
+				]
+			},
+			{
+				"id": "ch03",
+				"name": "第三章 · 东境来的白色援军",
+				"nodes": [
+					{
+						"id": "chapter:ch03",
+						"kind": "chapter",
+						"refId": "ch03",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch03_pre_pegasus_join",
+						"kind": "scene",
+						"refId": "ch03_pre_pegasus_join",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch03_mid_search_village",
+						"kind": "scene",
+						"refId": "ch03_mid_search_village",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch03_mid_young_paladin",
+						"kind": "scene",
+						"refId": "ch03_mid_young_paladin",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch03_post_battle",
+						"kind": "scene",
+						"refId": "ch03_post_battle",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					},
+					{
+						"id": "map:206f0f10-98e8-48dd-abdf-ebf6a63e54b4",
+						"kind": "map",
+						"refId": "206f0f10-98e8-48dd-abdf-ebf6a63e54b4",
+						"position": {
+							"x": 317,
+							"y": 352
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch03_pre_pegasus_join",
+						"to": "ch03_mid_search_village"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch03_mid_search_village",
+						"to": "ch03_mid_young_paladin"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch03_mid_young_paladin",
+						"to": "ch03_post_battle"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch03:ch04",
+						"to": "ch04"
+					}
+				]
+			},
+			{
+				"id": "ch04",
+				"name": "第四章 · 铁笼里的微光",
+				"nodes": [
+					{
+						"id": "chapter:ch04",
+						"kind": "chapter",
+						"refId": "ch04",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch04_pre_blood_altar",
+						"kind": "scene",
+						"refId": "ch04_pre_blood_altar",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch04_mid_open_cage",
+						"kind": "scene",
+						"refId": "ch04_mid_open_cage",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch04_post_unmask",
+						"kind": "scene",
+						"refId": "ch04_post_unmask",
+						"position": {
+							"x": 32,
+							"y": 230
 						}
 					},
 					{
@@ -284,120 +359,1262 @@
 						"kind": "map",
 						"refId": "729d1627-0413-442b-99b7-f960416be557",
 						"position": {
-							"x": 1320,
-							"y": 1180
+							"x": 317,
+							"y": 352
 						}
 					}
 				],
 				"edges": [
 					{
-						"id": "flow:ch00:ch01",
-						"from": "chapter:ch00",
-						"to": "chapter:ch01"
+						"id": "scene-0",
+						"from": "ch04_pre_blood_altar",
+						"to": "ch04_mid_open_cage"
 					},
 					{
-						"id": "flow:ch01:ch02",
-						"from": "chapter:ch01",
-						"to": "chapter:ch02"
-					},
-					{
-						"id": "flow:ch02:ch03",
-						"from": "chapter:ch02",
-						"to": "chapter:ch03"
-					},
-					{
-						"id": "flow:ch03:ch04",
-						"from": "chapter:ch03",
-						"to": "chapter:ch04"
-					},
+						"id": "scene-1",
+						"from": "ch04_mid_open_cage",
+						"to": "ch04_post_unmask"
+					}
+				],
+				"transitions": [
 					{
 						"id": "flow:ch04:ch05",
-						"from": "chapter:ch04",
-						"to": "chapter:ch05"
+						"to": "ch05"
+					}
+				]
+			},
+			{
+				"id": "ch05",
+				"name": "第五章 · 夹缝中的喘息",
+				"nodes": [
+					{
+						"id": "chapter:ch05",
+						"kind": "chapter",
+						"refId": "ch05",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
 					},
+					{
+						"id": "ch05_pre_battle",
+						"kind": "scene",
+						"refId": "ch05_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch05_mid_wolves_clash",
+						"kind": "scene",
+						"refId": "ch05_mid_wolves_clash",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch05_mid_blue_lantern",
+						"kind": "scene",
+						"refId": "ch05_mid_blue_lantern",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch05_post_battle",
+						"kind": "scene",
+						"refId": "ch05_post_battle",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					},
+					{
+						"id": "map:57c5b657-72a1-4508-b9ab-a8260d5459e1",
+						"kind": "map",
+						"refId": "57c5b657-72a1-4508-b9ab-a8260d5459e1",
+						"position": {
+							"x": 317,
+							"y": 352
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch05_pre_battle",
+						"to": "ch05_mid_wolves_clash"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch05_mid_wolves_clash",
+						"to": "ch05_mid_blue_lantern"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch05_mid_blue_lantern",
+						"to": "ch05_post_battle"
+					}
+				],
+				"transitions": [
 					{
 						"id": "flow:ch05:ch06",
-						"from": "chapter:ch05",
-						"to": "chapter:ch06"
+						"to": "ch06"
+					}
+				]
+			},
+			{
+				"id": "ch06",
+				"name": "第六章 · 河谷要塞与第一片拼图",
+				"nodes": [
+					{
+						"id": "chapter:ch06",
+						"kind": "chapter",
+						"refId": "ch06",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
 					},
+					{
+						"id": "ch06_pre_battle",
+						"kind": "scene",
+						"refId": "ch06_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch06_mid_thief_defects",
+						"kind": "scene",
+						"refId": "ch06_mid_thief_defects",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch06_mid_vault_breach",
+						"kind": "scene",
+						"refId": "ch06_mid_vault_breach",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch06_post_battle",
+						"kind": "scene",
+						"refId": "ch06_post_battle",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch06_pre_battle",
+						"to": "ch06_mid_thief_defects"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch06_mid_thief_defects",
+						"to": "ch06_mid_vault_breach"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch06_mid_vault_breach",
+						"to": "ch06_post_battle"
+					}
+				],
+				"transitions": [
 					{
 						"id": "flow:ch06:ch07",
-						"from": "chapter:ch06",
-						"to": "chapter:ch07"
+						"to": "ch07"
+					}
+				]
+			},
+			{
+				"id": "ch07",
+				"name": "第七章 · 降将之颈",
+				"nodes": [
+					{
+						"id": "chapter:ch07",
+						"kind": "chapter",
+						"refId": "ch07",
+						"position": {
+							"x": 32,
+							"y": 474
+						}
 					},
+					{
+						"id": "ch07_pre_battle",
+						"kind": "scene",
+						"refId": "ch07_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch07_mid_capture",
+						"kind": "scene",
+						"refId": "ch07_mid_capture",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch07_choice_captive",
+						"kind": "scene",
+						"refId": "ch07_choice_captive",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch07_branch_execute",
+						"kind": "scene",
+						"refId": "ch07_branch_execute",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch07_branch_spare",
+						"kind": "scene",
+						"refId": "ch07_branch_spare",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "map:5ad94a76-61e7-4c52-a746-179801d9f07c",
+						"kind": "map",
+						"refId": "5ad94a76-61e7-4c52-a746-179801d9f07c",
+						"position": {
+							"x": 317,
+							"y": 474
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch07_pre_battle",
+						"to": "ch07_mid_capture"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch07_mid_capture",
+						"to": "ch07_choice_captive"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch07_choice_captive",
+						"to": "ch07_branch_execute",
+						"label": "按军法处决——以血还血，绝不姑息屠村者"
+					},
+					{
+						"id": "scene-3",
+						"from": "ch07_choice_captive",
+						"to": "ch07_branch_spare",
+						"label": "宽恕收押——留其性命，换取帝国防备神权国的机密"
+					}
+				],
+				"transitions": [
 					{
 						"id": "flow:ch07:ch08",
-						"from": "chapter:ch07",
-						"to": "chapter:ch08"
+						"to": "ch08"
+					}
+				]
+			},
+			{
+				"id": "ch08",
+				"name": "第八章 · 碎月营火",
+				"nodes": [
+					{
+						"id": "chapter:ch08",
+						"kind": "chapter",
+						"refId": "ch08",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
 					},
+					{
+						"id": "ch08_campfire_healing",
+						"kind": "scene",
+						"refId": "ch08_campfire_healing",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch08_moonlight_talk",
+						"kind": "scene",
+						"refId": "ch08_moonlight_talk",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch08_hilltop_promise",
+						"kind": "scene",
+						"refId": "ch08_hilltop_promise",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch08_priest_recognition",
+						"kind": "scene",
+						"refId": "ch08_priest_recognition",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch08_campfire_healing",
+						"to": "ch08_moonlight_talk"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch08_moonlight_talk",
+						"to": "ch08_hilltop_promise"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch08_hilltop_promise",
+						"to": "ch08_priest_recognition"
+					}
+				],
+				"transitions": [
 					{
 						"id": "flow:ch08:ch09",
-						"from": "chapter:ch08",
-						"to": "chapter:ch09"
+						"to": "ch09"
+					}
+				]
+			},
+			{
+				"id": "ch09",
+				"name": "第九章 · 烬海石碑上的名字",
+				"nodes": [
+					{
+						"id": "chapter:ch09",
+						"kind": "chapter",
+						"refId": "ch09",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
 					},
+					{
+						"id": "ch09_pre_battle",
+						"kind": "scene",
+						"refId": "ch09_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch09_mid_truth",
+						"kind": "scene",
+						"refId": "ch09_mid_truth",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch09_post_battle",
+						"kind": "scene",
+						"refId": "ch09_post_battle",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "map:8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+						"kind": "map",
+						"refId": "8ccff09c-74b5-4c3a-b037-69320cfacbcb",
+						"position": {
+							"x": 317,
+							"y": 352
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch09_pre_battle",
+						"to": "ch09_mid_truth"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch09_mid_truth",
+						"to": "ch09_post_battle"
+					}
+				],
+				"transitions": [
 					{
 						"id": "flow:ch09:ch10",
-						"from": "chapter:ch09",
-						"to": "chapter:ch10"
+						"to": "ch10"
+					}
+				]
+			},
+			{
+				"id": "ch10",
+				"name": "第十章 · 暗夜车队",
+				"nodes": [
+					{
+						"id": "chapter:ch10",
+						"kind": "chapter",
+						"refId": "ch10",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
 					},
+					{
+						"id": "ch10_pre_choice",
+						"kind": "scene",
+						"refId": "ch10_pre_choice",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch10_branch_allow",
+						"kind": "scene",
+						"refId": "ch10_branch_allow",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch10_branch_intercept",
+						"kind": "scene",
+						"refId": "ch10_branch_intercept",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch10_branch_intercept_post",
+						"kind": "scene",
+						"refId": "ch10_branch_intercept_post",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					},
+					{
+						"id": "map:d494be62-be1b-4e06-8afd-599c62d7b5ff",
+						"kind": "map",
+						"refId": "d494be62-be1b-4e06-8afd-599c62d7b5ff",
+						"position": {
+							"x": 317,
+							"y": 352
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch10_pre_choice",
+						"to": "ch10_branch_allow",
+						"label": "放行车队，换取苍脊军情（救旧友）"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch10_pre_choice",
+						"to": "ch10_branch_intercept",
+						"label": "夜袭截杀，保卫边镇（断旧情）"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch10_branch_intercept",
+						"to": "ch10_branch_intercept_post"
+					}
+				],
+				"transitions": [
 					{
 						"id": "flow:ch10:ch11",
-						"from": "chapter:ch10",
-						"to": "chapter:ch11"
+						"to": "ch11"
+					}
+				]
+			},
+			{
+				"id": "ch11",
+				"name": "第十一章 · 吞噬彼此的巨兽",
+				"nodes": [
+					{
+						"id": "chapter:ch11",
+						"kind": "chapter",
+						"refId": "ch11",
+						"position": {
+							"x": 32,
+							"y": 474
+						}
 					},
 					{
+						"id": "ch11_pre_battle",
+						"kind": "scene",
+						"refId": "ch11_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch11_branch_route_a_clash",
+						"kind": "scene",
+						"refId": "ch11_branch_route_a_clash",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch11_branch_route_a_end",
+						"kind": "scene",
+						"refId": "ch11_branch_route_a_end",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch11_branch_route_b_clash",
+						"kind": "scene",
+						"refId": "ch11_branch_route_b_clash",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch11_branch_route_b_end",
+						"kind": "scene",
+						"refId": "ch11_branch_route_b_end",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch11_pre_battle",
+						"to": "ch11_branch_route_a_clash",
+						"label": "先击溃帝国侧翼 → 护住西境百姓（进入第四卷 A · 白色终局）"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch11_pre_battle",
+						"to": "ch11_branch_route_b_clash",
+						"label": "先击溃神权国圣裁军 → 营救被俘精灵（进入第四卷 B · 黑铁终局）"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch11_branch_route_a_clash",
+						"to": "ch11_branch_route_a_end"
+					},
+					{
+						"id": "scene-3",
+						"from": "ch11_branch_route_b_clash",
+						"to": "ch11_branch_route_b_end"
+					}
+				],
+				"transitions": [
+					{
 						"id": "flow:ch11:ch12a",
-						"from": "chapter:ch11",
-						"to": "chapter:ch12a",
+						"to": "ch12a",
 						"label": "圣裁路线"
 					},
 					{
 						"id": "flow:ch11:ch12b",
-						"from": "chapter:ch11",
-						"to": "chapter:ch12b",
+						"to": "ch12b",
 						"label": "铁蹄路线"
-					},
-					{
-						"id": "flow:ch12a:ch13a",
-						"from": "chapter:ch12a",
-						"to": "chapter:ch13a"
-					},
-					{
-						"id": "flow:ch12b:ch13b",
-						"from": "chapter:ch12b",
-						"to": "chapter:ch13b"
-					},
-					{
-						"id": "flow:ch13a:ch14a",
-						"from": "chapter:ch13a",
-						"to": "chapter:ch14a"
-					},
-					{
-						"id": "flow:ch13b:ch14b",
-						"from": "chapter:ch13b",
-						"to": "chapter:ch14b"
-					},
-					{
-						"id": "flow:ch14a:ch15a",
-						"from": "chapter:ch14a",
-						"to": "chapter:ch15a"
-					},
-					{
-						"id": "flow:ch14b:ch15b",
-						"from": "chapter:ch14b",
-						"to": "chapter:ch15b"
-					},
-					{
-						"id": "flow:ch15a:ch16",
-						"from": "chapter:ch15a",
-						"to": "chapter:ch16"
-					},
-					{
-						"id": "flow:ch15b:ch16",
-						"from": "chapter:ch15b",
-						"to": "chapter:ch16"
 					}
 				]
+			},
+			{
+				"id": "ch12a",
+				"name": "第十二章 A · 圣裁蔽日",
+				"nodes": [
+					{
+						"id": "chapter:ch12a",
+						"kind": "chapter",
+						"refId": "ch12a",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch12a_pre_battle",
+						"kind": "scene",
+						"refId": "ch12a_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch12a_mid_assault",
+						"kind": "scene",
+						"refId": "ch12a_mid_assault",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch12a_post_battle",
+						"kind": "scene",
+						"refId": "ch12a_post_battle",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch12a_farewell_night",
+						"kind": "scene",
+						"refId": "ch12a_farewell_night",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					},
+					{
+						"id": "map:7d079e92-de52-4cd9-96b4-538e374deea8",
+						"kind": "map",
+						"refId": "7d079e92-de52-4cd9-96b4-538e374deea8",
+						"position": {
+							"x": 317,
+							"y": 352
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch12a_pre_battle",
+						"to": "ch12a_mid_assault"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch12a_mid_assault",
+						"to": "ch12a_post_battle"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch12a_post_battle",
+						"to": "ch12a_farewell_night"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch12a:ch13a",
+						"to": "ch13a"
+					}
+				]
+			},
+			{
+				"id": "ch12b",
+				"name": "第十二章 B · 铁蹄东向",
+				"nodes": [
+					{
+						"id": "chapter:ch12b",
+						"kind": "chapter",
+						"refId": "ch12b",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch12b_pre_battle",
+						"kind": "scene",
+						"refId": "ch12b_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch12b_mid_brother",
+						"kind": "scene",
+						"refId": "ch12b_mid_brother",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch12b_post_battle",
+						"kind": "scene",
+						"refId": "ch12b_post_battle",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch12b_farewell_night",
+						"kind": "scene",
+						"refId": "ch12b_farewell_night",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch12b_pre_battle",
+						"to": "ch12b_mid_brother"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch12b_mid_brother",
+						"to": "ch12b_post_battle"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch12b_post_battle",
+						"to": "ch12b_farewell_night"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch12b:ch13b",
+						"to": "ch13b"
+					}
+				]
+			},
+			{
+				"id": "ch13a",
+				"name": "第十三章 A · 二十年前的旧账",
+				"nodes": [
+					{
+						"id": "chapter:ch13a",
+						"kind": "chapter",
+						"refId": "ch13a",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch13a_pre_battle",
+						"kind": "scene",
+						"refId": "ch13a_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch13a_mid_trial",
+						"kind": "scene",
+						"refId": "ch13a_mid_trial",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch13a_find_hero",
+						"kind": "scene",
+						"refId": "ch13a_find_hero",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch13a_post_battle",
+						"kind": "scene",
+						"refId": "ch13a_post_battle",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch13a_pre_battle",
+						"to": "ch13a_mid_trial"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch13a_mid_trial",
+						"to": "ch13a_find_hero"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch13a_find_hero",
+						"to": "ch13a_post_battle"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch13a:ch14a",
+						"to": "ch14a"
+					}
+				]
+			},
+			{
+				"id": "ch13b",
+				"name": "第十三章 B · 二十年前的旧账",
+				"nodes": [
+					{
+						"id": "chapter:ch13b",
+						"kind": "chapter",
+						"refId": "ch13b",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch13b_pre_battle",
+						"kind": "scene",
+						"refId": "ch13b_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch13b_mid_propaganda",
+						"kind": "scene",
+						"refId": "ch13b_mid_propaganda",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch13b_find_hero",
+						"kind": "scene",
+						"refId": "ch13b_find_hero",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch13b_post_battle",
+						"kind": "scene",
+						"refId": "ch13b_post_battle",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch13b_pre_battle",
+						"to": "ch13b_mid_propaganda"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch13b_mid_propaganda",
+						"to": "ch13b_find_hero"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch13b_find_hero",
+						"to": "ch13b_post_battle"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch13b:ch14b",
+						"to": "ch14b"
+					}
+				]
+			},
+			{
+				"id": "ch14a",
+				"name": "第十四章 A · 圣林挽歌",
+				"nodes": [
+					{
+						"id": "chapter:ch14a",
+						"kind": "chapter",
+						"refId": "ch14a",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch14a_pre_battle",
+						"kind": "scene",
+						"refId": "ch14a_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch14a_mid_coercion",
+						"kind": "scene",
+						"refId": "ch14a_mid_coercion",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch14a_mid_sacrifice",
+						"kind": "scene",
+						"refId": "ch14a_mid_sacrifice",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch14a_post_battle",
+						"kind": "scene",
+						"refId": "ch14a_post_battle",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch14a_pre_battle",
+						"to": "ch14a_mid_coercion"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch14a_mid_coercion",
+						"to": "ch14a_mid_sacrifice"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch14a_mid_sacrifice",
+						"to": "ch14a_post_battle"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch14a:ch15a",
+						"to": "ch15a"
+					}
+				]
+			},
+			{
+				"id": "ch14b",
+				"name": "第十四章 B · 黑铁壁垒",
+				"nodes": [
+					{
+						"id": "chapter:ch14b",
+						"kind": "chapter",
+						"refId": "ch14b",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch14b_pre_battle",
+						"kind": "scene",
+						"refId": "ch14b_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch14b_mid_breach",
+						"kind": "scene",
+						"refId": "ch14b_mid_breach",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch14b_mid_gate",
+						"kind": "scene",
+						"refId": "ch14b_mid_gate",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch14b_post_battle",
+						"kind": "scene",
+						"refId": "ch14b_post_battle",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch14b_pre_battle",
+						"to": "ch14b_mid_breach"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch14b_mid_breach",
+						"to": "ch14b_mid_gate"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch14b_mid_gate",
+						"to": "ch14b_post_battle"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch14b:ch15b",
+						"to": "ch15b"
+					}
+				]
+			},
+			{
+				"id": "ch15a",
+				"name": "第十五章 A · 白色余烬",
+				"nodes": [
+					{
+						"id": "chapter:ch15a",
+						"kind": "chapter",
+						"refId": "ch15a",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch15a_pre_battle",
+						"kind": "scene",
+						"refId": "ch15a_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch15a_mid_brother_duel",
+						"kind": "scene",
+						"refId": "ch15a_mid_brother_duel",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch15a_mid_hierarch",
+						"kind": "scene",
+						"refId": "ch15a_mid_hierarch",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch15a_post_battle_choice",
+						"kind": "scene",
+						"refId": "ch15a_post_battle_choice",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch15a_pre_battle",
+						"to": "ch15a_mid_brother_duel"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch15a_mid_brother_duel",
+						"to": "ch15a_mid_hierarch"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch15a_mid_hierarch",
+						"to": "ch15a_post_battle_choice"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch15a:ch16",
+						"to": "ch16"
+					}
+				]
+			},
+			{
+				"id": "ch15b",
+				"name": "第十五章 B · 铁都灰雪",
+				"nodes": [
+					{
+						"id": "chapter:ch15b",
+						"kind": "chapter",
+						"refId": "ch15b",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ch15b_pre_battle",
+						"kind": "scene",
+						"refId": "ch15b_pre_battle",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch15b_mid_emperor",
+						"kind": "scene",
+						"refId": "ch15b_mid_emperor",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ch15b_mid_elf_sacrifice",
+						"kind": "scene",
+						"refId": "ch15b_mid_elf_sacrifice",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ch15b_post_battle",
+						"kind": "scene",
+						"refId": "ch15b_post_battle",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": [
+					{
+						"id": "scene-0",
+						"from": "ch15b_pre_battle",
+						"to": "ch15b_mid_emperor"
+					},
+					{
+						"id": "scene-1",
+						"from": "ch15b_mid_emperor",
+						"to": "ch15b_mid_elf_sacrifice"
+					},
+					{
+						"id": "scene-2",
+						"from": "ch15b_mid_elf_sacrifice",
+						"to": "ch15b_post_battle"
+					}
+				],
+				"transitions": [
+					{
+						"id": "flow:ch15b:ch16",
+						"to": "ch16"
+					}
+				]
+			},
+			{
+				"id": "ch16",
+				"name": "尾声 · 活下来的人",
+				"nodes": [
+					{
+						"id": "chapter:ch16",
+						"kind": "chapter",
+						"refId": "ch16",
+						"position": {
+							"x": 32,
+							"y": 352
+						}
+					},
+					{
+						"id": "ending_1_broken_vein",
+						"kind": "scene",
+						"refId": "ending_1_broken_vein",
+						"position": {
+							"x": 32,
+							"y": 108
+						}
+					},
+					{
+						"id": "ending_2_glimmer_price",
+						"kind": "scene",
+						"refId": "ending_2_glimmer_price",
+						"position": {
+							"x": 317,
+							"y": 108
+						}
+					},
+					{
+						"id": "ending_3_fractured_pact",
+						"kind": "scene",
+						"refId": "ending_3_fractured_pact",
+						"position": {
+							"x": 32,
+							"y": 230
+						}
+					},
+					{
+						"id": "ending_4_lonely_king",
+						"kind": "scene",
+						"refId": "ending_4_lonely_king",
+						"position": {
+							"x": 317,
+							"y": 230
+						}
+					}
+				],
+				"edges": []
 			}
 		]
 	}

@@ -1,0 +1,31 @@
+{
+	"failures": [],
+	"frames": {
+		"baseline": {
+			"file": "user://live_evidence/18287/baseline.png",
+			"focus": "",
+			"generation": "A"
+		},
+		"st_badge": {
+			"file": "user://live_evidence/18287/st_badge.png",
+			"focus": "",
+			"generation": "B"
+		},
+		"st_defer": {
+			"file": "user://live_evidence/18287/st_defer.png",
+			"focus": "/root/Battle/UI/BattleHotReloadPrompt/BattleHotReloadPromptFrame/@MarginContainer@265/@VBoxContainer@266/@HBoxContainer@271/BattleHotReloadApply",
+			"generation": "B"
+		},
+		"st_verify": {
+			"file": "user://live_evidence/18287/st_verify.png",
+			"focus": "",
+			"generation": "B"
+		}
+	},
+	"level": "l1",
+	"manifests": {
+		"A": "68ce596670419293041ef75403ddc6f753c76bcd328f4f18607c500b73faf596",
+		"B": "8c581ad2625091290c3714d89bc1147d5e24d7aeb77d4652a6d49e46607738dd"
+	},
+	"pid": 18287
+}

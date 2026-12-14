@@ -82,6 +82,7 @@ const RESOURCE_MIME_TYPES = {
 	".flac": "audio/flac",
 	".m4a": "audio/mp4",
 	".mp4": "video/mp4",
+	".ogv": "video/ogg",
 	".m4v": "video/mp4",
 	".webm": "video/webm",
 	".mov": "video/quicktime",
@@ -128,6 +129,24 @@ function isSafeRelativePath(path) {
 		return false
 	}
 	return true
+}
+
+/** Resolve a Godot-compatible video in the current project's own resource tree. */
+export function resolveProjectVideo(resourcesRoot, projectId, path) {
+	if (!resourcesRoot || !isUUID(projectId) || !isSafeRelativePath(path) || path.split("/").some((segment) => FORBIDDEN_NAME_CHARS.test(segment))) return null
+	if (path.startsWith(`${OFFICIAL_PREFIX}/`) || extname(path).toLowerCase() !== ".ogv") return null
+	try {
+		const root = realpathSync(resourcesRoot)
+		const project = join(root, projectId)
+		if (realpathSync(project) !== project) return null
+		const file = realpathSync(join(project, path))
+		const within = relative(project, file)
+		if (within === ".." || within.startsWith(`..${sep}`) || isAbsolute(within)) return null
+		return extname(file).toLowerCase() === ".ogv" && statSync(file).isFile() ? file : null
+	} catch (error) {
+		if (["ENOENT", "ENOTDIR", "ELOOP"].includes(error.code)) return null
+		throw error
+	}
 }
 
 // 单段名称校验（重命名用）：不含路径分隔符/Windows 非法字符/控制字符，非 . 或 ..。

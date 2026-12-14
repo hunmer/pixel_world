@@ -105,6 +105,15 @@ export const contentCommands = [
   command("plugins.install", "POST", projectPlugins, json),
   command("plugins.download", "GET", `${plugins}/:id/files/*splat`, download),
   command("plugins.project-download", "GET", `${projectPlugins}/:key/:id/files/*splat`, download),
+  // 通用内容发布（P5，content SDK 通道）：与战役发布（releases.* / catalog.*）并行的
+  // 第二游戏通道——目录/签名清单/版本字节只读，发布声明/字节上传/推荐切换写。
+  // 目录发布复合命令见 cli/content-publish.mjs（声明 + 409 补传 + 提交一条龙）。
+  command("content.catalog", "GET", "/content/:gameId/catalog"),
+  command("content.manifest", "GET", "/content/:gameId/:projectId/:version/manifest"),
+  command("content.blob", "GET", "/content/:gameId/:projectId/:version/blobs/:sha256", download),
+  command("content.publish", "POST", "/content/:gameId/:projectId/publish", json),
+  command("content.blob.upload", "PUT", "/content/:gameId/:projectId/blobs/:sha256", upload),
+  command("content.recommend", "PUT", "/content/:gameId/:projectId/recommended", json),
 ]
 
 export const commands = [...coreCommands, ...contentCommands]

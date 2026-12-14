@@ -18,12 +18,17 @@ func _record_current_scene() -> void:
 	if not CmdArgs.get_string("studio-map-preview", "").is_empty():
 		return
 	var scene: Node = get_tree().current_scene
-	if scene == null or scene.scene_file_path == StartupConfigScript.GAME_SCENE:
+	if scene == null or scene.scene_file_path in [StartupConfigScript.GAME_SCENE, "res://scenes/StoryFlowPreview.tscn"]:
 		return
 	startup_consumed = true
 	startup_config.record_scene(scene.scene_file_path)
 
-## 战斗参数：{ chapter, return_to }
+## 战斗参数（Campaign.tscn → Battle.tscn，组装见 campaign_battle_bridge.gd）：
+##   普通出征:  { chapter, return_to, campaign_token, campaign_level_id,
+##               save_identity:"", difficulty }
+##   恢复中断:  + { save_state, campaign_resume: true }
+##   热重载交接(battle_hot_reload.apply_candidate 换场景): + { save_notice, hot_reload: true }
+##               —— 旧战场已被会话端 commit_live_reload 原子取代，不再写回存档。
 var battle_args: Dictionary = {}
 ## 关卡选择传给 LevelPreload 的 levelId
 var pending_level_id: String = ""

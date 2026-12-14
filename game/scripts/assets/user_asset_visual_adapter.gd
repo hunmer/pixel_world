@@ -33,6 +33,8 @@ const PLACEHOLDER_H := 48
 
 ## 烘焙图落盘目录：<root>/baked/<id>.png——像素处理（crop/归一化/scale）只做一次，
 ## 之后 resolve 直接读盘；render 参数编辑后 invalidate_baked 作废重烘。源 blob 不动。
+## 烘焙图旁写 <id>.v<BAKED_VERSION>.meta.json 记录描述符指纹（内容哈希）：
+## 同 id 换源图或改 render 描述后指纹变化，旧烘焙图自动作废重烘（P3 热更契约）。
 const BAKED_DIR := "baked"
 
 ## 烘焙管线版本：归一化/裁剪规则变更时 +1，使旧烘焙图自然失效重烘（文件名含版本）。
@@ -217,25 +219,27 @@ func _visual_from_image(descriptor: Dictionary, img: Image) -> Dictionary:
 
 ## 解析 asset_id → visual（离线：只读 root/library.json 与 blob 文件）。
 ## 缺库/缺描述符/缺 blob 一律返回占位（missing=true），绝不返回空。
+## 内存缓存键含描述符指纹（"v:<id>:<fp>"）：同 id 内容换代即换键，
+## 旧条目自然淘汰，不会把上一代 visual 发给新代战场。
 func resolve(asset_id: String) -> Dictionary:
 	if asset_id.is_empty():
 		return placeholder_visual(asset_id)
-	var cache_key := "v:" + asset_id
-	if _cache.has(cache_key):
-		_touch(cache_key)
-		return _cache[cache_key]
 	var visual: Dictionary = {}
 	var loaded: Dictionary = Catalog.load_library(root + "/library.json")
+	var descriptor: Dictionary = {}
 	if bool(loaded.get("ok", false)):
-		var descriptor: Dictionary = {}
 		for d in loaded["library"].get("assets", []):
 			if String(d.get("id", "")) == asset_id:
 				descriptor = d
 				break
-		if not descriptor.is_empty():
-			var img := _load_baked_or_blob(descriptor)
-			if img != null:
-				visual = _visual_from_image(descriptor, img)
+	var cache_key := _visual_cache_key(asset_id, descriptor)
+	if _cache.has(cache_key):
+		_touch(cache_key)
+		return _cache[cache_key]
+	if not descriptor.is_empty():
+		var img := _load_baked_or_blob(descriptor)
+		if img != null:
+			visual = _visual_from_image(descriptor, img)
 	if visual.is_empty():
 		visual = placeholder_visual(asset_id)
 	_put(cache_key, visual)
@@ -247,6 +251,7 @@ func resolve(asset_id: String) -> Dictionary:
 ## 1455 素材规模下曾直接把地图编辑器卡死。
 ## p_cache=false 时不写入 LRU（网格一次灌 1455 项会把热缓存挤穿，
 ## 代价是这些素材之后首次放置要重新解析——放置是低频操作，可接受）。
+## 缓存键与 resolve() 同口径（含描述符指纹）。
 func resolve_many(asset_ids: Array, p_cache: bool = true) -> Dictionary:
 	var out := {}
 	if asset_ids.is_empty():
@@ -259,16 +264,17 @@ func resolve_many(asset_ids: Array, p_cache: bool = true) -> Dictionary:
 			descriptors[String(d.get("id", ""))] = d
 	for raw_id in asset_ids:
 		var aid := String(raw_id)
-		var cache_key := "v:" + aid
+		var visual: Dictionary = {}
+		var descriptor: Dictionary = descriptors.get(aid, {}) if descriptors.has(aid) else {}
+		var cache_key := _visual_cache_key(aid, descriptor)
 		if _cache.has(cache_key):
 			_touch(cache_key)
 			out[aid] = _cache[cache_key]
 			continue
-		var visual: Dictionary = {}
-		if descriptors.has(aid):
-			var img := _load_baked_or_blob(descriptors[aid])
+		if not descriptor.is_empty():
+			var img := _load_baked_or_blob(descriptor)
 			if img != null:
-				visual = _visual_from_image(descriptors[aid], img)
+				visual = _visual_from_image(descriptor, img)
 		if visual.is_empty():
 			visual = placeholder_visual(aid)
 		if p_cache:
@@ -455,16 +461,17 @@ func cache_size() -> int:
 
 ## 清缓存：asset_id 非空只清该素材（含占位条目）；空串清全部。
 ## 库内容变化（导入/隐藏/render 参数编辑）后由调用方触发，避免读到旧烘焙结果。
+## v: 键按 "v:<id>" 前缀整体清除（含指纹段的新键与历史无指纹旧键）。
 func clear_cache(asset_id: String = "") -> void:
 	if asset_id.is_empty():
 		_cache.clear()
 		_lru.clear()
 		return
-	for key in ["v:" + asset_id, "p:" + asset_id]:
+	for key in ["p:" + asset_id]:
 		_cache.erase(key)
 		_lru.erase(key)
 	for key in _cache.keys():
-		if String(key).begins_with("s:" + asset_id + ":"):
+		if String(key).begins_with("v:" + asset_id) or String(key).begins_with("s:" + asset_id + ":"):
 			_cache.erase(key)
 			_lru.erase(key)
 
@@ -541,21 +548,28 @@ func _blob_path(sha: String) -> String:
 
 ## 烘焙图路径：<root>/baked/<id>.png。烘焙图 = crop/归一化/scale 已完成的像素结果，
 ## resolve 优先读它（免重复像素处理）；源 blob 永不被修改（原图保全）。
+## 伴随元数据路径 baked_path + ".meta.json"（见 _baked_meta_path）。
 func baked_path_for(asset_id: String) -> String:
 	return root + "/" + BAKED_DIR + "/" + asset_id + ".v" + str(BAKED_VERSION) + ".png"
 
 
-## render 参数（mode/crop/pivot/scale/footprint）被编辑后调用：删烘焙图，下次 resolve 重烘。
+## render 参数（mode/crop/pivot/scale/footprint）被编辑后调用：删烘焙图与指纹
+## 元数据，下次 resolve 重烘。
 func invalidate_baked(asset_id: String) -> void:
 	var path := baked_path_for(asset_id)
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
+	var meta := _baked_meta_path(asset_id)
+	if FileAccess.file_exists(meta):
+		DirAccess.remove_absolute(meta)
 
 
-## 优先读烘焙图（零像素处理）；没有则读 blob 现场烘焙并落盘（下次直接读盘）。
+## 优先读烘焙图（零像素处理）；烘焙图必须带有与当前描述符指纹一致的元数据，
+## 否则视为上一代内容残留，回退现场重烘并覆盖（同 id 换图/改 render 描述的
+## 跨代失效契约，P3）。没有烘焙图时读 blob 现场烘焙并落盘（下次直接读盘）。
 func _load_baked_or_blob(descriptor: Dictionary) -> Image:
 	var baked_path := baked_path_for(String(descriptor.get("id", "")))
-	if FileAccess.file_exists(baked_path):
+	if FileAccess.file_exists(baked_path) and _baked_matches(baked_path, descriptor):
 		var baked := Image.new()
 		if baked.load(baked_path) == OK:
 			return baked
@@ -564,8 +578,56 @@ func _load_baked_or_blob(descriptor: Dictionary) -> Image:
 		return null
 	img = bake_image(descriptor, img)
 	DirAccess.make_dir_recursive_absolute(root + "/" + BAKED_DIR)
-	img.save_png(baked_path)  # 写盘失败无害：下次 resolve 重烘
+	# 先写图后写元数据：中途崩溃留下的「新图+旧元数据」会被指纹校验拒绝重烘，
+	# 自愈方向正确（旧图+新元数据不可能出现——顺序保证）。
+	if img.save_png(baked_path) == OK:
+		_write_baked_meta(baked_path, descriptor)  # 写盘失败无害：下次 resolve 重烘
 	return img
+
+
+## 烘焙图指纹元数据路径（baked_path + ".meta.json"）。
+func _baked_meta_path(asset_id: String) -> String:
+	return baked_path_for(asset_id) + ".meta.json"
+
+
+## 烘焙图是否与当前描述符匹配（元数据存在、指纹一致）。
+func _baked_matches(baked_path: String, descriptor: Dictionary) -> bool:
+	var meta_path := baked_path + ".meta.json"
+	if not FileAccess.file_exists(meta_path):
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
+	if not parsed is Dictionary:
+		return false
+	var meta: Dictionary = parsed
+	if int(meta.get("baked_version", -1)) != BAKED_VERSION:
+		return false
+	return String(meta.get("fingerprint", "")) == _descriptor_fingerprint(descriptor)
+
+
+## 写烘焙图指纹元数据（描述符 JSON 哈希 + 烘焙管线版本）。
+func _write_baked_meta(baked_path: String, descriptor: Dictionary) -> void:
+	var payload := JSON.stringify({
+		"baked_version": BAKED_VERSION,
+		"fingerprint": _descriptor_fingerprint(descriptor),
+	})
+	var file := FileAccess.open(baked_path + ".meta.json", FileAccess.WRITE)
+	if file != null:
+		file.store_string(payload)
+		file.close()
+
+
+## 描述符指纹：整个描述符 JSON 的 SHA-256（覆盖源 blob 哈希与 render/animation
+## 描述）。与 resolve_snapshot 的 "s:" 键同口径。
+static func _descriptor_fingerprint(descriptor: Dictionary) -> String:
+	return JSON.stringify(descriptor).sha256_text()
+
+
+## 视觉缓存键：有描述符 → "v:<id>:<指纹>"（内容寻址）；无描述符 →
+## "v:<id>:missing"（占位稳定键，占位图内容不变）。
+static func _visual_cache_key(asset_id: String, descriptor: Dictionary) -> String:
+	if descriptor.is_empty():
+		return "v:%s:missing" % asset_id
+	return "v:%s:%s" % [asset_id, _descriptor_fingerprint(descriptor)]
 
 
 func _touch(key: String) -> void:

@@ -116,6 +116,9 @@ export function emptyLevelForm(mapId) {
       repeat: emptyRewardBranch(),
     },
     backdrop: "",
+    bgm: "",
+    weather: "",
+    timeOfDay: "",
   }
 }
 
@@ -178,6 +181,9 @@ export function levelDocumentToForm(document) {
   if (typeof document.backdrop === "string" && document.backdrop) {
     form.backdrop = document.backdrop
   }
+  if (typeof document.bgm === "string") form.bgm = document.bgm
+  if (typeof document.weather === "string") form.weather = document.weather
+  if (Number.isInteger(document.time_of_day)) form.timeOfDay = String(document.time_of_day)
   return form
 }
 
@@ -359,6 +365,30 @@ function toDocumentInternal(form) {
     document.backdrop = backdrop
   }
 
+  // 战场环境覆盖：空值表示继承地图配置；BGM 保存为音轨 ID，小时为 0..23。
+  const bgm = typeof form.bgm === "string" ? form.bgm.trim() : ""
+  if (bgm) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(bgm)) {
+      return { error: "BGM 必须是音轨 ID（字母、数字、下划线或短横线）。", path: "level.bgm" }
+    }
+    document.bgm = bgm
+  }
+  const weather = typeof form.weather === "string" ? form.weather : ""
+  if (weather) {
+    if (!["clear", "rain", "snow"].includes(weather)) {
+      return { error: "天气必须是 clear、rain 或 snow。", path: "level.weather" }
+    }
+    document.weather = weather
+  }
+  const timeText = typeof form.timeOfDay === "string" ? form.timeOfDay.trim() : ""
+  if (timeText) {
+    const hour = Number(timeText)
+    if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+      return { error: "时间必须是 0 到 23 的整数小时。", path: "level.time_of_day" }
+    }
+    document.time_of_day = hour
+  }
+
   // 发布标记：studio 侧「一个地图就是一个关卡」的发布开关；true 才写入，false 省略。
   if (form.mapType === "scene") {
     document.mapType = "scene"
@@ -390,7 +420,7 @@ export function compileLevelPreview(mapDocument, levelDocument) {
       if (levelDocument.units[side] !== undefined) compiled[side] = levelDocument.units[side]
     }
   }
-  for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock", "backdrop"]) {
+  for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock", "backdrop", "bgm", "weather", "time_of_day"]) {
     if (levelDocument[key] !== undefined) compiled[key] = levelDocument[key]
   }
   return applyMapType(compiled, levelDocument)

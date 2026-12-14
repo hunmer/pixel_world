@@ -13,7 +13,7 @@
     "cli": "node cli/index.mjs",
     "render:map": "node scripts/render-map.mjs",
     "test": "node --test",
-    "test:cli": "node --test test/cli-contract.test.mjs test/cli-core.test.mjs test/cli-content.test.mjs test/map-review.test.mjs cli/batch-cli.test.mjs",
+    "test:cli": "node --test test/cli-contract.test.mjs test/cli-core.test.mjs test/cli-content.test.mjs test/map-review.test.mjs cli/batch-cli.test.mjs cli/content-publish.test.mjs",
     "test:seam": "node --test test/seam_godot.test.mjs",
     "test:release": "node --test test/release_acceptance.test.mjs"
   },

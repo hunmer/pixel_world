@@ -149,6 +149,8 @@ func _layout_corners() -> void:
 	if forecast == null or size.y <= 0.0:
 		return
 	var margin := float(ComponentThemeScript.SRPG_SCREEN_MARGIN)
+	_commands.reset_size()
+	_commands.position.y = maxf(margin, (size.y - _commands.size.y) * 0.5)
 	_side_frame.reset_size()
 	_side_frame.position = Vector2(size.x - margin - _side_frame.size.x, margin)
 	var bottom_limit := size.y - margin
@@ -169,6 +171,8 @@ func _layout_corners() -> void:
 	# 悬停情报卡退到行动序行上方，避免遮住头像按钮。
 	_hover_card.reset_size()
 	_hover_card.position = Vector2(margin, bottom_limit - bar_height - ComponentThemeScript.SPACE_SM - _hover_card.size.y)
+	if _commands.visible and _commands.get_rect().intersects(_hover_card.get_rect()):
+		_hover_card.position.x = _commands.get_rect().end.x + ComponentThemeScript.SPACE_SM
 
 
 func _rebuild_turn_order_deferred() -> void:

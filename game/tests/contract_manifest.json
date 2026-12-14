@@ -676,8 +676,18 @@
    "known_status": "pass",
    "parallel_safe": false,
    "fast_flag_safe": false,
-   "evidence": "ch01 章回剧情幕契约：真实 captions 解析（4 幕 trigger 映射/speakers side/color）、调度触发链（战前/turn_2/boss 或 turn_4 兜底/战后/幂等与已看标记）、story_progress sidecar（追加去重/章节隔离/损坏回退）、绑定表三级匹配、解析容错（side/color 降级/坏结构拒绝）、overlay 播放到 finished（立绘缺失降级/skip 收尾）、档案删除连带清理 story sidecar"
-  },
+    "evidence": "ch01 章回剧情幕契约：真实 captions 解析（4 幕 trigger 映射/speakers side/color）、调度触发链（战前/turn_2/boss 或 turn_4 兜底/战后/幂等与已看标记）、story_progress sidecar（追加去重/章节隔离/损坏回退）、绑定表三级匹配、解析容错（side/color 降级/坏结构拒绝）、overlay 播放到 finished（立绘缺失降级/skip 收尾）、档案删除连带清理 story sidecar"
+   },
+   {
+    "name": "story_flow_preview",
+    "path": "tests/story_flow_preview_contract.gd",
+    "group": "dialogue",
+    "tags": ["scene"],
+    "known_status": "pass",
+    "parallel_safe": true,
+    "fast_flag_safe": false,
+    "evidence": "章回流程独立预览：真实 Theora 自然结束触发 SRPG 对话、连线分支、无连线顺序、单步骤隔离、文件缺失报错；STORY_FLOW_PREVIEW_CONTRACT_OK"
+   },
   {
    "name": "encounter_transition",
    "path": "tests/encounter_transition_contract.gd",
@@ -1103,6 +1113,107 @@
    "evidence": "2026-12-08 更新（owner: agent-4，去掉固定两代限制）：两进程长会话验收——GDScript 薄壳契约转译 node 驱动 tools/studio_live_restart_driver.mjs 的退出码与 OK 标记；驱动真实启动 game-archive 服务器（目录由 tactics-studio 改名而来）（隔离临时目录+随机端口）→ 嵌套 Godot 探针 1（tools/studio_live_probe.gd，env STUDIO_SYNC_ROOT + STUDIO_LIVE_WAIT_FILE 等待模式，模拟已运行会话）在四次不同普通保存 PUT（连续改四次关卡名，不产生新发布）+ 正式发布新版本（推荐指针自动切换）期间停等 → 驱动放行后断言旧会话按启动时捕获的清单仍能按需读它固定的关卡与素材（live 私有 blob 永不自动删除，无固定代数/时间窗口限制）→ 嵌套 Godot 探针 2（模拟重启）再次原位读取最新草稿。驱动内 80 断言：五代（含启动代）战役/关卡字节全部留在 live 私有库（无自动回收）、history 审计清单保留最近两份且裁剪不影响 blob、四次保存确实未发布（发布前发布清单与推荐版本零变化）、发布后登记+1 且推荐切换、新发布字节=最新草稿内容且稳定关卡 ID（plains_skirmish）保持、草稿独占哈希不经公开 blob 路由（404）而新发布 blob 200、中间代草稿哈希仍 404、共享库无草稿哈希、发布不触碰 live 私有库、运行中会话关卡名不漂移、关卡 ID/顺序跨保存跨发布不变（解锁不漂移）、char_* 素材 resolve_frame 真消费、零客户端内容副本（无烘焙目录、live 布局=manifest+blobs/history）。服务端单元契约见 game-archive/server/live-sync.test.mjs（7 测试：含 404/200 路由防御、无自动回收、视图失效保留 blobs、自愈）。依赖 node 在 PATH；--godot 用 OS.get_executable_path() 与 runner 同源。并发不安全：起服务器/嵌套子进程/绑端口；加速不安全：嵌套子进程不受外层 flag 控制（初始保守）"
   },
   {
+   "name": "campaign_battle_integration",
+   "path": "tests/run_campaign_integration.gd",
+   "group": "campaign",
+   "tags": ["scene", "ui"],
+   "known_status": "pass",
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "headless 场景探针以 finished 和 passed 决定退出码，覆盖经典界面战役往返、存档与结算 44 项检查。"
+  },
+  {
+   "name": "studio_live_diff",
+   "path": "tests/studio_live_diff_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure"
+   ],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "本地 live 关卡及素材变化识别"
+  },
+  {
+   "name": "studio_live_watcher",
+   "path": "tests/studio_live_watcher_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure"
+   ],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "开发监听、门控和停用"
+  },
+  {
+   "name": "battle_live_session",
+   "path": "tests/battle_live_session_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "scene"
+   ],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "战役热更新事务与存档隔离"
+  },
+  {
+   "name": "battle_hot_reload_ui",
+   "path": "tests/battle_hot_reload_ui_contract.gd",
+   "group": "game-archive",
+   "tags": [
+    "scene"
+   ],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "热更新弹窗、推迟与重试"
+  },
+  {
+   "name": "studio_legacy_gate",
+   "path": "tests/studio_legacy_gate_contract.gd",
+   "group": "game-archive",
+   "tags": ["pure"],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "按项目回退本地读取路径及哈希校验"
+  },
+  {
+   "name": "battle_hot_reload",
+   "path": "tests/battle_hot_reload_contract.gd",
+   "group": "game-archive",
+   "tags": ["scene"],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "临时档案真实战场热更新与连续换场"
+  },
+  {
+   "name": "studio_content_baseline",
+   "path": "tests/run_studio_content_baseline.gd",
+   "group": "game-archive",
+   "tags": [
+    "pure"
+   ],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "两关临时发布与跨来源读取"
+  },
+  {
+   "name": "content_sdk",
+   "path": "tests/content_sdk_contract.gd",
+   "group": "game-archive",
+   "tags": ["pure"],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "本机签名服务桩验证身份、增量下载、离线、缓存、失败和回退。"
+  },
+  {
+   "name": "content_sdk_demo",
+   "path": "tests/content_sdk_demo_contract.gd",
+   "group": "game-archive",
+   "tags": ["scene"],
+   "parallel_safe": false,
+   "fast_flag_safe": false,
+   "evidence": "Node 临时发布两代内容并驱动独立 Godot 工程，检查导出包、启动组、按需组、换图、离线启动和回退。"
+  },
+  {
    "name": "studio_local_sync",
    "path": "tests/studio_local_sync_contract.gd",
    "group": "game-archive",
@@ -1213,10 +1324,10 @@
    "note": "真实战役发布后的 HTTP 与 ZIP 安装及两关内容验证"
   },
   {
-   "name": "campaign_battle_integration",
+   "name": "campaign_battle_integration_probe",
    "path": "tests/campaign_battle_integration_contract.gd",
    "scene": "res://tests/campaign_battle_integration_contract.tscn",
-   "note": "MCP 场景探针：真实 Campaign→Battle→Campaign、胜利持久化/失败回退/幂等奖励/旧档隔离；断言 finished=true 与 passed=true，runner 默认不跑。2026-12-13 headless 直跑 .tscn 记录：FAIL checks=36（29 过/7 挂）——前两阶段（首胜结算 200 金/升级差分/幂等不重发/失败回退/重载）全过；挂点全部集中在按经典 UI 节点名驱动的 _check_ui_roundtrip（ChallengeBtn_0/Action_go 未命中→Battle.tscn 切换超时）与 _check_upgrade_modal_view（CampaignModal/UnitRow_0 缺席）；根因=game/scripts/scenes/campaign_main.gd:37 srpg_ui 默认 true，经典节点不在默认 SRPG 流程（缺陷已登记任务 21，未改探针本体）"
+   "note": "经典 UI 场景探针保留 MCP 入口，自动执行使用 campaign_battle_integration 契约。"
   },
   {
    "name": "flat_rotation_probe",

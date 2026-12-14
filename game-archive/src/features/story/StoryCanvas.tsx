@@ -99,7 +99,16 @@ export function StoryCanvas({
 
   useEffect(() => {
     onReady({
-      focusChapter: (chapterId) => focusNodes((node) => node.type !== "flowGroup" && node.data.chapterId === chapterId),
+      focusChapter: (chapterId) => {
+        const groupIds = new Set(nodesRef.current.flatMap((node) => (
+          node.type === "flowItem" && node.data.kind === "chapter" && node.data.refId === chapterId && node.parentId
+            ? [node.parentId]
+            : []
+        )))
+        focusNodes((node) => groupIds.size > 0
+          ? groupIds.has(node.id)
+          : node.type !== "flowGroup" && node.data.chapterId === chapterId)
+      },
       focusMap: (mapId) => focusNodes((node) => node.type === "flowItem" && node.data.kind === "map" && node.data.refId === mapId),
       fit: () => void fitView({ duration: 500, padding: 0.12 }),
     })

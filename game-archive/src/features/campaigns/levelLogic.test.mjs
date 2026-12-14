@@ -51,6 +51,21 @@ test("全 inherit + 空字段的表单只产出 mapId", () => {
   assert.deepEqual(document, { mapId: "map-1" })
 })
 
+test("环境设置往返并在关卡预览中覆盖地图配置", () => {
+  const form = { ...emptyLevelForm("map-1"), bgm: "bgm_battle_boss", weather: "rain", timeOfDay: "21" }
+  const saved = levelFormToDocument(form)
+  assert.deepEqual(saved.document, { mapId: "map-1", bgm: "bgm_battle_boss", weather: "rain", time_of_day: 21 })
+  assert.equal(levelDocumentToForm(saved.document).timeOfDay, "21")
+  const compiled = compileLevelPreview({ ...mapDocument, bgm: "bgm_default", weather: "snow", time_of_day: 8 }, saved.document)
+  assert.deepEqual(
+    { bgm: compiled.bgm, weather: compiled.weather, time_of_day: compiled.time_of_day },
+    { bgm: "bgm_battle_boss", weather: "rain", time_of_day: 21 },
+  )
+  assert.equal(levelFormToDocument({ ...form, bgm: "../escape" }).path, "level.bgm")
+  assert.equal(levelFormToDocument({ ...form, weather: "fog" }).path, "level.weather")
+  assert.equal(levelFormToDocument({ ...form, timeOfDay: "24" }).path, "level.time_of_day")
+})
+
 test("mapId 缺失报错并定位 path", () => {
   const result = levelFormToDocument(emptyLevelForm("  "))
   assert.equal(result.error, "请选择关卡使用的地图。")

@@ -10,6 +10,9 @@
 ##     "name": "平原前哨战",                 # 可选，缺省用文件名
 ##     "description": "……",                # 可选，UI 列表里展示
 ##     "hosting": false,                   # 可选，true=进战斗后玩家方托管自动打
+##     "bgm": "bgm_battle_boss",           # 可选，音轨 ID；缺省继承游戏默认音乐
+##     "weather": "rain",                  # 可选：clear/rain/snow
+##     "time_of_day": 21,                   # 可选，开场小时 0..23；之后继续昼夜循环
 ##     "legend": { "f": "forest" },        # 可选，单字符 → 地形名，覆盖默认表
 ##     "rows": [                           # 写法一：字符画（每行等长，缺省图例见 DEFAULT_LEGEND）
 ##       "....f....",
@@ -233,8 +236,23 @@ static func _build_chapter(d: Dictionary, file_id: String, allow_empty_sides := 
 	}
 	if d.get("landscape") in ["forest", "desert", "alpine", "town"]:
 		chapter["landscape"] = d.landscape
-	if d.get("weather") in ["rain", "snow", "clear"]:
+	if d.has("weather"):
+		if typeof(d["weather"]) != TYPE_STRING or d["weather"] not in ["rain", "snow", "clear"]:
+			return { "ok": false, "error": "weather 必须是 rain、snow 或 clear" }
 		chapter["weather"] = d.weather
+	if d.has("time_of_day"):
+		if typeof(d["time_of_day"]) != TYPE_INT or d["time_of_day"] < 0 or d["time_of_day"] > 23:
+			return { "ok": false, "error": "time_of_day 必须是 0..23 的整数小时" }
+		chapter["time_of_day"] = d.time_of_day
+	if d.has("bgm"):
+		if typeof(d["bgm"]) != TYPE_STRING or String(d["bgm"]).is_empty() or String(d["bgm"]).length() > 64:
+			return { "ok": false, "error": "bgm 必须是非空音轨 ID（≤64 字符）" }
+		for character in String(d["bgm"]):
+			var codepoint := character.unicode_at(0)
+			if not ((codepoint >= 48 and codepoint <= 57) or (codepoint >= 65 and codepoint <= 90) \
+					or (codepoint >= 97 and codepoint <= 122) or character in ["-", "_"]):
+				return { "ok": false, "error": "bgm 只能包含字母、数字、下划线或短横线" }
+		chapter["bgm"] = d.bgm
 	var torches := _parse_torches(d.get("torches", []), width, height)
 	if not torches.is_empty():
 		chapter["torches"] = torches

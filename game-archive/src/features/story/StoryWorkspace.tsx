@@ -20,19 +20,30 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
+import { fetchResourceTree, type ResourceFileNode, type ResourceNode } from "../assets/resourceApi.mjs"
 import { listMaps } from "../maps/api"
 import { ConfirmDialog, type ConfirmConfig } from "@/features/maps/dialogs"
 import type { MapMeta } from "../maps/types"
 import type { Project } from "../projects/types"
-import type { StoryChapter, StoryEdgeDraft, StoryFlow, StoryPosition } from "./api"
+import { playStoryFlow, StoryApiError, type StoryChapter, type StoryEdgeDraft, type StoryFlow, type StoryPosition } from "./api"
 import { buildFlowGroups, buildSceneNodes, toFlowEdge, toManualFlowEdge, type StoryCanvasNode } from "./flowGraph"
 import type { FlowDropItem } from "./flowDrag"
-import { buildDefaultPositions, FLOW_HEADER_HEIGHT, FLOW_PADDING } from "./layout"
+import { buildDefaultPositions, FLOW_HEADER_HEIGHT, FLOW_NODE_HEIGHT, FLOW_PADDING } from "./layout"
 import { StoryCanvas, type CanvasApi } from "./StoryCanvas"
 import { ChapterSidebar } from "./ChapterSidebar"
 import { ChapterEditorDialog, EdgeEditorDialog, SceneEditorDialog } from "./dialogs"
 import { ChapterDetailDialog } from "./ChapterDetailDialog"
 import { useStoryEditor } from "./useStoryEditor"
+
+function collectProjectVideos(node: ResourceNode, videos: ResourceFileNode[] = []) {
+  if (node.official || node.path === "official" || node.path.startsWith("official/")) return videos
+  if (node.type === "dir") {
+    for (const child of node.children) collectProjectVideos(child, videos)
+  } else if (node.path.length <= 512 && /\.ogv$/i.test(node.path)) {
+    videos.push(node)
+  }
+  return videos
+}
 
 export function StoryWorkspace({
   project,
@@ -60,6 +71,14 @@ export function StoryWorkspace({
   const [mapsLoading, setMapsLoading] = useState(true)
   const [mapsError, setMapsError] = useState<string | null>(null)
   const [mapsAttempt, setMapsAttempt] = useState(0)
+  const [videos, setVideos] = useState<ResourceFileNode[] | null>(null)
+  const [videosLoading, setVideosLoading] = useState(true)
+  const [videosError, setVideosError] = useState<string | null>(null)
+  const [videosAttempt, setVideosAttempt] = useState(0)
+  const [addItem, setAddItem] = useState<{ item: FlowDropItem; title: string; flowId: string } | null>(null)
+  const [launching, setLaunching] = useState<{ flowId: string; nodeId?: string } | null>(null)
+  const [playError, setPlayError] = useState<string | null>(null)
+  const launchingRef = useRef(false)
   const importInputRef = useRef<HTMLInputElement>(null)
   const canvasApiRef = useRef<CanvasApi | null>(null)
 
@@ -105,6 +124,19 @@ export function StoryWorkspace({
     ).finally(() => { if (!cancelled) setMapsLoading(false) })
     return () => { cancelled = true }
   }, [mapsAttempt, project.id])
+
+  useEffect(() => {
+    let cancelled = false
+    setVideos(null)
+    setVideosError(null)
+    setVideosLoading(true)
+    void fetchResourceTree(project.id).then(({ tree }) => {
+      if (!cancelled) setVideos(collectProjectVideos(tree).sort((a, b) => a.path.localeCompare(b.path)))
+    }).catch((cause: unknown) => {
+      if (!cancelled) setVideosError(cause instanceof Error ? cause.message : "读取项目视频失败。")
+    }).finally(() => { if (!cancelled) setVideosLoading(false) })
+    return () => { cancelled = true }
+  }, [project.id, videosAttempt])
 
   // 顶部提示自动消退。
   useEffect(() => {
@@ -157,11 +189,15 @@ export function StoryWorkspace({
     if (!flow) return
     setConfirm({
       title: `删除流程「${flow.name}」？`,
-      description: "流程里的节点和连线将从画布移除，章节和地图源文件会保留。",
+      description: "流程里的节点和连线将从画布移除，源文件会保留。",
       confirmLabel: "删除流程",
       destructive: true,
       onConfirm: () => {
-        setFlows((prev) => prev.filter((item) => item.id !== flowId))
+        setFlows((prev) => prev.filter((item) => item.id !== flowId).map((item) => (
+          item.transitions?.some((edge) => edge.to === flowId)
+            ? { ...item, transitions: item.transitions.filter((edge) => edge.to !== flowId) }
+            : item
+        )))
         setFocusFlowId((prev) => prev === flowId ? null : prev)
       },
     })
@@ -171,9 +207,33 @@ export function StoryWorkspace({
     setSelectedBranches((prev) => ({ ...prev, [flowId]: edgeId }))
   }, [])
 
+  const playDisabledReason = launching ? "正在启动 Godot。"
+    : dirty || envelope.revision === 0 ? "请先保存故事。"
+      : !editable || conflictRevision !== null || sourceStale ? "故事数据尚未就绪，请刷新后再试。" : null
+  const playFlow = useCallback(async (flowId: string, nodeId?: string) => {
+    if (playDisabledReason || launchingRef.current) return
+    launchingRef.current = true
+    setLaunching({ flowId, nodeId })
+    setPlayError(null)
+    try {
+      await playStoryFlow(project.id, envelope.revision, flowId, nodeId)
+      setNotice("已启动 Godot 试玩，请切换到游戏窗口。")
+    } catch (cause) {
+      const message = cause instanceof StoryApiError
+        ? `${cause.message}${cause.path ? `（${cause.path}）` : ""}`
+        : "启动失败，请稍后重试。"
+      setPlayError(`无法启动 Godot 试玩：${message}`)
+    } finally {
+      launchingRef.current = false
+      setLaunching(null)
+    }
+  }, [project.id, envelope.revision, playDisabledReason])
+
   const groupedCanvas = useMemo(
-    () => buildFlowGroups(flows, chapters, maps, selectedBranches, selectBranch, deleteFlow),
-    [flows, chapters, maps, selectedBranches, selectBranch, deleteFlow],
+    () => buildFlowGroups(flows, chapters, maps, videos, selectedBranches, selectBranch, deleteFlow, {
+      disabledReason: playDisabledReason, launching, onPlay: playFlow,
+    }),
+    [flows, chapters, maps, videos, selectedBranches, selectBranch, deleteFlow, playDisabledReason, launching, playFlow],
   )
 
   function addFlow(name: string) {
@@ -187,9 +247,10 @@ export function StoryWorkspace({
 
   function addFlowItem(flowId: string, item: FlowDropItem, position: StoryPosition) {
     if (!editable) return
-    const exists = item.kind === "chapter"
-      ? chapters.some((chapter) => chapter.id === item.refId)
-      : maps.some((map) => map.id === item.refId)
+    const exists = item.kind === "chapter" ? chapters.some((chapter) => chapter.id === item.refId)
+      : item.kind === "map" ? maps.some((map) => map.id === item.refId)
+        : item.kind === "scene" ? chapters.some((chapter) => chapter.scenes.some((scene) => scene.id === item.refId))
+          : videos?.some((video) => video.path === item.refId)
     const flow = flows.find((candidate) => candidate.id === flowId)
     if (!exists || !flow) return
     if (flow.nodes.length >= 500) {
@@ -198,6 +259,17 @@ export function StoryWorkspace({
     }
     const id = crypto.randomUUID()
     updateFlow(flowId, (current) => ({ ...current, nodes: [...current.nodes, { id, ...item, position }] }))
+  }
+
+  function addPaletteItem() {
+    if (!addItem) return
+    const flow = flows.find((candidate) => candidate.id === addItem.flowId)
+    if (!flow) return
+    const y = flow.nodes.reduce((bottom, node) => (
+      Math.max(bottom, Math.max(FLOW_HEADER_HEIGHT, node.position.y) + FLOW_NODE_HEIGHT + FLOW_PADDING)
+    ), FLOW_HEADER_HEIGHT)
+    addFlowItem(flow.id, addItem.item, { x: FLOW_PADDING, y })
+    setAddItem(null)
   }
 
   function changeFlowEdges(flowId: string | undefined, change: (edges: StoryEdgeDraft[]) => StoryEdgeDraft[]) {
@@ -447,6 +519,13 @@ export function StoryWorkspace({
         </div>
       )}
 
+      {playError && (
+        <div className="flex items-center justify-between gap-2 bg-destructive/10 px-5 py-2 text-xs text-destructive" role="alert">
+          <span>{playError}</span>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setPlayError(null)}>关闭</Button>
+        </div>
+      )}
+
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <input
           ref={importInputRef}
@@ -472,6 +551,14 @@ export function StoryWorkspace({
                 mapsError={mapsError}
                 onRetryMaps={() => setMapsAttempt((attempt) => attempt + 1)}
                 onSelectMap={(mapId) => canvasApiRef.current?.focusMap(mapId)}
+                videos={videos}
+                videosError={videosError}
+                videosLoading={videosLoading}
+                onRefreshVideos={() => setVideosAttempt((attempt) => attempt + 1)}
+                onAddItem={(item, title) => {
+                  const flow = flows.find((candidate) => candidate.id === focusFlowId) ?? flows[0]
+                  if (editable && view === "flows" && flow) setAddItem({ item, title, flowId: flow.id })
+                }}
                 activeChapterId={activeChapterId}
                 importing={importing}
                 canImport={!saving && !importing}
@@ -509,7 +596,7 @@ export function StoryWorkspace({
                 {view === "flows" && flows.length === 0 && !error && (
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
                     <p className="rounded-lg border bg-background px-4 py-3 text-sm text-muted-foreground shadow-sm">
-                      添加流程，再从侧栏拖入章节或地图。
+                      添加流程，再从侧栏拖入章节、地图、视频或对话。
                     </p>
                   </div>
                 )}
@@ -528,7 +615,7 @@ export function StoryWorkspace({
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
               <DialogTitle>添加游戏流程</DialogTitle>
-              <DialogDescription>创建一个分组，用来编排章节与地图。</DialogDescription>
+              <DialogDescription>创建一个分组，用来编排章节、地图、视频与对话。</DialogDescription>
             </DialogHeader>
             <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); if (flowName.trim()) addFlow(flowName.trim()) }}>
               <Label htmlFor="story-flow-name">流程名称</Label>
@@ -536,6 +623,29 @@ export function StoryWorkspace({
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setFlowName(null)}>取消</Button>
                 <Button type="submit" disabled={!flowName.trim()}>添加流程</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {addItem && (
+        <Dialog open onOpenChange={(open) => { if (!open) setAddItem(null) }}>
+          <DialogContent className="sm:max-w-sm">
+            <DialogHeader>
+              <DialogTitle>添加到流程</DialogTitle>
+              <DialogDescription className="break-words">{addItem.title}</DialogDescription>
+            </DialogHeader>
+            <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); addPaletteItem() }}>
+              <Label htmlFor="story-add-item-flow">目标流程</Label>
+              <select id="story-add-item-flow" className="min-w-0 rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                value={addItem.flowId}
+                onChange={(event) => setAddItem({ ...addItem, flowId: event.target.value })}>
+                {flows.map((flow) => <option key={flow.id} value={flow.id}>{flow.name}</option>)}
+              </select>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setAddItem(null)}>取消</Button>
+                <Button type="submit" disabled={!editable || !flows.some((flow) => flow.id === addItem.flowId)}>添加节点</Button>
               </DialogFooter>
             </form>
           </DialogContent>

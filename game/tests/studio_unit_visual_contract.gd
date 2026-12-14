@@ -32,6 +32,7 @@ func _expect(cond: bool, label: String) -> void:
 func _run() -> void:
 	_prepare_tmp()
 	_group_a_loader_passthrough()
+	_group_a_environment_config()
 	_group_b_studio_unit_visual()
 	_group_c_unit_sprite_injection()
 	_group_d_save_roundtrip()
@@ -167,6 +168,29 @@ func _group_a_loader_passthrough() -> void:
 		if waves.size() == 1:
 			var ru: Dictionary = (waves[0] as Dictionary)["units"][0]
 			_expect(StringName(String(ru.get(&"assetId", ""))) == &"rein.custom", "A5 增援单位 assetId 透传")
+
+
+func _group_a_environment_config() -> void:
+	var document := _battlefield_doc()
+	document["bgm"] = "bgm_battle_boss"
+	document["weather"] = "rain"
+	document["time_of_day"] = 21
+	var loaded := BattlefieldLoader.load_battlefield_inline(document)
+	_expect(bool(loaded.get("ok", false)), "环境配置战场应加载成功: %s" % str(loaded.get("error", "")))
+	if bool(loaded.get("ok", false)):
+		var chapter: Dictionary = loaded["chapter"]
+		_expect(chapter.get("bgm") == "bgm_battle_boss", "A6 BGM 配置透传")
+		_expect(chapter.get("weather") == "rain", "A6 天气配置透传")
+		_expect(chapter.get("time_of_day") == 21, "A6 时间配置透传")
+	for invalid in [
+		{"bgm": "../escape"},
+		{"weather": "fog"},
+		{"time_of_day": 24},
+	]:
+		var bad_document := _battlefield_doc()
+		for key in invalid:
+			bad_document[key] = invalid[key]
+		_expect(not bool(BattlefieldLoader.load_battlefield_inline(bad_document).get("ok", false)), "非法环境字段应被拒绝: %s" % str(invalid))
 
 
 # ---------------------------------------------------------------------------

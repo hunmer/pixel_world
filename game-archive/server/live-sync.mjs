@@ -27,6 +27,7 @@
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
+import { collectReferencedAssetIds } from "./assets.mjs"
 import { BattlefieldError, inspectBattlefield } from "../shared/battlefield.mjs"
 import { validateDialogue } from "../shared/dialogue.mjs"
 import { mapPath } from "./maps.mjs"
@@ -85,6 +86,12 @@ function liveHistoryDirectory(releasesRoot, projectId) {
   return join(liveDirectory(releasesRoot, projectId), "history")
 }
 
+// 关卡引用索引目录：live/index/<清单字节哈希>.json，与清单内容寻址一一对应。
+// 索引先于清单落位（见 writeLiveManifest）；旧客户端不读 index/，不受影响。
+function liveIndexDirectory(releasesRoot, projectId) {
+  return join(liveDirectory(releasesRoot, projectId), "index")
+}
+
 /**
  * 创建实时视图同步器。路由在每次成功写入草稿/素材/发布后调用 rebuild(projectId)；
  * rebuild 永不抛出（内部兜底），返回 { ok, live, reason? / error? } 供测试断言。
@@ -106,7 +113,7 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
   }
 
   function removeLive(projectId, reason) {
-    // 只撤「视图」（manifest + history 审计），新进程立即回退发布版；
+    // 只撤「视图」（manifest + index + history 审计），新进程立即回退发布版；
     // live/blobs 原样保留——旧进程懒加载读的是内存清单 + 私有字节，不受影响。
     const manifestFile = liveManifestPath(releasesRoot, projectId)
     let removed = false
@@ -117,6 +124,11 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
     const historyDir = liveHistoryDirectory(releasesRoot, projectId)
     if (existsSync(historyDir)) {
       rmSync(historyDir, { recursive: true, force: true })
+      removed = true
+    }
+    const indexDir = liveIndexDirectory(releasesRoot, projectId)
+    if (existsSync(indexDir)) {
+      rmSync(indexDir, { recursive: true, force: true })
       removed = true
     }
     if (removed) {
@@ -142,11 +154,11 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
     const catalog = readCatalog(releasesRoot, projectId)
     const recommended = recommendedCampaignVersion(catalog)
     if (recommended === null) return removeLive(projectId, "无已发布战役")
-    const manifest = buildCampaignLive(projectId, recommended, catalog.releases[recommended])
-    if (manifest === null) {
+    const built = buildCampaignLive(projectId, recommended, catalog.releases[recommended])
+    if (built === null) {
       return removeLive(projectId, "无可合成的关卡")
     }
-    const changed = writeLiveManifest(projectId, manifest)
+    const changed = writeLiveManifest(projectId, built.manifest, built.index)
     return changed ? { ok: true, live: true, version: LIVE_VERSION } : { ok: true, live: true, version: LIVE_VERSION, unchanged: true }
   }
 
@@ -234,6 +246,17 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
       throw new Error(`依赖解析失败：${dependencies.error}（${dependencies.path ?? ""}）`)
     }
 
+    // ---------------------------------------------------------------------------
+    // 关卡引用索引（P1 客户端 diff 用）：每关注 { id, refs, blobs }。refs 口径与本关
+    // 正文（剥掉整库 user_assets 后）的实际引用 + 全武器规则一致——与客户端「无索引
+    // 时从本关引用推导」的回退口径按构造相同，不引入第二语义。
+    // ---------------------------------------------------------------------------
+    const weaponIds = []
+    for (const [id, descriptor] of dependencies.assets) {
+      if (descriptor.kind === "weapon" && descriptor.weapon && descriptor.sha256) weaponIds.push(id)
+    }
+    const levelIndexEntries = []
+
     const files = []
     const blobs = []
     const campaignBytes = documentBytes(buildCampaignDocument(entries))
@@ -249,6 +272,41 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
       const file = { path: `campaign/levels/${index + 1}.json`, sha256: sha256Of(bytes), size: bytes.length, mediaType: JSON_MEDIA_TYPE }
       files.push(file)
       blobs.push({ sha256: file.sha256, bytes })
+      // 索引侧引用：正文引用 + 全武器；blobs 列出该关实际用到的内容寻址哈希
+      // （主图 / 法线 / 档案槽位），供客户端按需核对。
+      const refs = new Set(weaponIds)
+      for (const id of collectReferencedAssetIds({ ...document, user_assets: undefined }).keys()) {
+        refs.add(id)
+      }
+      const levelBlobs = new Set()
+      for (const id of refs) {
+        const descriptor = dependencies.assets.get(id)
+        if (!isPlainObject(descriptor)) continue
+        if (typeof descriptor.sha256 === "string" && descriptor.sha256) levelBlobs.add(descriptor.sha256)
+        const normal = isPlainObject(descriptor.normal_map) ? descriptor.normal_map : null
+        if (normal && typeof normal.sha256 === "string" && normal.sha256) levelBlobs.add(normal.sha256)
+        if (isPlainObject(descriptor.profile)) {
+          for (const [slot, value] of Object.entries(descriptor.profile)) {
+            if (slot === "expressions" || slot === "voices") {
+              if (!isPlainObject(value)) continue
+              for (const entry of Object.values(value)) {
+                if (isPlainObject(entry) && typeof entry.sha256 === "string" && entry.sha256) levelBlobs.add(entry.sha256)
+              }
+            } else if (isPlainObject(value) && typeof value.sha256 === "string" && value.sha256) {
+              levelBlobs.add(value.sha256)
+            }
+          }
+        }
+      }
+      levelIndexEntries.push({
+        id: entries[index].campaignId ?? entries[index].levelId,
+        levelId: entries[index].levelId,
+        campaignId: entries[index].campaignId ?? null,
+        path: file.path,
+        fileSha256: file.sha256,
+        refs: [...refs].sort(),
+        blobs: [...levelBlobs].sort(),
+      })
     }
     // 内容快照是发布时固化的不可变字节：直接复用推荐发布的清单条目与共享 blob。
     files.push({ ...contentFile })
@@ -264,37 +322,73 @@ export function createLiveSync({ releasesRoot, mapsRoot, assetsRoot, log = conso
     for (const blob of plan.blobs) saveLiveBlob(projectId, blob.sha256, blob.bytes)
     for (const blob of blobs) saveLiveBlob(projectId, blob.sha256, blob.bytes)
 
-    return buildCampaignManifest({
-      projectId,
-      version: LIVE_VERSION,
-      levelsKey: LIVE_VERSION,
-      entries,
-      campaignFile: files[0],
-      levelFiles: files.slice(1, 1 + documents.length),
-      contentFile: files[files.length - 1],
-      extraFiles: plan.files,
-      hasAssets: dependencies.assets.size > 0,
-      record: { kind: "live", sourceVersion: recommended },
-    })
+    return {
+      manifest: buildCampaignManifest({
+        projectId,
+        version: LIVE_VERSION,
+        levelsKey: LIVE_VERSION,
+        entries,
+        campaignFile: files[0],
+        levelFiles: files.slice(1, 1 + documents.length),
+        contentFile: files[files.length - 1],
+        extraFiles: plan.files,
+        hasAssets: dependencies.assets.size > 0,
+        record: { kind: "live", sourceVersion: recommended },
+      }),
+      index: { schemaVersion: 1, kind: "live_level_index", projectId, levels: levelIndexEntries },
+    }
   }
 
   // ---------------------------------------------------------------------------
   // 写入与历史轮转：内容不变不重写；旧 manifest 轮转进 history 作审计线索。
   // live/blobs 永不自动删除（长会话保护），回收只在人工维护中整目录进行。
   // ---------------------------------------------------------------------------
-  function writeLiveManifest(projectId, manifest) {
+  function writeLiveManifest(projectId, manifest, index) {
     const manifestFile = liveManifestPath(releasesRoot, projectId)
     const previous = readJsonFile(manifestFile)
     const stripCreatedAt = (value) =>
       isPlainObject(value) ? JSON.stringify({ ...value, createdAt: undefined }) : null
-    if (stripCreatedAt(previous) === stripCreatedAt(manifest)) return false
+    const manifestBytes = Buffer.from(JSON.stringify(manifest, null, "\t") + "\n", "utf8")
+    if (stripCreatedAt(previous) === stripCreatedAt(manifest)) {
+      // 内容未变不重写清单；但旧代清单可能没有索引（live-sync 升级迁移），
+      // 按盘上清单字节哈希补写一次，保证任何 rebuild 后索引可用。
+      if (isPlainObject(previous) && index) {
+        try {
+          writeLiveIndex(projectId, sha256Of(readFileSync(manifestFile)), index)
+        } catch (error) {
+          warn(`实时索引补写失败（${projectId}）：${error.message}`)
+        }
+      }
+      return false
+    }
 
     rotateHistory(projectId, previous)
     mkdirSync(dirname(manifestFile), { recursive: true })
+    // 索引先于清单落位：读者拿到新清单（按其字节哈希找索引）时索引已就位；
+    // 索引写失败只降级（客户端回退推导），不阻塞清单轮转。
+    if (index) {
+      try {
+        writeLiveIndex(projectId, sha256Of(manifestBytes), index)
+      } catch (error) {
+        warn(`实时索引写入失败（${projectId}）：${error.message}`)
+      }
+    }
     const temporary = `${manifestFile}.tmp`
-    writeFileSync(temporary, JSON.stringify(manifest, null, "\t") + "\n", { mode: 0o600 })
+    writeFileSync(temporary, manifestBytes, { mode: 0o600 })
     renameSync(temporary, manifestFile)
     return true
+  }
+
+  // 写关卡引用索引（幂等：同清单哈希已存在即跳过）。
+  function writeLiveIndex(projectId, manifestSha256, index) {
+    const directory = liveIndexDirectory(releasesRoot, projectId)
+    const file = join(directory, `${manifestSha256}.json`)
+    if (existsSync(file)) return
+    mkdirSync(directory, { recursive: true })
+    const payload = { ...index, manifestSha256 }
+    const temporary = `${file}.tmp`
+    writeFileSync(temporary, JSON.stringify(payload, null, "\t") + "\n", { mode: 0o600 })
+    renameSync(temporary, file)
   }
 
   // 轮转：把被替换的旧 manifest 存进 live/history/<seq>.json（seq 单调递增），

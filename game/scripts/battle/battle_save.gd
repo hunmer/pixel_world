@@ -5,6 +5,8 @@
 ##   - 在完整行动边界提交（回合开始 / 行动收尾 / 终局），默认经 GameSession.commit 落盘
 ##   - 缓存最近一次完整快照：演出中途退出时用它补落盘（防半行动丢失，幂等）
 ##   - 持有恢复态 pending_state，由 battle.gd 在 _ready 末尾取走并驱动状态机
+##   - retired 标记：战场热重载交接后旧战场停写回（新出征态已由会话端落盘）
+##   - dormant 标记：预建候选战场开局前不落盘（start_prebuilt 时解除）
 ##
 ## 设计：从 scenes/battle.gd 抽出的 RefCounted（纯数据/IO，无树依赖）。turn/turn_director
 ## 由 battle.gd 在 setup() 注入；落盘失败提示经 toast_fn 回交（battle_ui.show_toast）。
@@ -27,6 +29,12 @@ var identity: String = ""
 var pending_state: Dictionary = {}
 ## 最近一次完整快照：{chapter: Dictionary, state: Dictionary}。
 var last_committed: Dictionary = {}
+## 战场热重载交接（battle_hot_reload.apply_candidate 成功）后置 true：
+## 本场战斗被新场景原子取代，commit/flush 不再写回（旧令牌写回也会被会话端拒绝）。
+var retired: bool = false
+## 热重载预建候选：实例已创建但尚未交接时置 true，flush 落盘被抑制；
+## start_prebuilt（正式接管）时置回 false。与 retired 不同（retired 永久、dormant 可逆）。
+var dormant: bool = false
 
 var _turn: TurnManager
 var _turn_director: TurnDirector
@@ -70,6 +78,8 @@ func capture(result: StringName = &"") -> Dictionary:
 
 ## 在完整行动边界提交（回合开始 / 行动收尾 / 终局）。result 非空表示终局记录。
 func commit(chapter: Dictionary, result: StringName = &"") -> void:
+	if retired:
+		return
 	if identity.is_empty() and not _commit_fn.is_valid():
 		return
 	last_committed = {
@@ -81,6 +91,8 @@ func commit(chapter: Dictionary, result: StringName = &"") -> void:
 
 ## 落盘最近一次完整快照（幂等；battle.gd _exit_tree 用它补防半途退出）。
 func flush() -> void:
+	if retired or dormant:
+		return
 	if (identity.is_empty() and not _commit_fn.is_valid()) or last_committed.is_empty():
 		return
 	var res: Dictionary

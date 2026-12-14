@@ -14,6 +14,15 @@ const FACILITIES := {
 	"crates": ["物资箱 · 背包", "inventory"],
 }
 
+const SHORTCUTS := {
+	"units": ["队员", "heart"], "deploy": ["整备", "helmet"], "skilltree": ["星盘", "crystal"],
+	"shop": ["商店", "potion"], "inventory": ["背包", "scroll"], "exit": ["出城", "flags"],
+}
+const TRACKS := {
+	"bgm_prep_camp": "营地", "bgm_story_bond": "羁绊", "bgm_menu_chapter_select": "旅途",
+	"": "地图原曲",
+}
+
 var hero: Dictionary
 var actor: UnitSprite3D
 var moving := false
@@ -21,6 +30,7 @@ var _route: Array = []
 var nearby := {}
 var _facilities: Array[Dictionary] = []
 var _hint := Label.new()
+var _track_index := -1
 
 
 func _ready() -> void:
@@ -61,6 +71,90 @@ func _ready() -> void:
 	_hint.add_theme_font_size_override("font_size", 18)
 	_hint.add_theme_color_override("font_color", Color("#ffe3a0"))
 	_update_hint()
+	_setup_shortcuts()
+
+
+func _setup_shortcuts() -> void:
+	var available := {}
+	for facility in _facilities:
+		available[facility.action] = facility.label
+	for right in [false, true]:
+		var column := VBoxContainer.new()
+		column.name = "RightShortcuts" if right else "LeftShortcuts"
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.alignment = BoxContainer.ALIGNMENT_CENTER
+		column.add_theme_constant_override("separation", 10)
+		add_child(column)
+		for action in SHORTCUTS:
+			if not available.has(action) or right != (action in ["shop", "inventory", "exit"]):
+				continue
+			var info: Array = SHORTCUTS[action]
+			var icon := SrpgAssets.ui_texture("icon_%s.png" % info[1])
+			var button := _shortcut_button(action, info[0], icon)
+			button.tooltip_text = available[action]
+			button.pressed.connect(_use_shortcut.bind(action))
+			column.add_child(button)
+		if right:
+			var music := _shortcut_button("music", "切换音乐", preload("res://addons/at-icons/control/note_double.svg"))
+			music.tooltip_text = "点击切换背景音乐"
+			music.pressed.connect(_cycle_music.bind(music))
+			column.add_child(music)
+	_layout_shortcuts()
+	get_viewport().size_changed.connect(_layout_shortcuts)
+
+
+func _layout_shortcuts() -> void:
+	# Town 是 Node2D，子控件的锚点没有可用的父控件尺寸。
+	var viewport_size := get_viewport_rect().size
+	$LeftShortcuts.size = Vector2(84, viewport_size.y)
+	$RightShortcuts.size = $LeftShortcuts.size
+	$LeftShortcuts.position.x = 20
+	$RightShortcuts.position.x = viewport_size.x - 104
+
+
+func _shortcut_button(id: String, label: String, icon: Texture2D) -> Button:
+	var button := Button.new()
+	button.name = id
+	button.text = label
+	button.icon = icon
+	button.expand_icon = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	button.custom_minimum_size = Vector2(84, 76)
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.add_theme_constant_override("icon_max_width", 36)
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_color_override("font_color", Color("#ffe3a0"))
+	for state in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = {"normal": Color("#132036ed"), "hover": Color("#304662"), "pressed": Color("#473524")}[state]
+		style.border_color = Color("#b29560") if state == "normal" else Color("#ffe3a0")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(9)
+		style.set_content_margin_all(6)
+		button.add_theme_stylebox_override(state, style)
+	return button
+
+
+func _use_shortcut(action: String) -> void:
+	cancel_route()
+	facility_requested.emit(action)
+
+
+func _cycle_music(button: Button) -> void:
+	var tracks := TRACKS.keys()
+	var original := String(chapter.get("bgm", ""))
+	tracks.erase(original if not original.is_empty() else "bgm_menu_main")
+	_track_index = (_track_index + 1) % tracks.size()
+	var track: String = tracks[_track_index]
+	if track.is_empty() and original.is_empty():
+		_restore_battle_bgm()
+	elif not _apply_battle_bgm(original if track.is_empty() else track):
+		button.tooltip_text = "曲目不可用，点击切换下一首"
+		return
+	button.text = TRACKS[track]
+	button.tooltip_text = "正在播放：%s · 点击切换下一首" % button.text
 
 
 func _update_hint() -> void:

@@ -2,6 +2,7 @@
 // 编辑入口）、派生连线（幕次顺序 / 选项 / 路线，只读不可删）与自定义连线（可删可改
 // 标签）的样式构建。泳道归属与默认布局见 layout.ts，节点卡片渲染见 SceneNode.tsx。
 import { MarkerType, type Edge, type Node } from "@xyflow/react"
+import type { ResourceFileNode } from "../assets/resourceApi.mjs"
 import type { MapMeta } from "../maps/types"
 import type { StoryChapter, StoryDerivedEdge, StoryEdgeDraft, StoryFlow, StoryFlowNode, StoryPosition } from "./api"
 import {
@@ -40,8 +41,13 @@ export interface FlowGroupData extends Record<string, unknown> {
   flowId: string
   name: string
   empty: boolean
+  hasIncoming: boolean
+  hasOutgoing: boolean
   branches: FlowBranchOption[]
   selectedBranch: string
+  playDisabledReason: string | null
+  launching: boolean
+  onPlay: (flowId: string, nodeId?: string) => void
   onSelectBranch: (flowId: string, edgeId: string) => void
   onDelete: (flowId: string) => void
 }
@@ -56,6 +62,7 @@ export interface FlowItemData extends Record<string, unknown> {
   thumbnail?: string | null
   missing: boolean
   dimmed: boolean
+  play?: { disabledReason: string | null; launching: boolean; onPlay: FlowGroupData["onPlay"] }
 }
 
 export type FlowGroupNodeType = Node<FlowGroupData, "flowGroup"> & { type: "flowGroup" }
@@ -171,9 +178,15 @@ export function buildFlowGroups(
   flows: StoryFlow[],
   chapters: StoryChapter[],
   maps: MapMeta[],
+  videos: ResourceFileNode[] | null,
   selectedBranches: Record<string, string>,
   onSelectBranch: FlowGroupData["onSelectBranch"],
   onDelete: FlowGroupData["onDelete"],
+  play: {
+    disabledReason: string | null
+    launching: { flowId: string; nodeId?: string } | null
+    onPlay: FlowGroupData["onPlay"]
+  },
 ): { nodes: StoryCanvasNode[]; edges: Edge[] } {
   const chaptersById = new Map(chapters.map((chapter) => [chapter.id, chapter]))
   // 重复的幕 ID 采用与服务端相同的首个来源。
@@ -181,6 +194,9 @@ export function buildFlowGroups(
     chapter.scenes.slice().reverse().map((scene) => [scene.id, { chapter, scene }] as const)
   )))
   const mapsById = new Map(maps.map((map) => [map.id, map]))
+  const videosByPath = new Map(videos?.map((video) => [video.path, video]))
+  const flowsById = new Map(flows.map((flow) => [flow.id, flow]))
+  const incoming = new Set(flows.flatMap((flow) => (flow.transitions ?? []).map((edge) => edge.to)))
   const result: { nodes: StoryCanvasNode[]; edges: Edge[] } = { nodes: [], edges: [] }
   let x = 0
   let y = 0
@@ -192,6 +208,10 @@ export function buildFlowGroups(
     for (const edge of flow.edges) outgoingCount.set(edge.from, (outgoingCount.get(edge.from) ?? 0) + 1)
     const branchEdges = flow.edges.filter((edge) => (outgoingCount.get(edge.from) ?? 0) > 1)
     const branch = branchEdges.find((edge) => edge.id === selectedBranches[flow.id])
+    const transitions = flow.transitions ?? []
+    const transitionBranch = transitions.length > 1
+      ? transitions.find((edge) => canvasId("edge", flow.id, edge.id) === selectedBranches[flow.id])
+      : undefined
     const route = getBranchRoute(flow, branch)
     let width = 480
     let height = 280
@@ -205,6 +225,9 @@ export function buildFlowGroups(
       const chapter = node.kind === "chapter" ? chaptersById.get(node.refId) : undefined
       const scene = node.kind === "scene" ? scenesById.get(node.refId) : undefined
       const map = node.kind === "map" ? mapsById.get(node.refId) : undefined
+      const video = node.kind === "video" ? videosByPath.get(node.refId) : undefined
+      const missing = node.kind === "video" ? videos !== null && !video : !chapter && !scene && !map
+      const unverifiedVideo = node.kind === "video" && videos === null
       return {
         id: canvasId("item", flow.id, node.id),
         type: "flowItem",
@@ -217,10 +240,17 @@ export function buildFlowGroups(
           kind: node.kind,
           refId: node.refId,
           chapterId: chapter?.id ?? scene?.chapter.id,
-          title: chapter?.title ?? scene?.scene.title ?? map?.name ?? node.refId,
+          title: chapter?.title ?? scene?.scene.title ?? map?.name
+            ?? (node.kind === "video" ? video?.name ?? node.refId.split("/").at(-1) ?? node.refId : node.refId),
           thumbnail: map?.thumbnail,
-          missing: !chapter && !scene && !map,
+          missing,
           dimmed: !!route && !route.routeNodes.has(node.id),
+          play: node.kind === "video" || node.kind === "scene" ? {
+            disabledReason: play.disabledReason ?? (missing ? "此节点的来源不可用。"
+              : unverifiedVideo ? "请先读取视频资源。" : null),
+            launching: play.launching?.flowId === flow.id && play.launching.nodeId === node.id,
+            onPlay: play.onPlay,
+          } : undefined,
         },
       }
     })
@@ -239,15 +269,40 @@ export function buildFlowGroups(
         flowId: flow.id,
         name: flow.name,
         empty: items.length === 0,
-        branches: branchEdges.map((edge) => ({
-          id: edge.id,
-          label: `${itemById.get(edge.from)?.data.title ?? edge.from} → ${edge.label || itemById.get(edge.to)?.data.title || edge.to}`,
-        })),
-        selectedBranch: branch?.id ?? "",
+        hasIncoming: incoming.has(flow.id),
+        hasOutgoing: transitions.length > 0,
+        branches: [
+          ...branchEdges.map((edge) => ({
+            id: edge.id,
+            label: `${itemById.get(edge.from)?.data.title ?? edge.from} → ${edge.label || itemById.get(edge.to)?.data.title || edge.to}`,
+          })),
+          ...(transitions.length > 1 ? transitions.map((edge) => ({
+            id: canvasId("edge", flow.id, edge.id),
+            label: edge.label || flowsById.get(edge.to)?.name || edge.to,
+          })) : []),
+        ],
+        selectedBranch: branch?.id ?? (transitionBranch ? canvasId("edge", flow.id, transitionBranch.id) : ""),
+        playDisabledReason: play.disabledReason ?? (items.some(({ data }) => data.play?.disabledReason === null)
+          ? null : videos === null && items.some(({ data }) => data.kind === "video")
+            ? "请先读取视频资源。" : "此流程没有可试玩的视频或对话。"),
+        launching: play.launching?.flowId === flow.id && play.launching.nodeId === undefined,
+        onPlay: play.onPlay,
         onSelectBranch,
         onDelete,
       },
     }, ...items)
+    for (const edge of transitions) {
+      if (!flowsById.has(edge.to)) continue
+      const color = EDGE_COLOR.route
+      result.edges.push({
+        ...toManualFlowEdge({ ...edge, id: `transition:${canvasId("edge", flow.id, edge.id)}`, from: groupId, to: canvasId("group", edge.to) }),
+        deletable: false,
+        selectable: false,
+        animated: edge === transitionBranch,
+        markerEnd: arrow(color),
+        style: { stroke: color, strokeWidth: 2.5, opacity: transitionBranch && edge !== transitionBranch ? 0.25 : 1 },
+      })
+    }
     for (const edge of flow.edges) {
       const dimmed = !!route && !route.routeEdges.has(edge.id)
       const viewEdge = toManualFlowEdge({

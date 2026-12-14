@@ -16,7 +16,8 @@ import { join } from "node:path"
 //   positions { sceneId: { x, y } }  — 幕节点画布坐标（有限数值，键必须是源内已知幕 id）
 //   edges    [ { id, from, to, label? } ] — 手绘连线（from/to 必须是已知幕 id）
 //   flows    [ { id, name, nodes, edges } ] — 独立流程；其连线引用同组的节点 ID。
-//   nodes    [ { id, kind: "chapter" | "scene" | "map", refId, position: { x, y } } ]
+//   nodes    [ { id, kind: "chapter" | "scene" | "map" | "video", refId, position: { x, y } } ]
+//   transitions [ { id, to, label? } ] — 可选，指向同一档案的其他流程 ID。
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value)
 const isText = (value, limit) => typeof value === "string" && value.trim().length > 0 && value.length <= limit
@@ -29,7 +30,8 @@ const MAX_FLOW_EDGES = 1000
 const KNOWN_DOCUMENT_KEYS = ["positions", "edges", "flows"]
 const KNOWN_EDGE_KEYS = ["id", "from", "to", "label"]
 const KNOWN_POSITION_KEYS = ["x", "y"]
-const KNOWN_FLOW_KEYS = ["id", "name", "nodes", "edges"]
+const KNOWN_FLOW_KEYS = ["id", "name", "nodes", "edges", "transitions"]
+const KNOWN_TRANSITION_KEYS = ["id", "to", "label"]
 const KNOWN_FLOW_NODE_KEYS = ["id", "kind", "refId", "position"]
 
 function text(value, fallback = "") {
@@ -195,13 +197,14 @@ function validateEdges(edges, path, nodes, nodeDescription, limit) {
   return null
 }
 
-function validateFlows(flows, path, chapters, scenes, hasMap) {
+function validateFlows(flows, path, chapters, scenes, { hasMap, hasVideo }) {
   if (!Array.isArray(flows)) return fail(path, "flows 必须是数组。")
   if (flows.length > MAX_FLOWS) return fail(path, `流程最多 ${MAX_FLOWS} 个。`)
   const references = {
     chapter: new Set(chapters.map(chapter => chapter.id)),
     scene: scenes,
     map: { has: hasMap },
+    video: { has: hasVideo },
   }
   const flowIds = new Set()
   for (const [index, flow] of flows.entries()) {
@@ -224,9 +227,10 @@ function validateFlows(flows, path, chapters, scenes, hasMap) {
       if (!isText(node.id, 64) || nodeIds.has(node.id)) return fail(`${nodeAt}.id`, "节点 ID 必须非空、在流程内唯一，最多 64 字符。")
       nodeIds.add(node.id)
       if (typeof node.kind !== "string" || !Object.hasOwn(references, node.kind)) {
-        return fail(`${nodeAt}.kind`, "节点类型必须为 chapter、scene 或 map。")
+        return fail(`${nodeAt}.kind`, "节点类型必须为 chapter、scene、map 或 video。")
       }
-      if (!isText(node.refId, 128)) return fail(`${nodeAt}.refId`, "引用 ID 必须为 1–128 个字符。")
+      const refLimit = node.kind === "video" ? 512 : 128
+      if (!isText(node.refId, refLimit)) return fail(`${nodeAt}.refId`, `引用 ID 必须为 1–${refLimit} 个字符。`)
       if (!references[node.kind].has(node.refId)) {
         return fail(`${nodeAt}.refId`, `当前档案中不存在引用的 ${node.kind}："${node.refId}"。`)
       }
@@ -236,12 +240,32 @@ function validateFlows(flows, path, chapters, scenes, hasMap) {
     const issue = validateEdges(flow.edges, `${at}.edges`, nodeIds, "本流程的节点", MAX_FLOW_EDGES)
     if (issue) return issue
   }
+  for (const [index, flow] of flows.entries()) {
+    if (flow.transitions === undefined) continue
+    const at = `${path}[${index}].transitions`
+    if (!Array.isArray(flow.transitions) || flow.transitions.length > MAX_FLOWS) {
+      return fail(at, `跨组连线必须是数组，最多 ${MAX_FLOWS} 条。`)
+    }
+    const transitionIds = new Set()
+    for (const [position, transition] of flow.transitions.entries()) {
+      const entry = `${at}[${position}]`
+      if (!isObject(transition)) return fail(entry, "跨组连线必须是对象。")
+      const unknown = rejectUnknownKeys(transition, KNOWN_TRANSITION_KEYS, entry)
+      if (unknown) return unknown
+      if (!isText(transition.id, 64) || transitionIds.has(transition.id)) return fail(`${entry}.id`, "跨组连线 ID 必须非空、唯一，最多 64 字符。")
+      transitionIds.add(transition.id)
+      if (transition.to === flow.id || !flowIds.has(transition.to)) return fail(`${entry}.to`, "跨组连线必须指向另一个流程。")
+      if (transition.label !== undefined && (typeof transition.label !== "string" || transition.label.length > 80)) {
+        return fail(`${entry}.label`, "连线标签最多 80 字符。")
+      }
+    }
+  }
   return null
 }
 
-/** 保存期拒绝未知键、无效坐标与引用；由调用方提供项目内地图存在性检查。
+/** 保存期拒绝未知键、无效坐标与引用；由调用方检查项目内的地图和视频。
  * 返回 null（通过）或 { error, path }。 */
-export function validateStoryDocument(document, chapters, root = "document", { hasMap = () => false } = {}) {
+export function validateStoryDocument(document, chapters, root = "document", { hasMap = () => false, hasVideo = () => false } = {}) {
   if (!isObject(document)) return fail(root, "故事档案必须是 JSON 对象。")
   const unknown = rejectUnknownKeys(document, KNOWN_DOCUMENT_KEYS, root)
   if (unknown) return unknown
@@ -264,7 +288,7 @@ export function validateStoryDocument(document, chapters, root = "document", { h
     if (issue) return issue
   }
   if (document.flows !== undefined) {
-    return validateFlows(document.flows, `${root}.flows`, chapters, index, hasMap)
+    return validateFlows(document.flows, `${root}.flows`, chapters, index, { hasMap, hasVideo })
   }
   return null
 }

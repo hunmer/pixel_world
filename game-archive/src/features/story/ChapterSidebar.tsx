@@ -1,14 +1,47 @@
 // ChapterSidebar.tsx — 左侧章节列表侧栏：单击定位画布到对应章节（高亮当前项），双击
 // 打开只读详情，hover 铅笔编辑章节源信息；底部为章节 JSON 导入（onImport 触发工作区
 // 共享的隐藏 file input）与「适配全部章节」入口（onFitAll 同时清除高亮）。
-import { BookOpen, Map, Maximize2, Pencil, Upload } from "lucide-react"
+import { BookOpen, Film, Map, Maximize2, MessageSquare, Pencil, Upload, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
+import type { ResourceFileNode } from "../assets/resourceApi.mjs"
 import type { MapMeta } from "../maps/types"
 import type { StoryChapter } from "./api"
-import { writeFlowItem } from "./flowDrag"
+import { writeFlowItem, type FlowDropItem } from "./flowDrag"
 import { chapterLane, LANE_STYLE } from "./layout"
+
+function PaletteItem({ item, title, subtitle, icon: Icon, canAdd, onAdd }: {
+  item: FlowDropItem
+  title: string
+  subtitle: string
+  icon: LucideIcon
+  canAdd: boolean
+  onAdd: (item: FlowDropItem, title: string) => void
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        disabled={!canAdd}
+        draggable={canAdd}
+        onDragStart={(event) => writeFlowItem(event.dataTransfer, item)}
+        onClick={() => onAdd(item, title)}
+        title={subtitle}
+        className={cn(
+          "flex w-full items-center gap-2 rounded-lg border border-transparent p-2 text-left text-xs",
+          canAdd && "cursor-grab hover:border-border hover:bg-background active:cursor-grabbing",
+        )}
+      >
+        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{title}</span>
+          <span className="block truncate text-[10px] text-muted-foreground">{subtitle}</span>
+        </span>
+      </button>
+    </li>
+  )
+}
 
 export function ChapterSidebar({
   chapters,
@@ -17,6 +50,11 @@ export function ChapterSidebar({
   mapsError,
   onRetryMaps,
   onSelectMap,
+  videos,
+  videosError,
+  videosLoading,
+  onRefreshVideos,
+  onAddItem,
   activeChapterId,
   importing,
   canImport,
@@ -33,6 +71,11 @@ export function ChapterSidebar({
   mapsError: string | null
   onRetryMaps: () => void
   onSelectMap: (mapId: string) => void
+  videos: ResourceFileNode[] | null
+  videosError: string | null
+  videosLoading: boolean
+  onRefreshVideos: () => void
+  onAddItem: (item: FlowDropItem, title: string) => void
   activeChapterId: string | null
   importing: boolean
   canImport: boolean
@@ -48,13 +91,22 @@ export function ChapterSidebar({
   /** 适配全部章节：重置缩放并清除章节高亮。 */
   onFitAll: () => void
 }) {
+  // 流程的 scene 只存幕 ID；重复 ID 统一展示并使用服务端实际解析的首项。
+  const seenScenes = new Set<string>()
+  const dialogues = chapters.flatMap((chapter) => chapter.scenes.flatMap((scene) => {
+    if (seenScenes.has(scene.id)) return []
+    seenScenes.add(scene.id)
+    return [{ chapter, scene }]
+  }))
   return (
     <aside className="flex h-full w-60 shrink-0 flex-col border-r border-slate-200 bg-slate-50/70 dark:border-white/[0.08] dark:bg-white/[0.03]">
       <Tabs defaultValue="chapters" className="min-h-0 flex-1 gap-0">
         <div className="border-b border-slate-200 p-2 dark:border-white/[0.08]">
           <TabsList aria-label="流程素材" className="w-full">
-            <TabsTrigger value="chapters"><BookOpen />章节</TabsTrigger>
-            <TabsTrigger value="maps"><Map />地图</TabsTrigger>
+            <TabsTrigger value="chapters" className="gap-1 px-1.5 text-xs"><BookOpen className="size-3.5" />章节</TabsTrigger>
+            <TabsTrigger value="maps" className="gap-1 px-1.5 text-xs"><Map className="size-3.5" />地图</TabsTrigger>
+            <TabsTrigger value="videos" className="gap-1 px-1.5 text-xs"><Film className="size-3.5" />视频</TabsTrigger>
+            <TabsTrigger value="dialogues" className="gap-1 px-1.5 text-xs"><MessageSquare className="size-3.5" />对话</TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="chapters" className="scroll-area min-h-0 p-2">
@@ -137,6 +189,37 @@ export function ChapterSidebar({
                   <span className="min-w-0 truncate">{map.name}</span>
                 </button>
               </li>
+            ))}
+          </ul>
+        </TabsContent>
+        <TabsContent value="videos" className="scroll-area min-h-0 p-2">
+          <div className="flex items-center justify-between gap-2 p-2 text-xs text-muted-foreground">
+            <span>项目资源 · .ogv</span>
+            <Button type="button" variant="outline" size="sm" disabled={videosLoading} onClick={onRefreshVideos}>
+              {videosError ? "重试" : "刷新"}
+            </Button>
+          </div>
+          {videosLoading && <p className="p-2 text-xs text-muted-foreground" role="status">正在读取视频…</p>}
+          {videosError && <p className="p-2 text-xs text-destructive" role="alert">{videosError}</p>}
+          {!videosLoading && !videosError && videos?.length === 0 && (
+            <p className="p-2 text-xs text-muted-foreground">还没有可用视频。请先在资源管理器中导入 Ogg Theora（.ogv）视频，再刷新。</p>
+          )}
+          {draggableItems && !!videos?.length && <p className="p-2 text-xs text-muted-foreground">拖入流程，或点击选择流程。</p>}
+          <ul className="space-y-1">
+            {videos?.map((video) => (
+              <PaletteItem key={video.path} item={{ kind: "video", refId: video.path }} title={video.name} subtitle={video.path}
+                icon={Film} canAdd={draggableItems} onAdd={onAddItem} />
+            ))}
+          </ul>
+        </TabsContent>
+        <TabsContent value="dialogues" className="scroll-area min-h-0 p-2">
+          {dialogues.length === 0 && <p className="p-2 text-xs text-muted-foreground">导入含有对话幕的章节 JSON 后，可将对话加入流程。</p>}
+          {draggableItems && dialogues.length > 0 && <p className="p-2 text-xs text-muted-foreground">拖入流程，或点击选择流程。</p>}
+          <ul className="space-y-1">
+            {dialogues.map(({ chapter, scene }) => (
+              <PaletteItem key={scene.id} item={{ kind: "scene", refId: scene.id }} title={scene.title ?? scene.id}
+                subtitle={`${chapter.title ?? chapter.id} · ${scene.lineCount} 台词`} icon={MessageSquare}
+                canAdd={draggableItems} onAdd={onAddItem} />
             ))}
           </ul>
         </TabsContent>

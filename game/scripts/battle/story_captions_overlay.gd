@@ -6,6 +6,7 @@
 extends CanvasLayer
 
 signal finished
+signal choice_selected(choice_id: String)
 
 const DialogueView = preload("res://ui/srpg/views/srpg_dialogue_view.gd")
 const Captions := preload("res://scripts/story/story_captions.gd")
@@ -18,6 +19,7 @@ var _captions: Dictionary
 var _scene: Dictionary
 var _index: int = 0
 var _end_label: String = "继续"
+var _preview_options: Dictionary
 var _done := false
 var _portrait_cache: Dictionary
 var _bgm_player: AudioStreamPlayer
@@ -27,12 +29,14 @@ var _bgm_prev_playing := false
 
 ## 播放一幕：captions 为 StoryCaptions 解析产物，scene 为其中一幕 dict。
 ## end_label 为最后一行的推进按钮文案（战前幕可传“开始战斗”）。
-func play(captions: Dictionary, scene: Dictionary, end_label: String = "继续") -> void:
+## preview_options 仅由独立预览传入；可将流程分支显示在最后一行。
+func play(captions: Dictionary, scene: Dictionary, end_label: String = "继续", preview_options: Dictionary = {}) -> void:
 	layer = 40
 	_captions = captions
 	_scene = scene
 	_index = 0
 	_end_label = end_label
+	_preview_options = preview_options
 	_view = DialogueView.new()
 	add_child(_view)
 	_view.action_requested.connect(_on_action)
@@ -62,6 +66,10 @@ func _show_line() -> void:
 		"can_skip": true,
 		"advance_text": _end_label if _index == lines.size() - 1 else "继续",
 	}
+	if not _preview_options.is_empty():
+		model["show_back"] = false
+		if _index == lines.size() - 1:
+			model["choices"] = _preview_options.get("choices", [])
 	var color: Variant = speaker.get("color", null)
 	if color is Color:
 		model["speaker_color"] = color
@@ -80,13 +88,24 @@ func _show_line() -> void:
 	_view.focus_first()
 
 
-func _on_action(action: String, _payload: Dictionary) -> void:
+func _on_action(action: String, payload: Dictionary) -> void:
+	if _done:
+		return
 	match action:
 		"dialogue.skip":
 			_finish()
 		"dialogue.advance":
+			if not (_view.model.get("choices", []) as Array).is_empty():
+				return
 			_index += 1
 			_show_line()
+		"dialogue.choice":
+			var choice_id := str(payload.get("choice_id", ""))
+			for choice: Dictionary in _view.model.get("choices", []):
+				if choice["id"] == choice_id:
+					choice_selected.emit(choice_id)
+					_finish()
+					return
 
 
 ## 说话人立绘：portrait 为 res:// 路径（busts 半身像），走 seed 内容解析通道；

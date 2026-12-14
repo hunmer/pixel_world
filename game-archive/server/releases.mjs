@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from "node:crypto"
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { readFileSync, readdirSync } from "node:fs"
 import { dirname, join } from "node:path"
 import express from "express"
 import { zipSync } from "fflate"
@@ -14,6 +14,27 @@ import {
 	validateCharacters,
 	validateProjectContent,
 } from "./project-content.mjs"
+import {
+	allocateVersionSlot,
+	blobPath,
+	canonicalJson,
+	commitImmutableRelease,
+	IMMUTABLE_CACHE,
+	isPlainObject,
+	isUUID,
+	readJsonFile,
+	SHA256_PATTERN,
+	saveBlob,
+	serverIdentity,
+	VERSION_PATTERN,
+	writeJsonFile,
+} from "./content_publish_core.mjs"
+
+// 发布核心（P5）已抽取至 content_publish_core.mjs：存储原语（原子写、内容寻址
+// blob、服务器身份、规范化序列化）与「版本槽分配 + 不可变提交」引擎由战役发布
+// 与通用内容发布（content_routes.mjs / 本地发布 CLI）共用；本文件保留战役编译
+// 调用方与 v1 战役契约。saveBlob 原为本文件导出，迁移后继续从这里导出。
+export { saveBlob }
 
 // releases.mjs — 战役发布 API：固定草稿修订 → 不可变 manifest + 内容寻址 blob + 公共目录。
 // 传输接口（对齐 plans/game-archive-execution-plan.md §4）：
@@ -29,9 +50,6 @@ import {
 //   <projectId>/releases/<version>/manifest.json 不可变发布清单
 // 处理器全程同步 I/O，单进程内「读-比对-写」在一次事件循环里完成，与 maps.mjs 同理。
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const SHA256_PATTERN = /^[0-9a-f]{64}$/
-const VERSION_PATTERN = /^[1-9][0-9]{0,9}$/
 const MANIFEST_SCHEMA_VERSION = 1
 const REQUIRES = ["battlefield.b2.v1", "builtin.content.v1"]
 export const RELEASE_REQUIRES = Object.freeze([...REQUIRES])
@@ -42,7 +60,6 @@ const ASSETS_REQUIRES = "user_assets.v1"
 // manifest 增加 require project_content.v1，campaign.json 增 content 指针指向该文件。
 export const CAMPAIGN_CONTENT_PATH = "campaign/content.json"
 const PROJECT_CONTENT_REQUIRES = "project_content.v1"
-const IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
 const PROJECT_NOT_FOUND = "找不到游戏档案。"
 const MAP_NOT_FOUND = "找不到地图草稿。"
 const RELEASE_NOT_FOUND = "找不到发布版本。"
@@ -53,55 +70,12 @@ export function defaultReleasesRoot(database) {
   return join(dirname(database), "releases")
 }
 
-function isPlainObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function isUUID(value) {
-  return typeof value === "string" && UUID_PATTERN.test(value)
-}
-
-// 不存在返回 null；文件损坏（非法 JSON）原样抛出，交给通用 500 处理器。
-function readJsonFile(path) {
-  try {
-    return JSON.parse(readFileSync(path, "utf8"))
-  } catch (error) {
-    if (error.code === "ENOENT") return null
-    throw error
-  }
-}
-
-// 原子写入：临时文件 + rename，与 maps.mjs / app.mjs 同一写法。
-function writeJsonFile(path, value) {
-  mkdirSync(dirname(path), { recursive: true })
-  const temporary = `${path}.tmp`
-  writeFileSync(temporary, JSON.stringify(value, null, "\t") + "\n", { mode: 0o600 })
-  renameSync(temporary, path)
-}
-
-function serverIdentityPath(releasesRoot) {
-  return join(releasesRoot, "server.json")
-}
-
-// 服务器 ID：首次访问生成并持久化。身份只生成一次，之后地址或端口变动不影响。
-function serverIdentity(releasesRoot) {
-  const stored = readJsonFile(serverIdentityPath(releasesRoot))
-  if (isPlainObject(stored) && isUUID(stored.id)) return stored.id
-  const identity = { id: randomUUID(), createdAt: new Date().toISOString() }
-  writeJsonFile(serverIdentityPath(releasesRoot), identity)
-  return identity.id
-}
-
 export function projectCatalogPath(releasesRoot, projectId) {
   return join(releasesRoot, projectId, "catalog.json")
 }
 
 export function manifestPath(releasesRoot, projectId, version) {
   return join(releasesRoot, projectId, "releases", version, "manifest.json")
-}
-
-function blobPath(releasesRoot, sha256) {
-  return join(releasesRoot, "blobs", sha256)
 }
 
 export function readCatalog(releasesRoot, projectId) {
@@ -123,16 +97,6 @@ export function recommendedCampaignVersion(catalog) {
 // 发布字节格式与导出一致（tab 缩进 + 尾换行）：blob 可直接交给 load_battlefield_inline。
 export function documentBytes(document) {
   return Buffer.from(JSON.stringify(document, null, "\t") + "\n", "utf8")
-}
-
-// 键排序的规范化序列化：依赖指纹不受对象键插入顺序影响。
-function canonicalJson(value) {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`
-  if (isPlainObject(value)) {
-    const keys = Object.keys(value).sort()
-    return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`
-  }
-  return JSON.stringify(value) ?? "null"
 }
 
 // 发布依赖收集：解析全部文档引用 → 项目库当前描述符快照（documents 为文档数组，
@@ -364,16 +328,6 @@ function sameReleaseIdentity(candidate, pending) {
     return canonicalJson(JSON.parse(JSON.stringify(identity)))
   }
   return identityOf(candidate) === identityOf(pending)
-}
-
-// 内容寻址写入：同哈希即同内容，命中即跳过，天然跨项目去重。
-export function saveBlob(releasesRoot, sha256, bytes) {
-  const path = blobPath(releasesRoot, sha256)
-  if (existsSync(path)) return
-  mkdirSync(dirname(path), { recursive: true })
-  const temporary = `${path}.tmp`
-  writeFileSync(temporary, bytes, { mode: 0o600 })
-  renameSync(temporary, path)
 }
 
 // 战役产物路径：campaign/campaign.json + campaign/levels/<i>.json（1 起序）。
@@ -613,19 +567,13 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       return response.status(200).json(campaignReleaseBody({ version, record, manifest }))
     }
 
-    let version = String(catalog.nextVersion ?? 1)
-    if (!VERSION_PATTERN.test(version)) throw new Error(`非法发布版本号：${version}`)
-    // Old single-battlefield manifests may occupy nextVersion without a
-    // catalog record. Keep their files intact, but reserve that slot and
-    // publish the campaign at the next free version. A campaign orphan is
-    // intentionally left at its version for the normal interrupted-publish
-    // recovery path below.
-    while (existsSync(manifestPath(releasesRoot, projectId, version))) {
-      const pendingManifest = readJsonFile(manifestPath(releasesRoot, projectId, version))
-      if (isPlainObject(pendingManifest) && pendingManifest.kind === "campaign") break
-      version = String(Number(version) + 1)
-      if (!VERSION_PATTERN.test(version)) throw new Error(`非法发布版本号：${version}`)
-    }
+    // 旧单战场清单可能占用 nextVersion 而无目录记录：保留其文件、跳过该槽位，
+    // 在下一个空位发布。战役孤儿故意留在原版本，交给下方中断恢复路径。
+    const version = allocateVersionSlot({
+      catalog,
+      manifestFileFor: (candidate) => manifestPath(releasesRoot, projectId, candidate),
+      kind: "campaign",
+    })
 
     // 产物字节：campaign.json + 每关固化快照 + 内容快照（user_assets 从项目库重新固化）。
     const campaignBytes = documentBytes(buildCampaignDocument(entries))
@@ -706,29 +654,19 @@ export function registerReleaseRoutes(app, { releasesRoot, mapsRoot, assetsRoot,
       hasAssets: dependencies.assets.size > 0,
       record,
     })
-    const manifestFile = manifestPath(releasesRoot, projectId, version)
-    if (existsSync(manifestFile)) {
-      // 中断恢复：与单战场发布同一策略——清单自带 record，身份一致即补登记。
-      const existing = readJsonFile(manifestFile)
-      if (!isPlainObject(existing) || existing.version !== version || !sameReleaseIdentity(existing.record, record)) {
-        throw new Error(`发布清单已存在：${projectId}@${version}`)
-      }
-      recoverCatalogRecord(catalog, version, existing.record)
-      writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
-      rebuildLive(projectId)
-      return response
-        .status(201)
-        .json(campaignReleaseBody({ version, record: catalog.releases[version], manifest: existing }))
-    }
-    writeJsonFile(manifestFile, manifest)
-
-    catalog.releases[version] = record
-    catalog.nextVersion = Number(version) + 1
-    catalog.recommendedVersion = version
-    writeJsonFile(projectCatalogPath(releasesRoot, projectId), catalog)
-
+    // 不可变提交（发布核心）：清单已存在时按发布身份走中断恢复，否则写清单 →
+    // 更新目录与推荐指针。恢复与新发布统一回 201（战役发布既有语义）。
+    const committed = commitImmutableRelease({
+      catalog,
+      catalogPath: projectCatalogPath(releasesRoot, projectId),
+      manifestFile: manifestPath(releasesRoot, projectId, version),
+      manifest,
+      record,
+      recover: (existing) => isPlainObject(existing.record) && sameReleaseIdentity(existing.record, record),
+      onRecover: (existing) => recoverCatalogRecord(catalog, version, existing.record),
+    })
     rebuildLive(projectId)
-    response.status(201).json(campaignReleaseBody({ version, record, manifest }))
+    response.status(201).json(campaignReleaseBody({ version, record: committed.record, manifest: committed.manifest }))
   })
 
   // 版本历史（公开只读）：固定版本与推荐指针一目了然；已安装客户端按自身版本继续下载，

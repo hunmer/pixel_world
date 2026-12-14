@@ -481,6 +481,8 @@ func _test_restore_installed_campaign() -> void:
 	_expect(opened.get("ok", false), "进入已安装的 v1 战役")
 	var created := session.create_profile("离线战役")
 	_expect(created.get("ok", false), "创建 v1 存档")
+	var chapter := SrpgAdapter.chapter_model(session, "studio_up_v1")
+	_expect(chapter.get("load_ok", false), "出征界面通过已安装战役读取关卡：%s" % chapter.get("load_error", ""))
 	_expect(session.prepare_battle("studio_up_v1").get("ok", false), "出征后保留挂起战斗")
 	session.leave_studio_campaign()
 	session.free()

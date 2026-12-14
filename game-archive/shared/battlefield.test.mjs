@@ -168,6 +168,19 @@ test("inspect 真实夹具：四张内置战场的网格与警告", () => {
   assert.ok(building.warnings[0].includes("user_assets"))
 })
 
+test("战场环境字段校验 ID、天气与 0..23 小时时间", () => {
+  const document = {
+    ...rowsDraft,
+    bgm: "bgm_battle_boss",
+    weather: "rain",
+    time_of_day: 21,
+  }
+  assert.equal(inspectBattlefield(document).grid[0].length, 3)
+  assertBattlefieldError(() => inspectBattlefield({ ...document, bgm: "../escape" }), "bgm", "BGM")
+  assertBattlefieldError(() => inspectBattlefield({ ...document, weather: "fog" }), "weather", "天气")
+  assertBattlefieldError(() => inspectBattlefield({ ...document, time_of_day: 24 }), "time_of_day", "time_of_day")
+})
+
 test("server 同款草稿与 6000 宽大图：inspect 不设尺寸上限", () => {
   assert.equal(inspectBattlefield(rowsDraft).grid[1][1], "forest")
   const matrix = inspectBattlefield(matrixDraft)

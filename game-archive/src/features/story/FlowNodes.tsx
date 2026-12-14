@@ -1,5 +1,5 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react"
-import { BookOpen, GitBranch, Map, Trash2 } from "lucide-react"
+import { BookOpen, Film, GitBranch, LoaderCircle, Map, MessageSquare, Play, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { FlowGroupNodeType, FlowItemNodeType } from "./flowGraph"
@@ -8,9 +8,23 @@ import { FLOW_NODE_HEIGHT, FLOW_NODE_WIDTH } from "./layout"
 export function FlowGroupNode({ data }: NodeProps<FlowGroupNodeType>) {
   return (
     <section className="h-full w-full rounded-2xl border-2 border-slate-300 bg-slate-100/80 dark:border-slate-600 dark:bg-slate-800/60">
+      {data.hasIncoming && <Handle type="target" id="left" position={Position.Left} isConnectable={false} />}
+      {data.hasOutgoing && <Handle type="source" id="right" position={Position.Right} isConnectable={false} />}
       <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-2 dark:border-slate-600">
         <GitBranch className="h-4 w-4 shrink-0 text-violet-500" />
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold" title={data.name}>{data.name}</h2>
+        <span className="nodrag nopan shrink-0" title={data.playDisabledReason ?? undefined}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={data.playDisabledReason !== null}
+            onClick={() => data.onPlay(data.flowId)}
+          >
+            <Play className="h-4 w-4" />
+            {data.launching ? "正在启动…" : "在 Godot 中试玩"}
+          </Button>
+        </span>
         <Button
           type="button"
           variant="ghost"
@@ -38,17 +52,18 @@ export function FlowGroupNode({ data }: NodeProps<FlowGroupNodeType>) {
       )}
       {data.empty && (
         <div className="pointer-events-none absolute inset-x-8 bottom-8 top-24 flex items-center justify-center rounded-xl border-2 border-dashed border-slate-300 text-xs text-muted-foreground dark:border-slate-600">
-          将侧栏里的章节或地图拖到这里
+          将侧栏里的章节、地图、视频或对话拖到这里
         </div>
       )}
     </section>
   )
 }
 
-const KIND_LABEL = { chapter: "章节", scene: "幕", map: "地图" }
+const KIND_LABEL = { chapter: "章节", scene: "对话", map: "地图", video: "视频" }
+const KIND_ICON = { chapter: BookOpen, scene: MessageSquare, map: Map, video: Film }
 
 export function FlowItemNode({ data, selected }: NodeProps<FlowItemNodeType>) {
-  const Icon = data.kind === "map" ? Map : BookOpen
+  const Icon = KIND_ICON[data.kind]
   return (
     <div
       className={cn(
@@ -62,10 +77,22 @@ export function FlowItemNode({ data, selected }: NodeProps<FlowItemNodeType>) {
       {data.thumbnail ? (
         <img src={data.thumbnail} alt="" draggable={false} className="h-10 w-10 shrink-0 rounded object-contain" />
       ) : <Icon className="h-4 w-4 shrink-0 text-violet-500" />}
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-[10px] text-muted-foreground">{KIND_LABEL[data.kind]}{data.missing ? " · 来源不可用" : ""}</p>
-        <p className="truncate text-xs font-medium" title={data.title}>{data.title}</p>
+        <p className="truncate text-xs font-medium" title={data.kind === "video" ? data.refId : data.title}>{data.title}</p>
       </div>
+      {data.play && (
+        <span className="nodrag nopan shrink-0" title={data.play.disabledReason ?? `在 Godot 中试玩此${KIND_LABEL[data.kind]}`}>
+          <Button type="button" variant="ghost" size="icon" className="size-7"
+            aria-label={`在 Godot 中试玩：${data.title}`}
+            disabled={data.play.disabledReason !== null}
+            onDoubleClick={(event) => event.stopPropagation()}
+            onClick={() => data.play?.onPlay(data.flowId, data.nodeId)}
+          >
+            {data.play.launching ? <LoaderCircle className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
+          </Button>
+        </span>
+      )}
       <Handle type="source" id="right" position={Position.Right} className="!h-2.5 !w-2.5 !bg-emerald-500" />
     </div>
   )

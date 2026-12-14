@@ -41,6 +41,8 @@ const TradeSystemScript = preload("res://scripts/systems/trade_system.gd")
 ## 宿主 BattleUI（CanvasLayer；duck-typed 动态访问注入面与共用面板入口）
 var _ui = null
 var _skill_target_action: Callable
+var _plan: Dictionary = {}
+var _active_list: VBoxContainer
 var _submenu_back: Callable
 var submenu_open := false
 
@@ -57,10 +59,7 @@ func open_unit_menu(u: Dictionary, at_pos: Vector2i, _from_pos: Vector2i) -> voi
 	_ui.clear_support_range()
 	_ui.on_set_mode.call(MODE_MENU)
 	# 只在顶层行动菜单撤销移动，出发点由 battle.gd 维护。
-	var targets: Array = _ui.attack_targets_for(u, at_pos)
-	var usable_skills := SkillData.usable_skills(u)
 	var usable_items := ItemData.usable_items(u)
-	var has_skills := not SkillData.owned_skills(u).is_empty()
 	var has_items := not (u.get(&"items", []) as Array).is_empty()
 	var trade_targets: Array = TradeSystemScript.adjacent_trade_targets(u, _ui.grid)
 	var title := ("行动指令 · " if _ui.srpg_ui else "行动菜单 · ") + String(u.name)
@@ -68,16 +67,8 @@ func open_unit_menu(u: Dictionary, at_pos: Vector2i, _from_pos: Vector2i) -> voi
 		int(u.get(&"mp", 0)), EquipmentData.capacity_mp(u)]
 	var list := _action_list(title, summary, u) if _ui.srpg_ui else _menu_list(title, summary + " · Esc 撤销 / 关闭", 5)
 
-	if _ui.srpg_ui or not targets.is_empty():
-		_add_action(list, "Attack", "攻击交锋", "icon_swords.png", KEY_1,
-			"%d 目标" % targets.size(), not targets.is_empty(), func() -> void:
-				_ui.close_menu()
-				_open_attack_target_picker(u, targets))
-	if _ui.srpg_ui or has_skills:
-		_add_action(list, "Skill", "战技 / 魔法", "icon_flame.png", KEY_2,
-			"%d 可用" % usable_skills.size(), has_skills, func() -> void:
-				_ui.close_menu()
-				_open_skill_picker(u))
+	_add_action(list, "Attack", "攻击", "icon_swords.png", KEY_1,
+		"战技 / 魔法", true, _open_skill_picker.bind(u))
 	if _ui.srpg_ui or has_items:
 		_add_action(list, "Item", "随身物品", "icon_potion.png", KEY_3,
 			"%d 可用" % usable_items.size(), has_items, func() -> void:
@@ -96,11 +87,12 @@ func open_unit_menu(u: Dictionary, at_pos: Vector2i, _from_pos: Vector2i) -> voi
 		var moved := at_pos != _from_pos or bool(u.get(&"hasMoved", false))
 		_add_action(list, "Cancel", "撤销移动" if moved else "返回", "icon_close.png", KEY_ESCAPE,
 			"", cancellation.is_valid(), cancellation)
+	_active_list = list
 	_focus_first_enabled.call_deferred(list)
 
 
-func _focus_first_enabled(list: VBoxContainer) -> void:
-	if not is_instance_valid(list) or not list.is_visible_in_tree():
+func _focus_first_enabled(list: Variant) -> void:
+	if not is_instance_valid(list) or list != _active_list or not list.is_visible_in_tree():
 		return
 	var focused: Control = list.get_viewport().gui_get_focus_owner()
 	if focused != null and list.is_ancestor_of(focused):
@@ -145,8 +137,6 @@ func _add_action(list: VBoxContainer, id: String, caption: String, icon: String,
 			"Attack":
 				button.text = "★ 攻击（%s）" % note
 				button.set("semantic", 0)
-			"Skill":
-				button.text = "技能（%s）" % note
 			"Item":
 				button.text = "背包（%s）" % note
 			"Trade":
@@ -160,6 +150,17 @@ func _add_action(list: VBoxContainer, id: String, caption: String, icon: String,
 func handle_action_shortcut(key: Key) -> bool:
 	if _ui.menu_container == null:
 		return false
+	if submenu_open and is_instance_valid(_active_list) and key in [KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_ENTER, KEY_KP_ENTER, KEY_J, KEY_Z]:
+		var buttons := _active_list.get_children().filter(func(b): return b is Button and not b.disabled)
+		if buttons.is_empty():
+			return true
+		var index := buttons.find(_active_list.get_viewport().gui_get_focus_owner())
+		if key in [KEY_UP, KEY_DOWN, KEY_W, KEY_S]:
+			var step := -1 if key in [KEY_UP, KEY_W] else 1
+			buttons[wrapi(index + step, 0, buttons.size())].grab_focus()
+		elif index >= 0:
+			buttons[index].pressed.emit()
+		return true
 	var menu: Control = _ui.menu_container.get_node_or_null("SrpgBattleActionMenu")
 	if menu == null:
 		return false
@@ -192,11 +193,12 @@ func _action_list(title: String, description: String, unit: Dictionary) -> VBoxC
 	var fit := func() -> void:
 		var margin := float(ComponentThemeScript.SRPG_SCREEN_MARGIN)
 		var top := margin
-		var bottom := float(ComponentThemeScript.SRPG_TURN_BAR_HEIGHT + ComponentThemeScript.SPACE_SM) + SrpgBattleHudScript.HOVER_CARD_RESERVE
+		var bottom := float(ComponentThemeScript.SRPG_TURN_BAR_HEIGHT + ComponentThemeScript.SPACE_SM)
 		var available := maxf(0.0, host.size.y - top - margin - bottom)
 		var desired := menu.get_combined_minimum_size().y + list.get_combined_minimum_size().y
-		menu.position = Vector2(margin, top)
+		menu.position = Vector2(margin, maxf(top, (host.size.y - minf(desired, available)) * 0.5))
 		menu.size = Vector2(clampf(host.size.x - margin * 2.0, 0.0, 344.0), minf(desired, available))
+		_fit_attack_panels(host, menu)
 	fit.call()
 	host.resized.connect(fit)
 	list.minimum_size_changed.connect(fit)
@@ -204,74 +206,160 @@ func _action_list(title: String, description: String, unit: Dictionary) -> VBoxC
 	return list
 
 
-## 技能选择菜单：列出单位可用技能（含 MP/冷却/描述），选中后按 targetType 分发。
-func _open_skill_picker(u: Dictionary) -> void:
-	_ui.clear_support_range()
-	var usable := SkillData.owned_skills(u)
-	if usable.is_empty():
-		return
-	var vbox := _picker_list("技能 · " + String(u.name),
-		"MP %d/%d · %d 项可用 / %d 项已学" % [int(u.get(&"mp", 0)), EquipmentData.capacity_mp(u), SkillData.usable_skills(u).size(), usable.size()],
-		usable.size(), "icon_flame.png")
-	for sk in usable:
-		var targets := SkillSystem.targets_for(u, sk[&"id"], _ui.grid)
-		var cooldown := int((u.get(&"skillCooldowns", {}) as Dictionary).get(sk[&"id"], 0))
-		var reason := ""
-		if cooldown > 0:
-			reason = "冷却 %d 回合" % cooldown
-		elif int(sk[&"mpCost"]) > int(u.get(&"mp", 0)):
-			reason = "MP 不足"
-		elif targets.is_empty():
-			# 含 self 型治疗：自己满血时 targets_for 返回空（禁止对满血个体释放治疗）
-			reason = "无合法目标"
-		var info := "%s · MP %d · 射程 %d–%d" % [String(sk[&"name"]), int(sk[&"mpCost"]), sk[&"range"][0], sk[&"range"][1]]
-		info += "\n" + (reason if not reason.is_empty() else ("自身" if sk[&"targetType"] == &"self" else "%d 个目标" % targets.size()))
+## 物理战技配物理武器，法术配魔法书，治疗和辅助也可配法杖。
+static func _matches_weapon(skill: StringName, weapon: Dictionary) -> bool:
+	var kind := StringName(weapon.get(&"type", &""))
+	if kind == &"" or int(weapon.get(&"uses", 1)) <= 0:
+		return false
+	if skill == &"":
+		return kind != &"staff"
+	var sk := SkillData.get_skill(skill)
+	if sk.is_empty():
+		return false
+	if sk.element == &"physical":
+		return WeaponData.is_physical(kind)
+	return kind in [&"anima", &"dark"] or (kind == &"staff" and sk.type in [&"heal", &"buff"])
+
+
+## 空 ID 代表当前武器。营地目录仅补充职业可用且不重复的武器。
+static func weapon_options(u: Dictionary, skill: StringName) -> Array[StringName]:
+	var options: Array[StringName] = []
+	var current := WeaponData.unit_weapon(u)
+	if current.is_empty():
+		return options
+	if _matches_weapon(skill, current):
+		options.append(&"")
+	for entry in EquipmentData.catalog_for(u.classId):
+		var id := StringName(entry.id)
+		if entry.slot not in ["weapon", "staff"] or not EquipmentData.can_equip(u, id).ok:
+			continue
+		var wid: StringName = EquipmentData.get_entry(id).weapon_id
+		if wid != current.get(&"id", &"") and _matches_weapon(skill, WeaponData.WEAPONS[wid]):
+			options.append(id)
+	return options
+
+
+func _targets(u: Dictionary, skill: StringName) -> Array:
+	if skill == &"":
+		return _ui.attack_targets_for(u, u.position)
+	return SkillSystem.targets_for(u, skill, _ui.grid)
+
+
+func _open_skill_picker(u: Dictionary, selected := &"") -> void:
+	_ui.close_menu()
+	_ui.cancel_action_preview()
+	if _ui.srpg_ui:
+		open_unit_menu(u, u.position, u.position)
+	var skills := SkillData.owned_skills(u)
+	skills.push_front({id = &"", name = "普通攻击", mpCost = 0, desc = "使用武器进行普通攻击"})
+	var list := _picker_list("战技", "MP %d/%d · ↑↓ 选择 · Enter 确认" % [u.mp, EquipmentData.capacity_mp(u)],
+		skills.size(), "icon_flame.png", Callable(), 1)
+	for sk in skills:
+		var id: StringName = sk.id
 		var b := _picker_button()
-		b.text = info
-		b.icon = SkillData.skill_icon(sk[&"id"])
-		b.expand_icon = true
-		b.set("icon_size", ComponentThemeScript.SPACE_LG + ComponentThemeScript.SPACE_SM)
-		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		b.disabled = not reason.is_empty()
-		b.tooltip_text = String(sk[&"desc"])
-		b.mouse_entered.connect(func(): _ui.show_support_range(u, sk[&"id"]))
-		b.focus_entered.connect(func(): _ui.show_support_range(u, sk[&"id"]))
-		b.pressed.connect(func():
-			_ui.close_menu()
-			_on_skill_selected(u, sk[&"id"])
-		)
-		vbox.add_child(b)
+		b.name = "PlanNormal" if id == &"" else "PlanSkill_" + String(id)
+		b.text = String(sk.name) + (" · MP %d" % sk.mpCost if id != &"" else "")
+		b.tooltip_text = sk.desc
+		if id != &"":
+			b.icon = SkillData.skill_icon(id)
+			b.expand_icon = true
+			b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			b.mouse_entered.connect(_ui.show_support_range.bind(u, id))
+			b.focus_entered.connect(_ui.show_support_range.bind(u, id))
+		else:
+			b.focus_entered.connect(_ui.clear_support_range)
+			b.mouse_entered.connect(_ui.clear_support_range)
+		var reason := ""
+		var cd := int(u.get(&"skillCooldowns", {}).get(id, 0))
+		if weapon_options(u, id).is_empty():
+			reason = "缺少匹配武器"
+			if id != &"" and sk.element != &"physical":
+				reason = "缺少魔法书或法杖" if sk.type in [&"heal", &"buff"] else "缺少魔法书"
+		elif cd > 0:
+			reason = "冷却 %d 回合" % cd
+		elif u.mp < sk.mpCost:
+			reason = "MP 不足"
+		elif _targets(u, id).is_empty():
+			reason = "无合法目标"
+		if not reason.is_empty():
+			b.disabled = true
+			b.modulate = Color(0.58, 0.58, 0.58)
+			b.text += " · " + reason
+		b.pressed.connect(_open_weapons.bind(u, id))
+		list.add_child(b)
+		if id == selected and not b.disabled:
+			b.grab_focus()
 
 
-## 技能选中后：self 类型直接执行；其它类型列目标。
-func _on_skill_selected(u: Dictionary, skill_id: StringName) -> void:
-	var sk := SkillData.get_skill(skill_id)
-	_ui.show_support_range(u, skill_id)
-	var targets := SkillSystem.targets_for(u, skill_id, _ui.grid)
+func _open_weapons(u: Dictionary, skill: StringName) -> void:
+	var options := weapon_options(u, skill)
+	if options.is_empty() or (skill != &"" and not SkillSystem.can_use(u, skill)):
+		return
+	_open_skill_picker(u, skill)
+	var title := "普通攻击" if skill == &"" else SkillData.skill_name(skill)
+	var chosen := _active_list.get_viewport().gui_get_focus_owner() as Button
+	if chosen != null and _active_list.is_ancestor_of(chosen):
+		chosen.text = "✓ " + chosen.text
+	if not _ui.srpg_ui:
+		_ui.close_menu()
+	var list := _picker_list("武器 · " + title, "仅本次行动生效", options.size(), "icon_swords.png",
+		_open_skill_picker.bind(u, skill), 2)
+	for gear in options:
+		var actor := u.duplicate()
+		if gear != &"":
+			EquipmentData.equip(actor, gear)
+		var w := WeaponData.unit_weapon(actor)
+		var b := _picker_button()
+		b.name = "PlanWeapon_" + String(w.id)
+		b.text = ("魔法书 · " if w.type in [&"anima", &"dark"] else "") + String(w.name)
+		b.text += "（当前）" if gear == &"" else ""
+		if skill == &"":
+			b.text += " · 威力 %d · 命中 %d" % [w.might, w.hit]
+		else:
+			var stat := &"str" if WeaponData.is_physical(w.type) else &"mag"
+			b.text += " · %s %d · 技巧 %d" % ["力量" if stat == &"str" else "魔力",
+				SkillSystem.effective_stat(actor, stat), SkillSystem.effective_stat(actor, &"skl")]
+		b.pressed.connect(_open_targets.bind(u, skill, gear))
+		list.add_child(b)
+
+
+func _open_targets(u: Dictionary, skill: StringName, gear: StringName) -> void:
+	if not weapon_options(u, skill).has(gear):
+		return
+	var actor := u.duplicate()
+	if gear != &"":
+		EquipmentData.equip(actor, gear)
+	var targets := _targets(actor, skill)
 	if targets.is_empty():
-		# 没有合法目标（含 self 型治疗自己已满血），回退到等待
-		u.hasActed = true
-		_ui.on_clear_selection.call()
-		_ui.on_set_mode.call(MODE_IDLE)
 		return
-	if sk[&"targetType"] == &"self":
-		await _ui.on_resolve_skill.call(u, targets, skill_id)
-		_ui.on_finish_player_action.call(u, "技能 " + SkillData.skill_name(skill_id))
+	_ui.close_menu()
+	if skill != &"" and SkillData.get_skill(skill).targetType == &"self":
+		open_plan(u, u, skill, gear)
 		return
-	_open_skill_target_picker(u, targets, skill_id)
-
-
-## 地图点选与列表按钮通过同一技能目标入口。
-func _open_skill_target_picker(u: Dictionary, targets: Array, skill_id: StringName) -> void:
-	var vbox := _picker_list("技能目标 · " + SkillData.skill_name(skill_id), "点击战场角色或从列表选择", targets.size(), "icon_flame.png",
-		_open_skill_picker.bind(u))
-	_skill_target_action = _preview_skill_target.bind(u, skill_id)
+	var title := "普通攻击" if skill == &"" else SkillData.skill_name(skill)
+	var list := _picker_list(title + " · " + String(WeaponData.unit_weapon(actor).name), "选择目标", targets.size(),
+		"icon_swords.png", _open_weapons.bind(u, skill))
+	_skill_target_action = _select_target.bind(u, skill, gear)
 	for t in targets:
 		var b := _picker_button()
+		b.name = "AttackTarget_%s" % t.id
 		b.text = _target_text(t)
 		b.set_meta("hover_target_id", t.id)
+		if skill == &"":
+			b.set_meta("hover_attack_target", true)
+			b.mouse_entered.connect(preview_attack.bind(actor, t))
+			b.mouse_exited.connect(func():
+				if not has_plan():
+					_ui.close_preview())
 		b.pressed.connect(select_skill_target.bind(t.id))
-		vbox.add_child(b)
+		list.add_child(b)
+
+
+func _select_target(id: StringName, u: Dictionary, skill: StringName, gear: StringName) -> void:
+	for target in _targets(u, skill):
+		if target.id == id:
+			open_plan(u, target, skill, gear)
+			return
 
 
 func is_picking_skill_target() -> bool:
@@ -284,6 +372,8 @@ func select_skill_target(target_id: StringName) -> void:
 
 
 func clear_menu_state() -> void:
+	_active_list = null
+	_plan = {}
 	_skill_target_action = Callable()
 	_submenu_back = Callable()
 	submenu_open = false
@@ -297,31 +387,6 @@ func go_back() -> bool:
 	_ui.close_menu()
 	back.call()
 	return true
-
-
-func _preview_skill_target(target_id: StringName, caster: Dictionary, skill_id: StringName) -> void:
-	if caster.isDead or caster.hasActed or not SkillSystem.can_use(caster, skill_id):
-		return
-	for target: Dictionary in SkillSystem.targets_for(caster, skill_id, _ui.grid):
-		if target.id == target_id:
-			_ui.close_menu()
-			_preview_and_use_skill(caster, [target], skill_id)
-			return
-
-
-## 技能预览面板 + 执行。
-func _preview_and_use_skill(caster: Dictionary, targets: Array, skill_id: StringName) -> void:
-	var revision: int = _ui.action_preview_revision
-	_ui.on_set_mode.call(MODE_MENU)
-	# 显示技能预览面板（针对第一个目标）
-	if not targets.is_empty():
-		_ui._show_skill_preview(caster, targets[0], skill_id)
-	await _ui.get_tree().create_timer(1.0).timeout
-	if revision != _ui.action_preview_revision:
-		return
-	_ui.close_preview()
-	await _ui.on_resolve_skill.call(caster, targets, skill_id)
-	_ui.on_finish_player_action.call(caster, "技能 " + SkillData.skill_name(skill_id))
 
 
 ## 物品选择菜单。
@@ -452,24 +517,6 @@ func _reopen_unit_menu(u: Dictionary) -> void:
 	open_unit_menu(u, u.position, u.position)
 
 
-func _open_attack_target_picker(u: Dictionary, targets: Array) -> void:
-	var vbox := _picker_list("攻击目标", "%d 个目标 · 悬浮查看战斗预测" % targets.size(), targets.size(), "icon_swords.png")
-	for t in targets:
-		var b := _picker_button()
-		b.text = _target_text(t)
-		b.set_meta("hover_target_id", t.id)
-		# 攻击目标专属：hover 时显示战斗预测与背击/追击战场标记。
-		b.name = "AttackTarget_%s" % t.id
-		b.set_meta("hover_attack_target", true)
-		b.mouse_entered.connect(func(): preview_attack(u, t))
-		b.mouse_exited.connect(func():
-			if is_instance_valid(_ui):
-				_ui.close_preview()
-		)
-		b.pressed.connect(func(): _ui.on_attack_target_selected.call(u, t))
-		vbox.add_child(b)
-
-
 func preview_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	_ui.on_set_mode.call(MODE_MENU)
 	var def_tile = _ui.grid.tile_at(defender.position.x, defender.position.y)
@@ -480,11 +527,64 @@ func preview_attack(attacker: Dictionary, defender: Dictionary) -> void:
 	_ui._show_preview_panel(attacker, defender, prev)
 
 
-## 玩家明确确认预览后执行攻击。
-func confirm_attack(attacker: Dictionary, defender: Dictionary) -> void:
-	_ui.on_resolve_combat.call(attacker, defender, func():
-		_ui.on_finish_player_action.call(attacker, "攻击 " + String(defender.name))
-	)
+func open_plan(u: Dictionary, target: Dictionary, skill: StringName, gear: StringName) -> void:
+	_ui.close_menu()
+	var actor := u.duplicate()
+	if gear != &"" and not EquipmentData.equip(actor, gear).ok:
+		return
+	var title := "普通攻击" if skill == &"" else SkillData.skill_name(skill)
+	var list := _picker_list(title + " · " + String(WeaponData.unit_weapon(actor).name), _target_text(target), 1,
+		"icon_swords.png", _open_targets.bind(u, skill, gear) if target != u else _open_weapons.bind(u, skill))
+	_plan = {unit = u, target = target, skill = skill, gear = gear}
+	var commit := _picker_button()
+	commit.name = "PlanConfirm"
+	commit.text = "确认施放" if target.faction == u.faction else "发动进攻"
+	commit.pressed.connect(submit_plan)
+	list.add_child(commit)
+	if skill == &"":
+		preview_attack(actor, target)
+	else:
+		_ui._show_skill_preview(actor, target, skill)
+
+
+func has_plan() -> bool:
+	return not _plan.is_empty()
+
+
+func submit_plan() -> void:
+	if not has_plan() or not _ui.can_submit_plan.call():
+		return
+	var u: Dictionary = _plan.unit
+	var target: Dictionary = _plan.target
+	var skill: StringName = _plan.skill
+	var gear: StringName = _plan.gear
+	if u.hasActed or u.isDead or target.isDead or not is_same(_ui.grid.units.get(u.id), u) or not is_same(_ui.grid.units.get(target.id), target):
+		return
+	var actor := u.duplicate()
+	if not weapon_options(u, skill).has(gear) or (gear != &"" and not EquipmentData.equip(actor, gear).ok):
+		return
+	if skill == &"":
+		if not _ui.attack_targets_for(actor, actor.position).has(target):
+			return
+	elif not u.skills.has(skill) or not SkillSystem.can_use(actor, skill) or not SkillSystem.targets_for(actor, skill, _ui.grid).has(target):
+		return
+	_ui.close_menu()
+	_ui.cancel_action_preview()
+	var previous: Variant = u.get(&"equipment")
+	if gear != &"":
+		u.equipment = actor.equipment
+	var finish := func() -> void:
+		if gear != &"":
+			if previous == null:
+				u.erase(&"equipment")
+			else:
+				u.equipment = previous
+		_ui.on_finish_player_action.call(u, "攻击 " + String(target.name) if skill == &"" else "技能 " + SkillData.skill_name(skill))
+	if skill == &"":
+		_ui.on_resolve_combat.call(u, target, finish)
+	else:
+		await _ui.on_resolve_skill.call(u, [target], skill)
+		finish.call()
 
 
 ## 自适应菜单：卡片内容由容器排布，长列表只纵向滚动，不按条目数撑出屏幕。
@@ -529,18 +629,41 @@ func _menu_list(title: String, description: String, item_count: int) -> VBoxCont
 	return list
 
 
-func _picker_list(title: String, description: String, item_count: int, icon_file: String, back := Callable()) -> VBoxContainer:
+## 战技单独居中；选定战技后，两个面板按实际高度整体居中。
+func _fit_attack_panels(host: Control, menu: Control) -> void:
+	var upper := host.get_node_or_null("SrpgBattlePicker") as Control
+	if upper == null:
+		return
+	var lower := host.get_node_or_null("WeaponPicker") as Control
+	var margin := float(ComponentThemeScript.SRPG_SCREEN_MARGIN)
+	var gap := float(ComponentThemeScript.SPACE_MD) if lower != null else 0.0
+	var available := maxf(0.0, host.size.y - 2.0 * margin - ComponentThemeScript.SRPG_TURN_BAR_HEIGHT - ComponentThemeScript.SPACE_SM)
+	var space := available - gap
+	var first := float(upper.get_meta("desired_height"))
+	var second := float(lower.get_meta("desired_height")) if lower != null else 0.0
+	# 短列表保留自然高度，剩余空间交给长列表滚动。
+	upper.size.y = minf(first, space - minf(second, space * 0.5))
+	if lower != null:
+		lower.size.y = minf(second, space - upper.size.y)
+	var height := upper.size.y + gap + (lower.size.y if lower != null else 0.0)
+	upper.position.y = clampf(menu.get_rect().get_center().y - height * 0.5, margin, maxf(margin, margin + available - height))
+	if lower != null:
+		lower.position.y = upper.get_rect().end.y + gap
+
+
+func _picker_list(title: String, description: String, item_count: int, icon_file: String, back := Callable(), section := 0) -> VBoxContainer:
 	submenu_open = true
 	_submenu_back = back
 	if not _ui.srpg_ui:
 		var legacy_list := _menu_list(title, description, item_count)
+		_active_list = legacy_list
 		_focus_first_enabled.call_deferred(legacy_list)
 		return legacy_list
 	_ui.on_set_mode.call(MODE_MENU)
 	var host: Control = _ui.menu_container
 	var inset := ComponentThemeScript.SPACE_MD
 	var panel := SrpgUiScript.frame(ComponentThemeScript.SRPG_PICKER_PANEL, ComponentThemeScript.SRPG_PANEL_BG, inset)
-	panel.name = "SrpgBattlePicker"
+	panel.name = "WeaponPicker" if section == 2 else "SrpgBattlePicker"
 	host.add_child(panel)
 	var content := panel.get_content_slot()
 	var header := SrpgUiScript.hbox()
@@ -567,11 +690,21 @@ func _picker_list(title: String, description: String, item_count: int, icon_file
 		var header_height := content.get_combined_minimum_size().y + 2.0 * inset
 		var rows_height := 60.0 * item_count
 		var bottom := float(ComponentThemeScript.SRPG_TURN_BAR_HEIGHT + ComponentThemeScript.SPACE_SM)
+		var available := host.size.y - top - margin - bottom
+		if section != 0:
+			width = minf(440.0, host.size.x - 2.0 * margin)
+			left = minf(maxf(344.0 + margin + inset, (host.size.x - width) * 0.5), host.size.x - width - margin)
+			panel.set_meta("desired_height", header_height + rows_height)
+			panel.position.x = left
+			panel.size.x = maxf(width, 0.0)
+			_fit_attack_panels(host, host.get_node("SrpgBattleActionMenu"))
+			return
 		panel.position = Vector2(left, top)
-		panel.size = Vector2(maxf(width, 0.0), maxf(0.0, minf(header_height + rows_height, host.size.y - top - margin - bottom)))
+		panel.size = Vector2(maxf(width, 0.0), maxf(0.0, minf(header_height + rows_height, available)))
 	fit.call()
 	host.resized.connect(fit)
 	panel.tree_exiting.connect(func() -> void: host.resized.disconnect(fit))
+	_active_list = list
 	_focus_first_enabled.call_deferred(list)
 	return list
 

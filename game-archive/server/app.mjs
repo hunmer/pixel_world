@@ -8,6 +8,7 @@ import { registerMapBundleSeedRoute } from "./map-bundle-seed.mjs"
 import { registerLevelRoutes } from "./levels.mjs"
 import { registerStoryRoutes } from "./story.mjs"
 import { defaultReleasesRoot, registerReleaseRoutes } from "./releases.mjs"
+import { registerContentRoutes } from "./content_routes.mjs"
 import { defaultAssetsRoot, registerAssetRoutes } from "./assets.mjs"
 import { registerStageRoutes } from "./stages.mjs"
 import { registerMediaRoutes } from "./media-library.mjs"
@@ -19,7 +20,7 @@ import { createProjectChanges } from "./project-changes.mjs"
 import { createStateStore, createUser, findUserById } from "./state.mjs"
 import { createAccessGuard } from "./access.mjs"
 import { movePathsToTrash } from "./trash.mjs"
-import { createGodotPreview, resolveGodotProject } from "./godot-preview.mjs"
+import { createGodotPreview, createGodotStoryPreview, resolveGodotProject } from "./godot-preview.mjs"
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -50,6 +51,7 @@ export function createApp({
 	gameRoot = resolveGodotProject(),
 	godotBin,
 	launchMapPreview,
+	launchStoryPreview,
 	seedContentRoot,
 	seedTerrainRoot = BUILTIN_TERRAIN_ROOT,
 	access,
@@ -148,6 +150,8 @@ export function createApp({
   // 源目录固定为项目内 <projectId>/story/captions（网页导入建立），不读外部目录。
   registerStoryRoutes(app, {
     mapsRoot: mapsDirectory,
+    resourcesRoot: resourcesDirectory,
+    launchStoryPreview: launchStoryPreview ?? createGodotStoryPreview({ gameRoot, godotBin }),
     projectExists,
     authorize,
   })
@@ -182,6 +186,16 @@ export function createApp({
     officialRoot: builtinContentRoot,
     assetsRoot: assetsDirectory,
     projectExists,
+    authorize,
+  })
+
+  // 通用签名内容发布（P5）：路由树自带请求体解析器（declare 8MB / blob 256MB），
+  // 必须挂在全局 16KB JSON 解析器之前——body-parser 以 req._body 跳过已解析体，
+  // 反过来（全局解析器在前）会把大 declare 体拒绝为 413。
+  registerContentRoutes(app, {
+    releasesRoot: releaseDirectory,
+    projectExists,
+    findProject,
     authorize,
   })
 

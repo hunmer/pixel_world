@@ -98,6 +98,7 @@ var turn: TurnManager
 var chapter: Dictionary = {}
 
 # ---- Callable 注入面 ----
+var can_submit_plan: Callable
 var on_resolve_combat: Callable
 var on_resolve_skill: Callable
 var on_resolve_item: Callable
@@ -123,8 +124,6 @@ var on_build_hud_model: Callable
 var on_hud_select_unit: Callable
 var on_hud_command: Callable
 var on_hud_undo: Callable
-## 目标菜单点选后，由战斗场景复查行动有效性。
-var on_attack_target_selected: Callable
 ## 新 UI 开关：默认全幅 HUD + 情报弹窗；置 false 回旧常驻侧栏布局。
 var srpg_ui := true
 var srpg_hud: Control = null
@@ -424,22 +423,12 @@ func _on_srpg_hud_action(action: String, payload: Dictionary) -> void:
 		"battle.undo":
 			if on_hud_undo.is_valid():
 				on_hud_undo.call()
-		"battle.weapon":
-			# 战斗内换武器无权威接口：预测条已禁用该按钮（can_change_weapon=false）。
-			pass
 		_:
 			pass
 
 
-## 玩家确认攻击后关闭预览，再进入结算。
-func confirm_attack(attacker: Dictionary, defender: Dictionary) -> void:
-	cancel_action_preview()
-	_menu.confirm_attack(attacker, defender)
-
-
-## HUD 指令入口（battle.gd 分发后调用）：攻击目标选择 / 技能选择 / 物品选择。
-func open_attack_target_picker(u: Dictionary, targets: Array) -> void:
-	_menu._open_attack_target_picker(u, targets)
+func has_attack_plan() -> bool:
+	return _menu.has_plan()
 
 
 func preview_attack(attacker: Dictionary, defender: Dictionary) -> void:
@@ -609,7 +598,7 @@ func update_unit_sprite(u: Dictionary) -> void:
 
 
 ## 技能效果预览面板。仿 _show_preview_panel（贴侧栏左侧，避开右侧 360 宽侧栏）。
-## 同时把 SkillSystem.preview 的权威结果翻成底部预测条（技能无确认键：自动执行流不变）。
+## 同时把 SkillSystem.preview 的权威结果翻成底部预测条。
 func _show_skill_preview(caster: Dictionary, target: Dictionary, skill_id: StringName) -> void:
 	if _preview_detail_wanted():
 		_preview.show_skill(caster, target, skill_id)

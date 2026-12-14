@@ -1,0 +1,325 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+Panku Console Loaded!
+[probe] marker go1 arrived after 14ms (2 polls)
+[probe] watcher.changed status=reload reason=本关数据与素材已更新（涉及素材：a.exclusive）。
+[probe] reload arrived after 223ms (678 polls)
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(3, 1) screen=(703.9999, 619.9998) actual=(2.12132, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 305ms (506 polls)
+[probe] marker go2 arrived after 85ms (151 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[probe] marker restored2 arrived after 3ms (5 polls)
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] marker go3 arrived after 38ms (16 polls)
+[probe] reload arrived after 233ms (402 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 284ms (413 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=1 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 308ms (505 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=2 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 309ms (507 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=3 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 311ms (501 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=4 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 308ms (529 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=5 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 308ms (524 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=6 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 301ms (492 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=7 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 302ms (487 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=8 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 302ms (523 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=9 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 309ms (515 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=10 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 301ms (512 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=11 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 304ms (498 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=12 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 304ms (510 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=13 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 300ms (526 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=14 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 308ms (523 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=15 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 309ms (507 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=16 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 301ms (491 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=17 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 299ms (495 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=18 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 299ms (504 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=19 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(1, 1) screen=(640.0, 587.9999) actual=(0.707107, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+[probe] reload arrived after 302ms (509 polls)
+[EncounterTransition] finish mode=b2_reveal
+[BattlePresentation] standoff start units=2
+[BattlePresentation] standoff finish
+[result_presentation] finished kind=opening skipped=false
+[Battle] BattleReady units=2
+[turn] === 玩家回合 #1 开始 ===
+[swap] generation=20 players=55 orphans=1
+[battlefield-render] 等距 3D 方块渲染完成: 4x4, 16 柱
+[DEBUG-unit-align] id=r_0 name=基准队长 cell=(0, 1) screen=(608.0, 571.9999) actual=(0.0, 0.360844, 0.707107)
+[DEBUG-unit-align] id=u_e_0 name=血斧守卫 cell=(2, 1) screen=(672.0, 603.9999) actual=(1.414214, 0.360844, 0.707107)
+[Battle] PrebuiltReady units=2
+[Battle] EncounterStart mode=b2_reveal
+[EncounterTransition] start mode=b2_reveal
+HOT_RELOAD_PROBE_JSON {"checks":388,"ok":true,"token0":"t_6b1f6960_00613e","token_final":"t_6b1f6991_6182d9"}
+BATTLE_HOT_RELOAD_PROBE_OK checks=388
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

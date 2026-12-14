@@ -90,10 +90,17 @@ func _run() -> void:
 	_expect(menu_portrait != null and menu_portrait.texture != null, "行动指令右侧显示角色头像")
 	for button in _buttons(ui.menu_container):
 		_expect(button.theme_type_variation == &"SrpgBladeButton" and button.icon != null, "行动指令用刀锋样式和图标")
-	_expect(ui.handle_action_menu_shortcut(KEY_2), "菜单内 2 应打开技能列表")
+	_expect(ui.handle_action_menu_shortcut(KEY_1), "菜单内 1 应打开战技列表")
 	await _settle()
 	_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "技能使用 SRPG 金边选择器")
-	var skill_buttons := _buttons(ui.menu_container)
+	var skill_buttons := _buttons(ui.menu_container.find_child("SrpgBattlePicker", true, false))
+	skill_buttons.pop_front()
+	_expect(skill_buttons[0].text.contains("缺少魔法书") and skill_buttons[0].disabled, "剑士缺少魔法书时火球术禁用")
+	var unarmed := player.duplicate()
+	unarmed.weapon = {}
+	_expect(BattleUiUnitMenu.weapon_options(unarmed, &"smite").is_empty(), "没有武器时不能直接借用装备目录发动重击")
+	var mage := UnitScript.create_random_unit(&"mage", "法师", &"player", 3, Vector2i.ZERO, ProfessionData.get_profession(&"mage"))
+	_expect(BattleUiUnitMenu.weapon_options(mage, &"fireball") == [&""] and BattleUiUnitMenu.weapon_options(mage, &"smite").is_empty(), "魔法书允许火球术，不允许重击")
 	_expect(skill_buttons.size() == 2, "技能列表必须保留所有已学技能")
 	for index in skill_buttons.size():
 		var button: Button = skill_buttons[index]
@@ -118,6 +125,7 @@ func _run() -> void:
 	var other_enemy := UnitScript.create_random_unit(&"ui_enemy_2", "另一个目标", &"enemy", 3, Vector2i(1, 2), swordsman)
 	grid.units[other_enemy.id] = other_enemy
 	player.mp = 10
+	player.skillCooldowns.clear()
 	var original_items: Array = player.items
 	player.items = [{id = &"shuriken", uses = 4}]
 	for use_skill: bool in [true, false]:
@@ -127,9 +135,13 @@ func _run() -> void:
 			ui.open_item_picker(player)
 		await _settle()
 		var entries := _buttons(ui.menu_container)
+		if use_skill:
+			entries = [ui.menu_container.find_child("PlanSkill_smite", true, false) as Button]
 		_expect(not entries.is_empty() and not entries[0].disabled, "技能或物品的合法条目可选")
 		if not entries.is_empty() and not entries[0].disabled:
 			entries[0].pressed.emit()
+			if use_skill:
+				ui.menu_container.find_child("PlanWeapon_ironSword", true, false).pressed.emit()
 			await _settle()
 			_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "多目标列表使用 SRPG 选择器")
 			var targets := _buttons(ui.menu_container)
@@ -140,6 +152,8 @@ func _run() -> void:
 		ui.close_menu()
 	ui.open_unit_menu(player, player.position, player.position)
 	_expect(ui.handle_action_menu_shortcut(KEY_1), "菜单内 1 应打开攻击选择")
+	ui.menu_container.find_child("PlanNormal", true, false).pressed.emit()
+	ui.menu_container.find_child("PlanWeapon_ironSword", true, false).pressed.emit()
 	await _settle()
 	_expect(ui.menu_container.find_child("SrpgBattlePicker", true, false) is SrpgFrame, "攻击目标使用 SRPG 金边选择器")
 	for target in _buttons(ui.menu_container):

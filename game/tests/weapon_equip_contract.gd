@@ -32,22 +32,31 @@ func _run() -> void:
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.position.z = 5
+	var board := IsoBoard.new()
+	root.add_child(board)
 	for prof: Dictionary in ProfessionData.PROFESSION_LIST:
 		var unit := UnitFactory.create_random_unit(&"test", "Test", &"player", 1, Vector2i.ZERO, prof)
+		var map_sprite := UnitSprite3D.new()
+		board.add_child(map_sprite)
+		map_sprite.setup(unit, board)
+		for pose in [&"idle", &"run", &"attack", &"idle"]:
+			map_sprite.set_pose(pose)
+			_check(not map_sprite.portrait.has_node("HeldWeapon"), "%s map %s" % [prof.id, pose])
 		var sprite := UnitSprite3D.new()
 		root.add_child(sprite)
 		var id := Visual.weapon_id(unit)
 		var spec: Dictionary = chapter.user_assets.get("weapon_" + id, {}).get("weapon", {})
 		_check(not spec.is_empty(), "%s implicit weapon dependency" % prof.id)
-		sprite.equipment = Visual.resolve(unit, chapter)
-		_check(sprite.equipment.get("action") == spec.get("action"), "Live action for " + id)
-		sprite.setup_stage(unit, camera, Vector3.RIGHT)
+		sprite.copy_battle_visual(map_sprite)
+		sprite.setup_stage(unit, camera, Vector3.RIGHT, chapter)
 		var actor := sprite.portrait
 		var layer := actor.get_node_or_null("HeldWeapon") as Sprite3D
 		_check(layer != null and layer.texture != null, "%s idle weapon" % prof.id)
 		if layer == null:
 			sprite.free()
+			map_sprite.free()
 			continue
+		_check(sprite._held.equipment.get("action") == spec.get("action"), "Live action for " + id)
 		var original := actor.pixel_size
 		sprite.set_pose(&"attack")
 		for i in 16:
@@ -62,6 +71,9 @@ func _run() -> void:
 		sprite.set_pose(&"idle")
 		_check(is_equal_approx(actor.pixel_size, original) and actor.offset == Vector2.ZERO, "reset attack pose")
 		sprite.free()
+		_check(not map_sprite.portrait.has_node("HeldWeapon"), "%s after stage" % prof.id)
+		map_sprite.free()
+	board.free()
 	camera.free()
 	print("weapon_equip checks failed: ", failures)
 	quit(1 if failures else 0)

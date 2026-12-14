@@ -67,6 +67,38 @@ npm run dev
 2. 从 Godot 标题页或战略地图打开「工作室项目」，输入服务基础地址。本机默认可用 `http://127.0.0.1:4318`。选择「读取目录」，再下载对应项目的推荐战役版本。
 3. 从「已安装」选择战役开始游戏。确认档案后进入正常难度选择与战役流程；成功安装后可离线进入。同一服务器中各项目分别保留自己的战役进度。
 
+## 发布通用内容（P5 内容 SDK 通道）
+
+除战役发布外，服务还提供面向 Godot `game_content_sdk` 插件的第二发布协议（清单 `schemaVersion` 2）：按「目录 → 签名清单 → 内容寻址字节」三段式拉取。协议端点（读公开、写走与战役发布相同的 `authorize.write` 权限）：
+
+- `GET /api/v1/content/:gameId/catalog` — 公共目录 `{ schemaVersion, serverId, gameId, publicKeyPem, projects: [{ id, name, recommendedVersion }] }`；`publicKeyPem` 是验签公钥（SPKI PEM）。
+- `GET /api/v1/content/:gameId/:projectId/:version/manifest` — 版本清单 `{ payload, signature }`（均 base64）：payload 解码即存盘清单字节（UTF8 JSON），签名是发布端私钥对这些字节的 RSA-SHA256 签名。版本不可变，同内容重发幂等。
+- `GET /api/v1/content/:gameId/:projectId/:version/blobs/:sha256` — 版本字节（只读不可变，仅本版本清单登记的哈希可读；媒体类型取清单登记值）。
+- `POST /api/v1/content/:gameId/:projectId/publish` — 发布声明（入口/能力/最低 SDK/文件表）；服务端按哈希比对共享池，缺字节 409 引导上传。
+- `PUT /api/v1/content/:gameId/:projectId/blobs/:sha256` — 字节上传（原始字节，哈希一致才入池）。
+- `PUT /api/v1/content/:gameId/:projectId/recommended` — 推荐指针切换：把内容目录的推荐版本切回任意已发布历史版本（P7 回退入口）。不可变清单与字节不动，公共目录立即反映；发布新版本仍会自然接管指针。
+
+单个文件目录一条龙发布（扫描 → 声明 → 409 缺字节自动补传 → 提交）：
+
+```sh
+node cli/content-publish.mjs --project "$PROJECT_ID" --game battle-chess --dir content/
+node cli/content-publish.mjs --project "$PROJECT_ID" --game battle-chess --dir content/ \
+  --entry items.json --group "map2:maps/**" --note "首版" --json
+```
+
+`--entry` 默认 `items.json`；`--capability`（默认 `content.v1`）与 `--group "token:glob"` 可重复，glob 支持 `**` 跨层与 `*` 单段，未匹配文件归默认组 `startup`。退出码：`0` 发布成功；`1` 参数或本地文件错误；`2` 服务端 4xx；`4` 409 且非可补传的缺字节；`5` 网络或服务端 5xx。单个端点也可用通用 CLI（`node cli/index.mjs commands` 查全表）：
+
+```sh
+node cli/index.mjs content.catalog --game-id battle-chess
+node cli/index.mjs content.manifest --game-id battle-chess --project-id "$PROJECT_ID" --version 1
+node cli/index.mjs content.blob --game-id battle-chess --project-id "$PROJECT_ID" --version 1 --sha256 <hash> --output file.json
+node cli/index.mjs content.publish --game-id battle-chess --project-id "$PROJECT_ID" --json-file declare.json
+node cli/index.mjs content.blob.upload --game-id battle-chess --project-id "$PROJECT_ID" --sha256 <hash> --input file.bin --content-type application/octet-stream
+node cli/index.mjs content.recommend --game-id battle-chess --project-id "$PROJECT_ID" --json '{"version":"1"}'
+```
+
+推荐版本回退（P7）：发布新版本会自动接管推荐指针；发现问题时用 `content.recommend` 把指针切回历史版本，客户端下次 sync 即回到旧内容——已发布清单与字节永不改动，`content.publish` 重发旧内容也幂等返回既有版本、不顶掉手动指针。
+
 ## 本地同步（免发布直读）
 
 Godot 客户端直接读取服务器磁盘上的「live 实时视图」。普通保存（`PUT /levels/:id` 等）后立即更新，重启 Godot 即可看到最新草稿。Godot 默认读取系统用户数据目录下的 `pixel_world/game-archive/`。若服务通过 `.env` 使用了自定义数据库目录，请在 Godot 的进程环境里设置 `STUDIO_SYNC_ROOT`，或在工作室地址栏输入对应的绝对路径。同步根应是含 `projects.json` 和 `releases/` 的目录。

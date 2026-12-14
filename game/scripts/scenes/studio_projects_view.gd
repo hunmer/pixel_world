@@ -10,6 +10,8 @@ signal local_sync_requested
 signal play_local_requested(project_id: String, version: String)
 signal cancel_requested
 signal back_requested
+## 战场热更新开关（开发用）：仅本地同步实时战役在调试运行时生效。
+signal hot_reload_toggled(enabled: bool)
 
 const ComponentThemeScript = preload("res://ui/theme/component_theme.gd")
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
@@ -27,6 +29,8 @@ var _local: PixelVBox
 var _local_panel: PixelPanel
 var _installed: PixelVBox
 var _row_actions: Array[PixelButton] = []
+var _hot_reload: PixelCheckButton
+var _hot_reload_hint: Label
 
 
 func _ready() -> void:
@@ -107,11 +111,30 @@ func _build_directory_controls(page: PixelVBox) -> void:
 	_cancel.pressed.connect(func() -> void: cancel_requested.emit())
 	_cancel.hide()
 	actions.add_child(_cancel)
+	# 开发区：战场热更新勾选框（偏好门控，运行环境不支持时写入也不生效）。
+	_hot_reload = PixelCheckButton.new()
+	_hot_reload.theme = theme
+	_hot_reload.text = "战场热更新"
+	_hot_reload.tooltip_text = "游玩本地同步的实时战役时，检测到清单变化自动提示重载。"
+	_hot_reload.toggled.connect(func(on: bool) -> void: hot_reload_toggled.emit(on))
+	controls.add_child(_hot_reload)
+	_hot_reload_hint = _label("", UIThemeScript.TEXT_DIM)
+	_hot_reload_hint.max_lines_visible = 3
+	controls.add_child(_hot_reload_hint)
 	_status = _label("", UIThemeScript.TEXT_DIM)
 	_status.max_lines_visible = 3
 	_status.mouse_filter = Control.MOUSE_FILTER_PASS
 	controls.add_child(_status)
 	set_status("")
+
+
+## 同步战场热更新开关状态与范围说明（checked 只回显不触发信号）。
+func set_hot_reload(enabled: bool, editable: bool, hint: String) -> void:
+	_hot_reload.set_pressed_no_signal(enabled)
+	_hot_reload.disabled = not editable
+	_hot_reload_hint.text = hint
+	_hot_reload_hint.tooltip_text = hint
+	_hot_reload_hint.visible = not hint.is_empty()
 
 
 func _add_panel(parent: PixelVBox, title: String = "") -> PixelPanel:

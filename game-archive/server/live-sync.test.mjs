@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { once } from "node:events"
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { mkdtemp, rm } from "node:fs/promises"
@@ -371,6 +372,174 @@ test("旧单战场推荐值回退战役，普通保存继续刷新战役 live", 
     const compiledLevel = readJson(levelBlob)
     assert.deepEqual(compiledLevel.rows, ["..s", ".f.", "..."])
     assert.ok(!blobNames(studio.releases).includes(levelFile.sha256), "新关卡字节不写入发布库")
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+// ---- P1：关卡引用索引（live/index/<清单字节哈希>.json，客户端 diff 依赖） ----------
+
+// 最小合法武器描述符（validateWeapon：pivot + 16 帧 baked 轨道）。
+const pose = { x: 0, y: 0, rot: 0, scale: 1, zOrder: "front", flipX: false, flipY: false, visible: true }
+const spearDescriptor = {
+  id: "w.spear",
+  kind: "weapon",
+  name: "长矛",
+  image: "https://example.com/spear.png",
+  weapon: {
+    pivot: [0, 0],
+    action: "idle",
+    tracks: {
+      idle: { interp: "step", keyframes: { 0: { ...pose } }, bakedFrames: Array.from({ length: 16 }, () => ({ ...pose })) },
+    },
+  },
+}
+
+async function putAsset(base, projectId, descriptor) {
+  const response = await request(base, "PUT", `/api/v1/projects/${projectId}/assets/${descriptor.id}`, descriptor)
+  assert.equal(response.status, 201, JSON.stringify(descriptor))
+}
+
+async function uploadAssetBlob(base, projectId, assetId, bytes) {
+  const response = await fetch(`${base}/api/v1/projects/${projectId}/assets/${assetId}/blob`, {
+    method: "POST",
+    headers: { "Content-Type": "image/png" },
+    body: bytes,
+  })
+  assert.equal(response.status, 200, `上传 ${assetId} 失败`)
+}
+
+function makePng(width, height) {
+  const header = Buffer.alloc(25)
+  header.write("\x89PNG\r\n\x1a\n", 0, "binary")
+  header.writeUInt32BE(13, 8)
+  header.write("IHDR", 12, "ascii")
+  header.writeUInt32BE(width, 16)
+  header.writeUInt32BE(height, 20)
+  return header
+}
+
+function sha256Of(bytes) {
+  return createHash("sha256").update(bytes).digest("hex")
+}
+
+test("关卡引用索引：按清单字节哈希关联、幂等不重写、代际共存；口径与客户端回退一致", async () => {
+  const studio = await startStudio()
+  try {
+    const projectId = await createProject(studio.base, "索引镇")
+    const towerBytes = makePng(64, 16)
+    const oakBytes = makePng(16, 16)
+    const spearBytes = makePng(16, 16)
+    await putAsset(studio.base, projectId, { id: "watch.tower", kind: "building", name: "哨塔", image: "https://example.com/tower.png", render: { footprint: { w: 2, h: 2 } } })
+    await uploadAssetBlob(studio.base, projectId, "watch.tower", towerBytes)
+    await putAsset(studio.base, projectId, { id: "oak.tree", kind: "plant", name: "橡树", image: "https://example.com/oak.png" })
+    await uploadAssetBlob(studio.base, projectId, "oak.tree", oakBytes)
+    await putAsset(studio.base, projectId, spearDescriptor)
+    await uploadAssetBlob(studio.base, projectId, "w.spear", spearBytes)
+
+    const mapA = await createMap(studio.base, projectId, {
+      ...rowsDocument,
+      id: "level_map_a",
+      buildings: [{ instance_id: "b1", asset_id: "watch.tower", x: 2, y: 2, rotation: 0 }],
+      props: [{ x: 0, y: 0, asset_id: "oak.tree" }],
+    })
+    const mapB = await createMap(studio.base, projectId, { ...rowsDocument, id: "level_map_b" })
+    const levelA = await createLevel(studio.base, projectId, { mapId: mapA.id, name: "第一关" })
+    const levelB = await createLevel(studio.base, projectId, { mapId: mapB.id, name: "第二关" })
+
+    // campaignLevelIds 只对 A 设置：索引 id 口径 = campaignId ?? levelId 两种分支都覆盖。
+    const publishResponse = await request(studio.base, "POST", `/api/v1/projects/${projectId}/campaign-releases`, {
+      levelIds: [levelA.id, levelB.id],
+      campaignLevelIds: ["ch1_a", null],
+    })
+    assert.equal(publishResponse.status, 201)
+
+    const manifestFile = join(studio.releases, projectId, "live", "manifest.json")
+    const manifestBytes = readFileSync(manifestFile)
+    const manifestSha = sha256Of(manifestBytes)
+    const indexFile = join(studio.releases, projectId, "live", "index", `${manifestSha}.json`)
+    assert.ok(existsSync(indexFile), "索引文件名 = 清单字节哈希（内容寻址）")
+    const indexPayload = readJson(indexFile)
+    assert.equal(indexPayload.schemaVersion, 1)
+    assert.equal(indexPayload.kind, "live_level_index")
+    assert.equal(indexPayload.projectId, projectId)
+    assert.equal(indexPayload.manifestSha256, manifestSha, "payload 自带 manifestSha256 与文件名一致")
+    assert.equal(indexPayload.levels.length, 2)
+
+    const entryA = indexPayload.levels.find((entry) => entry.path === "campaign/levels/1.json")
+    const entryB = indexPayload.levels.find((entry) => entry.path === "campaign/levels/2.json")
+    assert.equal(entryA.id, "ch1_a", "有 campaignId 的关卡 id 取 campaignId")
+    assert.equal(entryA.campaignId, "ch1_a")
+    assert.equal(entryA.levelId, levelA.id)
+    assert.equal(entryB.id, levelB.id, "无 campaignId 的关卡 id 取 levelId")
+    assert.equal(entryB.campaignId, null)
+
+    // 文件哈希与清单逐关对齐：索引 fileSha256 即该关文档字节哈希。
+    const manifest = readLiveManifest(studio.releases, projectId)
+    const fileA = manifest.files.find((file) => file.path === "campaign/levels/1.json")
+    const fileB = manifest.files.find((file) => file.path === "campaign/levels/2.json")
+    assert.equal(entryA.fileSha256, fileA.sha256)
+    assert.equal(entryB.fileSha256, fileB.sha256)
+
+    // refs 口径 = 本关正文引用（建筑/道具）+ 全武器规则；未引用的 terrain 不进。
+    const towerSha = sha256Of(towerBytes)
+    const spearSha = sha256Of(spearBytes)
+    assert.deepEqual(entryA.refs, ["oak.tree", "w.spear", "watch.tower"])
+    assert.deepEqual(entryB.refs, ["w.spear"], "无正文引用的关卡仍有全武器规则引用")
+    assert.ok(entryA.blobs.includes(towerSha) && entryA.blobs.includes(spearSha))
+    assert.deepEqual(entryB.blobs, [spearSha])
+
+    // 整库注入：每关文档 user_assets 含全部素材（含未引用 terrain 与武器），
+    // 客户端无索引回退推导与依赖确认都以此为基础。
+    const compiledA = readJson(liveBlobPath(studio.releases, projectId, fileA.sha256))
+    assert.deepEqual(Object.keys(compiledA.user_assets).sort(), ["oak.tree", "w.spear", "watch.tower"])
+    assert.equal(compiledA.user_assets["w.spear"].weapon.action, "idle")
+
+    // 变化一代：新清单 → 新索引按新哈希落位；旧索引文件保留（代际内容寻址共存，
+    // 旧客户端按旧清单哈希找索引不受影响）。带素材项目 library.json 含 updated_ms，
+    // rebuild 必产新清单（客户端按关卡指纹判 none，不依赖清单字节稳定——S5/S7 覆盖）。
+    const saved = await saveLevel(studio.base, projectId, levelA.id, 1, { mapId: mapA.id, name: "夜袭平原" })
+    assert.equal(saved.response.status, 200)
+    const manifestBytes2 = readFileSync(manifestFile)
+    const manifestSha2 = sha256Of(manifestBytes2)
+    assert.notEqual(manifestSha2, manifestSha)
+    const indexFile2 = join(studio.releases, projectId, "live", "index", `${manifestSha2}.json`)
+    assert.ok(existsSync(indexFile2), "新代索引按新清单哈希落位")
+    assert.ok(existsSync(indexFile), "旧代索引保留（内容寻址代际共存）")
+    const indexPayload2 = readJson(indexFile2)
+    assert.equal(indexPayload2.manifestSha256, manifestSha2)
+    const entryA2 = indexPayload2.levels.find((entry) => entry.path === "campaign/levels/1.json")
+    assert.equal(entryA2.id, "ch1_a")
+    assert.notEqual(entryA2.fileSha256, entryA.fileSha256, "A 关字节变化进新索引")
+    const entryB2 = indexPayload2.levels.find((entry) => entry.path === "campaign/levels/2.json")
+    assert.equal(entryB2.fileSha256, entryB.fileSha256, "B 关字节未变，两代索引一致")
+  } finally {
+    await studio.cleanup()
+  }
+})
+
+test("无素材项目 rebuild 幂等：内容不变不重写清单与索引（字节级稳定）", async () => {
+  const studio = await startStudio()
+  try {
+    const projectId = await createProject(studio.base, "静谧谷")
+    const map = await createMap(studio.base, projectId, rowsDocument)
+    const level = await createLevel(studio.base, projectId, { mapId: map.id, name: "第一关" })
+    await publishCampaign(studio.base, projectId, [level.id])
+
+    const manifestFile = join(studio.releases, projectId, "live", "manifest.json")
+    const manifestBytes = readFileSync(manifestFile)
+    const manifestSha = sha256Of(manifestBytes)
+    const indexFile = join(studio.releases, projectId, "live", "index", `${manifestSha}.json`)
+    assert.ok(existsSync(indexFile))
+    const indexBytes = readFileSync(indexFile)
+    const indexDir = join(studio.releases, projectId, "live", "index")
+    const fileCountBefore = readdirSync(indexDir).length
+
+    const rebuilt = await studio.app.live.rebuild(projectId)
+    assert.equal(rebuilt.unchanged, true, "内容未变化 rebuild 报告 unchanged")
+    assert.ok(readFileSync(manifestFile).equals(manifestBytes), "未变化不重写清单字节")
+    assert.ok(readFileSync(indexFile).equals(indexBytes), "未变化不重写索引字节")
+    assert.equal(readdirSync(indexDir).length, fileCountBefore, "未变化不产生新索引文件")
   } finally {
     await studio.cleanup()
   }

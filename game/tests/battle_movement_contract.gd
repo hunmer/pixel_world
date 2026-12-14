@@ -124,6 +124,15 @@ func _test_move_overlay() -> void:
 	parent.free()
 
 
+func _menu_key(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	root.push_input(event, true)
+	event.pressed = false
+	root.push_input(event, true)
+
+
 func _run_b2() -> void:
 	var player := UnitFactory.create_random_unit(
 		&"move_player", "移动测试", &"player", 1, Vector2i(0, 0),
@@ -231,7 +240,7 @@ func _run_b2() -> void:
 		"落点预览清除后敌人闪烁状态必须清空")
 	player.attackRange = original_attack_range
 	# 技能菜单先返回，顶层菜单才撤销移动。
-	var skill_button := battle.battle_ui.menu_container.find_child("BattleActionSkill", true, false) as Button
+	var skill_button := battle.battle_ui.menu_container.find_child("BattleActionAttack", true, false) as Button
 	if skill_button != null and not skill_button.disabled:
 		skill_button.pressed.emit()
 	_expect(skill_button != null and not skill_button.disabled and battle.battle_ui.has_open_menu(),
@@ -246,7 +255,7 @@ func _run_b2() -> void:
 	battle._input(cancel)
 	_expect(player.position == target and player.hasMoved and not battle._pending_move_undo.is_empty(),
 		"技能菜单第一次 Esc 应保留移动和撤销记录")
-	_expect(battle.battle_ui.menu_container.find_child("BattleActionSkill", true, false) != null
+	_expect(battle.battle_ui.menu_container.find_child("BattleActionAttack", true, false) != null
 		and not battle.battle_ui.has_action_submenu(), "技能菜单第一次 Esc 应返回行动菜单")
 	_expect(battle.grid.unit_at(target.x, target.y).get(&"id", &"") == player.id
 		and sprite.global_position.is_equal_approx(sprite._b2_cell_world(target)), "返回菜单时应保留网格占位及立绘位置")
@@ -308,43 +317,72 @@ func _run_b2() -> void:
 	press.pressed = false
 	press.position = drag.position
 	battle._unhandled_input(press)
-	# 地图点选射程内敌人也进入目标菜单，悬停预览、点选出手。
+	# 地图点选射程内敌人也进入目标菜单，悬停预览、点选后配置进攻。
 	battle.battle_ui.close_menu()
 	player.hasActed = false
 	battle.grid.place_unit(enemy, 2, 0)
+	player.skills = [&"smite"]
+	player.mp = 10
 	var attacks := [0]
 	battle.battle_ui.on_resolve_combat = func(attacker: Dictionary, defender: Dictionary, _done: Callable) -> void:
 		if attacker.id == player.id and defender.id == enemy.id:
 			attacks[0] += 1
 	battle._select_unit(player)
 	battle._on_tile_click(player.position.x, player.position.y)
-	var attack_command := battle.battle_ui.menu_container.find_child("BattleActionAttack", true, false) as Button
-	_expect(attack_command != null and not attack_command.disabled, "单个目标时攻击指令应可用")
-	if attack_command != null and not attack_command.disabled:
-		attack_command.pressed.emit()
-		var targets: Array[Node] = battle.battle_ui.menu_container.find_children("AttackTarget_*", "Button", true, false)
-		_expect(targets.size() == 1 and battle.battle_ui.get_srpg_forecast().is_empty(),
-			"攻击指令应打开单目标菜单，并等待悬停才显示预测")
-		battle._input(cancel)
-		_expect(battle.battle_ui.has_open_menu() and not battle.battle_ui.has_action_submenu(),
-			"取消目标菜单应返回行动菜单")
-	battle.battle_ui.close_menu()
+	var ui = battle.battle_ui
+	var menu: Control = ui.menu_container
+	var attack_command := menu.find_child("BattleActionAttack", true, false) as Button
+	_expect(attack_command != null and not attack_command.disabled and menu.find_child("BattleActionSkill", true, false) == null, "行动菜单应合并攻击和战技")
+	attack_command.pressed.emit()
+	await process_frame
+	_expect(menu.find_child("PlanNormal", true, false) != null and menu.find_child("WeaponPicker", true, false) == null, "先展示战技列表")
+	var solo := (menu.get_node("SrpgBattlePicker") as Control).get_rect()
+	var center := (menu.get_node("SrpgBattleActionMenu") as Control).get_rect().get_center().y
+	_expect(absf(solo.get_center().y - center) <= 1.0, "单独战技面板与左侧菜单中心对齐")
+	_menu_key(KEY_DOWN)
+	_expect(root.gui_get_focus_owner().name == "PlanSkill_smite", "下键选中重击")
+	_menu_key(KEY_ENTER)
+	await process_frame
+	var upper := menu.find_child("SrpgBattlePicker", true, false) as Control
+	var lower := menu.find_child("WeaponPicker", true, false) as Control
+	_expect(upper != null and lower != null and upper.get_global_rect().end.y <= lower.global_position.y, "战技在上，武器在下")
+	var combined := upper.get_rect().merge(lower.get_rect())
+	_expect(combined.position.y < solo.position.y and combined.end.y > solo.end.y, "武器出现后整体向上下展开")
+	_expect(absf(combined.get_center().y - center) <= 1.0 or combined.end.y >= menu.size.y - 120.0, "双面板整体居中，底部空间不足时向上避让")
+	_menu_key(KEY_DOWN)
+	_expect(root.gui_get_focus_owner().name == "PlanWeapon_steelSword", "下键选中钢剑")
+	_menu_key(KEY_ENTER)
+	var target_name := "AttackTarget_%s" % enemy.id
+	menu.find_child(target_name, true, false).pressed.emit()
+	var armed: Dictionary = ui.get_srpg_forecast()
+	_expect(armed.kind == "skill" and armed.attacker.weapon == "钢剑" and armed.defender.damage > -SkillSystem.preview(player, enemy, &"smite").hp_delta, "钢剑应增强重击预测")
+	_expect(not player.has("equipment") and player.mp == 10 and not player.hasActed, "试装不能修改单位")
+	battle._input(cancel)
+	_expect(not ui.has_attack_plan() and player.mp == 10 and attacks[0] == 0, "取消进攻不能扣费")
+	menu.find_child(target_name, true, false).pressed.emit()
+	var finished := [0]
+	var finish_action: Callable = ui.on_finish_player_action
+	ui.on_finish_player_action = func(_unit, _label): finished[0] += 1
+	ui.on_resolve_skill = func(caster, targets, id):
+		_expect(WeaponData.unit_weapon(caster).id == &"steelSword" and id == &"smite", "结算应采用钢剑和重击")
+		SkillSystem.execute(caster, [targets[0].duplicate(true)], id)
+	var strike := menu.find_child("PlanConfirm", true, false) as Button
+	strike.pressed.emit()
+	strike.pressed.emit()
+	_expect(finished[0] == 1 and player.mp == 6 and not player.has("equipment"), "战技仅扣费一次并恢复装备")
+	ui.on_finish_player_action = finish_action
 	battle._select_unit(player)
 	battle._on_tile_click(2, 0)
-	var attack := battle.battle_ui.menu_container.find_child("AttackTarget_%s" % enemy.id, true, false) as Button
-	_expect(battle.battle_ui.has_action_submenu() and attack != null,
-		"地图在射程内点选单个敌人也应打开目标菜单")
-	if attack != null:
-		attack.mouse_entered.emit()
-		var forecast: Dictionary = battle.battle_ui.get_srpg_forecast()
-		_expect(attacks[0] == 0 and forecast.get("defender", {}).get("id") == String(enemy.id),
-			"悬停目标应展示底部预测且不提交攻击")
-		attack.mouse_exited.emit()
-		_expect(battle.battle_ui.get_srpg_forecast().is_empty(), "移开目标后应清空预测")
-		attack.mouse_entered.emit()
-		attack.pressed.emit()
-	_expect(attacks[0] == 1 and battle.battle_ui.get_srpg_forecast().is_empty()
-		and not battle.battle_ui.has_open_menu(), "点选目标后应提交一次攻击并关闭菜单、预测")
+	menu.find_child("PlanNormal", true, false).pressed.emit()
+	menu.find_child("PlanWeapon_ironSword", true, false).pressed.emit()
+	var attack := menu.find_child(target_name, true, false) as Button
+	attack.mouse_entered.emit()
+	_expect(attacks[0] == 0 and ui.get_srpg_forecast().defender.id == String(enemy.id), "悬停仅显示预测")
+	attack.mouse_exited.emit()
+	_expect(ui.get_srpg_forecast().is_empty(), "移开目标清空预测")
+	attack.pressed.emit()
+	menu.find_child("PlanConfirm", true, false).pressed.emit()
+	_expect(attacks[0] == 1 and ui.get_srpg_forecast().is_empty() and not ui.has_open_menu(), "确认后应提交一次攻击并关闭菜单、预测")
 	# 敌人占据 (2,0)，从 (1,0) 到 (3,0) 必须向下绕行，最后向上落位。
 	player.hasMoved = false
 	player.stats.mov = 4

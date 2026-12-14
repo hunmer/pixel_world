@@ -3,7 +3,10 @@
 ## 职责：多档案管理（创建/加载/重命名/删除/列表）、公共库存、线性关卡解锁、
 ## 出征部署（prepare_battle，防重复出征）与战后结算（settle_battle，win/lose/abandon；
 ## 胜利 receipt 附 level_ups 升级差分，按 id 对位出征前快照，等级提升才列）、
-## 商店购买（list_shop/buy_item，限购周期 = completed_levels.size()，先落盘后切内存）。
+## 商店购买（list_shop/buy_item，限购周期 = completed_levels.size()，先落盘后切内存）、
+## live 战役战场热更事务（studio_live_source / prepare_live_reload / commit_live_reload，
+## docs/plans/godot_content_sdk.md P3：准备在副本上零副作用，提交原子换代 + 落盘，
+## 失败恢复旧会话）。
 ##
 ## 磁盘契约（user://campaign_saves/，经 CampaignProfileStore 原子写）：
 ## 磁盘永远是"安全态"——出征挂起时落盘的是出征前快照 + attempt 标记；胜利结算
@@ -30,6 +33,7 @@ const CampaignDifficultyScript := preload("res://scripts/campaign/campaign_diffi
 const AIDifficultyScript := preload("res://scripts/systems/ai_difficulty.gd")
 const EquipmentDataScript := preload("res://scripts/core/equipment.gd")
 const StoryProgressScript := preload("res://scripts/story/story_progress.gd")
+const StudioLocalSyncScript := preload("res://scripts/studio/studio_local_sync.gd")
 
 ## 存档根目录（测试可改；改动在下次访问 store 时生效）。
 var base_dir: String = DEFAULT_STORE_DIR
@@ -41,6 +45,9 @@ var _last_result: Dictionary = {}
 var _last_settled_token := ""
 var _studio_level_loader := Callable()
 var _studio_identity: Array = []
+## 当前 studio 绑定的 installed 原始信息（浅拷贝：root/manifest 引用等），
+## live 热更链路（watcher/diff/prepare）凭它复原装载来源。
+var _studio_source: Dictionary = {}
 var _builtin_store_dir := ""
 
 
@@ -63,11 +70,28 @@ func open_studio_campaign(installed: Dictionary, level_loader: Callable) -> Dict
 	configure_store_dir(_studio_store_dir(_builtin_store_dir, scope))
 	_studio_level_loader = level_loader
 	_studio_identity = identity
+	_studio_source = installed.duplicate()
 	return {"ok": true}
 
 
 func studio_identity() -> Array:
 	return _studio_identity.duplicate()
+
+
+## 当前战斗的 live 出征来源（战场热更 P1-P3 链路的锚点）。
+## 返回 {} 表示本场战斗不适用热更（非 studio / 非本地 live 视图 / 无挂起出征）。
+## 返回 installed 绑定（root/server_id/project_id/version/manifest 引用等）
+## 附加 level_id；watcher/diff/prepare_live_reload 均以它为输入。
+func studio_live_source() -> Dictionary:
+	if not _studio_level_loader.is_valid() or _attempt.is_empty() or _studio_source.is_empty():
+		return {}
+	if not bool(_studio_source.get("local", false)):
+		return {}
+	if String(_studio_source.get("version", "")) != StudioLocalSyncScript.LIVE_VERSION:
+		return {}
+	var out: Dictionary = _studio_source.duplicate()
+	out["level_id"] = str(_attempt.get("level_id", ""))
+	return out
 
 
 func open_installed_campaign(installer: StudioInstaller, installed: Dictionary) -> Dictionary:
@@ -179,6 +203,7 @@ func leave_studio_campaign() -> void:
 	GameContentContext.deactivate()
 	_studio_level_loader = Callable()
 	_studio_identity.clear()
+	_studio_source = {}
 	configure_store_dir(_builtin_store_dir)
 	_builtin_store_dir = ""
 
@@ -993,6 +1018,152 @@ func restart_interrupted_battle() -> Dictionary:
 		_state = previous_state
 		_attempt = previous_attempt
 	return prepared
+
+
+# ============================================================
+# 战场内容热更事务（P3，docs/plans/godot_content_sdk.md §五）
+# ============================================================
+
+## 预构建热更新出征态（步骤 2「准备」：独立副本，零全局副作用）。
+## candidate：diff 端产出的变化候选（status=="reload"，含 load_project 的
+## installed 结果与初筛 chapter）。利用出征前快照（_attempt.snapshot）在
+## candidate 的 chapter 副本上重新部署并应用原难度，产出与 prepare_battle
+## 同口径的 battle_args 载荷；不落盘、不切上下文、不换 token —— 直到
+## commit_live_reload。失败时原局与磁盘完全不受影响（可重试）。
+func prepare_live_reload(token: String, candidate: Dictionary) -> Dictionary:
+	if _attempt.is_empty():
+		return {"ok": false, "error": "当前没有出征中的战斗"}
+	if str(_attempt.get("token", "")) != token:
+		return {"ok": false, "error": "出征令牌不匹配"}
+	if String(candidate.get("status", "")) != "reload":
+		return {"ok": false, "error": "变化候选状态不支持战场内应用（%s）" % str(candidate.get("status", ""))}
+	var installed: Dictionary = candidate.get("installed") if candidate.get("installed") is Dictionary else {}
+	var chapter: Dictionary = candidate.get("chapter") if candidate.get("chapter") is Dictionary else {}
+	if not bool(installed.get("ok", false)) or not installed.get("campaign_document") is Dictionary \
+			or String(installed.get("root", "")).is_empty():
+		return {"ok": false, "error": "热更候选缺少有效的 live 清单装载结果"}
+	if String(installed.get("version", "")) != StudioLocalSyncScript.LIVE_VERSION:
+		return {"ok": false, "error": "热更候选不是 live 视图（%s）" % str(installed.get("version", ""))}
+	var identity := [str(installed.get("server_id", "")), str(installed.get("project_id", "")), str(installed.get("version", ""))]
+	if identity != _studio_identity:
+		return {"ok": false, "error": "热更候选与当前战役身份不一致"}
+	var level_id := str(_attempt.get("level_id", ""))
+	if String(installed.get("level_id", "")) != level_id:
+		return {"ok": false, "error": "热更候选关卡与当前战斗不一致（%s vs %s）" % [str(installed.get("level_id", "")), level_id]}
+	if chapter.is_empty() or not chapter.get("playerUnits") is Array or (chapter["playerUnits"] as Array).is_empty():
+		return {"ok": false, "error": "热更候选缺少带玩家槽位的战场章节"}
+	# —— 差异检查产出的 installed 只带清单与文档（轮询侧避免整包解析），
+	# 提交（commit_live_reload）复原规则上下文还需要新代 content_snapshot：
+	# 按 plan P3 步骤 2「在独立副本中读取新清单」，确认时重开实时视图补齐，
+	# 失败则原局继续。重开结果与候选同源同代（apply 前已完成指纹复核）。
+	var reopened: Dictionary = StudioLocalSyncScript.new(String(installed.get("root", ""))).load_project(
+		String(installed.get("project_id", "")), StudioLocalSyncScript.LIVE_VERSION)
+	if not bool(reopened.get("ok", false)) or not (reopened.get("content_snapshot") is Dictionary):
+		return {"ok": false, "error": "热更候选重开实时视图失败（原局继续）：%s" % str(reopened.get("error", ""))}
+	reopened["level_id"] = level_id
+	installed = reopened
+	# —— 部署在快照/库存/方案的局部副本上：任何失败都不触碰全局 ——
+	var snapshot: Dictionary = _attempt.snapshot
+	var deployment: Dictionary = Roster.deploy(
+		chapter, snapshot.roster, snapshot.inventory, _state.carry_templates.duplicate(true))
+	if not deployment.get("ok", false):
+		return {"ok": false, "error": "热更重部署失败：%s" % str(deployment.error)}
+	CampaignDifficultyScript.apply_chapter(
+		deployment.chapter, str(_state.get("difficulty_preset", "")), _state.get("difficulty_overrides", {}))
+	return {
+		"ok": true,
+		"error": "",
+		# 与 prepare_battle 同口径（campaign_battle_bridge.battle_args_for 直接消费）
+		"chapter": deployment.chapter,
+		"token": _gen_token(),
+		"level_id": level_id,
+		"deployed_count": int(deployment.deployed_count),
+		"extra_ids": deployment.extra_ids,
+		"sit_out_ids": deployment.sit_out_ids,
+		"difficulty": str(_state.get("difficulty", AIDifficultyScript.DEFAULT)),
+		# 事务载荷（仅 commit_live_reload 消费；battle 侧原样透传）
+		"live_transaction": {
+			"old_token": token,
+			"loot_seed": randi(),
+			"snapshot": snapshot,
+			"installed": installed,
+		},
+	}
+
+
+## 提交热更（步骤 4「提交」：原子换代 + 新出征态落盘，失败恢复旧会话）。
+## 切换规则上下文（GameContentContext 快照 + CampaignConfig 新 loader）与
+## 出征 token，清掉旧续战参数（battle_record）与待结算掉落（loot_seed 重置）。
+## 落盘失败 → 回滚上下文/加载器/attempt，旧局可继续；提交前崩溃 → 磁盘
+## 仍是旧出征态，成功后崩溃 → 磁盘为新出征态（重启后从新代重开）。
+func commit_live_reload(token: String, prepared: Dictionary) -> Dictionary:
+	if _attempt.is_empty():
+		return {"ok": false, "error": "当前没有出征中的战斗"}
+	if str(_attempt.get("token", "")) != token:
+		return {"ok": false, "error": "出征令牌不匹配"}
+	var transaction: Dictionary = prepared.get("live_transaction") if prepared.get("live_transaction") is Dictionary else {}
+	var chapter: Dictionary = prepared.get("chapter") if prepared.get("chapter") is Dictionary else {}
+	var installed: Dictionary = transaction.get("installed") if transaction.get("installed") is Dictionary else {}
+	var new_token := str(prepared.get("token", ""))
+	var level_id := str(_attempt.get("level_id", ""))
+	if not bool(prepared.get("ok", false)) or transaction.is_empty() or chapter.is_empty() \
+			or new_token.is_empty() or installed.is_empty():
+		return {"ok": false, "error": "热更事务无效（须用 prepare_live_reload 的结果提交）"}
+	if str(transaction.get("old_token", "")) != token:
+		return {"ok": false, "error": "热更事务与当前出征令牌不匹配"}
+	if String(installed.get("level_id", "")) != level_id:
+		return {"ok": false, "error": "热更事务关卡不一致"}
+	# —— 先在新代上重建规则上下文：校验失败零副作用（with_snapshot 自动恢复旧快照）——
+	var scope := _studio_scope(_studio_identity)
+	var new_loader := _studio_loader_for(installed)
+	var old_loader := _studio_level_loader
+	var old_source: Dictionary = _studio_source
+	var old_attempt: Dictionary = _attempt
+	var switched: Dictionary = GameContentContext.with_snapshot(installed.content_snapshot, scope, func() -> Dictionary:
+		return CampaignConfigScript.set_context(installed.campaign_document, scope, {"source_loader": new_loader})
+	, true)
+	if not bool(switched.get("ok", false)):
+		return {"ok": false, "error": "新代战役校验失败，原局继续（可重试）：%s" % str(switched.get("error", ""))}
+	_studio_level_loader = new_loader
+	_studio_source = installed.duplicate()
+	_attempt = {
+		"token": new_token,
+		"level_id": level_id,
+		"prepared_at": Time.get_unix_time_from_system(),
+		"snapshot": transaction.get("snapshot", {}),
+		"initial_chapter": chapter.duplicate(true),
+		"loot_seed": int(transaction.get("loot_seed", 0)),
+	}
+	# —— 新出征态原子落盘：失败整体回滚（恢复旧上下文/加载器/attempt）——
+	var persisted := _persist_safe()
+	if not bool(persisted.get("ok", false)):
+		_attempt = old_attempt
+		_studio_level_loader = old_loader
+		_studio_source = old_source
+		var restored: Dictionary = _restore_live_context(old_source, scope, old_loader)
+		var note := ""
+		if not bool(restored.get("ok", false)):
+			note = "；旧代规则上下文恢复失败（%s），请返回选关重新载入档案" % str(restored.get("error", ""))
+		return {"ok": false, "error": "热更出征态写入失败，已回滚（原局继续，可重试）：%s%s" % [str(persisted.get("error", "")), note]}
+	_emit_changed("live_reloaded")
+	return {"ok": true, "error": "", "token": new_token, "level_id": level_id}
+
+
+## 为 installed 绑定构造关卡加载器（新 StudioLocalSync 实例，root 取自
+## installed.root；baked_base 用缺省与 studio_projects 同口径）。
+func _studio_loader_for(installed: Dictionary) -> Callable:
+	var sync := StudioLocalSyncScript.new(str(installed.get("root", "")))
+	var binding: Dictionary = installed.duplicate()
+	return func(source: String) -> Dictionary:
+		return sync.load_level(binding, source)
+
+
+## 恢复旧代规则上下文（commit 落盘失败回滚用）。old_source 是换装前的
+## _studio_source（含旧 content_snapshot/campaign_document）。
+func _restore_live_context(old_source: Dictionary, scope: String, old_loader: Callable) -> Dictionary:
+	return GameContentContext.with_snapshot(old_source.get("content_snapshot", {}), scope, func() -> Dictionary:
+		return CampaignConfigScript.set_context(old_source.get("campaign_document", {}), scope, {"source_loader": old_loader})
+	, true)
 
 
 ## 结算（幂等）：result 兼容 String/StringName 的 "win"/"lose"/"abandon"。

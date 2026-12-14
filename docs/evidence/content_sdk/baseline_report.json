@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "server_id": "d07844ea-2712-4e3a-8983-5dab3ea9c406",
+  "project_id": "3535faa9-b989-45e8-b28c-0629d9027955",
+  "version": "1",
+  "levels": {
+    "a": {
+      "uuid": "b94ca5da-64f6-46ba-a275-9a5a3f97af88",
+      "campaign_id": "p0_level_a",
+      "index": 0,
+      "source": "campaign/levels/1.json"
+    },
+    "b": {
+      "uuid": "f5a50707-72ac-41fb-8ccc-977213303157",
+      "campaign_id": "p0_level_b",
+      "index": 1,
+      "source": "campaign/levels/2.json"
+    }
+  },
+  "commands": [
+    {
+      "cmd": "node tools/sdk_content_baseline_driver.mjs",
+      "phase1_exit": 0,
+      "phase2_exit": 0
+    },
+    {
+      "cmd": "godot --headless --path game --script res://tests/studio_content_baseline_contract.gd",
+      "phase": "1+2 (env STUDIO_BASELINE_*)"
+    }
+  ],
+  "hashes": {
+    "images": {
+      "a.exclusive": "6c314265bd01451a4f39881588da67e1105221fafc3225022635ae8057a30e02",
+      "b.exclusive": "2b935fe64a1c54b74a4705c91fb9350b2423199a8802181d0912bf78203d9eaf",
+      "shared.banner": "9feaf7d42c39e430191fa8db28218bb204515d8cf904d783ee2be4879d9fd2c0",
+      "a.exclusive.v2": "56f339346de226869397b26374335f9bc7dbe5a8c287ce3254b4a7607bffda8a"
+    },
+    "files": {
+      "campaign/campaign.json": "5c1cb86068425376b6d7f9aec08d163bfc17d35b515329776e15a817c0a68b71",
+      "campaign/levels/1.json": "ab3a3b25d67780ba9d6182e7a599c6036d1ca7d05865025f89fe60ab5f002d3b",
+      "campaign/levels/2.json": "33ca5700b60b7290bdae12f8bdb3b33a9b0fd6fbbef82a054162e77ff70dbea3",
+      "campaign/content.json": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7",
+      "assets/library.json": "74fcb3412df383c15504fa611eb803a0b9a61e714c7aef6beb4b45e6ebb8fb97",
+      "blobs/6c/6c314265bd01451a4f39881588da67e1105221fafc3225022635ae8057a30e02": "6c314265bd01451a4f39881588da67e1105221fafc3225022635ae8057a30e02",
+      "blobs/2b/2b935fe64a1c54b74a4705c91fb9350b2423199a8802181d0912bf78203d9eaf": "2b935fe64a1c54b74a4705c91fb9350b2423199a8802181d0912bf78203d9eaf",
+      "blobs/9f/9feaf7d42c39e430191fa8db28218bb204515d8cf904d783ee2be4879d9fd2c0": "9feaf7d42c39e430191fa8db28218bb204515d8cf904d783ee2be4879d9fd2c0"
+    },
+    "zip": "86a3f06634f75ee9d2e5b259ce7803b96af0c09174d32206ef1434f79de3d266",
+    "manifest_v1": "676408c8561eeca6609474bf878fc7407c1dc75b21bf49c786e099619952785b"
+  },
+  "failures": []
+}

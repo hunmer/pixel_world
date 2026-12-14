@@ -261,7 +261,7 @@ func _apply_startup_update(sess: Node, client: StudioClient, url: String, identi
 	client.download_progress.connect(func(current: int, total: int, _path: String) -> void:
 		_loading_screen.set_loading_progress(float(current) / total))
 	client.request_timeout = StudioClientScript.TIMEOUT_SECONDS
-	var active := client.installer.active_version(identity[0], identity[1])
+	var active: String = client.installer.active_version(identity[0], identity[1])
 	var updated := await client.install_release(url, identity[0], identity[1], version, previous)
 	_loading_screen.hide_loading()
 	if not updated.get("ok", false):

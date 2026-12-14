@@ -1,0 +1,461 @@
+{
+	"schemaVersion": 1,
+	"kind": "campaign",
+	"projectId": "2d6d852c-42f8-4276-a3b7-5bcd6cf66f4a",
+	"version": "live",
+	"levelsKey": "live",
+	"record": {
+		"kind": "live",
+		"sourceVersion": "14"
+	},
+	"requires": [
+		"battlefield.b2.v1",
+		"builtin.content.v1",
+		"campaign.v1",
+		"project_content.v1",
+		"user_assets.v1"
+	],
+	"entry": {
+		"kind": "campaign",
+		"path": "campaign/campaign.json"
+	},
+	"levels": [
+		{
+			"levelId": "37fb3eb0-15b3-4f06-b2cb-c4834537b62a",
+			"levelRevision": 3,
+			"mapId": "39bc1e21-5e2b-48a1-b1db-ee66c86b96a7",
+			"mapRevision": 1,
+			"path": "campaign/levels/1.json",
+			"id": "37fb3eb0-15b3-4f06-b2cb-c4834537b62a",
+			"name": "松溪行营"
+		},
+		{
+			"levelId": "1d42ffaf-aa46-4293-ad27-bbfe13bf3ca5",
+			"levelRevision": 1,
+			"mapId": "f71a26f9-56a5-4565-bf89-3c1c467dbb9b",
+			"mapRevision": 2,
+			"path": "campaign/levels/2.json",
+			"id": "1d42ffaf-aa46-4293-ad27-bbfe13bf3ca5",
+			"name": "第二章 · 通商古道 · 中段隘口"
+		},
+		{
+			"levelId": "2d4d289f-b10c-4051-b376-b7d3c675a721",
+			"levelRevision": 1,
+			"mapId": "c52a779c-c28a-446f-88bb-568d2b04f0d5",
+			"mapRevision": 2,
+			"path": "campaign/levels/3.json",
+			"id": "2d4d289f-b10c-4051-b376-b7d3c675a721",
+			"name": "第一章 · 银泪河东渡口"
+		}
+	],
+	"files": [
+		{
+			"path": "campaign/campaign.json",
+			"sha256": "32c4506412fca215a66bafbe5ecaaa0b770949440ac159de5061f95285302cc4",
+			"size": 594,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/levels/1.json",
+			"sha256": "cba092a0c8dd46257562c7f86250176161dce999df9552afe7e79c8778059b73",
+			"size": 491202,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/levels/2.json",
+			"sha256": "3ddb3a7e839e8a358791705f86c266d51cd121ad8acda5d9a0e074dd45d6e386",
+			"size": 257155,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/levels/3.json",
+			"sha256": "41e85778629b78f183a004a3afb60eddff9c262927297c31b21c2536534e27f1",
+			"size": 208687,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "campaign/content.json",
+			"sha256": "9f71967348082223b2795f51300bffb885c16bca8e9b10970f9412ef8affd2f7",
+			"size": 14866,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "assets/library.json",
+			"sha256": "bc5ddd8bad19e9cc13b22457e1c807ab4eebb1b945225e239dc364eb93c6f274",
+			"size": 188433,
+			"mediaType": "application/json"
+		},
+		{
+			"path": "blobs/91/91a760807e89eed32cb87f2d0d77533f369837133cd56ff3809c07aee73631ce",
+			"sha256": "91a760807e89eed32cb87f2d0d77533f369837133cd56ff3809c07aee73631ce",
+			"size": 19144,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/53/532bdb0b5305bdaf631ff60c5600c0e2f67f0e64f7b99c414aa7ebd7d7d7230a",
+			"sha256": "532bdb0b5305bdaf631ff60c5600c0e2f67f0e64f7b99c414aa7ebd7d7d7230a",
+			"size": 508963,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/bd/bde19e61a0bd0df6160f45d018c9ff931b7f4ca022f80936fa43910473729f65",
+			"sha256": "bde19e61a0bd0df6160f45d018c9ff931b7f4ca022f80936fa43910473729f65",
+			"size": 586111,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/36/36b28526fe0283c86acc95a36601a370a046a69c2f07a9089845b7306a330004",
+			"sha256": "36b28526fe0283c86acc95a36601a370a046a69c2f07a9089845b7306a330004",
+			"size": 16921,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/cd/cdfdf3d4d7f15c53fc58abc0c212c3587f29b215732bfce6193fddabee78a95e",
+			"sha256": "cdfdf3d4d7f15c53fc58abc0c212c3587f29b215732bfce6193fddabee78a95e",
+			"size": 16732,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/3e/3e75b02180f9c5565f7e3ed2b5999d02904aefbd544a378bad23d824d83355f0",
+			"sha256": "3e75b02180f9c5565f7e3ed2b5999d02904aefbd544a378bad23d824d83355f0",
+			"size": 12146,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/24/248421693c33659115a26bb1e0fee3fc742ab71c7f83788abb0784b53d81c48b",
+			"sha256": "248421693c33659115a26bb1e0fee3fc742ab71c7f83788abb0784b53d81c48b",
+			"size": 16157,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/07/0792264f8b9e2a7533ac83cfdea29aa2cf8fc1f9449114aca7d4d1537bca48bf",
+			"sha256": "0792264f8b9e2a7533ac83cfdea29aa2cf8fc1f9449114aca7d4d1537bca48bf",
+			"size": 419830,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/f1/f17d234f329f5faba92afe5bb8ccf8bd4418bd4046646a924c42845594031453",
+			"sha256": "f17d234f329f5faba92afe5bb8ccf8bd4418bd4046646a924c42845594031453",
+			"size": 18915,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/44/440aeb532b3cc46bc9370c1cc133191ca375265a0216ef83543aa66b270238fe",
+			"sha256": "440aeb532b3cc46bc9370c1cc133191ca375265a0216ef83543aa66b270238fe",
+			"size": 17135,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/c8/c8dd71b1e8f55443d96c93bea67a9c24c076c127b6bee6db8fe4c9e6edb0eafa",
+			"sha256": "c8dd71b1e8f55443d96c93bea67a9c24c076c127b6bee6db8fe4c9e6edb0eafa",
+			"size": 18780,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/b2/b227015db831ef357d3e4d280ac4d47fc77e9824a7224aa34a0684003990e8a9",
+			"sha256": "b227015db831ef357d3e4d280ac4d47fc77e9824a7224aa34a0684003990e8a9",
+			"size": 411426,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/e7/e74a4e17e22c7280ed1073baf6e7b434c2212b28aa00fd0eff5c0178834cc96e",
+			"sha256": "e74a4e17e22c7280ed1073baf6e7b434c2212b28aa00fd0eff5c0178834cc96e",
+			"size": 17516,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/0b/0b948339cc5407b1c76f10c07f92cc3ea4d5d8b16a322aba27ee355594e69fa0",
+			"sha256": "0b948339cc5407b1c76f10c07f92cc3ea4d5d8b16a322aba27ee355594e69fa0",
+			"size": 13760,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/47/472e7c6c2cc99a95fb444c181a416d9e7a73981462516a2fc9c56462e91948c7",
+			"sha256": "472e7c6c2cc99a95fb444c181a416d9e7a73981462516a2fc9c56462e91948c7",
+			"size": 16999,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/80/8048c222df5d1ef7beec718feb8d912d642f7a82f2d5aee826e44a8111799155",
+			"sha256": "8048c222df5d1ef7beec718feb8d912d642f7a82f2d5aee826e44a8111799155",
+			"size": 535269,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/d6/d679172d5cce91b02b6c791f33c50a3b9299cc333f35f59c4ba2c6577c71fb72",
+			"sha256": "d679172d5cce91b02b6c791f33c50a3b9299cc333f35f59c4ba2c6577c71fb72",
+			"size": 746532,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/29/299eca693695e188978307c8b1f134bfa7767ca9401aa7e00ac771704becc64e",
+			"sha256": "299eca693695e188978307c8b1f134bfa7767ca9401aa7e00ac771704becc64e",
+			"size": 10922,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/07/07ad505fa2d35fb9f886a982b70b3b6a74697376035090c6f2f254aec384ac23",
+			"sha256": "07ad505fa2d35fb9f886a982b70b3b6a74697376035090c6f2f254aec384ac23",
+			"size": 11739,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/38/38abca09b3eb352f79134433a0f60f401c6432b778db407339c2b85665fcf825",
+			"sha256": "38abca09b3eb352f79134433a0f60f401c6432b778db407339c2b85665fcf825",
+			"size": 525944,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/29/29336462354ede701f80705992be5f4476631078b59851376ee21ff6b812fe15",
+			"sha256": "29336462354ede701f80705992be5f4476631078b59851376ee21ff6b812fe15",
+			"size": 10240,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/7e/7e0ad1ceed10270f981683fb0b98a1d1a4a74413121f7492980f0269660d15b7",
+			"sha256": "7e0ad1ceed10270f981683fb0b98a1d1a4a74413121f7492980f0269660d15b7",
+			"size": 10807,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/42/428d5551b8b874710e49b10c2929194d3dbd7c58d5c8a284a13b49f5276c0bf0",
+			"sha256": "428d5551b8b874710e49b10c2929194d3dbd7c58d5c8a284a13b49f5276c0bf0",
+			"size": 11534,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/4b/4b705ce7a0dfa29dc6f1d4f4617225f8aad7ea83920a356a856669dbc0db854d",
+			"sha256": "4b705ce7a0dfa29dc6f1d4f4617225f8aad7ea83920a356a856669dbc0db854d",
+			"size": 625032,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/36/36598483221e4eafc5806071fce4ac7e2456a4f4f94c17f6651788e651f30fc2",
+			"sha256": "36598483221e4eafc5806071fce4ac7e2456a4f4f94c17f6651788e651f30fc2",
+			"size": 10960,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/e6/e6df78a67fbce518fd6c5047f9b5dc6b78de6b94bae3faccb4801a7f66dd0b16",
+			"sha256": "e6df78a67fbce518fd6c5047f9b5dc6b78de6b94bae3faccb4801a7f66dd0b16",
+			"size": 10885,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/41/4161fed09d58dd4635d4ae474fd68d0f88226c55d850f699eefb172cca8b5973",
+			"sha256": "4161fed09d58dd4635d4ae474fd68d0f88226c55d850f699eefb172cca8b5973",
+			"size": 11213,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/5a/5a8679c16abf9b1d370d5d02873dfb40ba93edc95ffb674f24803c46eb092401",
+			"sha256": "5a8679c16abf9b1d370d5d02873dfb40ba93edc95ffb674f24803c46eb092401",
+			"size": 10436,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/a8/a8285aa0f90db17abe7e2247632e84f7398c87f0e1631a66ca4dd72cd035e336",
+			"sha256": "a8285aa0f90db17abe7e2247632e84f7398c87f0e1631a66ca4dd72cd035e336",
+			"size": 349626,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/93/93134a99146a63d7637a095d4f332e266f927a378c27663ae2aab818f1835162",
+			"sha256": "93134a99146a63d7637a095d4f332e266f927a378c27663ae2aab818f1835162",
+			"size": 637611,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/c9/c9369964c95c03aa51c311db609dfb64e54f1871601eae9075514fabd9553501",
+			"sha256": "c9369964c95c03aa51c311db609dfb64e54f1871601eae9075514fabd9553501",
+			"size": 11061,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/17/17a8636999548e1619b8a03234d2bb6702cc40fdbac2ce7b6dcb1f13bcac41c5",
+			"sha256": "17a8636999548e1619b8a03234d2bb6702cc40fdbac2ce7b6dcb1f13bcac41c5",
+			"size": 8214,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/f5/f5c634dfca6926f02f9c0a75f263cd37e90546cd97637c20100c3b16e8a41986",
+			"sha256": "f5c634dfca6926f02f9c0a75f263cd37e90546cd97637c20100c3b16e8a41986",
+			"size": 580868,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/54/54bcca7bc0662e7734a8817e9130c8488422f86193ef65bf1525ac8a2591b591",
+			"sha256": "54bcca7bc0662e7734a8817e9130c8488422f86193ef65bf1525ac8a2591b591",
+			"size": 545249,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/a2/a284b4e03ca4c5b4854cf41a170e6bcf1f7d9441e9451f58317b1c6cf219a64c",
+			"sha256": "a284b4e03ca4c5b4854cf41a170e6bcf1f7d9441e9451f58317b1c6cf219a64c",
+			"size": 6382,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/a9/a9a7f0037ed696d1701c7ef4f5a4ea981f15b9180b3865b6e74926ce93224269",
+			"sha256": "a9a7f0037ed696d1701c7ef4f5a4ea981f15b9180b3865b6e74926ce93224269",
+			"size": 398850,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/7a/7a1e533c8d50fbad2f77146e2cea9ff697f4846e91eadbd5094db734f5b16119",
+			"sha256": "7a1e533c8d50fbad2f77146e2cea9ff697f4846e91eadbd5094db734f5b16119",
+			"size": 562200,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/37/378b273a715205b1422faccc16ec85f2dc9c28c11faf4368fe93cd12f9cdb252",
+			"sha256": "378b273a715205b1422faccc16ec85f2dc9c28c11faf4368fe93cd12f9cdb252",
+			"size": 9915,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/15/15308549173bdd9c39362859b559e5625e473834cb7b4adfee68d569832e3a04",
+			"sha256": "15308549173bdd9c39362859b559e5625e473834cb7b4adfee68d569832e3a04",
+			"size": 674159,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/0d/0da83bc852d98d0b99308ede968f9ac0ffb3ee9c114726fb4632c142b3575419",
+			"sha256": "0da83bc852d98d0b99308ede968f9ac0ffb3ee9c114726fb4632c142b3575419",
+			"size": 10344,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/fa/fa5e1368ef80e7a6f31ceb48ebd4c6b7ef1d5800a4e7493597577d8d188e0c4c",
+			"sha256": "fa5e1368ef80e7a6f31ceb48ebd4c6b7ef1d5800a4e7493597577d8d188e0c4c",
+			"size": 450763,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/8e/8e7de02a0a24862ee9dcd6f6e681128bf259ec6c88526d3d3deebe0e34ac6fd3",
+			"sha256": "8e7de02a0a24862ee9dcd6f6e681128bf259ec6c88526d3d3deebe0e34ac6fd3",
+			"size": 559610,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/63/63e022285d5bbb7a37ee33726cc35b241592c11fdbf661b1f85d412fd0d50922",
+			"sha256": "63e022285d5bbb7a37ee33726cc35b241592c11fdbf661b1f85d412fd0d50922",
+			"size": 7150,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/00/008351ed04e7f53ab446f7aaaca14fa4fbe521822be723b206fe13a538cff805",
+			"sha256": "008351ed04e7f53ab446f7aaaca14fa4fbe521822be723b206fe13a538cff805",
+			"size": 534234,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/bd/bdd501b8a7702821fe41ef1cd84e8510e825c0cb6e37a4d2733b15711e331eb4",
+			"sha256": "bdd501b8a7702821fe41ef1cd84e8510e825c0cb6e37a4d2733b15711e331eb4",
+			"size": 382676,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/b4/b445889fe598040580130442365668f128500fe55c10aaea5e42a28ce83065da",
+			"sha256": "b445889fe598040580130442365668f128500fe55c10aaea5e42a28ce83065da",
+			"size": 9286,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/ff/ffa9c2b704d35bef3e83895d58f687fc0627587e422c2fee2bcd903af60ddc26",
+			"sha256": "ffa9c2b704d35bef3e83895d58f687fc0627587e422c2fee2bcd903af60ddc26",
+			"size": 6064,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/74/74584d83a988acdc45e9edd6e5a4750334da8aaa519d7ab77a607a9af9932e1e",
+			"sha256": "74584d83a988acdc45e9edd6e5a4750334da8aaa519d7ab77a607a9af9932e1e",
+			"size": 696092,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/fa/fada726134dc213838f69b2f4897bf9430d0f97ac8e4f2ca188b0b758894a26c",
+			"sha256": "fada726134dc213838f69b2f4897bf9430d0f97ac8e4f2ca188b0b758894a26c",
+			"size": 7866,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/a9/a9d30ba3d5a0728ca7e4dddea21909ba39d03e7bf8ce352b95482c8f4ece12d1",
+			"sha256": "a9d30ba3d5a0728ca7e4dddea21909ba39d03e7bf8ce352b95482c8f4ece12d1",
+			"size": 598264,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/18/18c9c6201841b9e46d0c84e6f8a31858e1520e54d6888a98189a9e39e224bd7a",
+			"sha256": "18c9c6201841b9e46d0c84e6f8a31858e1520e54d6888a98189a9e39e224bd7a",
+			"size": 444607,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/34/341eab7e535213d4a3bc473b940e8b74be25c9bd3a0ebfa9790d2cae24991b87",
+			"sha256": "341eab7e535213d4a3bc473b940e8b74be25c9bd3a0ebfa9790d2cae24991b87",
+			"size": 531482,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/5a/5a1cccf490a9f5e62b2bef34a6a2185fba829d82fc5a2affd7ce8f1c4ccad365",
+			"sha256": "5a1cccf490a9f5e62b2bef34a6a2185fba829d82fc5a2affd7ce8f1c4ccad365",
+			"size": 8900,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/e7/e79de4b387c52bd54f173bc450d13f6d7637134550cef0ee9228b58782f8a0e7",
+			"sha256": "e79de4b387c52bd54f173bc450d13f6d7637134550cef0ee9228b58782f8a0e7",
+			"size": 1397,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/e2/e2a51a402f395e4f37a625cd0f983c8c247f6a89c2587422de9500a6e35682aa",
+			"sha256": "e2a51a402f395e4f37a625cd0f983c8c247f6a89c2587422de9500a6e35682aa",
+			"size": 403,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/f3/f36eb2a0ac3be91409f086c763e94ed2eb3b553de4aa91ad5c0f3233a3a25499",
+			"sha256": "f36eb2a0ac3be91409f086c763e94ed2eb3b553de4aa91ad5c0f3233a3a25499",
+			"size": 1196,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/42/429fd5e57561b877b63f11b809abaff919ef0b57553f695db023c5bf1c274d6e",
+			"sha256": "429fd5e57561b877b63f11b809abaff919ef0b57553f695db023c5bf1c274d6e",
+			"size": 886,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/09/0905dbca6ea0301ea51c85a5a84b61c65ae5dc6de4ba03993c1d097144aa09fa",
+			"sha256": "0905dbca6ea0301ea51c85a5a84b61c65ae5dc6de4ba03993c1d097144aa09fa",
+			"size": 626,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/f0/f05826a7e41a68b7a6d73855fabf126e98815cecac36dd1477c1e330d69e77f7",
+			"sha256": "f05826a7e41a68b7a6d73855fabf126e98815cecac36dd1477c1e330d69e77f7",
+			"size": 1288,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/69/696c274e988712742e70ef1261a61c006d614f6639a0efa851aa5ac8e424585f",
+			"sha256": "696c274e988712742e70ef1261a61c006d614f6639a0efa851aa5ac8e424585f",
+			"size": 755,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/e9/e9bd7e772359aa92b7c5f510b34064e731e0436686b1f2ac8a0612ec8dea3971",
+			"sha256": "e9bd7e772359aa92b7c5f510b34064e731e0436686b1f2ac8a0612ec8dea3971",
+			"size": 1079,
+			"mediaType": "application/octet-stream"
+		},
+		{
+			"path": "blobs/1c/1c4229bc46ab52580275275ef67062681b2472e03f0e80893c1468ce405b4725",
+			"sha256": "1c4229bc46ab52580275275ef67062681b2472e03f0e80893c1468ce405b4725",
+			"size": 1377,
+			"mediaType": "application/octet-stream"
+		}
+	]
+}

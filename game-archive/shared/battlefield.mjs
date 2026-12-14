@@ -1115,6 +1115,16 @@ function inspectPreserved(document) {
     }
   }
 
+  if (document.bgm !== undefined && (typeof document.bgm !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(document.bgm))) {
+    throw fail("BGM 必须是音轨 ID（字母、数字、下划线或短横线）", "bgm")
+  }
+  if (document.weather !== undefined && !["clear", "rain", "snow"].includes(document.weather)) {
+    throw fail("天气必须是 clear、rain 或 snow", "weather")
+  }
+  if (document.time_of_day !== undefined && (!isJsonInt(document.time_of_day) || document.time_of_day < 0 || document.time_of_day > 23)) {
+    throw fail("time_of_day 必须是 0..23 的整数小时", "time_of_day")
+  }
+
   return { warnings, terrainReadOnly }
 }
 

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { studioFetch } from "../../studioFetch.mjs"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -25,6 +27,9 @@ import { CampaignLevelForm } from "../campaigns/CampaignLevelForm"
 import { fetchStageBackdrops, type StageBackdropInfo } from "../campaigns/stages"
 import type { PortraitAsset } from "../campaigns/DialogueEditor"
 import { listAssets } from "../assets/api"
+import { listBuiltinMedia, type BuiltinMediaEntry } from "../assets/mediaApi.mjs"
+
+const INHERIT_ENVIRONMENT = "__inherit__"
 
 // MapLevelDialog.tsx — 地图工作台内的「关卡设置」对话框（一个地图就是一个关卡）。
 // 编辑逻辑从 CampaignWorkspace 拆移而来：打开时按 mapId 定位该地图的关卡（没有则自动
@@ -54,6 +59,7 @@ export function MapLevelDialog(props: {
 
   const [portraitAssets, setPortraitAssets] = useState<PortraitAsset[] | null>(null)
   const [stageBackdrops, setStageBackdrops] = useState<StageBackdropInfo[] | null>(null)
+  const [bgmEntries, setBgmEntries] = useState<BuiltinMediaEntry[] | null>(null)
 
   const [saving, setSaving] = useState(false)
   const [savedAt, setSavedAt] = useState<string | null>(null)
@@ -183,6 +189,21 @@ export function MapLevelDialog(props: {
     }
   }, [])
 
+  // 内置 BGM 目录不是每个档案都开放；无法读取时仍允许填写已有音轨 ID。
+  useEffect(() => {
+    let cancelled = false
+    listBuiltinMedia(projectId, { kind: "audio", category: "audio-bgm", limit: 200 })
+      .then((directory) => {
+        if (!cancelled) setBgmEntries(directory.files)
+      })
+      .catch(() => {
+        if (!cancelled) setBgmEntries(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [projectId])
+
   // 本地表单 → document（编辑中间态可能非法，容错展示）。
   const compiled = useMemo(() => (form ? levelFormToDocument(form) : null), [form])
   const previewDocument = compiled?.ok ? compiled.document : null
@@ -276,9 +297,6 @@ export function MapLevelDialog(props: {
       >
         <DialogHeader className="px-6 pt-6">
           <DialogTitle>关卡设置{mapName ? ` · ${mapName}` : ""}</DialogTitle>
-          <DialogDescription>
-            一个地图就是一个关卡：在此覆盖单位编排、胜利条件、奖励与演出；未覆盖的部分继承地图草稿。
-          </DialogDescription>
         </DialogHeader>
 
         <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-6 pb-6">
@@ -320,12 +338,51 @@ export function MapLevelDialog(props: {
                   地图草稿暂不可用（{mapError}），保存时的深校验将由服务端完成。
                 </p>
               )}
-              <p className="text-xs text-muted-foreground">
-                {form.mapType === "scene"
-                  ? "场景使用第一个我方单位作为主角，忽略敌军和战斗目标。默认场景将在读取存档后进入。"
-                  : "战斗单位直接在地图编辑器里摆放与编辑（一个地图就是一个关卡），此处不再重复提供单位页签。"}
-              </p>
-
+              <section className="grid gap-3 rounded-md border p-4 sm:grid-cols-3" aria-label="战场环境设置">
+                <div className="grid gap-1">
+                  <Label htmlFor="map-level-bgm">BGM 音轨 ID</Label>
+                  <Input
+                    id="map-level-bgm"
+                    list="map-level-bgm-options"
+                    value={form.bgm}
+                    disabled={saving}
+                    placeholder="继承地图配置"
+                    onChange={(event) => setForm((current) => current && ({ ...current, bgm: event.target.value }))}
+                  />
+                  <datalist id="map-level-bgm-options">
+                    {(bgmEntries ?? []).map((entry) => {
+                      const id = entry.path.split("/").at(-1)?.replace(/\.[^.]+$/, "") ?? ""
+                      return <option key={entry.path} value={id}>{entry.name}</option>
+                    })}
+                  </datalist>
+                </div>
+                <div className="grid content-start gap-1">
+                  <Label htmlFor="map-level-weather">天气</Label>
+                  <Select value={form.weather || INHERIT_ENVIRONMENT} disabled={saving}
+                    onValueChange={(value) => setForm((current) => current && ({ ...current, weather: value === INHERIT_ENVIRONMENT ? "" : value as LevelForm["weather"] }))}>
+                    <SelectTrigger id="map-level-weather"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={INHERIT_ENVIRONMENT}>继承地图配置</SelectItem>
+                      <SelectItem value="clear">晴朗</SelectItem>
+                      <SelectItem value="rain">下雨</SelectItem>
+                      <SelectItem value="snow">下雪</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid content-start gap-1">
+                  <Label htmlFor="map-level-time">时间</Label>
+                  <Select value={form.timeOfDay || INHERIT_ENVIRONMENT} disabled={saving}
+                    onValueChange={(value) => setForm((current) => current && ({ ...current, timeOfDay: value === INHERIT_ENVIRONMENT ? "" : value }))}>
+                    <SelectTrigger id="map-level-time"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={INHERIT_ENVIRONMENT}>继承地图配置</SelectItem>
+                      {Array.from({ length: 24 }, (_, hour) => (
+                        <SelectItem key={hour} value={String(hour)}>{String(hour).padStart(2, "0")}:00</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </section>
               <CampaignLevelForm
                 form={form}
                 maps={maps}

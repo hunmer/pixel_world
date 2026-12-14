@@ -35,7 +35,7 @@ const PROJECT_NOT_FOUND = "找不到游戏档案。"
 const LEVEL_NOT_FOUND = "找不到关卡。"
 const MAP_NOT_FOUND = "关卡引用的地图草稿不存在。"
 
-const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "published", "mapType", "isDefault", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards", "backdrop"]
+const KNOWN_LEVEL_KEYS = ["mapId", "mapRevision", "name", "published", "mapType", "isDefault", "units", "victory", "defeat", "reinforcements", "dialogues", "unlock", "rewards", "backdrop", "bgm", "weather", "time_of_day"]
 const KNOWN_UNITS_KEYS = ["playerUnits", "enemyUnits"]
 const KNOWN_REWARD_BRANCH_KEYS = ["first_clear", "repeat"]
 const KNOWN_REWARD_ENTRY_KEYS = ["gold", "items", "loot_table", "loot_rolls"]
@@ -133,6 +133,15 @@ export function validateLevelDocument(document) {
   if (dialogueIssue) return dialogueIssue
   const backdropIssue = validateStageBackdrop(document.backdrop, "level.backdrop")
   if (backdropIssue) return backdropIssue
+  if (document.bgm !== undefined && (typeof document.bgm !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(document.bgm))) {
+    return { error: "BGM 必须是音轨 ID（字母、数字、下划线或短横线）。", path: "level.bgm" }
+  }
+  if (document.weather !== undefined && !["clear", "rain", "snow"].includes(document.weather)) {
+    return { error: "天气必须是 clear、rain 或 snow。", path: "level.weather" }
+  }
+  if (document.time_of_day !== undefined && (!Number.isInteger(document.time_of_day) || document.time_of_day < 0 || document.time_of_day > 23)) {
+    return { error: "时间必须是 0 到 23 的整数小时。", path: "level.time_of_day" }
+  }
   for (const key of ["reinforcements", "unlock"]) {
     if (document[key] !== undefined && !Array.isArray(document[key])) {
       return { error: `${key} 必须是数组。`, path: `level.${key}` }
@@ -225,7 +234,8 @@ export function validateRewardsStructure(rewards, where) {
 
 // 合成战场文档：地图提供地形 / 布局 / 静态摆放，关卡覆盖战斗侧内容。
 // 覆盖语义：units 的 side、victory、defeat、reinforcements「出现即整体替换」；
-// dialogues / unlock 声明式保留；关卡元数据（mapId / mapRevision / rewards）不进战场文档。
+// dialogues / unlock 声明式保留；环境字段（bgm / weather / time_of_day）覆盖地图配置；
+// 关卡元数据（mapId / mapRevision / rewards）不进战场文档。
 export function compileLevel(mapDocument, levelDocument) {
   const compiled = { ...stripRetiredMapMetadata(mapDocument) }
   if (levelDocument.name !== undefined) compiled.name = levelDocument.name
@@ -234,7 +244,7 @@ export function compileLevel(mapDocument, levelDocument) {
       if (levelDocument.units[side] !== undefined) compiled[side] = levelDocument.units[side]
     }
   }
-  for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock", "backdrop"]) {
+  for (const key of ["victory", "defeat", "reinforcements", "dialogues", "unlock", "backdrop", "bgm", "weather", "time_of_day"]) {
     if (levelDocument[key] !== undefined) compiled[key] = levelDocument[key]
   }
   return applyMapType(compiled, levelDocument)

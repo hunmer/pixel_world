@@ -5,10 +5,12 @@ import {
   defaultStoryDocument,
   deriveStoryEdges,
   readStoryChapters,
+  storySceneIndex,
   storySourceFingerprint,
   validateStoryDocument,
 } from "../shared/storyGraph.mjs"
 import { mapPath } from "./maps.mjs"
+import { resolveProjectVideo } from "./resource-tree.mjs"
 
 // story.mjs — 故事分支工作区 API：每个档案一份「故事连线档案」。
 // 源（读改写）＝ 项目内导入目录 <mapsRoot>/<projectId>/story/captions/ 的章节 JSON
@@ -18,6 +20,7 @@ import { mapPath } from "./maps.mjs"
 // 传输接口（与网页端 / CLI 约定，勿改）：
 //   GET  /api/v1/projects/:projectId/story → 200 { revision, updatedAt, document, source: { root, chapters, derivedEdges, fingerprint } }
 //   PUT  /api/v1/projects/:projectId/story → 200 与 GET 同结构 / 400 { error, path } / 409 { error, revision }
+//   POST /api/v1/projects/:projectId/story/play { revision, flowId, nodeId? } → 204，启动已保存流程的 Godot 试玩
 //   GET  /api/v1/projects/:projectId/story/chapters/:chapterId → 200 { chapter } / 404 { error }（原始章节 JSON：speakers/lines/全字段）
 //   POST /api/v1/projects/:projectId/story/import → 200 { imported, revision, updatedAt, document, source } / 400 { error, path }
 //        （导入本地章节 JSON 到项目源目录，files: [{ name, text }]，同名覆盖；源目录只能由此建立）
@@ -69,7 +72,7 @@ export function saveStoryEnvelope(path, envelope) {
   renameSync(temporary, path)
 }
 
-export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = PERMIT_ALL }) {
+export function registerStoryRoutes(app, { mapsRoot, resourcesRoot, launchStoryPreview, projectExists, authorize = PERMIT_ALL }) {
   const parseStoryBody = express.json({ limit: STORY_BODY_LIMIT })
 
   // 源目录只认项目内导入目录（POST import 建立）：不读仓库、不支持外部目录注入。
@@ -128,6 +131,7 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
     const { projectId } = request.params
     const source = sourcePayload(resolveSourceRoot(projectId))
     const mapChecks = new Map()
+    const videoChecks = new Map()
     const issue = validateStoryDocument(body.document, source.chapters, "document", {
       hasMap(mapId) {
         // 路径只接受当前项目的地图 UUID。仅检查草稿文件是否存在，无需读取大块地图数据。
@@ -136,6 +140,10 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
           mapChecks.set(mapId, statSync(mapPath(mapsRoot, projectId, mapId), { throwIfNoEntry: false })?.isFile() === true)
         }
         return mapChecks.get(mapId)
+      },
+      hasVideo(refId) {
+        if (!videoChecks.has(refId)) videoChecks.set(refId, resolveProjectVideo(resourcesRoot, projectId, refId))
+        return Boolean(videoChecks.get(refId))
       },
     })
     if (issue) return response.status(400).json(issue)
@@ -166,6 +174,75 @@ export function registerStoryRoutes(app, { mapsRoot, projectExists, authorize = 
       document: next.document,
       source,
     })
+  })
+
+  app.post("/api/v1/projects/:projectId/story/play", parseStoryBody, async (request, response) => {
+    const { projectId } = request.params
+    if (!requireProject(request, response) || !authorize.preview(request, response, projectId)) return
+    const { revision, flowId, nodeId } = request.body ?? {}
+    if (!Number.isSafeInteger(revision) || revision < 0) {
+      return response.status(400).json({ error: "revision 必须是不小于 0 的整数。", path: "revision" })
+    }
+    if (typeof flowId !== "string" || !flowId || flowId.length > 64) {
+      return response.status(400).json({ error: "需要提供有效的流程 ID。", path: "flowId" })
+    }
+    if (nodeId !== undefined && (typeof nodeId !== "string" || !nodeId || nodeId.length > 64)) {
+      return response.status(400).json({ error: "需要提供有效的节点 ID。", path: "nodeId" })
+    }
+
+    const envelope = readStoryEnvelope(storyPath(mapsRoot, projectId))
+    const savedRevision = envelope?.revision ?? 0
+    if (revision !== savedRevision) {
+      return response.status(409).json({ error: "故事流程已更新，请刷新后重试。", revision: savedRevision })
+    }
+    const flow = envelope?.document?.flows?.find((entry) => entry.id === flowId)
+    if (!flow) return response.status(404).json({ error: "找不到已保存的流程。", path: "flowId" })
+    const steps = flow.nodes.filter((node) => (node.kind === "video" || node.kind === "scene") && (nodeId === undefined || node.id === nodeId))
+    if (steps.length === 0) {
+      return response.status(400).json({ error: "没有可试玩的视频或对话节点。", path: nodeId === undefined ? "flowId" : "nodeId" })
+    }
+
+    const videos = new Map()
+    for (const refId of new Set(steps.filter((node) => node.kind === "video").map((node) => node.refId))) {
+      const file = resolveProjectVideo(resourcesRoot, projectId, refId)
+      if (!file) return response.status(400).json({ error: `视频资源已不存在：${refId}` })
+      videos.set(refId, file)
+    }
+
+    const sceneIds = new Set(steps.filter((node) => node.kind === "scene").map((node) => node.refId))
+    const chapters = []
+    if (sceneIds.size > 0) {
+      const sourceRoot = resolveSourceRoot(projectId)
+      const source = readStoryChapters(sourceRoot)
+      const index = storySceneIndex(source)
+      const selected = new Map()
+      for (const id of sceneIds) {
+        const entry = index.get(id)
+        if (!entry) return response.status(400).json({ error: `对话已不存在：${id}` })
+        const ids = selected.get(entry.chapterIndex) ?? new Set()
+        ids.add(id)
+        selected.set(entry.chapterIndex, ids)
+      }
+      for (const [chapterIndex, ids] of selected) {
+        const { id, file } = source[chapterIndex]
+        const raw = JSON.parse(readFileSync(join(sourceRoot, file), "utf8"))
+        const scenes = []
+        for (const scene of Array.isArray(raw?.scenes) ? raw.scenes : []) {
+          if (ids.delete(scene?.id)) scenes.push(scene)
+        }
+        if (ids.size > 0) return response.status(409).json({ error: "对话源已更新，请刷新后重试。" })
+        chapters.push({ ...raw, chapter_id: id, scenes })
+      }
+    }
+
+    const payload = { flow, chapters, videos: Object.fromEntries(videos) }
+    if (nodeId !== undefined) payload.nodeId = nodeId
+    try {
+      await launchStoryPreview(payload)
+      response.status(204).end()
+    } catch (error) {
+      response.status(503).json({ error: error.message })
+    }
   })
 
   /* ---------------- 源数据访问：章节详情 / 源编辑（PATCH） ---------------- */
